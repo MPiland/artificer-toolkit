@@ -6,7 +6,7 @@ Device pass · Feature DEVICES · Mode: Solo (P1) · Device pass position 9 of 9
 
 ## Prerequisites
 
-- **Needs a build that contains VTT_UI-6 (the live tabletop on large tablets and computers only). On any earlier build, including the frozen staging build, this scenario is BLOCKED: record BLOCKED and the build, and do not run the steps.**
+- **Needs a build that contains VTT_UI-6 (the live tabletop on large tablets and computers only). Staging has contained it since 2026-11-29 (m907, `f3371973c`). On any earlier build this scenario is BLOCKED: record BLOCKED and the build, and do not run the steps.**
 - The account **P1** exists and is seated in **The Campaign** with Aria ([UAT-CAMPAIGN-9](../CAMPAIGN/UAT-CAMPAIGN-9.md)).
 - On a computer, open the tabletop from The Campaign once and copy its address from the address bar. It looks like `/tabletop/campaigns/<campaign id>`. You need it in steps 3 and 6.
 - Aria's Sheet exists ([UAT-BUILDER-1](../BUILDER/UAT-BUILDER-1.md)).

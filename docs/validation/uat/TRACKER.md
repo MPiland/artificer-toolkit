@@ -231,7 +231,7 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 
 ## Device pass (9 scenarios: 7 Solo, 2 Group)
 
-Runs after Level 3 and before [UAT-ACCOUNTS-12](ACCOUNTS/UAT-ACCOUNTS-12.md) (the last row above), on a phone and a tablet, using the existing accounts and data and no OWN account. D1 to D9 are not part of the 195-position path. D9 needs a build containing VTT_UI-6 and is BLOCKED otherwise. How to run: [DEVICES](DEVICES/README.md).
+Runs after Level 3 and before [UAT-ACCOUNTS-12](ACCOUNTS/UAT-ACCOUNTS-12.md) (the last row above), on a phone and a tablet, using the existing accounts and data and no OWN account. D1 to D9 are not part of the 195-position path. D9 needs a build containing VTT_UI-6 (staging since 2026-11-29, m907) and is BLOCKED otherwise. How to run: [DEVICES](DEVICES/README.md).
 
 | #   | Scenario                                  | Title                                                        | Feature | Mode  | Who        | Status  |
 | --- | ----------------------------------------- | ------------------------------------------------------------ | ------- | ----- | ---------- | ------- |
