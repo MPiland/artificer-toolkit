@@ -627,7 +627,8 @@ describe('content snapshot builds', () => {
       expect((await head(userSource))!.buildScheduledAt).toBeGreaterThan(Date.now() - 5_000)
       await settle()
       const recovered = await head(userSource)
-      expect(recovered).toMatchObject({ builtRevision: built!.revision + 1 })
+      // `lose` bumped the revision twice; the recovered build catches up with both.
+      expect(recovered).toMatchObject({ builtRevision: built!.revision + 2 })
       expect(recovered?.buildScheduledAt).toBeUndefined()
     } finally {
       await server.close()
