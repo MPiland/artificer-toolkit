@@ -143,4 +143,27 @@ describe('useCharacterPreparationCatalogue', () => {
     await waitFor(() => expect(result.current.spells?.[0]?.label).toBe('Published'))
     expect(result.current.updating).toBe(false)
   })
+
+  it('reports a failed build as a publish failure, not only as updating', async () => {
+    const list = part('Original')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => new Response(list.json))
+    )
+    const failed = options(list, 2, 1)
+    const [source] = failed.catalogue.kind === 'SNAPSHOTS' ? failed.catalogue.manifest.sources : []
+    if (!source?.head) throw new Error('Expected a source head.')
+    source.head.buildFailed = true
+    const { result } = renderHook(() => useCharacterPreparationCatalogue(failed), {
+      wrapper: wrapper()
+    })
+    await waitFor(() => expect(result.current.spells?.[0]?.label).toBe('Original'))
+    expect(result.current.publishFailed).toBe(true)
+    const rebuilding = renderHook(() => useCharacterPreparationCatalogue(options(list, 2, 1)), {
+      wrapper: wrapper()
+    })
+    await waitFor(() => expect(rebuilding.result.current.spells).toBeDefined())
+    expect(rebuilding.result.current.publishFailed).toBe(false)
+    expect(rebuilding.result.current.updating).toBe(true)
+  })
 })

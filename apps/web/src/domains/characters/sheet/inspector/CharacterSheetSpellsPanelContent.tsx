@@ -348,7 +348,12 @@ export function CharacterSheetSpellsPanelContent({
               Preparation options are unavailable. {preparationOptionsError}
             </Text>
           ) : null}
-          {catalogue.updating ? (
+          {catalogue.publishFailed ? (
+            <Text className={inspectorShellStyles.muted} role='status'>
+              New content cannot be published right now, so spell preparation options may be out of
+              date.
+            </Text>
+          ) : catalogue.updating ? (
             <Text className={inspectorShellStyles.muted} role='status'>
               Spell content is updating. Preparation will be available when it finishes.
             </Text>

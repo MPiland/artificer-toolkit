@@ -8,6 +8,7 @@ import { presentCampaignPlainText } from '@artificer-toolkit/shared/campaign/tex
 import { contentOrigin } from './contentOrigin'
 import { createContentSnapshotStore } from './contentSnapshotStore'
 import {
+  isContentSnapshotManifestPublishFailed,
   isContentSnapshotManifestUpdating,
   listContentSnapshotManifestObjects
 } from './manifestObjects'
@@ -87,6 +88,7 @@ export function useCharacterPreparationCatalogue(options?: CharacterPreparationO
     spells,
     revision,
     updating: manifest ? isContentSnapshotManifestUpdating(manifest) : false,
+    publishFailed: manifest ? isContentSnapshotManifestPublishFailed(manifest) : false,
     isPending: Boolean(manifest && !isError && objects.isPending),
     isError
   }
