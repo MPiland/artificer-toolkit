@@ -73,7 +73,10 @@ jobs:
         run: |
           # The origins become the deployment's built-in CONVEX_URL and CONVEX_SITE_URL (the auth config's
           # domain). The instance name matches the local container, so one /instance_name check serves both.
-          docker run -d --name convex-live -p 127.0.0.1:3210:3210 -p 127.0.0.1:3211:3211 \
+          # Host network and the local container's name, as in browser-journeys.yml, so the local fixtures
+          # script and the seed's Content snapshot build reach the R2 substitute the same way.
+          docker run -d --name phase82-convex-local-linux --network host \
+            --add-host host.docker.internal:127.0.0.1 \
             -e INSTANCE_NAME=phase82-local-linux \
             -e APPLICATION_MAX_CONCURRENT_QUERIES="$CONVEX_BACKEND_MAX_CONCURRENT" \
             -e APPLICATION_MAX_CONCURRENT_MUTATIONS="$CONVEX_BACKEND_MAX_CONCURRENT" \
@@ -85,12 +88,17 @@ jobs:
           done
           echo 'Convex backend did not become ready.' >&2
           exit 1
+      # The seed builds and verifies the SRD Content snapshot, so the deployment needs its env and the R2 substitute.
+      - name: Provision the throwaway env
+        run: node scripts/throwawayConvexStack.mjs --secrets-file="$RUNNER_TEMP/throwaway-secrets"
+      - name: Start the local Convex fixtures
+        run: pwsh -NoProfile -File scripts/localConvexFixtures.ps1 -Action start
       - name: Deploy, seed and audit
         env:
           STEPS: ${{ inputs.steps }}
         run: |
           # --steps only when the dispatch input is set; the script owns the default step list.
-          args=(--container=convex-live --log-dir=live-backend-logs)
+          args=(--container=phase82-convex-local-linux--log-dir=live-backend-logs)
           if [ -n "$STEPS" ]; then args+=(--steps="$STEPS"); fi
           node scripts/liveBackendValidation.mjs "${args[@]}"
       - name: Generated files match the commit
@@ -123,7 +131,7 @@ jobs:
           if-no-files-found: ignore
       - name: Backend log tail
         if: failure()
-        run: docker logs --tail 100 convex-live
+        run: docker logs --tail 100 phase82-convex-local-linux
 
   # Commits the regenerated files back to the ci/** branch when generated-file drift was the only failure.
   # Guards: ci/** ref only (never the phase branch or main); full runs only; HEAD is not already an
