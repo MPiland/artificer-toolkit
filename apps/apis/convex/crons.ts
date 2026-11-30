@@ -8,6 +8,12 @@ crons.interval(
   internal.notifications.delivery.dispatch,
   {}
 )
+crons.interval(
+  'recover expired content snapshot builds',
+  { minutes: 5 },
+  internal.contentSnapshots.heads.recoverExpiredBuilds,
+  {}
+)
 crons.daily(
   'delete superseded content snapshots',
   { hourUTC: 9, minuteUTC: 30 },

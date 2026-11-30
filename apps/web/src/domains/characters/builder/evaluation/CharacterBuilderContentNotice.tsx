@@ -28,7 +28,7 @@ export function CharacterBuilderContentNotice({
 }) {
   const failed = status.failedKind !== undefined
   const loading = status.preparing || status.loadingKinds.length > 0
-  if (!failed && !loading && !status.updating) return null
+  if (!failed && !loading && !status.updating && !status.publishFailed) return null
 
   return (
     <Stack gap='xs'>
@@ -56,7 +56,11 @@ export function CharacterBuilderContentNotice({
           </Text>
         </Group>
       ) : null}
-      {status.updating ? (
+      {status.publishFailed ? (
+        <Text size='sm' c='dimmed' role='status'>
+          New content cannot be published right now, so your choices may be out of date.
+        </Text>
+      ) : status.updating ? (
         <Text size='sm' c='dimmed' role='status'>
           Content was just published and is still updating. Your choices may change when it
           finishes.

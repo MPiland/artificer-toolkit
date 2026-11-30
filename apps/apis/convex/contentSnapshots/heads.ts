@@ -35,6 +35,7 @@ import { isImportRowVisible } from '../imports/visibility'
 import {
   CONTENT_SNAPSHOT_BUILD_DELAY_MS,
   readContentSnapshotHead,
+  recoverExpiredContentSnapshotBuilds,
   scheduleContentSnapshotBuild,
   vContentSnapshotScopeRef,
   type ContentSnapshotScopeRef
@@ -407,7 +408,8 @@ export const commitBuild = internalMutation({
       kinds: args.kinds,
       builtRevision: args.revisionBuiltFrom,
       buildScheduledAt: dirty ? now : undefined,
-      failedBuilds: undefined
+      failedBuilds: undefined,
+      buildFailed: undefined
     })
     if (dirty)
       await scheduleContentSnapshotBuild(ctx.scheduler, ref, CONTENT_SNAPSHOT_BUILD_DELAY_MS)
@@ -434,16 +436,20 @@ export const awaitCompilation = internalMutation({
   }
 })
 
-/** Retries a failed build with exponential backoff; later marks retry after that. */
+/**
+ * Ends a failed build's lease. A transient failure retries with exponential backoff. One that
+ * cannot recover by itself (`retry` false, or the retries are spent) records `buildFailed` for the
+ * web and leaves the lease free, so the next mark rebuilds at once.
+ */
 export const failBuild = internalMutation({
-  args: () => vContentSnapshotScopeRef,
+  args: () => ({ ...vContentSnapshotScopeRef, retry: v.boolean() }),
   returns: () => v.null(),
-  handler: async (ctx, ref) => {
+  handler: async (ctx, { retry, ...ref }) => {
     const head = await readContentSnapshotHead(ctx.db, ref)
     if (!head) return null
     const failedBuilds = (head.failedBuilds ?? 0) + 1
-    if (failedBuilds > MAX_AUTOMATIC_RETRIES) {
-      await ctx.db.patch(head._id, { failedBuilds, buildScheduledAt: undefined })
+    if (!retry || failedBuilds > MAX_AUTOMATIC_RETRIES) {
+      await ctx.db.patch(head._id, { failedBuilds, buildScheduledAt: undefined, buildFailed: true })
       return null
     }
     await ctx.db.patch(head._id, { failedBuilds, buildScheduledAt: Date.now() })
@@ -453,6 +459,29 @@ export const failBuild = internalMutation({
       CONTENT_SNAPSHOT_FIRST_RETRY_MS * 2 ** (failedBuilds - 1)
     )
     return null
+  }
+})
+
+/** Cron: reschedules builds whose lease expired without a failure record. */
+export const recoverExpiredBuilds = internalMutation({
+  args: () => ({}),
+  returns: () => v.null(),
+  handler: async (ctx) => {
+    await recoverExpiredContentSnapshotBuilds(ctx)
+    return null
+  }
+})
+
+/** Whether a scope's latest content is published; false for a missing head. */
+export const readIsBuilt = internalQuery({
+  args: () => vContentSnapshotScopeRef,
+  returns: () => v.boolean(),
+  handler: async (ctx, { scope, scopeId }) => {
+    const head = await ctx.db
+      .query('contentSnapshotHeads')
+      .withIndex('by_scope_scopeId', (q) => q.eq('scope', scope).eq('scopeId', scopeId))
+      .unique()
+    return head !== null && head.builtRevision >= head.revision
   }
 })
 

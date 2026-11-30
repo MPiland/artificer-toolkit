@@ -7,7 +7,10 @@ import type {
 } from '@artificer-toolkit/schema/api/characterBuilderQueries'
 import type { ContentSnapshotKind } from '@artificer-toolkit/schema/api/contentSnapshots'
 import { getCharacterBuilderActiveCharacter } from '#app/data/characters/queries'
-import { isContentSnapshotManifestUpdating } from '#app/data/contentSnapshots/manifestObjects'
+import {
+  isContentSnapshotManifestPublishFailed,
+  isContentSnapshotManifestUpdating
+} from '#app/data/contentSnapshots/manifestObjects'
 import { holdPrivateContentSnapshots } from '#app/data/contentSnapshots/privateContent'
 import {
   getContentSnapshotManifest,
@@ -28,6 +31,8 @@ import type { ReadyCharacterBuilderAuthoringSession } from './characterBuilderAu
 export type CharacterBuilderContentStatus = {
   preparing: boolean
   updating: boolean
+  /** A source's latest build failed, so its content may stay out of date until the next publish. */
+  publishFailed: boolean
   loadingKinds: readonly ContentSnapshotKind[]
   /** `null` when evaluation failed without a content kind to blame; absent when it succeeded. */
   failedKind?: ContentSnapshotKind | null
@@ -164,6 +169,7 @@ export function useCharacterBuilderEvaluation(
     () => ({
       preparing: !inputsFailed && !evaluate,
       updating: manifest.data ? isContentSnapshotManifestUpdating(manifest.data) : false,
+      publishFailed: manifest.data ? isContentSnapshotManifestPublishFailed(manifest.data) : false,
       loadingKinds,
       ...(inputsFailed ? { failedKind: null } : failedKind === undefined ? {} : { failedKind })
     }),

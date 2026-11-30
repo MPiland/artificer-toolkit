@@ -222,6 +222,23 @@ describe('useContentCatalogue', () => {
     expect(result.current.items).toHaveLength(2)
   })
 
+  it('reports a failed publish for a head whose latest build failed, and keeps its rows', async () => {
+    serve(platform)
+    const source = platformSource(PLATFORM_SOURCE_ID, SYSTEM_ID, platform, {
+      revision: 3,
+      builtRevision: 2
+    })
+    catalogue.manifest.mockResolvedValue(
+      manifestOf([{ ...source, head: { ...source.head, buildFailed: true as const } }])
+    )
+
+    const { result } = renderHook(() => useContentCatalogue('FEAT'), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.isPending).toBe(false))
+
+    expect(result.current.publishFailed).toBe(true)
+    expect(result.current.items).toHaveLength(2)
+  })
+
   it('narrows the rows to a System and a source without narrowing the summary', async () => {
     serve(platform, otherPlatform, homebrew)
     catalogue.manifest.mockResolvedValue(

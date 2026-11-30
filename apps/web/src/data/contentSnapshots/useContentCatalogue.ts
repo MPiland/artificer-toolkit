@@ -10,6 +10,7 @@ import {
 import { contentOrigin } from './contentOrigin'
 import { createContentSnapshotStore } from './contentSnapshotStore'
 import {
+  isContentSnapshotManifestPublishFailed,
   isContentSnapshotManifestUpdating,
   listContentSnapshotManifestObjects
 } from './manifestObjects'
@@ -118,6 +119,7 @@ export function useContentCatalogue(
     items: visibleItems,
     summary,
     updating: manifestData ? isContentSnapshotManifestUpdating(manifestData) : false,
+    publishFailed: manifestData ? isContentSnapshotManifestPublishFailed(manifestData) : false,
     isPending: !isError && (manifest.isPending || objects.isPending),
     isError
   }

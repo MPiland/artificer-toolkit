@@ -160,4 +160,33 @@ describe('seeding a changed corpus', () => {
       `Canonical definitions were removed from the corpus, which the seed cannot apply: ${sense.id}.`
     )
   }, 120_000)
+
+  it('fails the seed when the snapshot build fails, and publishes once it can build', async () => {
+    const t = convexTest(schema, import.meta.glob('/apps/apis/convex/**/*.*s'))
+    embedCorpus([background(acolyte.id, 'Acolyte')])
+    const head = () =>
+      t.run((ctx) =>
+        ctx.db
+          .query('contentSnapshotHeads')
+          .withIndex('by_scope_scopeId', (q) =>
+            q.eq('scope', 'SOURCE').eq('scopeId', SRD_CONTENT_SOURCE.id)
+          )
+          .unique()
+      )
+
+    try {
+      // The staging misconfiguration: a mode the storage does not accept.
+      vi.stubEnv('MEDIA_STORAGE_MODE', 'R2')
+      await expect(t.action(internal.content.seed.seed, {})).rejects.toThrow(/MEDIA_STORAGE_MODE/)
+      expect(await head()).toMatchObject({ builtRevision: 0, buildFailed: true })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+
+    // The corpus is already stored, so the replay only publishes it.
+    expect(await t.action(internal.content.seed.seed, {})).toMatchObject({ reused: 4 })
+    const published = await head()
+    expect(published).toMatchObject({ builtRevision: published?.revision })
+    expect(Object.keys(published!.kinds)).toEqual(['BACKGROUND'])
+  }, 120_000)
 })

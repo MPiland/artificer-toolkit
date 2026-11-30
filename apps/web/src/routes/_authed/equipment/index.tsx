@@ -75,6 +75,7 @@ function EquipmentRoute() {
         attributeColumns={equipmentListAttributeColumns}
         sortOptions={equipmentListSortOptions}
         updating={listing.updating}
+        publishFailed={listing.publishFailed}
         error={listing.error}
         loading={listing.loading}
         onCreate={() => navigate({ to: '/equipment/new' })}

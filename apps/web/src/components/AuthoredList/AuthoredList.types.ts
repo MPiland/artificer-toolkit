@@ -82,6 +82,8 @@ export interface AuthoredListPageProps {
   cardOnly?: boolean
   /** The published content is still rebuilding; the list shows the previous build (ADR 0036). */
   updating?: boolean
+  /** The latest content build failed, so the list may be out of date; shown instead of `updating`. */
+  publishFailed?: boolean
   onCreate?: () => void
   onView?: (item: AuthoredListItem) => void
   onViewIntent?: (item: AuthoredListItem) => void

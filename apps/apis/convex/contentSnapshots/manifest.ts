@@ -30,6 +30,7 @@ async function readHead(ctx: QueryCtx, { scope, scopeId }: ContentSnapshotScopeR
       scopeId,
       revision: head.revision,
       builtRevision: head.builtRevision,
+      ...(head.buildFailed ? { buildFailed: head.buildFailed } : {}),
       kinds: head.kinds
     }
   )

@@ -48,7 +48,7 @@ Q16 makes Convex database I/O the binding free-tier constraint. Published conten
      the stored compilation beside the normalized documents, in the same root order. Build and read validation bind every pin to
      its root, kind and System, and SOURCE pins to their actual source scope.
    - **Heads:** Convex records each scope's current hashes in `contentSnapshotHeads`.
-   - **Building:** a coalesced, compare-and-set-fenced scheduled action, triggered from the writing transaction through the existing mutation triggers.
+   - **Building:** a coalesced, compare-and-set-fenced scheduled action, triggered from the writing transaction through the existing mutation triggers. A build that fails or dies never strands its scope (amended 2026-11-29): a failure records `buildFailed` on the head and frees the lease, a cron recovers expired leases, and the SRD seed builds its scope inline and fails if it is not published.
    - **Cleanup:** superseded objects are deleted after 7 days.
 2. **Delivery.** A route on the session Worker serves the objects, separately from ADR 0037's web Worker.
    - PLATFORM source objects are public and immutable; future System objects will be too.

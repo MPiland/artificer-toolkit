@@ -50,6 +50,7 @@ export function RaceCataloguePage() {
         attributeColumns={raceListAttributeColumns}
         sortOptions={raceListSortOptions}
         updating={listing.updating}
+        publishFailed={listing.publishFailed}
         error={listing.error}
         loading={listing.loading}
         onCreate={() => navigate({ to: '/races/new' })}

@@ -25,6 +25,7 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { compilePublicationDocument, parsePublicationDocument } from './publicationDocument'
 import { srdManifestBrotliBase64 } from './srdManifest.generated'
 import { internal } from '../_generated/api'
+import { buildContentSnapshotScope } from '../contentSnapshots/actions'
 import { internalAction, type ActionCtx } from '../_generated/server'
 import { sourceImportBatches } from './importBatches'
 
@@ -312,7 +313,15 @@ export const seed = internalAction({
       counts.reused += batch.reused
       counts.replaced += batch.replaced
     }
-    return { ...(await auditPrepared(ctx, manifest)), ...counts }
+    const result = { ...(await auditPrepared(ctx, manifest)), ...counts }
+    // Marking only schedules the snapshot build; a seed that returns before it commits reports
+    // success while the libraries stay empty. Building here (the commit is a compare-and-set, so
+    // a build already scheduled by the marks only becomes stale) makes a failure the seed's own.
+    const snapshotScope = { scope: 'SOURCE', scopeId: manifest.contentSource.id } as const
+    await buildContentSnapshotScope(ctx, snapshotScope)
+    if (!(await ctx.runQuery(internal.contentSnapshots.heads.readIsBuilt, snapshotScope)))
+      throw new Error('The SRD content snapshot was not published after the build.')
+    return result
   }
 })
 

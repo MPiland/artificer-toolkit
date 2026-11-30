@@ -568,6 +568,73 @@ describe('content snapshot builds', () => {
     }
   }, 30_000)
 
+  it('records a configuration failure without holding the lease, and the next mark rebuilds', async () => {
+    const { t, server, userSource, publish, settle, head } = await setup()
+    try {
+      await publish('FEAT', homebrew(grappler))
+      // The staging misconfiguration: a mode the storage does not accept.
+      vi.stubEnv('MEDIA_STORAGE_MODE', 'R2')
+      await expect(t.action(internal.contentSnapshots.actions.build, userSource)).rejects.toThrow(
+        /MEDIA_STORAGE_MODE/
+      )
+      const failed = await head(userSource)
+      expect(failed).toMatchObject({ buildFailed: true, failedBuilds: 1 })
+      expect(failed?.buildScheduledAt).toBeUndefined()
+
+      vi.unstubAllEnvs()
+      await publish('FEAT', homebrew(grappler))
+      const marked = await head(userSource)
+      expect(marked?.buildScheduledAt).toBeDefined()
+      expect(marked?.buildFailed).toBeUndefined()
+      await settle()
+      const built = await head(userSource)
+      expect(built).toMatchObject({ builtRevision: built?.revision })
+      expect(built?.buildFailed).toBeUndefined()
+    } finally {
+      await server.close()
+    }
+  }, 30_000)
+
+  it('reschedules a build whose lease expired without a new mark', async () => {
+    const { t, server, userSource, publish, settle, head } = await setup()
+    try {
+      await publish('FEAT', homebrew(grappler))
+      await settle()
+      const built = await head(userSource)
+      const lose = (ageMs: number) =>
+        t.run(async (ctx) => {
+          const row = await ctx.db
+            .query('contentSnapshotHeads')
+            .withIndex('by_scope_scopeId', (q) =>
+              q.eq('scope', userSource.scope).eq('scopeId', userSource.scopeId)
+            )
+            .unique()
+          await ctx.db.patch(row!._id, {
+            revision: row!.revision + 1,
+            buildScheduledAt: Date.now() - ageMs
+          })
+        })
+      const recover = () => t.mutation(internal.contentSnapshots.heads.recoverExpiredBuilds, {})
+
+      // A build that is still inside its lease is left to finish.
+      await lose(60_000)
+      await recover()
+      expect(await head(userSource)).toMatchObject({ revision: built!.revision + 1 })
+      expect((await head(userSource))!.buildScheduledAt).toBeLessThan(Date.now() - 50_000)
+
+      await lose(16 * 60_000)
+      await recover()
+      expect((await head(userSource))!.buildScheduledAt).toBeGreaterThan(Date.now() - 5_000)
+      await settle()
+      const recovered = await head(userSource)
+      // `lose` bumped the revision twice; the recovered build catches up with both.
+      expect(recovered).toMatchObject({ builtRevision: built!.revision + 2 })
+      expect(recovered?.buildScheduledAt).toBeUndefined()
+    } finally {
+      await server.close()
+    }
+  }, 30_000)
+
   it('excludes a hidden import row', async () => {
     const { server, userSource, publish, settle, head, rootIds } = await setup()
     try {
