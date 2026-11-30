@@ -146,7 +146,10 @@ describe('useCharacterPreparationCatalogue', () => {
 
   it('reports a failed build as a publish failure, not only as updating', async () => {
     const list = part('Original')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(list.json)))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => new Response(list.json))
+    )
     const failed = options(list, 2, 1)
     const [source] = failed.catalogue.kind === 'SNAPSHOTS' ? failed.catalogue.manifest.sources : []
     if (!source?.head) throw new Error('Expected a source head.')
