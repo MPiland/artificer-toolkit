@@ -73,6 +73,7 @@ function ClassesRoute() {
         attributeColumns={classListAttributeColumns}
         sortOptions={classListSortOptions}
         updating={listing.updating}
+        publishFailed={listing.publishFailed}
         error={listing.error}
         loading={listing.loading}
         onCreate={() => navigate({ to: '/classes/new' })}

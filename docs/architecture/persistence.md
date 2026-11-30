@@ -1234,8 +1234,8 @@ identities, numeric versions and stored parent metadata, and original storage ch
   and the Builder's parent rule; a shared child whose parent is neither shared nor an enabled official root is
   excluded, not failed. No `SYSTEM` head exists yet (D67); System and vocabulary keep their room-input path.
 - **`contentSnapshotHeads`** (`by_scope_scopeId`): the contract head (`revision`, `builtRevision`, per-kind
-  `index`, `list` and `documents` refs) plus `buildScheduledAt`, a build lease (15 minutes) and `failedBuilds`
-  to bound automatic retries.
+  `index`, `list` and `documents` refs, and `buildFailed`) plus `buildScheduledAt` (`by_buildScheduledAt`), a build
+  lease (15 minutes) and `failedBuilds` to bound automatic retries.
 - **`contentSnapshotObjects`** (`by_key`, `by_supersededAt`): `createdAt`, `supersededAt` once no head references
   the key, and `deletingAt` while cleanup deletes it.
 - **Dirty marking.** Triggers in `lib/mutations.ts` mark a scope once per transaction, bump `revision` and
@@ -1252,7 +1252,18 @@ identities, numeric versions and stored parent metadata, and original storage ch
   write from the build would lose every OCC retry to them and strand the lease. Otherwise `awaitCompilation`
   releases the lease (or reschedules if a mark beat it), so the compilation's own mark schedules the next build.
   Only other errors take `failBuild`'s backoff (1, 2, 4, 8 and 16 minutes); when `failBuild` itself cannot
-  commit, the action schedules the first backoff, so a held lease always ends in a scheduled build.
+  commit, the action schedules the first backoff, so a held lease always ends in a scheduled build. A failure that
+  cannot recover by itself (the storage configuration, or the fifth retry) frees the lease and sets
+  `buildFailed`, which the manifest passes to the web (the lists and the Builder then say new content cannot be
+  published, instead of "still updating"); the next mark clears it and rebuilds at once, as does a commit.
+- **Lease recovery.** A build action that dies without recording a failure (a deploy, the action time limit) leaves
+  its lease set, and Convex does not retry scheduled actions. `heads:recoverExpiredBuilds` (cron, every 5 minutes)
+  reads only leases older than 15 minutes through `by_buildScheduledAt` and reschedules the unbuilt heads among
+  them; a built head only loses its stale lease. Marking and the sweep share one lease rule (`marking.ts`).
+- **Seed.** `content/seed:seed` builds the SRD source scope inline after the corpus is audited
+  (`buildContentSnapshotScope`, the build action's own body) and throws with the build's error unless the head
+  is built, so a seed that returns has published. Its commit is the same compare-and-set: a build the marks
+  scheduled meanwhile finds `builtRevision` already current and commits nothing (`STALE`).
 - **`commitBuild`** is a compare-and-set that writes only when `revisionBuiltFrom > builtRevision`, inserts or
   revives referenced rows and supersedes the previous head's other keys. A referenced key that is being deleted
   or has vanished returns `RETRY` and reschedules after a minute. A deleted source or Campaign deletes its head
@@ -1261,7 +1272,7 @@ identities, numeric versions and stored parent metadata, and original storage ch
   objects with provider confirmation, then the rows, in batches of 100. A claimed key is never reused, a claim
   older than an hour is retried, and automatic retries stop after 5.
 - **Storage.** `CONTENT_SNAPSHOT_R2_BUCKET` names a separate private bucket reached with the media endpoint and
-  credentials; a missing configuration fails the build without retries. The build marks PLATFORM objects public.
+  credentials; a missing configuration fails the build without retries and records `buildFailed`. The build marks PLATFORM objects public.
 - `contentSnapshots/migrations:rebuild` marks every source and every Campaign with shares; run it after an
   object-format change with `{"reset": true}`, after deleting the old head and object rows.
 

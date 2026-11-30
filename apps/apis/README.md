@@ -649,7 +649,8 @@ denial, and privileged content integration remain required.
 With the local deployment running, use `yarn seed:srd:convex:local`, then
 `yarn audit:srd:convex:local` from this workspace. Both scripts target the local Docker backend at `http://127.0.0.1:3210` through
 `scripts/convexRunLocal.mjs`, which generates an admin key inside the container for the run.
-`content/seed` is an internal Node action loading the preserved `packages/source-data` corpus;
+`content/seed` is an internal Node action loading the preserved `packages/source-data` corpus and
+building the SRD content snapshot before it returns (it fails if the snapshot cannot be published);
 `content/import` contains internal, indexed mutations and read-back queries. These are provisioning
 operations, not public authoring endpoints. Verify public denial with
 `yarn tsx --env-file=apps/apis/.env.local apps/apis/tests/developmentSourceImport.ts` from the root.

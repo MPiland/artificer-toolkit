@@ -576,6 +576,35 @@ describe('CharacterBuilderAuthoringRuntime', () => {
     expect(await screen.findByText(/still updating/i)).toBeInTheDocument()
   })
 
+  it('says new content cannot be published, instead of still updating, after a failed build', async () => {
+    mocks.manifest.mockReturnValue({
+      ...builtManifest,
+      sources: [
+        {
+          contentSourceId: '00000000-0000-4000-8000-000000000001',
+          kind: 'USER',
+          head: {
+            scope: 'SOURCE',
+            scopeId: '00000000-0000-4000-8000-000000000001',
+            revision: 3,
+            builtRevision: 2,
+            buildFailed: true,
+            kinds: {}
+          }
+        }
+      ]
+    } satisfies ContentSnapshotManifestDto)
+    renderWithAppProviders(
+      <CharacterBuilderAuthoringRuntime
+        data={editData(characterBuilderDraftPayloadFixture)}
+        mode='edit'
+      />
+    )
+
+    expect(await screen.findByText(/cannot be published right now/i)).toBeInTheDocument()
+    expect(screen.queryByText(/still updating/i)).not.toBeInTheDocument()
+  })
+
   it('names content that failed to load and retries the evaluation', async () => {
     const user = userEvent.setup()
     // The resolved payload matches the opened draft, so no debounced re-evaluation follows the retry.

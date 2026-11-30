@@ -385,6 +385,8 @@ export const contentSnapshotHeadSchema = lazySchema(() =>
     scopeId: postgresUuidSchema,
     revision: z.number().check(z.int()).check(z.gte(0)),
     builtRevision: z.number().check(z.int()).check(z.gte(0)),
+    // Set while the scope's latest build failed and no retry is pending; the next mark rebuilds.
+    buildFailed: z.optional(z.literal(true)),
     kinds: z.partialRecord(
       contentSnapshotKindSchema,
       z.strictObject({
@@ -448,7 +450,8 @@ export const contentSnapshotManifestInputSchema = lazySchema(() =>
 
 /**
  * A null head means the scope has no built content yet. A head whose `revision` exceeds
- * `builtRevision` is still rebuilding; its objects are the previous build's.
+ * `builtRevision` is still rebuilding; its objects are the previous build's. A head with
+ * `buildFailed` is not rebuilding: its latest build failed, so its objects may be out of date.
  */
 export const contentSnapshotManifestDtoSchema = lazySchema(() =>
   z.strictObject({

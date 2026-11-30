@@ -75,6 +75,7 @@ function SpellsRoute() {
         attributeColumns={spellListAttributeColumns}
         sortOptions={spellListSortOptions}
         updating={listing.updating}
+        publishFailed={listing.publishFailed}
         error={listing.error}
         loading={listing.loading}
         onCreate={() => navigate({ to: '/spells/new' })}

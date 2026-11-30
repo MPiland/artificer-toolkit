@@ -84,6 +84,7 @@ function CreaturesRoute() {
         attributeColumns={creatureListAttributeColumns}
         sortOptions={creatureListSortOptions}
         updating={listing.updating}
+        publishFailed={listing.publishFailed}
         error={listing.error}
         loading={listing.loading}
         onCreate={() => navigate({ to: '/creatures/new' })}

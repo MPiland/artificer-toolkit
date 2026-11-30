@@ -6260,6 +6260,7 @@ export declare const api: {
                   campaign: {
                     contentMaturity: "STANDARD" | "MATURE";
                     head: {
+                      buildFailed?: true;
                       builtRevision: number;
                       kinds: {
                         BACKGROUND?: {
@@ -6408,6 +6409,7 @@ export declare const api: {
                   sources: Array<{
                     contentSourceId: string;
                     head: {
+                      buildFailed?: true;
                       builtRevision: number;
                       kinds: {
                         BACKGROUND?: {
@@ -17247,6 +17249,7 @@ export declare const api: {
                   campaign: {
                     contentMaturity: "STANDARD" | "MATURE";
                     head: {
+                      buildFailed?: true;
                       builtRevision: number;
                       kinds: {
                         BACKGROUND?: {
@@ -17395,6 +17398,7 @@ export declare const api: {
                   sources: Array<{
                     contentSourceId: string;
                     head: {
+                      buildFailed?: true;
                       builtRevision: number;
                       kinds: {
                         BACKGROUND?: {
@@ -291525,6 +291529,7 @@ export declare const api: {
           sources: Array<{
             contentSourceId: string;
             head: {
+              buildFailed?: true;
               builtRevision: number;
               kinds: {
                 BACKGROUND?: {
@@ -291682,6 +291687,7 @@ export declare const api: {
           campaign: {
             contentMaturity: "STANDARD" | "MATURE";
             head: {
+              buildFailed?: true;
               builtRevision: number;
               kinds: {
                 BACKGROUND?: {
@@ -291830,6 +291836,7 @@ export declare const api: {
           sources: Array<{
             contentSourceId: string;
             head: {
+              buildFailed?: true;
               builtRevision: number;
               kinds: {
                 BACKGROUND?: {
@@ -309625,7 +309632,7 @@ export declare const internal: {
       failBuild: FunctionReference<
         "mutation",
         "internal",
-        { scope: "SOURCE" | "CAMPAIGN"; scopeId: string },
+        { retry: boolean; scope: "SOURCE" | "CAMPAIGN"; scopeId: string },
         null
       >;
       finishDeletedObjects: FunctionReference<
@@ -309645,6 +309652,12 @@ export declare const internal: {
         "internal",
         { scope: "SOURCE" | "CAMPAIGN"; scopeId: string },
         { publicAccess: boolean; revision: number; scopeExists: boolean } | null
+      >;
+      readIsBuilt: FunctionReference<
+        "query",
+        "internal",
+        { scope: "SOURCE" | "CAMPAIGN"; scopeId: string },
+        boolean
       >;
       readScopeKind: FunctionReference<
         "query",
@@ -309673,6 +309686,7 @@ export declare const internal: {
         | { continueCursor: string; isDone: boolean; sources: Array<string> }
         | { pendingCompilation: true }
       >;
+      recoverExpiredBuilds: FunctionReference<"mutation", "internal", {}, null>;
     };
     manifest: {
       readTokenGrant: FunctionReference<

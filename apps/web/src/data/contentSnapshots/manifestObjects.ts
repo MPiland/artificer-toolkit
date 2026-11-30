@@ -58,9 +58,26 @@ export function listContentSnapshotManifestObjects(
   ]
 }
 
+function someHead(
+  manifest: ContentSnapshotManifestHeads,
+  test: (head: ContentSnapshotHead) => boolean
+): boolean {
+  return [...manifest.sources.map((source) => source.head), manifest.campaign?.head].some(
+    (head) => head !== null && head !== undefined && test(head)
+  )
+}
+
 /** A head whose `revision` is ahead of `builtRevision` still serves its previous build. */
 export function isContentSnapshotManifestUpdating(manifest: ContentSnapshotManifestHeads): boolean {
-  return [...manifest.sources.map((source) => source.head), manifest.campaign?.head].some(
-    (head) => head !== null && head !== undefined && head.revision > head.builtRevision
-  )
+  return someHead(manifest, (head) => head.revision > head.builtRevision)
+}
+
+/**
+ * A head whose latest build failed is not rebuilding, so its previous build may stay out of date
+ * until the next publish. Surfaces show this instead of the updating notice.
+ */
+export function isContentSnapshotManifestPublishFailed(
+  manifest: ContentSnapshotManifestHeads
+): boolean {
+  return someHead(manifest, (head) => head.buildFailed === true)
 }

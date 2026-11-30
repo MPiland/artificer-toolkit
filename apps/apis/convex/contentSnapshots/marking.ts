@@ -8,6 +8,7 @@ import type { DataModel } from '../_generated/dataModel'
 export const CONTENT_SNAPSHOT_BUILD_DELAY_MS = 2_000
 // Longer than the 10-minute action limit, so an expired lease means the build is gone.
 const BUILD_LEASE_MS = 15 * 60_000
+const RECOVERY_BATCH_SIZE = 50
 
 // ponytail: SYSTEM-scope content (System, vocabulary, definitions) has no object format yet, so
 // no SYSTEM head is built. Every content source, PLATFORM or USER, is its own SOURCE scope.
@@ -68,10 +69,44 @@ export async function markContentSnapshotScope(
       head.buildScheduledAt !== undefined && head.buildScheduledAt >= now - BUILD_LEASE_MS
     await db.patch(head._id, {
       revision: head.revision + 1,
-      ...(scheduled ? {} : { buildScheduledAt: now })
+      ...(scheduled ? {} : { buildScheduledAt: now, buildFailed: undefined })
     })
     if (!scheduled)
       await scheduleContentSnapshotBuild(scheduler, ref, CONTENT_SNAPSHOT_BUILD_DELAY_MS)
   }
   return true
+}
+
+/**
+ * Reschedules every unbuilt head whose lease expired: its build action died without recording a
+ * failure (a deploy, the action time limit), and no new mark may ever come to retry it. A head
+ * that is built needs no build, so only its stale lease is released. Reads only expired leases.
+ */
+export async function recoverExpiredContentSnapshotBuilds({
+  db,
+  scheduler
+}: {
+  db: GenericDatabaseWriter<DataModel>
+  scheduler: Scheduler
+}) {
+  const now = Date.now()
+  const expired = await db
+    .query('contentSnapshotHeads')
+    .withIndex('by_buildScheduledAt', (q) =>
+      q.gte('buildScheduledAt', 0).lt('buildScheduledAt', now - BUILD_LEASE_MS)
+    )
+    .take(RECOVERY_BATCH_SIZE)
+  for (const { _id, scope, scopeId, revision, builtRevision } of expired) {
+    // No SYSTEM head exists (it has no build), so that scope only narrows the type.
+    if (builtRevision >= revision || scope === 'SYSTEM') {
+      await db.patch(_id, { buildScheduledAt: undefined })
+      continue
+    }
+    await db.patch(_id, { buildScheduledAt: now, buildFailed: undefined })
+    await scheduleContentSnapshotBuild(
+      scheduler,
+      { scope, scopeId },
+      CONTENT_SNAPSHOT_BUILD_DELAY_MS
+    )
+  }
 }

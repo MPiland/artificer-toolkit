@@ -75,6 +75,7 @@ function BackgroundsRoute() {
         attributeColumns={backgroundListAttributeColumns}
         sortOptions={backgroundListSortOptions}
         updating={listing.updating}
+        publishFailed={listing.publishFailed}
         error={listing.error}
         loading={listing.loading}
         onCreate={() => navigate({ to: '/backgrounds/new' })}

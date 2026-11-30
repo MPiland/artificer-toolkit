@@ -123,6 +123,7 @@ const authHttp = /^((GET|POST) \/api\/auth\/|adapter:)/
 const background = new Set([
   'notifications/delivery:dispatch',
   'contentSnapshots/actions:deleteSupersededObjects',
+  'contentSnapshots/heads:recoverExpiredBuilds',
   'campaigns/deletionJobs:watchdog',
   'media/assets:deleteObjects',
   'media/assets:expireOperation',

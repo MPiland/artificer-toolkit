@@ -99,6 +99,23 @@ describe('AuthoredListPage', () => {
     expect(screen.queryByText(/still updating/i)).not.toBeInTheDocument()
   })
 
+  it('says new content cannot be published, instead of still updating, after a failed build', () => {
+    renderWithAppProviders(
+      <AuthoredListPage
+        title='Spells'
+        summary='5 spells'
+        createLabel='Create Spell'
+        items={spellListItems}
+        filters={[]}
+        updating
+        publishFailed
+      />
+    )
+    expect(screen.getByText(/cannot be published right now/i)).toBeVisible()
+    expect(screen.queryByText(/still updating/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /magic missile/i })).toBeInTheDocument()
+  })
+
   it('always exposes active and draft panels with a clear empty draft state', async () => {
     const user = userEvent.setup()
 

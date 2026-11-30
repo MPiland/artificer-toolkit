@@ -48,6 +48,7 @@ export function useAuthoredCatalogue(subjectKind: ContentSnapshotKind) {
     draftLoading: drafts.status !== 'Exhausted',
     loading: catalogue.isPending,
     updating: catalogue.updating,
+    publishFailed: catalogue.publishFailed,
     error: catalogue.isError ? 'Could not load this catalogue.' : undefined
   }
 }

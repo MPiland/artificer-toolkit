@@ -62,6 +62,7 @@ export function AuthoredListPage({
   initialViewMode,
   cardOnly = false,
   updating = false,
+  publishFailed = false,
   onCreate,
   onView,
   onViewIntent,
@@ -184,7 +185,11 @@ export function AuthoredListPage({
       </div>
 
       <div aria-live='polite'>
-        {updating ? (
+        {publishFailed ? (
+          <Text size='sm' c='dimmed'>
+            New content cannot be published right now, so this list may be out of date.
+          </Text>
+        ) : updating ? (
           <Text size='sm' c='dimmed'>
             Content was just published and is still updating. This list refreshes on its own.
           </Text>

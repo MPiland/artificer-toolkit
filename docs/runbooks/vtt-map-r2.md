@@ -35,6 +35,15 @@ R2_ACCESS_KEY_ID=<bucket-scoped-access-key-id>
 R2_SECRET_ACCESS_KEY=<bucket-scoped-secret>
 ```
 
+`MEDIA_STORAGE_MODE` must be exactly lowercase `r2`; `R2` is rejected as a configuration error.
+
+The same `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` credential also writes the content snapshot
+bucket (`CONTENT_SNAPSHOT_R2_BUCKET`, for example `artificer-content-snapshots-staging`). Each
+deployed environment's credential needs **Object Read & Write** on both its media bucket and its
+content snapshot bucket. A read-only grant on the snapshot bucket, or a wrong mode value, stops
+snapshot builds and leaves the library lists empty (staging was down 10 days this way). The SRD seed
+now fails when it cannot publish its snapshot, so a bad credential or mode surfaces at seed time.
+
 Set `VITE_MEDIA_STORAGE_ORIGIN` on the web deployment to the exact origin used by signed R2 URLs.
 Keep the bucket private and do not attach a public custom domain. Never expose any credential through
 a `VITE_` variable.

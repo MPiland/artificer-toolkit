@@ -14,7 +14,10 @@ export const contentSnapshotTables = {
     buildScheduledAt: v.optional(v.number()),
     // Consecutive failed builds since the last commit; bounds automatic retries.
     failedBuilds: v.optional(v.number())
-  }).index('by_scope_scopeId', ['scope', 'scopeId']),
+  })
+    .index('by_scope_scopeId', ['scope', 'scopeId'])
+    // The recovery sweep reads only leases that have expired.
+    .index('by_buildScheduledAt', ['buildScheduledAt']),
   contentSnapshotObjects: defineTable({
     key: v.string(),
     scope: zodToConvex(contentSnapshotScopeSchema),

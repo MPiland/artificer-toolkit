@@ -75,6 +75,7 @@ function FeatsRoute() {
         attributeColumns={featListAttributeColumns}
         sortOptions={featListSortOptions}
         updating={listing.updating}
+        publishFailed={listing.publishFailed}
         error={listing.error}
         loading={listing.loading}
         onCreate={() => navigate({ to: '/feats/new' })}
