@@ -24490,14 +24490,20 @@
             {
               "id": "RELIABILITY-21.T38",
               "text": "The Sheet spell preparation catalogue (useCharacterPreparationCatalogue) shows the same cannot-publish notice as Library lists and the Builder when a Content snapshot build failed, from isContentSnapshotManifestPublishFailed, with a real-code test.",
-              "status": "TODO",
+              "status": "DONE",
+              "closes": ["RELIABILITY-21.11"],
               "wsjf": {
                 "bv": 5,
                 "tc": 5,
                 "rr": 5,
                 "size": 1
               },
-              "note": "Gap left by RELIABILITY-21.T37 (m908): the Sheet spells panel still says updating for a failed head. Resize inside RELIABILITY-21.11 scope."
+              "note": "Gap left by RELIABILITY-21.T37 (m908): the Sheet spells panel still says updating for a failed head. Resize inside RELIABILITY-21.11 scope.",
+              "mergedAt": "2026-11-29",
+              "proof": [
+                "Red-first useCharacterPreparationCatalogue.test.tsx (RED in the red-proof job): a buildFailed head sets publishFailed; a head that is only behind sets updating only",
+                "Green on bcf7de503: Tests 46359600715, Browser journeys 46359600815 (web-only, no Live run); merged 5144503b2 (m909, merge-slice run 46361475436)"
+              ]
             }
           ]
         },
