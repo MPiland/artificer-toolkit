@@ -24468,6 +24468,36 @@
                 "Green on 3a985073b: Tests full 42420325610, Live 42420320225, Browser journeys full 42420327629 (incl. passage, movement, equipment-character, disarm-browser, campaign-lifecycle) and push run 42420320221; merged 5ade29ec7 (m651, fast path)",
                 "Proof-selection gap: not a selector bug (RELIABILITY-21.19 named journeys); resolved by policy: seam slices dispatch every CI proof before green-ready (docs/architecture/ci-validation.md, Seam slices)"
               ]
+            },
+            {
+              "id": "RELIABILITY-21.T37",
+              "text": "A Content snapshot build never stalls silently: a failed build (including a storage configuration error) frees its lease and records buildFailed; a 5-minute cron reschedules unbuilt heads whose lease expired; the SRD seed builds and verifies its snapshot and fails otherwise; Library lists and the Builder show a distinct cannot-publish notice.",
+              "status": "DONE",
+              "closes": ["RELIABILITY-21.11"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 8,
+                "size": 3
+              },
+              "note": "Regression found in UAT round 1 (2026-11-29): staging Library lists showed no SRD data for 10 days. Causes: MEDIA_STORAGE_MODE was R2 (not r2) and the staging R2 token was Object Read only; storage creation threw outside the build's try, so failBuild never ran and the lease stayed held. Staging config fixed by the user; runbook vtt-map-r2.md updated.",
+              "mergedAt": "2026-11-29",
+              "proof": [
+                "Red-first: build.test.ts (configuration failure frees the lease and the next mark rebuilds; expired lease rescheduled without a mark), seedReplace.test.ts (seed fails when the snapshot build fails), AuthoredListPage.test.tsx, useContentCatalogue.test.tsx, CharacterBuilderAuthoringRuntime.test.tsx (failed-build notice); all RED in the red-proof job",
+                "Green on 2630336b4: Tests 46355083934, Live 46355083753, Browser journeys 46355083771; merged 1661fb29a by hand (workflow change, fast path, tree equal), backstop ci/merge-m908"
+              ]
+            },
+            {
+              "id": "RELIABILITY-21.T38",
+              "text": "The Sheet spell preparation catalogue (useCharacterPreparationCatalogue) shows the same cannot-publish notice as Library lists and the Builder when a Content snapshot build failed, from isContentSnapshotManifestPublishFailed, with a real-code test.",
+              "status": "TODO",
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 5,
+                "size": 1
+              },
+              "note": "Gap left by RELIABILITY-21.T37 (m908): the Sheet spells panel still says updating for a failed head. Resize inside RELIABILITY-21.11 scope."
             }
           ]
         },
