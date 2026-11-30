@@ -6033,6 +6033,48 @@
               "note": "Merged 2026-11-03 (m636, merge-slice run 41771505614). Owner-only permanent delete of an active or draft Character (characters/deletion:remove); a Campaign Character leaves its Party and open Runs."
             }
           ]
+        },
+        {
+          "id": "BUILDER-6",
+          "title": "Give a Character a portrait while building it",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User ruling 2026-11-30: add an optional portrait to the Builder Basics step; after UAT, before launch"
+          ],
+          "acs": [
+            {
+              "id": "BUILDER-6.1",
+              "text": "On the Builder Basics step, the owner can optionally add, crop, replace or remove the Character's portrait, including for a draft-only Character that has never been committed; the portrait then shows on the Sheet, the Characters list and the Campaign roster, and skipping it never blocks the build.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User ruling 2026-11-30: add an optional portrait to the Builder Basics step; after UAT, before launch"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 3,
+            "rr": 2,
+            "size": 2
+          },
+          "tasks": [
+            {
+              "id": "BUILDER-6.T1",
+              "status": "TODO",
+              "closes": ["BUILDER-6.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 2,
+                "size": 2
+              },
+              "text": "Reuse MediaImageControl (profile CHARACTER_PORTRAIT, the same lookup/attach target as CharacterSheetHero) on CharacterBasicsStep, labelled optional; verify the portrait upload path accepts a draft-only Character (characters row and owner check) and fix it at the source if not. UX: a design pass against DESIGN.md (impeccable), with the portrait placed organically beside Name and Advancement on wide screens and stacked on mobile, read-only when the Builder is read-only. Real-code tests for the draft-only upload and the step, a Storybook story, and a UAT scenario under docs/validation/uat/BUILDER.",
+              "note": "Today the only portrait control is the Sheet hero, so a draft-only Character cannot get a portrait until its first commit. Sequence after UAT round 1, before launch."
+            }
+          ]
         }
       ]
     },
