@@ -86,14 +86,14 @@ export async function selectBuilderGrantChoiceAndResolve(
   await waitForBuilderResolution(page)
 }
 
-export async function selectBuilderClassProficiencyAndResolve(
+export async function selectBuilderProficiencyAndResolve(
   page: Page,
   option: string,
-  classOccurrence = 0
+  occurrence = 0
 ): Promise<void> {
   const proficiencies = page
     .getByRole('region', { name: 'Proficiencies', exact: true })
-    .nth(classOccurrence)
+    .nth(occurrence)
   const combobox = proficiencies.getByRole('combobox')
   const optionLocator = page.getByRole('option', { name: option, exact: true }).first()
   await expect(proficiencies).toBeVisible({ timeout: BUILDER_CONTROL_TIMEOUT })
@@ -104,14 +104,14 @@ export async function selectBuilderClassProficiencyAndResolve(
   await waitForBuilderResolution(page)
 }
 
-export async function expectBuilderClassProficiencyValues(
+export async function expectBuilderProficiencyValues(
   page: Page,
   expectedValues: string[],
-  classOccurrence = 0
+  occurrence = 0
 ): Promise<void> {
   const proficiencies = page
     .getByRole('region', { name: 'Proficiencies', exact: true })
-    .nth(classOccurrence)
+    .nth(occurrence)
   await expect(proficiencies).toBeVisible({ timeout: BUILDER_CONTROL_TIMEOUT })
   await expect(proficiencies.getByRole('combobox')).toHaveCount(1)
   for (const value of expectedValues) await expect(proficiencies).toContainText(value)

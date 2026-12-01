@@ -2,11 +2,11 @@ import { test, expect } from './support/auth.fixture'
 import type { Locator, Page } from '@playwright/test'
 import type { E2ECharacterCleanup } from './support/characterCleanup'
 import {
-  expectBuilderClassProficiencyValues,
+  expectBuilderProficiencyValues,
   expectBuilderGrantChoiceValues,
   goToBuilderStep,
   selectBuilderCatalogOptionAndResolve,
-  selectBuilderClassProficiencyAndResolve,
+  selectBuilderProficiencyAndResolve,
   selectBuilderGrantChoiceAndResolve,
   selectBuilderOption,
   selectBuilderOptionAtIndexAndResolve,
@@ -49,8 +49,8 @@ test.describe('MVP character Builder to Sheet', () => {
     await selectBuilderCatalogOptionAndResolve(page, 'Add Class', 'Choose a class', 'Fighter')
     await page.getByRole('textbox', { name: 'Fighter level' }).fill('2')
     await waitForBuilderResolution(page)
-    await selectBuilderClassProficiencyAndResolve(page, 'Athletics')
-    await selectBuilderClassProficiencyAndResolve(page, 'Perception')
+    await selectBuilderProficiencyAndResolve(page, 'Athletics')
+    await selectBuilderProficiencyAndResolve(page, 'Perception')
     await selectBuilderGrantChoiceAndResolve(page, 'Fighting Style', 'Defense')
 
     await goToBuilderStep(page, 'Background')
@@ -60,8 +60,8 @@ test.describe('MVP character Builder to Sheet', () => {
       'Choose a background',
       'Acolyte'
     )
-    await selectBuilderGrantChoiceAndResolve(page, 'Languages', 'Celestial')
-    await selectBuilderGrantChoiceAndResolve(page, 'Languages', 'Infernal')
+    await selectBuilderProficiencyAndResolve(page, 'Celestial')
+    await selectBuilderProficiencyAndResolve(page, 'Infernal')
 
     await goToBuilderStep(page, 'Abilities & HP')
     await expect(page.getByRole('combobox', { name: 'Ability Method' })).toHaveValue(
@@ -71,7 +71,7 @@ test.describe('MVP character Builder to Sheet', () => {
 
     await goToBuilderStep(page, 'Classes')
     await selectBuilderCatalogOptionAndResolve(page, 'Add Class', 'Choose a class', 'Rogue')
-    await selectBuilderClassProficiencyAndResolve(page, 'Stealth', 1)
+    await selectBuilderProficiencyAndResolve(page, 'Stealth', 1)
     await selectBuilderGrantChoiceAndResolve(page, 'Expertise', 'Athletics')
     await selectBuilderGrantChoiceAndResolve(page, 'Expertise', 'Perception')
 
@@ -162,8 +162,8 @@ test.describe('MVP character Builder to Sheet', () => {
     await goToBuilderStep(page, 'Classes')
     await selectBuilderCatalogOptionAndResolve(page, 'Add Class', 'Choose a class', 'Cleric')
     await selectBuilderOptionAndResolve(page, 'Subclass', 'Life Domain')
-    await selectBuilderClassProficiencyAndResolve(page, 'History')
-    await selectBuilderClassProficiencyAndResolve(page, 'Medicine')
+    await selectBuilderProficiencyAndResolve(page, 'History')
+    await selectBuilderProficiencyAndResolve(page, 'Medicine')
     await page.getByRole('tab', { name: 'Spells', exact: true }).click()
     await selectBuilderSpellChoiceAndResolve(page, 'Cantrips', 'Guidance')
     await selectBuilderSpellChoiceAndResolve(page, 'Cantrips', 'Sacred Flame')
@@ -318,8 +318,8 @@ test.describe('MVP character Builder to Sheet', () => {
     await page.getByRole('textbox', { name: 'Fighter level' }).fill('3')
     await waitForBuilderResolution(page)
     await selectBuilderOptionAndResolve(page, 'Subclass', 'Champion')
-    await selectBuilderClassProficiencyAndResolve(page, 'Athletics')
-    await selectBuilderClassProficiencyAndResolve(page, 'Perception')
+    await selectBuilderProficiencyAndResolve(page, 'Athletics')
+    await selectBuilderProficiencyAndResolve(page, 'Perception')
     await selectBuilderGrantChoiceAndResolve(page, 'Fighting Style', 'Defense')
 
     await completeAcolyteBackground(page)
@@ -438,8 +438,8 @@ async function completeAcolyteBackground(page: Page): Promise<void> {
     'Choose a background',
     'Acolyte'
   )
-  await selectBuilderGrantChoiceAndResolve(page, 'Languages', 'Celestial')
-  await selectBuilderGrantChoiceAndResolve(page, 'Languages', 'Infernal')
+  await selectBuilderProficiencyAndResolve(page, 'Celestial')
+  await selectBuilderProficiencyAndResolve(page, 'Infernal')
 }
 
 async function completeStandardAbilitiesAndHitPoints(page: Page): Promise<void> {
@@ -574,7 +574,7 @@ async function assertPersistedClericChoices(page: Page): Promise<void> {
   await expect(page.getByRole('combobox', { name: 'Subclass', exact: true })).toHaveValue(
     'Life Domain'
   )
-  await expectBuilderClassProficiencyValues(page, ['History', 'Medicine'])
+  await expectBuilderProficiencyValues(page, ['History', 'Medicine'])
   await page.getByRole('tab', { name: 'Spells', exact: true }).click()
   const cantrips = page.getByRole('region', { name: 'Cantrips', exact: true })
   await expect(cantrips.getByText('3 of 3 selected', { exact: true })).toBeVisible()
@@ -619,7 +619,7 @@ async function assertPersistedDragonbornChampionChoices(page: Page): Promise<voi
   await expect(page.getByRole('combobox', { name: 'Subclass', exact: true })).toHaveValue(
     'Champion'
   )
-  await expectBuilderClassProficiencyValues(page, ['Athletics', 'Perception'])
+  await expectBuilderProficiencyValues(page, ['Athletics', 'Perception'])
   await expectBuilderGrantChoiceValues(page, 'Fighting Style', ['Defense'])
 
   await assertPersistedAcolyteAndAbilities(page, 3)
@@ -630,7 +630,7 @@ async function assertPersistedDragonbornChampionChoices(page: Page): Promise<voi
 async function assertPersistedAcolyteAndAbilities(page: Page, level: number): Promise<void> {
   await goToBuilderStep(page, 'Background')
   await expect(page.getByRole('heading', { level: 3, name: 'Acolyte' })).toBeVisible()
-  await expectBuilderGrantChoiceValues(page, 'Languages', ['Celestial', 'Infernal'])
+  await expectBuilderProficiencyValues(page, ['Celestial', 'Infernal'])
 
   await goToBuilderStep(page, 'Abilities & HP')
   await expect(page.getByRole('combobox', { name: 'Ability Method' })).toHaveValue('Standard Array')
@@ -667,14 +667,14 @@ async function assertPersistedMulticlassChoices(
   await expect(page.getByRole('heading', { level: 3, name: 'Rogue' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Fighter level' })).toHaveValue('2')
   await expect(page.getByRole('textbox', { name: 'Rogue level' })).toHaveValue('1')
-  await expectBuilderClassProficiencyValues(page, ['Athletics', 'Perception'])
+  await expectBuilderProficiencyValues(page, ['Athletics', 'Perception'])
   await expectBuilderGrantChoiceValues(page, 'Fighting Style', ['Defense'])
-  await expectBuilderClassProficiencyValues(page, ['Stealth'], 1)
+  await expectBuilderProficiencyValues(page, ['Stealth'], 1)
   await expectBuilderGrantChoiceValues(page, 'Expertise', ['Athletics', 'Perception'])
 
   await goToBuilderStep(page, 'Background')
   await expect(page.getByRole('heading', { level: 3, name: 'Acolyte' })).toBeVisible()
-  await expectBuilderGrantChoiceValues(page, 'Languages', ['Celestial', 'Infernal'])
+  await expectBuilderProficiencyValues(page, ['Celestial', 'Infernal'])
 
   await goToBuilderStep(page, 'Abilities & HP')
   await expect(page.getByRole('combobox', { name: 'Ability Method' })).toHaveValue('Standard Array')
