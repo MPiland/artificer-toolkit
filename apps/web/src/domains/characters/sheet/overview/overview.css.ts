@@ -89,7 +89,7 @@ export const sheetInspectorTrigger = style({
       outline: 0,
       width: '100%',
       selectors: {
-        '&:hover': {
+        '&:hover:not(:disabled)': {
           background: foundationVars.color.surface.recessed,
           borderColor: foundationVars.color.border.strong
         },
@@ -123,10 +123,10 @@ export const panelHeadingTrigger = style({
       margin: '-4px',
       padding: '4px',
       selectors: {
-        '&:hover': {
+        '&:hover:not(:disabled)': {
           background: foundationVars.color.surface.recessed
         },
-        '&:active': {
+        '&:active:not(:disabled)': {
           background: foundationVars.color.surface.recessed
         },
         '&:focus-visible': {
@@ -190,7 +190,7 @@ export const abilityInspectorTrigger = style({
           inset: 0,
           position: 'absolute'
         },
-        '&:hover, &:active': {
+        '&:hover:not(:disabled), &:active:not(:disabled)': {
           background: foundationVars.color.surface.recessed
         },
         '&:focus-visible': {

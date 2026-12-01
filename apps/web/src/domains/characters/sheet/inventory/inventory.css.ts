@@ -75,7 +75,7 @@ export const inventoryDataRow = style({
         }
       },
       selectors: {
-        '&:hover': {
+        '&:hover:not(:disabled)': {
           background: foundationVars.color.surface.subtle
         },
         '&:focus-visible': {

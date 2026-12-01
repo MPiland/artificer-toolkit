@@ -7,6 +7,7 @@ import type { SubmitSheetCommand } from '../core/CharacterSheet.types'
 import { CharacterSheetFeatureUseControl } from '../shared/CharacterSheetFeatureUseControl'
 import { CharacterSheetResourceStepper } from '../shared/CharacterSheetResourceStepper'
 import * as featureUseStyles from '../shared/featureUse.css'
+import { sheetSurface } from '../shared/sheetSurface.css'
 import { CharacterSheetAdjustmentEditor } from './CharacterSheetAdjustmentEditor'
 import { getSheetAdjustmentMetadata, getSheetEditorKey } from './inspector.model'
 import { CharacterSheetTextEditor } from './CharacterSheetTextEditor'
@@ -394,6 +395,7 @@ export function CharacterSheetItemPanelContent({
       ) : null}
 
       <Modal
+        classNames={{ content: sheetSurface }}
         opened={removeOpen}
         title={`Remove ${panel.displayName}?`}
         onClose={() => setRemoveOpen(false)}

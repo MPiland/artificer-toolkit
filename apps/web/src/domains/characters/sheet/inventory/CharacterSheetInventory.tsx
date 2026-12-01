@@ -24,6 +24,7 @@ import { CharacterSheetInventoryList } from './CharacterSheetInventoryList'
 import * as inventoryStyles from './inventory.css'
 import * as detailStyles from '../shared/detail.css'
 import * as panelStyles from '../shared/panel.css'
+import { sheetSurface } from '../shared/sheetSurface.css'
 import * as rowStyles from '../shared/rows.css'
 import type { OpenSheetPanel, SubmitSheetCommand } from '../core/CharacterSheet.types'
 import {
@@ -233,6 +234,7 @@ export function CharacterSheetInventory({
       </Accordion>
 
       <Drawer
+        classNames={{ content: sheetSurface }}
         opened={manageOpened}
         onClose={manage.close}
         position={isMobile ? 'bottom' : 'right'}
