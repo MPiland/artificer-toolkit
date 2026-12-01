@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { characterStoredRowSchema } from '@artificer-toolkit/schema/projections/characterPersistence'
 import {
   characterDocumentSchema,
@@ -77,13 +78,13 @@ const capturedPage = {
               }
             ],
             source: 'BACKGROUND',
-            choice: 'EQUIPMENT'
+            choice: CharacterStartingEquipmentChoice.EQUIPMENT
           },
           class: {
             applied: true,
             gold: { goldOption: '5d4', totalGold: 100 },
             source: 'CLASS',
-            choice: 'GOLD'
+            choice: CharacterStartingEquipmentChoice.GOLD
           }
         }
       },

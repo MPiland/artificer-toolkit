@@ -44,8 +44,9 @@ describe.each([diplomatsPack, explorersPack])(
   (pack) => {
     it('lands as one container per pack holding its authored contents', async () => {
       const fixture = await readyCharacterFixture({}, pack)
+      const authoredContents = 'contains' in pack ? (pack.contains ?? []) : []
       const contents = srdEquipment.filter((document) =>
-        (pack.contains ?? []).some((content) => content.equipmentId === document.id)
+        authoredContents.some((content) => content.equipmentId === document.id)
       )
       for (let start = 0; start < contents.length; start += 10)
         await importSeededSubjects(fixture.t, {
@@ -64,7 +65,7 @@ describe.each([diplomatsPack, explorersPack])(
       if (!sheet) throw new Error('Missing Sheet.')
 
       // The fixture's background grants two of the pack.
-      const containers = sheet.inventory.containers.filter(
+      const containers = (sheet.inventory.containers ?? []).filter(
         (container) =>
           sheet.inventory.items.find((item) => item.id === container.id)?.equipmentId === pack.id
       )
@@ -76,7 +77,7 @@ describe.each([diplomatsPack, explorersPack])(
         const byEquipment = (left: { equipmentId: string }, right: { equipmentId: string }) =>
           left.equipmentId.localeCompare(right.equipmentId)
         expect([...held].sort(byEquipment)).toEqual(
-          (pack.contains ?? [])
+          authoredContents
             .map(({ equipmentId, quantity }) => ({ equipmentId, quantity }))
             .sort(byEquipment)
         )

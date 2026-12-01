@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { characterAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/character'
 import type { ClassAuthoredDto } from '@artificer-toolkit/schema/subjects/class'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
@@ -129,13 +130,13 @@ export async function readyCharacterFixture(
         startingEquipment: {
           class: {
             source: 'CLASS',
-            choice: 'GOLD',
+            choice: CharacterStartingEquipmentChoice.GOLD,
             gold: { goldOption: baseClass.startingGold.dieConfig, totalGold: 100 },
             applied: true
           },
           background: {
             source: 'BACKGROUND',
-            choice: 'EQUIPMENT',
+            choice: CharacterStartingEquipmentChoice.EQUIPMENT,
             groups: [{ groupId, optionId }],
             applied: true
           }

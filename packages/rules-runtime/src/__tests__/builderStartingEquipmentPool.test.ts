@@ -29,13 +29,14 @@ const catalog = createCharacterBuilderCatalog({
 
 type PoolItem = Parameters<typeof isEquipmentInStartingEquipmentPool>[0]
 const poolItems = srdClasses.flatMap((sourceClass) =>
-  (sourceClass.category === 'BASE' ? (sourceClass.startingEquipment?.sets ?? []) : [])
+  ('startingEquipment' in sourceClass ? (sourceClass.startingEquipment?.sets ?? []) : [])
     .flatMap((set) => set.groups.flatMap((group) => group.options))
     .flatMap((option) => option.items)
     .filter(
-      (item): item is typeof item & PoolItem & { selectionKind: 'CHOSEN' } =>
-        item.startingEquipmentKind === 'EQUIPMENT' &&
+      (item): item is typeof item & PoolItem =>
+        'selectionKind' in item &&
         item.selectionKind === 'CHOSEN' &&
+        'authoringModeKind' in item &&
         item.authoringModeKind === 'ALL'
     )
 )
@@ -53,12 +54,14 @@ describe('starting equipment kind pools', () => {
   })
 
   it('refuses a magic item chosen from the Fighter martial weapon pool', () => {
-    const pool = fighter.startingEquipment?.sets
+    const pool = ('startingEquipment' in fighter ? (fighter.startingEquipment?.sets ?? []) : [])
       .flatMap((set) => set.groups.flatMap((group) => group.options))
       .flatMap((option) => option.items)
-      .find((item) => item.startingEquipmentKind === 'EQUIPMENT' && item.selectionKind === 'CHOSEN')
-    if (!pool || pool.startingEquipmentKind !== 'EQUIPMENT' || pool.selectionKind !== 'CHOSEN')
-      throw new Error('Missing Fighter weapon pool.')
+      .find(
+        (item): item is typeof item & PoolItem & { id: string; count: number } =>
+          'selectionKind' in item && item.selectionKind === 'CHOSEN'
+      )
+    if (!pool) throw new Error('Missing Fighter weapon pool.')
     const startingEquipment: StartingEquipmentAuthored = {
       id: crypto.randomUUID(),
       sets: [

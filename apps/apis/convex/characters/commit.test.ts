@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { describe, expect, it } from 'vitest'
 import { writeCharacterRecord } from '../../tests/fixtures/characterRecords'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
@@ -116,7 +117,7 @@ describe('native Character commit', () => {
           ...first.character.intent.startingEquipment!,
           class: {
             ...first.character.intent.startingEquipment!.class!,
-            choice: 'EQUIPMENT',
+            choice: CharacterStartingEquipmentChoice.EQUIPMENT,
             applied: false
           }
         }

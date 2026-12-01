@@ -170,7 +170,9 @@ describe('starting equipment packs', () => {
         .filter((item) => item.containerId === containers[0]?.id)
         .map(({ equipmentId, quantity }) => ({ equipmentId, quantity }))
       expect(contents).toEqual(
-        (pack.contains ?? []).map(({ equipmentId, quantity }) => ({ equipmentId, quantity }))
+        (resolved.find((record) => record.id === pack.id)?.contains ?? []).map(
+          ({ equipmentId, quantity }) => ({ equipmentId, quantity })
+        )
       )
     }
     expect(inventory.filter((item) => !item.containerId).map((item) => item.equipmentId)).toEqual([

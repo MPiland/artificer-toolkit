@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { describe, expect, it } from 'vitest'
 import { characterAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/character'
 import type { SourceImportSubjectDto } from '@artificer-toolkit/schema/api/sourceImport'
@@ -40,7 +41,7 @@ function startingDecision(
 ) {
   return {
     source,
-    choice: 'EQUIPMENT',
+    choice: CharacterStartingEquipmentChoice.EQUIPMENT,
     groups: startingEquipment.sets.flatMap((set) =>
       set.groups.map((group) => {
         const option = group.options[0]!
