@@ -7,6 +7,7 @@ import { api } from '@artificer-toolkit/apis/convex/api'
 import { definitionReferences } from '@artificer-toolkit/apis/convex/definition-references'
 import { characterBuilderDraftDtoSchema } from '@artificer-toolkit/schema/api/characterBuilder'
 import { characterDraftSaveInputSchema } from '@artificer-toolkit/schema/api/characterDrafts'
+import { characterSheetCommandResponseDtoSchema } from '@artificer-toolkit/schema/api/characterSheetCommands'
 import {
   createEncounterInputDtoSchema,
   encounterGmProjectionDtoSchema
@@ -97,6 +98,23 @@ async function writeResponse(reference: MutationReference, input: unknown): Prom
       ...draft,
       label: character.label,
       payload: { ...draft.payload, character }
+    })
+  }
+  // A Sheet command answers with its receipt for the next version, which the command queue reads.
+  if (
+    name === getFunctionName(api.characters.sheetCommands.execute) ||
+    name === getFunctionName(api.campaigns.characterSheet.execute)
+  ) {
+    const { id, characterId, command } = z
+      .object({
+        id: z.optional(z.string()),
+        characterId: z.optional(z.string()),
+        command: z.object({ expectedVersion: z.number() })
+      })
+      .parse(input)
+    return characterSheetCommandResponseDtoSchema.parse({
+      characterId: characterId ?? id,
+      streamVersion: command.expectedVersion + 1
     })
   }
   if (name === getFunctionName(api.loot.tables.save)) {
