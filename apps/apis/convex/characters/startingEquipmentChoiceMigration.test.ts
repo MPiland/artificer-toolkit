@@ -2,6 +2,7 @@ import migrations from '@convex-dev/migrations/test'
 import { defineSchema, makeFunctionReference } from 'convex/server'
 import { expect, it, vi } from 'vitest'
 import { characterAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/character'
+import { characterDocumentSchema } from '@artificer-toolkit/schema/projections/characterStoredState'
 import type { CharacterIntentDto } from '@artificer-toolkit/schema/subjects/characterIntent'
 import { canonicalizeRuleDocument, checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
@@ -74,20 +75,20 @@ it('narrows stored tookGold decisions in build records and in inline and chunked
   const inline = await draftWith(equipmentIntent)
   const chunked = await draftWith(equipmentIntent)
   const current = await draftWith({ class: equipmentIntent.class })
-  const activeLegacy = characterAuthoredDtoSchema.parse({
+  const activeLegacy = characterDocumentSchema.parse({
     ...inline.payload.character,
     id: crypto.randomUUID(),
     status: 'ACTIVE'
   })
-  const activeCurrent = characterAuthoredDtoSchema.parse({
+  const activeCurrent = characterDocumentSchema.parse({
     ...activeLegacy,
     id: crypto.randomUUID(),
     intent: { ...activeLegacy.intent, startingEquipment: { class: equipmentIntent.class } }
   })
   const createdAt = new Date().toISOString()
   await t.run(async (ctx) => {
-    await insertActiveCharacterRecord(ctx, activeLegacy, { createdAt })
-    await insertActiveCharacterRecord(ctx, activeCurrent, { createdAt })
+    await insertActiveCharacterRecord(ctx, { ...activeLegacy, status: 'ACTIVE' }, { createdAt })
+    await insertActiveCharacterRecord(ctx, { ...activeCurrent, status: 'ACTIVE' }, { createdAt })
   })
 
   const legacyPayload = async (characterId: string) => {
