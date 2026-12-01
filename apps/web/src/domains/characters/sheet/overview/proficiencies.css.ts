@@ -92,14 +92,27 @@ export const proficiencySummaryList = style({
       display: 'grid',
       gap: 0,
       '@media': {
+        // Above the card's stretched primary action so wheel and scrollbar reach the list;
+        // clicks on the list open the panel through the component's own handler.
         '(min-width: 1200px)': {
+          cursor: 'pointer',
           minHeight: 0,
           overflowY: 'auto',
           paddingInlineEnd: '4px',
+          position: 'relative',
           scrollbarGutter: 'stable',
-          scrollbarWidth: 'thin'
+          scrollbarWidth: 'thin',
+          zIndex: 1
         }
       }
+    }
+  }
+})
+
+globalStyle(`${sheetCard}:has(${proficiencySummaryList}:hover)`, {
+  '@layer': {
+    [app]: {
+      background: foundationVars.color.surface.recessed
     }
   }
 })

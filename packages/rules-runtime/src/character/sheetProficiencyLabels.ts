@@ -29,7 +29,7 @@ export function formatProficiencyKind(kind: string): string {
   }
 }
 
-function formatAllProficiencyLabel(proficiency: CharacterRuleProficiency): string {
+export function formatAllProficiencyLabel(proficiency: CharacterRuleProficiency): string {
   const { kind, category } = proficiency
   switch (kind) {
     case 'EQUIPMENT':

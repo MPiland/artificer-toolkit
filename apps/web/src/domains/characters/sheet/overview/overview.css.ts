@@ -125,6 +125,11 @@ export const panelHeadingTrigger = style({
       gap: '6px',
       margin: '-4px',
       padding: '4px',
+      '@media': {
+        '(pointer: coarse)': {
+          minHeight: '44px'
+        }
+      },
       selectors: {
         '&:hover:not(:disabled)': {
           background: foundationVars.color.surface.recessed

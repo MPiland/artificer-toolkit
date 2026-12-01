@@ -171,7 +171,10 @@ export function CharacterSheetProficiencySummary({
           <ChevronRight aria-hidden='true' size={16} />
         </button>
       </div>
-      <div className={proficiencyStyles.proficiencySummaryList}>
+      <div
+        className={proficiencyStyles.proficiencySummaryList}
+        onClick={() => openPanel?.({ kind: 'PROFICIENCIES' })}
+      >
         {populatedGroups.map((group) => (
           <div className={proficiencyStyles.proficiencySummaryGroup} key={group.kind}>
             <Text className={overviewStyles.metricLabel}>{group.label}</Text>

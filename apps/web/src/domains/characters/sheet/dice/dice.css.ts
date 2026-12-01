@@ -26,7 +26,9 @@ export const rollValue = style([
           '(pointer: coarse)': {
             alignItems: 'center',
             display: 'inline-flex',
-            minHeight: '44px'
+            justifyContent: 'center',
+            minHeight: '44px',
+            minWidth: '44px'
           }
         },
         selectors: {

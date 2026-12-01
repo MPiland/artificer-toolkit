@@ -30,6 +30,7 @@ import { characterSourceActionIdPrefix } from './characterActionRuleFacts.js'
 import type { CharacterSheetRuleProjection } from './characterSheetRuleProjection.js'
 import { resolveCharacterSheetSkillKey } from './characterSheetVocabulary.js'
 import { characterSheetAdjustmentMatchesPanelTarget } from './sheetPanelTarget.js'
+import { formatAllProficiencyLabel } from './sheetProficiencyLabels.js'
 import { getProficiencyTargetKind, type CharacterSheetProficiencyKind } from './sheetProficiency.js'
 import { getKnownSpellIdsForClassIntent } from './sheetSpellIds.js'
 
@@ -255,6 +256,7 @@ function getProficiencyLabel(
   kind: CharacterSheetProficiencyKind,
   resolution: CharacterBuilderResolution
 ): string {
+  if (proficiency.subjectId === '*') return formatAllProficiencyLabel(proficiency)
   if (kind === 'LANGUAGE') {
     return (
       resolution.registry.system?.languages.find(
@@ -740,7 +742,7 @@ function buildProficiencyPanel(
 ): CharacterSheetPanelDto {
   const proficiencies = ruleProjection.proficiencies.flatMap((proficiency) => {
     const kind = getProficiencyTargetKind(proficiency, params.resolution)
-    if (!kind || proficiency.subjectId === '*') return []
+    if (!kind) return []
     const source = proficiency.source
       ? findSourceLabel({ ...params, source: proficiency.source })
       : { label: 'Character build' }
@@ -766,11 +768,10 @@ function buildProficiencyPanel(
     if (!kind || existing.has(`${kind}:${equipment.id}`)) return []
     return [{ kind, targetId: equipment.id, label: equipment.label }]
   })
-  const languageOptions = (params.resolution.registry.system?.languages ?? []).flatMap(
-    (language) =>
-      existing.has(`LANGUAGE:${language.id}`)
-        ? []
-        : [{ kind: 'LANGUAGE' as const, targetId: language.id, label: language.label }]
+  const languageOptions = (params.resolution.registry.system?.languages ?? []).flatMap((language) =>
+    existing.has(`LANGUAGE:${language.id}`)
+      ? []
+      : [{ kind: 'LANGUAGE' as const, targetId: language.id, label: language.label }]
   )
 
   return {
