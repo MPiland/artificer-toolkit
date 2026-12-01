@@ -115,6 +115,12 @@ Candidate, not yet registered. From the first real users on, every stored-shape 
 
 - **Spell-slot exchange as an encounter action (user ruling 2026-11-16, QUALITY-15.T3q):** today Arcane Recovery, Natural Recovery and Font of Magic exchange slots through the EXCHANGE_SPELL_SLOTS Sheet command (Foundry parity), and the player tracks Font of Magic's Bonus Action. Enhancement: a RESOLVE_ACTION route with a slot-pick choice offer, a multi-slot consumption receipt with persistence and undo, a web picker, Font of Magic spending its Bonus Action, and a rest-window gate for the recovery features. Estimate 8-13. Seams: effectActionCompiler.ts, effectActionOutcomes.ts, encounterRuleCommands.ts, encounterActionChoices.ts, characterNativeActionResources.ts, the receipt in liveSessionEncounterAction.ts.
 
+- **Builder spell picker filters and spell preview (user idea, 2026-11-30):**
+  - **Today:** `CharacterSpellChoices.tsx` offers an All/Selected toggle and a text search over name and school. Each row shows level and school.
+  - **Filters:** spell level and school, plus the existing search. Other facets (casting time, concentration, ritual, damage type) are candidates if lists stay long.
+  - **Brief preview:** casting time, range, components, duration and a short description, shown without leaving the picker. Desktop shows it on hover or focus. Phones and tablets open it in a modal: long press is the shortcut (user idea), and an info control in the row is the visible way in, since a long press is hidden and conflicts with the browser's own long-press menu.
+  - **Constraint:** the preview reuses the spell reader mapping (`SpellDetail.model.ts`), not a second summary of spell fields. Builder and Character edit share the one picker.
+
 - **Player-driven zone state changes (user ruling 2026-11-16, "GM now, player later"):** today the GM ignites Oil (IGNITE_ZONE) and destroys Prismatic Wall layers by command. Enhancement: the acting player lights Oil (spends an action, needs a fire source) and attacks or casts at a Prismatic Wall layer with the engine checking its destruction criterion. Needs zone targeting and action-economy rules. Estimate 5-8 over the GM commands.
 
 ### Deferred edge cases (watch for in real use)

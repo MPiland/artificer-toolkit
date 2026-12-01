@@ -3498,6 +3498,48 @@
               "text": "Sign the user in after a successful invitation redemption: trace the invitation path from UpdatePasswordPage / UpdatePasswordForm through the redeem server function to authInvitations.redeem, then either establish the session at redemption or sign in with the just-set credentials through the existing auth client, and navigate to the signed-in home; the password-reset flow keeps its current behavior. Prove with a failing-first test against real code (redeem then signed-in session; failed redeem signs nobody in) and extend the account journey test with the invite-to-signed-in flow."
             }
           ]
+        },
+        {
+          "id": "ACCOUNTS-13",
+          "title": "See who I am signed in as from the account menu",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User ruling 2026-11-30: show the username in the account icon's menu; after UAT, before launch"
+          ],
+          "acs": [
+            {
+              "id": "ACCOUNTS-13.1",
+              "text": "Opening the account icon's menu shows the signed-in user's username (and avatar) at the top, above Theme and Sign out, on desktop and mobile; it updates when the username changes and is never shown to anyone else.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User ruling 2026-11-30: show the username in the account icon's menu; after UAT, before launch"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 3,
+            "tc": 2,
+            "rr": 2,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "ACCOUNTS-13.T1",
+              "status": "TODO",
+              "closes": ["ACCOUNTS-13.1"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 2,
+                "rr": 2,
+                "size": 1
+              },
+              "text": "Add a signed-in identity header (username, avatar) to the account Menu.Dropdown in apps/web/src/shell/Shell.tsx, reading the existing profile query rather than a new one; style per DESIGN.md; a real-code component test that the username renders and follows a username change; a UAT scenario under docs/validation/uat/ACCOUNTS.",
+              "note": "Sequence after UAT round 1, before launch."
+            }
+          ]
         }
       ]
     },
