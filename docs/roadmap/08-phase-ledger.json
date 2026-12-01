@@ -6498,6 +6498,24 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): the Proficiencies side panel is a flat ungrouped list with a pointless 'Training entries' count and confusing 'training' wording"
               ]
+            },
+            {
+              "id": "SHEET-1.8",
+              "text": "Every clickable or tappable item on the Sheet has a hit area and hover state matching what it does: a card or row whose main action opens its details (ability cards, saving throws, senses, skills, proficiencies, vitals, list rows) is clickable across its whole surface with one hover state; a nested action inside it (such as rolling an ability modifier) is a distinct target on top that does not also trigger the card; touch targets are at least 44 px on touch screens. One shared Sheet pattern, applied after an audit of every Sheet surface.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): Sheet hover states are odd and hit areas small or illogical; ability cards open only from the title, not the whole card, and the modifier roll should sit on top without propagating"
+              ]
+            },
+            {
+              "id": "SHEET-1.9",
+              "text": "Rows on the Sheet's Features tab carry no badge that repeats the tab's own name ('Feature'); the right side shows only something the player can act on or needs, such as the feature's use control.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): every row on the Features tab shows a redundant FEATURE badge"
+              ]
             }
           ],
           "wsjf": {
@@ -6572,6 +6590,34 @@
                 "after": ["SHEET-1.T3"]
               },
               "text": "Redesign the Proficiencies inspector panel (CharacterSheetProficiencyPanels.tsx; the 'Training entries' header stat in CharacterSheetRulesPanel.tsx) with an impeccable pass against DESIGN.md: group by the same proficiency categories the Proficiencies card uses (one shared grouping, not a second copy), plain-word source per entry, no count stat, no 'training' wording or raw kind codes; keep add/remove for manual adjustments. Real-code component test for grouping and the manual add/remove path; update the backend story's play assertion; before/after screenshots under .impeccable/critique/. Starts after SHEET-1.T3 merges (same inspector files).",
+              "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T5",
+              "status": "TODO",
+              "closes": ["SHEET-1.8"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 3,
+                "size": 3,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Audit every interactive Sheet surface in the running app (Browser pane, desktop and a touch preset): list each target, its action, hit area and hover state. Then build one shared Sheet interaction pattern (whole-surface primary action as a real button/stretched link with one hover/focus state; nested secondary actions such as the modifier roll as separate buttons layered on top with stopPropagation and their own focus ring; 44 px touch minimum) and apply it to ability cards, saving throws, senses, skills, proficiency card, vitals and list rows. Keyboard: both targets reachable and labeled. Impeccable pass against DESIGN.md; real-code component tests that the card opens its details, the nested roll rolls without opening the card, and keyboard reachability; before/after screenshots under .impeccable/critique/. Builds on SHEET-1.T3's shared cursor rule.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T6",
+              "status": "TODO",
+              "closes": ["SHEET-1.9"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 8,
+                "rr": 2,
+                "size": 1,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Remove the fallback 'Feature' badge in CharacterSheetReference.tsx (features mode) and check the other Sheet tabs for badges that repeat their tab name. While there, confirm why Bardic Inspiration shows no use control on the Features tab although the SRD Bard authors a resourceUse for it (bard.ts:136): if its resource link is missing on the feature row, register the finding with the orchestrator rather than widening this task. Real-code component test; run with the SHEET-1.T5 batch, impeccable critique on the Features tab.",
               "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
@@ -26682,6 +26728,48 @@
             }
           ],
           "internalReason": "Performance fix with no new user-visible flow; the task carries its real-code read-budget proof."
+        },
+        {
+          "id": "PERF-9",
+          "title": "The Sheet stays responsive while an action confirms",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (user, 2026-11-30, staging): after clicking Cast on the Sheet, more than half a second passes before anything else can be done"
+          ],
+          "acs": [
+            {
+              "id": "PERF-9.1",
+              "text": "After the player uses a Sheet action (Cast, attack, use a feature or resource), the Sheet shows the predictable outcome at once (slot or use spent, button state) and the player can start another interaction within about 100 ms; only the controls the pending command really affects wait for the server, and a rejected command rolls back visibly.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): Cast blocks the Sheet for over half a second"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 8,
+            "rr": 5,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "PERF-9.T1",
+              "status": "TODO",
+              "closes": ["PERF-9.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Measure locally (Browser pane, local Docker Convex and Session Worker) the time from Cast click to the Sheet accepting input, and attribute it: round trip, the Sheet-wide `pending` flag that disables every control (CharacterSheetFeaturePanel.tsx passes pending || !current to all tabs), roll presentation, re-render. CAST_SPELL, USE_SPELL_SLOT and USE_RESOURCE already have optimistic projections in apps/web/src/data/characters/optimisticSheet.ts (lines ~57, ~165), so first confirm whether the slot updates at once and what actually blocks input (the shared pending flag, a cast/roll dialog, or a slow re-render). Fix at that seam: scope pending to the controls the command touches; extend the optimistic projection only for any action-use command still missing one (import rules-runtime logic, never copy it). Real-code tests for the optimistic projection and rollback on rejection; a browser journey timing assertion only if stable. Report before/after numbers; staging is re-measured by the user after the next promotion.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            }
+          ]
         },
         {
           "id": "PERF-7",
