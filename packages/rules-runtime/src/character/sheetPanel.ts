@@ -258,11 +258,8 @@ function getProficiencyLabel(
 ): string {
   if (proficiency.subjectId === '*') return formatAllProficiencyLabel(proficiency)
   if (kind === 'LANGUAGE') {
-    return (
-      resolution.registry.system?.languages.find(
-        (language) => language.id === proficiency.subjectId
-      )?.label ?? 'Unknown language'
-    )
+    const languages = resolution.registry.system?.languages
+    return languages?.find(({ id }) => id === proficiency.subjectId)?.label ?? 'Unknown language'
   }
   if (proficiency.kind === 'EQUIPMENT_PROPERTY') {
     const propertyLabel = formatCode(proficiency.subjectId)

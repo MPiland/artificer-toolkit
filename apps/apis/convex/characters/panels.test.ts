@@ -123,7 +123,7 @@ describe('native personal Sheet inspector panels', () => {
   it('lists every proficiency the Overview Proficiencies card shows', async () => {
     const { owner, character, committed } = await readySheetFixture({
       // Chosen grants need Builder choices the fixture does not make.
-      proficiencies: fighter.proficiencies.filter((grant) => grant.selectionKind === 'GRANTED')
+      proficiencies: fighter.proficiencies?.filter((grant) => grant.selectionKind === 'GRANTED')
     })
     const sheet = (await owner.caller.query(getSheet, { id: character.id }))!
     const result = await owner.caller.query(panel, {
