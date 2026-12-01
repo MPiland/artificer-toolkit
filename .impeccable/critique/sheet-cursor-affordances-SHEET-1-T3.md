@@ -7,10 +7,10 @@ Mode: Operate (app UI).
 
 ## Before (origin/codex/phase-08-2-convex-cutover)
 
-| Surface | Read-only text | Disabled control hover | Overlays (portaled) |
-|---|---|---|---|
-| Sheet shell | Browser default I-beam over every display value | Disabled inspector triggers (ability label, Speed, skill, saving throw, panel headings), inventory rows, mobile status actions still tinted on hover/active | Drawers, modals, dropdowns outside the shell: I-beam |
-| Real interactive controls | Explicit cursor: pointer (buttons, roll values, rows, chips) | n/a | Correct |
+| Surface                   | Read-only text                                               | Disabled control hover                                                                                                                                      | Overlays (portaled)                                  |
+| ------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Sheet shell               | Browser default I-beam over every display value              | Disabled inspector triggers (ability label, Speed, skill, saving throw, panel headings), inventory rows, mobile status actions still tinted on hover/active | Drawers, modals, dropdowns outside the shell: I-beam |
+| Real interactive controls | Explicit cursor: pointer (buttons, roll values, rows, chips) | n/a                                                                                                                                                         | Correct                                              |
 
 No readOnly display inputs exist (the two readOnly props are real Mantine checkbox/input state: death saves, pending note form). Only focusable non-input is the preparation list scroll region (tabIndex 0), kept for keyboard scrolling, with focus-visible ring only.
 
