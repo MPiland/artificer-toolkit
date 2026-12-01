@@ -5849,7 +5849,7 @@
         {
           "id": "BUILDER-2",
           "title": "Build a Character from choices and commit it",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/web/tests/e2e/app/characterBuilder.spec.ts",
             "apps/apis/convex/characters/commit.test.ts",
@@ -5898,6 +5898,30 @@
               ],
               "origin": ["P02.4"],
               "id": "BUILDER-2.4"
+            },
+            {
+              "id": "BUILDER-2.5",
+              "text": "After a Background is chosen, the Builder's Background step shows what it grants: its skill, tool and language proficiencies (fixed entries and the choices to make) and its starting equipment, in the same presentation as the Class step's Proficiencies.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): the Background step does not show the proficiencies and equipment the Background grants"
+              ]
+            }
+          ],
+          "tasks": [
+            {
+              "id": "BUILDER-2.T1",
+              "status": "TODO",
+              "closes": ["BUILDER-2.5"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 2
+              },
+              "text": "The Background view DTO (characterBuilderBackgroundViewDtoSchema) has no proficiency groups or equipment summary, so the step cannot show them. Derive Background proficiency groups in rules-runtime from the same code that builds Class proficiencyGroups (one home), add them and a starting-equipment summary to the view contract, and render them on CharacterBackgroundStep by sharing the Class Proficiencies presentation rather than copying it. Red-first real-code tests (rules-runtime view for an SRD Background; the step renders fixed and choice entries) and a UAT scenario update.",
+              "note": "Bug found in UAT round 1 (2026-11-30)."
             }
           ]
         },
