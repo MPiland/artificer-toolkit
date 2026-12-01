@@ -5976,6 +5976,15 @@
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): the Diplomat's Pack and all its contents were placed loose in Carried instead of the pack holding its items"
               ]
+            },
+            {
+              "id": "BUILDER-2.13",
+              "text": "Currency added under Manual currency on the Equipment step keeps its denominations on the committed Character's Sheet: 1 platinum and 5 gold show as 1 pp and 5 gp, not converted or merged into 15 gp.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): manual currency of 1 pp and 5 gp showed on the Sheet as 15 gp"
+              ]
             }
           ],
           "tasks": [
@@ -6056,6 +6065,19 @@
               },
               "text": "Trace how a starting-equipment pack is materialized (characterStartingEquipmentState.ts and the commit path to the Sheet inventory, containerId) and place the pack as a container whose contents are its authored items, using the generic equipment contents data, no per-pack code. Red-first real-code test against the SRD Diplomat's Pack plus one other pack; check the Sheet shows the pack holding its items.",
               "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T5."
+            },
+            {
+              "id": "BUILDER-2.T7",
+              "status": "TODO",
+              "closes": ["BUILDER-2.13"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 2
+              },
+              "text": "Trace Manual currency groups (state.currency, manualCurrency.ts) through draft save, commit and the Sheet currency projection/display, find where denominations are converted or merged into one currency, and keep each denomination as entered. Red-first real-code test through the commit path with two denominations; check the Sheet shows both.",
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3-T6."
             }
           ]
         },
