@@ -6390,7 +6390,7 @@
         {
           "id": "SHEET-1",
           "title": "View and edit a Character Sheet",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/web/tests/e2e/app/characterSheet.spec.ts",
             "apps/web/tests/e2e/app/characterSheetSpells.spec.ts"
@@ -6437,6 +6437,15 @@
               "proof": [
                 "SHEET-1.T1 (m674): owner-only REPAIR_REQUIRED Sheet read for a queued reconcile step and a settled repair draft, convex-test and CharacterSheetPage unit test.",
                 "SHEET-1.T2 (m675): campaign-membership-browser opens the repair-state Character's Sheet route and sees the draft state with Resume Builder."
+              ]
+            },
+            {
+              "id": "SHEET-1.6",
+              "text": "Read-only text on the Sheet shows the normal arrow cursor and no hover or focus affordance; a text or pointer cursor appears only on controls the player can actually type into or click, through one shared Sheet styling rule rather than per-panel patches.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): much of the Sheet's read-only text shows a cursor"
               ]
             }
           ],
@@ -6486,6 +6495,19 @@
                 "m675 (47fa12387), fast path; slice tip 0ef50d459: Tests 42730216952, Live backend 42730216902, Browser journeys 42730217130 and the campaign-membership-browser dispatch 42730219091 green (test-only change; red-proof job skipped).",
                 "campaign-membership-browser builds a Character on a shared Background in a separate GM-hosted Campaign, unassigns it into repair, and after the remove stage the owner opens its Sheet route: canonical URL, \"Builder draft in progress\" alert with the label, Resume Builder and Back to characters buttons."
               ]
+            },
+            {
+              "id": "SHEET-1.T3",
+              "status": "TODO",
+              "closes": ["SHEET-1.6"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Audit the Sheet panels in the running app (Browser pane) for read-only text that shows a text caret, I-beam, pointer cursor, hover highlight or tab stop (focusable non-inputs, readOnly inputs used as display, cursor rules in sheet *.css.ts such as overview, statusSummary, detail, actionTable), list each, and fix them through one shared Sheet rule plus proper display elements instead of readOnly inputs. Keep text selectable for copying. Real-code component test asserting display elements are not inputs/focusable; before/after screenshots under .impeccable/critique/.",
+              "note": "Bug found in UAT round 1 (2026-11-30)."
             }
           ]
         },
