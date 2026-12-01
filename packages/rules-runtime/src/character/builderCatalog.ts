@@ -22,6 +22,12 @@ import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/sys
 
 import { equipmentLineage, isContainerEquipment } from '../containerCapacity.js'
 import { systemCoreCodeRegistry } from '../platformSystemCoreCodes.js'
+import {
+  PROFICIENCY_GROUPS,
+  getChosenProficiencyGroupCategory,
+  getProficiencyGroupCategory,
+  type ProficiencyGroupCategory
+} from './proficiencyGroups.js'
 
 type RaceIndexEntry = ContentSnapshotIndexEntry<'RACE'>
 type BaseRaceIndexEntry = Extract<RaceIndexEntry, { category: 'BASE' }>
@@ -113,7 +119,15 @@ export type CharacterBuilderClassCatalogRecord = {
     { category: typeof CLASS_CATEGORY.BASE }
   >['multiclass']['requirementGroups']
   savingThrowLabels?: string[]
-  proficiencyGroups?: Array<{ label: string; entries: string[]; grantedEntries: string[] }>
+  proficiencyGroups?: CharacterBuilderProficiencyGroup[]
+}
+
+/** A Class's or Background's proficiencies in one display group; chosen grants are "Choose N" entries. */
+export type CharacterBuilderProficiencyGroup = {
+  category: ProficiencyGroupCategory
+  label: string
+  entries: string[]
+  grantedEntries: string[]
 }
 
 export type CharacterBuilderBackgroundCatalogRecord = {
@@ -121,6 +135,7 @@ export type CharacterBuilderBackgroundCatalogRecord = {
   label: string
   description?: string
   summary: string
+  proficiencyGroups: CharacterBuilderProficiencyGroup[]
   grantFacts: Array<{ label: string; value: string }>
   featureLabels: string[]
   hiddenGrantFactCount: number
@@ -290,7 +305,7 @@ export function createCharacterBuilderCatalog({
               (ability) =>
                 system?.abilities.find((candidate) => candidate.code === ability)?.label ?? ability
             ),
-          proficiencyGroups: getClassProficiencyGroups(
+          proficiencyGroups: getProficiencyGroups(
             proficiencies,
             system?.skills ?? [],
             system?.languages ?? [],
@@ -300,12 +315,16 @@ export function createCharacterBuilderCatalog({
       ]
     }),
     backgrounds: backgrounds.flatMap((background) => {
-      const grantFacts = getBackgroundGrantFacts(
-        background,
+      const proficiencyGroups = getProficiencyGroups(
+        background.proficiencies ?? [],
         system?.skills ?? [],
         system?.languages ?? [],
         equipmentById
       )
+      const grantFacts = proficiencyGroups.map((group) => ({
+        label: group.label,
+        value: group.entries.join(', ')
+      }))
       const { featureLabels } = background
       return [
         {
@@ -313,6 +332,7 @@ export function createCharacterBuilderCatalog({
           label: background.label,
           description: background.description,
           summary: toPlainText(background.description ?? ''),
+          proficiencyGroups,
           grantFacts: grantFacts.slice(0, 4),
           featureLabels: featureLabels.slice(0, 2),
           hiddenGrantFactCount: Math.max(0, grantFacts.length - 4),
@@ -326,7 +346,9 @@ export function createCharacterBuilderCatalog({
   }
 }
 
-type ClassProficiency = NonNullable<CharacterBuilderClassCatalogSource['proficiencies']>[number]
+type GrantedProficiency =
+  | NonNullable<CharacterBuilderClassCatalogSource['proficiencies']>[number]
+  | NonNullable<CharacterBuilderBackgroundCatalogSource['proficiencies']>[number]
 
 // Snapshot facts are built without the System record, so they label the ability code (RULES-2.T9f3).
 export function getRaceAbilityScoreIncreaseFacts(
@@ -402,149 +424,144 @@ function getFixedAbilityScoreIncreaseFact(
   }
 }
 
-function getClassProficiencyGroups(
-  proficiencies: ClassProficiency[],
+function getProficiencyGroups(
+  proficiencies: readonly GrantedProficiency[],
   skills: Array<{ id: string; label: string }>,
   languages: Array<{ id: string; label: string }>,
   equipmentById: Map<string, { category: string | null; label: string }>
-): Array<{ label: string; entries: string[]; grantedEntries: string[] }> {
-  const entriesByGroup = new Map<string, string[]>([
-    ['Armor', []],
-    ['Weapons', []],
-    ['Tools', []],
-    ['Skills', []],
-    ['Languages', []],
-    ['Other', []]
-  ])
-  const grantedEntriesByGroup = new Map(
-    [...entriesByGroup.keys()].map((group) => [group, [] as string[]])
-  )
-  const append = (group: string, entries: string[], granted = true) => {
-    entriesByGroup.get(group)?.push(...entries)
-    if (granted) grantedEntriesByGroup.get(group)?.push(...entries)
-  }
+): CharacterBuilderProficiencyGroup[] {
+  const groups = PROFICIENCY_GROUPS.map(({ category, label }) => ({
+    category,
+    label,
+    entries: [] as string[],
+    grantedEntries: [] as string[]
+  }))
+  const equipmentCategoryOf = (equipmentId: string) => equipmentById.get(equipmentId)?.category
 
   for (const proficiency of proficiencies) {
     if (proficiency.proficiencyKind === PROFICIENCY_KIND.SAVE_ABILITY) continue
+    const { targets, coversVocabulary } = getProficiencyTargets(
+      proficiency,
+      skills,
+      languages,
+      equipmentById
+    )
+    if (proficiency.selectionKind === 'CHOSEN') {
+      const count = 'count' in proficiency ? proficiency.count : 0
+      const labels = targets
+        .map((target) => target.label)
+        .sort((left, right) => left.localeCompare(right, 'en'))
+      const category = getChosenProficiencyGroupCategory(proficiency, equipmentCategoryOf)
+      groups
+        .find((group) => group.category === category)
+        ?.entries.push(
+          coversVocabulary ? `Choose any ${count}` : `Choose ${count} from ${labels.join(', ')}`
+        )
+      continue
+    }
+    for (const target of targets) {
+      const group = groups.find((candidate) => candidate.category === target.category)
+      group?.entries.push(target.label)
+      group?.grantedEntries.push(target.label)
+    }
+  }
 
-    if (proficiency.proficiencyKind === PROFICIENCY_KIND.SKILL) {
-      const skillIds =
-        'skillIds' in proficiency ? (proficiency.skillIds ?? []) : skills.map((skill) => skill.id)
-      append(
-        'Skills',
-        formatChosenProficiency(proficiency, skillIds, skills),
-        proficiency.selectionKind !== 'CHOSEN'
-      )
-      continue
+  return groups.filter((group) => group.entries.length > 0)
+}
+
+/** What a proficiency grant names, each in its display group, and whether it names a whole vocabulary. */
+function getProficiencyTargets(
+  proficiency: GrantedProficiency,
+  skills: Array<{ id: string; label: string }>,
+  languages: Array<{ id: string; label: string }>,
+  equipmentById: Map<string, { category: string | null; label: string }>
+): {
+  targets: Array<{ category: ProficiencyGroupCategory; label: string }>
+  coversVocabulary: boolean
+} {
+  const { proficiencyKind } = proficiency
+  const fromVocabulary = (
+    ids: readonly string[],
+    vocabulary: Array<{ id: string; label: string }>
+  ) => ({
+    targets: ids
+      .map((id) => vocabulary.find((entry) => entry.id === id)?.label ?? id)
+      .sort((left, right) => left.localeCompare(right, 'en'))
+      .map((label) => ({ category: getProficiencyGroupCategory(proficiencyKind), label })),
+    coversVocabulary: vocabulary.length > 0 && vocabulary.every((entry) => ids.includes(entry.id))
+  })
+
+  if (proficiency.proficiencyKind === PROFICIENCY_KIND.SKILL)
+    return fromVocabulary(
+      'skillIds' in proficiency ? (proficiency.skillIds ?? []) : skills.map((skill) => skill.id),
+      skills
+    )
+  if (proficiency.proficiencyKind === PROFICIENCY_KIND.LANGUAGE)
+    return fromVocabulary(
+      'languageIds' in proficiency
+        ? (proficiency.languageIds ?? [])
+        : languages.map((language) => language.id),
+      languages
+    )
+  if (
+    proficiency.proficiencyKind === PROFICIENCY_KIND.EQUIPMENT_PROPERTY &&
+    'properties' in proficiency
+  ) {
+    const category = getProficiencyGroupCategory(proficiencyKind, proficiency.category)
+    const suffix =
+      category === 'ARMOR'
+        ? ' armor'
+        : category === 'WEAPONS'
+          ? ' weapons'
+          : category === 'TOOLS'
+            ? ' tools'
+            : ''
+    return {
+      targets: proficiency.properties.map((property) => {
+        const propertyLabel =
+          property in EQUIPMENT_PROPERTY_REGISTRY
+            ? EQUIPMENT_PROPERTY_REGISTRY[property as EquipmentPropertyCode].label
+            : formatCatalogLabel(property)
+        return { category, label: `${propertyLabel}${suffix}` }
+      }),
+      coversVocabulary: false
     }
-    if (proficiency.proficiencyKind === PROFICIENCY_KIND.LANGUAGE) {
-      const languageIds =
-        'languageIds' in proficiency
-          ? (proficiency.languageIds ?? [])
-          : languages.map((language) => language.id)
-      append(
-        'Languages',
-        formatChosenProficiency(proficiency, languageIds, languages),
-        proficiency.selectionKind !== 'CHOSEN'
-      )
-      continue
-    }
-    if (
-      proficiency.proficiencyKind === PROFICIENCY_KIND.EQUIPMENT_PROPERTY &&
-      'properties' in proficiency
-    ) {
-      const group =
-        proficiency.category === 'SHIELD' || proficiency.category === 'ARMOR'
-          ? 'Armor'
-          : proficiency.category === 'WEAPON'
-            ? 'Weapons'
-            : proficiency.category === 'TOOL'
-              ? 'Tools'
-              : 'Other'
-      append(
-        group,
-        proficiency.properties.map((property) => {
-          const propertyLabel =
-            property in EQUIPMENT_PROPERTY_REGISTRY
-              ? EQUIPMENT_PROPERTY_REGISTRY[property as EquipmentPropertyCode].label
-              : formatCatalogLabel(property)
-          if (group === 'Armor') return `${propertyLabel} armor`
-          if (group === 'Weapons') return `${propertyLabel} weapons`
-          if (group === 'Tools') return `${propertyLabel} tools`
-          return propertyLabel
-        }),
-        proficiency.selectionKind !== 'CHOSEN'
-      )
-      continue
-    }
-    if (proficiency.proficiencyKind === PROFICIENCY_KIND.EQUIPMENT) {
-      if (!('equipmentIds' in proficiency) || !proficiency.equipmentIds?.length) {
-        const group =
-          proficiency.category === 'SHIELD' || proficiency.category === 'ARMOR'
+  }
+  if (proficiency.proficiencyKind === PROFICIENCY_KIND.EQUIPMENT) {
+    const equipmentIds = 'equipmentIds' in proficiency ? (proficiency.equipmentIds ?? []) : []
+    if (!equipmentIds.length) {
+      const label =
+        proficiency.category === 'SHIELD'
+          ? 'Shields'
+          : proficiency.category === 'ARMOR'
             ? 'Armor'
             : proficiency.category === 'WEAPON'
               ? 'Weapons'
               : proficiency.category === 'TOOL'
                 ? 'Tools'
-                : 'Other'
-        const entry =
-          proficiency.category === 'SHIELD'
-            ? 'Shields'
-            : proficiency.category === 'ARMOR'
-              ? 'Armor'
-              : proficiency.category === 'WEAPON'
-                ? 'Weapons'
-                : proficiency.category === 'TOOL'
-                  ? 'Tools'
-                  : 'Equipment'
-        append(group, [entry], proficiency.selectionKind !== 'CHOSEN')
-        continue
+                : 'Equipment'
+      return {
+        targets: [
+          { category: getProficiencyGroupCategory(proficiencyKind, proficiency.category), label }
+        ],
+        coversVocabulary: true
       }
-      const grouped = new Map<string, string[]>()
-      for (const equipmentId of proficiency.equipmentIds ?? []) {
-        const equipment = equipmentById.get(equipmentId)
-        const group =
-          equipment?.category === 'SHIELD' || equipment?.category === 'ARMOR'
-            ? 'Armor'
-            : equipment?.category === 'WEAPON'
-              ? 'Weapons'
-              : equipment?.category === 'TOOL'
-                ? 'Tools'
-                : 'Other'
-        const entries = grouped.get(group) ?? []
-        entries.push(equipment?.label ?? equipmentId)
-        grouped.set(group, entries)
-      }
-      for (const [group, entries] of grouped) {
-        append(group, entries, proficiency.selectionKind !== 'CHOSEN')
-      }
-      continue
     }
-    append(
-      'Other',
-      [formatCatalogLabel(proficiency.proficiencyKind)],
-      proficiency.selectionKind !== 'CHOSEN'
-    )
+    return {
+      targets: equipmentIds.map((equipmentId) => {
+        const equipment = equipmentById.get(equipmentId)
+        return {
+          category: getProficiencyGroupCategory(proficiencyKind, equipment?.category),
+          label: equipment?.label ?? equipmentId
+        }
+      }),
+      coversVocabulary: false
+    }
   }
-
-  return [...entriesByGroup]
-    .filter(([, entries]) => entries.length > 0)
-    .map(([label, entries]) => ({
-      label,
-      entries,
-      grantedEntries: grantedEntriesByGroup.get(label) ?? []
-    }))
-}
-
-function getBackgroundGrantFacts(
-  background: CharacterBuilderBackgroundCatalogSource,
-  skills: Array<{ id: string; label: string }>,
-  languages: Array<{ id: string; label: string }>,
-  equipmentById: Map<string, { category: string | null; label: string }>
-): Array<{ label: string; value: string }> {
-  return getClassProficiencyGroups(background.proficiencies ?? [], skills, languages, equipmentById)
-    .filter((group) => group.entries.length > 0)
-    .map((group) => ({ label: group.label, value: group.entries.join(', ') }))
+  return {
+    targets: [{ category: 'OTHER', label: formatCatalogLabel(proficiencyKind) }],
+    coversVocabulary: false
+  }
 }
 
 function toPlainText(value: string): string {
@@ -552,23 +569,6 @@ function toPlainText(value: string): string {
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-}
-
-function formatChosenProficiency(
-  proficiency: ClassProficiency,
-  ids: string[],
-  vocabulary: Array<{ id: string; label: string }>
-): string[] {
-  const labels = ids
-    .map((id) => vocabulary.find((entry) => entry.id === id)?.label ?? id)
-    .sort((left, right) => left.localeCompare(right, 'en'))
-  if (proficiency.selectionKind !== 'CHOSEN') return labels
-  const count = 'count' in proficiency ? proficiency.count : 0
-  const hasEveryVocabularyEntry =
-    vocabulary.length > 0 && vocabulary.every((entry) => ids.includes(entry.id))
-  return [
-    hasEveryVocabularyEntry ? `Choose any ${count}` : `Choose ${count} from ${labels.join(', ')}`
-  ]
 }
 
 function formatCatalogLabel(value: string): string {

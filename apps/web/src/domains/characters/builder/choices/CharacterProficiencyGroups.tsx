@@ -1,41 +1,49 @@
 import { Text, VisuallyHidden } from '@mantine/core'
+import { useId } from 'react'
 import type {
   CharacterBuilderChosenGrantChoiceViewDto,
-  CharacterBuilderClassViewItemDto
+  CharacterBuilderProficiencyGroupViewDto
 } from '@artificer-toolkit/schema/api/characters'
-import type { CharacterFormValues } from '../../core/characterBuilder.types'
-import { CharacterChosenGrantChoices } from '../../choices/CharacterChosenGrantChoices'
-import * as styles from './characterClasses.css'
+import type { CharacterFormValues } from '../core/characterBuilder.types'
+import { CharacterChosenGrantChoices } from './CharacterChosenGrantChoices'
+import * as styles from './characterChoices.css'
 
-export function ClassProficiencies({
+export function CharacterProficiencyGroups({
   allChoices,
   grantChoices,
+  groups,
   onChange,
   readOnly,
-  selections,
-  view
+  selections
 }: {
   allChoices: CharacterBuilderChosenGrantChoiceViewDto[]
   grantChoices: CharacterBuilderChosenGrantChoiceViewDto[]
+  groups: CharacterBuilderProficiencyGroupViewDto[]
   onChange: (selections: CharacterFormValues['intent']['chosenGrantSelections']) => void
   readOnly: boolean
   selections: CharacterFormValues['intent']['chosenGrantSelections']
-  view: CharacterBuilderClassViewItemDto | undefined
 }) {
-  if (!view?.proficiencyGroups.length) return null
+  const idPrefix = useId()
+
+  if (!groups.length) return null
 
   return (
-    <section className={styles.classProficiencyCard} aria-label='Proficiencies'>
+    <section className={styles.grantSummaryCard} aria-label='Proficiencies'>
       <Text fw={700}>Proficiencies</Text>
-      {view.proficiencyGroups.map((group) => {
+      {groups.map((group) => {
         const choices = grantChoices.filter((choice) => group.choiceIds.includes(choice.id))
 
         return (
-          <div key={group.category} className={styles.classProficiencyRow}>
-            <Text fw={600} size='sm'>
+          <div
+            key={group.category}
+            className={styles.proficiencyRow}
+            role='group'
+            aria-labelledby={`${idPrefix}-${group.category}`}
+          >
+            <Text id={`${idPrefix}-${group.category}`} fw={600} size='sm'>
               {group.label}
             </Text>
-            <div className={styles.classProficiencyContent}>
+            <div className={styles.proficiencyContent}>
               {group.grantedEntries.length ? (
                 <Text size='sm'>{group.grantedEntries.join(', ')}</Text>
               ) : null}
@@ -44,7 +52,9 @@ export function ClassProficiencies({
                   {instruction.label}
                   {instruction.required ? (
                     <>
-                      <span aria-hidden='true'> *</span>
+                      <span aria-hidden='true' className={styles.requiredMark}>
+                        {' *'}
+                      </span>
                       <VisuallyHidden> Required</VisuallyHidden>
                     </>
                   ) : null}

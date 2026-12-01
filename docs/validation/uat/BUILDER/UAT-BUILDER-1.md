@@ -32,6 +32,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 ## Expected
 
+- Step 2: once a Background is chosen, the Background step lists its proficiencies by group (for example Skills and Languages), with any choice shown once, inside its group. It also gives a short Starting Equipment summary and, when the equipment has choices, says they are made on the Equipment step. On the Class step, a choice among several items (for example a Bard's three musical instruments) shows as one "Choose N from ..." line under Tools, with its control in the same group.
 - Step 4-6: the draft survives closing the tab and reopens with every choice; the draft list shows it as a draft, not a Character.
 - Step 7: the discarded draft disappears and cannot be reopened.
 - Step 9: **Ready to activate** appears only when nothing needs attention; committing before then is refused with the reason.

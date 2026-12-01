@@ -175,3 +175,64 @@ globalStyle(`${grantedFeatureDescription} ul, ${grantedFeatureDescription} ol`, 
   margin: '8px 0 0',
   paddingLeft: '20px'
 })
+
+export const grantSummaryCard = style({
+  '@layer': {
+    [app]: {
+      background: foundationVars.color.surface.subtle,
+      border: `1px solid ${foundationVars.color.border.subtle}`,
+      borderRadius: foundationVars.radius.lg,
+      display: 'grid',
+      gap: '10px',
+      padding: '16px'
+    }
+  }
+})
+
+export const proficiencyRow = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'start',
+      display: 'grid',
+      gap: '12px',
+      gridTemplateColumns: 'minmax(110px, 0.35fr) minmax(0, 1fr)',
+      minHeight: '34px',
+      '@media': {
+        '(max-width: 620px)': {
+          alignItems: 'stretch',
+          gap: '4px',
+          gridTemplateColumns: '1fr'
+        }
+      }
+    }
+  }
+})
+
+export const proficiencyContent = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: '8px',
+      minWidth: 0
+    }
+  }
+})
+
+export const requiredMark = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.status.danger
+    }
+  }
+})
+
+export const grantSummaryList = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: '4px',
+      margin: 0,
+      paddingLeft: '20px'
+    }
+  }
+})

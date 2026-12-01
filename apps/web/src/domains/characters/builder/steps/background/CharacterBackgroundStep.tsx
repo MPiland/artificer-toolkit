@@ -13,6 +13,8 @@ import { CharacterSelectionModal } from '../../selection/CharacterSelectionModal
 import { buildBackgroundSelectionGroups } from '../../selection/characterSelectionOptions'
 import { CharacterChosenGrantChoices } from '../../choices/CharacterChosenGrantChoices'
 import { CharacterGrantedFeatures } from '../../choices/CharacterGrantedFeatures'
+import { CharacterProficiencyGroups } from '../../choices/CharacterProficiencyGroups'
+import { summarizeStartingEquipment } from '../equipment/startingEquipmentChoices'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
 
 export const CharacterBackgroundStep = withForm({
@@ -36,7 +38,15 @@ export const CharacterBackgroundStep = withForm({
     const standaloneGrantChoices = backgroundView.grantChoices.filter(
       (choice) => !choice.ownerFeatureId
     )
+    const proficiencyChoiceIds = new Set(
+      backgroundView.proficiencyGroups.flatMap((group) => group.choiceIds)
+    )
     const allGrantChoices = getAllChosenGrantChoices(payload.view)
+    const { backgroundStartingEquipment, equipmentOptions, currencyOptions } =
+      payload.view.equipment
+    const equipmentSummary = backgroundStartingEquipment
+      ? summarizeStartingEquipment(backgroundStartingEquipment, equipmentOptions, currencyOptions)
+      : null
 
     return (
       <section className={sharedStyles.section} aria-labelledby='character-background-title'>
@@ -64,9 +74,36 @@ export const CharacterBackgroundStep = withForm({
         <form.AppField name='intent.chosenGrantSelections'>
           {(grantField) => (
             <>
+              <CharacterProficiencyGroups
+                allChoices={allGrantChoices}
+                groups={backgroundView.proficiencyGroups}
+                grantChoices={standaloneGrantChoices}
+                selections={grantField.state.value}
+                readOnly={readOnly}
+                onChange={grantField.handleChange}
+              />
+              {equipmentSummary ? (
+                <section className={choiceStyles.grantSummaryCard} aria-label='Starting Equipment'>
+                  <Text fw={700}>Starting Equipment</Text>
+                  <ul className={choiceStyles.grantSummaryList}>
+                    {equipmentSummary.lines.map((line, index) => (
+                      <Text key={`${index}:${line}`} component='li' size='sm'>
+                        {line}
+                      </Text>
+                    ))}
+                  </ul>
+                  {equipmentSummary.hasChoices ? (
+                    <Text size='sm' className={sharedStyles.mutedText}>
+                      Make your equipment choices on the Equipment step.
+                    </Text>
+                  ) : null}
+                </section>
+              ) : null}
               <CharacterChosenGrantChoices
                 allChoices={allGrantChoices}
-                choices={standaloneGrantChoices}
+                choices={standaloneGrantChoices.filter(
+                  (choice) => !proficiencyChoiceIds.has(choice.id)
+                )}
                 selections={grantField.state.value}
                 readOnly={readOnly}
                 onChange={grantField.handleChange}
