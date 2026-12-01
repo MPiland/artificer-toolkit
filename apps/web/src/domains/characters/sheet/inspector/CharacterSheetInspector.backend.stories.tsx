@@ -182,7 +182,7 @@ export const DefensesInspector: Story = {
 }
 
 export const ProficienciesInspector: Story = {
-  play: inspectOverview('Proficiencies', 'Proficiencies', 'Armor')
+  play: inspectOverview('Proficiencies', 'Proficiencies', 'Add proficiency')
 }
 
 const spellsRouter = { tanstack: { router: sheetRouter(STORY_CHARACTERS.multiclass) } }
