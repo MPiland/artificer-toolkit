@@ -17,6 +17,7 @@ import type { SceneDefinitionDto } from '@artificer-toolkit/schema/api/vttScenes
 import { unknownObjectSchema } from '@artificer-toolkit/schema/shared/authoredLimits'
 import { senseReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/combatPerception'
 import { SRD_RULES_CATALOGUE } from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { fighter as fighterClass } from '@artificer-toolkit/source-data/srd/classes/fighter.js'
 import { wizard as wizardClass } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
 import { burningHands } from '@artificer-toolkit/source-data/srd/spells/burning-hands.js'
 import { fireBolt } from '@artificer-toolkit/source-data/srd/spells/fire-bolt.js'
@@ -700,7 +701,17 @@ async function seedStoryCharacters(reader: StoryClient) {
   const exists = async (characterId: string) =>
     Boolean(await reader.query(api.characters.sheet.get, { id: characterId }))
   if (!(await exists(fighter.characterId)))
-    await createDevelopmentCharacter(reader, fighter.characterId, {}, fighter.label)
+    // Granted Class proficiencies only: chosen ones need Builder choices this seed does not make.
+    await createDevelopmentCharacter(
+      reader,
+      fighter.characterId,
+      {
+        proficiencies: fighterClass.proficiencies?.filter(
+          ({ selectionKind }) => selectionKind === 'GRANTED'
+        )
+      },
+      fighter.label
+    )
   // The Status stories open a held Condition, which a Character gains through the Sheet command.
   const sheet = await reader.query(api.characters.sheet.get, { id: fighter.characterId })
   const poisoned = sheet?.reference.conditionOptions.find(({ label }) => label === 'Poisoned')

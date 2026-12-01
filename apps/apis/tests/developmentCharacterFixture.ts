@@ -16,7 +16,9 @@ import { api } from '../convex/_generated/api.js'
 export async function prepareDevelopmentCharacter(
   owner: DevelopmentClient & Pick<ConvexHttpClient, 'action'>,
   characterId: string,
-  options: Partial<Pick<typeof fighter, 'features' | 'resources' | 'spellcasting'>> = {},
+  options: Partial<
+    Pick<typeof fighter, 'features' | 'resources' | 'spellcasting' | 'proficiencies'>
+  > = {},
   label = 'Equipment reconciliation fixture',
   /**
    * A second SRD base Class, used as published, that the Character takes one level of, as a
@@ -112,7 +114,7 @@ export async function prepareDevelopmentCharacter(
     ...baseClass.payload,
     features: [],
     ...options,
-    proficiencies: [],
+    proficiencies: options.proficiencies ?? [],
     startingEquipment: { id: crypto.randomUUID(), sets: [] }
   })
   const draft = await owner.mutation(api.characters.drafts.create, {
@@ -188,7 +190,7 @@ export async function prepareDevelopmentCharacter(
 export async function createDevelopmentCharacter(
   owner: DevelopmentClient & Pick<ConvexHttpClient, 'action'>,
   characterId: string,
-  options: Partial<Pick<typeof fighter, 'features' | 'resources' | 'spellcasting'>> = {},
+  options: Parameters<typeof prepareDevelopmentCharacter>[2] = {},
   label?: string,
   multiclass?: Parameters<typeof prepareDevelopmentCharacter>[4]
 ) {
