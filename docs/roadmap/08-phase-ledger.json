@@ -2717,6 +2717,48 @@
             }
           ],
           "internalReason": "Developer tooling: changes where Storybook stories get their data, not a product flow."
+        },
+        {
+          "id": "PLATFORM-29",
+          "title": "Loading states appear where the content will be",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (user, 2026-11-30): loading text and spinners across the app sit in the top-left corner of their panel"
+          ],
+          "acs": [
+            {
+              "id": "PLATFORM-29.1",
+              "text": "Every loading state in the web app (pages, panels, drawers, tabs, lists) fills the area its content will occupy, either as a placeholder shaped like that content or as an indicator centered in it, through one shared loading primitive in ui/primitives with an accessible status label; no bare top-left spinner or 'Loading...' text remains. Inline button and field spinners are unchanged.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the Sheet Features tab spinner sits top-left; most loading texts and spinners do the same"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 8,
+            "rr": 3,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "PLATFORM-29.T1",
+              "status": "TODO",
+              "closes": ["PLATFORM-29.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Add one shared loading primitive under apps/web/src/ui/primitives (role='status', accessible label; variants for a content-shaped skeleton and a centered indicator that fills its container), reuse it in RouteLoadingState, and migrate every block-level <Loader>/'Loading...' in apps/web/src (about 44 files: Sheet tab panel CharacterSheetFeaturePanel.tsx, campaigns, social, notifications, profiles, settings, forms, AuthoredDetail, MediaLibraryPicker); leave inline button/field spinners. Impeccable pass against DESIGN.md; real-code component test for the primitive and the Sheet tab pending state; before/after screenshots of a few surfaces under .impeccable/critique/.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            }
+          ]
         }
       ]
     },
@@ -5850,6 +5892,12 @@
           "id": "BUILDER-2",
           "title": "Build a Character from choices and commit it",
           "status": "IN_PROGRESS",
+          "wsjf": {
+            "bv": 8,
+            "tc": 8,
+            "rr": 5,
+            "size": 3
+          },
           "journeyTests": [
             "apps/web/tests/e2e/app/characterBuilder.spec.ts",
             "apps/apis/convex/characters/commit.test.ts",
@@ -5916,13 +5964,76 @@
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): the hit point section shows a cursor though it is read-only, and its design is confusing"
               ]
+            },
+            {
+              "id": "BUILDER-2.7",
+              "text": "A chosen proficiency drawn from a list of equipment (for example the Bard's three musical instruments) shows as one instruction, \"Choose N from a, b, c\", the same as chosen skills and languages, instead of one required line per option.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): Bard tools list each instrument on its own line with an asterisk"
+              ]
+            },
+            {
+              "id": "BUILDER-2.8",
+              "text": "A chosen proficiency's selection control appears in the same proficiency group as its instruction (the Bard's instrument picks under Tools, not Other), decided by one grouping rule for entries and choices.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): the Bard's instrument selection shows under Other instead of Tools"
+              ]
+            },
+            {
+              "id": "BUILDER-2.9",
+              "text": "On the Equipment step, a starting-equipment option that lets the player choose any item of a kind offers no magic items, through a generic, data-authored restriction rather than a per-option special case.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): 'choose any' options on the Equipment step include magic items"
+              ]
+            },
+            {
+              "id": "BUILDER-2.10",
+              "text": "When the Character's class offers starting gold, the Equipment step makes the player choose between the equipment package and rolled gold, shown as two plainly explained either/or options with nothing preselected; the step stays incomplete until one is chosen. A class without starting gold shows only its equipment package.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the gold-or-equipment choice hides in a dropdown that defaults to equipment; make it an obvious forced choice"
+              ]
+            },
+            {
+              "id": "BUILDER-2.11",
+              "text": "An item the player adds under Manual inventory on the Equipment step (for example Thieves' Tools) is in the committed Character's inventory on the Sheet.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): Thieves' Tools added manually on the Equipment step were not in the inventory"
+              ]
+            },
+            {
+              "id": "BUILDER-2.12",
+              "text": "A starting-equipment pack (for example a Diplomat's Pack) lands in the inventory as one container holding the items its definition lists, not as the pack plus every content item loose in Carried; this follows the pack's authored contents generically, with no per-pack code.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): the Diplomat's Pack and all its contents were placed loose in Carried instead of the pack holding its items"
+              ]
+            },
+            {
+              "id": "BUILDER-2.13",
+              "text": "Currency added under Manual currency on the Equipment step keeps its denominations on the committed Character's Sheet: 1 platinum and 5 gold show as 1 pp and 5 gp, not converted or merged into 15 gp.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): manual currency of 1 pp and 5 gp showed on the Sheet as 15 gp"
+              ]
             }
           ],
           "tasks": [
             {
               "id": "BUILDER-2.T1",
               "status": "TODO",
-              "closes": ["BUILDER-2.5"],
+              "closes": ["BUILDER-2.5", "BUILDER-2.7", "BUILDER-2.8"],
               "wsjf": {
                 "bv": 8,
                 "tc": 8,
@@ -5944,6 +6055,71 @@
               },
               "text": "Redesign CharacterHitpointProgression.tsx and its styles (characterAbilities.css.ts) with an impeccable design pass against DESIGN.md: find and remove the read-only cursor/hover affordance (the row hover background and whatever shows the caret), and present maximum HP with a plain per-class, per-level breakdown; manual hit-die rolls stay real inputs. Real-code component test for the read-only state and manual mode; Storybook story; before/after screenshots under .impeccable/critique/.",
               "note": "Bug found in UAT round 1 (2026-11-30)."
+            },
+            {
+              "id": "BUILDER-2.T3",
+              "status": "TODO",
+              "closes": ["BUILDER-2.9"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Trace how 'choose any' starting-equipment options build their item pool (schema in packages/schema/src/shared/startingEquipment.ts, resolution in rules-runtime/Builder view) and exclude magic items (for example equipment carrying EQUIPMENT_PROPERTY_CODE.MAGIC) through a generic, data-authored pool restriction, not a per-option special case. Red-first real-code test against SRD data.",
+              "note": "Bug found in UAT round 1 (2026-11-30)."
+            },
+            {
+              "id": "BUILDER-2.T4",
+              "status": "TODO",
+              "closes": ["BUILDER-2.10"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Make the starting gold-or-equipment decision an explicit undecided-until-chosen state (CharacterStartingEquipmentDecision in the shared contract, the Builder completion check in rules-runtime, and CharacterStartingEquipmentChoices.tsx): replace the 'Starting option' dropdown with two side-by-side either/or options (equipment package vs roll 5d4 x 10 gp) explained in plain words, no default, and item choices shown only after the equipment option is picked. Migrate development drafts in the same change. Real-code tests for the undecided, equipment and gold states and the step's completion; impeccable design pass against DESIGN.md. Run together with BUILDER-2.T3 (same step) after BUILDER-2.T1 merges.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "BUILDER-2.T5",
+              "status": "TODO",
+              "closes": ["BUILDER-2.11"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 2
+              },
+              "text": "Trace the Manual inventory rows (state.equipment.inventory in CharacterEquipmentStep.tsx) through draft save and commit to the Sheet inventory projection, find where the manually added item is dropped, and fix it at that seam. Red-first real-code test through the commit path; journey assertion on the Sheet inventory.",
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T6."
+            },
+            {
+              "id": "BUILDER-2.T6",
+              "status": "TODO",
+              "closes": ["BUILDER-2.12"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Trace how a starting-equipment pack is materialized (characterStartingEquipmentState.ts and the commit path to the Sheet inventory, containerId) and place the pack as a container whose contents are its authored items, using the generic equipment contents data, no per-pack code. Red-first real-code test against the SRD Diplomat's Pack plus one other pack; check the Sheet shows the pack holding its items.",
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T5."
+            },
+            {
+              "id": "BUILDER-2.T7",
+              "status": "TODO",
+              "closes": ["BUILDER-2.13"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 2
+              },
+              "text": "Trace Manual currency groups (state.currency, manualCurrency.ts) through draft save, commit and the Sheet currency projection/display, find where denominations are converted or merged into one currency, and keep each denomination as entered. Red-first real-code test through the commit path with two denominations; check the Sheet shows both.",
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3-T6."
             }
           ]
         },
@@ -6256,7 +6432,7 @@
         {
           "id": "SHEET-1",
           "title": "View and edit a Character Sheet",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/web/tests/e2e/app/characterSheet.spec.ts",
             "apps/web/tests/e2e/app/characterSheetSpells.spec.ts"
@@ -6303,6 +6479,24 @@
               "proof": [
                 "SHEET-1.T1 (m674): owner-only REPAIR_REQUIRED Sheet read for a queued reconcile step and a settled repair draft, convex-test and CharacterSheetPage unit test.",
                 "SHEET-1.T2 (m675): campaign-membership-browser opens the repair-state Character's Sheet route and sees the draft state with Resume Builder."
+              ]
+            },
+            {
+              "id": "SHEET-1.6",
+              "text": "Read-only text on the Sheet shows the normal arrow cursor and no hover or focus affordance; a text or pointer cursor appears only on controls the player can actually type into or click, through one shared Sheet styling rule rather than per-panel patches.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): much of the Sheet's read-only text shows a cursor"
+              ]
+            },
+            {
+              "id": "SHEET-1.7",
+              "text": "The Sheet's Proficiencies side panel groups proficiencies under the same headings as the Proficiencies card (Armor, Weapons, Tools, Languages), names each entry's source in plain words, and drops the 'Training entries' count, the 'Current training' wording and raw kind codes such as LANGUAGE; adding and removing manual proficiencies still works.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the Proficiencies side panel is a flat ungrouped list with a pointless 'Training entries' count and confusing 'training' wording"
               ]
             }
           ],
@@ -6352,6 +6546,33 @@
                 "m675 (47fa12387), fast path; slice tip 0ef50d459: Tests 42730216952, Live backend 42730216902, Browser journeys 42730217130 and the campaign-membership-browser dispatch 42730219091 green (test-only change; red-proof job skipped).",
                 "campaign-membership-browser builds a Character on a shared Background in a separate GM-hosted Campaign, unassigns it into repair, and after the remove stage the owner opens its Sheet route: canonical URL, \"Builder draft in progress\" alert with the label, Resume Builder and Back to characters buttons."
               ]
+            },
+            {
+              "id": "SHEET-1.T3",
+              "status": "TODO",
+              "closes": ["SHEET-1.6"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Audit the Sheet panels in the running app (Browser pane) for read-only text that shows a text caret, I-beam, pointer cursor, hover highlight or tab stop (focusable non-inputs, readOnly inputs used as display, cursor rules in sheet *.css.ts such as overview, statusSummary, detail, actionTable), list each, and fix them through one shared Sheet rule plus proper display elements instead of readOnly inputs. Keep text selectable for copying. Real-code component test asserting display elements are not inputs/focusable; before/after screenshots under .impeccable/critique/.",
+              "note": "Bug found in UAT round 1 (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T4",
+              "status": "TODO",
+              "closes": ["SHEET-1.7"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Redesign the Proficiencies inspector panel (CharacterSheetProficiencyPanels.tsx; the 'Training entries' header stat in CharacterSheetRulesPanel.tsx) with an impeccable pass against DESIGN.md: group by the same proficiency categories the Proficiencies card uses (one shared grouping, not a second copy), plain-word source per entry, no count stat, no 'training' wording or raw kind codes; keep add/remove for manual adjustments. Real-code component test for grouping and the manual add/remove path; update the backend story's play assertion; before/after screenshots under .impeccable/critique/. Starts after SHEET-1.T3 merges (same inspector files).",
+              "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
         },
@@ -6392,7 +6613,7 @@
         {
           "id": "SHEET-3",
           "title": "Roll dice with trusted results",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/apis/convex/campaigns/rolls.test.ts",
             "apps/apis/convex/rolls.test.ts"
@@ -6466,6 +6687,36 @@
               ],
               "origin": ["P06.5"],
               "id": "SHEET-3.5"
+            },
+            {
+              "id": "SHEET-3.6",
+              "text": "After a roll's dice stop, both the 3D dice and the on-screen result stay visible for about one more second before they clear on their own; a click still clears them at once. The hold is one shared presentation setting, not per-surface timers.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the 3D dice and the on-screen roll result disappear too fast after the dice stop"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 8,
+            "rr": 3,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "SHEET-3.T1",
+              "status": "TODO",
+              "closes": ["SHEET-3.6"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 1
+              },
+              "text": "Trace what clears the dice presentation after settle (DiceRollPresentation.tsx: onRollSettled -> revealedRollId drops animatedRoll so the canvas empties; the callers' onRollRevealed/presentedRoll clearing and useDismissRollOnClick) and add one shared hold of about 1 s after settle before the 3D dice and result clear; a click during the hold clears immediately; reduced-motion and static paths follow the same hold. Real-code component test with fake timers for hold, click-to-skip and auto-clear.",
+              "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
         },
