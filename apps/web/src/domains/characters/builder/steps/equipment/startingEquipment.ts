@@ -1,4 +1,7 @@
-import { CharacterStartingEquipmentSource } from '@artificer-toolkit/shared/subjects/authored'
+import {
+  CharacterStartingEquipmentChoice,
+  CharacterStartingEquipmentSource
+} from '@artificer-toolkit/shared/subjects/authored'
 import type {
   CharacterFormValues,
   CharacterStartingEquipmentDecision
@@ -12,7 +15,7 @@ export function createStartingEquipmentDecision(
       source === 'CLASS'
         ? CharacterStartingEquipmentSource.CLASS
         : CharacterStartingEquipmentSource.BACKGROUND,
-    tookGold: false,
+    choice: CharacterStartingEquipmentChoice.UNDECIDED,
     groups: []
   }
 }

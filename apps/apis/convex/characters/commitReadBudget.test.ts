@@ -40,7 +40,7 @@ function startingDecision(
 ) {
   return {
     source,
-    tookGold: false,
+    choice: 'EQUIPMENT',
     groups: startingEquipment.sets.flatMap((set) =>
       set.groups.map((group) => {
         const option = group.options[0]!

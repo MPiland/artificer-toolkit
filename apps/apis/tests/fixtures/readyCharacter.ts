@@ -129,13 +129,13 @@ export async function readyCharacterFixture(
         startingEquipment: {
           class: {
             source: 'CLASS',
-            tookGold: true,
+            choice: 'GOLD',
             gold: { goldOption: baseClass.startingGold.dieConfig, totalGold: 100 },
             applied: true
           },
           background: {
             source: 'BACKGROUND',
-            tookGold: false,
+            choice: 'EQUIPMENT',
             groups: [{ groupId, optionId }],
             applied: true
           }

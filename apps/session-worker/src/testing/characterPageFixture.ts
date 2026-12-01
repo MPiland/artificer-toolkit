@@ -77,13 +77,13 @@ const capturedPage = {
               }
             ],
             source: 'BACKGROUND',
-            tookGold: false
+            choice: 'EQUIPMENT'
           },
           class: {
             applied: true,
             gold: { goldOption: '5d4', totalGold: 100 },
             source: 'CLASS',
-            tookGold: true
+            choice: 'GOLD'
           }
         }
       },

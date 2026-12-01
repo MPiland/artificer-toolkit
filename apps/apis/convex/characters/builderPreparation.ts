@@ -1,6 +1,8 @@
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
-import { createEmptyCharacterAuthored } from '@artificer-toolkit/shared/character'
-import { prepareCharacterBuilderFromContext } from '@artificer-toolkit/rules-runtime/character/builderPreparation'
+import {
+  createBuilderCandidateCharacter,
+  prepareCharacterBuilderFromContext
+} from '@artificer-toolkit/rules-runtime/character/builderPreparation'
 import { toCharacterBuilderSpellCatalogRecord } from '@artificer-toolkit/rules-runtime/character/builderCatalog'
 import type { prepareCharacterRuleSources } from '@artificer-toolkit/rules-runtime/character/characterRuleSnapshot'
 import type { QueryCtx } from '../_generated/server'
@@ -24,10 +26,7 @@ export async function prepareCharacterBuilder(
     referenced?: CharacterReferencedReads
   }
 ) {
-  const candidate = {
-    ...input.character,
-    state: input.current?.state ?? createEmptyCharacterAuthored(input.character).state
-  }
+  const candidate = createBuilderCandidateCharacter(input.character, input.current)
   const reads = input.referenced
   const context: CharacterSourceContext =
     input.sourceContext ??

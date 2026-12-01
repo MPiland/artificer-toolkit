@@ -528,7 +528,7 @@ describe('development custody fixture cleanup', () => {
             ...secondActive.intent.startingEquipment,
             background: {
               source: 'BACKGROUND',
-              tookGold: false,
+              choice: 'EQUIPMENT',
               applied: true,
               groups: background.startingEquipment!.sets.flatMap((set) =>
                 set.groups.map((group) => ({

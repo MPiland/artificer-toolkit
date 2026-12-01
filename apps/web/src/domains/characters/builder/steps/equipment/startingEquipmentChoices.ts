@@ -4,18 +4,16 @@ import type {
 } from '@artificer-toolkit/schema/api/characters'
 import type { StartingEquipmentDto } from '@artificer-toolkit/schema/shared'
 import { formatEnumLabel } from '#components/AuthoredDetail'
-import { CharacterStartingEquipmentSource } from '@artificer-toolkit/shared/subjects/authored'
+import { isEquipmentInStartingEquipmentPool } from '@artificer-toolkit/shared/authored'
+import {
+  CharacterStartingEquipmentChoice,
+  CharacterStartingEquipmentSource
+} from '@artificer-toolkit/shared/subjects/authored'
 import type { CharacterStartingEquipmentDecision } from '../../core/characterBuilder.types'
-
-export const STARTING_EQUIPMENT_MODE = {
-  EQUIPMENT: 'EQUIPMENT',
-  GOLD: 'GOLD'
-} as const
 
 export type StartingEquipmentGroup = StartingEquipmentDto['sets'][number]['groups'][number]
 type StartingEquipmentOption = StartingEquipmentGroup['options'][number]
 type StartingEquipmentItem = StartingEquipmentOption['items'][number]
-type StartingEquipmentMode = keyof typeof STARTING_EQUIPMENT_MODE
 export type StartingGold = NonNullable<CharacterBuilderStartingEquipmentViewDto['startingGold']>
 export type ChosenStartingEquipmentItem = StartingEquipmentItem & {
   startingEquipmentKind: 'EQUIPMENT'
@@ -41,19 +39,22 @@ const propertyLabels: Record<string, string> = {
   SIMPLE: 'simple'
 }
 
-export function setStartingEquipmentMode(
+export function setStartingEquipmentChoice(
   decision: CharacterStartingEquipmentDecision,
   source: CharacterBuilderStartingEquipmentViewDto['source'],
-  mode: StartingEquipmentMode,
+  choice: Exclude<
+    CharacterStartingEquipmentDecision['choice'],
+    CharacterStartingEquipmentChoice.UNDECIDED
+  >,
   startingGold: StartingGold | null | undefined
 ): CharacterStartingEquipmentDecision {
   const nextSource = getStartingEquipmentSource(source)
 
-  if (mode === STARTING_EQUIPMENT_MODE.GOLD && startingGold) {
+  if (choice === CharacterStartingEquipmentChoice.GOLD && startingGold) {
     return {
       ...decision,
       source: nextSource,
-      tookGold: true,
+      choice,
       groups: decision.groups,
       gold: decision.gold ?? createStartingGoldSelection(startingGold, 0)
     }
@@ -62,7 +63,7 @@ export function setStartingEquipmentMode(
   return {
     ...decision,
     source: nextSource,
-    tookGold: false,
+    choice: CharacterStartingEquipmentChoice.EQUIPMENT,
     groups: decision.groups ?? [],
     gold: undefined
   }
@@ -74,10 +75,10 @@ export function setStartingEquipmentGoldTotal(
   startingGold: StartingGold,
   totalGold: number
 ): CharacterStartingEquipmentDecision {
-  const nextDecision = setStartingEquipmentMode(
+  const nextDecision = setStartingEquipmentChoice(
     decision,
     source,
-    STARTING_EQUIPMENT_MODE.GOLD,
+    CharacterStartingEquipmentChoice.GOLD,
     startingGold
   )
 
@@ -184,10 +185,14 @@ export function getStartingEquipmentItemOptions(
   item: ChosenStartingEquipmentItem,
   equipmentOptions: CharacterBuilderChoiceOptionDto[]
 ) {
-  const allowedIds = 'equipmentIds' in item ? new Set(item.equipmentIds) : null
-
   return equipmentOptions
-    .filter((option) => isEquipmentOptionAllowedForStartingItem(item, option, allowedIds))
+    .filter((option) =>
+      isEquipmentInStartingEquipmentPool(item, {
+        id: option.id,
+        category: option.category,
+        properties: option.properties ?? []
+      })
+    )
     .map((option) => ({
       value: option.id,
       label: option.label,
@@ -263,13 +268,13 @@ export function formatStartingGoldOption(
   currencyOptions: CharacterBuilderChoiceOptionDto[]
 ): string {
   const currencyLabel = findOptionLabel(currencyOptions, startingGold.currencyId)
-  return `${startingGold.dieConfig} x ${startingGold.multiplier} ${currencyLabel}`
+  return `${startingGold.dieConfig} × ${startingGold.multiplier} ${currencyLabel}`
 }
 
 export function isStartingEquipmentDecision(
   value: unknown
 ): value is CharacterStartingEquipmentDecision {
-  return Boolean(value && typeof value === 'object' && 'source' in value && 'tookGold' in value)
+  return Boolean(value && typeof value === 'object' && 'source' in value && 'choice' in value)
 }
 
 export function isChosenStartingEquipmentItem(
@@ -332,21 +337,6 @@ function expandSelectionQuantity(selection: StartingEquipmentSelection): string[
     : 0
 
   return Array.from({ length: quantity }, () => selection.equipmentId)
-}
-
-function isEquipmentOptionAllowedForStartingItem(
-  item: ChosenStartingEquipmentItem,
-  option: CharacterBuilderChoiceOptionDto,
-  allowedIds: ReadonlySet<string> | null
-): boolean {
-  if (allowedIds && !allowedIds.has(option.id)) return false
-  if (item.category && option.category !== item.category) return false
-
-  const requiredProperties = item.properties ?? []
-  if (requiredProperties.length === 0) return true
-
-  const optionProperties = new Set(option.properties ?? [])
-  return requiredProperties.every((property) => optionProperties.has(property))
 }
 
 function findOptionLabel(options: CharacterBuilderChoiceOptionDto[], id: string): string {

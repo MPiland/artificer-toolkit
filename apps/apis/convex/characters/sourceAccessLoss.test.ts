@@ -119,7 +119,7 @@ describe('Character authored source access loss', () => {
     character.intent.startingEquipment = {
       class: {
         source: CharacterStartingEquipmentSource.CLASS,
-        tookGold: false,
+        choice: 'EQUIPMENT',
         groups: [
           {
             groupId: crypto.randomUUID(),

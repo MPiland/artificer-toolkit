@@ -107,7 +107,7 @@ export async function populateCampaignLifecycleCharacter(input: {
         background: { backgroundId: backgroundDraft.subjectId },
         startingEquipment: {
           ...current.intent.startingEquipment,
-          background: { source: 'BACKGROUND', tookGold: false, groups: [], applied: true }
+          background: { source: 'BACKGROUND', choice: 'EQUIPMENT', groups: [], applied: true }
         }
       }
     },
