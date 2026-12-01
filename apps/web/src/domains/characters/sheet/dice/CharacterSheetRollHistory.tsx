@@ -5,6 +5,7 @@ import { type ComponentProps, useEffect, useRef, useState } from 'react'
 import { getRollHistory, useClearRollHistoryMutation } from '#app/data/rolls'
 import { CharacterSheetRollReveal } from './CharacterSheetRollReveal'
 import { formatRollEvidence } from '#app/components/dice/dice.utils'
+import { sheetSurface } from '../shared/sheetSurface.css'
 import * as diceStyles from './dice.css'
 
 export function CharacterSheetRollHistory({
@@ -38,7 +39,7 @@ export function CharacterSheetRollHistory({
 
   return (
     <Drawer
-      classNames={{ body: diceStyles.historyBody }}
+      classNames={{ body: diceStyles.historyBody, content: sheetSurface }}
       opened={opened}
       position='right'
       size='sm'

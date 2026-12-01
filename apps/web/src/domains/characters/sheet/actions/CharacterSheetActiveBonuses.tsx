@@ -3,6 +3,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { Sparkles } from 'lucide-react'
 import * as actionTableStyles from './actionTable.css'
 import * as panelStyles from '../shared/panel.css'
+import { sheetSurface } from '../shared/sheetSurface.css'
 import type { CharacterSheetActiveBonus } from './characterSheetActions.utils'
 
 /**
@@ -40,7 +41,7 @@ export function CharacterSheetActiveBonuses({
           {bonuses.length}
         </button>
       </Popover.Target>
-      <Popover.Dropdown onMouseEnter={open} onMouseLeave={close}>
+      <Popover.Dropdown className={sheetSurface} onMouseEnter={open} onMouseLeave={close}>
         <ul aria-label={name} className={actionTableStyles.activeBonusList}>
           {bonuses.map((bonus) => (
             <li key={`${bonus.source}|${bonus.die}|${bonus.appliesTo}|${bonus.condition ?? ''}`}>

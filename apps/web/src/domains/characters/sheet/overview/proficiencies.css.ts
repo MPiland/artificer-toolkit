@@ -248,7 +248,7 @@ export const savingThrowInspectorTrigger = style([
             inset: 0,
             position: 'absolute'
           },
-          '&:hover, &:active': {
+          '&:hover:not(:disabled), &:active:not(:disabled)': {
             background: foundationVars.color.surface.recessed
           },
           '&:focus-visible': {
@@ -407,7 +407,7 @@ export const skillInspectorTrigger = style([
           }
         },
         selectors: {
-          '&:hover, &:active': {
+          '&:hover:not(:disabled), &:active:not(:disabled)': {
             background: foundationVars.color.surface.recessed
           },
           '&:focus-visible': {

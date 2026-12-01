@@ -30,6 +30,7 @@ import { CharacterSheetOverview } from '../overview/CharacterSheetOverview'
 import { CharacterSheetOverviewAbilities } from '../overview/CharacterSheetOverviewAbilities'
 import { CharacterSheetOverviewStatusStrip } from '../status/CharacterSheetOverviewStatusStrip'
 import { CharacterSheetOverviewVitals } from '../vitals/CharacterSheetOverviewVitals'
+import { sheetSurface } from '../shared/sheetSurface.css'
 import * as coreStyles from './sheetShell.css'
 import { CharacterSheetPanelContent } from './CharacterSheetPanelContent'
 import { useConcentrationRoomRoute } from './useConcentrationRoomRoute'
@@ -204,7 +205,10 @@ export function CharacterSheetView({
     <CharacterSheetRollContext.Provider value={rolls}>
       <CharacterSheetRollDestinationContext.Provider value={rollDestinations}>
         <CharacterSheetRollPresentationContext.Provider value={rollPresentation}>
-          <div className={coreStyles.shell} onClickCapture={dismissPresentedRoll}>
+          <div
+            className={`${sheetSurface} ${coreStyles.shell}`}
+            onClickCapture={dismissPresentedRoll}
+          >
             <DiceRollPresentation
               onRollRevealed={(rollId) => {
                 if (rollPresentation.presentedRoll?.id !== rollId) return

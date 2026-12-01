@@ -12,6 +12,7 @@ import { CharacterSheetSpellSummons } from './CharacterSheetSpellSummons'
 import { getExtraTarget, type PanelExtra } from './CharacterSheetExtraList.model'
 import * as extrasStyles from './extras.css'
 import * as panelStyles from '../shared/panel.css'
+import { sheetSurface } from '../shared/sheetSurface.css'
 
 type ExtraKind = CharacterSheetExtrasSliceDto['extras']['kindOptions'][number]['code']
 type OriginKind = CharacterSheetExtrasSliceDto['extras']['originOptions'][number]['code']
@@ -136,6 +137,7 @@ export function CharacterSheetExtras({
         )}
       </div>
       <Drawer
+        classNames={{ content: sheetSurface }}
         opened={opened}
         position={isMobile ? 'bottom' : 'right'}
         size={isMobile ? '92%' : '30rem'}

@@ -10,6 +10,7 @@ import { CharacterSheetDetailPanel } from '../shared/CharacterSheetDetailPanel'
 import { CharacterSheetNoteViewer } from './CharacterSheetNoteViewer'
 import * as detailStyles from '../shared/detail.css'
 import * as panelStyles from '../shared/panel.css'
+import { sheetSurface } from '../shared/sheetSurface.css'
 import * as rowStyles from '../shared/rows.css'
 import * as spellListStyles from '../spells/spellList.css'
 
@@ -137,6 +138,7 @@ export function CharacterSheetNotes({
       ) : null}
 
       <Drawer
+        classNames={{ content: sheetSurface }}
         opened={browseOpened}
         onClose={browse.close}
         position={isMobile ? 'bottom' : 'right'}
@@ -288,6 +290,7 @@ export function CharacterSheetNotes({
       </Drawer>
 
       <Drawer
+        classNames={{ content: sheetSurface }}
         opened={editorOpened}
         onClose={editor.close}
         position={isMobile ? 'bottom' : 'right'}
@@ -321,7 +324,12 @@ export function CharacterSheetNotes({
         </div>
       </Drawer>
 
-      <Modal opened={deleteOpened} onClose={deleteModal.close} title='Delete note?'>
+      <Modal
+        classNames={{ content: sheetSurface }}
+        opened={deleteOpened}
+        onClose={deleteModal.close}
+        title='Delete note?'
+      >
         <Text>{`This permanently deletes “${selectedNote?.title}”.`}</Text>
         <div className={detailStyles.modalActions}>
           <Button variant='default' onClick={deleteModal.close}>

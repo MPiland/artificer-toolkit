@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type { CharacterSheetMobilePageId } from '../core/CharacterSheet.types'
 import { CHARACTER_SHEET_MOBILE_PAGES } from '../core/characterSheetTabs'
+import { sheetSurface } from '../shared/sheetSurface.css'
 import * as mobileStyles from './mobile.css'
 
 const mobilePageIcons = {
@@ -92,6 +93,7 @@ export function CharacterSheetMobilePager({
       </div>
 
       <Drawer
+        classNames={{ content: sheetSurface }}
         opened={menuOpen}
         position='bottom'
         size='auto'

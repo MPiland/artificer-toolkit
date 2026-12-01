@@ -61,7 +61,7 @@ export const mobileStatusAction = style([
         textAlign: 'left',
         width: '100%',
         selectors: {
-          '&:hover': {
+          '&:hover:not(:disabled)': {
             background: foundationVars.color.surface.subtle
           },
           '&:focus-visible': {
