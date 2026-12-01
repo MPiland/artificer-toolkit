@@ -1,4 +1,5 @@
-import { ActionIcon, Alert, Button, Drawer, Loader, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Button, Drawer, Tooltip } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useDisclosure } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { MessagesSquare } from 'lucide-react'
@@ -44,7 +45,7 @@ export function CampaignChatDrawer({
         title='Chat'
         onClose={close}
       >
-        {campaign.isPending ? <Loader size='sm' /> : null}
+        {campaign.isPending ? <LoadingState label='Loading Campaign chat' /> : null}
         {campaign.isError ? <Alert color='red'>Campaign chat could not be loaded.</Alert> : null}
         {campaign.data ? (
           <CampaignChat campaign={campaign.data} currentUserId={currentUserId} />

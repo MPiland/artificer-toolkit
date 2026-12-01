@@ -1,4 +1,5 @@
-import { Alert, Button, Drawer, Group, Loader, TextInput } from '@mantine/core'
+import { Alert, Button, Drawer, Group, TextInput } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useDisclosure } from '@mantine/hooks'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { usePaginatedQuery } from 'convex/react'
@@ -142,7 +143,7 @@ function SocialDiscoveryResults({
   return (
     <>
       {listings.status === 'LoadingFirstPage' ? (
-        <Loader aria-label='Loading listings' size='sm' />
+        <LoadingState label='Loading listings' variant='rows' />
       ) : null}
       {exhaustedEmpty ? (
         <SocialEmptyState
@@ -163,11 +164,11 @@ function SocialDiscoveryResults({
         </Button>
       ) : null}
       {listings.status === 'LoadingMore' ? (
-        <Loader aria-label='Loading more listings' size='sm' />
+        <LoadingState label='Loading more listings' variant='footer' />
       ) : null}
       <span className={styles.srStatus} aria-live='polite'>
         {listings.status === 'LoadingFirstPage' || listings.status === 'LoadingMore'
-          ? 'Updating table results.'
+          ? null
           : 'Table results updated.'}
       </span>
     </>

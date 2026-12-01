@@ -1,4 +1,5 @@
-import { Alert, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
@@ -39,7 +40,7 @@ export function SocialProfilePage({ profilePublicId }: { profilePublicId: string
   })
 
   if (status.isPending || eligibility.isPending)
-    return <Loader aria-label='Loading Social profile' size='sm' />
+    return <LoadingState label='Loading Social profile' />
   if (status.isError || eligibility.isError)
     return <Alert color='red'>Block status is unavailable.</Alert>
   if (status.data.blocked)
@@ -62,7 +63,7 @@ export function SocialProfilePage({ profilePublicId }: { profilePublicId: string
         </div>
       </section>
     )
-  if (profile.isPending) return <Loader aria-label='Loading Social profile' size='sm' />
+  if (profile.isPending) return <LoadingState label='Loading Social profile' />
   if (profile.isError) return <Alert color='red'>This profile is unavailable.</Alert>
   const isSelf = eligibility.data.profilePublicId === targetId
 

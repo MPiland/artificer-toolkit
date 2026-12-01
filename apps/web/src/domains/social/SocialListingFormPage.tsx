@@ -1,5 +1,6 @@
 import { findOption } from '../../forms/utils/valueGuards'
-import { Alert, Badge, Button, Group, Loader, Tabs, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Tabs, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CatchBoundary, useNavigate } from '@tanstack/react-router'
@@ -152,7 +153,7 @@ function SocialListingEditor({
   })
 
   if (listingPublicId && listing.isPending) {
-    return <Loader aria-label='Loading listing editor' size='sm' />
+    return <LoadingState label='Loading listing editor' />
   }
   if (listing.isError || (section === 'listing' && systems.isError)) {
     return <Alert color='red'>The listing editor is unavailable.</Alert>
@@ -253,7 +254,7 @@ function SocialListingEditor({
           ) : null}
           {!listingPublicId &&
           (campaigns.status === 'LoadingFirstPage' || campaigns.status === 'LoadingMore') ? (
-            <Loader aria-label='Loading Campaigns' size='sm' />
+            <LoadingState label='Loading Campaigns' />
           ) : null}
           <SocialListingScheduleSection
             campaignFormat={selectedCampaign?.format ?? 'ONGOING'}

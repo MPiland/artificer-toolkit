@@ -12,6 +12,7 @@ import {
   Text,
   Tooltip
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { Swords } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type {
@@ -909,7 +910,7 @@ export function CampaignTabletopActionDrawer({
               {actionChoicesError}
             </Alert>
           ) : null}
-          {actionsLoading ? <Text c='dimmed'>Loading available actions…</Text> : null}
+          {actionsLoading ? <LoadingState label='Loading available actions' /> : null}
           {!actionsLoading &&
           !actionChoicesError &&
           (actions.length || unavailableActions.length) ? (

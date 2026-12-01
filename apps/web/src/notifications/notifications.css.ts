@@ -171,18 +171,6 @@ export const emptyState = style({
   }
 })
 
-export const centeredState = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      flex: 1,
-      inlineSize: '100%',
-      minBlockSize: '16rem',
-      placeItems: 'center'
-    }
-  }
-})
-
 export const drawerContent = style({
   '@layer': {
     [app]: {

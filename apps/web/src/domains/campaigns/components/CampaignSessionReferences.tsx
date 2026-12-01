@@ -12,6 +12,7 @@ import {
   TextInput,
   Tooltip
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { IconTrash } from '@tabler/icons-react'
@@ -107,7 +108,7 @@ export function CampaignSessionReferences({
         ) : null}
       </Group>
       {references.status === 'LoadingFirstPage' ? (
-        <Text c='dimmed'>Loading references…</Text>
+        <LoadingState label='Loading references' />
       ) : null}
       {references.results.length ? (
         <Stack gap='xs'>

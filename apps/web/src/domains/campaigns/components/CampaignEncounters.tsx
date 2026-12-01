@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, Modal, Select, Stack, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useConvex } from 'convex/react'
@@ -109,7 +110,7 @@ export function CampaignEncounters({
             : 'Run initiative, enemy actions, health, and turn order.'}
         </Text>
       </div>
-      {encounters.isPending ? <Text c='dimmed'>Loading encounters…</Text> : null}
+      {encounters.isPending ? <LoadingState label='Loading encounters' variant='rows' /> : null}
       {encounters.error ? <Alert color='red'>Encounters couldn’t be loaded.</Alert> : null}
       {selected ? (
         <Stack gap='md'>
@@ -140,7 +141,7 @@ export function CampaignEncounters({
               ) : null}
             </Group>
           </Group>
-          {selectedEncounter.isPending ? <Text c='dimmed'>Loading encounter…</Text> : null}
+          {selectedEncounter.isPending ? <LoadingState label='Loading encounter' /> : null}
           {selectedEncounter.error ? (
             <Alert color='red'>That encounter couldn’t be loaded.</Alert>
           ) : null}

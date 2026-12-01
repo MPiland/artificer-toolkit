@@ -9,6 +9,7 @@ import {
   Textarea,
   Title
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMutation as useConvexMutation } from 'convex/react'
 import { useState } from 'react'
@@ -74,7 +75,7 @@ export function SystemDefinitionEditor({ definitionId }: { definitionId: string 
 
   if (workspace.isError || (!workspace.isPending && !workspace.data))
     return <Alert color='red'>Definition details are unavailable.</Alert>
-  if (!workspace.data || !editor) return <Text c='dimmed'>Loading definition…</Text>
+  if (!workspace.data || !editor) return <LoadingState label='Loading definition' />
 
   const currentWorkspace = workspace.data
   const busy = save.isPending || publish.isPending

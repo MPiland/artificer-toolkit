@@ -11,6 +11,7 @@ import {
   Title,
   UnstyledButton
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useNavigate } from '@tanstack/react-router'
@@ -147,7 +148,9 @@ export function CampaignSessions({
         </form>
       ) : null}
 
-      {sessions.status === 'LoadingFirstPage' ? <Text c='dimmed'>Loading sessions…</Text> : null}
+      {sessions.status === 'LoadingFirstPage' ? (
+        <LoadingState label='Loading sessions' variant='rows' />
+      ) : null}
       {sessions.status === 'Exhausted' && sessions.results.length === 0 ? (
         <div className={sharedStyles.emptyState}>
           <Text fw={600}>No sessions yet.</Text>

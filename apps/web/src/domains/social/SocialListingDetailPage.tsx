@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { convexQuery } from '@convex-dev/react-query'
@@ -19,7 +20,7 @@ export function SocialListingDetailPage({ listingPublicId }: { listingPublicId: 
   )
   const eligibility = useQuery(convexQuery(convexApi.social.profiles.getEligibility, {}))
 
-  if (listing.isPending) return <Loader aria-label='Loading listing' size='sm' />
+  if (listing.isPending) return <LoadingState label='Loading listing' />
   if (listing.isError) {
     return <Alert color='red'>This listing is unavailable.</Alert>
   }

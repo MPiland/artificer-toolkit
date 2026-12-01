@@ -480,16 +480,6 @@ export const credentialValue = style({
   }
 })
 
-export const loadingState = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      minBlockSize: '16rem',
-      placeItems: 'center'
-    }
-  }
-})
-
 export const errorState = style({
   '@layer': {
     [app]: {

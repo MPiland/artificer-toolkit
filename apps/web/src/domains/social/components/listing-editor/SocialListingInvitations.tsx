@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type {
@@ -80,7 +81,7 @@ function SocialListingInvitationsList({
   useFocusLinkedRow(target && !direct.isError ? `invitation-${target}` : null)
   return (
     <>
-      {loadingFirstPage ? <Loader aria-label='Loading sent invitations' size='sm' /> : null}
+      {loadingFirstPage ? <LoadingState label='Loading sent invitations' variant='rows' /> : null}
       {direct.isError ? <Alert color='gray'>This item is no longer available.</Alert> : null}
       {revoke.error ? <Alert color='red'>{revoke.error.message}</Alert> : null}
       {exhaustedEmpty && !invitePublicId ? (

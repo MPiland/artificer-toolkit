@@ -1,4 +1,5 @@
 import { ActionIcon, Button, Group, Menu, Stack, Text } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { MoreHorizontal } from 'lucide-react'
 import type { ComponentProps, RefObject } from 'react'
 import clsx from 'clsx'
@@ -72,7 +73,9 @@ export function CampaignChatHistory({
           Load older messages
         </Button>
       ) : null}
-      {rollView === 'MINE' && isPrivateRollsPending ? <Text c='dimmed'>Loading rolls…</Text> : null}
+      {rollView === 'MINE' && isPrivateRollsPending ? (
+        <LoadingState label='Loading rolls' variant='rows' />
+      ) : null}
       {rollView === 'MINE' && isPrivateRollsError ? (
         <Text c='red'>Roll history could not be loaded.</Text>
       ) : null}
@@ -158,7 +161,9 @@ export function CampaignChatHistory({
           Choose a Campaign member to start a direct conversation.
         </Text>
       ) : null}
-      {!showRolls && isHistoryLoading ? <Text c='dimmed'>Loading messages…</Text> : null}
+      {!showRolls && isHistoryLoading ? (
+        <LoadingState label='Loading messages' variant='rows' />
+      ) : null}
       {!showRolls &&
       !isHistoryLoading &&
       (room !== 'DIRECT' || directUserId) &&

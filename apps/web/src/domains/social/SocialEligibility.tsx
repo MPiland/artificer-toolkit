@@ -1,4 +1,5 @@
-import { Alert, Loader, Text, Title } from '@mantine/core'
+import { Alert, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { useMutation as useConvexMutation } from 'convex/react'
@@ -20,7 +21,7 @@ export function SocialEligibility() {
   }, [eligibility.data?.status, initialize.isIdle, initializeProfile])
 
   if (eligibility.isPending) {
-    return <Loader aria-label='Loading Social Hub' size='sm' />
+    return <LoadingState label='Loading Social Hub' />
   }
 
   if (eligibility.isError) {
@@ -57,7 +58,7 @@ export function SocialEligibility() {
   }
 
   if (!eligibility.data.eligible) {
-    return <Loader aria-label='Preparing Social Hub' size='sm' />
+    return <LoadingState label='Preparing Social Hub' />
   }
 
   return <Outlet />

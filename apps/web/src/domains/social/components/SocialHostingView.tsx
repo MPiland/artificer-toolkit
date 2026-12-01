@@ -1,4 +1,5 @@
-import { Alert, Button, Loader } from '@mantine/core'
+import { Alert, Button } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { usePaginatedQuery } from 'convex/react'
 import { CatchBoundary, useNavigate } from '@tanstack/react-router'
@@ -30,7 +31,7 @@ function SocialHostingList() {
   )
 
   if (listings.status === 'LoadingFirstPage')
-    return <Loader aria-label='Loading hosted listings' size='sm' />
+    return <LoadingState label='Loading hosted listings' variant='rows' />
   if (listings.status === 'Exhausted' && listings.results.length === 0) {
     return (
       <SocialEmptyState
@@ -87,7 +88,7 @@ function SocialHostingList() {
         </Button>
       ) : null}
       {listings.status === 'LoadingMore' ? (
-        <Loader aria-label='Loading more hosted listings' size='sm' />
+        <LoadingState label='Loading more hosted listings' variant='footer' />
       ) : null}
     </>
   )

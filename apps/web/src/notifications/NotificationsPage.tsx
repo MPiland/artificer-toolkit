@@ -1,4 +1,5 @@
-import { Alert, Loader } from '@mantine/core'
+import { Alert } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { NotificationFeed } from './NotificationFeed'
 import { useNotificationAvailability } from './notificationContext'
 import * as styles from './notifications.css'
@@ -8,8 +9,8 @@ export function NotificationsPage() {
 
   if (availability === 'loading') {
     return (
-      <div className={styles.centeredState}>
-        <Loader aria-label='Loading notifications' size='sm' />
+      <div className={styles.page}>
+        <LoadingState label='Loading notifications' variant='rows' />
       </div>
     )
   }

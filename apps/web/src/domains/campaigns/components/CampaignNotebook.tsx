@@ -1,4 +1,5 @@
-import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useMutation as useConvexMutation, usePaginatedQuery } from 'convex/react'
@@ -67,7 +68,7 @@ export function CampaignNotebook({
         </Text>
       </div>
       {notebook.status === 'LoadingFirstPage' ? (
-        <Loader aria-label='Loading Campaign notes' size='sm' />
+        <LoadingState label='Loading Campaign notes' variant='rows' />
       ) : null}
       {visibleSections.map((section) => (
         <NotebookEditor
@@ -85,7 +86,7 @@ export function CampaignNotebook({
         </Button>
       ) : null}
       {notebook.status === 'LoadingMore' ? (
-        <Loader aria-label='Loading more Campaign notes' size='sm' />
+        <LoadingState label='Loading more Campaign notes' variant='footer' />
       ) : null}
       {notebook.status === 'Exhausted' && visibleSections.length === 0 ? (
         <Text c='dimmed'>No sections yet.</Text>

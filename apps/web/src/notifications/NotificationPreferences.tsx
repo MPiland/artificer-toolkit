@@ -1,4 +1,5 @@
-import { Button, Loader, Stack, Text } from '@mantine/core'
+import { Button, Stack, Text } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useMutation as useConvexMutation } from 'convex/react'
@@ -13,7 +14,7 @@ export function NotificationPreferences() {
   const availability = useNotificationAvailability()
 
   if (availability === 'loading') {
-    return <Loader aria-label='Loading notification preferences' size='sm' />
+    return <LoadingState label='Loading notification preferences' />
   }
   if (availability === 'error') {
     return <Text c='red'>Could not load notification preferences.</Text>
@@ -63,7 +64,7 @@ function ConnectedNotificationPreferences() {
   }
 
   if (preferences.isLoading && !preferences.data) {
-    return <Loader aria-label='Loading notification preferences' size='sm' />
+    return <LoadingState label='Loading notification preferences' />
   }
   if (preferences.isError && !preferences.data) {
     return (

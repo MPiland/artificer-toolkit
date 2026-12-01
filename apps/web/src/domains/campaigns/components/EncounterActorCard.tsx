@@ -4,7 +4,6 @@ import {
   Badge,
   Button,
   Group,
-  Loader,
   Modal,
   NumberInput,
   Stack,
@@ -12,6 +11,7 @@ import {
   Text,
   Textarea
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { notifications } from '@mantine/notifications'
 import { useMutation as useConvexMutation } from 'convex/react'
@@ -386,7 +386,7 @@ export function EncounterActorCard({
         title={actor.label}
         onClose={() => setSheetOpened(false)}
       >
-        {sheet.isPending ? <Loader size='sm' /> : null}
+        {sheet.isPending ? <LoadingState label='Loading Character Sheet' /> : null}
         {sheet.error ? (
           <Alert color='red'>The Character Sheet couldn’t be loaded. Close and try again.</Alert>
         ) : null}

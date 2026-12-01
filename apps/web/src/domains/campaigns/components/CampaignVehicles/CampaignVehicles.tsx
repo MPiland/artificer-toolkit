@@ -1,15 +1,5 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Loader,
-  Modal,
-  Select,
-  Stack,
-  Text,
-  Title
-} from '@mantine/core'
+import { Alert, Badge, Button, Group, Modal, Select, Stack, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLoadAllPages } from '#app/data/useLoadAllPages'
@@ -148,7 +138,7 @@ export function CampaignVehicles({ campaign }: { campaign: CampaignDetailDto }) 
         </Text>
       </div>
       {vehicles.status === 'LoadingFirstPage' ? (
-        <Loader aria-label='Loading Campaign vehicles' size='sm' />
+        <LoadingState label='Loading Campaign vehicles' variant='rows' />
       ) : null}
       <Stack gap={0}>
         {vehicles.results.map((vehicle) => (
@@ -220,7 +210,7 @@ export function CampaignVehicles({ campaign }: { campaign: CampaignDetailDto }) 
         </Button>
       ) : null}
       {vehicles.status === 'LoadingMore' ? (
-        <Loader aria-label='Loading more Campaign vehicles' size='sm' />
+        <LoadingState label='Loading more Campaign vehicles' variant='footer' />
       ) : null}
       {editable ? (
         <div className={styles.picker}>

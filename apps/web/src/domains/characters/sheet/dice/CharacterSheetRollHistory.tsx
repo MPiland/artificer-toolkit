@@ -1,4 +1,5 @@
 import { Button, Drawer, Text } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentProps, useEffect, useRef, useState } from 'react'
 import { getRollHistory, useClearRollHistoryMutation } from '#app/data/rolls'
@@ -84,7 +85,7 @@ export function CharacterSheetRollHistory({
             Roll history could not be cleared.
           </Text>
         ) : null}
-        {history.isPending ? <Text c='dimmed'>Loading rolls…</Text> : null}
+        {history.isPending ? <LoadingState label='Loading rolls' variant='rows' /> : null}
         {history.isError ? (
           <Text c='red' role='alert'>
             Roll history could not be loaded.

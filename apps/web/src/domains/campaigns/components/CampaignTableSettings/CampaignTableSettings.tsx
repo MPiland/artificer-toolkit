@@ -2,7 +2,6 @@ import {
   Alert,
   Button,
   Checkbox,
-  Loader,
   MultiSelect,
   NumberInput,
   Select,
@@ -11,6 +10,7 @@ import {
   Textarea,
   Title
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -48,7 +48,7 @@ export function CampaignTableSettings({ campaign }: { campaign: CampaignDetailDt
     convexQuery(convexApi.campaigns.playSettings.options, { campaignId: campaign.id })
   )
   if (settings.isPending || options.isPending)
-    return <Loader aria-label='Loading table settings' size='sm' />
+    return <LoadingState label='Loading table settings' />
   if (settings.isError || options.isError)
     return <Alert color='red'>Table settings are unavailable.</Alert>
   return (
