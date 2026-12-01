@@ -168,7 +168,7 @@ function SocialDiscoveryResults({
       ) : null}
       <span className={styles.srStatus} aria-live='polite'>
         {listings.status === 'LoadingFirstPage' || listings.status === 'LoadingMore'
-          ? 'Updating table results.'
+          ? null
           : 'Table results updated.'}
       </span>
     </>

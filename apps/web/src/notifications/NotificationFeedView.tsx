@@ -14,11 +14,7 @@ export function NotificationFeedView({
   onRetry
 }: NotificationFeedViewProps) {
   if (isLoading) {
-    return (
-      <div className={styles.centeredState}>
-        <LoadingState label='Loading notifications' variant='rows' />
-      </div>
-    )
+    return <LoadingState label='Loading notifications' variant='rows' />
   }
 
   if (isError) {

@@ -15,6 +15,7 @@ import { IconSettings } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import {
   CharacterSheetCompactActions,
   CharacterSheetDetailPanel,
@@ -243,9 +244,7 @@ export function CharacterSheetInventory({
           <section className={detailStyles.drawerSection}>
             <Text fw={700}>Add an item</Text>
             {equipmentOptionsQuery.isPending ? (
-              <Text c='dimmed' role='status' size='sm'>
-                Loading equipment…
-              </Text>
+              <LoadingState label='Loading equipment…' />
             ) : equipmentOptionsQuery.isError ? (
               <Alert color='red' role='alert' title='Equipment unavailable'>
                 Equipment choices could not be loaded. Try again later.
