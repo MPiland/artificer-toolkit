@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css'
 import { foundationVars } from '#css/foundations.css'
 import { app } from '#css/layers.css'
+import { sheetCard, sheetPrimaryAction } from '../shared/sheetSurface.css'
 
 export const overviewLayout = style({
   '@layer': {
@@ -61,22 +62,24 @@ export const abilityStrip = style({
   }
 })
 
-export const abilityCard = style({
-  '@layer': {
-    [app]: {
-      background: foundationVars.color.surface.panel,
-      border: `1px solid ${foundationVars.color.border.subtle}`,
-      borderRadius: foundationVars.radius.lg,
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      minHeight: '80px',
-      padding: '8px 10px',
-      position: 'relative',
-      textAlign: 'center'
+export const abilityCard = style([
+  sheetCard,
+  {
+    '@layer': {
+      [app]: {
+        background: foundationVars.color.surface.panel,
+        border: `1px solid ${foundationVars.color.border.subtle}`,
+        borderRadius: foundationVars.radius.lg,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        minHeight: '80px',
+        padding: '8px 10px',
+        textAlign: 'center'
+      }
     }
   }
-})
+])
 
 export const sheetInspectorTrigger = style({
   '@layer': {
@@ -141,6 +144,33 @@ export const panelHeadingTrigger = style({
   }
 })
 
+/** Heading button of a `sheetCard` panel: its hit area covers the whole panel. */
+export const panelCardTrigger = style([
+  sheetPrimaryAction,
+  {
+    '@layer': {
+      [app]: {
+        alignItems: 'center',
+        appearance: 'none',
+        background: 'transparent',
+        border: 0,
+        color: 'inherit',
+        display: 'inline-flex',
+        font: 'inherit',
+        gap: '6px',
+        margin: 0,
+        minHeight: '24px',
+        padding: 0,
+        '@media': {
+          '(pointer: coarse)': {
+            minHeight: '44px'
+          }
+        }
+      }
+    }
+  }
+])
+
 export const abilityIcon = style({
   '@layer': {
     [app]: {
@@ -172,38 +202,20 @@ export const abilityLabel = style({
   }
 })
 
-export const abilityInspectorTrigger = style({
-  '@layer': {
-    [app]: {
-      appearance: 'none',
-      background: 'transparent',
-      border: 0,
-      borderRadius: foundationVars.radius.sm,
-      cursor: 'pointer',
-      font: 'inherit',
-      margin: 0,
-      padding: 0,
-      position: 'static',
-      selectors: {
-        '&::after': {
-          content: '',
-          inset: 0,
-          position: 'absolute'
-        },
-        '&:hover:not(:disabled), &:active:not(:disabled)': {
-          background: foundationVars.color.surface.recessed
-        },
-        '&:focus-visible': {
-          boxShadow: foundationVars.shadow.focus,
-          outline: 0
-        },
-        '&:disabled': {
-          cursor: 'default'
-        }
+export const abilityInspectorTrigger = style([
+  sheetPrimaryAction,
+  {
+    '@layer': {
+      [app]: {
+        appearance: 'none',
+        background: 'transparent',
+        border: 0,
+        margin: 0,
+        padding: 0
       }
     }
   }
-})
+])
 
 export const abilityModifier = style({
   '@layer': {
@@ -226,9 +238,7 @@ export const abilityValues = style({
       fontVariantNumeric: 'tabular-nums',
       gap: '4px',
       justifyContent: 'center',
-      marginTop: '8px',
-      position: 'relative',
-      zIndex: 1
+      marginTop: '8px'
     }
   }
 })

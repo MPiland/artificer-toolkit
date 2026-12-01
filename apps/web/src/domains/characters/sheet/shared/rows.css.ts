@@ -48,6 +48,11 @@ export const compactDataRowButton = style([
         font: 'inherit',
         textAlign: 'left',
         width: '100%',
+        '@media': {
+          '(pointer: coarse)': {
+            minHeight: '44px'
+          }
+        },
         selectors: {
           '&:hover': {
             background: foundationVars.color.surface.recessed

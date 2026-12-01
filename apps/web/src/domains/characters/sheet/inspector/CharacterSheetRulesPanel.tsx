@@ -124,7 +124,7 @@ export function CharacterSheetRulesPanel({
       case 'DEFENSES':
         return { label: 'Active defenses', value: String(panel.defenses.length) }
       case 'PROFICIENCIES':
-        return { label: 'Training entries', value: String(panel.proficiencies.length) }
+        return undefined
       case 'FEATURE':
         return { label: 'Feature source', value: panel.sourceLabel }
       case 'BACKGROUND':
@@ -149,10 +149,12 @@ export function CharacterSheetRulesPanel({
     <div className={inspectorShellStyles.inspector}>
       <section className={inspectorShellStyles.section}>
         <div className={inspectorShellStyles.summary}>
-          <div>
-            <Text className={inspectorShellStyles.summaryLabel}>{summary.label}</Text>
-            <Text className={inspectorShellStyles.summaryValue}>{summary.value}</Text>
-          </div>
+          {summary ? (
+            <div>
+              <Text className={inspectorShellStyles.summaryLabel}>{summary.label}</Text>
+              <Text className={inspectorShellStyles.summaryValue}>{summary.value}</Text>
+            </div>
+          ) : null}
           <Badge className={inspectorShellStyles.stateBadge} color={stateColor} variant='light'>
             {stateLabel}
           </Badge>
