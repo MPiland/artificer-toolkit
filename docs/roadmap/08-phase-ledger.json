@@ -5958,6 +5958,24 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): the gold-or-equipment choice hides in a dropdown that defaults to equipment; make it an obvious forced choice"
               ]
+            },
+            {
+              "id": "BUILDER-2.11",
+              "text": "An item the player adds under Manual inventory on the Equipment step (for example Thieves' Tools) is in the committed Character's inventory on the Sheet.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): Thieves' Tools added manually on the Equipment step were not in the inventory"
+              ]
+            },
+            {
+              "id": "BUILDER-2.12",
+              "text": "A starting-equipment pack (for example a Diplomat's Pack) lands in the inventory as one container holding the items its definition lists, not as the pack plus every content item loose in Carried; this follows the pack's authored contents generically, with no per-pack code.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): the Diplomat's Pack and all its contents were placed loose in Carried instead of the pack holding its items"
+              ]
             }
           ],
           "tasks": [
@@ -6012,6 +6030,32 @@
               },
               "text": "Make the starting gold-or-equipment decision an explicit undecided-until-chosen state (CharacterStartingEquipmentDecision in the shared contract, the Builder completion check in rules-runtime, and CharacterStartingEquipmentChoices.tsx): replace the 'Starting option' dropdown with two side-by-side either/or options (equipment package vs roll 5d4 x 10 gp) explained in plain words, no default, and item choices shown only after the equipment option is picked. Migrate development drafts in the same change. Real-code tests for the undecided, equipment and gold states and the step's completion; impeccable design pass against DESIGN.md. Run together with BUILDER-2.T3 (same step) after BUILDER-2.T1 merges.",
               "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "BUILDER-2.T5",
+              "status": "TODO",
+              "closes": ["BUILDER-2.11"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 2
+              },
+              "text": "Trace the Manual inventory rows (state.equipment.inventory in CharacterEquipmentStep.tsx) through draft save and commit to the Sheet inventory projection, find where the manually added item is dropped, and fix it at that seam. Red-first real-code test through the commit path; journey assertion on the Sheet inventory.",
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T6."
+            },
+            {
+              "id": "BUILDER-2.T6",
+              "status": "TODO",
+              "closes": ["BUILDER-2.12"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Trace how a starting-equipment pack is materialized (characterStartingEquipmentState.ts and the commit path to the Sheet inventory, containerId) and place the pack as a container whose contents are its authored items, using the generic equipment contents data, no per-pack code. Red-first real-code test against the SRD Diplomat's Pack plus one other pack; check the Sheet shows the pack holding its items.",
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T5."
             }
           ]
         },
