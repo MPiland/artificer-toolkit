@@ -5916,13 +5916,22 @@
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): the hit point section shows a cursor though it is read-only, and its design is confusing"
               ]
+            },
+            {
+              "id": "BUILDER-2.7",
+              "text": "A chosen proficiency drawn from a list of equipment (for example the Bard's three musical instruments) shows as one instruction, \"Choose N from a, b, c\", the same as chosen skills and languages, instead of one required line per option.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): Bard tools list each instrument on its own line with an asterisk"
+              ]
             }
           ],
           "tasks": [
             {
               "id": "BUILDER-2.T1",
               "status": "TODO",
-              "closes": ["BUILDER-2.5"],
+              "closes": ["BUILDER-2.5", "BUILDER-2.7"],
               "wsjf": {
                 "bv": 8,
                 "tc": 8,
