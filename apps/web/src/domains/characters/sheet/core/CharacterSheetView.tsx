@@ -4,7 +4,14 @@ import type { CharacterSheetCommonDto } from '@artificer-toolkit/schema/api/char
 import { useCallback, useRef, useState, type MouseEvent } from 'react'
 import type { RollRecordDto } from '@artificer-toolkit/schema/api/rolls'
 import type { CharacterSheetCommandInputDto } from '@artificer-toolkit/schema/api/characterSheetCommandInputs'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCharacterSheetCommandMutation } from '#app/data/characters/mutations'
+import {
+  holdsWholeSheet,
+  isActionUseRepeat,
+  readPendingSheetCommands,
+  usePendingSheetCommands
+} from '#app/data/characters/pendingSheetCommands'
 import type { CharacterSheetPanelTargetDto } from '@artificer-toolkit/schema/api/characterSheetPanel'
 import { CampaignChatDrawer } from '#domains/campaigns/components/CampaignChatDrawer'
 import { CampaignNotesDrawer } from '#domains/campaigns/components/CampaignNotesDrawer'
@@ -108,7 +115,11 @@ export function CharacterSheetView({
       ? { id: sheet.meta.campaignId, isGm: sheet.meta.viewer === 'CAMPAIGN_OWNER' }
       : undefined
   )
-  const pending = (commandPending ?? commandMutation.isPending) || Boolean(live?.pending)
+  const queryClient = useQueryClient()
+  const pendingCommands = usePendingSheetCommands(sheet.meta.characterId, sheet.meta.campaignId)
+  // A confirming action use holds only its own control (see `usePendingSheetCommand`); any other
+  // confirming command holds the Sheet.
+  const pending = (commandPending ?? holdsWholeSheet(pendingCommands)) || Boolean(live?.pending)
   const campaignInventory =
     sheet.meta.campaignId && currentUserId ? (
       <CharacterSheetPartyInventory
@@ -168,7 +179,17 @@ export function CharacterSheetView({
             }
           : { ...command, commandId }
       if (executeCommand) await executeCommand(input)
-      else await commandMutation.mutateAsync(input)
+      else if (
+        !isActionUseRepeat(
+          readPendingSheetCommands(
+            queryClient.getMutationCache(),
+            sheet.meta.characterId,
+            sheet.meta.campaignId
+          ),
+          input
+        )
+      )
+        await commandMutation.mutateAsync(input)
       return true
     } catch {
       return false

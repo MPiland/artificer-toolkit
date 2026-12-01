@@ -66,6 +66,69 @@ describe('native character sheet mutations', () => {
     await client.close()
   })
 
+  it('sends a command clicked while another confirms only after it, on the version it committed', async () => {
+    const { client, queryClient, wrapper } = setup()
+    const sheet = createSheet()
+    let release!: () => void
+    const firstSent = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const mutation = vi
+      .spyOn(client, 'mutation')
+      .mockImplementationOnce(async () => {
+        await firstSent
+        return { characterId: sheet.meta.characterId, streamVersion: 5 }
+      })
+      .mockResolvedValue({ characterId: sheet.meta.characterId, streamVersion: 6 })
+    const hook = renderHook(() => useCharacterSheetCommandMutation('character-1'), { wrapper })
+    const resource = { type: 'USE_RESOURCE' as const, resourceGrantId: 'grant-1' }
+    let both!: Promise<unknown>
+    act(() => {
+      both = Promise.all([
+        hook.result.current.mutateAsync({ ...resource, expectedVersion: 4 }),
+        hook.result.current.mutateAsync({ ...resource, expectedVersion: 4 })
+      ])
+    })
+    await waitFor(() => expect(mutation).toHaveBeenCalledTimes(1))
+    release()
+    await act(async () => {
+      await both
+    })
+    expect(
+      mutation.mock.calls.map(
+        ([, args]) => (args as { command: { expectedVersion: number } }).command.expectedVersion
+      )
+    ).toEqual([4, 5])
+    hook.unmount()
+    queryClient.clear()
+    await client.close()
+  })
+
+  it('rejects a refused command without blocking the next one', async () => {
+    const { client, queryClient, wrapper } = setup()
+    const sheet = createSheet()
+    const mutation = vi
+      .spyOn(client, 'mutation')
+      .mockRejectedValueOnce(new Error('Character Sheet changed; refresh before applying.'))
+      .mockResolvedValue({ characterId: sheet.meta.characterId, streamVersion: 5 })
+    const hook = renderHook(() => useCharacterSheetCommandMutation('character-1'), { wrapper })
+    const resource = { type: 'USE_RESOURCE' as const, resourceGrantId: 'grant-1' }
+    await act(async () => {
+      const refused = hook.result.current.mutateAsync({ ...resource, expectedVersion: 4 })
+      const next = hook.result.current.mutateAsync({
+        ...resource,
+        resourceGrantId: 'grant-2',
+        expectedVersion: 4
+      })
+      await expect(refused).rejects.toThrow('Sheet changed')
+      await expect(next).resolves.toMatchObject({ streamVersion: 5 })
+    })
+    expect(mutation).toHaveBeenCalledTimes(2)
+    hook.unmount()
+    queryClient.clear()
+    await client.close()
+  })
+
   it('uses the campaign endpoint and limits optimistic updates to its matching Sheet queries', async () => {
     const { client, queryClient, wrapper } = setup()
     const campaignId = '00000000-0000-4000-8000-000000000123'

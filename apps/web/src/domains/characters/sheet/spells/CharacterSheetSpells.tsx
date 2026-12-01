@@ -2,6 +2,7 @@ import type { CharacterSheetSpellsDto } from '@artificer-toolkit/schema/api/char
 import { Button, Text, TextInput } from '@mantine/core'
 import { IconAdjustments, IconSearch } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
+import { usePendingSheetCommand } from '#app/data/characters/pendingSheetCommands'
 import type { OpenSheetPanel, SubmitSheetCommand } from '../core/CharacterSheet.types'
 import { formatSigned } from '../core/characterSheet.utils'
 import { CharacterSheetDetailPanel } from '../shared/CharacterSheetDetailPanel'
@@ -31,6 +32,7 @@ export function CharacterSheetSpells({
   submitCommand: SubmitSheetCommand
 }) {
   const version = sheet.meta.streamVersion
+  const isCommandPending = usePendingSheetCommand(sheet.meta.characterId, sheet.meta.campaignId)
   const [query, setQuery] = useState('')
   const [activeActionType, setActiveActionType] = useState<CharacterSheetSpellActionFilter>('ALL')
   const [failedSpellRowId, setFailedSpellRowId] = useState<string>()
@@ -294,7 +296,11 @@ export function CharacterSheetSpells({
                         }
                         aria-label={`${castLabel} ${accessibleSpellName}`}
                         className={spellListStyles.spellCastButton}
-                        disabled={pending || !entry.available}
+                        disabled={
+                          pending ||
+                          !entry.available ||
+                          isCommandPending({ type: 'CAST_SPELL', ...entry.cast })
+                        }
                         size='compact-xs'
                         onClick={async () => {
                           setFailedSpellRowId(undefined)

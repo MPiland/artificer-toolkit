@@ -1,6 +1,7 @@
 import type { CharacterSheetActionsDto } from '@artificer-toolkit/schema/api/characterSheetSlices'
 import { useState } from 'react'
 import { Text } from '@mantine/core'
+import { usePendingSheetCommand } from '#app/data/characters/pendingSheetCommands'
 import { CharacterSheetDetailPanel } from '../shared/CharacterSheetDetailPanel'
 import { CharacterSheetResourceStepper } from '../shared/CharacterSheetResourceStepper'
 import * as actionSummaryStyles from './actionSummary.css'
@@ -36,6 +37,7 @@ export function CharacterSheetActions({
   submitCommand: SubmitSheetCommand
 }) {
   const version = sheet.meta.streamVersion
+  const isCommandPending = usePendingSheetCommand(sheet.meta.characterId, sheet.meta.campaignId)
   const actions = getPlayableActions(sheet)
   const [activeFilter, setActiveFilter] = useState<CharacterSheetActionFilter>('ALL')
   const [failedResourceId, setFailedResourceId] = useState<string>()
@@ -173,6 +175,7 @@ export function CharacterSheetActions({
                                 actionId={action.id}
                                 actionLabel={action.label}
                                 available={!unavailableReason}
+                                isCommandPending={isCommandPending}
                                 pending={pending}
                                 resource={resource}
                                 setFailedResourceId={setFailedResourceId}
@@ -298,6 +301,7 @@ function ActionResourceStepper({
   actionId,
   actionLabel,
   available,
+  isCommandPending,
   pending,
   resource,
   setFailedResourceId,
@@ -307,6 +311,7 @@ function ActionResourceStepper({
   actionId: string
   actionLabel: string
   available: boolean
+  isCommandPending: (draft: object) => boolean
   pending: boolean
   resource: NonNullable<CharacterSheetPlayableAction['resource']>
   setFailedResourceId: (resourceId: string | undefined) => void
@@ -327,9 +332,18 @@ function ActionResourceStepper({
 
   return (
     <CharacterSheetResourceStepper
-      decreaseDisabled={pending || !available || resource.remaining < resource.cost}
+      decreaseDisabled={
+        pending ||
+        !available ||
+        resource.remaining < resource.cost ||
+        isCommandPending({ type: 'USE_RESOURCE', resourceGrantId: resource.id })
+      }
       decreaseLabel={`Use ${resource.cost === 1 ? 'one' : resource.cost} ${actionLabel} charge${resource.cost === 1 ? '' : 's'}`}
-      increaseDisabled={pending || resource.used <= 0}
+      increaseDisabled={
+        pending ||
+        resource.used <= 0 ||
+        isCommandPending({ type: 'RESTORE_RESOURCE', resourceGrantId: resource.id })
+      }
       increaseLabel={`Restore one ${actionLabel} charge`}
       label={`${actionLabel} charges`}
       maximum={resource.max}

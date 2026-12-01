@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useConvex, useMutation as useConvexMutation } from 'convex/react'
 import {
@@ -31,6 +32,7 @@ import {
   projectOptimisticCharacterSheetSlice,
   projectOptimisticCharacterSheetPanel
 } from './optimisticSheet'
+import { createSheetCommandQueue } from './sheetCommandQueue'
 
 export function useCreateCharacterDraftMutation() {
   const create = useConvexMutation(convexApi.characters.drafts.create)
@@ -165,31 +167,35 @@ export function useCharacterSheetCommandMutation(
     }
   })
 
+  const [enqueue] = useState(createSheetCommandQueue)
+
   return useMutation({
-    mutationKey: campaignId
-      ? ['campaigns', campaignId, 'sheet', 'command', characterId]
-      : ['characters', 'sheet', 'command', characterId],
-    mutationFn: async (command: CharacterSheetCommandInputDto) => {
-      if (!campaignId) return execute({ id: characterId, command })
-      if (!live) {
-        if (command.type === 'END_CONCENTRATION' && endConcentrationInRoom) {
+    mutationKey: characterSheetCommandMutationKey(characterId, campaignId),
+    mutationFn: (command: CharacterSheetCommandInputDto) => {
+      const inRoom = Boolean(live && isCharacterSheetLivePlayCommand(command))
+      // Everything but play stays on Convex, whose checkpointed version the room's push does not track.
+      const routed =
+        live && !inRoom ? { ...command, expectedVersion: live.checkpointVersion } : command
+      return enqueue(routed, inRoom ? 'room' : 'convex', async (queued) => {
+        if (!campaignId) return execute({ id: characterId, command: queued })
+        if (live && isCharacterSheetLivePlayCommand(queued)) return live.sendPlayCommand(queued)
+        if (!live && queued.type === 'END_CONCENTRATION' && endConcentrationInRoom) {
           // Convex ends the caster's own and every outside holder's grants and skips the Run's
           // Characters; the room, under the same command id, ends those. Both replay by command id.
-          const response = await executeCampaign({ campaignId, characterId, command })
-          await endConcentrationInRoom(command)
+          const response = await executeCampaign({ campaignId, characterId, command: queued })
+          await endConcentrationInRoom(queued)
           return response
         }
-        return executeCampaign({ campaignId, characterId, command })
-      }
-      if (isCharacterSheetLivePlayCommand(command)) return live.sendPlayCommand(command)
-      // Everything else stays on Convex, whose checkpointed version the room's push does not track.
-      return executeCampaign({
-        campaignId,
-        characterId,
-        command: { ...command, expectedVersion: live.checkpointVersion }
+        return executeCampaign({ campaignId, characterId, command: queued })
       })
     }
   })
+}
+
+export function characterSheetCommandMutationKey(characterId: string, campaignId?: string | null) {
+  return campaignId
+    ? ['campaigns', campaignId, 'sheet', 'command', characterId]
+    : ['characters', 'sheet', 'command', characterId]
 }
 
 export function useCharacterRestPreviewMutation(characterId: string, campaignId?: string | null) {
