@@ -1,3 +1,4 @@
+import type { CharacterSheetCommandInputDto } from '@artificer-toolkit/schema/api/characterSheetCommandInputs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -10,26 +11,27 @@ import {
   usePendingSheetCommand
 } from './pendingSheetCommands'
 
-const cast = { type: 'CAST_SPELL', spellId: 'spell-1', sourceId: 'source-1' }
+const base = { commandId: '00000000-0000-4000-8000-000000000001', expectedVersion: 4 }
+const cast = { ...base, type: 'CAST_SPELL', spellId: 'spell-1', sourceId: 'source-1' } as const
+const damage = { ...base, type: 'ADJUST_HIT_POINTS', mode: 'DAMAGE', amount: 1 } as const
 
-function pendingCache(...variables: object[]) {
+function pendingCache(...commands: CharacterSheetCommandInputDto[]) {
   const queryClient = new QueryClient()
-  const cache = queryClient.getMutationCache()
-  for (const input of variables) {
+  for (const command of commands) {
     void queryClient
       .getMutationCache()
       .build(queryClient, {
         mutationKey: characterSheetCommandMutationKey('character-1', null),
         mutationFn: () => new Promise(() => undefined)
       })
-      .execute(input)
+      .execute(command)
   }
-  return { queryClient, cache }
+  return { queryClient, cache: queryClient.getMutationCache() }
 }
 
 describe('pending Sheet commands', () => {
   it('reads the commands still confirming for this character only', async () => {
-    const { cache } = pendingCache({ ...cast, expectedVersion: 4 })
+    const { cache } = pendingCache(cast)
     await waitFor(() =>
       expect(readPendingSheetCommands(cache, 'character-1', null)).toMatchObject([cast])
     )
@@ -37,24 +39,18 @@ describe('pending Sheet commands', () => {
   })
 
   it('flags only an identical action-use command as a repeat', () => {
-    const pending = [{ ...cast, expectedVersion: 4 }]
-    expect(isActionUseRepeat(pending, { ...cast, expectedVersion: 5 })).toBe(true)
-    expect(isActionUseRepeat(pending, { ...cast, spellId: 'spell-2' })).toBe(false)
-    expect(
-      isActionUseRepeat([{ type: 'ADJUST_HIT_POINTS', amount: 1 }], {
-        type: 'ADJUST_HIT_POINTS',
-        amount: 1
-      })
-    ).toBe(false)
+    expect(isActionUseRepeat([cast], { ...cast, expectedVersion: 5 })).toBe(true)
+    expect(isActionUseRepeat([cast], { ...cast, spellId: 'spell-2' })).toBe(false)
+    expect(isActionUseRepeat([damage], damage)).toBe(false)
   })
 
   it('holds the whole Sheet only for commands that are not action uses', () => {
     expect(holdsWholeSheet([cast])).toBe(false)
-    expect(holdsWholeSheet([cast, { type: 'ADJUST_HIT_POINTS' }])).toBe(true)
+    expect(holdsWholeSheet([cast, damage])).toBe(true)
   })
 
   it('tells a control its own command is pending and leaves the others enabled', async () => {
-    const { queryClient } = pendingCache({ ...cast, expectedVersion: 4 })
+    const { queryClient } = pendingCache(cast)
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )

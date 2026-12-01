@@ -1,5 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useConvex, useMutation as useConvexMutation } from 'convex/react'
 import {
@@ -32,7 +31,7 @@ import {
   projectOptimisticCharacterSheetSlice,
   projectOptimisticCharacterSheetPanel
 } from './optimisticSheet'
-import { createSheetCommandQueue } from './sheetCommandQueue'
+import { sheetCommandQueueFor } from './sheetCommandQueue'
 
 export function useCreateCharacterDraftMutation() {
   const create = useConvexMutation(convexApi.characters.drafts.create)
@@ -167,7 +166,7 @@ export function useCharacterSheetCommandMutation(
     }
   })
 
-  const [enqueue] = useState(createSheetCommandQueue)
+  const enqueue = sheetCommandQueueFor(useQueryClient(), characterId)
 
   return useMutation({
     mutationKey: characterSheetCommandMutationKey(characterId, campaignId),

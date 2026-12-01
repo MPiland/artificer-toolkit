@@ -13,6 +13,8 @@ import {
   spellsPanelFixture
 } from '#domains/characters/sheet/inspector/inspector.fixtures'
 import {
+  ACTION_USE_COMMAND_TYPES,
+  projectOptimisticCharacterSheet,
   projectOptimisticCharacterSheetSlice,
   projectOptimisticCharacterSheetPanel
 } from './optimisticSheet'
@@ -263,6 +265,48 @@ describe('optimistic Character Sheet projections', () => {
       temp: 2
     })
     expect(set.overview).toMatchObject({ currentHitPoints: 4, tempHitPoints: 2 })
+  })
+
+  it('projects every action-use command, so only its own control needs to wait', () => {
+    const sheet: CharacterSheetResponseDto = structuredClone(characterSheetFixture)
+    const resource = sheet.resources.items[1]!
+    resource.used = 1
+    resource.remaining = resource.max - 1
+    const slot = sheet.spells.slots.find(({ max }) => max > 0)!
+    slot.used = 1
+    slot.remaining = slot.max - 1
+    const spell = sheet.spells.spells[0]!
+    const source = spell.sources![0]!
+    source.id = 'limited-spell-source'
+    source.castMode = 'LIMITED_USE'
+    source.resourceGrantId = 'raw-resource-grant'
+    source.resourceOwner = resource.owner
+    const commands = {
+      CAST_SPELL: { type: 'CAST_SPELL', spellId: spell.id, sourceId: source.id },
+      USE_SPELL_SLOT: { type: 'USE_SPELL_SLOT', slotKey: slot.slotKey },
+      RESTORE_SPELL_SLOT: { type: 'RESTORE_SPELL_SLOT', slotKey: slot.slotKey },
+      USE_RESOURCE: { type: 'USE_RESOURCE', resourceGrantId: resource.id },
+      RESTORE_RESOURCE: { type: 'RESTORE_RESOURCE', resourceGrantId: resource.id },
+      USE_SHEET_RESOURCE: { type: 'USE_SHEET_RESOURCE', owner: resource.owner },
+      RECOVER_SHEET_RESOURCE: {
+        type: 'RECOVER_SHEET_RESOURCE',
+        owner: resource.owner,
+        trigger: 'MANUAL'
+      }
+    } satisfies Record<
+      (typeof ACTION_USE_COMMAND_TYPES)[number],
+      CharacterSheetCommandInputDto extends infer Command
+        ? Command extends unknown
+          ? Omit<Command, 'commandId' | 'expectedVersion'>
+          : never
+        : never
+    >
+
+    expect(Object.keys(commands).sort()).toEqual([...ACTION_USE_COMMAND_TYPES].sort())
+    for (const command of Object.values(commands)) {
+      const projected = projectOptimisticCharacterSheet(sheet, { ...commandBase, ...command })
+      expect(projected, command.type).not.toEqual(sheet)
+    }
   })
 
   it('projects generic item resource adjustments into the open item panel', () => {

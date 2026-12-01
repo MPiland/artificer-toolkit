@@ -48,6 +48,22 @@ function updateSlot(slot: SheetSpellSlot, used: number): SheetSpellSlot {
   }
 }
 
+/**
+ * The commands that spend or restore one use of something (a cast, a slot, a charge). Each is
+ * projected below, so the Sheet shows the result at once and only the control that sent one waits
+ * for the server. Other projected commands (hit points, items, notes) can stack or edit the same
+ * value, so they still hold the whole Sheet. The test beside this file proves each one projects.
+ */
+export const ACTION_USE_COMMAND_TYPES = [
+  'CAST_SPELL',
+  'USE_SPELL_SLOT',
+  'RESTORE_SPELL_SLOT',
+  'USE_RESOURCE',
+  'RESTORE_RESOURCE',
+  'USE_SHEET_RESOURCE',
+  'RECOVER_SHEET_RESOURCE'
+] as const satisfies readonly CharacterSheetCommandInputDto['type'][]
+
 function projectResources<
   Sheet extends {
     resources: Pick<CharacterSheetResponseDto['resources'], 'items'>

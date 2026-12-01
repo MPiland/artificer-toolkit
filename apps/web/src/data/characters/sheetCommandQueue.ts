@@ -8,7 +8,7 @@ type Committed = { route: string; sentVersion: number; committedVersion: number 
  * command moved the Sheet since, so rebasing is safe, and an outside edit in between still fails the
  * server's version check. A refused command leaves the queue free and the next one keeps its version.
  */
-export function createSheetCommandQueue() {
+function createSheetCommandQueue() {
   let tail: Promise<Committed | undefined> = Promise.resolve(undefined)
 
   return function enqueue<
@@ -39,4 +39,18 @@ export function createSheetCommandQueue() {
     )
     return result.then(({ response }) => response)
   }
+}
+
+const queuesByOwner = new WeakMap<object, Map<string, ReturnType<typeof createSheetCommandQueue>>>()
+
+/**
+ * The one queue of a Character's Sheet commands for this app (the owner is its query client), shared
+ * by every component that sends one, so two controls in different components still serialize.
+ */
+export function sheetCommandQueueFor(owner: object, characterId: string) {
+  const queues = queuesByOwner.get(owner) ?? new Map()
+  queuesByOwner.set(owner, queues)
+  const queue = queues.get(characterId) ?? createSheetCommandQueue()
+  queues.set(characterId, queue)
+  return queue
 }

@@ -455,6 +455,64 @@ describe('Character Sheet shell', () => {
     await convexClient.close()
   })
 
+  it('keeps the rest of the Sheet usable while a cast confirms, waiting only on that spell', async () => {
+    const user = userEvent.setup()
+    const sheet = createSheet()
+    const entry = (name: string, spellId: string, castLevel: number) => {
+      const source = {
+        spellId,
+        sourceKind: 'CLASS' as const,
+        sourceInstanceId: 'class:wizard'
+      }
+      return {
+        rowId: `row-${name}`,
+        target: { kind: 'SPELL' as const, source, castLevel },
+        spellId,
+        source,
+        sourceId: 'wizard-source',
+        castLevel,
+        displayName: name,
+        available: true,
+        cast: { spellId, sourceId: 'wizard-source' }
+      }
+    }
+    sheet.spells.activeGroups = [
+      {
+        level: 1,
+        label: 'Level 1',
+        entries: [
+          entry('Shield', '44444444-4444-4444-4444-444444444444', 1),
+          entry('Sleep', '55555555-5555-4555-8555-555555555555', 1)
+        ]
+      }
+    ]
+    const convexClient = new ConvexReactClient('https://sheet-test.convex.cloud')
+    mockSheetSliceReads(convexClient, sheet)
+    const execute = vi
+      .spyOn(convexClient, 'mutation')
+      .mockImplementation(() => new Promise(() => undefined))
+
+    renderWithAppProviders(
+      <CharacterSheetView
+        characterPublicId='character-1'
+        hasDraft={false}
+        initialTab='spells'
+        sheet={sheet}
+      />,
+      { convexClient }
+    )
+
+    const castShield = await screen.findByRole('button', { name: /cast shield at level 1/i })
+    await user.click(castShield)
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(1))
+
+    expect(castShield).toBeDisabled()
+    expect(screen.getByRole('button', { name: /cast sleep at level 1/i })).toBeEnabled()
+    await openHpControls(user)
+    expect(screen.getByRole('button', { name: /^damage$/i })).toBeEnabled()
+    await convexClient.close()
+  })
+
   it('submits a campaign GM HP change through the campaign command mutation', async () => {
     const user = userEvent.setup()
     const sheet = createSheet()

@@ -66,7 +66,7 @@ describe('native character sheet mutations', () => {
     await client.close()
   })
 
-  it('sends a command clicked while another confirms only after it, on the version it committed', async () => {
+  it('queues commands from separate components of one Character, each on the version the last committed', async () => {
     const { client, queryClient, wrapper } = setup()
     const sheet = createSheet()
     let release!: () => void
@@ -81,6 +81,7 @@ describe('native character sheet mutations', () => {
       })
       .mockResolvedValue({ characterId: sheet.meta.characterId, streamVersion: 6 })
     const hook = renderHook(() => useCharacterSheetCommandMutation('character-1'), { wrapper })
+    const other = renderHook(() => useCharacterSheetCommandMutation('character-1'), { wrapper })
     const resource = {
       commandId: command.commandId,
       type: 'USE_RESOURCE' as const,
@@ -90,7 +91,7 @@ describe('native character sheet mutations', () => {
     act(() => {
       both = Promise.all([
         hook.result.current.mutateAsync({ ...resource, expectedVersion: 4 }),
-        hook.result.current.mutateAsync({ ...resource, expectedVersion: 4 })
+        other.result.current.mutateAsync({ ...resource, expectedVersion: 4 })
       ])
     })
     await waitFor(() => expect(mutation).toHaveBeenCalledTimes(1))
@@ -103,6 +104,7 @@ describe('native character sheet mutations', () => {
         ([, args]) => (args as { command: { expectedVersion: number } }).command.expectedVersion
       )
     ).toEqual([4, 5])
+    other.unmount()
     hook.unmount()
     queryClient.clear()
     await client.close()

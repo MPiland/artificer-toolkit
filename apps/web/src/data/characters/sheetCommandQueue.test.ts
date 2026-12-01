@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createSheetCommandQueue } from './sheetCommandQueue'
+import { sheetCommandQueueFor } from './sheetCommandQueue'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -13,7 +13,7 @@ function deferred<T>() {
 
 describe('Sheet command queue', () => {
   it('sends a command built on the same version only after the first one commits, expecting the new version', async () => {
-    const enqueue = createSheetCommandQueue()
+    const enqueue = sheetCommandQueueFor({}, 'character-1')
     const first = deferred<{ streamVersion: number }>()
     let calls = 0
     const send = vi.fn((command: { expectedVersion: number }) =>
@@ -33,7 +33,7 @@ describe('Sheet command queue', () => {
   })
 
   it('rebases a command built on the version a queued command was sent against', async () => {
-    const enqueue = createSheetCommandQueue()
+    const enqueue = sheetCommandQueueFor({}, 'character-1')
     const send = vi.fn(async (command: { expectedVersion: number }) => ({
       streamVersion: command.expectedVersion + 1
     }))
@@ -48,7 +48,7 @@ describe('Sheet command queue', () => {
   })
 
   it('keeps the version of a command built after the previous one committed', async () => {
-    const enqueue = createSheetCommandQueue()
+    const enqueue = sheetCommandQueueFor({}, 'character-1')
     const send = vi.fn(async (command: { expectedVersion: number }) => ({
       streamVersion: command.expectedVersion + 1
     }))
@@ -59,7 +59,7 @@ describe('Sheet command queue', () => {
   })
 
   it('does not rebase across routes, whose versions are separate', async () => {
-    const enqueue = createSheetCommandQueue()
+    const enqueue = sheetCommandQueueFor({}, 'character-1')
     const send = vi.fn(async (command: { expectedVersion: number }) => ({
       streamVersion: command.expectedVersion + 10
     }))
@@ -69,8 +69,21 @@ describe('Sheet command queue', () => {
     expect(send.mock.calls.map(([command]) => command.expectedVersion)).toEqual([4, 4])
   })
 
+  it('shares one queue per owner and Character', () => {
+    const owner = {}
+    expect(sheetCommandQueueFor(owner, 'character-1')).toBe(
+      sheetCommandQueueFor(owner, 'character-1')
+    )
+    expect(sheetCommandQueueFor(owner, 'character-1')).not.toBe(
+      sheetCommandQueueFor(owner, 'character-2')
+    )
+    expect(sheetCommandQueueFor(owner, 'character-1')).not.toBe(
+      sheetCommandQueueFor({}, 'character-1')
+    )
+  })
+
   it('rejects only the refused command and sends the next one with its own version', async () => {
-    const enqueue = createSheetCommandQueue()
+    const enqueue = sheetCommandQueueFor({}, 'character-1')
     const send = vi
       .fn<(command: { expectedVersion: number }) => Promise<{ streamVersion: number }>>()
       .mockRejectedValueOnce(new Error('Character Sheet changed; refresh before applying.'))
