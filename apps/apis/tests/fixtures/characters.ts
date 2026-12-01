@@ -17,8 +17,9 @@ import authSchema from '../../convex/betterAuth/schema'
 process.env.SITE_URL = 'http://localhost:3000'
 process.env.BETTER_AUTH_SECRET = 'test-secret-that-is-long-enough'
 
-export async function fixture() {
-  const t = convexTest(schema, import.meta.glob('/apps/apis/convex/**/*.*s'))
+/** `testSchema` lets a migration test seed rows the committed schema already rejects. */
+export async function fixture(testSchema: typeof schema = schema) {
+  const t = convexTest(testSchema, import.meta.glob('/apps/apis/convex/**/*.*s'))
   t.registerComponent('betterAuth', authSchema, import.meta.glob('../../convex/betterAuth/**/*.*s'))
   registerRateLimiter(t)
   const document = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdSystemRecord)))

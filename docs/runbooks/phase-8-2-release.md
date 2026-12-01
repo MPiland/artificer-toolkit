@@ -189,6 +189,23 @@ below holds the target list, the read-only rollback captures to run first, and t
    Its GitHub environments `convex-staging` and `convex-production` each hold `CONVEX_DEPLOY_KEY`, a
    deploy-only key for that deployment with no expiry (owner decision 2026-11-23); revoke it in the Convex
    dashboard if it leaks.
+
+   A narrowing migration cannot ship in one deploy: Convex validates stored rows against the pushed
+   schema, so the push fails while old-shape rows exist. Use two deploys (the `run` input of `Deploy
+   Convex` runs a function in its own step after the deploy, because `convex deploy` has no `--run`):
+   1. Transitional deploy. On a throwaway release-ref commit that is never merged, pass
+      `{ schemaValidation: false }` as the second argument of `defineSchema` in
+      `apps/apis/convex/schema.ts`. Dispatch `Deploy Convex` on that commit with `run` set to the
+      migration runner (m913 starting-equipment choice:
+      `characters/startingEquipmentChoiceMigration:run`). The runner starts the migration and returns;
+      wait for it to finish (the Convex dashboard shows the `migrations` component's state).
+   2. Normal deploy. Dispatch `Deploy Convex` on the real release ref (validation on, `run` empty). It
+      fails if any row still has the old shape, which is the check that the migration completed.
+
+   Rehearse both deploys against the local container first, in the heavy lane, with
+   `scripts/liveBackendValidation.mjs --steps=deploy` and `apps/apis/scripts/convexRunLocal.mjs
+   <module:function>` (both generate the admin key at run time).
+
 2. Build the Worker staging package with
    `yarn workspace @artificer-toolkit/session-worker build:staging`; deploy only through the pinned,
    official project tooling. Record the exact commands and native exits in the promotion manifest.
