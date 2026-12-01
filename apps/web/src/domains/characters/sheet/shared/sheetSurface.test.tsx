@@ -24,7 +24,12 @@ describe('Sheet read-only text', () => {
     render(<p className={sheetSurface}>Armor Class 16</p>)
 
     const text = screen.getByText('Armor Class 16')
-    expect(getComputedStyle(text).cursor).toBe('default')
-    expect(getComputedStyle(text).userSelect).not.toBe('none')
+    // jsdom does not resolve `@layer` rules, so read the emitted vanilla-extract CSS itself.
+    const emittedCss = [...document.querySelectorAll('style')].map((s) => s.textContent).join('')
+    expect(text.className).toContain(sheetSurface)
+    expect(emittedCss).toMatch(new RegExp(`\\.${sheetSurface}\\s*\\{[^}]*cursor:\\s*default`))
+    expect(emittedCss).not.toMatch(
+      new RegExp(`\\.${sheetSurface}\\s*\\{[^}]*(user-select|pointer-events)`)
+    )
   })
 })

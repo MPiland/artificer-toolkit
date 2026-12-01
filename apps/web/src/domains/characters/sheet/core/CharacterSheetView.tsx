@@ -205,7 +205,10 @@ export function CharacterSheetView({
     <CharacterSheetRollContext.Provider value={rolls}>
       <CharacterSheetRollDestinationContext.Provider value={rollDestinations}>
         <CharacterSheetRollPresentationContext.Provider value={rollPresentation}>
-          <div className={`${sheetSurface} ${coreStyles.shell}`} onClickCapture={dismissPresentedRoll}>
+          <div
+            className={`${sheetSurface} ${coreStyles.shell}`}
+            onClickCapture={dismissPresentedRoll}
+          >
             <DiceRollPresentation
               onRollRevealed={(rollId) => {
                 if (rollPresentation.presentedRoll?.id !== rollId) return
