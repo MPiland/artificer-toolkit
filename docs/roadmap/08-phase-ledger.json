@@ -5949,6 +5949,15 @@
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): 'choose any' options on the Equipment step include magic items"
               ]
+            },
+            {
+              "id": "BUILDER-2.10",
+              "text": "When the Character's class offers starting gold, the Equipment step makes the player choose between the equipment package and rolled gold, shown as two plainly explained either/or options with nothing preselected; the step stays incomplete until one is chosen. A class without starting gold shows only its equipment package.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the gold-or-equipment choice hides in a dropdown that defaults to equipment; make it an obvious forced choice"
+              ]
             }
           ],
           "tasks": [
@@ -5990,6 +5999,19 @@
               },
               "text": "Trace how 'choose any' starting-equipment options build their item pool (schema in packages/schema/src/shared/startingEquipment.ts, resolution in rules-runtime/Builder view) and exclude magic items (for example equipment carrying EQUIPMENT_PROPERTY_CODE.MAGIC) through a generic, data-authored pool restriction, not a per-option special case. Red-first real-code test against SRD data.",
               "note": "Bug found in UAT round 1 (2026-11-30)."
+            },
+            {
+              "id": "BUILDER-2.T4",
+              "status": "TODO",
+              "closes": ["BUILDER-2.10"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Make the starting gold-or-equipment decision an explicit undecided-until-chosen state (CharacterStartingEquipmentDecision in the shared contract, the Builder completion check in rules-runtime, and CharacterStartingEquipmentChoices.tsx): replace the 'Starting option' dropdown with two side-by-side either/or options (equipment package vs roll 5d4 x 10 gp) explained in plain words, no default, and item choices shown only after the equipment option is picked. Migrate development drafts in the same change. Real-code tests for the undecided, equipment and gold states and the step's completion; impeccable design pass against DESIGN.md. Run together with BUILDER-2.T3 (same step) after BUILDER-2.T1 merges.",
+              "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
         },
