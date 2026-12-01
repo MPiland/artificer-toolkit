@@ -5925,13 +5925,22 @@
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): Bard tools list each instrument on its own line with an asterisk"
               ]
+            },
+            {
+              "id": "BUILDER-2.8",
+              "text": "A chosen proficiency's selection control appears in the same proficiency group as its instruction (the Bard's instrument picks under Tools, not Other), decided by one grouping rule for entries and choices.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 bug (user, 2026-11-30): the Bard's instrument selection shows under Other instead of Tools"
+              ]
             }
           ],
           "tasks": [
             {
               "id": "BUILDER-2.T1",
               "status": "TODO",
-              "closes": ["BUILDER-2.5", "BUILDER-2.7"],
+              "closes": ["BUILDER-2.5", "BUILDER-2.7", "BUILDER-2.8"],
               "wsjf": {
                 "bv": 8,
                 "tc": 8,
