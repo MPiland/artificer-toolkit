@@ -111,4 +111,58 @@ describe('Character Sheet reference', () => {
       resourceGrantId: 'item-resource-1'
     })
   })
+
+  it('spends the linked resource from a class feature', async () => {
+    const user = userEvent.setup()
+    const submitCommand = vi.fn().mockResolvedValue(true)
+    const sheet = createSheet()
+    sheet.reference.features = [
+      {
+        id: 'feature-1',
+        label: 'Bardic Inspiration',
+        sourceLabel: 'Bard',
+        source: { kind: 'CLASS', classId: 'bard', classLevel: 1 },
+        resourceGrantId: 'pool-1',
+        resourceCost: 1
+      }
+    ]
+    sheet.resources.items = [
+      {
+        id: 'pool-1',
+        owner: {
+          kind: 'AUTHORED_SOURCE',
+          chargeId: 'charge-1',
+          source: {
+            kind: 'AUTHORED',
+            sourceKind: 'CLASS',
+            definitionId: '00000000-0000-4000-8000-0000000000b1',
+            sourceInstanceId: 'bard-1'
+          }
+        },
+        label: 'Bardic Inspiration',
+        sourceLabel: 'Bard',
+        used: 0,
+        max: 3,
+        remaining: 3,
+        recoveries: [{ trigger: 'LONG_REST', amount: { kind: 'ALL' } }]
+      }
+    ]
+
+    renderWithAppProviders(
+      <CharacterSheetReference
+        mode='features'
+        pending={false}
+        sheet={sheet}
+        submitCommand={submitCommand}
+      />
+    )
+
+    expect(screen.queryByText('Feature')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Use Bardic Inspiration' }))
+    expect(submitCommand).toHaveBeenCalledWith({
+      type: 'USE_RESOURCE',
+      expectedVersion: sheet.meta.streamVersion,
+      resourceGrantId: 'pool-1'
+    })
+  })
 })
