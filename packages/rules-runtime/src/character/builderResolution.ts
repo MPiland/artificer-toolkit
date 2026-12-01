@@ -679,7 +679,8 @@ export async function resolveCharacterBuilder({
     !isStartingEquipmentDecisionComplete(
       eligibleStartingEquipment.classStartingEquipment,
       character.intent.startingEquipment?.class,
-      catalog
+      catalog,
+      Boolean(primaryClass.startingGold)
     )
   ) {
     outstandingChoices.push({
@@ -697,7 +698,8 @@ export async function resolveCharacterBuilder({
     !isStartingEquipmentDecisionComplete(
       eligibleStartingEquipment.backgroundStartingEquipment,
       character.intent.startingEquipment?.background,
-      catalog
+      catalog,
+      false
     )
   ) {
     outstandingChoices.push({

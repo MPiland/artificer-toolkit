@@ -10,12 +10,20 @@ export type ContainedPieces = {
   readonly quantity: number
 }
 
-/** Equipment holds other items when it authors a weight capacity or an item-count capacity. */
+/**
+ * Equipment holds other items when it authors a weight capacity, an item-count capacity, or
+ * contents (a pack).
+ */
 export function isContainerEquipment(equipment: {
   readonly capacity?: object
   readonly itemCapacity?: readonly ItemCapacityLimit[]
+  readonly contains?: readonly object[]
 }) {
-  return equipment.capacity !== undefined || (equipment.itemCapacity?.length ?? 0) > 0
+  return (
+    equipment.capacity !== undefined ||
+    (equipment.itemCapacity?.length ?? 0) > 0 ||
+    (equipment.contains?.length ?? 0) > 0
+  )
 }
 
 /** An Equipment's own id followed by its variant ancestry, nearest parent first. */

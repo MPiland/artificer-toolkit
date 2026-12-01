@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { describe, expect, it } from 'vitest'
 import { acquiredEquipmentRulesSchema } from '@artificer-toolkit/schema/projections/acquiredEquipmentRules'
 import { backpack } from '@artificer-toolkit/source-data/srd/equipment/backpack.js'
@@ -119,7 +120,7 @@ describe('Character authored source access loss', () => {
     character.intent.startingEquipment = {
       class: {
         source: CharacterStartingEquipmentSource.CLASS,
-        tookGold: false,
+        choice: CharacterStartingEquipmentChoice.EQUIPMENT,
         groups: [
           {
             groupId: crypto.randomUUID(),

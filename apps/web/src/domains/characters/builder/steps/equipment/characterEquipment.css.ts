@@ -23,10 +23,42 @@ export const startingEquipmentHeader = style({
   }
 })
 
-export const startingEquipmentMode = style({
+export const startingChoiceOptions = style({
   '@layer': {
     [app]: {
-      flex: '0 1 280px'
+      display: 'grid',
+      gap: '12px',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+      marginTop: '8px'
+    }
+  }
+})
+
+export const startingChoiceCard = style({
+  '@layer': {
+    [app]: {
+      background: foundationVars.color.surface.raised,
+      border: `1px solid ${foundationVars.color.border.subtle}`,
+      borderRadius: foundationVars.radius.md,
+      padding: '14px',
+      selectors: {
+        '&[data-checked]': {
+          background: foundationVars.color.accent.soft,
+          borderColor: foundationVars.color.accent.border
+        }
+      }
+    }
+  }
+})
+
+export const startingChoiceIndicator = style({
+  '@layer': {
+    [app]: {
+      selectors: {
+        '&:not([data-checked])': {
+          borderColor: foundationVars.color.border.strong
+        }
+      }
     }
   }
 })

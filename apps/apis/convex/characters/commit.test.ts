@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { describe, expect, it } from 'vitest'
 import { writeCharacterRecord } from '../../tests/fixtures/characterRecords'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
@@ -21,22 +22,8 @@ describe('native Character commit', () => {
       state: {
         ...character.state,
         hitpoints: { ...character.state.hitpoints, current: 600, temp: 2 },
-        currency: [
-          {
-            id: crypto.randomUUID(),
-            currencies: [
-              {
-                kind: 'RULESET' as const,
-                currencyId: baseClass.startingGold.currencyId,
-                amount: 999
-              }
-            ]
-          }
-        ],
-        equipment: {
-          ...character.state.equipment,
-          inventory: [{ id: crypto.randomUUID(), equipmentId: club.id, quantity: 9 }]
-        }
+        // Forged play fields only: the Builder's manual inventory and currency are real input.
+        equipment: { ...character.state.equipment, equipped: [], attuned: [] }
       }
     }
     const result = await owner.caller.mutation(api.characters.commit.commit, {
@@ -130,7 +117,7 @@ describe('native Character commit', () => {
           ...first.character.intent.startingEquipment!,
           class: {
             ...first.character.intent.startingEquipment!.class!,
-            tookGold: false,
+            choice: CharacterStartingEquipmentChoice.EQUIPMENT,
             applied: false
           }
         }

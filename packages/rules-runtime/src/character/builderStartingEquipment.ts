@@ -1,7 +1,13 @@
 import type { CharacterRulePolicyInput } from '@artificer-toolkit/schema/api/characterRules'
 import type { EquipmentCategoryCode, EquipmentPropertyCode } from '@artificer-toolkit/shared/core'
-import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
-import type { StartingEquipmentAuthored } from '@artificer-toolkit/shared/authored'
+import {
+  CharacterStartingEquipmentChoice,
+  type CharacterAuthored
+} from '@artificer-toolkit/shared/subjects/authored'
+import {
+  isEquipmentInStartingEquipmentPool,
+  type StartingEquipmentAuthored
+} from '@artificer-toolkit/shared/authored'
 import type { CharacterBuilderCatalog } from './builderCatalog.js'
 import { compileCharacterEligibilityRuleFacts } from './characterEligibilityRuleFacts.js'
 
@@ -24,24 +30,37 @@ function isEquipmentAllowedForStartingItem(
   catalog: CharacterBuilderCatalog
 ): boolean {
   const equipment = catalog.equipment.find((record) => record.id === equipmentId)
-  if (!equipment) return false
+  return equipment ? isEquipmentInStartingEquipmentPool(item, equipment) : false
+}
 
-  if (Array.isArray(item.equipmentIds) && !item.equipmentIds.includes(equipmentId)) return false
-  if (item.category && equipment.category !== item.category) return false
-  if (item.properties?.some((property) => !equipment.properties.includes(property))) return false
-
-  return true
+/**
+ * The path a decision takes. A source that offers no gold has only its package, so a decision
+ * there is never undecided, and a gold choice is not valid.
+ */
+export function resolveStartingEquipmentChoice(
+  decision: CharacterStartingEquipmentDecision,
+  offersGold: boolean
+): CharacterStartingEquipmentChoice {
+  if (!offersGold) {
+    return decision.choice === CharacterStartingEquipmentChoice.GOLD
+      ? CharacterStartingEquipmentChoice.UNDECIDED
+      : CharacterStartingEquipmentChoice.EQUIPMENT
+  }
+  return decision.choice
 }
 
 export function isStartingEquipmentDecisionComplete(
   startingEquipment: StartingEquipmentAuthored,
   decision: CharacterStartingEquipmentDecision | undefined,
-  catalog: CharacterBuilderCatalog
+  catalog: CharacterBuilderCatalog,
+  offersGold: boolean
 ): boolean {
   if (startingEquipment.sets.length === 0) return true
   if (!decision) return false
 
-  if (decision.tookGold) {
+  const choice = resolveStartingEquipmentChoice(decision, offersGold)
+  if (choice === CharacterStartingEquipmentChoice.UNDECIDED) return false
+  if (choice === CharacterStartingEquipmentChoice.GOLD) {
     return Boolean(
       decision.gold && decision.gold.goldOption.trim().length > 0 && decision.gold.totalGold > 0
     )
@@ -255,7 +274,8 @@ export function reconcileStartingEquipmentDecision(
   startingEquipment: StartingEquipmentAuthored | undefined,
   catalog: CharacterBuilderCatalog
 ): CharacterStartingEquipmentDecision | undefined {
-  if (!decision || !startingEquipment || decision.tookGold) return decision
+  if (!decision || !startingEquipment || decision.choice === CharacterStartingEquipmentChoice.GOLD)
+    return decision
 
   const optionsByGroup = new Map(
     startingEquipment.sets.flatMap((set) =>

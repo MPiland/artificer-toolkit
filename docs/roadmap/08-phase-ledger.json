@@ -2722,7 +2722,9 @@
           "id": "PLATFORM-29",
           "title": "Loading states appear where the content will be",
           "status": "DONE",
-          "journeyTests": ["apps/web/src/domains/characters/sheet/core/CharacterSheetFeaturePanel.test.tsx"],
+          "journeyTests": [
+            "apps/web/src/domains/characters/sheet/core/CharacterSheetFeaturePanel.test.tsx"
+          ],
           "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (user, 2026-11-30): loading text and spinners across the app sit in the top-left corner of their panel"
@@ -5900,7 +5902,7 @@
         {
           "id": "BUILDER-2",
           "title": "Build a Character from choices and commit it",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "wsjf": {
             "bv": 8,
             "tc": 8,
@@ -6011,8 +6013,12 @@
             {
               "id": "BUILDER-2.9",
               "text": "On the Equipment step, a starting-equipment option that lets the player choose any item of a kind offers no magic items, through a generic, data-authored restriction rather than a per-option special case.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/builderStartingEquipmentPool.test.ts › starting equipment kind pools › offer no magic item to any SRD class pool, and still offer plain ones",
+                "packages/rules-runtime/src/__tests__/builderStartingEquipmentPool.test.ts › starting equipment kind pools › refuses a magic item chosen from the Fighter martial weapon pool",
+                "impl: packages/shared/src/domains/shared/authored/startingEquipmentPool.ts isEquipmentInStartingEquipmentPool, shared by rules-runtime validation and the web option list; a kind pool excludes MAGIC-property items unless the pool asks for MAGIC"
+              ],
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): 'choose any' options on the Equipment step include magic items"
               ]
@@ -6020,8 +6026,16 @@
             {
               "id": "BUILDER-2.10",
               "text": "When the Character's class offers starting gold, the Equipment step makes the player choose between the equipment package and rolled gold, shown as two plainly explained either/or options with nothing preselected; the step stays incomplete until one is chosen. A class without starting gold shows only its equipment package.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/builderStartingEquipmentChoice.test.ts › starting equipment or starting gold › is incomplete until a class with starting gold picks one",
+                "packages/rules-runtime/src/__tests__/builderStartingEquipmentChoice.test.ts › starting equipment or starting gold › completes with the equipment package picked, or with rolled gold",
+                "packages/rules-runtime/src/__tests__/builderStartingEquipmentChoice.test.ts › starting equipment or starting gold › treats a class without starting gold as package-only and refuses a gold choice there",
+                "apps/web/src/domains/characters/builder/steps/equipment/CharacterStartingEquipmentChoices.component.test.tsx › CharacterStartingEquipmentChoices › offers the package and the gold formula side by side with neither picked",
+                "apps/web/tests/e2e/app/characterBuilder.spec.ts › MVP character Builder to Sheet › creates, drafts, reloads, previews, and finalizes a Human Fighter Rogue (picks the equipment package explicitly)",
+                "impl: CharacterStartingEquipmentChoice (UNDECIDED | EQUIPMENT | GOLD) replaces tookGold; isStartingEquipmentDecisionComplete gates the step; impeccable evidence .impeccable/critique/equipment-step-choice/",
+                "known limits: unchecked radio ring is faint in dark mode (P2, future-enhancements)"
+              ],
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): the gold-or-equipment choice hides in a dropdown that defaults to equipment; make it an obvious forced choice"
               ]
@@ -6029,8 +6043,11 @@
             {
               "id": "BUILDER-2.11",
               "text": "An item the player adds under Manual inventory on the Equipment step (for example Thieves' Tools) is in the committed Character's inventory on the Sheet.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/apis/convex/characters/commitManualEquipment.test.ts › Builder manual equipment reaches the committed Sheet › keeps a manual inventory item the Builder added",
+                "impl: first-create candidate built by rules-runtime createBuilderCandidateCharacter keeps draft inventory and currency (apps/apis/convex/characters/builderPreparation.ts)"
+              ],
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): Thieves' Tools added manually on the Equipment step were not in the inventory"
               ]
@@ -6038,8 +6055,13 @@
             {
               "id": "BUILDER-2.12",
               "text": "A starting-equipment pack (for example a Diplomat's Pack) lands in the inventory as one container holding the items its definition lists, not as the pack plus every content item loose in Carried; this follows the pack's authored contents generically, with no per-pack code.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/apis/convex/characters/commitManualEquipment.test.ts › starting equipment pack $id reaches the committed Sheet › lands as one container per pack holding its authored contents",
+                "packages/rules-runtime/src/__tests__/builderStartingEquipmentChoice.test.ts › starting equipment packs › land as one container each holding the authored contents, not loose items",
+                "impl: expandStartingEquipmentPacks (characterStartingEquipmentState.ts); isContainerEquipment treats equipment with contains as a container",
+                "known limits: containers inside a pack (Chest, Map/Scroll Case) stay beside the pack because Sheet nesting refuses container-in-container"
+              ],
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): the Diplomat's Pack and all its contents were placed loose in Carried instead of the pack holding its items"
               ]
@@ -6047,8 +6069,11 @@
             {
               "id": "BUILDER-2.13",
               "text": "Currency added under Manual currency on the Equipment step keeps its denominations on the committed Character's Sheet: 1 platinum and 5 gold show as 1 pp and 5 gp, not converted or merged into 15 gp.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/apis/convex/characters/commitManualEquipment.test.ts › Builder manual equipment reaches the committed Sheet › keeps each manual currency denomination apart",
+                "impl: same first-create candidate fix as BUILDER-2.11"
+              ],
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): manual currency of 1 pp and 5 gp showed on the Sheet as 15 gp"
               ]
@@ -6085,7 +6110,7 @@
             },
             {
               "id": "BUILDER-2.T3",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["BUILDER-2.9"],
               "wsjf": {
                 "bv": 5,
@@ -6094,11 +6119,12 @@
                 "size": 2
               },
               "text": "Trace how 'choose any' starting-equipment options build their item pool (schema in packages/schema/src/shared/startingEquipment.ts, resolution in rules-runtime/Builder view) and exclude magic items (for example equipment carrying EQUIPMENT_PROPERTY_CODE.MAGIC) through a generic, data-authored pool restriction, not a per-option special case. Red-first real-code test against SRD data.",
-              "note": "Bug found in UAT round 1 (2026-11-30)."
+              "note": "Bug found in UAT round 1 (2026-11-30).",
+              "mergedAt": "2026-12-01"
             },
             {
               "id": "BUILDER-2.T4",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["BUILDER-2.10"],
               "wsjf": {
                 "bv": 5,
@@ -6107,11 +6133,12 @@
                 "size": 2
               },
               "text": "Make the starting gold-or-equipment decision an explicit undecided-until-chosen state (CharacterStartingEquipmentDecision in the shared contract, the Builder completion check in rules-runtime, and CharacterStartingEquipmentChoices.tsx): replace the 'Starting option' dropdown with two side-by-side either/or options (equipment package vs roll 5d4 x 10 gp) explained in plain words, no default, and item choices shown only after the equipment option is picked. Migrate development drafts in the same change. Real-code tests for the undecided, equipment and gold states and the step's completion; impeccable design pass against DESIGN.md. Run together with BUILDER-2.T3 (same step) after BUILDER-2.T1 merges.",
-              "note": "UAT round 1 finding (2026-11-30)."
+              "note": "UAT round 1 finding (2026-11-30).",
+              "mergedAt": "2026-12-01"
             },
             {
               "id": "BUILDER-2.T5",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["BUILDER-2.11"],
               "wsjf": {
                 "bv": 8,
@@ -6120,11 +6147,12 @@
                 "size": 2
               },
               "text": "Trace the Manual inventory rows (state.equipment.inventory in CharacterEquipmentStep.tsx) through draft save and commit to the Sheet inventory projection, find where the manually added item is dropped, and fix it at that seam. Red-first real-code test through the commit path; journey assertion on the Sheet inventory.",
-              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T6."
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T6.",
+              "mergedAt": "2026-12-01"
             },
             {
               "id": "BUILDER-2.T6",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["BUILDER-2.12"],
               "wsjf": {
                 "bv": 8,
@@ -6133,11 +6161,12 @@
                 "size": 3
               },
               "text": "Trace how a starting-equipment pack is materialized (characterStartingEquipmentState.ts and the commit path to the Sheet inventory, containerId) and place the pack as a container whose contents are its authored items, using the generic equipment contents data, no per-pack code. Red-first real-code test against the SRD Diplomat's Pack plus one other pack; check the Sheet shows the pack holding its items.",
-              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T5."
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3/T4/T5.",
+              "mergedAt": "2026-12-01"
             },
             {
               "id": "BUILDER-2.T7",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["BUILDER-2.13"],
               "wsjf": {
                 "bv": 8,
@@ -6146,7 +6175,8 @@
                 "size": 2
               },
               "text": "Trace Manual currency groups (state.currency, manualCurrency.ts) through draft save, commit and the Sheet currency projection/display, find where denominations are converted or merged into one currency, and keep each denomination as entered. Red-first real-code test through the commit path with two denominations; check the Sheet shows both.",
-              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3-T6."
+              "note": "Bug found in UAT round 1 (2026-11-30). Same agent as BUILDER-2.T3-T6.",
+              "mergedAt": "2026-12-01"
             }
           ]
         },

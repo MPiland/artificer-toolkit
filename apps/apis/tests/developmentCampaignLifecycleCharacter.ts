@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import assert from 'node:assert/strict'
 import { jsonToConvex } from 'convex/values'
 import type { DevelopmentClient } from './developmentClient'
@@ -107,7 +108,12 @@ export async function populateCampaignLifecycleCharacter(input: {
         background: { backgroundId: backgroundDraft.subjectId },
         startingEquipment: {
           ...current.intent.startingEquipment,
-          background: { source: 'BACKGROUND', tookGold: false, groups: [], applied: true }
+          background: {
+            source: 'BACKGROUND',
+            choice: CharacterStartingEquipmentChoice.EQUIPMENT,
+            groups: [],
+            applied: true
+          }
         }
       }
     },
