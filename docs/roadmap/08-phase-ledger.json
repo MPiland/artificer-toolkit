@@ -6685,7 +6685,7 @@
             },
             {
               "id": "SHEET-1.T7",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["SHEET-1.9"],
               "wsjf": {
                 "bv": 5,
@@ -6695,7 +6695,13 @@
                 "after": ["SHEET-1.T6"]
               },
               "text": "Link a feature's authored resourceUse to its Features-tab entry in the Sheet projection (sheetProjection.ts ~1038, 1101-1128, 1519; the Actions tab already links it ~1182) so a feature with a use resource, such as the SRD Bard's Bardic Inspiration (bard.ts:136), shows its use control on the Features tab. One linking rule shared by both tabs, nothing feature-specific. Real-code projection test on the SRD Bard plus a component test that the Features-tab row shows and spends the use.",
-              "note": "Found by SHEET-1.T6 (2026-12-01); same AC as the Feature badge (right side shows the use control)."
+              "note": "Found by SHEET-1.T6 (2026-12-01); same AC as the Feature badge (right side shows the use control).",
+              "mergedAt": "2026-12-01",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/sheetFeatureUseResource.test.ts (RED before fix)",
+                "apps/web/src/domains/characters/sheet/reference/CharacterSheetReference.test.tsx (Features row use control sends USE_RESOURCE)",
+                "impl: sheetProjection.ts decisionResourceLink shared by Actions and Features rows (m915)"
+              ]
             }
           ]
         },

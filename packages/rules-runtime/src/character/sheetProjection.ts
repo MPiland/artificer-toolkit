@@ -38,6 +38,7 @@ import {
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { CharacterBuilderEquipmentCatalogRecord } from './builderCatalog.js'
 import type { CharacterBuilderResolution } from './builderTypes.js'
+import { labelChargeBearingItems } from './equipmentChargeSourceLabels.js'
 import { resolveCharacterRecordSummary } from './characterRecordStats.js'
 import type { CharacterPresentationLookup } from './characterRuleContext.js'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
@@ -151,6 +152,16 @@ function hasFeatureAttribute(feature: CharacterBuilderGrantFeature, attribute: s
 
 function isSheetVisibleFeature(feature: CharacterBuilderGrantFeature): boolean {
   return !hasFeatureAttribute(feature, FEATURE_ATTRIBUTE.HIDDEN_ON_SHEET)
+}
+
+/** The one rule that links an authored use resource to a Sheet row: Actions and Features rows share it. */
+function decisionResourceLink(decision: {
+  resourcePoolId: string | null
+  resourceCost: number | null
+}): { resourceGrantId?: string; resourceCost?: number } {
+  return decision.resourcePoolId && decision.resourceCost
+    ? { resourceGrantId: decision.resourcePoolId, resourceCost: decision.resourceCost }
+    : {}
 }
 
 function toSheetActionKind(
@@ -1069,35 +1080,10 @@ export function projectCharacterSheetBundle(
   const inventoryStateById = new Map(
     character.state.equipment.inventory.map((item) => [item.id, item] as const)
   )
-  const chargeBearingItemsByEquipmentId = new Map<
-    string,
-    (typeof character.state.equipment.inventory)[number][]
-  >()
-  for (const item of character.state.equipment.inventory) {
-    if (!equipmentForItem(item.id, item.equipmentId)?.charges) continue
-    const copies = chargeBearingItemsByEquipmentId.get(item.equipmentId) ?? []
-    copies.push(item)
-    chargeBearingItemsByEquipmentId.set(item.equipmentId, copies)
-  }
-  const equipmentChargeSourceLabelsByItemId = new Map<string, string>()
-  for (const copies of chargeBearingItemsByEquipmentId.values()) {
-    const copyCountsByLabel = new Map<string, number>()
-    for (const item of copies) {
-      const label = item.customName ?? equipmentForItem(item.id, item.equipmentId)?.label ?? 'Item'
-      copyCountsByLabel.set(label, (copyCountsByLabel.get(label) ?? 0) + 1)
-    }
-    const copyIndexesByLabel = new Map<string, number>()
-    copies.forEach((item) => {
-      const baseLabel =
-        item.customName ?? equipmentForItem(item.id, item.equipmentId)?.label ?? 'Item'
-      const labelIndex = (copyIndexesByLabel.get(baseLabel) ?? 0) + 1
-      copyIndexesByLabel.set(baseLabel, labelIndex)
-      equipmentChargeSourceLabelsByItemId.set(
-        item.id,
-        (copyCountsByLabel.get(baseLabel) ?? 0) > 1 ? `${baseLabel} #${labelIndex}` : baseLabel
-      )
-    })
-  }
+  const equipmentChargeSourceLabelsByItemId = labelChargeBearingItems(
+    character.state.equipment.inventory,
+    equipmentForItem
+  )
   const equipmentReferenceFeatures = ruleProjection.equipmentFeatureChargeUses.flatMap((use) => {
     const feature = equipmentForItem(use.itemInstanceId, use.equipmentId)?.features?.find(
       (candidate) => candidate.id === use.featureId
@@ -1127,6 +1113,7 @@ export function projectCharacterSheetBundle(
     ]
   })
   const actionItems: CharacterSheetResponseDto['actions']['items'] = []
+  const featureResourceLinks = new Map<string, ReturnType<typeof decisionResourceLink>>()
   const hiddenOwners = mechanicPresentation.hiddenOwnerKeys
   for (const decision of ruleEvaluation.output.actionDecisions) {
     const ownerKey = `${decision.mechanicsOwner.kind}:${decision.mechanicsOwner.id}`
@@ -1159,6 +1146,7 @@ export function projectCharacterSheetBundle(
         : sourceFeatureId
           ? featureSourceLabels.get(sourceFeatureId)?.join(', ')
           : undefined
+    const resourceLink = decisionResourceLink(decision)
     let availability: CharacterSheetResponseDto['actions']['items'][number]['availability']
     if (decision.status === 'AVAILABLE') {
       availability = { status: 'AVAILABLE' }
@@ -1179,11 +1167,19 @@ export function projectCharacterSheetBundle(
       description: owner.description ?? undefined,
       mechanic,
       availability,
-      ...(decision.resourcePoolId && decision.resourceCost
-        ? { resourceGrantId: decision.resourcePoolId, resourceCost: decision.resourceCost }
-        : {})
+      ...resourceLink
     })
+    if (
+      sourceFeatureId &&
+      resourceLink.resourceGrantId &&
+      !featureResourceLinks.has(sourceFeatureId)
+    )
+      featureResourceLinks.set(sourceFeatureId, resourceLink)
   }
+  const linkedReferenceFeatures = sheetReferenceFeatures.map((feature) => ({
+    ...feature,
+    ...featureResourceLinks.get(feature.id)
+  }))
   const inventoryItems = character.state.equipment.inventory
     .map((item) => {
       const equipment = equipmentForItem(item.id, item.equipmentId)
@@ -1516,7 +1512,7 @@ export function projectCharacterSheetBundle(
       })
     },
     reference: {
-      features: [...sheetReferenceFeatures, ...equipmentReferenceFeatures],
+      features: [...linkedReferenceFeatures, ...equipmentReferenceFeatures],
       proficiencies: ruleProjection.proficiencies.reduce<
         CharacterSheetResponseDto['reference']['proficiencies']
       >((proficiencies, proficiency) => {
