@@ -4,7 +4,7 @@ import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import type { RollRecordDto } from '@artificer-toolkit/schema/api/rolls'
 import { addedAdvantageRoll, cancelledAdvantageRoll } from './adjustedRoll.fixtures'
-import { MODE_CHANGE_ANIMATION_MS } from './dice.utils'
+import { DICE_SETTLE_HOLD_MS, MODE_CHANGE_ANIMATION_MS } from './dice.utils'
 import { DiceRollPresentation } from './DiceRollPresentation'
 
 const testState = vi.hoisted(() => ({
@@ -297,9 +297,70 @@ describe('DiceRollPresentation', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Finish roll' }))
 
     expect(screen.getByText('Rolled 14')).toBeInTheDocument()
-    expect(canvas).toHaveTextContent('idle')
+    expect(canvas).toHaveTextContent(roll.id)
     expect(rollRevealed).toHaveBeenCalledOnce()
     expect(rollRevealed).toHaveBeenCalledWith(roll.id)
+  })
+
+  describe('settle hold (SHEET-3.6)', () => {
+    beforeEach(() => vi.useFakeTimers())
+
+    it('keeps the 3D dice and result through the hold, then clears them, while callers learn the value at once', async () => {
+      const roll = createRoll('roll-hold')
+      render(<DiceRollPresentation onRollRevealed={rollRevealed} roll={roll} />)
+      const finish = await vi.waitFor(() => screen.getByRole('button', { name: 'Finish roll' }))
+      const canvas = screen.getByTestId('dice-canvas')
+
+      fireEvent.click(finish)
+      expect(rollRevealed).toHaveBeenCalledExactlyOnceWith(roll.id)
+
+      act(() => vi.advanceTimersByTime(DICE_SETTLE_HOLD_MS - 1))
+      expect(canvas).toHaveTextContent(roll.id)
+      expect(screen.getByText('Rolled 14')).toBeInTheDocument()
+
+      act(() => vi.advanceTimersByTime(1))
+      expect(canvas).toHaveTextContent('idle')
+      expect(screen.queryByText('Rolled 14')).not.toBeInTheDocument()
+    })
+
+    it('holds a static result for the same time, including under reduced motion', () => {
+      testState.reducedMotion = true
+      render(
+        <DiceRollPresentation onRollRevealed={rollRevealed} roll={createRoll('roll-static')} />
+      )
+
+      act(() => vi.advanceTimersByTime(DICE_SETTLE_HOLD_MS - 1))
+      expect(screen.getByText('Rolled 14')).toBeInTheDocument()
+
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.queryByText('Rolled 14')).not.toBeInTheDocument()
+    })
+
+    it('clears at once when the caller drops the roll during the hold', async () => {
+      const roll = createRoll('roll-click')
+      const { rerender } = render(
+        <DiceRollPresentation onRollRevealed={rollRevealed} roll={roll} />
+      )
+      fireEvent.click(await vi.waitFor(() => screen.getByRole('button', { name: 'Finish roll' })))
+      const canvas = screen.getByTestId('dice-canvas')
+
+      rerender(<DiceRollPresentation onRollRevealed={rollRevealed} />)
+
+      expect(canvas).toHaveTextContent('idle')
+      expect(screen.queryByText('Rolled 14')).not.toBeInTheDocument()
+    })
+
+    it('does not let a dropped roll hold clear the next roll', async () => {
+      const { rerender } = render(
+        <DiceRollPresentation onRollRevealed={rollRevealed} roll={createRoll('roll-1')} />
+      )
+      fireEvent.click(await vi.waitFor(() => screen.getByRole('button', { name: 'Finish roll' })))
+      rerender(<DiceRollPresentation onRollRevealed={rollRevealed} roll={createRoll('roll-2')} />)
+
+      act(() => vi.advanceTimersByTime(DICE_SETTLE_HOLD_MS))
+
+      expect(screen.getByTestId('dice-canvas')).toHaveTextContent('roll-2')
+    })
   })
 
   describe('reveal notification (RELIABILITY-9.3)', () => {
