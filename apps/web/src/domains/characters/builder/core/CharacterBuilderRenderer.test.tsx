@@ -1538,7 +1538,7 @@ describe('CharacterBuilderRenderer', () => {
     expect(
       screen.queryByRole('button', { name: /add missing levels|move up|move down/i })
     ).not.toBeInTheDocument()
-    expect(await screen.findByText(/maximum hp 7/i)).toBeInTheDocument()
+    expect(await screen.findByTestId('hitpoint-maximum')).toHaveTextContent(/^7$/)
     expect(screen.queryByRole('textbox', { name: /fixed hp/i })).not.toBeInTheDocument()
   })
 
@@ -1574,9 +1574,9 @@ describe('CharacterBuilderRenderer', () => {
       }
     })
 
-    expect(await screen.findByText(/maximum hp 12/i)).toBeInTheDocument()
-    expect(screen.getAllByText('7')).toHaveLength(1)
-    expect(screen.getAllByText('5')).toHaveLength(1)
+    expect(await screen.findByTestId('hitpoint-maximum')).toHaveTextContent(/^12$/)
+    expect(screen.getAllByText('7 HP')).toHaveLength(1)
+    expect(screen.getAllByText('5 HP')).toHaveLength(1)
   })
 
   it('labels manual hit points as hit-die rolls', () => {
@@ -1603,7 +1603,7 @@ describe('CharacterBuilderRenderer', () => {
     expect(
       screen.queryByText(/enter the hit-die roll.*ability modifiers are applied automatically/i)
     ).not.toBeInTheDocument()
-    expect(screen.getByText(/maximum hp 7/i)).toBeInTheDocument()
+    expect(screen.getByTestId('hitpoint-maximum')).toHaveTextContent(/^7$/)
     expect(screen.queryByRole('textbox', { name: /d6 roll/i })).not.toBeInTheDocument()
   })
 

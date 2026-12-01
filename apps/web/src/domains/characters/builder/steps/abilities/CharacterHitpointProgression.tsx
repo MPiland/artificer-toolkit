@@ -1,4 +1,4 @@
-import { Group, NumberInput, Stack, Text } from '@mantine/core'
+import { NumberInput } from '@mantine/core'
 import { characterProgressionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import type {
   CharacterBuilderPayloadDto,
@@ -38,108 +38,129 @@ export function CharacterHitpointProgression({
   const abilityModifier = getHitpointAbilityModifier({ character, resolvedAbilityScores })
   const abilityLabel = abilityOptions.find((option) => option.value === hitpointAbility)?.label
 
-  return (
-    <Stack gap='sm' className={`${sharedStyles.inlinePanel} ${styles.hitpointPanel}`}>
-      <Group justify='space-between' align='center'>
-        <Text fw={700}>Hit points</Text>
-        <Text fw={700}>{`Maximum HP ${totalHitpoints}`}</Text>
-      </Group>
-      {rows.length === 0 ? (
-        <Text className={sharedStyles.mutedText}>Add a class to calculate hit points.</Text>
-      ) : (
-        <table className={styles.hitpointTable}>
-          <thead>
-            <tr>
-              <th scope='col'>Character level</th>
-              <th scope='col'>Class level</th>
-              <th scope='col'>{isManual ? 'Hit-die roll' : 'Hit die'}</th>
-              <th scope='col'>Modifier</th>
-              <th scope='col'>HP gained</th>
-            </tr>
-          </thead>
-          {character.intent.classes.map((classRow) => {
-            const classReference = classReferences.find((record) => record.id === classRow.classId)
-            const classLabel = classReference?.label ?? classRow.classId
-            const classRows = rows.filter((row) => row.classId === classRow.classId)
-            const classSubtotal = classRows.reduce((total, row) => total + row.value, 0)
-            const dieSides = progression.hitDieSize(classReference?.hitpoint?.dieConfig)
+  const modifierText = `${formatSignedNumber(abilityModifier)}${abilityLabel ? ` ${abilityLabel}` : ''}`
+  const isMulticlass = character.intent.classes.length > 1
 
-            return (
-              <tbody key={`hp-class-${classRow.classId}`} className={styles.hitpointClassGroup}>
-                <tr className={styles.hitpointClassHeader}>
-                  <th scope='rowgroup' colSpan={5}>
-                    <span>{classLabel}</span>
-                    {rows.length > 1 ? <span>{`${classSubtotal} HP`}</span> : null}
-                  </th>
-                </tr>
+  return (
+    <section className={`${sharedStyles.inlinePanel} ${styles.hitpointPanel}`}>
+      <header className={styles.hitpointHeader}>
+        <h3 className={sharedStyles.stepFieldGroupTitle}>Hit points</h3>
+        <p className={styles.hitpointMaximum}>
+          <span className={styles.hitpointMaximumLabel}>Maximum HP</span>
+          <span className={styles.hitpointMaximumValue} data-testid='hitpoint-maximum'>
+            {totalHitpoints}
+          </span>
+        </p>
+      </header>
+      {rows.length === 0 ? (
+        <p className={sharedStyles.mutedText}>Add a class to calculate hit points.</p>
+      ) : (
+        character.intent.classes.map((classRow) => {
+          const classReference = classReferences.find((record) => record.id === classRow.classId)
+          const classLabel = classReference?.label ?? classRow.classId
+          const classRows = rows.filter((row) => row.classId === classRow.classId)
+          const dieSides = progression.hitDieSize(classReference?.hitpoint?.dieConfig)
+
+          return (
+            <div key={`hp-class-${classRow.classId}`} className={styles.hitpointClass}>
+              <div className={styles.hitpointClassHeader}>
+                <span className={styles.hitpointClassName}>{classLabel}</span>
+                <span className={sharedStyles.mutedText}>
+                  {dieSides ? `d${dieSides} hit die` : 'Hit die unavailable'}
+                </span>
+                {isMulticlass ? (
+                  <span className={styles.hitpointClassSubtotal}>
+                    {`${classRows.reduce((total, row) => total + row.value, 0)} HP`}
+                  </span>
+                ) : null}
+              </div>
+              <ol aria-label={`${classLabel} levels`} className={styles.hitpointLevels}>
                 {classRows.map((row) => {
                   const roll = row.rolls?.[0]?.value
                   const isStartingLevel = row.level === 1
-                  const hitDieValue = dieSides
-                    ? isStartingLevel
-                      ? dieSides
-                      : progression.hitDieAverage(dieSides)
-                    : null
+                  const takesRoll = isManual && !isStartingLevel
+                  const dieKind = isStartingLevel ? 'maximum' : takesRoll ? 'roll' : 'average'
+                  const levelLabel = `${classLabel} ${row.classLevel}`
 
                   return (
-                    <tr key={`hp-${row.classId}-${row.classLevel}`} className={styles.hitpointRow}>
-                      <td data-label='Character level'>{row.level}</td>
-                      <td data-label='Class level'>{`${classLabel} ${row.classLevel}`}</td>
-                      {!isManual || isStartingLevel ? (
-                        <td data-label='Hit die'>
-                          <Text component='span' fw={600}>
-                            {hitDieValue === null
-                              ? 'Unavailable'
-                              : `${hitDieValue} (${isStartingLevel ? 'maximum' : 'average'})`}
-                          </Text>
-                        </td>
-                      ) : (
-                        <td data-label={dieSides ? `d${dieSides} roll` : 'Hit-die roll'}>
-                          <NumberInput
-                            hideControls
-                            aria-label={dieSides ? `d${dieSides} roll` : 'Hit-die roll'}
-                            min={1}
-                            max={dieSides ?? undefined}
-                            value={roll ?? ''}
-                            disabled={readOnly || dieSides === null}
-                            onChange={(value) => {
-                              if (typeof value !== 'number' || !dieSides) return
-                              const nextRoll = Math.min(dieSides, Math.max(1, Math.trunc(value)))
-                              onChange(
-                                rows.map((candidate) =>
-                                  candidate === row
-                                    ? {
-                                        ...candidate,
-                                        value: progression.hitPointGain({
-                                          die: dieSides,
-                                          characterLevel: row.level,
-                                          fixed: false,
-                                          roll: nextRoll,
-                                          modifier: abilityModifier
-                                        }),
-                                        rolls: [{ die: dieSides, value: nextRoll }]
-                                      }
-                                    : candidate
+                    <li
+                      key={`hp-${row.classId}-${row.classLevel}`}
+                      className={styles.hitpointLevel}
+                    >
+                      <span className={styles.hitpointLevelName}>
+                        <span data-testid='hitpoint-class-level'>{levelLabel}</span>
+                        <span
+                          className={sharedStyles.mutedText}
+                          data-testid='hitpoint-character-level'
+                        >{`Character level ${row.level}`}</span>
+                      </span>
+                      <span className={styles.hitpointBreakdown}>
+                        {!dieSides ? (
+                          <span>Hit die unavailable</span>
+                        ) : takesRoll && !readOnly ? (
+                          <span className={styles.hitpointRoll}>
+                            <NumberInput
+                              hideControls
+                              aria-label={`${levelLabel} d${dieSides} roll`}
+                              placeholder='Roll'
+                              min={1}
+                              max={dieSides}
+                              className={styles.hitpointRollInput}
+                              value={roll ?? ''}
+                              onChange={(value) => {
+                                if (typeof value !== 'number') return
+                                const nextRoll = Math.min(dieSides, Math.max(1, Math.trunc(value)))
+                                onChange(
+                                  rows.map((candidate) =>
+                                    candidate === row
+                                      ? {
+                                          ...candidate,
+                                          value: progression.hitPointGain({
+                                            die: dieSides,
+                                            characterLevel: row.level,
+                                            fixed: false,
+                                            roll: nextRoll,
+                                            modifier: abilityModifier
+                                          }),
+                                          rolls: [{ die: dieSides, value: nextRoll }]
+                                        }
+                                      : candidate
+                                  )
                                 )
-                              )
-                            }}
-                          />
-                        </td>
-                      )}
-                      <td data-label='Modifier'>{`${formatSignedNumber(abilityModifier)}${abilityLabel ? ` ${abilityLabel}` : ''}`}</td>
-                      <td data-label='HP gained'>
-                        <Text component='span' fw={700}>
-                          {row.value}
-                        </Text>
-                      </td>
-                    </tr>
+                              }}
+                            />
+                            <span className={sharedStyles.mutedText}>{`(d${dieSides} roll)`}</span>
+                          </span>
+                        ) : takesRoll && roll === undefined ? (
+                          <span>{`d${dieSides} not rolled`}</span>
+                        ) : (
+                          <span>
+                            {/* The die part of the level's gain: the same rule with no modifier. */}
+                            {progression.hitPointGain({
+                              die: dieSides,
+                              characterLevel: row.level,
+                              fixed: !isManual,
+                              roll: roll ?? null,
+                              modifier: 0
+                            })}
+                            <span
+                              className={sharedStyles.mutedText}
+                            >{` (d${dieSides} ${dieKind})`}</span>
+                          </span>
+                        )}
+                        <span className={sharedStyles.mutedText}>{modifierText}</span>
+                      </span>
+                      <span className={styles.hitpointGain} data-testid='hitpoint-gain'>
+                        {`${row.value} HP`}
+                      </span>
+                    </li>
                   )
                 })}
-              </tbody>
-            )
-          })}
-        </table>
+              </ol>
+            </div>
+          )
+        })
       )}
-    </Stack>
+    </section>
   )
 }

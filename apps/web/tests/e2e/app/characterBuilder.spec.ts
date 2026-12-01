@@ -639,7 +639,7 @@ async function assertPersistedAcolyteAndAbilities(page: Page, level: number): Pr
   await expect(progression.characterLevels).toHaveCount(level)
   await expect(progression.hitPointsGained).toHaveCount(level)
   for (let index = 0; index < level; index += 1) {
-    await expect(progression.characterLevels.nth(index)).toHaveText(String(index + 1))
+    await expect(progression.characterLevels.nth(index)).toHaveText(`Character level ${index + 1}`)
     await expect(progression.hitPointsGained.nth(index)).not.toHaveText('')
   }
 }
@@ -726,11 +726,11 @@ function getHitPointProgressionCells(page: Page): {
   classProgressions: Locator
   hitPointsGained: Locator
 } {
-  const table = page.getByTestId('authoring-form-content').getByRole('table')
+  const content = page.getByTestId('authoring-form-content')
   return {
-    characterLevels: table.locator("td[data-label='Character level']"),
-    classProgressions: table.locator("td[data-label='Class level']"),
-    hitPointsGained: table.locator("td[data-label='HP gained']")
+    characterLevels: content.getByTestId('hitpoint-character-level'),
+    classProgressions: content.getByTestId('hitpoint-class-level'),
+    hitPointsGained: content.getByTestId('hitpoint-gain')
   }
 }
 

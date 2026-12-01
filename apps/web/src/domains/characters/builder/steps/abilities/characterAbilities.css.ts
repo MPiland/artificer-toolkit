@@ -48,157 +48,156 @@ export const abilityAssignmentSlot = style({
   }
 })
 
-export const hitpointTable = style({
+export const hitpointPanel = style({
+  '@layer': { [app]: { gap: '14px' } }
+})
+
+export const hitpointHeader = style({
   '@layer': {
     [app]: {
-      borderCollapse: 'collapse',
-      tableLayout: 'fixed',
-      width: '100%',
+      alignItems: 'baseline',
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: '8px 16px',
+      justifyContent: 'space-between'
+    }
+  }
+})
+
+export const hitpointMaximum = style({
+  '@layer': {
+    [app]: { alignItems: 'baseline', display: 'flex', gap: '8px', margin: 0 }
+  }
+})
+
+export const hitpointMaximumLabel = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.secondary,
+      fontSize: '0.75rem',
+      fontWeight: foundationVars.fontWeight.bold
+    }
+  }
+})
+
+export const hitpointMaximumValue = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.accent,
+      fontSize: '1.5rem',
+      fontVariantNumeric: 'tabular-nums',
+      fontWeight: 750,
+      lineHeight: 1.2
+    }
+  }
+})
+
+export const hitpointClass = style({
+  '@layer': { [app]: { display: 'grid', gap: '4px' } }
+})
+
+export const hitpointClassHeader = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'baseline',
+      display: 'flex',
+      flexWrap: 'wrap',
+      fontSize: '0.875rem',
+      gap: '4px 10px'
+    }
+  }
+})
+
+export const hitpointClassName = style({
+  '@layer': {
+    [app]: { color: foundationVars.color.text.primary, fontWeight: foundationVars.fontWeight.bold }
+  }
+})
+
+export const hitpointClassSubtotal = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.secondary,
+      fontVariantNumeric: 'tabular-nums',
+      fontWeight: foundationVars.fontWeight.semibold,
+      marginLeft: 'auto'
+    }
+  }
+})
+
+export const hitpointLevels = style({
+  '@layer': { [app]: { listStyle: 'none', margin: 0, padding: 0 } }
+})
+
+/** A read-only ledger row: aligned columns and hairline rules, with no hover or pointer state. */
+export const hitpointLevel = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'center',
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
+      display: 'grid',
+      gap: '4px 16px',
+      gridTemplateAreas: '"level breakdown gain"',
+      gridTemplateColumns: 'minmax(7rem, 1fr) minmax(0, 2fr) auto',
+      minHeight: '44px',
+      padding: '8px 0',
       '@media': {
-        '(max-width: 900px)': {
-          tableLayout: 'auto'
+        '(max-width: 560px)': {
+          gridTemplateAreas: '"level gain" "breakdown breakdown"',
+          gridTemplateColumns: 'minmax(0, 1fr) auto'
         }
       }
     }
   }
 })
 
-export const hitpointPanel = style({
+export const hitpointLevelName = style({
   '@layer': {
     [app]: {
-      gap: '10px'
+      color: foundationVars.color.text.primary,
+      display: 'grid',
+      fontWeight: foundationVars.fontWeight.semibold,
+      gridArea: 'level',
+      lineHeight: 1.35
     }
   }
 })
 
-export const hitpointClassGroup = style({
-  '@layer': { [app]: {} }
-})
-
-export const hitpointClassHeader = style({
-  '@layer': { [app]: {} }
-})
-
-export const hitpointRow = style({
-  '@layer': { [app]: {} }
-})
-
-globalStyle(`${hitpointTable} th`, {
-  color: foundationVars.color.text.secondary,
+globalStyle(`${hitpointLevelName} > span + span`, {
   fontSize: '0.75rem',
-  fontWeight: foundationVars.fontWeight.semibold,
-  padding: '8px 10px',
-  textAlign: 'left'
+  fontWeight: foundationVars.fontWeight.regular
 })
 
-globalStyle(`${hitpointTable} td`, {
-  borderTop: `1px solid ${foundationVars.color.border.subtle}`,
-  color: foundationVars.color.text.primary,
-  padding: '10px',
-  verticalAlign: 'middle'
-})
-
-globalStyle(`${hitpointTable} th:nth-child(1), ${hitpointTable} td:nth-child(1)`, { width: '14%' })
-globalStyle(`${hitpointTable} th:nth-child(2), ${hitpointTable} td:nth-child(2)`, { width: '24%' })
-globalStyle(`${hitpointTable} th:nth-child(3), ${hitpointTable} td:nth-child(3)`, { width: '24%' })
-globalStyle(`${hitpointTable} th:nth-child(4), ${hitpointTable} td:nth-child(4)`, { width: '22%' })
-globalStyle(`${hitpointTable} th:nth-child(5), ${hitpointTable} td:nth-child(5)`, { width: '16%' })
-
-globalStyle(`${hitpointClassGroup} + ${hitpointClassGroup} tr:first-child th`, {
-  borderTop: `1px solid ${foundationVars.color.border.strong}`,
-  paddingTop: '14px'
-})
-
-globalStyle(`${hitpointClassHeader} th`, {
-  background: foundationVars.color.surface.subtle,
-  color: foundationVars.color.text.primary,
-  padding: '10px 14px'
-})
-
-globalStyle(`${hitpointClassHeader} th > span`, { display: 'inline-block' })
-globalStyle(`${hitpointClassHeader} th > span + span`, {
-  color: foundationVars.color.text.secondary,
-  float: 'right',
-  fontWeight: foundationVars.fontWeight.semibold
-})
-
-globalStyle(`${hitpointRow}:hover td`, {
-  background: foundationVars.color.surface.subtle
-})
-
-globalStyle(`${hitpointTable} thead`, {
-  '@media': { '(max-width: 900px)': { display: 'none' } }
-})
-
-globalStyle(`${hitpointTable} tbody, ${hitpointTable} tr, ${hitpointTable} td`, {
-  '@media': { '(max-width: 900px)': { display: 'block', width: '100%' } }
-})
-
-globalStyle(`${hitpointTable} td`, {
-  '@media': {
-    '(max-width: 900px)': {
-      borderTop: 0,
-      width: 'auto'
+export const hitpointBreakdown = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'center',
+      color: foundationVars.color.text.primary,
+      display: 'flex',
+      flexWrap: 'wrap',
+      fontVariantNumeric: 'tabular-nums',
+      gap: '4px 14px',
+      gridArea: 'breakdown'
     }
   }
 })
 
-globalStyle(`${hitpointTable} ${hitpointRow}`, {
-  '@media': {
-    '(max-width: 900px)': {
-      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
-      display: 'grid',
-      gap: '12px 16px',
-      gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
-      padding: '12px 14px'
-    }
-  }
+export const hitpointRoll = style({
+  '@layer': { [app]: { alignItems: 'center', display: 'inline-flex', gap: '8px' } }
 })
 
-globalStyle(`${hitpointTable} ${hitpointRow} td`, {
-  '@media': {
-    '(max-width: 900px)': {
-      display: 'grid',
-      gap: '3px',
-      gridTemplateColumns: '1fr',
-      lineHeight: 1.35,
-      padding: 0,
-      width: 'auto'
-    }
-  }
+export const hitpointRollInput = style({
+  '@layer': { [app]: { width: '5rem' } }
 })
 
-globalStyle(`${hitpointTable} ${hitpointClassHeader} th`, {
-  '@media': {
-    '(max-width: 900px)': {
-      display: 'block',
-      width: '100%'
-    }
-  }
-})
-
-globalStyle(`${hitpointTable} ${hitpointRow} td:nth-child(1)`, {
-  '@media': { '(max-width: 900px)': { gridColumn: 'span 2' } }
-})
-
-globalStyle(`${hitpointTable} ${hitpointRow} td:nth-child(2)`, {
-  '@media': { '(max-width: 900px)': { gridColumn: 'span 4' } }
-})
-
-globalStyle(
-  `${hitpointTable} ${hitpointRow} td:nth-child(3), ${hitpointTable} ${hitpointRow} td:nth-child(4), ${hitpointTable} ${hitpointRow} td:nth-child(5)`,
-  {
-    '@media': { '(max-width: 900px)': { gridColumn: 'span 2' } }
-  }
-)
-
-globalStyle(`${hitpointTable} td::before`, {
-  '@media': {
-    '(max-width: 900px)': {
-      color: foundationVars.color.text.secondary,
-      content: 'attr(data-label)',
-      fontSize: '0.75rem',
-      fontWeight: foundationVars.fontWeight.semibold
+export const hitpointGain = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.primary,
+      fontVariantNumeric: 'tabular-nums',
+      fontWeight: foundationVars.fontWeight.bold,
+      gridArea: 'gain',
+      textAlign: 'right'
     }
   }
 })
