@@ -48,6 +48,7 @@ describe('CharacterHitpointProgression', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('hitpoint-unrolled')).not.toBeInTheDocument()
   })
 
   it('offers a hit-die roll field for later manual levels and updates the gain', async () => {
@@ -57,12 +58,14 @@ describe('CharacterHitpointProgression', () => {
     const [first, second] = levelRows()
     expect(within(first).queryByRole('textbox')).not.toBeInTheDocument()
     expect(first).toHaveTextContent('10 (d10 maximum)')
+    expect(screen.getByTestId('hitpoint-unrolled')).toHaveTextContent('1 level not rolled')
     const roll = within(second).getByRole('textbox', { name: 'Fighter 2 d10 roll' })
     await user.type(roll, '8')
 
     expect(second).toHaveTextContent('+1 Constitution')
     expect(second).toHaveTextContent('9 HP')
     expect(screen.getByTestId('hitpoint-maximum')).toHaveTextContent('20')
+    expect(screen.queryByTestId('hitpoint-unrolled')).not.toBeInTheDocument()
   })
 
   it('shows manual rolls as text when the Builder is read-only', () => {

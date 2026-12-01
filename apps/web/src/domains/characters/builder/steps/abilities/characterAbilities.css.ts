@@ -49,7 +49,7 @@ export const abilityAssignmentSlot = style({
 })
 
 export const hitpointPanel = style({
-  '@layer': { [app]: { gap: '14px' } }
+  '@layer': { [app]: { gap: '18px' } }
 })
 
 export const hitpointHeader = style({
@@ -74,8 +74,8 @@ export const hitpointMaximumLabel = style({
   '@layer': {
     [app]: {
       color: foundationVars.color.text.secondary,
-      fontSize: '0.75rem',
-      fontWeight: foundationVars.fontWeight.bold
+      fontSize: foundationVars.typography.label.fontSize,
+      fontWeight: foundationVars.typography.label.fontWeight
     }
   }
 })
@@ -84,10 +84,10 @@ export const hitpointMaximumValue = style({
   '@layer': {
     [app]: {
       color: foundationVars.color.text.accent,
-      fontSize: '1.5rem',
+      fontSize: foundationVars.typography.heading.fontSize,
       fontVariantNumeric: 'tabular-nums',
-      fontWeight: 750,
-      lineHeight: 1.2
+      fontWeight: foundationVars.typography.heading.fontWeight,
+      lineHeight: foundationVars.typography.heading.lineHeight
     }
   }
 })
@@ -102,7 +102,7 @@ export const hitpointClassHeader = style({
       alignItems: 'baseline',
       display: 'flex',
       flexWrap: 'wrap',
-      fontSize: '0.875rem',
+      fontSize: foundationVars.typography.label.fontSize,
       gap: '4px 10px'
     }
   }
@@ -138,7 +138,7 @@ export const hitpointLevel = style({
       display: 'grid',
       gap: '4px 16px',
       gridTemplateAreas: '"level breakdown gain"',
-      gridTemplateColumns: 'minmax(7rem, 1fr) minmax(0, 2fr) auto',
+      gridTemplateColumns: 'minmax(7rem, 1fr) minmax(0, 2fr) minmax(4.5rem, auto)',
       minHeight: '44px',
       padding: '8px 0',
       '@media': {
@@ -164,20 +164,22 @@ export const hitpointLevelName = style({
 })
 
 globalStyle(`${hitpointLevelName} > span + span`, {
-  fontSize: '0.75rem',
-  fontWeight: foundationVars.fontWeight.regular
+  fontSize: foundationVars.typography.caption.fontSize,
+  fontWeight: foundationVars.typography.caption.fontWeight
 })
 
+/** Die part and modifier sit in fixed columns so modifiers line up across rows. */
 export const hitpointBreakdown = style({
   '@layer': {
     [app]: {
       alignItems: 'center',
       color: foundationVars.color.text.primary,
-      display: 'flex',
-      flexWrap: 'wrap',
+      columnGap: '14px',
+      display: 'grid',
       fontVariantNumeric: 'tabular-nums',
-      gap: '4px 14px',
-      gridArea: 'breakdown'
+      gridArea: 'breakdown',
+      gridTemplateColumns: 'minmax(11rem, max-content) auto',
+      justifyContent: 'start'
     }
   }
 })
@@ -188,6 +190,10 @@ export const hitpointRoll = style({
 
 export const hitpointRollInput = style({
   '@layer': { [app]: { width: '5rem' } }
+})
+
+globalStyle(`${hitpointRollInput} input`, {
+  '@media': { '(max-width: 560px)': { minHeight: '44px' } }
 })
 
 export const hitpointGain = style({

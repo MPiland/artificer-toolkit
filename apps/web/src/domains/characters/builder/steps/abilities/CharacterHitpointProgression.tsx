@@ -40,6 +40,9 @@ export function CharacterHitpointProgression({
 
   const modifierText = `${formatSignedNumber(abilityModifier)}${abilityLabel ? ` ${abilityLabel}` : ''}`
   const isMulticlass = character.intent.classes.length > 1
+  const unrolledLevelCount = isManual
+    ? rows.filter((row) => row.level !== 1 && row.rolls?.[0]?.value === undefined).length
+    : 0
 
   return (
     <section className={`${sharedStyles.inlinePanel} ${styles.hitpointPanel}`}>
@@ -50,6 +53,11 @@ export function CharacterHitpointProgression({
           <span className={styles.hitpointMaximumValue} data-testid='hitpoint-maximum'>
             {totalHitpoints}
           </span>
+          {unrolledLevelCount > 0 ? (
+            <span className={sharedStyles.mutedText} data-testid='hitpoint-unrolled'>
+              {`${unrolledLevelCount} ${unrolledLevelCount === 1 ? 'level' : 'levels'} not rolled`}
+            </span>
+          ) : null}
         </p>
       </header>
       {rows.length === 0 ? (
@@ -102,7 +110,8 @@ export function CharacterHitpointProgression({
                             <NumberInput
                               hideControls
                               aria-label={`${levelLabel} d${dieSides} roll`}
-                              placeholder='Roll'
+                              inputMode='numeric'
+                              placeholder={`1–${dieSides}`}
                               min={1}
                               max={dieSides}
                               className={styles.hitpointRollInput}
