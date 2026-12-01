@@ -18,7 +18,12 @@ export async function readyCharacterFixture(
     classLevel = 1,
     subclass,
     ...options
-  }: Partial<Pick<typeof fighter | ClassAuthoredDto, 'resources' | 'spellcasting' | 'features'>> & {
+  }: Partial<
+    Pick<
+      typeof fighter | ClassAuthoredDto,
+      'resources' | 'spellcasting' | 'features' | 'proficiencies'
+    >
+  > & {
     /** The SRD base Class the Character takes; defaults to the Fighter. */
     base?: typeof fighter
     /** The Character's level in that Class; defaults to 1. */
@@ -80,7 +85,7 @@ export async function readyCharacterFixture(
     ...structuredClone(sourceClass),
     ...options,
     features: options.features ?? [],
-    proficiencies: [],
+    proficiencies: options.proficiencies ?? [],
     startingEquipment: { ...sourceClass.startingEquipment!, sets: [] }
   }
   await importSeededSubjects(base.t, {

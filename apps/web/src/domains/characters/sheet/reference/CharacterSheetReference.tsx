@@ -97,9 +97,7 @@ export function CharacterSheetReference({
                             })
                           }
                         />
-                      ) : (
-                        <Badge variant='light'>Feature</Badge>
-                      )}
+                      ) : null}
                     </div>
                     <Text className={actionTableStyles.actionCompactSource}>
                       {feature.sourceLabel}

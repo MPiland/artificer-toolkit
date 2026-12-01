@@ -23,6 +23,23 @@ export function formatProficiencyLevel(
   }
 }
 
+const PROFICIENCY_GROUPS = [
+  { kind: 'ARMOR', label: 'Armor' },
+  { kind: 'WEAPON', label: 'Weapons' },
+  { kind: 'TOOL', label: 'Tools' },
+  { kind: 'LANGUAGE', label: 'Languages' }
+] as const
+
+/** Groups proficiencies under the Armor, Weapons, Tools and Languages headings, omitting empty groups. */
+export function groupProficiencies<T extends { kind: (typeof PROFICIENCY_GROUPS)[number]['kind'] }>(
+  proficiencies: readonly T[]
+) {
+  return PROFICIENCY_GROUPS.map((group) => ({
+    ...group,
+    items: proficiencies.filter((proficiency) => proficiency.kind === group.kind)
+  })).filter((group) => group.items.length)
+}
+
 export function formatProficiencySummaryLabel(
   proficiency: CharacterSheetCommonDto['reference']['proficiencies'][number]
 ): string {

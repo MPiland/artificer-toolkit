@@ -1,57 +1,63 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '#css/foundations.css'
 import { app } from '#css/layers.css'
+import { sheetSecondaryAction } from '../shared/sheetSurface.css'
 
-export const rollValue = style({
-  '@layer': {
-    [app]: {
-      appearance: 'none',
-      background: 'transparent',
-      border: 0,
-      borderBottom: '1px dotted transparent',
-      borderRadius: foundationVars.radius.sm,
-      color: 'inherit',
-      cursor: 'pointer',
-      display: 'inline',
-      font: 'inherit',
-      fontWeight: 'inherit',
-      lineHeight: 'inherit',
-      margin: '-2px -3px',
-      padding: '2px 3px',
-      textAlign: 'inherit',
-      '@media': {
-        '(pointer: coarse)': {
-          alignItems: 'center',
-          display: 'inline-flex',
-          minHeight: '44px'
-        }
-      },
-      selectors: {
-        '&:hover': {
-          background: foundationVars.color.surface.recessed,
-          borderBottomColor: foundationVars.color.accent.border,
-          color: foundationVars.color.text.accent
+export const rollValue = style([
+  sheetSecondaryAction,
+  {
+    '@layer': {
+      [app]: {
+        appearance: 'none',
+        background: 'transparent',
+        border: 0,
+        borderBottom: '1px dotted transparent',
+        borderRadius: foundationVars.radius.sm,
+        color: 'inherit',
+        cursor: 'pointer',
+        display: 'inline',
+        font: 'inherit',
+        fontWeight: 'inherit',
+        lineHeight: 'inherit',
+        margin: '-2px -3px',
+        padding: '2px 3px',
+        textAlign: 'inherit',
+        '@media': {
+          '(pointer: coarse)': {
+            alignItems: 'center',
+            display: 'inline-flex',
+            justifyContent: 'center',
+            minHeight: '44px',
+            minWidth: '44px'
+          }
         },
-        '&:active': {
-          background: foundationVars.color.surface.recessed
-        },
-        '&:focus-visible': {
-          boxShadow: foundationVars.shadow.focus,
-          outline: 0
-        },
-        '&:disabled': {
-          cursor: 'wait',
-          opacity: 0.72
-        },
-        '&[data-rolling]': {
-          borderBottomColor: foundationVars.color.accent.border,
-          color: foundationVars.color.text.accent,
-          opacity: 1
+        selectors: {
+          '&:hover': {
+            background: foundationVars.color.surface.recessed,
+            borderBottomColor: foundationVars.color.accent.border,
+            color: foundationVars.color.text.accent
+          },
+          '&:active': {
+            background: foundationVars.color.surface.recessed
+          },
+          '&:focus-visible': {
+            boxShadow: foundationVars.shadow.focus,
+            outline: 0
+          },
+          '&:disabled': {
+            cursor: 'wait',
+            opacity: 0.72
+          },
+          '&[data-rolling]': {
+            borderBottomColor: foundationVars.color.accent.border,
+            color: foundationVars.color.text.accent,
+            opacity: 1
+          }
         }
       }
     }
   }
-})
+])
 
 export const manualRollButton = style({
   '@layer': {

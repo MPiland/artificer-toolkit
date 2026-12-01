@@ -169,8 +169,13 @@ export const desktopDefenseGroupButton = style([
         font: 'inherit',
         padding: '3px 4px',
         textAlign: 'left',
+        '@media': {
+          '(pointer: coarse)': {
+            minHeight: '44px'
+          }
+        },
         selectors: {
-          '&:hover, &:active': {
+          '&:hover:not(:disabled), &:active:not(:disabled)': {
             background: foundationVars.color.surface.recessed
           },
           '&:focus-visible': {
@@ -237,11 +242,14 @@ export const combatFactButton = style({
       '@media': {
         '(max-width: 560px)': {
           textAlign: 'center'
+        },
+        '(pointer: coarse)': {
+          minHeight: '44px'
         }
       },
       selectors: {
-        '&:hover, &:active': {
-          background: 'transparent',
+        '&:hover:not(:disabled), &:active:not(:disabled)': {
+          background: foundationVars.color.surface.recessed,
           borderColor: foundationVars.color.border.subtle
         }
       }

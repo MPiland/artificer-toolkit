@@ -122,6 +122,24 @@ describe('Character Sheet overview', () => {
     })
   })
 
+  it('opens the Proficiencies panel from its heading and from its scrollable list', async () => {
+    const user = userEvent.setup()
+    const sheet = createSheet()
+    const openPanel = vi.fn()
+    sheet.reference.proficiencies = [
+      { kind: 'ARMOR', label: 'Light Armor', value: 'Equipment property · Proficient' }
+    ]
+
+    renderWithAppProviders(<CharacterSheetOverview openPanel={openPanel} sheet={sheet} />)
+
+    await user.click(screen.getByRole('button', { name: 'Proficiencies' }))
+    expect(openPanel).toHaveBeenLastCalledWith({ kind: 'PROFICIENCIES' })
+
+    openPanel.mockClear()
+    await user.click(screen.getByText('Light'))
+    expect(openPanel).toHaveBeenCalledExactlyOnceWith({ kind: 'PROFICIENCIES' })
+  })
+
   it('groups non-duplicative proficiencies and places desktop defenses with combat facts', () => {
     const sheet = createSheet()
     sheet.reference.proficiencies = [

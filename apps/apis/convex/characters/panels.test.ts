@@ -14,6 +14,7 @@ import type {
   CharacterSheetResponseDto
 } from '@artificer-toolkit/schema/api/characterSheetData'
 import { cat } from '@artificer-toolkit/source-data/srd/creatures/cat.js'
+import { fighter } from '@artificer-toolkit/source-data/srd/classes/fighter.js'
 import { rowboat } from '@artificer-toolkit/source-data/srd/vehicles/rowboat.js'
 import { fireBolt } from '@artificer-toolkit/source-data/srd/spells/fire-bolt.js'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
@@ -117,6 +118,23 @@ describe('native personal Sheet inspector panels', () => {
       updatedSheet.overview.abilities.find((ability) => ability.ability === 'STRENGTH')!.score
     ).toBe(18)
     expect(await readState()).toEqual(afterCommand)
+  })
+
+  it('lists every proficiency the Overview Proficiencies card shows', async () => {
+    const { owner, character, committed } = await readySheetFixture({
+      // Chosen grants need Builder choices the fixture does not make.
+      proficiencies: fighter.proficiencies?.filter((grant) => grant.selectionKind === 'GRANTED')
+    })
+    const sheet = (await owner.caller.query(getSheet, { id: character.id }))!
+    const result = await owner.caller.query(panel, {
+      id: committed.publicId,
+      target: { kind: 'PROFICIENCIES' }
+    })
+    if (result.kind !== 'PROFICIENCIES') throw new Error('Expected the proficiencies panel.')
+    const keyed = (entries: readonly { kind: string; label: string }[]) =>
+      entries.map((entry) => `${entry.kind}:${entry.label}`).sort()
+    expect(sheet.reference.proficiencies.length).toBeGreaterThan(0)
+    expect(keyed(result.proficiencies)).toEqual(keyed(sheet.reference.proficiencies))
   })
 
   it('lists a sense the Character does not hold as not held until a range override adds it', async () => {

@@ -1,6 +1,7 @@
 import { Button, Select, Text } from '@mantine/core'
 import type { CharacterSheetPanelDto } from '@artificer-toolkit/schema/api/characterSheetPanel'
 import type { SubmitSheetCommand } from '../core/CharacterSheet.types'
+import { groupProficiencies } from '../overview/characterSheetOverview.utils'
 import * as inspectorEditorStyles from './inspectorEditor.css'
 import * as inspectorShellStyles from './inspectorShell.css'
 
@@ -98,49 +99,55 @@ export function CharacterSheetProficiencyPanels({
 
   return (
     <>
-      <section className={inspectorShellStyles.section}>
-        <h3 className={inspectorShellStyles.sectionTitle}>Current training</h3>
-        <div className={inspectorEditorStyles.entries}>
-          {panel.proficiencies.map((proficiency) => (
-            <div
-              className={inspectorEditorStyles.entry}
-              key={`${proficiency.kind}:${proficiency.targetId}`}
-            >
-              <div>
-                <Text fw={720}>{proficiency.label}</Text>
-                <Text className={inspectorShellStyles.muted}>
-                  {proficiency.kind} · {proficiency.sourceLabel}
-                </Text>
+      {groupProficiencies(panel.proficiencies).map((group) => (
+        <section className={inspectorShellStyles.section} key={group.kind}>
+          <h3 className={inspectorShellStyles.sectionTitle}>{group.label}</h3>
+          <div className={inspectorEditorStyles.entries}>
+            {group.items.map((proficiency) => (
+              <div
+                className={inspectorEditorStyles.entry}
+                key={`${proficiency.kind}:${proficiency.targetId}`}
+              >
+                <div>
+                  <Text fw={720}>{proficiency.label}</Text>
+                  <Text className={inspectorShellStyles.muted}>{proficiency.sourceLabel}</Text>
+                </div>
+                {proficiency.adjustmentId && canRemove ? (
+                  <Button
+                    aria-label={`Remove ${proficiency.label}`}
+                    color='red'
+                    disabled={pending}
+                    size='xs'
+                    variant='subtle'
+                    onClick={() => void onRemoveAdjustment(proficiency.adjustmentId, 'PROFICIENCY')}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
               </div>
-              {proficiency.adjustmentId && canRemove ? (
-                <Button
-                  color='red'
-                  disabled={pending}
-                  size='xs'
-                  variant='subtle'
-                  onClick={() => void onRemoveAdjustment(proficiency.adjustmentId, 'PROFICIENCY')}
-                >
-                  Remove
-                </Button>
-              ) : null}
-            </div>
-          ))}
-          {!panel.proficiencies.length ? (
-            <Text className={inspectorShellStyles.muted}>No training entries.</Text>
-          ) : null}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!panel.proficiencies.length ? (
+        <section className={inspectorShellStyles.section}>
+          <Text className={inspectorShellStyles.muted}>No proficiencies listed.</Text>
+        </section>
+      ) : null}
       {canUpsert ? (
         <section className={inspectorShellStyles.section}>
           <h3 className={inspectorShellStyles.sectionTitle}>Add proficiency</h3>
           <Select
             clearable
-            data={panel.additionOptions.map((option) => ({
-              value: `${option.kind}:${option.targetId}`,
-              label: `${option.label} · ${option.kind}`
+            data={groupProficiencies(panel.additionOptions).map((group) => ({
+              group: group.label,
+              items: group.items.map((option) => ({
+                value: `${option.kind}:${option.targetId}`,
+                label: option.label
+              }))
             }))}
             disabled={pending}
-            placeholder='Choose training'
+            placeholder='Choose a proficiency'
             searchable
             value={null}
             onChange={(value) => {

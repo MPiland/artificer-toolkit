@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '#css/foundations.css'
 import { app } from '#css/layers.css'
+import { sheetCard, sheetSecondaryAction } from '../shared/sheetSurface.css'
 
 export const actionFilterBar = style({
   '@layer': {
@@ -128,32 +129,35 @@ globalStyle(`${actionDataHeader} > span:first-child`, {
   }
 })
 
-export const actionDataRow = style({
-  '@layer': {
-    [app]: {
-      alignItems: 'center',
-      borderBottom: `1px solid ${foundationVars.color.border.subtle}`,
-      display: 'grid',
-      gap: '8px',
-      minHeight: '40px',
-      minWidth: 0,
-      padding: '5px 8px',
-      '@media': {
-        '(max-width: 620px)': {
-          alignItems: 'center',
-          gap: '6px',
-          minHeight: '44px',
-          padding: '4px 6px'
-        }
-      },
-      selectors: {
-        '&:last-child': {
-          borderBottom: 0
+export const actionDataRow = style([
+  sheetCard,
+  {
+    '@layer': {
+      [app]: {
+        alignItems: 'center',
+        borderBottom: `1px solid ${foundationVars.color.border.subtle}`,
+        display: 'grid',
+        gap: '8px',
+        minHeight: '40px',
+        minWidth: 0,
+        padding: '5px 8px',
+        '@media': {
+          '(max-width: 620px)': {
+            alignItems: 'center',
+            gap: '6px',
+            minHeight: '44px',
+            padding: '4px 6px'
+          }
+        },
+        selectors: {
+          '&:last-child': {
+            borderBottom: 0
+          }
         }
       }
     }
   }
-})
+])
 
 export const actionAttackColumns = style({
   '@layer': {
@@ -188,17 +192,20 @@ export const actionDescriptionRow = style({
   }
 })
 
-export const actionDescriptionHeading = style({
-  '@layer': {
-    [app]: {
-      alignItems: 'center',
-      display: 'flex',
-      gap: '10px',
-      justifyContent: 'space-between',
-      minWidth: 0
+export const actionDescriptionHeading = style([
+  sheetCard,
+  {
+    '@layer': {
+      [app]: {
+        alignItems: 'center',
+        display: 'flex',
+        gap: '10px',
+        justifyContent: 'space-between',
+        minWidth: 0
+      }
     }
   }
-})
+])
 
 export const actionDescriptionIdentity = style({
   '@layer': {
@@ -223,13 +230,16 @@ export const actionSpecialLabel = style({
   }
 })
 
-export const actionDescriptionUses = style({
-  '@layer': {
-    [app]: {
-      flex: '0 0 auto'
+export const actionDescriptionUses = style([
+  sheetSecondaryAction,
+  {
+    '@layer': {
+      [app]: {
+        flex: '0 0 auto'
+      }
     }
   }
-})
+])
 
 export const actionDescriptionText = style({
   '@layer': {

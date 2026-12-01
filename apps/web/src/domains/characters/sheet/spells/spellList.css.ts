@@ -2,6 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '#css/foundations.css'
 import { app } from '#css/layers.css'
 import { commandInlineError } from '../shared/rows.css'
+import { sheetCard, sheetPrimaryAction, sheetSecondaryAction } from '../shared/sheetSurface.css'
 
 export const sheetToolbar = style({
   '@layer': {
@@ -131,27 +132,30 @@ globalStyle(`${spellTableHeader} > span:nth-child(2)`, {
   }
 })
 
-export const spellRow = style({
-  '@layer': {
-    [app]: {
-      alignItems: 'center',
-      borderBottom: `1px solid ${foundationVars.color.border.subtle}`,
-      display: 'grid',
-      gridTemplateColumns: 'minmax(0, 1fr) 50px',
-      minWidth: 0,
-      boxSizing: 'border-box',
-      width: '100%',
-      '@media': {
-        '(max-width: 700px)': {
-          gridTemplateColumns: 'minmax(0, 1fr) 50px'
-        },
-        '(max-width: 360px)': {
-          gridTemplateColumns: 'minmax(0, 1fr) 40px'
+export const spellRow = style([
+  sheetCard,
+  {
+    '@layer': {
+      [app]: {
+        alignItems: 'center',
+        borderBottom: `1px solid ${foundationVars.color.border.subtle}`,
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr) 50px',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        width: '100%',
+        '@media': {
+          '(max-width: 700px)': {
+            gridTemplateColumns: 'minmax(0, 1fr) 50px'
+          },
+          '(max-width: 360px)': {
+            gridTemplateColumns: 'minmax(0, 1fr) 40px'
+          }
         }
       }
     }
   }
-})
+])
 
 export const spellEntryButton = style({
   '@layer': {
@@ -181,31 +185,23 @@ export const spellEntryButton = style({
   }
 })
 
-export const spellNameButton = style({
-  '@layer': {
-    [app]: {
-      appearance: 'none',
-      background: 'transparent',
-      border: 0,
-      borderRadius: foundationVars.radius.sm,
-      color: 'inherit',
-      cursor: 'pointer',
-      font: 'inherit',
-      minWidth: 0,
-      padding: 0,
-      textAlign: 'left',
-      selectors: {
-        '&:hover': {
-          color: foundationVars.color.text.accent
-        },
-        '&:focus-visible': {
-          boxShadow: foundationVars.shadow.focus,
-          outline: 0
-        }
+export const spellNameButton = style([
+  sheetPrimaryAction,
+  {
+    '@layer': {
+      [app]: {
+        appearance: 'none',
+        background: 'transparent',
+        border: 0,
+        color: 'inherit',
+        font: 'inherit',
+        minWidth: 0,
+        padding: 0,
+        textAlign: 'left'
       }
     }
   }
-})
+])
 
 export const spellFact = style({
   '@layer': {
@@ -362,25 +358,32 @@ export const spellUnavailable = style({
   }
 })
 
-export const spellCastButton = style({
-  '@layer': {
-    [app]: {
-      alignSelf: 'center',
-      justifySelf: 'center',
-      margin: 0,
-      minHeight: '30px',
-      minWidth: '42px',
-      paddingInline: '5px',
-      '@media': {
-        '(max-width: 700px)': {
-          minHeight: '44px',
-          minWidth: '44px',
-          paddingInline: '4px'
+export const spellCastButton = style([
+  sheetSecondaryAction,
+  {
+    '@layer': {
+      [app]: {
+        alignSelf: 'center',
+        justifySelf: 'center',
+        margin: 0,
+        minHeight: '30px',
+        minWidth: '42px',
+        paddingInline: '5px',
+        '@media': {
+          '(max-width: 700px)': {
+            minHeight: '44px',
+            minWidth: '44px',
+            paddingInline: '4px'
+          },
+          '(pointer: coarse)': {
+            minHeight: '44px',
+            minWidth: '44px'
+          }
         }
       }
     }
   }
-})
+])
 
 export const spellCommandError = style([
   commandInlineError,

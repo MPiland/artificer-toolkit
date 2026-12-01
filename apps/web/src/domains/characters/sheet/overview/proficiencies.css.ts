@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '#css/foundations.css'
 import { app } from '#css/layers.css'
+import { sheetCard, sheetPrimaryAction } from '../shared/sheetSurface.css'
 
 export const proficiencyPanel = style({
   '@layer': {
@@ -91,14 +92,27 @@ export const proficiencySummaryList = style({
       display: 'grid',
       gap: 0,
       '@media': {
+        // Above the card's stretched primary action so wheel and scrollbar reach the list;
+        // clicks on the list open the panel through the component's own handler.
         '(min-width: 1200px)': {
+          cursor: 'pointer',
           minHeight: 0,
           overflowY: 'auto',
           paddingInlineEnd: '4px',
+          position: 'relative',
           scrollbarGutter: 'stable',
-          scrollbarWidth: 'thin'
+          scrollbarWidth: 'thin',
+          zIndex: 1
         }
       }
+    }
+  }
+})
+
+globalStyle(`${sheetCard}:has(${proficiencySummaryList}:hover)`, {
+  '@layer': {
+    [app]: {
+      background: foundationVars.color.surface.recessed
     }
   }
 })
@@ -173,26 +187,33 @@ export const savingThrowsList = style({
   }
 })
 
-export const savingThrowCard = style({
-  '@layer': {
-    [app]: {
-      appearance: 'none',
-      background: foundationVars.color.surface.subtle,
-      border: `1px solid ${foundationVars.color.border.subtle}`,
-      borderRadius: foundationVars.radius.md,
-      color: 'inherit',
-      display: 'flex',
-      flexDirection: 'column',
-      font: 'inherit',
-      gap: '5px',
-      minHeight: '58px',
-      minWidth: 0,
-      padding: '7px 8px 8px',
-      position: 'relative',
-      textAlign: 'center'
+export const savingThrowCard = style([
+  sheetCard,
+  {
+    '@layer': {
+      [app]: {
+        appearance: 'none',
+        background: foundationVars.color.surface.subtle,
+        border: `1px solid ${foundationVars.color.border.subtle}`,
+        borderRadius: foundationVars.radius.md,
+        color: 'inherit',
+        display: 'flex',
+        flexDirection: 'column',
+        font: 'inherit',
+        gap: '5px',
+        minHeight: '58px',
+        minWidth: 0,
+        padding: '7px 8px 8px',
+        textAlign: 'center',
+        '@media': {
+          '(pointer: coarse)': {
+            minHeight: '64px'
+          }
+        }
+      }
     }
   }
-})
+])
 
 export const savingThrowCardHeader = style({
   '@layer': {
@@ -230,35 +251,17 @@ const savingThrowCardLabel = style({
 
 export const savingThrowInspectorTrigger = style([
   savingThrowCardLabel,
+  sheetPrimaryAction,
   {
     '@layer': {
       [app]: {
         appearance: 'none',
         background: 'transparent',
         border: 0,
-        borderRadius: foundationVars.radius.sm,
-        cursor: 'pointer',
         font: 'inherit',
+        fontSize: '0.64rem',
         margin: 0,
-        padding: 0,
-        position: 'static',
-        selectors: {
-          '&::after': {
-            content: '',
-            inset: 0,
-            position: 'absolute'
-          },
-          '&:hover:not(:disabled), &:active:not(:disabled)': {
-            background: foundationVars.color.surface.recessed
-          },
-          '&:focus-visible': {
-            boxShadow: foundationVars.shadow.focus,
-            outline: 0
-          },
-          '&:disabled': {
-            cursor: 'default'
-          }
-        }
+        padding: 0
       }
     }
   }
@@ -273,48 +276,49 @@ export const savingThrowCardValue = style({
       fontWeight: 780,
       lineHeight: 1,
       margin: 'auto 0',
-      position: 'relative',
-      zIndex: 1,
       width: '100%'
     }
   }
 })
 
-export const skillRow = style({
-  '@layer': {
-    [app]: {
-      alignItems: 'center',
-      background: 'transparent',
-      borderLeft: 0,
-      borderRight: 0,
-      borderTop: 0,
-      borderBottom: `1px solid ${foundationVars.color.border.subtle}`,
-      display: 'grid',
-      gap: '8px',
-      gridTemplateColumns: 'minmax(0, 1fr) 42px 46px 46px 50px',
-      minHeight: '28px',
-      minWidth: 0,
-      padding: '4px 0',
-      '@media': {
-        '(max-width: 560px)': {
-          gridTemplateColumns: 'minmax(0, 1fr) 36px 34px 36px 40px'
+export const skillRow = style([
+  sheetCard,
+  {
+    '@layer': {
+      [app]: {
+        alignItems: 'center',
+        background: 'transparent',
+        borderLeft: 0,
+        borderRight: 0,
+        borderTop: 0,
+        borderBottom: `1px solid ${foundationVars.color.border.subtle}`,
+        display: 'grid',
+        gap: '8px',
+        gridTemplateColumns: 'minmax(0, 1fr) 42px 46px 46px 50px',
+        minHeight: '28px',
+        minWidth: 0,
+        padding: '4px 0',
+        '@media': {
+          '(max-width: 560px)': {
+            gridTemplateColumns: 'minmax(0, 1fr) 36px 34px 36px 40px'
+          },
+          '(min-width: 960px) and (max-width: 1199px) and (orientation: landscape)': {
+            gap: '6px',
+            gridTemplateColumns: 'minmax(0, 1fr) 38px 43px 43px 45px'
+          },
+          '(pointer: coarse)': {
+            minHeight: '44px'
+          }
         },
-        '(min-width: 960px) and (max-width: 1199px) and (orientation: landscape)': {
-          gap: '6px',
-          gridTemplateColumns: 'minmax(0, 1fr) 38px 43px 43px 45px'
-        },
-        '(pointer: coarse)': {
-          minHeight: '44px'
-        }
-      },
-      selectors: {
-        '&:last-child': {
-          borderBottom: 0
+        selectors: {
+          '&:last-child': {
+            borderBottom: 0
+          }
         }
       }
     }
   }
-})
+])
 
 export const skillTableHeader = style({
   '@layer': {
@@ -386,38 +390,18 @@ export const proficiencyName = style({
 
 export const skillInspectorTrigger = style([
   proficiencyName,
+  sheetPrimaryAction,
   {
     '@layer': {
       [app]: {
         appearance: 'none',
         background: 'transparent',
         border: 0,
-        borderRadius: foundationVars.radius.sm,
-        cursor: 'pointer',
         font: 'inherit',
+        fontSize: '0.76rem',
         margin: 0,
         padding: 0,
-        textAlign: 'left',
-        '@media': {
-          '(pointer: coarse)': {
-            alignItems: 'center',
-            display: 'flex',
-            minHeight: '44px',
-            width: '100%'
-          }
-        },
-        selectors: {
-          '&:hover:not(:disabled), &:active:not(:disabled)': {
-            background: foundationVars.color.surface.recessed
-          },
-          '&:focus-visible': {
-            boxShadow: foundationVars.shadow.focus,
-            outline: 0
-          },
-          '&:disabled': {
-            cursor: 'default'
-          }
-        }
+        textAlign: 'left'
       }
     }
   }

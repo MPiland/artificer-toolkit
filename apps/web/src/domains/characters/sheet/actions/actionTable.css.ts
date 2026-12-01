@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '#css/foundations.css'
 import { app } from '#css/layers.css'
+import { sheetPrimaryAction, sheetSecondaryAction } from '../shared/sheetSurface.css'
 
 export const actionRowIdentity = style({
   '@layer': {
@@ -31,30 +32,25 @@ export const actionCompactSource = style({
   }
 })
 
-export const actionIdentityButton = style({
-  '@layer': {
-    [app]: {
-      appearance: 'none',
-      background: 'transparent',
-      border: 0,
-      borderRadius: foundationVars.radius.sm,
-      color: foundationVars.color.text.primary,
-      cursor: 'pointer',
-      font: 'inherit',
-      fontWeight: 700,
-      minHeight: '44px',
-      minWidth: 0,
-      padding: 0,
-      textAlign: 'left',
-      selectors: {
-        '&:focus-visible': {
-          boxShadow: foundationVars.shadow.focus,
-          outline: 0
-        }
+export const actionIdentityButton = style([
+  sheetPrimaryAction,
+  {
+    '@layer': {
+      [app]: {
+        appearance: 'none',
+        background: 'transparent',
+        border: 0,
+        color: foundationVars.color.text.primary,
+        font: 'inherit',
+        fontWeight: 700,
+        minHeight: '44px',
+        minWidth: 0,
+        padding: 0,
+        textAlign: 'left'
       }
     }
   }
-})
+])
 
 export const actionDataCell = style({
   '@layer': {
@@ -123,33 +119,36 @@ globalStyle(`${actionRowName} > :first-child`, {
   }
 })
 
-export const activeBonusBadge = style({
-  '@layer': {
-    [app]: {
-      alignItems: 'center',
-      appearance: 'none',
-      background: foundationVars.color.accent.soft,
-      border: `1px solid ${foundationVars.color.accent.border}`,
-      borderRadius: '999px',
-      color: foundationVars.color.text.primary,
-      cursor: 'pointer',
-      display: 'inline-flex',
-      flex: 'none',
-      font: 'inherit',
-      fontSize: '0.66rem',
-      fontWeight: 700,
-      gap: '2px',
-      lineHeight: 1,
-      padding: '2px 6px',
-      selectors: {
-        '&:focus-visible': {
-          boxShadow: foundationVars.shadow.focus,
-          outline: 0
+export const activeBonusBadge = style([
+  sheetSecondaryAction,
+  {
+    '@layer': {
+      [app]: {
+        alignItems: 'center',
+        appearance: 'none',
+        background: foundationVars.color.accent.soft,
+        border: `1px solid ${foundationVars.color.accent.border}`,
+        borderRadius: '999px',
+        color: foundationVars.color.text.primary,
+        cursor: 'pointer',
+        display: 'inline-flex',
+        flex: 'none',
+        font: 'inherit',
+        fontSize: '0.66rem',
+        fontWeight: 700,
+        gap: '2px',
+        lineHeight: 1,
+        padding: '2px 6px',
+        selectors: {
+          '&:focus-visible': {
+            boxShadow: foundationVars.shadow.focus,
+            outline: 0
+          }
         }
       }
     }
   }
-})
+])
 
 export const activeBonusList = style({
   '@layer': {

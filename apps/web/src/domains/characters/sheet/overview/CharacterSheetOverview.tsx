@@ -8,11 +8,12 @@ import * as overviewStyles from './overview.css'
 import * as proficiencyStyles from './proficiencies.css'
 import * as panelStyles from '../shared/panel.css'
 import * as rowStyles from '../shared/rows.css'
+import { sheetCard } from '../shared/sheetSurface.css'
 import {
   CharacterSheetSavingThrowsPanel,
   CharacterSheetSkillsPanel
 } from './CharacterSheetOverviewProficiencies'
-import { formatProficiencySummaryLabel } from './characterSheetOverview.utils'
+import { formatProficiencySummaryLabel, groupProficiencies } from './characterSheetOverview.utils'
 import type { OpenSheetPanel } from '../core/CharacterSheet.types'
 
 export function CharacterSheetSensesPanel({
@@ -108,10 +109,10 @@ function CharacterSheetDefensesPanel({
   headingId?: string
 }) {
   return (
-    <section className={overviewStyles.overviewPanel} aria-labelledby={headingId}>
+    <section className={clsx(overviewStyles.overviewPanel, sheetCard)} aria-labelledby={headingId}>
       <div className={overviewStyles.overviewPanelHeader}>
         <button
-          className={overviewStyles.panelHeadingTrigger}
+          className={overviewStyles.panelCardTrigger}
           disabled={!openPanel}
           type='button'
           onClick={() => openPanel?.({ kind: 'DEFENSES' })}
@@ -146,27 +147,20 @@ export function CharacterSheetProficiencySummary({
   openPanel?: (target: CharacterSheetPanelTargetDto) => void
   headingId?: string
 }) {
-  const groups = [
-    { kind: 'ARMOR', label: 'Armor' },
-    { kind: 'WEAPON', label: 'Weapons' },
-    { kind: 'TOOL', label: 'Tools' },
-    { kind: 'LANGUAGE', label: 'Languages' }
-  ] as const
-  const populatedGroups = groups
-    .map((group) => ({
-      ...group,
-      items: sheet.reference.proficiencies.filter((proficiency) => proficiency.kind === group.kind)
-    }))
-    .filter((group) => group.items.length)
+  const populatedGroups = groupProficiencies(sheet.reference.proficiencies)
 
   return (
     <section
-      className={`${overviewStyles.overviewPanel} ${proficiencyStyles.proficiencySummaryPanel}`}
+      className={clsx(
+        overviewStyles.overviewPanel,
+        proficiencyStyles.proficiencySummaryPanel,
+        sheetCard
+      )}
       aria-labelledby={headingId}
     >
       <div className={overviewStyles.overviewPanelHeader}>
         <button
-          className={overviewStyles.panelHeadingTrigger}
+          className={overviewStyles.panelCardTrigger}
           disabled={!openPanel}
           type='button'
           onClick={() => openPanel?.({ kind: 'PROFICIENCIES' })}
@@ -177,7 +171,10 @@ export function CharacterSheetProficiencySummary({
           <ChevronRight aria-hidden='true' size={16} />
         </button>
       </div>
-      <div className={proficiencyStyles.proficiencySummaryList}>
+      <div
+        className={proficiencyStyles.proficiencySummaryList}
+        onClick={() => openPanel?.({ kind: 'PROFICIENCIES' })}
+      >
         {populatedGroups.map((group) => (
           <div className={proficiencyStyles.proficiencySummaryGroup} key={group.kind}>
             <Text className={overviewStyles.metricLabel}>{group.label}</Text>

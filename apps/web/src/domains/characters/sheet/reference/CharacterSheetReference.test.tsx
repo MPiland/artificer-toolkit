@@ -59,6 +59,31 @@ describe('Character Sheet reference', () => {
     expect(screen.getByText(/60 feet/i)).toBeInTheDocument()
   })
 
+  it('does not repeat the tab name as a badge on feature rows', () => {
+    const sheet = createSheet()
+    sheet.reference.features = [
+      {
+        id: 'feature-1',
+        label: 'Action Surge',
+        sourceLabel: 'Fighter',
+        source: { kind: 'CLASS', classId: 'fighter', classLevel: 2 },
+        description: '<p>Take one additional action on your turn.</p>'
+      }
+    ]
+
+    renderWithAppProviders(
+      <CharacterSheetReference
+        mode='features'
+        pending={false}
+        sheet={sheet}
+        submitCommand={vi.fn().mockResolvedValue(true)}
+      />
+    )
+
+    expect(screen.getByText('Action Surge')).toBeInTheDocument()
+    expect(screen.queryByText('Feature')).not.toBeInTheDocument()
+  })
+
   it('spends the linked item resource from an equipment feature', async () => {
     const user = userEvent.setup()
     const submitCommand = vi.fn().mockResolvedValue(true)
