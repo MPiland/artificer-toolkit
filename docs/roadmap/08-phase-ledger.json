@@ -26730,6 +26730,48 @@
           "internalReason": "Performance fix with no new user-visible flow; the task carries its real-code read-budget proof."
         },
         {
+          "id": "PERF-9",
+          "title": "The Sheet stays responsive while an action confirms",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (user, 2026-11-30, staging): after clicking Cast on the Sheet, more than half a second passes before anything else can be done"
+          ],
+          "acs": [
+            {
+              "id": "PERF-9.1",
+              "text": "After the player uses a Sheet action (Cast, attack, use a feature or resource), the Sheet shows the predictable outcome at once (slot or use spent, button state) and the player can start another interaction within about 100 ms; only the controls the pending command really affects wait for the server, and a rejected command rolls back visibly.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): Cast blocks the Sheet for over half a second"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 8,
+            "rr": 5,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "PERF-9.T1",
+              "status": "TODO",
+              "closes": ["PERF-9.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Measure locally (Browser pane, local Docker Convex and Session Worker) the time from Cast click to the Sheet accepting input, and attribute it: round trip, the Sheet-wide `pending` flag that disables every control (CharacterSheetFeaturePanel.tsx passes pending || !current to all tabs), roll presentation, re-render. Fix at the seam: extend the optimistic sheet projection (apps/web/src/data/characters/optimisticSheet.ts) to the spell-cast and action-use commands whose outcome is predictable from the rules runtime (import its logic, never copy it), and scope pending to the controls the command touches. Real-code tests for the optimistic projection and rollback on rejection; a browser journey timing assertion only if stable. Report before/after numbers; staging is re-measured by the user after the next promotion.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            }
+          ]
+        },
+        {
           "id": "PERF-7",
           "title": "Signed-in pages render within the Worker CPU budget",
           "status": "DONE",
