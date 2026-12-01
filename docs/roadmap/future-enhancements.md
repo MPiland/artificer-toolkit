@@ -827,6 +827,7 @@ A multi-creature Conjure spell makes one token per creature, each with its own h
   - A link from "Make your equipment choices on the Equipment step." to that step.
   - A narrower label column in the Proficiencies card on wide screens.
   - A clearer difference between the tinted summary cards and the feature cards in dark mode.
+  - A stronger unchecked radio ring on the Equipment step's package-or-gold cards in dark mode (BUILDER-2.T4 critique, 2026-12-01, `.impeccable/critique/equipment-step-choice.md`).
   - A "0 of N chosen" count on proficiency choices.
 
 ### Adventure Module Packages
