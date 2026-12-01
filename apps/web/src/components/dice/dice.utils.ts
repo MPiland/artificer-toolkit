@@ -33,6 +33,8 @@ type D20ModeAdjustmentDto = Extract<RollRuleCheckDto, { kind: 'D20_MODE_ADJUSTED
 
 /** The mode-change card animation: the ✕ draws, then the added die rolls in (DESIGN.md Motion). */
 export const MODE_CHANGE_ANIMATION_MS = 520
+/** How long a revealed roll's dice and result stay on screen before they clear on their own. */
+export const DICE_SETTLE_HOLD_MS = 1000
 
 /** "Advantage → Normal": the mode the roller rolled for and the mode the server settled. */
 export function formatModeChange(adjustment: D20ModeAdjustmentDto) {

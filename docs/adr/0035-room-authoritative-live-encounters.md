@@ -94,6 +94,11 @@ Foundry VTT, the play baseline, keeps the live world in one server process and p
    - Budgets derive from the free allowances and a target number of active groups per month (Q16).
    - Per-session Convex I/O is at most 4.3 MB, decimal (4,300,000 bytes), strict (D209, 2026-11-02;
      `scripts/v15Budgets.mjs`).
+   - Derivation (Q16 inputs, Convex free allowances verified 2026-09-27): 100 Free users, of whom 20
+     host four 4-hour sessions a month (80 sessions), with 50% headroom.
+     - Convex database I/O, the binding allowance: 1 GB a month, about 683 MB usable; half to live
+       play is about 341 MB, and 341 MB ÷ 80 sessions ≈ 4.3 MB per session.
+     - Convex function calls: 1M a month, about 667k usable, divided over the same 80 sessions.
 
 ## Consequences
 
