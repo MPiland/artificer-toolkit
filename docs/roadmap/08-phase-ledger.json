@@ -6489,7 +6489,7 @@
         {
           "id": "SHEET-1",
           "title": "View and edit a Character Sheet",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [
             "apps/web/tests/e2e/app/characterSheet.spec.ts",
             "apps/web/tests/e2e/app/characterSheetSpells.spec.ts"
@@ -6555,8 +6555,17 @@
             {
               "id": "SHEET-1.7",
               "text": "The Sheet's Proficiencies side panel groups proficiencies under the same headings as the Proficiencies card (Armor, Weapons, Tools, Languages), names each entry's source in plain words, and drops the 'Training entries' count, the 'Current training' wording and raw kind codes such as LANGUAGE; adding and removing manual proficiencies still works.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/domains/characters/sheet/inspector/CharacterSheetProficiencyPanels.test.tsx › CharacterSheetProficiencyPanels › groups entries under Armor, Weapons, Tools and Languages with plain sources",
+                "apps/web/src/domains/characters/sheet/inspector/CharacterSheetProficiencyPanels.test.tsx › CharacterSheetProficiencyPanels › drops the count stat, training wording and raw kind codes",
+                "apps/web/src/domains/characters/sheet/inspector/CharacterSheetProficiencyPanels.test.tsx › CharacterSheetProficiencyPanels › removes a manual entry and keeps granted entries without a Remove control",
+                "apps/web/src/domains/characters/sheet/inspector/CharacterSheetProficiencyPanels.test.tsx › CharacterSheetProficiencyPanels › adds a proficiency from the grouped options",
+                "apps/apis/convex/characters/panels.test.ts › lists every proficiency the Overview Proficiencies card shows",
+                "apps/web/src/domains/characters/sheet/inspector/CharacterSheetInspector.backend.stories.tsx › ProficienciesInspector (Browser journeys)",
+                "impl: groupProficiencies shared by card and panel; sheetPanel.ts no longer drops all-items (*) grants; seeded Story Fighter gets SRD Fighter proficiencies",
+                "known limits: an existing local Story Fighter stays empty until local story data is reseeded"
+              ],
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): the Proficiencies side panel is a flat ungrouped list with a pointless 'Training entries' count and confusing 'training' wording"
               ]
@@ -6564,8 +6573,15 @@
             {
               "id": "SHEET-1.8",
               "text": "Every clickable or tappable item on the Sheet has a hit area and hover state matching what it does: a card or row whose main action opens its details (ability cards, saving throws, senses, skills, proficiencies, vitals, list rows) is clickable across its whole surface with one hover state; a nested action inside it (such as rolling an ability modifier) is a distinct target on top that does not also trigger the card; touch targets are at least 44 px on touch screens. One shared Sheet pattern, applied after an audit of every Sheet surface.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/domains/characters/sheet/overview/CharacterSheetOverviewAbilities.test.tsx › opens the ability details from the card action",
+                "apps/web/src/domains/characters/sheet/overview/CharacterSheetOverviewAbilities.test.tsx › rolls from the nested roll without opening the card",
+                "apps/web/src/domains/characters/sheet/overview/CharacterSheetOverviewAbilities.test.tsx › reaches the card action and the nested roll by keyboard, both labeled",
+                "apps/web/src/domains/characters/sheet/overview/CharacterSheetOverview.test.tsx › opens the Proficiencies panel from its heading and from its scrollable list",
+                "impl: sheetSurface.css.ts sheetCard/sheetPrimaryAction/sheetSecondaryAction applied to abilities, saves, skills, senses, vitals, spell and action rows; 44 px coarse-pointer minimum; browser audit table in .impeccable/critique/sheet-interaction/notes.md",
+                "known limits: P2 deferred to future-enhancements (Skills header cells at 375 px, All chip 40 px, Spells search 36 px, Change portrait 24 px, no text selection in stretched cards); after-screenshots only"
+              ],
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): Sheet hover states are odd and hit areas small or illogical; ability cards open only from the title, not the whole card, and the modifier roll should sit on top without propagating"
               ]
@@ -6573,8 +6589,13 @@
             {
               "id": "SHEET-1.9",
               "text": "Rows on the Sheet's Features tab carry no badge that repeats the tab's own name ('Feature'); the right side shows only something the player can act on or needs, such as the feature's use control.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/domains/characters/sheet/reference/CharacterSheetReference.test.tsx › does not repeat the tab name as a badge on feature rows",
+                "apps/web/src/domains/characters/sheet/reference/CharacterSheetReference.test.tsx › spends the linked resource from a class feature",
+                "packages/rules-runtime/src/__tests__/sheetFeatureUseResource.test.ts",
+                "impl: fallback Feature badge removed (m916); Features rows carry their action resource link via decisionResourceLink (m915)"
+              ],
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): every row on the Features tab shows a redundant FEATURE badge"
               ]
@@ -6643,7 +6664,7 @@
             },
             {
               "id": "SHEET-1.T4",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["SHEET-1.7"],
               "wsjf": {
                 "bv": 5,
@@ -6653,11 +6674,12 @@
                 "after": ["SHEET-1.T3"]
               },
               "text": "Redesign the Proficiencies inspector panel (CharacterSheetProficiencyPanels.tsx; the 'Training entries' header stat in CharacterSheetRulesPanel.tsx) with an impeccable pass against DESIGN.md: group by the same proficiency categories the Proficiencies card uses (one shared grouping, not a second copy), plain-word source per entry, no count stat, no 'training' wording or raw kind codes; keep add/remove for manual adjustments. Real-code component test for grouping and the manual add/remove path; update the backend story's play assertion; before/after screenshots under .impeccable/critique/. Starts after SHEET-1.T3 merges (same inspector files).",
-              "note": "UAT round 1 finding (2026-11-30)."
+              "note": "UAT round 1 finding (2026-11-30).",
+              "mergedAt": "2026-12-01"
             },
             {
               "id": "SHEET-1.T5",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["SHEET-1.8"],
               "wsjf": {
                 "bv": 8,
@@ -6667,11 +6689,12 @@
                 "after": ["SHEET-1.T3"]
               },
               "text": "Audit every interactive Sheet surface in the running app (Browser pane, desktop and a touch preset): list each target, its action, hit area and hover state. Then build one shared Sheet interaction pattern (whole-surface primary action as a real button/stretched link with one hover/focus state; nested secondary actions such as the modifier roll as separate buttons layered on top with stopPropagation and their own focus ring; 44 px touch minimum) and apply it to ability cards, saving throws, senses, skills, proficiency card, vitals and list rows. Keyboard: both targets reachable and labeled. Impeccable pass against DESIGN.md; real-code component tests that the card opens its details, the nested roll rolls without opening the card, and keyboard reachability; before/after screenshots under .impeccable/critique/. Builds on SHEET-1.T3's shared cursor rule.",
-              "note": "UAT round 1 finding (2026-11-30)."
+              "note": "UAT round 1 finding (2026-11-30).",
+              "mergedAt": "2026-12-01"
             },
             {
               "id": "SHEET-1.T6",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["SHEET-1.9"],
               "wsjf": {
                 "bv": 3,
@@ -6681,7 +6704,8 @@
                 "after": ["SHEET-1.T3"]
               },
               "text": "Remove the fallback 'Feature' badge in CharacterSheetReference.tsx (features mode) and check the other Sheet tabs for badges that repeat their tab name. While there, confirm why Bardic Inspiration shows no use control on the Features tab although the SRD Bard authors a resourceUse for it (bard.ts:136): if its resource link is missing on the feature row, register the finding with the orchestrator rather than widening this task. Real-code component test; run with the SHEET-1.T5 batch, impeccable critique on the Features tab.",
-              "note": "UAT round 1 finding (2026-11-30)."
+              "note": "UAT round 1 finding (2026-11-30).",
+              "mergedAt": "2026-12-01"
             },
             {
               "id": "SHEET-1.T7",

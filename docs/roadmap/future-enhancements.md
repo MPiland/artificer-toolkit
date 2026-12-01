@@ -828,6 +828,11 @@ A multi-creature Conjure spell makes one token per creature, each with its own h
   - A narrower label column in the Proficiencies card on wide screens.
   - A clearer difference between the tinted summary cards and the feature cards in dark mode.
   - A stronger unchecked radio ring on the Equipment step's package-or-gold cards in dark mode (BUILDER-2.T4 critique, 2026-12-01, `.impeccable/critique/equipment-step-choice.md`).
+- Sheet touch and selection polish, deferred from the SHEET-1.T5 critique (2026-12-01, `.impeccable/critique/sheet-interaction/notes.md`).
+  - Skills table header cells touch each other at 375 px.
+  - 44 px touch minimum for the "All" filter chip (40 px), the Spells search input (36 px) and "Change portrait" (24 px).
+  - A way to select text inside stretched Sheet cards.
+  - A phone capture of the Features tab: the phone fixture ignores `initialTab`.
   - A "0 of N chosen" count on proficiency choices.
 
 ### Adventure Module Packages
