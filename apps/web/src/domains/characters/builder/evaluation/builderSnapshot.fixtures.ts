@@ -11,6 +11,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/contentSnapshots'
 import { storedCompilationOf } from '@artificer-toolkit/rules-runtime/testing/storedCompilations'
 import {
+  CharacterStartingEquipmentChoice,
   CharacterStartingEquipmentSource,
   type CharacterAuthored
 } from '@artificer-toolkit/shared/subjects/authored'
@@ -176,7 +177,7 @@ export const readySrdCharacterIntent = {
   startingEquipment: {
     class: {
       source: CharacterStartingEquipmentSource.CLASS,
-      tookGold: true,
+      choice: CharacterStartingEquipmentChoice.GOLD,
       gold: { goldOption: fighter.startingGold.dieConfig, totalGold: 100 },
       applied: true
     }

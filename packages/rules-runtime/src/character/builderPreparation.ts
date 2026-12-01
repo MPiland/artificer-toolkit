@@ -6,10 +6,34 @@ import { resolveCharacterBuilder } from './builderResolution.js'
 import { evaluateCharacterRules } from './characterRuleEvaluation.js'
 import { prepareCharacterRuleSources } from './characterRuleSnapshot.js'
 import { reconcileCharacterBuilderCharacter } from './builderReconciliation.js'
-import { materializeCharacterStartingEquipment } from './characterStartingEquipmentState.js'
+import {
+  expandStartingEquipmentPacks,
+  materializeCharacterStartingEquipment
+} from './characterStartingEquipmentState.js'
 import type { CharacterBuilderContext } from './builderTypes.js'
 
 /** Preview and finalization evaluate the same current sources and server-owned Sheet state. */
+/**
+ * The Character the Builder evaluates. An active Character keeps its Sheet-owned state. A first
+ * create has no Sheet state yet, so it keeps only what the Builder authors: the manual inventory
+ * and currency. Everything else in the client state (hit points, play fields) is recomputed.
+ */
+export function createBuilderCandidateCharacter(
+  character: CharacterAuthored,
+  current: CharacterAuthored | null | undefined
+): CharacterAuthored {
+  if (current) return { ...character, state: current.state }
+  const empty = createEmptyCharacterAuthored(character).state
+  return {
+    ...character,
+    state: {
+      ...empty,
+      currency: character.state.currency,
+      equipment: { ...empty.equipment, inventory: character.state.equipment.inventory }
+    }
+  }
+}
+
 export async function prepareCharacterBuilderFromContext<
   TContext extends CharacterBuilderContext
 >(input: {
@@ -24,10 +48,7 @@ export async function prepareCharacterBuilderFromContext<
     context: TContext
   ) => Promise<TContext>
 }) {
-  const candidate = {
-    ...input.character,
-    state: input.current?.state ?? createEmptyCharacterAuthored(input.character).state
-  }
+  const candidate = createBuilderCandidateCharacter(input.character, input.current)
   let context = input.context
   let sourcePreparation = input.sourcePreparation ?? prepareCharacterRuleSources(context)
   let character = await reconcileCharacterBuilderCharacter({
@@ -94,6 +115,15 @@ export async function prepareCharacterBuilderFromContext<
         if (!input.reloadContextAfterMaterialization)
           throw new Error('Materialized Character equipment requires a fresh source context.')
         context = await input.reloadContextAfterMaterialization(character, context)
+        // Pack contents are known only once the granted packs are loaded.
+        const packed = expandStartingEquipmentPacks(
+          character,
+          materialized.equipmentAdditions,
+          context.registry.equipment
+        )
+        character = packed.character
+        if (packed.changed)
+          context = await input.reloadContextAfterMaterialization(character, context)
         sourcePreparation = prepareCharacterRuleSources(context)
         resolution = await resolve()
       }

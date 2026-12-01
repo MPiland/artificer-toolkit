@@ -173,6 +173,7 @@ test.describe('MVP character Builder to Sheet', () => {
     await completeStandardAbilitiesAndHitPoints(page)
 
     await goToBuilderStep(page, 'Equipment & Currency')
+    await chooseStartingEquipmentPackage(page)
     await selectBuilderOptionAtIndexAndResolve(page, 'Choose one', 0, 'Mace')
     await selectBuilderOptionAtIndexAndResolve(page, 'Choose one', 1, 'Chain Mail')
     await selectBuilderOptionAtIndexAndResolve(
@@ -486,7 +487,16 @@ async function completeStandardAbilityAssignments(
   }
 }
 
+async function chooseStartingEquipmentPackage(page: Page): Promise<void> {
+  const equipmentOrGold = page.getByRole('radiogroup', {
+    name: /starting equipment or starting gold/i
+  })
+  await expect(equipmentOrGold.getByRole('radio', { checked: true })).toHaveCount(0)
+  await equipmentOrGold.getByRole('radio', { name: /take the starting equipment/i }).check()
+}
+
 async function completeFighterAndAcolyteEquipment(page: Page): Promise<void> {
+  await chooseStartingEquipmentPackage(page)
   await expect(page.getByRole('combobox', { name: 'Choose one', exact: true })).toHaveCount(4)
   await selectBuilderOptionAtIndexAndResolve(page, 'Choose one', 0, 'Chain Mail')
   await selectBuilderOptionAtIndexAndResolve(

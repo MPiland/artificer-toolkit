@@ -241,6 +241,16 @@ export enum CharacterStartingEquipmentSource {
 }
 
 /**
+ * Which starting-equipment path the player took. UNDECIDED is the explicit "nothing picked yet"
+ * state: a class with starting gold must be decided as EQUIPMENT or GOLD before the step completes.
+ */
+export enum CharacterStartingEquipmentChoice {
+  UNDECIDED = 'UNDECIDED',
+  EQUIPMENT = 'EQUIPMENT',
+  GOLD = 'GOLD'
+}
+
+/**
  * Stable authored IDs keep character decisions resilient if option arrays are
  * reordered during content edits or later seed migrations.
  */
@@ -261,7 +271,7 @@ export interface CharacterStartingGoldSelection {
 
 export interface CharacterStartingEquipmentDecision {
   source: CharacterStartingEquipmentSource
-  tookGold: boolean
+  choice: CharacterStartingEquipmentChoice
   groups?: CharacterStartingEquipmentGroupSelection[]
   gold?: CharacterStartingGoldSelection
   applied?: boolean

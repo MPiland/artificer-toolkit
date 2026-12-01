@@ -644,6 +644,17 @@ ignores proposed `applied` flags and grants the reconciled decisions into empty 
 currency. It reloads sources and readiness afterward, so an unavailable granted item cannot become
 an active inventory record. Active edits never materialize starting equipment again; they retain
 authoritative inventory, currency and current HP, with the existing structural hit-dice reconciliation.
+Each starting-equipment decision carries `choice`: `UNDECIDED`, `EQUIPMENT` or `GOLD`
+(`CharacterStartingEquipmentChoice`). A Class with `startingGold` starts `UNDECIDED`, and the step is
+incomplete until the player picks the package or rolled gold; a source without starting gold is
+package-only and treats `UNDECIDED` as `EQUIPMENT`. First activation seeds the Builder's manual
+inventory and currency (`createBuilderCandidateCharacter`) instead of discarding them, so manual
+items and each currency denomination reach the Sheet. A "choose any item of a kind" pool excludes magic
+items unless an authored item lists them (`isEquipmentInStartingEquipmentPool`). A starting pack with
+authored `contains` data lands as one container holding its contents (`expandStartingEquipmentPacks`),
+and `isContainerEquipment` treats any equipment with `contains` as a container. Pack facts and
+catalogue metadata changed with that rule, so a local reseed is needed after pulling this change
+(pre-launch: no migration shim).
 The user confirmed that Characters may share names, including within one owner and Game System.
 
 Only a ready Character becomes `ACTIVE`. Canonical validated JSON/checksum, monotonic `updatedAt`,

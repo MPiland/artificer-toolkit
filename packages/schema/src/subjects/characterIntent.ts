@@ -6,6 +6,7 @@ import {
   HITPOINT_CALCULATION_METHOD_CODE
 } from '@artificer-toolkit/shared/core'
 import {
+  CharacterStartingEquipmentChoice,
   CharacterStartingEquipmentSource,
   getCharacterChosenGrantSelectionIdentityKey
 } from '@artificer-toolkit/shared/subjects/authored/character/intent'
@@ -257,7 +258,11 @@ const characterStartingEquipmentDecisionDtoSchemaRaw = lazySchema(() =>
       z.literal(CharacterStartingEquipmentSource.CLASS),
       z.literal(CharacterStartingEquipmentSource.BACKGROUND)
     ]),
-    tookGold: z.boolean(),
+    choice: z.union([
+      z.literal(CharacterStartingEquipmentChoice.UNDECIDED),
+      z.literal(CharacterStartingEquipmentChoice.EQUIPMENT),
+      z.literal(CharacterStartingEquipmentChoice.GOLD)
+    ]),
     groups: z.optional(z.array(characterStartingEquipmentGroupSelectionDtoSchemaRaw)),
     gold: z.optional(characterStartingGoldSelectionDtoSchemaRaw),
     applied: z.optional(z.boolean())

@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { createStartingEquipmentDecision } from './startingEquipment'
 import {
   type ChosenStartingEquipmentItem,
@@ -8,7 +9,7 @@ import {
   getStartingEquipmentSelections,
   setStartingEquipmentGoldTotal,
   setStartingEquipmentGroupOption,
-  setStartingEquipmentMode,
+  setStartingEquipmentChoice,
   setStartingEquipmentSelections
 } from './startingEquipmentChoices'
 import type { CharacterBuilderChoiceOptionDto } from '@artificer-toolkit/schema/api/characters'
@@ -299,16 +300,16 @@ describe('CharacterStartingEquipmentChoices utils', () => {
       'martial-weapon-choice',
       ['longsword']
     )
-    const goldModeDecision = setStartingEquipmentMode(
+    const goldModeDecision = setStartingEquipmentChoice(
       equipmentDecision,
       'CLASS',
-      'GOLD',
+      CharacterStartingEquipmentChoice.GOLD,
       startingGold
     )
     const goldDecision = setStartingEquipmentGoldTotal(goldModeDecision, 'CLASS', startingGold, 120)
 
     expect(goldDecision).toMatchObject({
-      tookGold: true,
+      choice: 'GOLD',
       gold: {
         goldOption: '5d4',
         totalGold: 120
@@ -316,9 +317,14 @@ describe('CharacterStartingEquipmentChoices utils', () => {
       groups: equipmentDecision.groups
     })
     expect(
-      setStartingEquipmentMode(goldDecision, 'CLASS', 'EQUIPMENT', startingGold)
+      setStartingEquipmentChoice(
+        goldDecision,
+        'CLASS',
+        CharacterStartingEquipmentChoice.EQUIPMENT,
+        startingGold
+      )
     ).toMatchObject({
-      tookGold: false,
+      choice: 'EQUIPMENT',
       gold: undefined,
       groups: equipmentDecision.groups
     })

@@ -6,6 +6,7 @@ import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 import { ConvexReactClient } from 'convex/react'
 import { getFunctionName } from 'convex/server'
 import { api } from '@artificer-toolkit/apis/convex/api'
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
 import type { CharacterStartingEquipmentDecision } from '../../core/characterBuilder.types'
 import { CharacterStartingEquipmentChoices } from './CharacterStartingEquipmentChoices'
@@ -22,7 +23,7 @@ const view = {
 function StartingGoldHarness() {
   const [decision, setDecision] = useState<CharacterStartingEquipmentDecision>({
     ...createStartingEquipmentDecision('CLASS'),
-    tookGold: true,
+    choice: CharacterStartingEquipmentChoice.GOLD,
     gold: { goldOption: '2d4', totalGold: 0 }
   })
 
@@ -34,6 +35,27 @@ function StartingGoldHarness() {
       onChange={setDecision}
       readOnly={false}
       view={view}
+    />
+  )
+}
+
+function ChoiceHarness({
+  choiceView,
+  initial = createStartingEquipmentDecision('CLASS')
+}: {
+  choiceView: CharacterBuilderStartingEquipmentViewDto
+  initial?: CharacterStartingEquipmentDecision
+}) {
+  const [decision, setDecision] = useState(initial)
+
+  return (
+    <CharacterStartingEquipmentChoices
+      currencyOptions={[{ id: 'gp', label: 'gp' }]}
+      decision={decision}
+      equipmentOptions={[]}
+      onChange={setDecision}
+      readOnly={false}
+      view={choiceView}
     />
   )
 }
@@ -53,6 +75,34 @@ const roll = {
 } satisfies RollResultDto
 
 describe('CharacterStartingEquipmentChoices', () => {
+  it('offers the package and the gold formula side by side with neither picked', () => {
+    renderWithAppProviders(<ChoiceHarness choiceView={view} />)
+
+    const options = screen.getAllByRole('radio')
+    expect(options).toHaveLength(2)
+    for (const option of options) expect(option).not.toBeChecked()
+    expect(screen.getByText(/take 2d4 × 10 gp instead/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/starting gold total/i)).not.toBeInTheDocument()
+  })
+
+  it('shows the gold roll after gold is picked and hides it after the package is picked', async () => {
+    const user = userEvent.setup()
+    renderWithAppProviders(<ChoiceHarness choiceView={view} />)
+
+    await user.click(screen.getByRole('radio', { name: /take 2d4 × 10 gp instead/i }))
+    expect(screen.getByLabelText(/starting gold total/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: /take the starting equipment/i }))
+    expect(screen.queryByLabelText(/starting gold total/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /take the starting equipment/i })).toBeChecked()
+  })
+
+  it('shows only the package for a class without starting gold', () => {
+    renderWithAppProviders(<ChoiceHarness choiceView={{ ...view, startingGold: undefined }} />)
+
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+
   it('keeps an emptied starting gold total empty until a roll sets a new one', async () => {
     const user = userEvent.setup()
     const convexClient = new ConvexReactClient('https://builder-test.convex.cloud')

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, NumberInput, Stack, Text } from '@mantine/core'
+import { Button, Group, NumberInput, Radio, Stack, Text } from '@mantine/core'
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 import { useExecuteDiceConfigurationMutation } from '#app/data/rolls'
 import { AppSelect } from '#ui/primitives/Select'
@@ -10,7 +11,6 @@ import { createStartingEquipmentDecision } from './startingEquipment'
 import * as sharedStyles from '../../shared/builderShared.css'
 import * as styles from './characterEquipment.css'
 import {
-  STARTING_EQUIPMENT_MODE,
   type ChosenStartingEquipmentItem,
   type StartingEquipmentGroup,
   type StartingGold,
@@ -24,7 +24,7 @@ import {
   isStartingEquipmentDecision,
   setStartingEquipmentGoldTotal,
   setStartingEquipmentGroupOption,
-  setStartingEquipmentMode,
+  setStartingEquipmentChoice,
   setStartingEquipmentSelections
 } from './startingEquipmentChoices'
 import type {
@@ -50,20 +50,25 @@ export function CharacterStartingEquipmentChoices({
   const currentDecision = isStartingEquipmentDecision(decision)
     ? decision
     : createStartingEquipmentDecision(view.source)
-  const selectedMode =
-    view.startingGold && currentDecision.tookGold
-      ? STARTING_EQUIPMENT_MODE.GOLD
-      : STARTING_EQUIPMENT_MODE.EQUIPMENT
+  // A source without gold has only its package. With gold, nothing is picked until the player decides.
+  const selectedMode = view.startingGold
+    ? currentDecision.choice
+    : CharacterStartingEquipmentChoice.EQUIPMENT
+  const equipmentBase =
+    selectedMode === CharacterStartingEquipmentChoice.EQUIPMENT &&
+    currentDecision.choice !== CharacterStartingEquipmentChoice.EQUIPMENT
+      ? { ...currentDecision, choice: CharacterStartingEquipmentChoice.EQUIPMENT }
+      : currentDecision
   const equipmentDecision =
-    selectedMode === STARTING_EQUIPMENT_MODE.EQUIPMENT
-      ? ensureDefaultStartingEquipmentGroupOptions(currentDecision, view.startingEquipment)
+    selectedMode === CharacterStartingEquipmentChoice.EQUIPMENT
+      ? ensureDefaultStartingEquipmentGroupOptions(equipmentBase, view.startingEquipment)
       : currentDecision
   const equipmentGroups = view.startingEquipment.sets.flatMap((set) => set.groups)
 
   useEffect(() => {
     if (
       readOnly ||
-      selectedMode !== STARTING_EQUIPMENT_MODE.EQUIPMENT ||
+      selectedMode !== CharacterStartingEquipmentChoice.EQUIPMENT ||
       equipmentDecision === currentDecision
     ) {
       return
@@ -76,39 +81,65 @@ export function CharacterStartingEquipmentChoices({
     <Stack gap='sm' className={`${sharedStyles.inlinePanel} ${styles.startingEquipmentPanel}`}>
       <div className={styles.startingEquipmentHeader}>
         <Text fw={700}>{view.sourceLabel}</Text>
-        {view.startingGold ? (
-          <div className={styles.startingEquipmentMode}>
-            <AppSelect
-              label='Starting option'
-              data={[
-                { value: STARTING_EQUIPMENT_MODE.EQUIPMENT, label: 'Take starting equipment' },
-                {
-                  value: STARTING_EQUIPMENT_MODE.GOLD,
-                  label: `Take starting gold (${formatStartingGoldOption(view.startingGold, currencyOptions)})`
-                }
-              ]}
-              value={selectedMode}
-              disabled={readOnly}
-              onChange={(mode) => {
-                if (!mode || readOnly) return
-                const nextMode =
-                  mode === STARTING_EQUIPMENT_MODE.GOLD
-                    ? STARTING_EQUIPMENT_MODE.GOLD
-                    : STARTING_EQUIPMENT_MODE.EQUIPMENT
-                onChange(
-                  setStartingEquipmentMode(
-                    currentDecision,
-                    view.source,
-                    nextMode,
-                    view.startingGold
-                  )
-                )
-              }}
-            />
-          </div>
-        ) : null}
       </div>
-      {selectedMode === STARTING_EQUIPMENT_MODE.GOLD && view.startingGold ? (
+      {view.startingGold ? (
+        <Radio.Group
+          label='Starting equipment or starting gold'
+          description='Pick one. You cannot take both.'
+          withAsterisk
+          value={selectedMode === CharacterStartingEquipmentChoice.UNDECIDED ? '' : selectedMode}
+          onChange={(choice) => {
+            if (readOnly) return
+            onChange(
+              setStartingEquipmentChoice(
+                currentDecision,
+                view.source,
+                choice === CharacterStartingEquipmentChoice.GOLD
+                  ? CharacterStartingEquipmentChoice.GOLD
+                  : CharacterStartingEquipmentChoice.EQUIPMENT,
+                view.startingGold
+              )
+            )
+          }}
+        >
+          <div className={styles.startingChoiceOptions}>
+            <Radio.Card
+              className={styles.startingChoiceCard}
+              value={CharacterStartingEquipmentChoice.EQUIPMENT}
+              disabled={readOnly}
+            >
+              <Group wrap='nowrap' align='flex-start'>
+                <Radio.Indicator className={styles.startingChoiceIndicator} />
+                <div>
+                  <Text fw={700}>Take the starting equipment</Text>
+                  <Text size='sm' className={sharedStyles.mutedText}>
+                    The equipment package this class starts with. You pick between its items next.
+                  </Text>
+                </div>
+              </Group>
+            </Radio.Card>
+            <Radio.Card
+              className={styles.startingChoiceCard}
+              value={CharacterStartingEquipmentChoice.GOLD}
+              disabled={readOnly}
+            >
+              <Group wrap='nowrap' align='flex-start'>
+                <Radio.Indicator className={styles.startingChoiceIndicator} />
+                <div>
+                  <Text fw={700}>
+                    {`Take ${formatStartingGoldOption(view.startingGold, currencyOptions)} instead`}
+                  </Text>
+                  <Text size='sm' className={sharedStyles.mutedText}>
+                    Roll for starting gold and buy your own gear. You give up the equipment package.
+                  </Text>
+                </div>
+              </Group>
+            </Radio.Card>
+          </div>
+        </Radio.Group>
+      ) : null}
+      {selectedMode === CharacterStartingEquipmentChoice.UNDECIDED ? null : selectedMode ===
+          CharacterStartingEquipmentChoice.GOLD && view.startingGold ? (
         <StartingEquipmentGoldField
           currencyOptions={currencyOptions}
           decision={currentDecision}

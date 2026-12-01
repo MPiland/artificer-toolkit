@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import assert from 'node:assert/strict'
 import type { ConvexHttpClient } from 'convex/browser'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
@@ -163,13 +164,13 @@ export async function prepareDevelopmentCharacter(
       startingEquipment: {
         class: {
           source: 'CLASS',
-          tookGold: true,
+          choice: CharacterStartingEquipmentChoice.GOLD,
           gold: { goldOption: classDocument.startingGold.dieConfig, totalGold: 100 },
           applied: true
         },
         background: {
           source: 'BACKGROUND',
-          tookGold: false,
+          choice: CharacterStartingEquipmentChoice.EQUIPMENT,
           groups: [{ groupId, optionId }],
           applied: true
         }

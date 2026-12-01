@@ -1,4 +1,8 @@
-import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import {
+  CharacterStartingEquipmentChoice,
+  type CharacterAuthored
+} from '@artificer-toolkit/shared/subjects/authored'
+import { resolveStartingEquipmentChoice } from './builderStartingEquipment.js'
 import type {
   StartingEquipmentAuthored,
   StartingEquipmentItemAuthored
@@ -18,7 +22,12 @@ export function materializeCharacterStartingEquipment(
     classStartingGold?: StartingGold
     backgroundStartingEquipment?: StartingEquipmentAuthored
   }
-): { character: CharacterAuthored; changed: boolean } {
+): {
+  character: CharacterAuthored
+  changed: boolean
+  /** Equipment the decisions added, by Equipment id: the input of `expandStartingEquipmentPacks`. */
+  equipmentAdditions: ReadonlyMap<string, number>
+} {
   const next = structuredClone(character)
   const additions = new Map<string, number>()
   const currencyAdditions = new Map<string, number>()
@@ -43,7 +52,7 @@ export function materializeCharacterStartingEquipment(
       currencyAdditions
     ) || changed
 
-  if (!changed) return { character, changed: false }
+  if (!changed) return { character, changed: false, equipmentAdditions: additions }
 
   for (const [equipmentId, quantity] of additions) {
     const existing = next.state.equipment.inventory.find(
@@ -80,6 +89,47 @@ export function materializeCharacterStartingEquipment(
     }
   }
 
+  return { character: next, changed: true, equipmentAdditions: additions }
+}
+
+/**
+ * A starting-equipment pack lands as one container holding its authored `contains`, not as the
+ * pack plus its contents loose. Each pack added is its own container, so two packs are two
+ * containers. Packs already in the Character's manual inventory stay untouched.
+ */
+export function expandStartingEquipmentPacks(
+  character: CharacterAuthored,
+  equipmentAdditions: ReadonlyMap<string, number>,
+  equipment: ReadonlyArray<{
+    id: string
+    contains?: ReadonlyArray<{ equipmentId: string; quantity: number }>
+  }>
+): { character: CharacterAuthored; changed: boolean } {
+  const packs = equipment.filter(
+    (record) => record.contains?.length && equipmentAdditions.has(record.id)
+  )
+  if (packs.length === 0) return { character, changed: false }
+
+  const next = structuredClone(character)
+  const inventory = next.state.equipment.inventory
+  for (const pack of packs) {
+    const added = equipmentAdditions.get(pack.id) ?? 0
+    const loose = inventory.find((item) => !item.containerId && item.equipmentId === pack.id)
+    if (!loose) continue
+    loose.quantity -= added
+    if (loose.quantity <= 0) inventory.splice(inventory.indexOf(loose), 1)
+    for (let copy = 0; copy < added; copy += 1) {
+      const packItemId = crypto.randomUUID()
+      inventory.push({ id: packItemId, equipmentId: pack.id, quantity: 1 })
+      for (const content of pack.contains ?? [])
+        inventory.push({
+          id: crypto.randomUUID(),
+          equipmentId: content.equipmentId,
+          quantity: content.quantity,
+          containerId: packItemId
+        })
+    }
+  }
   return { character: next, changed: true }
 }
 
@@ -97,7 +147,9 @@ function applyDecision(
       : character.intent.startingEquipment?.background
   if (!decision || decision.applied || !startingEquipment) return false
 
-  if (decision.tookGold) {
+  const choice = resolveStartingEquipmentChoice(decision, Boolean(startingGold))
+  if (choice === CharacterStartingEquipmentChoice.UNDECIDED) return false
+  if (choice === CharacterStartingEquipmentChoice.GOLD) {
     if (!decision.gold || !startingGold) return false
     addAmount(currencyAdditions, startingGold.currencyId, decision.gold.totalGold)
   } else {

@@ -1,3 +1,4 @@
+import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 // @vitest-environment node
 import {
   createFunctionHandle,
@@ -528,7 +529,7 @@ describe('development custody fixture cleanup', () => {
             ...secondActive.intent.startingEquipment,
             background: {
               source: 'BACKGROUND',
-              tookGold: false,
+              choice: CharacterStartingEquipmentChoice.EQUIPMENT,
               applied: true,
               groups: background.startingEquipment!.sets.flatMap((set) =>
                 set.groups.map((group) => ({
