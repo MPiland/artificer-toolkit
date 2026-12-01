@@ -44,11 +44,11 @@ const perSessionFromDaily = (limit) => limit / HEADROOM / sessionsPerDay
 const perSessionFromMonthly = (limit) => limit / HEADROOM / SESSIONS_PER_MONTH
 
 export const budgets = {
-  // docs/roadmap/tier-research-2026-09-27.md:137-143: 1 GB/month of Convex database I/O, about
-  // 683 MB usable with headroom, half to live play: about 341 MB / 80 sessions = 4.3 MB per session.
+  // ADR 0035 Decision 9 derivation: 1 GB/month of Convex database I/O, about 683 MB usable with
+  // headroom, half to live play: about 341 MB / 80 sessions = 4.3 MB per session.
   // D209: 4.3 MB decimal, strict.
   convexIoBytesPerSession: 4_300_000,
-  // Same table: 1M function calls a month, about 667k usable, over 80 sessions.
+  // Same derivation: 1M function calls a month, about 667k usable, over 80 sessions.
   convexCallsPerSession: perSessionFromMonthly(1_000_000),
   // ADR 0035 Amendment 9 (Decision 9), Workers Free Durable Objects, per day: 100,000 requests,
   // 13,000 GB-s, 5M rows read and 100,000 rows written; WebSocket messages count 20:1. Divided by

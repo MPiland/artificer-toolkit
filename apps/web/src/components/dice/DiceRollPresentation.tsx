@@ -8,6 +8,7 @@ import {
   formatRollEvidence,
   getVisualDiceCount,
   MAX_3D_DICE,
+  DICE_SETTLE_HOLD_MS,
   MODE_CHANGE_ANIMATION_MS,
   supportsWebGL,
   type DicePresentationRoll
@@ -106,7 +107,7 @@ function StaticDiceResult({
 export function DiceRollPresentation({
   onRollRevealed,
   pending = false,
-  roll
+  roll: presentedRoll
 }: {
   onRollRevealed: (rollId: string) => void
   pending?: boolean
@@ -119,6 +120,8 @@ export function DiceRollPresentation({
   const [readyRollId, setReadyRollId] = useState<string>()
   const [webGLAvailable, setWebGLAvailable] = useState<boolean>()
   const [revealedRollId, setRevealedRollId] = useState<string>()
+  const [clearedRollId, setClearedRollId] = useState<string>()
+  const roll = presentedRoll?.id === clearedRollId ? undefined : presentedRoll
   const rollFitsCanvas = roll ? getVisualDiceCount(roll) <= MAX_3D_DICE : false
   const needsWebGL =
     (Boolean(roll) || pending) &&
@@ -128,8 +131,7 @@ export function DiceRollPresentation({
     (!roll || rollFitsCanvas)
   const canAnimate =
     preferences.animate3d && !reducedMotion && !rendererFailed && webGLAvailable === true
-  const animatedRoll =
-    canAnimate && rollFitsCanvas && roll?.id !== revealedRollId ? roll : undefined
+  const animatedRoll = canAnimate && rollFitsCanvas ? roll : undefined
   const waitingForWebGL = needsWebGL && webGLAvailable == null
   const hydrated = useHydrated()
   const notifiedRollIdRef = useRef<string | undefined>(undefined)
@@ -149,6 +151,12 @@ export function DiceRollPresentation({
     notifiedRollIdRef.current = revealedRollId
     onRollRevealed(revealedRollId)
   }, [onRollRevealed, revealedRollId])
+
+  useEffect(() => {
+    if (!revealedRollId) return
+    const timeout = window.setTimeout(() => setClearedRollId(revealedRollId), DICE_SETTLE_HOLD_MS)
+    return () => window.clearTimeout(timeout)
+  }, [revealedRollId])
 
   useEffect(() => {
     if (!animatedRoll || readyRollId === animatedRoll.id) return

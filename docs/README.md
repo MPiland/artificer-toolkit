@@ -64,7 +64,6 @@ or JSDoc.
 - [MVP readiness audit (2026-07-10)](audits/mvp-readiness-2026-07-10.md) — historical (pre-Convex)
 - [Authoring workspace audit (2026-07-12)](audits/authoring-workspace-2026-07-12.md) — historical
 - [MVP acceptance ledger (2026-07-13)](audits/mvp-acceptance-ledger-2026-07-13.md) — historical (pre-Convex)
-- [Product and capability references](market-research.md) — transitional research notes
 
 ## Roadmap and acceptance
 

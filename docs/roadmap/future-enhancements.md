@@ -70,19 +70,6 @@ Scheduling: **during beta, last**. Testers start without help text, so their fee
 - **Definitions in authoring.** Every authoring field and option (for example a sense's Illumination access: Magical darkness) shows a short plain-language definition on hover, keyboard focus and touch. Definitions are written once in a shared glossary keyed by vocabulary code; a test fails when a node-map field or option has no entry.
 - **Help pages.** A searchable glossary drawn from the same entries, and step-by-step how-to guides for the main journeys: homebrew content (such as a custom sense granted by a feat), build a Character, run a Campaign session, prepare a Scene and run an Encounter.
 
-## Crowdfunding campaign (user direction, 2026-09-28)
-
-The user wants a Kickstarter campaign with realistic goals to fund finishing the build and early hosting.
-
-- **Timing:** it runs alongside closed beta, not after it. The campaign ends just before beta opens, and higher-tier backers join a Founders' Beta and help shape the product.
-- **Guardrails:**
-  - rewards are bounded: no lifetime subscriptions, only beta access, time-limited plans, badges and credits;
-  - it launches only once there is working footage;
-  - the page states plainly what the money funds;
-  - the wording is "compatible with 5th edition", never the Dungeons & Dragons trademark.
-- **Tracking:** this is a business plan, kept here and out of the Phase 8.2 work-slice registry, whose dashboard tracks dev completion only (user, 2026-10-01). Audience-building comes first. React Flow prototypes may serve as campaign footage; the features themselves keep the schedule in the node-based section above.
-- **Next step:** Claude drafts a campaign plan for the user's review. It covers the goal built from real costs, the reward tiers, a timeline tied to the Phase 8.2 and 8.3 finish, a page outline, a video shot list, the waitlist and the risks.
-
 ## Work tracking after Phase 8 (user direction, 2026-10-26)
 
 - **Hierarchy:** feature → PBI → task, plus a separate **bug** item type. A bug belongs to a feature (and names the PBI it regresses, when there is one), has a severity, and blocks that feature's UAT until it is fixed. A bug is never registered as a PBI.
