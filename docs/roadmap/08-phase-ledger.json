@@ -6507,6 +6507,15 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): Sheet hover states are odd and hit areas small or illogical; ability cards open only from the title, not the whole card, and the modifier roll should sit on top without propagating"
               ]
+            },
+            {
+              "id": "SHEET-1.9",
+              "text": "Rows on the Sheet's Features tab carry no badge that repeats the tab's own name ('Feature'); the right side shows only something the player can act on or needs, such as the feature's use control.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): every row on the Features tab shows a redundant FEATURE badge"
+              ]
             }
           ],
           "wsjf": {
@@ -6595,6 +6604,20 @@
                 "after": ["SHEET-1.T3"]
               },
               "text": "Audit every interactive Sheet surface in the running app (Browser pane, desktop and a touch preset): list each target, its action, hit area and hover state. Then build one shared Sheet interaction pattern (whole-surface primary action as a real button/stretched link with one hover/focus state; nested secondary actions such as the modifier roll as separate buttons layered on top with stopPropagation and their own focus ring; 44 px touch minimum) and apply it to ability cards, saving throws, senses, skills, proficiency card, vitals and list rows. Keyboard: both targets reachable and labeled. Impeccable pass against DESIGN.md; real-code component tests that the card opens its details, the nested roll rolls without opening the card, and keyboard reachability; before/after screenshots under .impeccable/critique/. Builds on SHEET-1.T3's shared cursor rule.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T6",
+              "status": "TODO",
+              "closes": ["SHEET-1.9"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 8,
+                "rr": 2,
+                "size": 1,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Remove the fallback 'Feature' badge in CharacterSheetReference.tsx (features mode) and check the other Sheet tabs for badges that repeat their tab name. While there, confirm why Bardic Inspiration shows no use control on the Features tab although the SRD Bard authors a resourceUse for it (bard.ts:136): if its resource link is missing on the feature row, register the finding with the orchestrator rather than widening this task. Real-code component test; run with the SHEET-1.T5 batch, impeccable critique on the Features tab.",
               "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
