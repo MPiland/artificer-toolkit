@@ -1,7 +1,7 @@
 {
   "apps/web/src/domains/campaigns/vtt/CampaignVttStage.tsx": 1762,
   "apps/web/src/domains/campaigns/vtt/vttSceneRenderer.ts": 2561,
-  "packages/rules-runtime/src/character/sheetPanel.ts": 1688,
+  "packages/rules-runtime/src/character/sheetPanel.ts": 1686,
   "packages/rules-runtime/src/systems/dnd5e/effectActionCompiler.ts": 3352,
   "packages/shared/src/domains/effects/maps/path.ts": 2783,
   "packages/shared/src/domains/shared/maps/facet.ts": 2173,
