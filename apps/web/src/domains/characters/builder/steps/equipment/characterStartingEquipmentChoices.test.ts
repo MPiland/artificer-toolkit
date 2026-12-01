@@ -300,7 +300,10 @@ describe('CharacterStartingEquipmentChoices utils', () => {
       'martial-weapon-choice',
       ['longsword']
     )
-    const goldModeDecision = setStartingEquipmentChoice(equipmentDecision, 'CLASS', CharacterStartingEquipmentChoice.GOLD,
+    const goldModeDecision = setStartingEquipmentChoice(
+      equipmentDecision,
+      'CLASS',
+      CharacterStartingEquipmentChoice.GOLD,
       startingGold
     )
     const goldDecision = setStartingEquipmentGoldTotal(goldModeDecision, 'CLASS', startingGold, 120)
@@ -314,7 +317,12 @@ describe('CharacterStartingEquipmentChoices utils', () => {
       groups: equipmentDecision.groups
     })
     expect(
-      setStartingEquipmentChoice(goldDecision, 'CLASS', CharacterStartingEquipmentChoice.EQUIPMENT, startingGold)
+      setStartingEquipmentChoice(
+        goldDecision,
+        'CLASS',
+        CharacterStartingEquipmentChoice.EQUIPMENT,
+        startingGold
+      )
     ).toMatchObject({
       choice: 'EQUIPMENT',
       gold: undefined,

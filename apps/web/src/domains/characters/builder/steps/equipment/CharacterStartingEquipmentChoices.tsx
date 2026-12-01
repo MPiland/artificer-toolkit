@@ -87,9 +87,7 @@ export function CharacterStartingEquipmentChoices({
           label='Starting equipment or starting gold'
           description='Pick one. You cannot take both.'
           withAsterisk
-          value={
-            selectedMode === CharacterStartingEquipmentChoice.UNDECIDED ? '' : selectedMode
-          }
+          value={selectedMode === CharacterStartingEquipmentChoice.UNDECIDED ? '' : selectedMode}
           onChange={(choice) => {
             if (readOnly) return
             onChange(

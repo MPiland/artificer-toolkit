@@ -16,10 +16,10 @@ slug: equipment-step-choice
 
 ## Findings
 
-| Sev | Finding | Disposition |
-| --- | --- | --- |
-| P2 | The picked card was barely distinguishable from the unpicked one (border only). | **Fixed.** The picked card now uses the accent soft background and accent border (`startingChoiceCard`). |
-| P2 | In dark mode the unchecked radio ring is faint against the card. | **Deferred.** The card edges and the label carry the choice and the control has an accessible name. Mantine's indicator border is styled by its own variable. Logged for the design-system radio. |
-| P3 | The helper line ("Pick one. You cannot take both.") is small. | **Kept.** It matches the form helper size used across the Builder. |
+| Sev | Finding                                                                         | Disposition                                                                                                                                                                                       |
+| --- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P2  | The picked card was barely distinguishable from the unpicked one (border only). | **Fixed.** The picked card now uses the accent soft background and accent border (`startingChoiceCard`).                                                                                          |
+| P2  | In dark mode the unchecked radio ring is faint against the card.                | **Deferred.** The card edges and the label carry the choice and the control has an accessible name. Mantine's indicator border is styled by its own variable. Logged for the design-system radio. |
+| P3  | The helper line ("Pick one. You cannot take both.") is small.                   | **Kept.** It matches the form helper size used across the Builder.                                                                                                                                |
 
 No P0 or P1 findings. Two columns on desktop, one on 390px; no horizontal scroll in light or dark. The undecided state shows nothing below the cards, so the step reads as an open question; the required asterisk and the incomplete step state mark it as unfinished.

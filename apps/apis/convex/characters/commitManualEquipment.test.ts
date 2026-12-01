@@ -22,7 +22,9 @@ async function commitWithManualState(
   const fixture = await readyCharacterFixture()
   await importSeededSubjects(fixture.t, {
     contentSourceId: SRD_CONTENT_SOURCE.id,
-    subjects: [importedSubject({ subjectKind: 'EQUIPMENT', ...thievesTools, document: thievesTools })]
+    subjects: [
+      importedSubject({ subjectKind: 'EQUIPMENT', ...thievesTools, document: thievesTools })
+    ]
   })
   const { draft, character } = await fixture.createCharacter()
   const state = structuredClone(character.state)
@@ -71,10 +73,8 @@ describe.each([diplomatsPack, explorersPack])(
         const held = sheet.inventory.items
           .filter((item) => item.containerId === container.id)
           .map(({ equipmentId, quantity }) => ({ equipmentId, quantity }))
-        const byEquipment = (
-          left: { equipmentId: string },
-          right: { equipmentId: string }
-        ) => left.equipmentId.localeCompare(right.equipmentId)
+        const byEquipment = (left: { equipmentId: string }, right: { equipmentId: string }) =>
+          left.equipmentId.localeCompare(right.equipmentId)
         expect([...held].sort(byEquipment)).toEqual(
           (pack.contains ?? [])
             .map(({ equipmentId, quantity }) => ({ equipmentId, quantity }))
@@ -83,7 +83,8 @@ describe.each([diplomatsPack, explorersPack])(
       }
       expect(
         sheet.inventory.items.filter(
-          (item) => !item.containerId && item.equipmentId !== pack.id && item.equipmentId !== club.id
+          (item) =>
+            !item.containerId && item.equipmentId !== pack.id && item.equipmentId !== club.id
         )
       ).toEqual([])
     })

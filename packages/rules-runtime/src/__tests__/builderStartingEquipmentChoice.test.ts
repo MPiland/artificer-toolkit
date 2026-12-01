@@ -58,7 +58,10 @@ const picked = { groups: [{ groupId: 'group', optionId: 'option' }] }
 
 describe('starting equipment or starting gold', () => {
   it('is incomplete until a class with starting gold picks one', () => {
-    for (const undecided of [undefined, decision(CharacterStartingEquipmentChoice.UNDECIDED, picked)])
+    for (const undecided of [
+      undefined,
+      decision(CharacterStartingEquipmentChoice.UNDECIDED, picked)
+    ])
       expect(isStartingEquipmentDecisionComplete(packageOnly, undecided, catalog, true)).toBe(false)
   })
 

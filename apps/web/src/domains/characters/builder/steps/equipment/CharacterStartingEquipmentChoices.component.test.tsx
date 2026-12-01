@@ -98,9 +98,7 @@ describe('CharacterStartingEquipmentChoices', () => {
   })
 
   it('shows only the package for a class without starting gold', () => {
-    renderWithAppProviders(
-      <ChoiceHarness choiceView={{ ...view, startingGold: undefined }} />
-    )
+    renderWithAppProviders(<ChoiceHarness choiceView={{ ...view, startingGold: undefined }} />)
 
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })

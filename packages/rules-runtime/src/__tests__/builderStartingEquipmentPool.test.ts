@@ -87,10 +87,20 @@ describe('starting equipment kind pools', () => {
       ]
     })
     expect(
-      isStartingEquipmentDecisionComplete(startingEquipment, decisionFor(longsword.id), catalog, false)
+      isStartingEquipmentDecisionComplete(
+        startingEquipment,
+        decisionFor(longsword.id),
+        catalog,
+        false
+      )
     ).toBe(true)
     expect(
-      isStartingEquipmentDecisionComplete(startingEquipment, decisionFor(whipPlus1.id), catalog, false)
+      isStartingEquipmentDecisionComplete(
+        startingEquipment,
+        decisionFor(whipPlus1.id),
+        catalog,
+        false
+      )
     ).toBe(false)
   })
 })

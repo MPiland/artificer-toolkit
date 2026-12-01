@@ -274,11 +274,7 @@ export function reconcileStartingEquipmentDecision(
   startingEquipment: StartingEquipmentAuthored | undefined,
   catalog: CharacterBuilderCatalog
 ): CharacterStartingEquipmentDecision | undefined {
-  if (
-    !decision ||
-    !startingEquipment ||
-    decision.choice === CharacterStartingEquipmentChoice.GOLD
-  )
+  if (!decision || !startingEquipment || decision.choice === CharacterStartingEquipmentChoice.GOLD)
     return decision
 
   const optionsByGroup = new Map(
