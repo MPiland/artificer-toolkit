@@ -485,6 +485,16 @@ export const characterBuilderRaceViewDtoSchema = lazySchema(() =>
   })
 )
 
+export const characterBuilderProficiencyGroupViewDtoSchema = lazySchema(() =>
+  z.object({
+    category: stringSchema,
+    label: stringSchema,
+    grantedEntries: z.array(stringSchema),
+    choiceInstructions: z.array(z.object({ label: stringSchema, required: booleanSchema })),
+    choiceIds: z.array(stringSchema)
+  })
+)
+
 export const characterBuilderClassViewItemDtoSchema = lazySchema(() =>
   z.object({
     classId: stringSchema,
@@ -494,15 +504,7 @@ export const characterBuilderClassViewItemDtoSchema = lazySchema(() =>
     subclassOptions: z.array(characterBuilderChoiceOptionDtoSchema),
     specializationOptions: z.array(characterBuilderChoiceOptionDtoSchema),
     subclassSelectionFeatureId: z.optional(stringSchema),
-    proficiencyGroups: z.array(
-      z.object({
-        category: stringSchema,
-        label: stringSchema,
-        grantedEntries: z.array(stringSchema),
-        choiceInstructions: z.array(z.object({ label: stringSchema, required: booleanSchema })),
-        choiceIds: z.array(stringSchema)
-      })
-    ),
+    proficiencyGroups: z.array(characterBuilderProficiencyGroupViewDtoSchema),
     grantChoices: z.array(characterBuilderChosenGrantChoiceViewDtoSchema),
     featureLabels: z.array(stringSchema),
     features: z.array(characterBuilderGrantSummaryItemDtoSchema),
@@ -523,6 +525,7 @@ export const characterBuilderBackgroundViewDtoSchema = lazySchema(() =>
     grantChoices: z.array(characterBuilderChosenGrantChoiceViewDtoSchema),
     backgroundOptions: z.array(characterBuilderChoiceOptionDtoSchema),
     description: z.optional(stringSchema),
+    proficiencyGroups: z.array(characterBuilderProficiencyGroupViewDtoSchema),
     detailSections: z.array(
       z.object({
         label: stringSchema,
@@ -755,6 +758,9 @@ export type CharacterBuilderSpellChoiceViewDto = z.infer<
   typeof characterBuilderSpellChoiceViewDtoSchema
 >
 export type CharacterBuilderRaceViewDto = z.infer<typeof characterBuilderRaceViewDtoSchema>
+export type CharacterBuilderProficiencyGroupViewDto = z.infer<
+  typeof characterBuilderProficiencyGroupViewDtoSchema
+>
 export type CharacterBuilderClassViewItemDto = z.infer<
   typeof characterBuilderClassViewItemDtoSchema
 >

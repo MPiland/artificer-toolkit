@@ -206,6 +206,29 @@ export function formatStartingEquipmentOption(
   )
 }
 
+/** What a starting-equipment source gives, one line per group, and whether any of it is a choice. */
+export function summarizeStartingEquipment(
+  view: CharacterBuilderStartingEquipmentViewDto,
+  equipmentOptions: CharacterBuilderChoiceOptionDto[],
+  currencyOptions: CharacterBuilderChoiceOptionDto[]
+): { lines: string[]; hasChoices: boolean } {
+  const groups = view.startingEquipment.sets.flatMap((set) => set.groups)
+  return {
+    lines: groups.map((group) =>
+      group.options
+        .map((option) => formatStartingEquipmentOption(option, equipmentOptions, currencyOptions))
+        .join(' or ')
+    ),
+    hasChoices:
+      Boolean(view.startingGold) ||
+      groups.some(
+        (group) =>
+          group.options.length > 1 ||
+          group.options.some((option) => option.items.some(isChosenStartingEquipmentItem))
+      )
+  }
+}
+
 export function formatStartingEquipmentItems(
   items: StartingEquipmentItem[],
   equipmentOptions: CharacterBuilderChoiceOptionDto[],

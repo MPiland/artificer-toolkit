@@ -394,6 +394,7 @@ export const characterBuilderPayloadFixture = {
       grantChoices: [],
       backgroundOptions: [{ id: 'background-sage', label: 'Sage' }],
       description: '<p>You spent years learning the lore of the multiverse.</p>',
+      proficiencyGroups: [],
       detailSections: [
         {
           label: 'Personality Traits',

@@ -28,6 +28,7 @@ import type {
   CharacterBuilderSpellCatalogRecord
 } from './builderCatalog.js'
 import { findCurrentCharacterFeatureAcquisition } from './characterBuilderSelections.js'
+import { getChosenProficiencyGroupCategory } from './proficiencyGroups.js'
 
 type ChoiceGrant =
   | CompiledProficiencyGrant
@@ -76,6 +77,7 @@ export type CharacterBuilderChosenGrantChoice = {
   ownerFeatureId?: string
   proficiencyKind?: string
   proficiencyLevel?: 'HALF' | 'FULL' | 'DOUBLE'
+  /** The Builder proficiency group a proficiency choice renders in (`PROFICIENCY_GROUPS`). */
   displayCategory?: string
   sourceLabel: string
   source: CharacterProvenance
@@ -321,11 +323,12 @@ function createChoice(
     ownerFeatureId: owner.ownerFeatureId,
     proficiencyKind: proficiency?.proficiencyKind,
     proficiencyLevel: proficiency?.level,
-    displayCategory:
-      proficiency?.proficiencyKind === PROFICIENCY_KIND.EQUIPMENT ||
-      proficiency?.proficiencyKind === PROFICIENCY_KIND.EQUIPMENT_PROPERTY
-        ? proficiency.category
-        : undefined,
+    displayCategory: proficiency
+      ? getChosenProficiencyGroupCategory(
+          proficiency,
+          (equipmentId) => registry.equipment.find((item) => item.id === equipmentId)?.category
+        )
+      : undefined,
     sourceLabel: owner.sourceLabel,
     source: owner.source,
     timing: owner.timing,

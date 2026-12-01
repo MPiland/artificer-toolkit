@@ -28,7 +28,7 @@ import { CharacterGrantedFeatures } from '../../choices/CharacterGrantedFeatures
 import { CharacterSpellChoices } from '../../choices/CharacterSpellChoices'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
 import { CharacterClassCard } from './CharacterClassCard'
-import { ClassProficiencies } from './ClassProficiencies'
+import { CharacterProficiencyGroups } from '../../choices/CharacterProficiencyGroups'
 import { toClassLevel } from './characterClasses'
 
 export const CharacterClassesStep = withForm({
@@ -167,9 +167,9 @@ export const CharacterClassesStep = withForm({
                         <form.AppField name='intent.chosenGrantSelections'>
                           {(grantField) => (
                             <>
-                              <ClassProficiencies
+                              <CharacterProficiencyGroups
                                 allChoices={allGrantChoices}
-                                view={view}
+                                groups={view?.proficiencyGroups ?? []}
                                 grantChoices={standaloneGrantChoices}
                                 selections={grantField.state.value}
                                 readOnly={readOnly}

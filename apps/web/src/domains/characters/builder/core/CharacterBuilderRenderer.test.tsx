@@ -475,6 +475,128 @@ describe('CharacterBuilderRenderer', () => {
     expect(screen.getByText('Personality Trait 1')).toBeInTheDocument()
   })
 
+  it('shows what the chosen background grants: proficiencies and a starting equipment summary', () => {
+    renderCharacterBuilderHarness({
+      payload: {
+        ...characterBuilderPayloadFixture,
+        resolution: {
+          ...characterBuilderPayloadFixture.resolution,
+          recommendedSectionId: 'BACKGROUND'
+        },
+        view: {
+          ...characterBuilderPayloadFixture.view,
+          background: {
+            ...characterBuilderPayloadFixture.view.background,
+            proficiencyGroups: [
+              {
+                category: 'SKILLS',
+                label: 'Skills',
+                grantedEntries: ['Arcana', 'History'],
+                choiceInstructions: [],
+                choiceIds: []
+              },
+              {
+                category: 'LANGUAGES',
+                label: 'Languages',
+                grantedEntries: [],
+                choiceInstructions: [{ label: 'Choose any 2', required: true }],
+                choiceIds: ['choice-languages']
+              }
+            ],
+            grantChoices: [
+              {
+                id: 'choice-languages',
+                grantId: 'grant-languages',
+                grantKind: 'PROFICIENCY_GRANT',
+                proficiencyKind: 'LANGUAGE',
+                proficiencyLevel: 'FULL',
+                displayCategory: 'LANGUAGES',
+                label: 'Language Proficiencies',
+                sourceLabel: 'Sage',
+                source: { kind: 'BACKGROUND', backgroundId: 'background-sage' },
+                timing: { kind: 'IMMEDIATE' },
+                requiredCount: 2,
+                duplicatePolicy: 'UNIQUE',
+                selectedTargetIds: [],
+                options: [
+                  { id: 'language-elvish', label: 'Elvish' },
+                  { id: 'language-dwarvish', label: 'Dwarvish' }
+                ]
+              }
+            ]
+          },
+          equipment: {
+            ...characterBuilderPayloadFixture.view.equipment,
+            backgroundStartingEquipment: {
+              source: 'BACKGROUND',
+              sourceLabel: 'Sage',
+              choiceLabels: {},
+              startingEquipment: {
+                id: 'sage-starting-equipment',
+                sets: [
+                  {
+                    id: 'sage-set',
+                    order: 1,
+                    groups: [
+                      {
+                        id: 'sage-group',
+                        order: 1,
+                        options: [
+                          {
+                            id: 'staff-option',
+                            order: 1,
+                            items: [
+                              {
+                                id: 'staff-item',
+                                order: 1,
+                                startingEquipmentKind: 'EQUIPMENT',
+                                selectionKind: 'GRANTED',
+                                quantity: 1,
+                                authoringModeKind: 'SELECTED',
+                                equipmentIds: ['equipment-staff']
+                              }
+                            ]
+                          },
+                          {
+                            id: 'pack-option',
+                            order: 2,
+                            items: [
+                              {
+                                id: 'pack-item',
+                                order: 1,
+                                startingEquipmentKind: 'EQUIPMENT',
+                                selectionKind: 'GRANTED',
+                                quantity: 1,
+                                authoringModeKind: 'SELECTED',
+                                equipmentIds: ['equipment-pack']
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    })
+
+    const proficiencies = screen.getByRole('region', { name: 'Proficiencies' })
+    expect(within(proficiencies).getByText('Arcana, History')).toBeInTheDocument()
+    expect(within(proficiencies).getByText('Choose any 2', { exact: false })).toBeInTheDocument()
+    expect(screen.getAllByRole('combobox', { name: 'Choose 2' })).toHaveLength(1)
+    expect(within(proficiencies).getByRole('combobox', { name: 'Choose 2' })).toBeInTheDocument()
+
+    const equipment = screen.getByRole('region', { name: 'Starting Equipment' })
+    expect(within(equipment).getByText('Quarterstaff or Scholar Pack')).toBeInTheDocument()
+    expect(
+      within(equipment).getByText('Make your equipment choices on the Equipment step.')
+    ).toBeInTheDocument()
+  })
+
   it('adds a suggested background characteristic to the editable character profile', async () => {
     const user = userEvent.setup()
 

@@ -34,14 +34,19 @@ import type {
   CharacterBuilderGrantSummaryItemDto,
   CharacterBuilderIntentCacheDto,
   CharacterBuilderPayloadDto,
+  CharacterBuilderProficiencyGroupViewDto,
   CharacterBuilderReferencesDto,
   CharacterBuilderResolutionDto,
   CharacterBuilderSpellChoiceViewDto,
   CharacterBuilderSpellOptionDto,
   CharacterBuilderViewDto
 } from '@artificer-toolkit/schema/api/characterBuilder'
-import type { CharacterBuilderClassCatalogRecord } from './builderCatalog.js'
+import type {
+  CharacterBuilderClassCatalogRecord,
+  CharacterBuilderProficiencyGroup
+} from './builderCatalog.js'
 import { findCurrentCharacterFeatureAcquisition } from './characterBuilderSelections.js'
+import { PROFICIENCY_GROUPS } from './proficiencyGroups.js'
 
 type CharacterFeatureAcquisition = CharacterAuthored['intent']['featureAcquisitions'][number]
 
@@ -112,135 +117,38 @@ type CharacterProvenance = CharacterFeatureAcquisition['source']
 
 const FEATURE_CHOICE_SELECTION_KEY = 'options'
 
-function getSelectedClassProficiencyGroups(
-  classRecord: CharacterBuilderClassCatalogRecord | undefined,
-  classId: string,
-  choices: CharacterBuilderResolution['chosenGrantChoices']
-): Array<{
-  category: string
-  label: string
-  grantedEntries: string[]
-  choiceInstructions: Array<{ label: string; required: boolean }>
-  choiceIds: string[]
-}> {
-  if (!classRecord || classRecord.category !== CLASS_CATEGORY.BASE) return []
-  const groups = new Map([
-    [
-      'ARMOR',
-      {
-        category: 'ARMOR',
-        label: 'Armor',
-        grantedEntries: [] as string[],
-        choiceInstructions: [] as Array<{ label: string; required: boolean }>,
-        choiceIds: [] as string[]
-      }
-    ],
-    [
-      'WEAPONS',
-      {
-        category: 'WEAPONS',
-        label: 'Weapons',
-        grantedEntries: [] as string[],
-        choiceInstructions: [] as Array<{ label: string; required: boolean }>,
-        choiceIds: [] as string[]
-      }
-    ],
-    [
-      'TOOLS',
-      {
-        category: 'TOOLS',
-        label: 'Tools',
-        grantedEntries: [] as string[],
-        choiceInstructions: [] as Array<{ label: string; required: boolean }>,
-        choiceIds: [] as string[]
-      }
-    ],
-    [
-      'SAVING_THROWS',
-      {
-        category: 'SAVING_THROWS',
-        label: 'Saving Throws',
-        grantedEntries: [] as string[],
-        choiceInstructions: [] as Array<{ label: string; required: boolean }>,
-        choiceIds: [] as string[]
-      }
-    ],
-    [
-      'SKILLS',
-      {
-        category: 'SKILLS',
-        label: 'Skills',
-        grantedEntries: [] as string[],
-        choiceInstructions: [] as Array<{ label: string; required: boolean }>,
-        choiceIds: [] as string[]
-      }
-    ],
-    [
-      'LANGUAGES',
-      {
-        category: 'LANGUAGES',
-        label: 'Languages',
-        grantedEntries: [] as string[],
-        choiceInstructions: [] as Array<{ label: string; required: boolean }>,
-        choiceIds: [] as string[]
-      }
-    ],
-    [
-      'OTHER',
-      {
-        category: 'OTHER',
-        label: 'Other',
-        grantedEntries: [] as string[],
-        choiceInstructions: [] as Array<{ label: string; required: boolean }>,
-        choiceIds: [] as string[]
-      }
-    ]
-  ])
-  const categoryFor = (kind: string, category?: string): string => {
-    if (kind === 'SAVE_ABILITY') return 'SAVING_THROWS'
-    if (kind === 'SKILL') return 'SKILLS'
-    if (kind === 'LANGUAGE') return 'LANGUAGES'
-    if (category === 'ARMOR' || category === 'SHIELD') return 'ARMOR'
-    if (category === 'WEAPON') return 'WEAPONS'
-    if (category === 'TOOL') return 'TOOLS'
-    return 'OTHER'
-  }
-  const categoryForLabel = new Map([
-    ['Armor', 'ARMOR'],
-    ['Weapons', 'WEAPONS'],
-    ['Tools', 'TOOLS'],
-    ['Skills', 'SKILLS'],
-    ['Languages', 'LANGUAGES'],
-    ['Other', 'OTHER']
-  ])
-
-  for (const proficiencyGroup of classRecord.proficiencyGroups ?? []) {
-    const category = categoryForLabel.get(proficiencyGroup.label) ?? 'OTHER'
-    const group = groups.get(category)
-    group?.grantedEntries.push(...proficiencyGroup.grantedEntries)
-    group?.choiceInstructions.push(
-      ...proficiencyGroup.entries
-        .filter((entry) => !proficiencyGroup.grantedEntries.includes(entry))
-        .map((label) => ({ label, required: true }))
-    )
-  }
-  groups.get('SAVING_THROWS')?.grantedEntries.push(...(classRecord.savingThrowLabels ?? []))
-
-  for (const choice of choices) {
-    if (
-      choice.grantKind !== GRANT_KIND.PROFICIENCY_GRANT ||
-      choice.ownerFeatureId !== undefined ||
-      choice.source.kind !== 'CLASS' ||
-      choice.source.classId !== classId ||
-      !choice.proficiencyKind
-    )
-      continue
-
-    groups
-      .get(categoryFor(choice.proficiencyKind, choice.displayCategory))
-      ?.choiceIds.push(choice.id)
-  }
-  return [...groups.values()].filter(
+/**
+ * A Class's or Background's proficiencies by display group: catalog entries split into granted
+ * entries and "Choose N" instructions, and the owner's own chosen proficiency grants as controls
+ * in the group the same rule (`getChosenProficiencyGroupCategory`) gave their instruction.
+ */
+function getProficiencyGroupViews(
+  record: { proficiencyGroups?: CharacterBuilderProficiencyGroup[]; savingThrowLabels?: string[] },
+  ownChoices: CharacterBuilderResolution['chosenGrantChoices']
+): CharacterBuilderProficiencyGroupViewDto[] {
+  return PROFICIENCY_GROUPS.map(({ category, label }) => {
+    const catalogGroup = record.proficiencyGroups?.find((group) => group.category === category)
+    const grantedEntries = catalogGroup?.grantedEntries ?? []
+    return {
+      category,
+      label,
+      grantedEntries: [
+        ...grantedEntries,
+        ...(category === 'SAVING_THROWS' ? (record.savingThrowLabels ?? []) : [])
+      ],
+      choiceInstructions: (catalogGroup?.entries ?? [])
+        .filter((entry) => !grantedEntries.includes(entry))
+        .map((entry) => ({ label: entry, required: true })),
+      choiceIds: ownChoices
+        .filter(
+          (choice) =>
+            choice.grantKind === GRANT_KIND.PROFICIENCY_GRANT &&
+            choice.ownerFeatureId === undefined &&
+            choice.displayCategory === category
+        )
+        .map((choice) => choice.id)
+    }
+  }).filter(
     (group) =>
       group.grantedEntries.length > 0 ||
       group.choiceInstructions.length > 0 ||
@@ -956,10 +864,12 @@ function buildCharacterBuilderView(
               feature.source.classId === classRecord.classId &&
               feature.attributes?.includes(FEATURE_ATTRIBUTE.SUBCLASS_SELECTION)
           )?.id,
-          proficiencyGroups: getSelectedClassProficiencyGroups(
-            baseClasses.find((candidate) => candidate.id === classRecord.classId),
-            classRecord.classId,
-            resolution.chosenGrantChoices
+          proficiencyGroups: getProficiencyGroupViews(
+            baseClasses.find((candidate) => candidate.id === classRecord.classId) ?? {},
+            resolution.chosenGrantChoices.filter(
+              (choice) =>
+                choice.source.kind === 'CLASS' && choice.source.classId === classRecord.classId
+            )
           ),
           featureLabels: summary?.featureLabels ?? [],
           features,
@@ -994,6 +904,12 @@ function buildCharacterBuilderView(
         toChoiceOption({ id: background.id, label: background.label })
       ),
       description: backgroundProse?.description,
+      proficiencyGroups: getProficiencyGroupViews(
+        resolution.catalog.backgrounds.find(
+          (background) => background.id === selectedBackground?.id
+        ) ?? {},
+        resolution.chosenGrantChoices.filter((choice) => choice.source.kind === 'BACKGROUND')
+      ),
       detailSections: getBackgroundDetailSections(backgroundProse?.details ?? []),
       features: getGrantedFeatureViews({
         resolution,
