@@ -6498,6 +6498,15 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): the Proficiencies side panel is a flat ungrouped list with a pointless 'Training entries' count and confusing 'training' wording"
               ]
+            },
+            {
+              "id": "SHEET-1.8",
+              "text": "Every clickable or tappable item on the Sheet has a hit area and hover state matching what it does: a card or row whose main action opens its details (ability cards, saving throws, senses, skills, proficiencies, vitals, list rows) is clickable across its whole surface with one hover state; a nested action inside it (such as rolling an ability modifier) is a distinct target on top that does not also trigger the card; touch targets are at least 44 px on touch screens. One shared Sheet pattern, applied after an audit of every Sheet surface.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): Sheet hover states are odd and hit areas small or illogical; ability cards open only from the title, not the whole card, and the modifier roll should sit on top without propagating"
+              ]
             }
           ],
           "wsjf": {
@@ -6572,6 +6581,20 @@
                 "after": ["SHEET-1.T3"]
               },
               "text": "Redesign the Proficiencies inspector panel (CharacterSheetProficiencyPanels.tsx; the 'Training entries' header stat in CharacterSheetRulesPanel.tsx) with an impeccable pass against DESIGN.md: group by the same proficiency categories the Proficiencies card uses (one shared grouping, not a second copy), plain-word source per entry, no count stat, no 'training' wording or raw kind codes; keep add/remove for manual adjustments. Real-code component test for grouping and the manual add/remove path; update the backend story's play assertion; before/after screenshots under .impeccable/critique/. Starts after SHEET-1.T3 merges (same inspector files).",
+              "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T5",
+              "status": "TODO",
+              "closes": ["SHEET-1.8"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 3,
+                "size": 3,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Audit every interactive Sheet surface in the running app (Browser pane, desktop and a touch preset): list each target, its action, hit area and hover state. Then build one shared Sheet interaction pattern (whole-surface primary action as a real button/stretched link with one hover/focus state; nested secondary actions such as the modifier roll as separate buttons layered on top with stopPropagation and their own focus ring; 44 px touch minimum) and apply it to ability cards, saving throws, senses, skills, proficiency card, vitals and list rows. Keyboard: both targets reachable and labeled. Impeccable pass against DESIGN.md; real-code component tests that the card opens its details, the nested roll rolls without opening the card, and keyboard reachability; before/after screenshots under .impeccable/critique/. Builds on SHEET-1.T3's shared cursor rule.",
               "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
