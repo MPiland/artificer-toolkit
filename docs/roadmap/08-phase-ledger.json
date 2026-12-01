@@ -2717,6 +2717,48 @@
             }
           ],
           "internalReason": "Developer tooling: changes where Storybook stories get their data, not a product flow."
+        },
+        {
+          "id": "PLATFORM-29",
+          "title": "Loading states appear where the content will be",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (user, 2026-11-30): loading text and spinners across the app sit in the top-left corner of their panel"
+          ],
+          "acs": [
+            {
+              "id": "PLATFORM-29.1",
+              "text": "Every loading state in the web app (pages, panels, drawers, tabs, lists) fills the area its content will occupy, either as a placeholder shaped like that content or as an indicator centered in it, through one shared loading primitive in ui/primitives with an accessible status label; no bare top-left spinner or 'Loading...' text remains. Inline button and field spinners are unchanged.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the Sheet Features tab spinner sits top-left; most loading texts and spinners do the same"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 8,
+            "rr": 3,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "PLATFORM-29.T1",
+              "status": "TODO",
+              "closes": ["PLATFORM-29.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Add one shared loading primitive under apps/web/src/ui/primitives (role='status', accessible label; variants for a content-shaped skeleton and a centered indicator that fills its container), reuse it in RouteLoadingState, and migrate every block-level <Loader>/'Loading...' in apps/web/src (about 44 files: Sheet tab panel CharacterSheetFeaturePanel.tsx, campaigns, social, notifications, profiles, settings, forms, AuthoredDetail, MediaLibraryPicker); leave inline button/field spinners. Impeccable pass against DESIGN.md; real-code component test for the primitive and the Sheet tab pending state; before/after screenshots of a few surfaces under .impeccable/critique/.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            }
+          ]
         }
       ]
     },
