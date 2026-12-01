@@ -6447,6 +6447,15 @@
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): much of the Sheet's read-only text shows a cursor"
               ]
+            },
+            {
+              "id": "SHEET-1.7",
+              "text": "The Sheet's Proficiencies side panel groups proficiencies under the same headings as the Proficiencies card (Armor, Weapons, Tools, Languages), names each entry's source in plain words, and drops the 'Training entries' count, the 'Current training' wording and raw kind codes such as LANGUAGE; adding and removing manual proficiencies still works.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the Proficiencies side panel is a flat ungrouped list with a pointless 'Training entries' count and confusing 'training' wording"
+              ]
             }
           ],
           "wsjf": {
@@ -6508,6 +6517,20 @@
               },
               "text": "Audit the Sheet panels in the running app (Browser pane) for read-only text that shows a text caret, I-beam, pointer cursor, hover highlight or tab stop (focusable non-inputs, readOnly inputs used as display, cursor rules in sheet *.css.ts such as overview, statusSummary, detail, actionTable), list each, and fix them through one shared Sheet rule plus proper display elements instead of readOnly inputs. Keep text selectable for copying. Real-code component test asserting display elements are not inputs/focusable; before/after screenshots under .impeccable/critique/.",
               "note": "Bug found in UAT round 1 (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T4",
+              "status": "TODO",
+              "closes": ["SHEET-1.7"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Redesign the Proficiencies inspector panel (CharacterSheetProficiencyPanels.tsx; the 'Training entries' header stat in CharacterSheetRulesPanel.tsx) with an impeccable pass against DESIGN.md: group by the same proficiency categories the Proficiencies card uses (one shared grouping, not a second copy), plain-word source per entry, no count stat, no 'training' wording or raw kind codes; keep add/remove for manual adjustments. Real-code component test for grouping and the manual add/remove path; update the backend story's play assertion; before/after screenshots under .impeccable/critique/. Starts after SHEET-1.T3 merges (same inspector files).",
+              "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
         },
