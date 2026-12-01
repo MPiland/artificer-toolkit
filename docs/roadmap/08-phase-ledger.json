@@ -2717,6 +2717,48 @@
             }
           ],
           "internalReason": "Developer tooling: changes where Storybook stories get their data, not a product flow."
+        },
+        {
+          "id": "PLATFORM-29",
+          "title": "Loading states appear where the content will be",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (user, 2026-11-30): loading text and spinners across the app sit in the top-left corner of their panel"
+          ],
+          "acs": [
+            {
+              "id": "PLATFORM-29.1",
+              "text": "Every loading state in the web app (pages, panels, drawers, tabs, lists) fills the area its content will occupy, either as a placeholder shaped like that content or as an indicator centered in it, through one shared loading primitive in ui/primitives with an accessible status label; no bare top-left spinner or 'Loading...' text remains. Inline button and field spinners are unchanged.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the Sheet Features tab spinner sits top-left; most loading texts and spinners do the same"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 8,
+            "rr": 3,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "PLATFORM-29.T1",
+              "status": "TODO",
+              "closes": ["PLATFORM-29.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Add one shared loading primitive under apps/web/src/ui/primitives (role='status', accessible label; variants for a content-shaped skeleton and a centered indicator that fills its container), reuse it in RouteLoadingState, and migrate every block-level <Loader>/'Loading...' in apps/web/src (about 44 files: Sheet tab panel CharacterSheetFeaturePanel.tsx, campaigns, social, notifications, profiles, settings, forms, AuthoredDetail, MediaLibraryPicker); leave inline button/field spinners. Impeccable pass against DESIGN.md; real-code component test for the primitive and the Sheet tab pending state; before/after screenshots of a few surfaces under .impeccable/critique/.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            }
+          ]
         }
       ]
     },
@@ -6447,6 +6489,33 @@
               "origin": [
                 "UAT round 1 bug (user, 2026-11-30): much of the Sheet's read-only text shows a cursor"
               ]
+            },
+            {
+              "id": "SHEET-1.7",
+              "text": "The Sheet's Proficiencies side panel groups proficiencies under the same headings as the Proficiencies card (Armor, Weapons, Tools, Languages), names each entry's source in plain words, and drops the 'Training entries' count, the 'Current training' wording and raw kind codes such as LANGUAGE; adding and removing manual proficiencies still works.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the Proficiencies side panel is a flat ungrouped list with a pointless 'Training entries' count and confusing 'training' wording"
+              ]
+            },
+            {
+              "id": "SHEET-1.8",
+              "text": "Every clickable or tappable item on the Sheet has a hit area and hover state matching what it does: a card or row whose main action opens its details (ability cards, saving throws, senses, skills, proficiencies, vitals, list rows) is clickable across its whole surface with one hover state; a nested action inside it (such as rolling an ability modifier) is a distinct target on top that does not also trigger the card; touch targets are at least 44 px on touch screens. One shared Sheet pattern, applied after an audit of every Sheet surface.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): Sheet hover states are odd and hit areas small or illogical; ability cards open only from the title, not the whole card, and the modifier roll should sit on top without propagating"
+              ]
+            },
+            {
+              "id": "SHEET-1.9",
+              "text": "Rows on the Sheet's Features tab carry no badge that repeats the tab's own name ('Feature'); the right side shows only something the player can act on or needs, such as the feature's use control.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): every row on the Features tab shows a redundant FEATURE badge"
+              ]
             }
           ],
           "wsjf": {
@@ -6508,6 +6577,48 @@
               },
               "text": "Audit the Sheet panels in the running app (Browser pane) for read-only text that shows a text caret, I-beam, pointer cursor, hover highlight or tab stop (focusable non-inputs, readOnly inputs used as display, cursor rules in sheet *.css.ts such as overview, statusSummary, detail, actionTable), list each, and fix them through one shared Sheet rule plus proper display elements instead of readOnly inputs. Keep text selectable for copying. Real-code component test asserting display elements are not inputs/focusable; before/after screenshots under .impeccable/critique/.",
               "note": "Bug found in UAT round 1 (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T4",
+              "status": "TODO",
+              "closes": ["SHEET-1.7"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 2,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Redesign the Proficiencies inspector panel (CharacterSheetProficiencyPanels.tsx; the 'Training entries' header stat in CharacterSheetRulesPanel.tsx) with an impeccable pass against DESIGN.md: group by the same proficiency categories the Proficiencies card uses (one shared grouping, not a second copy), plain-word source per entry, no count stat, no 'training' wording or raw kind codes; keep add/remove for manual adjustments. Real-code component test for grouping and the manual add/remove path; update the backend story's play assertion; before/after screenshots under .impeccable/critique/. Starts after SHEET-1.T3 merges (same inspector files).",
+              "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T5",
+              "status": "TODO",
+              "closes": ["SHEET-1.8"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 3,
+                "size": 3,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Audit every interactive Sheet surface in the running app (Browser pane, desktop and a touch preset): list each target, its action, hit area and hover state. Then build one shared Sheet interaction pattern (whole-surface primary action as a real button/stretched link with one hover/focus state; nested secondary actions such as the modifier roll as separate buttons layered on top with stopPropagation and their own focus ring; 44 px touch minimum) and apply it to ability cards, saving throws, senses, skills, proficiency card, vitals and list rows. Keyboard: both targets reachable and labeled. Impeccable pass against DESIGN.md; real-code component tests that the card opens its details, the nested roll rolls without opening the card, and keyboard reachability; before/after screenshots under .impeccable/critique/. Builds on SHEET-1.T3's shared cursor rule.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            },
+            {
+              "id": "SHEET-1.T6",
+              "status": "TODO",
+              "closes": ["SHEET-1.9"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 8,
+                "rr": 2,
+                "size": 1,
+                "after": ["SHEET-1.T3"]
+              },
+              "text": "Remove the fallback 'Feature' badge in CharacterSheetReference.tsx (features mode) and check the other Sheet tabs for badges that repeat their tab name. While there, confirm why Bardic Inspiration shows no use control on the Features tab although the SRD Bard authors a resourceUse for it (bard.ts:136): if its resource link is missing on the feature row, register the finding with the orchestrator rather than widening this task. Real-code component test; run with the SHEET-1.T5 batch, impeccable critique on the Features tab.",
+              "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
         },
@@ -6548,7 +6659,7 @@
         {
           "id": "SHEET-3",
           "title": "Roll dice with trusted results",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/apis/convex/campaigns/rolls.test.ts",
             "apps/apis/convex/rolls.test.ts"
@@ -6622,6 +6733,36 @@
               ],
               "origin": ["P06.5"],
               "id": "SHEET-3.5"
+            },
+            {
+              "id": "SHEET-3.6",
+              "text": "After a roll's dice stop, both the 3D dice and the on-screen result stay visible for about one more second before they clear on their own; a click still clears them at once. The hold is one shared presentation setting, not per-surface timers.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): the 3D dice and the on-screen roll result disappear too fast after the dice stop"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 8,
+            "rr": 3,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "SHEET-3.T1",
+              "status": "TODO",
+              "closes": ["SHEET-3.6"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 3,
+                "size": 1
+              },
+              "text": "Trace what clears the dice presentation after settle (DiceRollPresentation.tsx: onRollSettled -> revealedRollId drops animatedRoll so the canvas empties; the callers' onRollRevealed/presentedRoll clearing and useDismissRollOnClick) and add one shared hold of about 1 s after settle before the 3D dice and result clear; a click during the hold clears immediately; reduced-motion and static paths follow the same hold. Real-code component test with fake timers for hold, click-to-skip and auto-clear.",
+              "note": "UAT round 1 finding (2026-11-30)."
             }
           ]
         },
@@ -26587,6 +26728,48 @@
             }
           ],
           "internalReason": "Performance fix with no new user-visible flow; the task carries its real-code read-budget proof."
+        },
+        {
+          "id": "PERF-9",
+          "title": "The Sheet stays responsive while an action confirms",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (user, 2026-11-30, staging): after clicking Cast on the Sheet, more than half a second passes before anything else can be done"
+          ],
+          "acs": [
+            {
+              "id": "PERF-9.1",
+              "text": "After the player uses a Sheet action (Cast, attack, use a feature or resource), the Sheet shows the predictable outcome at once (slot or use spent, button state) and the player can start another interaction within about 100 ms; only the controls the pending command really affects wait for the server, and a rejected command rolls back visibly.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 finding (user, 2026-11-30): Cast blocks the Sheet for over half a second"
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 8,
+            "rr": 5,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "PERF-9.T1",
+              "status": "TODO",
+              "closes": ["PERF-9.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Measure locally (Browser pane, local Docker Convex and Session Worker) the time from Cast click to the Sheet accepting input, and attribute it: round trip, the Sheet-wide `pending` flag that disables every control (CharacterSheetFeaturePanel.tsx passes pending || !current to all tabs), roll presentation, re-render. CAST_SPELL, USE_SPELL_SLOT and USE_RESOURCE already have optimistic projections in apps/web/src/data/characters/optimisticSheet.ts (lines ~57, ~165), so first confirm whether the slot updates at once and what actually blocks input (the shared pending flag, a cast/roll dialog, or a slow re-render). Fix at that seam: scope pending to the controls the command touches; extend the optimistic projection only for any action-use command still missing one (import rules-runtime logic, never copy it). Real-code tests for the optimistic projection and rollback on rejection; a browser journey timing assertion only if stable. Report before/after numbers; staging is re-measured by the user after the next promotion.",
+              "note": "UAT round 1 finding (2026-11-30)."
+            }
+          ]
         },
         {
           "id": "PERF-7",
