@@ -85,11 +85,13 @@ export const CharacterBackgroundStep = withForm({
               {equipmentSummary ? (
                 <section className={choiceStyles.grantSummaryCard} aria-label='Starting Equipment'>
                   <Text fw={700}>Starting Equipment</Text>
-                  {equipmentSummary.lines.map((line, index) => (
-                    <Text key={`${index}:${line}`} size='sm'>
-                      {line}
-                    </Text>
-                  ))}
+                  <ul className={choiceStyles.grantSummaryList}>
+                    {equipmentSummary.lines.map((line, index) => (
+                      <Text key={`${index}:${line}`} component='li' size='sm'>
+                        {line}
+                      </Text>
+                    ))}
+                  </ul>
                   {equipmentSummary.hasChoices ? (
                     <Text size='sm' className={sharedStyles.mutedText}>
                       Make your equipment choices on the Equipment step.

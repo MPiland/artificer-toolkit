@@ -589,9 +589,14 @@ describe('CharacterBuilderRenderer', () => {
     expect(within(proficiencies).getByText('Choose any 2', { exact: false })).toBeInTheDocument()
     expect(screen.getAllByRole('combobox', { name: 'Choose 2' })).toHaveLength(1)
     expect(within(proficiencies).getByRole('combobox', { name: 'Choose 2' })).toBeInTheDocument()
+    const languages = within(proficiencies).getByRole('group', { name: 'Languages' })
+    expect(within(languages).getByRole('combobox', { name: 'Choose 2' })).toBeInTheDocument()
 
     const equipment = screen.getByRole('region', { name: 'Starting Equipment' })
     expect(within(equipment).getByText('Quarterstaff or Scholar Pack')).toBeInTheDocument()
+    expect(within(equipment).getByRole('listitem')).toHaveTextContent(
+      'Quarterstaff or Scholar Pack'
+    )
     expect(
       within(equipment).getByText('Make your equipment choices on the Equipment step.')
     ).toBeInTheDocument()

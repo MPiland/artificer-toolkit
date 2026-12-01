@@ -217,3 +217,22 @@ export const proficiencyContent = style({
     }
   }
 })
+
+export const requiredMark = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.status.danger
+    }
+  }
+})
+
+export const grantSummaryList = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: '4px',
+      margin: 0,
+      paddingLeft: '20px'
+    }
+  }
+})

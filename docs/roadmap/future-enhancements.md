@@ -822,6 +822,12 @@ A multi-creature Conjure spell makes one token per creature, each with its own h
 - Eyebite authored from core options (choice of effect, per-turn re-target, distance end) reusing the SPELLS-29 flee rider.
 - A plane model, so planar banishment (Divine Word's return of extraplanar creatures, and similar effects) can run instead of being description-only (SPELLS-4.T2i ruling, 2026-10-20).
 - Test hygiene after MOVE-1.T1c: four apis fixtures still patch SRD weapon attacks into reactions to test reaction effects. They are `movementReactionEffects.ts`, `automaticCharacterMovement.ts`, `encounterAction.ts` and `movementReactionCharacterEffects.ts`, all in `apps/apis/tests/fixtures/`. Rebuild each on the real SRD opportunity attack or a test-authored Creature, as `movementReaction.ts` now does.
+- Builder Proficiencies and Starting Equipment card polish, deferred from the BUILDER-2.T1 critique (2026-11-30, `.impeccable/critique/`).
+  - Empty-select placeholders. `AppMultiSelect` squeezes placeholder text to a couple of characters, so the shared primitive's field width needs fixing first.
+  - A link from "Make your equipment choices on the Equipment step." to that step.
+  - A narrower label column in the Proficiencies card on wide screens.
+  - A clearer difference between the tinted summary cards and the feature cards in dark mode.
+  - A "0 of N chosen" count on proficiency choices.
 
 ### Adventure Module Packages
 

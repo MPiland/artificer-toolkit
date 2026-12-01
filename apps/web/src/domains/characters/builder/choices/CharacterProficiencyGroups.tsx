@@ -1,4 +1,5 @@
 import { Text, VisuallyHidden } from '@mantine/core'
+import { useId } from 'react'
 import type {
   CharacterBuilderChosenGrantChoiceViewDto,
   CharacterBuilderProficiencyGroupViewDto
@@ -22,6 +23,8 @@ export function CharacterProficiencyGroups({
   readOnly: boolean
   selections: CharacterFormValues['intent']['chosenGrantSelections']
 }) {
+  const idPrefix = useId()
+
   if (!groups.length) return null
 
   return (
@@ -31,8 +34,13 @@ export function CharacterProficiencyGroups({
         const choices = grantChoices.filter((choice) => group.choiceIds.includes(choice.id))
 
         return (
-          <div key={group.category} className={styles.proficiencyRow}>
-            <Text fw={600} size='sm'>
+          <div
+            key={group.category}
+            className={styles.proficiencyRow}
+            role='group'
+            aria-labelledby={`${idPrefix}-${group.category}`}
+          >
+            <Text id={`${idPrefix}-${group.category}`} fw={600} size='sm'>
               {group.label}
             </Text>
             <div className={styles.proficiencyContent}>
@@ -44,7 +52,9 @@ export function CharacterProficiencyGroups({
                   {instruction.label}
                   {instruction.required ? (
                     <>
-                      <span aria-hidden='true'> *</span>
+                      <span aria-hidden='true' className={styles.requiredMark}>
+                        {' *'}
+                      </span>
                       <VisuallyHidden> Required</VisuallyHidden>
                     </>
                   ) : null}
