@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, SimpleGrid, Stack, Text } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
@@ -53,7 +54,7 @@ export function CampaignSessionAttendance({
         </Badge>
       </Group>
       {attendance.status === 'LoadingFirstPage' ? (
-        <Text c='dimmed'>Loading attendance…</Text>
+        <LoadingState label='Loading attendance' />
       ) : null}
       {setAttendance.error ? <Alert color='red'>Attendance couldn’t be updated.</Alert> : null}
       {attendance.status !== 'LoadingFirstPage' && activeCharacters.length ? (

@@ -1,4 +1,5 @@
-import { Alert, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useMutation as useConvexMutation, usePaginatedQuery } from 'convex/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -31,7 +32,7 @@ function SocialBlockList() {
   return (
     <>
       {blocks.status === 'LoadingFirstPage' ? (
-        <Loader aria-label='Loading blocked profiles' size='sm' />
+        <LoadingState label='Loading blocked profiles' variant='rows' />
       ) : null}
       {blocks.results.map((block) => (
         <Group justify='space-between' key={block.profile.profilePublicId}>
@@ -57,7 +58,7 @@ function SocialBlockList() {
         </Button>
       ) : null}
       {blocks.status === 'LoadingMore' ? (
-        <Loader aria-label='Loading more blocked profiles' size='sm' />
+        <LoadingState label='Loading more blocked profiles' variant='footer' />
       ) : null}
     </>
   )

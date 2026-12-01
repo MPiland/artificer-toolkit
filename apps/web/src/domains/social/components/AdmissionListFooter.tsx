@@ -1,4 +1,5 @@
-import { Button, Loader } from '@mantine/core'
+import { Button } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { admissionPageSize, type AdmissionPage } from '../hooks/admissionLists'
 
 export function AdmissionListFooter({
@@ -23,7 +24,7 @@ export function AdmissionListFooter({
         </Button>
       ) : null}
       {pending.status === 'LoadingMore' || history.status === 'LoadingMore' ? (
-        <Loader aria-label={`Loading more ${noun}s`} size='sm' />
+        <LoadingState label={`Loading more ${noun}s`} variant='footer' />
       ) : null}
     </>
   )

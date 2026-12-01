@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type {
   DecideSocialApplicationInput,
@@ -65,7 +66,9 @@ function SocialListingApplicationsList({ listingPublicId }: { listingPublicId: s
       <Title id='listing-applications-title' order={2}>
         Applications for this table
       </Title>
-      {loadingFirstPage ? <Loader aria-label='Loading listing applications' size='sm' /> : null}
+      {loadingFirstPage ? (
+        <LoadingState label='Loading listing applications' variant='rows' />
+      ) : null}
       {decide.error ? <Alert color='red'>{decide.error.message}</Alert> : null}
       {empty ? <Text c='dimmed'>No applications for this listing.</Text> : null}
       {!empty ? (

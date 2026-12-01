@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Stack, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type {
@@ -78,7 +79,7 @@ function SocialApplicationsList({ applicationPublicId }: { applicationPublicId?:
 
   return (
     <>
-      {loadingFirstPage ? <Loader aria-label='Loading applications' size='sm' /> : null}
+      {loadingFirstPage ? <LoadingState label='Loading applications' variant='rows' /> : null}
       {direct.isError ? <Alert color='gray'>This item is no longer available.</Alert> : null}
       {withdraw.error ? <Alert color='red'>{withdraw.error.message}</Alert> : null}
       {exhaustedEmpty && !applicationPublicId ? (

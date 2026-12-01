@@ -1,4 +1,5 @@
 import { Button, Group, Stack, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
 import type { InventoryDto } from '@artificer-toolkit/schema/api/campaignInventory'
@@ -75,7 +76,7 @@ function InventoryAuditPage({
   return (
     <>
       <Stack gap='xs'>
-        {audit === undefined ? <Text c='dimmed'>Loading activity…</Text> : null}
+        {audit === undefined ? <LoadingState label='Loading activity' variant='rows' /> : null}
         {audit !== undefined && events.length === 0 ? (
           <Text c='dimmed'>No activity yet.</Text>
         ) : null}

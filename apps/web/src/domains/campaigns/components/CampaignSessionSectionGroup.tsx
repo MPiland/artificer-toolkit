@@ -1,4 +1,5 @@
 import { Accordion, Alert, Button, Group, Menu, Stack, Text } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
@@ -40,7 +41,7 @@ export function CampaignSessionSectionGroup({
   })
   const editable = campaign.status === 'ACTIVE' && !readOnly
 
-  if (notes.status === 'LoadingFirstPage') return <Text c='dimmed'>Loading Session sections…</Text>
+  if (notes.status === 'LoadingFirstPage') return <LoadingState label='Loading Session sections' />
 
   const sectionsByKind = kinds.map((kind) => ({
     kind,

@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Loader, Select, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Select, Stack, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import type { AuthoredSubjectKindDto } from '@artificer-toolkit/schema/api/content'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -83,7 +84,7 @@ export function CampaignContent({
         </Text>
       </div>
       {content.status === 'LoadingFirstPage' ? (
-        <Loader aria-label='Loading Campaign content' size='sm' />
+        <LoadingState label='Loading Campaign content' variant='rows' />
       ) : null}
       {campaign.capabilities.shareOwnedContent ? (
         <Stack gap='sm'>
@@ -171,7 +172,7 @@ export function CampaignContent({
         </Button>
       ) : null}
       {content.status === 'LoadingMore' ? (
-        <Loader aria-label='Loading more Campaign content' size='sm' />
+        <LoadingState label='Loading more Campaign content' variant='footer' />
       ) : null}
     </section>
   )

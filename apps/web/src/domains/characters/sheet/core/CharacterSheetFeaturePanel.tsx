@@ -1,10 +1,11 @@
-import { Alert, Loader } from '@mantine/core'
+import { Alert } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { CharacterSheetResponseDto } from '@artificer-toolkit/schema/api/characterSheetData'
 import { projectCharacterSheetSlice } from '@artificer-toolkit/rules-runtime/character/sheetSlices'
 import type { CharacterSheetCommonDto } from '@artificer-toolkit/schema/api/characterSheetSlices'
 import { getCharacterSheetSlice } from '#app/data/characters/queries'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { CharacterSheetActions } from '../actions/CharacterSheetActions'
 import { CharacterSheetExtras } from '../extras/CharacterSheetExtras'
 import { CharacterSheetInventory } from '../inventory/CharacterSheetInventory'
@@ -55,7 +56,7 @@ export function CharacterSheetFeaturePanel({
   const data =
     liveSheet && slice !== 'NOTES' ? projectCharacterSheetSlice(liveSheet, slice) : query.data
   if (query.error) return <Alert color='red'>{query.error.message}</Alert>
-  if (!data && query.isPending) return <Loader aria-label='Loading character collection' />
+  if (!data && query.isPending) return <LoadingState label='Loading character collection' />
   if (!data || data.slice === 'REPAIR_REQUIRED')
     return <Alert color='yellow'>Character collection unavailable.</Alert>
   // Notes stay on Convex, whose version the room's push does not track.

@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type {
@@ -73,7 +74,7 @@ function SocialInvitationsList({ invitePublicId }: { invitePublicId?: string }) 
   const writing = accept.isPending || decline.isPending
   return (
     <>
-      {loadingFirstPage ? <Loader aria-label='Loading invitations' size='sm' /> : null}
+      {loadingFirstPage ? <LoadingState label='Loading invitations' variant='rows' /> : null}
       {direct.isError ? <Alert color='gray'>This item is no longer available.</Alert> : null}
       {accept.error ? <Alert color='red'>{accept.error.message}</Alert> : null}
       {decline.error ? <Alert color='red'>{decline.error.message}</Alert> : null}

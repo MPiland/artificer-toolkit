@@ -1,4 +1,5 @@
-import { Button, Loader, TextInput, Textarea } from '@mantine/core'
+import { Button, TextInput, Textarea } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { notifications } from '@mantine/notifications'
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -35,11 +36,7 @@ export function ProfileSettingsPage({ userId }: { userId: string }) {
   const profile: unknown = useQueries(queries).profile
 
   if (isLoading || !isAuthenticated || profile === undefined) {
-    return (
-      <div className={styles.loadingState} aria-label='Loading profile'>
-        <Loader size='sm' />
-      </div>
-    )
+    return <LoadingState label='Loading profile' />
   }
 
   const parsedProfile = accountProfileDtoSchema.safeParse(profile)

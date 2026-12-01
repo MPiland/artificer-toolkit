@@ -6,7 +6,6 @@ import {
   Button,
   Drawer,
   Group,
-  Loader,
   Select,
   SegmentedControl,
   Stack,
@@ -14,6 +13,7 @@ import {
   TextInput,
   Tooltip
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -55,7 +55,7 @@ export function CampaignNotesDrawer({
         title={campaign.data ? `${campaign.data.name} notes` : 'Campaign notes'}
         onClose={close}
       >
-        {campaign.isPending ? <Loader size='sm' /> : null}
+        {campaign.isPending ? <LoadingState label='Loading Campaign notes drawer' /> : null}
         {campaign.isError ? <Alert color='red'>Campaign notes could not be loaded.</Alert> : null}
         {campaign.data ? (
           <CampaignNotesContent campaign={campaign.data} currentUserId={currentUserId} />
@@ -110,7 +110,7 @@ function CampaignNotesContent({
             Campaign notes
           </Text>
           {notebook.status === 'LoadingFirstPage' ? (
-            <Loader aria-label='Loading Campaign notes' size='sm' />
+            <LoadingState label='Loading Campaign notes' variant='rows' />
           ) : null}
           <Accordion multiple variant='separated'>
             {(['GENERAL', 'PEOPLE', 'PLACES'] as const).map((category) => {
@@ -154,7 +154,7 @@ function CampaignNotesContent({
             </Button>
           ) : null}
           {notebook.status === 'LoadingMore' ? (
-            <Loader aria-label='Loading more Campaign notes' size='sm' />
+            <LoadingState label='Loading more Campaign notes' variant='footer' />
           ) : null}
         </section>
       ) : (

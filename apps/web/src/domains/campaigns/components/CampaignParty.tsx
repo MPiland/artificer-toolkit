@@ -9,6 +9,7 @@ import {
   Title,
   UnstyledButton
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -479,7 +480,7 @@ export function CampaignParty({
       >
         {assign.error ? <Alert color='red'>{assign.error.message}</Alert> : null}
         {characters.isLoading || campaigns.isLoading ? (
-          <Text role='status'>Loading eligible Characters…</Text>
+          <LoadingState label='Loading eligible Characters' />
         ) : eligibleCharacters.length ? (
           <SimpleGrid className={partyStyles.characterPickerGrid} cols={{ base: 1, sm: 2 }}>
             {eligibleCharacters.map((character) => (

@@ -1,4 +1,5 @@
 import { Badge, Group, Stack, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -67,7 +68,7 @@ export function CampaignPlayerEncounterDecisions({ campaign }: { campaign: Campa
       <Title id='session-player-encounters' order={2}>
         Encounters
       </Title>
-      {encounters.isPending ? <Text c='dimmed'>Loading encounters…</Text> : null}
+      {encounters.isPending ? <LoadingState label='Loading encounters' variant='rows' /> : null}
       {encounters.error ? <Text c='red'>Encounters couldn’t be loaded.</Text> : null}
       <Stack gap='xs'>
         {visible.map((encounter) => {

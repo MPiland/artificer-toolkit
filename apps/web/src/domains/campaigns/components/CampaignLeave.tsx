@@ -1,4 +1,4 @@
-import { Loader } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useMutation as useConvexMutation } from 'convex/react'
@@ -38,5 +38,5 @@ export function CampaignLeave({
     mutate()
   }, [input.campaignId, mutate, queryClient])
 
-  return <Loader aria-label='Leaving Campaign' />
+  return <LoadingState label='Leaving Campaign' />
 }

@@ -1,15 +1,5 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Loader,
-  Select,
-  Stack,
-  Text,
-  Textarea,
-  Title
-} from '@mantine/core'
+import { Alert, Badge, Button, Group, Select, Stack, Text, Textarea, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { notifications } from '@mantine/notifications'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type { SocialModerationEvidenceDto } from '@artificer-toolkit/schema/api/socialModeration'
@@ -85,7 +75,7 @@ function SocialModerationWorkspace() {
   return (
     <>
       {queue.status === 'LoadingFirstPage' ? (
-        <Loader aria-label='Loading moderation queue' size='sm' />
+        <LoadingState label='Loading moderation queue' variant='rows' />
       ) : null}
       {openReport.error ? <Alert color='red'>{openReport.error.message}</Alert> : null}
       {queue.status === 'Exhausted' && queue.results.length === 0 ? (
@@ -109,7 +99,7 @@ function SocialModerationWorkspace() {
               </Button>
             ) : null}
             {queue.status === 'LoadingMore' ? (
-              <Loader aria-label='Loading more reports' size='sm' />
+              <LoadingState label='Loading more reports' variant='footer' />
             ) : null}
           </div>
           <aside className={styles.panel} aria-label='Opened report evidence'>

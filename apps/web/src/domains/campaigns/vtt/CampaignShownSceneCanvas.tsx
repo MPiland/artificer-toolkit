@@ -1,4 +1,5 @@
-import { Alert, Loader } from '@mantine/core'
+import { Alert } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useEffect, useRef, useState } from 'react'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { useVttMapDelivery } from '#app/data/media'
@@ -72,7 +73,7 @@ export function CampaignShownSceneCanvas({
         </Alert>
       ) : null}
       <div aria-label={`Map of ${scene.name}`} className={styles.canvasFrame} ref={host} role='img'>
-        {mapDelivery.isPending ? <Loader size='sm' /> : null}
+        {mapDelivery.isPending ? <LoadingState label='Loading map' /> : null}
       </div>
     </>
   )

@@ -10,6 +10,7 @@ import {
   TextInput,
   Title
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { IconChevronLeft } from '@tabler/icons-react'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -208,7 +209,9 @@ export function CampaignEncounterBuilderPage({ campaignId }: { campaignId: strin
             </Title>
             <Badge variant='light'>{blueprints.data?.length ?? 0}</Badge>
           </Group>
-          {blueprints.isPending ? <Text c='dimmed'>Loading saved Blueprints…</Text> : null}
+          {blueprints.isPending ? (
+            <LoadingState label='Loading saved Blueprints' variant='rows' />
+          ) : null}
           {blueprints.data?.length ? (
             <Stack gap='xs'>
               {blueprints.data.map((blueprint) => (

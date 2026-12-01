@@ -10,6 +10,7 @@ import {
   Text,
   Title
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
 import type {
@@ -340,7 +341,7 @@ export function CampaignInventory({
         ))}
         {characterInventory?.error ? <Alert color='red'>{characterInventory.error}</Alert> : null}
         {inventoryLoading ? (
-          <Loader size='sm' />
+          <LoadingState label='Loading inventory' />
         ) : partyOnly ? (
           <Accordion multiple defaultValue={['carried']}>
             <Accordion.Item value='carried'>

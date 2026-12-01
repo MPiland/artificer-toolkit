@@ -3,7 +3,6 @@ import {
   Button,
   Group,
   SegmentedControl,
-  Skeleton,
   Text,
   TextInput,
   Tooltip
@@ -15,8 +14,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import ICreate from '#assets/icons/ICreate'
 import IGrid from '#assets/icons/IGrid'
 import IList from '#assets/icons/IList'
-import IMore from '#assets/icons/IMore'
 import { PageHeader } from '#app/shell'
+import { LoadingState } from '#ui/primitives/LoadingState'
 import { AppSelect } from '#ui/primitives/Select'
 import * as inputStyles from '#ui/primitives/Select/Select.css'
 import { AuthoredListCards } from './AuthoredListCards'
@@ -298,7 +297,7 @@ export function AuthoredListPage({
         )}
         aria-label={`${title} results`}
       >
-        {loading ? <LoadingRows title={title} /> : null}
+        {loading ? <LoadingState label={`Loading ${title.toLowerCase()}`} variant='rows' /> : null}
         {!loading && error ? (
           <StatePanel
             title={`Couldn't load ${title.toLowerCase()}.`}
@@ -355,17 +354,6 @@ export function AuthoredListPage({
           )
         ) : null}
       </section>
-    </div>
-  )
-}
-
-function LoadingRows({ title }: { title: string }) {
-  return (
-    <div className={styles.statePanel} aria-label='Loading list'>
-      <IMore />
-      <Text fw={600}>Loading {title.toLowerCase()}...</Text>
-      <Skeleton height={16} width='70%' />
-      <Skeleton height={16} width='52%' />
     </div>
   )
 }

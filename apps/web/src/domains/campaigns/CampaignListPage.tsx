@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -29,7 +30,7 @@ export function CampaignListPage({ deletingCampaignId }: { deletingCampaignId?: 
     return (
       <main className={sharedStyles.page}>
         {deletingCampaignId ? <CampaignDeletionProgress campaignId={deletingCampaignId} /> : null}
-        <Text role='status'>Loading Campaigns…</Text>
+        <LoadingState label='Loading Campaigns' />
       </main>
     )
   }

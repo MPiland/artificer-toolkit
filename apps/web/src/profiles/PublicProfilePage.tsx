@@ -1,4 +1,5 @@
-import { Alert, Avatar, Loader, Text, Title } from '@mantine/core'
+import { Alert, Avatar, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { api } from '@artificer-toolkit/apis/convex/api'
@@ -19,7 +20,7 @@ export function PublicProfilePage({ username }: { username: string }) {
   if (!validUsername || profile.data === null) return <ProfileUnavailable />
   if (profile.isError)
     return <Alert color='red'>This profile could not be loaded. Reload to try again.</Alert>
-  if (profile.isPending) return <Loader aria-label='Loading profile' size='sm' />
+  if (profile.isPending) return <LoadingState label='Loading profile' />
   const parsed = publicProfileDtoSchema.safeParse(profile.data)
   if (!parsed.success) return <ProfileUnavailable />
   return <PublicProfile profile={parsed.data} />

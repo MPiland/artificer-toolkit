@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AppSelect } from '#ui/primitives/Select'
-import { Badge, Button, Group, Loader, Stack, Text } from '@mantine/core'
+import { Badge, Button, Group, Stack, Text } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useQuery } from '@tanstack/react-query'
 import { CatchBoundary } from '@tanstack/react-router'
 import { Copy, Sparkles } from 'lucide-react'
@@ -220,11 +221,7 @@ function GuidedCopySourcePicker({
           searchable
           onChange={setSelectedSourceId}
         />
-        {loading ? (
-          <Group justify='center' py='xl'>
-            <Loader size='sm' />
-          </Group>
-        ) : null}
+        {loading ? <LoadingState label='Loading existing content' /> : null}
         {error ? (
           <Text c='red' size='sm'>
             Could not load active content. Try again.

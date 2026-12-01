@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Loader, Select, Stack, Tabs, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Select, Stack, Tabs, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -141,7 +142,7 @@ function CampaignWorkspace({
     if (hasDeepLink) window.history.replaceState({}, '', window.location.pathname)
   }, [hasDeepLink])
 
-  if (!campaign) return <Loader aria-label='Returning to Campaigns' />
+  if (!campaign) return <LoadingState label='Returning to Campaigns' />
 
   return (
     <main className={sharedStyles.page}>

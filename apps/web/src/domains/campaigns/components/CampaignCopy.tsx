@@ -1,15 +1,5 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Checkbox,
-  Group,
-  Loader,
-  Modal,
-  Stack,
-  Text,
-  Title
-} from '@mantine/core'
+import { Alert, Badge, Button, Checkbox, Group, Modal, Stack, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import type {
   BeginCampaignCopyInput,
   CampaignCopyProgress
@@ -167,10 +157,10 @@ export function CampaignCopy({ campaigns, source, onClose, onOpen }: CampaignCop
           <Title id='campaign-copy-progress-title' order={2} size='h3'>
             Campaign copy progress
           </Title>
-          {jobs.status === 'LoadingFirstPage' ? (
-            <Loader aria-label='Loading Campaign copy progress' size='sm' />
-          ) : null}
         </Group>
+        {jobs.status === 'LoadingFirstPage' ? (
+          <LoadingState label='Loading Campaign copy progress' variant='rows' />
+        ) : null}
         {jobs.status === 'Exhausted' && jobs.results.length === 0 ? (
           <Text c='dimmed'>No Campaign copies yet.</Text>
         ) : null}
@@ -244,7 +234,7 @@ export function CampaignCopy({ campaigns, source, onClose, onOpen }: CampaignCop
               </Button>
             ) : null}
             {jobs.status === 'LoadingMore' ? (
-              <Loader aria-label='Loading more Campaign copies' size='sm' />
+              <LoadingState label='Loading more Campaign copies' variant='footer' />
             ) : null}
           </Stack>
         ) : null}

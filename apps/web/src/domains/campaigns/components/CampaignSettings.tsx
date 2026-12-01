@@ -2,7 +2,6 @@ import {
   Alert,
   Button,
   Group,
-  Loader,
   MultiSelect,
   NumberInput,
   Select,
@@ -10,6 +9,7 @@ import {
   TextInput,
   Title
 } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -38,7 +38,7 @@ export function CampaignSettings({
   const settings = useQuery(convexQuery(convexApi.campaigns.queries.settings, { id: campaign.id }))
   const systems = useSystemList()
   if (settings.isPending || systems.isPending)
-    return <Loader aria-label='Loading Campaign settings' size='sm' />
+    return <LoadingState label='Loading Campaign settings' />
   if (settings.isError || systems.isError)
     return <Alert color='red'>Campaign settings are unavailable.</Alert>
   return (

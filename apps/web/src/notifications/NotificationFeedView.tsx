@@ -1,4 +1,5 @@
-import { Alert, Button, Loader, Text, Title } from '@mantine/core'
+import { Alert, Button, Text, Title } from '@mantine/core'
+import { LoadingState } from '#app/ui/primitives/LoadingState'
 import clsx from 'clsx'
 import { formatNotificationTimestamp, type NotificationFeedViewProps } from './notificationModel'
 import * as styles from './notifications.css'
@@ -15,7 +16,7 @@ export function NotificationFeedView({
   if (isLoading) {
     return (
       <div className={styles.centeredState}>
-        <Loader aria-label='Loading notifications' size='sm' />
+        <LoadingState label='Loading notifications' variant='rows' />
       </div>
     )
   }
