@@ -1,7 +1,7 @@
 import { hashKey, useMutationState, type MutationCache } from '@tanstack/react-query'
 import { characterSheetCommandMutationKey } from './mutations'
 
-type PendingCommand = { type: string }
+type PendingCommand = { type: string; [field: string]: unknown }
 
 /**
  * Commands that spend a use (a cast, a slot, a charge). Each has an optimistic projection, so the

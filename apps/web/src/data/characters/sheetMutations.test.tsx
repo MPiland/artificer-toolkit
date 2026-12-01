@@ -81,7 +81,11 @@ describe('native character sheet mutations', () => {
       })
       .mockResolvedValue({ characterId: sheet.meta.characterId, streamVersion: 6 })
     const hook = renderHook(() => useCharacterSheetCommandMutation('character-1'), { wrapper })
-    const resource = { type: 'USE_RESOURCE' as const, resourceGrantId: 'grant-1' }
+    const resource = {
+      commandId: command.commandId,
+      type: 'USE_RESOURCE' as const,
+      resourceGrantId: 'grant-1'
+    }
     let both!: Promise<unknown>
     act(() => {
       both = Promise.all([
@@ -112,7 +116,11 @@ describe('native character sheet mutations', () => {
       .mockRejectedValueOnce(new Error('Character Sheet changed; refresh before applying.'))
       .mockResolvedValue({ characterId: sheet.meta.characterId, streamVersion: 5 })
     const hook = renderHook(() => useCharacterSheetCommandMutation('character-1'), { wrapper })
-    const resource = { type: 'USE_RESOURCE' as const, resourceGrantId: 'grant-1' }
+    const resource = {
+      commandId: command.commandId,
+      type: 'USE_RESOURCE' as const,
+      resourceGrantId: 'grant-1'
+    }
     await act(async () => {
       const refused = hook.result.current.mutateAsync({ ...resource, expectedVersion: 4 })
       const next = hook.result.current.mutateAsync({

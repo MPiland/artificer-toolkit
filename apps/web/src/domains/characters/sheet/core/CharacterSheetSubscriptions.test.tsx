@@ -20,7 +20,8 @@ vi.mock('../dice/CharacterSheetManualRoll', () => ({ CharacterSheetManualRoll: (
 vi.mock('../dice/CharacterSheetRollHistory', () => ({ CharacterSheetRollHistory: () => null }))
 vi.mock('#app/components/dice/DiceRollPresentation', () => ({ DiceRollPresentation: () => null }))
 vi.mock('../hero/CharacterSheetHero', () => ({ CharacterSheetHero: () => null }))
-vi.mock('#app/data/characters/mutations', () => ({
+vi.mock('#app/data/characters/mutations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#app/data/characters/mutations')>()),
   useCharacterSheetCommandMutation: () => ({ isPending: false }),
   useCharacterRestPreviewMutation: () => ({ isPending: false })
 }))

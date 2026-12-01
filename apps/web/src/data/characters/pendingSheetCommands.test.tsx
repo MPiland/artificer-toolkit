@@ -59,7 +59,7 @@ describe('pending Sheet commands', () => {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
     const hook = renderHook(() => usePendingSheetCommand('character-1', null), { wrapper })
-    await waitFor(() => expect(hook.result.current({ type: 'CAST_SPELL', ...cast })).toBe(true))
+    await waitFor(() => expect(hook.result.current(cast)).toBe(true))
     expect(
       hook.result.current({ type: 'CAST_SPELL', spellId: 'spell-2', sourceId: 'source-1' })
     ).toBe(false)
