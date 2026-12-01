@@ -11305,6 +11305,7 @@ export declare const api: {
             startingEquipment?: {
               background?: {
                 applied?: boolean;
+                choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                 gold?: { goldOption: string; totalGold: number };
                 groups?: Array<{
                   groupId: string;
@@ -11316,10 +11317,10 @@ export declare const api: {
                   }>;
                 }>;
                 source: "CLASS" | "BACKGROUND";
-                tookGold: boolean;
               };
               class?: {
                 applied?: boolean;
+                choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                 gold?: { goldOption: string; totalGold: number };
                 groups?: Array<{
                   groupId: string;
@@ -11331,7 +11332,6 @@ export declare const api: {
                   }>;
                 }>;
                 source: "CLASS" | "BACKGROUND";
-                tookGold: boolean;
               };
             };
           };
@@ -11709,6 +11709,7 @@ export declare const api: {
               startingEquipment?: {
                 background?: {
                   applied?: boolean;
+                  choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                   gold?: { goldOption: string; totalGold: number };
                   groups?: Array<{
                     groupId: string;
@@ -11720,10 +11721,10 @@ export declare const api: {
                     }>;
                   }>;
                   source: "CLASS" | "BACKGROUND";
-                  tookGold: boolean;
                 };
                 class?: {
                   applied?: boolean;
+                  choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                   gold?: { goldOption: string; totalGold: number };
                   groups?: Array<{
                     groupId: string;
@@ -11735,7 +11736,6 @@ export declare const api: {
                     }>;
                   }>;
                   source: "CLASS" | "BACKGROUND";
-                  tookGold: boolean;
                 };
               };
             };
@@ -12110,6 +12110,7 @@ export declare const api: {
               startingEquipment?: {
                 background?: {
                   applied?: boolean;
+                  choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                   gold?: { goldOption: string; totalGold: number };
                   groups?: Array<{
                     groupId: string;
@@ -12121,10 +12122,10 @@ export declare const api: {
                     }>;
                   }>;
                   source: "CLASS" | "BACKGROUND";
-                  tookGold: boolean;
                 };
                 class?: {
                   applied?: boolean;
+                  choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                   gold?: { goldOption: string; totalGold: number };
                   groups?: Array<{
                     groupId: string;
@@ -12136,7 +12137,6 @@ export declare const api: {
                     }>;
                   }>;
                   source: "CLASS" | "BACKGROUND";
-                  tookGold: boolean;
                 };
               };
             };
@@ -12708,6 +12708,7 @@ export declare const api: {
                 startingEquipment?: {
                   background?: {
                     applied?: boolean;
+                    choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                     gold?: { goldOption: string; totalGold: number };
                     groups?: Array<{
                       groupId: string;
@@ -12719,10 +12720,10 @@ export declare const api: {
                       }>;
                     }>;
                     source: "CLASS" | "BACKGROUND";
-                    tookGold: boolean;
                   };
                   class?: {
                     applied?: boolean;
+                    choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                     gold?: { goldOption: string; totalGold: number };
                     groups?: Array<{
                       groupId: string;
@@ -12734,7 +12735,6 @@ export declare const api: {
                       }>;
                     }>;
                     source: "CLASS" | "BACKGROUND";
-                    tookGold: boolean;
                   };
                 };
               };
@@ -13309,6 +13309,7 @@ export declare const api: {
                 startingEquipment?: {
                   background?: {
                     applied?: boolean;
+                    choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                     gold?: { goldOption: string; totalGold: number };
                     groups?: Array<{
                       groupId: string;
@@ -13320,10 +13321,10 @@ export declare const api: {
                       }>;
                     }>;
                     source: "CLASS" | "BACKGROUND";
-                    tookGold: boolean;
                   };
                   class?: {
                     applied?: boolean;
+                    choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                     gold?: { goldOption: string; totalGold: number };
                     groups?: Array<{
                       groupId: string;
@@ -13335,7 +13336,6 @@ export declare const api: {
                       }>;
                     }>;
                     source: "CLASS" | "BACKGROUND";
-                    tookGold: boolean;
                   };
                 };
               };
@@ -13917,6 +13917,7 @@ export declare const api: {
               startingEquipment?: {
                 background?: {
                   applied?: boolean;
+                  choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                   gold?: { goldOption: string; totalGold: number };
                   groups?: Array<{
                     groupId: string;
@@ -13928,10 +13929,10 @@ export declare const api: {
                     }>;
                   }>;
                   source: "CLASS" | "BACKGROUND";
-                  tookGold: boolean;
                 };
                 class?: {
                   applied?: boolean;
+                  choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                   gold?: { goldOption: string; totalGold: number };
                   groups?: Array<{
                     groupId: string;
@@ -13943,7 +13944,6 @@ export declare const api: {
                     }>;
                   }>;
                   source: "CLASS" | "BACKGROUND";
-                  tookGold: boolean;
                 };
               };
             };
@@ -14500,6 +14500,7 @@ export declare const api: {
                 startingEquipment?: {
                   background?: {
                     applied?: boolean;
+                    choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                     gold?: { goldOption: string; totalGold: number };
                     groups?: Array<{
                       groupId: string;
@@ -14511,10 +14512,10 @@ export declare const api: {
                       }>;
                     }>;
                     source: "CLASS" | "BACKGROUND";
-                    tookGold: boolean;
                   };
                   class?: {
                     applied?: boolean;
+                    choice: "UNDECIDED" | "EQUIPMENT" | "GOLD";
                     gold?: { goldOption: string; totalGold: number };
                     groups?: Array<{
                       groupId: string;
@@ -14526,7 +14527,6 @@ export declare const api: {
                       }>;
                     }>;
                     source: "CLASS" | "BACKGROUND";
-                    tookGold: boolean;
                   };
                 };
               };
