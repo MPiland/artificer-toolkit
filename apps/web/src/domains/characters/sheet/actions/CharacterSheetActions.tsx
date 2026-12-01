@@ -1,7 +1,10 @@
 import type { CharacterSheetActionsDto } from '@artificer-toolkit/schema/api/characterSheetSlices'
 import { useState } from 'react'
 import { Text } from '@mantine/core'
-import { usePendingSheetCommand } from '#app/data/characters/pendingSheetCommands'
+import {
+  usePendingSheetCommand,
+  type PendingCommandDraft
+} from '#app/data/characters/pendingSheetCommands'
 import { CharacterSheetDetailPanel } from '../shared/CharacterSheetDetailPanel'
 import { CharacterSheetResourceStepper } from '../shared/CharacterSheetResourceStepper'
 import * as actionSummaryStyles from './actionSummary.css'
@@ -311,7 +314,7 @@ function ActionResourceStepper({
   actionId: string
   actionLabel: string
   available: boolean
-  isCommandPending: (draft: object) => boolean
+  isCommandPending: (draft: PendingCommandDraft) => boolean
   pending: boolean
   resource: NonNullable<CharacterSheetPlayableAction['resource']>
   setFailedResourceId: (resourceId: string | undefined) => void

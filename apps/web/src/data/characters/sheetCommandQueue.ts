@@ -41,14 +41,16 @@ function createSheetCommandQueue() {
   }
 }
 
-const queuesByOwner = new WeakMap<object, Map<string, ReturnType<typeof createSheetCommandQueue>>>()
+type SheetCommandQueue = ReturnType<typeof createSheetCommandQueue>
+
+const queuesByOwner = new WeakMap<object, Map<string, SheetCommandQueue>>()
 
 /**
  * The one queue of a Character's Sheet commands for this app (the owner is its query client), shared
  * by every component that sends one, so two controls in different components still serialize.
  */
-export function sheetCommandQueueFor(owner: object, characterId: string) {
-  const queues = queuesByOwner.get(owner) ?? new Map()
+export function sheetCommandQueueFor(owner: object, characterId: string): SheetCommandQueue {
+  const queues = queuesByOwner.get(owner) ?? new Map<string, SheetCommandQueue>()
   queuesByOwner.set(owner, queues)
   const queue = queues.get(characterId) ?? createSheetCommandQueue()
   queues.set(characterId, queue)

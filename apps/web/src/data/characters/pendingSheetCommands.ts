@@ -75,6 +75,10 @@ export function usePendingSheetCommands(characterId: string, campaignId?: string
  */
 export function usePendingSheetCommand(characterId: string, campaignId?: string | null) {
   const pending = usePendingSheetCommands(characterId, campaignId)
-  return (draft: Pick<CharacterSheetCommandInputDto, 'type'> & object) =>
-    pending.some((command) => matchesDraft(command, draft))
+  return (draft: PendingCommandDraft) => pending.some((command) => matchesDraft(command, draft))
 }
+
+export type PendingCommandDraft = { type: CharacterSheetCommandInputDto['type'] } & Record<
+  string,
+  unknown
+>
