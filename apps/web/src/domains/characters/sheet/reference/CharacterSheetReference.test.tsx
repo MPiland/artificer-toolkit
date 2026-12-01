@@ -132,7 +132,12 @@ describe('Character Sheet reference', () => {
         owner: {
           kind: 'AUTHORED_SOURCE',
           chargeId: 'charge-1',
-          source: { kind: 'CLASS', classId: 'bard', classLevel: 1 }
+          source: {
+            kind: 'AUTHORED',
+            sourceKind: 'CLASS',
+            definitionId: '00000000-0000-4000-8000-0000000000b1',
+            sourceInstanceId: 'bard-1'
+          }
         },
         label: 'Bardic Inspiration',
         sourceLabel: 'Bard',
