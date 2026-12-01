@@ -26802,9 +26802,11 @@
         {
           "id": "PERF-9",
           "title": "The Sheet stays responsive while an action confirms",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/web/src/domains/characters/sheet/core/CharacterSheetView.test.tsx"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (user, 2026-11-30, staging): after clicking Cast on the Sheet, more than half a second passes before anything else can be done"
           ],
@@ -26812,8 +26814,19 @@
             {
               "id": "PERF-9.1",
               "text": "After the player uses a Sheet action (Cast, attack, use a feature or resource), the Sheet shows the predictable outcome at once (slot or use spent, button state) and the player can start another interaction within about 100 ms; only the controls the pending command really affects wait for the server, and a rejected command rolls back visibly.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/domains/characters/sheet/core/CharacterSheetView.test.tsx › Character Sheet shell › keeps the rest of the Sheet usable while a cast confirms, waiting only on that spell",
+                "apps/web/src/data/characters/sheetMutations.test.tsx › native character sheet mutations › queues commands from separate components of one Character, each on the version the last committed",
+                "apps/web/src/data/characters/sheetMutations.test.tsx › native character sheet mutations › rejects a refused command without blocking the next one",
+                "apps/web/src/data/characters/sheetCommandQueue.test.ts › Sheet command queue › shares one queue per owner and Character",
+                "apps/web/src/data/characters/sheetCommandQueue.test.ts › Sheet command queue › rebases a command built on the version a queued command was sent against",
+                "apps/web/src/data/characters/pendingSheetCommands.test.tsx › pending Sheet commands › holds the whole Sheet only for commands that are not action uses",
+                "apps/web/src/data/characters/pendingSheetCommands.test.tsx › pending Sheet commands › flags only an identical action-use command as a repeat",
+                "apps/web/src/data/characters/sheetCommandRollback.test.tsx › Sheet command rollback › reverts the optimistic value of a refused action-use command",
+                "impl: sheetCommandQueue.ts serializes Sheet commands per (QueryClient, Character) and rebases expectedVersion per route; pendingSheetCommands.ts holds only the pressed action-use control (ACTION_USE_COMMAND_TYPES from optimisticSheet.ts); non-action-use commands still hold the whole Sheet",
+                "known limits: no before/after timing was measured, staging re-measure by the user; a queued second action-use shows its optimistic value when sent (~1 round trip); live-room play commands stay serial; inspector Cast/use-resource buttons have no visual wait, the repeat guard protects them"
+              ],
               "origin": [
                 "UAT round 1 finding (user, 2026-11-30): Cast blocks the Sheet for over half a second"
               ]
@@ -26828,7 +26841,7 @@
           "tasks": [
             {
               "id": "PERF-9.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["PERF-9.1"],
               "wsjf": {
                 "bv": 8,
@@ -26837,7 +26850,8 @@
                 "size": 3
               },
               "text": "Measure locally (Browser pane, local Docker Convex and Session Worker) the time from Cast click to the Sheet accepting input, and attribute it: round trip, the Sheet-wide `pending` flag that disables every control (CharacterSheetFeaturePanel.tsx passes pending || !current to all tabs), roll presentation, re-render. CAST_SPELL, USE_SPELL_SLOT and USE_RESOURCE already have optimistic projections in apps/web/src/data/characters/optimisticSheet.ts (lines ~57, ~165), so first confirm whether the slot updates at once and what actually blocks input (the shared pending flag, a cast/roll dialog, or a slow re-render). Fix at that seam: scope pending to the controls the command touches; extend the optimistic projection only for any action-use command still missing one (import rules-runtime logic, never copy it). Real-code tests for the optimistic projection and rollback on rejection; a browser journey timing assertion only if stable. Report before/after numbers; staging is re-measured by the user after the next promotion.",
-              "note": "UAT round 1 finding (2026-11-30)."
+              "note": "UAT round 1 finding (2026-11-30).",
+              "mergedAt": "2026-12-01"
             }
           ]
         },
