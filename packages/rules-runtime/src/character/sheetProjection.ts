@@ -153,6 +153,16 @@ function isSheetVisibleFeature(feature: CharacterBuilderGrantFeature): boolean {
   return !hasFeatureAttribute(feature, FEATURE_ATTRIBUTE.HIDDEN_ON_SHEET)
 }
 
+/** The one rule that links an authored use resource to a Sheet row: Actions and Features rows share it. */
+function decisionResourceLink(decision: {
+  resourcePoolId: string | null
+  resourceCost: number | null
+}): { resourceGrantId?: string; resourceCost?: number } {
+  return decision.resourcePoolId && decision.resourceCost
+    ? { resourceGrantId: decision.resourcePoolId, resourceCost: decision.resourceCost }
+    : {}
+}
+
 function toSheetActionKind(
   mechanic: CharacterSheetProjectedMechanic
 ): CharacterSheetResponseDto['actions']['items'][number]['kind'] {
@@ -1127,6 +1137,7 @@ export function projectCharacterSheetBundle(
     ]
   })
   const actionItems: CharacterSheetResponseDto['actions']['items'] = []
+  const featureResourceLinks = new Map<string, ReturnType<typeof decisionResourceLink>>()
   const hiddenOwners = mechanicPresentation.hiddenOwnerKeys
   for (const decision of ruleEvaluation.output.actionDecisions) {
     const ownerKey = `${decision.mechanicsOwner.kind}:${decision.mechanicsOwner.id}`
@@ -1159,6 +1170,7 @@ export function projectCharacterSheetBundle(
         : sourceFeatureId
           ? featureSourceLabels.get(sourceFeatureId)?.join(', ')
           : undefined
+    const resourceLink = decisionResourceLink(decision)
     let availability: CharacterSheetResponseDto['actions']['items'][number]['availability']
     if (decision.status === 'AVAILABLE') {
       availability = { status: 'AVAILABLE' }
@@ -1179,11 +1191,19 @@ export function projectCharacterSheetBundle(
       description: owner.description ?? undefined,
       mechanic,
       availability,
-      ...(decision.resourcePoolId && decision.resourceCost
-        ? { resourceGrantId: decision.resourcePoolId, resourceCost: decision.resourceCost }
-        : {})
+      ...resourceLink
     })
+    if (
+      sourceFeatureId &&
+      resourceLink.resourceGrantId &&
+      !featureResourceLinks.has(sourceFeatureId)
+    )
+      featureResourceLinks.set(sourceFeatureId, resourceLink)
   }
+  const linkedReferenceFeatures = sheetReferenceFeatures.map((feature) => ({
+    ...feature,
+    ...featureResourceLinks.get(feature.id)
+  }))
   const inventoryItems = character.state.equipment.inventory
     .map((item) => {
       const equipment = equipmentForItem(item.id, item.equipmentId)
@@ -1516,7 +1536,7 @@ export function projectCharacterSheetBundle(
       })
     },
     reference: {
-      features: [...sheetReferenceFeatures, ...equipmentReferenceFeatures],
+      features: [...linkedReferenceFeatures, ...equipmentReferenceFeatures],
       proficiencies: ruleProjection.proficiencies.reduce<
         CharacterSheetResponseDto['reference']['proficiencies']
       >((proficiencies, proficiency) => {
