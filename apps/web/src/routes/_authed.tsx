@@ -5,6 +5,7 @@ import {
   useMatches,
   useRouterState
 } from '@tanstack/react-router'
+import '#app/shell/fullBleedRoute'
 import { Shell, useShellNavigation } from '#app/shell'
 import { authoringSearchSchema } from '#app/forms/layout/authoringSearch'
 import { hasPendingInvitationSetup } from '#app/auth/invitationStatus'
