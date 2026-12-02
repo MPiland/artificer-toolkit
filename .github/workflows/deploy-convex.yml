@@ -16,10 +16,6 @@ on:
         type: choice
         options: ['staging', 'production']
         default: 'staging'
-      run:
-        description: Optional function to run after the deploy (for example a migration runner such as characters/startingEquipmentChoiceMigration:run)
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -52,12 +48,3 @@ jobs:
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: yarn workspace @artificer-toolkit/apis exec convex deploy --yes --typecheck disable --codegen disable
-      # `convex deploy` has no --run option (only --preview-run, preview deployments only), so a
-      # migration runs as its own step. The deploy key carries admin rights, so internal functions are
-      # callable. The value comes through env, never interpolated into the script.
-      - name: Run function
-        if: inputs.run != ''
-        env:
-          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-          RUN_FUNCTION: ${{ inputs.run }}
-        run: yarn workspace @artificer-toolkit/apis exec convex run "$RUN_FUNCTION"

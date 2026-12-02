@@ -191,16 +191,16 @@ below holds the target list, the read-only rollback captures to run first, and t
    dashboard if it leaks.
 
    A narrowing migration cannot ship in one deploy: Convex validates stored rows against the pushed
-   schema, so the push fails while old-shape rows exist. Use two deploys (the `run` input of `Deploy
-   Convex` runs a function in its own step after the deploy, because `convex deploy` has no `--run`):
+   schema, so the push fails while old-shape rows exist. Use two deploys:
    1. Transitional deploy. On a throwaway release-ref commit that is never merged, pass
       `{ schemaValidation: false }` as the second argument of `defineSchema` in
-      `apps/apis/convex/schema.ts`. Dispatch `Deploy Convex` on that commit with `run` set to the
-      migration runner (m913 starting-equipment choice:
-      `characters/startingEquipmentChoiceMigration:run`). The runner starts the migration and returns;
-      wait for it to finish (the Convex dashboard shows the `migrations` component's state).
-   2. Normal deploy. Dispatch `Deploy Convex` on the real release ref (validation on, `run` empty). It
-      fails if any row still has the old shape, which is the check that the migration completed.
+      `apps/apis/convex/schema.ts`, and dispatch `Deploy Convex` on that commit. Then the owner runs the
+      migration runner (for example `characters/startingEquipmentChoiceMigration:run` with `{}`) from the
+      Convex dashboard's Functions page: the deploy-only key cannot run internal mutations, and
+      `convex deploy` has no `--run`. The runner starts the migration and returns; wait for it to
+      finish (the dashboard shows the `migrations` component's state).
+   2. Normal deploy. Dispatch `Deploy Convex` on the real release ref (validation on). It fails if any
+      row still has the old shape, which is the check that the migration completed.
 
    Rehearse both deploys against the local container first, in the heavy lane, with
    `scripts/liveBackendValidation.mjs --steps=deploy` and `apps/apis/scripts/convexRunLocal.mjs
