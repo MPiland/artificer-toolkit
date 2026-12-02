@@ -73,7 +73,8 @@ type Story = StoryObj<typeof Route>
 
 /**
  * The edit route inside the app shell, as the signed-in author sees it. The shell reads the
- * current path the way `_authed` does, so it lays the route out as an authoring path.
+ * current path the way `_authed` does, and the authoring layout fills it as the real route's
+ * `fullBleed` static data does.
  */
 function EditRouteInShell() {
   const currentPath = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? '/' })
@@ -81,6 +82,7 @@ function EditRouteInShell() {
     <Shell
       navigation={buildPlatformNavigation(contentKindOrder)}
       currentPath={currentPath}
+      fullBleed
       isAuthenticated
       userEmail='creator@example.test'
     >
