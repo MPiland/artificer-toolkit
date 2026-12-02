@@ -52,6 +52,8 @@ interface ShellProps {
   libraryImportEnabled?: boolean
   publicSignUpEnabled?: boolean
   userEmail?: string | null
+  /** The routed page owns its own scrolling and fills the main region, so the Shell adds no padding or scroll. */
+  fullBleed?: boolean
   children: ReactNode
 }
 
@@ -78,6 +80,7 @@ export function Shell({
   libraryImportEnabled = false,
   publicSignUpEnabled = false,
   userEmail,
+  fullBleed = false,
   children
 }: ShellProps) {
   const [headerSupplement, setHeaderSupplement] = useState<ShellHeaderSupplement | null>(null)
@@ -139,7 +142,7 @@ export function Shell({
       socialHubActive={socialHubActive}
     />
   ) : null
-  const content = authoring ? (
+  const content = fullBleed ? (
     <main className={styles.authoringMain} data-testid='app-shell-main'>
       {children}
     </main>

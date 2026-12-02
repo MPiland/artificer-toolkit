@@ -6,6 +6,7 @@ import { createAuthoringRouteLoaderData } from '#forms/layout/authoredFormRouteC
 import { CharacterBuilderAuthoringRuntime } from '#domains/characters/builder/core/CharacterBuilderAuthoringRuntime'
 
 export const Route = createFileRoute('/_authed/characters/new')({
+  staticData: { fullBleed: true },
   loaderDeps: ({ search }) => ({ systemId: search.system }),
   loader: async ({ context, deps }): Promise<CharacterCreateLoaderData> => {
     const systems = await loadSystemList(context.queryClient)

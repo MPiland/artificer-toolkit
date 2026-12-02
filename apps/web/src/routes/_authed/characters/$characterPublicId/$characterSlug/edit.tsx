@@ -13,6 +13,7 @@ import { createAuthoringRouteLoaderData } from '#forms/layout/authoredFormRouteC
 import { CharacterBuilderAuthoringRuntime } from '#domains/characters/builder/core/CharacterBuilderAuthoringRuntime'
 
 export const Route = createFileRoute('/_authed/characters/$characterPublicId/$characterSlug/edit')({
+  staticData: { fullBleed: true },
   loader: async ({ context, params }): Promise<CharacterEditLoaderData> => {
     const routeCharacterId = parseAuthoredRouteId(params.characterPublicId)
     // The draft and the active Character only: the Builder evaluates in the browser (ADR 0036 S9).

@@ -17,6 +17,7 @@ import {
 export const Route = createFileRoute(
   '/_authed/backgrounds/$backgroundPublicId/$backgroundSlug/edit'
 )({
+  staticData: { fullBleed: true },
   context: () => createAuthoredFormRouteContext('background', 'edit'),
   loader: async ({ context, params }): Promise<BackgroundEditLoaderData> => {
     const [active, working] = await Promise.all([

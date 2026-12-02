@@ -5,6 +5,7 @@ import {
   useMatches,
   useRouterState
 } from '@tanstack/react-router'
+import '#app/shell/fullBleedRoute'
 import { Shell, useShellNavigation } from '#app/shell'
 import { authoringSearchSchema } from '#app/forms/layout/authoringSearch'
 import { hasPendingInvitationSetup } from '#app/auth/invitationStatus'
@@ -32,6 +33,9 @@ function AuthedLayout() {
   const currentPath = useMatches({
     select: (matches) => matches.at(-1)?.pathname ?? '/'
   })
+  const fullBleed = useMatches({
+    select: (matches) => matches.at(-1)?.staticData.fullBleed === true
+  })
   const currentHref = useRouterState({
     select: (state) => (state.resolvedLocation ?? state.location).href
   })
@@ -47,6 +51,7 @@ function AuthedLayout() {
           navigation={navigation}
           currentHref={currentHref}
           currentPath={currentPath}
+          fullBleed={fullBleed}
           isAuthenticated={Boolean(user)}
           libraryImportEnabled={featureFlags?.libraryImportEnabled}
           publicSignUpEnabled={featureFlags?.publicSignUpEnabled}
