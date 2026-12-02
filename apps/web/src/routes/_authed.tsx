@@ -32,6 +32,9 @@ function AuthedLayout() {
   const currentPath = useMatches({
     select: (matches) => matches.at(-1)?.pathname ?? '/'
   })
+  const fullBleed = useMatches({
+    select: (matches) => matches.at(-1)?.staticData.fullBleed === true
+  })
   const currentHref = useRouterState({
     select: (state) => (state.resolvedLocation ?? state.location).href
   })
@@ -47,6 +50,7 @@ function AuthedLayout() {
           navigation={navigation}
           currentHref={currentHref}
           currentPath={currentPath}
+          fullBleed={fullBleed}
           isAuthenticated={Boolean(user)}
           libraryImportEnabled={featureFlags?.libraryImportEnabled}
           publicSignUpEnabled={featureFlags?.publicSignUpEnabled}

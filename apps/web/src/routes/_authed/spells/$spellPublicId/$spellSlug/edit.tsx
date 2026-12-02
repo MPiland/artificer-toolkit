@@ -16,6 +16,7 @@ import {
 } from '#forms/layout/authoredFormRouteContext'
 
 export const Route = createFileRoute('/_authed/spells/$spellPublicId/$spellSlug/edit')({
+  staticData: { fullBleed: true },
   context: () => createAuthoredFormRouteContext('spell', 'edit'),
   loader: async ({ context, params }): Promise<SpellEditLoaderData> => {
     const [active, working] = await Promise.all([

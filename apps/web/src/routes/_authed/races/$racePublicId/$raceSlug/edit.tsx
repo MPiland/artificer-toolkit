@@ -16,6 +16,7 @@ import {
 } from '#forms/layout/authoredFormRouteContext'
 
 export const Route = createFileRoute('/_authed/races/$racePublicId/$raceSlug/edit')({
+  staticData: { fullBleed: true },
   context: () => createAuthoredFormRouteContext('race', 'edit'),
   loader: async ({ context, params }): Promise<RaceEditLoaderData> => {
     const [active, working] = await Promise.all([
