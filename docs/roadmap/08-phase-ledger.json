@@ -7202,7 +7202,7 @@
         {
           "id": "CAMPAIGN-1",
           "title": "Create and manage a Campaign",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [
             "apps/apis/convex/campaigns/lifecycle.test.ts",
             "apps/apis/convex/campaigns/deletionLifecycle.test.ts"
@@ -7234,16 +7234,24 @@
             {
               "id": "CAMPAIGN-1.4",
               "text": "The Create a Campaign page scrolls: with the form taller than the viewport (desktop and 375 px phone), the user reaches every field and the Create Campaign and Cancel buttons by wheel, touch or keyboard.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 bug (user, 2026-12-02): the campaign creation screen does not scroll"
+              ],
+              "proof": [
+                "apps/web/tests/e2e/storybook/campaignCreateScroll.spec.ts › Create a Campaign page at desktop size › scrolls to the Create Campaign and Cancel buttons by wheel and keyboard",
+                "apps/web/tests/e2e/storybook/campaignCreateScroll.spec.ts › Create a Campaign page at desktop size › clicks Create Campaign after scrolling it into view",
+                "apps/web/tests/e2e/storybook/campaignCreateScroll.spec.ts › Create a Campaign page at phone size › scrolls to the Create Campaign and Cancel buttons by wheel and keyboard",
+                "apps/web/tests/e2e/storybook/campaignCreateScroll.spec.ts › Create a Campaign page at phone size › clicks Create Campaign after scrolling it into view",
+                "apps/web/src/shell/Shell.test.tsx › Shell › wraps page-style routes ending in /new in the scrollable content area",
+                "impl: routes that scroll themselves declare staticData.fullBleed (shell/fullBleedRoute.ts); _authed.tsx passes the leaf flag to Shell, which no longer guesses full-bleed from a /new or /edit path suffix; also fixes /social/hosting/new and edit; evidence .impeccable/critique/campaign-create-scroll/"
               ]
             }
           ],
           "tasks": [
             {
               "id": "CAMPAIGN-1.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["CAMPAIGN-1.4"],
               "wsjf": {
                 "bv": 8,
@@ -7252,7 +7260,8 @@
                 "size": 1
               },
               "text": "Reproduce in the browser why /campaigns/new (CampaignCreatePage.tsx, campaigns.css.ts page/createPage/createForm) does not scroll, find the element that clips or captures the scroll (shell layout, page grid, RichTextEditor), and fix it at its owner without a page-specific override. Browser proof that the Create Campaign button is reachable by scrolling at desktop and 375 px.",
-              "note": "Bug found in UAT round 1 (2026-12-02)."
+              "note": "Bug found in UAT round 1 (2026-12-02).",
+              "mergedAt": "2026-12-02"
             }
           ],
           "wsjf": {
