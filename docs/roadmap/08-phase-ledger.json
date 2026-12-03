@@ -7202,7 +7202,7 @@
         {
           "id": "CAMPAIGN-1",
           "title": "Create and manage a Campaign",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/apis/convex/campaigns/lifecycle.test.ts",
             "apps/apis/convex/campaigns/deletionLifecycle.test.ts"
@@ -7246,6 +7246,22 @@
                 "apps/web/src/shell/Shell.test.tsx › Shell › wraps page-style routes ending in /new in the scrollable content area",
                 "impl: routes that scroll themselves declare staticData.fullBleed (shell/fullBleedRoute.ts); _authed.tsx passes the leaf flag to Shell, which no longer guesses full-bleed from a /new or /edit path suffix; also fixes /social/hosting/new and edit; evidence .impeccable/critique/campaign-create-scroll/"
               ]
+            },
+            {
+              "id": "CAMPAIGN-1.5",
+              "text": "Every signed-in page exposes exactly one main landmark: the app shell owns <main>, and no page or layout rendered inside it adds a second one.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 (user, 2026-12-03): fix the two issues parked from the CAMPAIGN-1.T1 review"
+              ]
+            },
+            {
+              "id": "CAMPAIGN-1.6",
+              "text": "On Create a Campaign, the user always learns why a campaign cannot be created yet: submitting with a missing name, Game System or Primary Rules Catalogue shows an inline error on each missing field and moves focus to the first one, instead of a silently disabled Create Campaign button.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 (user, 2026-12-03): fix the two issues parked from the CAMPAIGN-1.T1 review"
+              ]
             }
           ],
           "tasks": [
@@ -7262,6 +7278,19 @@
               "text": "Reproduce in the browser why /campaigns/new (CampaignCreatePage.tsx, campaigns.css.ts page/createPage/createForm) does not scroll, find the element that clips or captures the scroll (shell layout, page grid, RichTextEditor), and fix it at its owner without a page-specific override. Browser proof that the Create Campaign button is reachable by scrolling at desktop and 375 px.",
               "note": "Bug found in UAT round 1 (2026-12-02).",
               "mergedAt": "2026-12-02"
+            },
+            {
+              "id": "CAMPAIGN-1.T2",
+              "status": "TODO",
+              "closes": ["CAMPAIGN-1.5", "CAMPAIGN-1.6"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 1
+              },
+              "text": "Remove nested <main> from pages and layouts rendered inside Shell (campaign pages, tabletop, AuthoringLayout) so Shell owns the landmark; replace the disabled Create Campaign button with submit-time inline validation and focus on the first missing field.",
+              "note": "Parked in future-enhancements.md from the CAMPAIGN-1.T1 review; user asked to fix both (2026-12-03)."
             }
           ],
           "wsjf": {

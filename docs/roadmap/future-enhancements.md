@@ -834,9 +834,6 @@ A multi-creature Conjure spell makes one token per creature, each with its own h
   - A way to select text inside stretched Sheet cards.
   - A phone capture of the Features tab: the phone fixture ignores `initialTab`.
   - A "0 of N chosen" count on proficiency choices.
-- Create a Campaign polish, from the CAMPAIGN-1.T1 review (2026-12-02, `.impeccable/critique/campaign-create-scroll/`).
-  - The page renders its own `<main>` inside the Shell's `<main>`, so there are two main landmarks. Check other pages for the same.
-  - Create Campaign stays disabled until a Game System and Rules Catalogue are picked, with nothing saying why.
 
 ### Adventure Module Packages
 
