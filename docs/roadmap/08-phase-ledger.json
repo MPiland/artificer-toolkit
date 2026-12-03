@@ -7324,7 +7324,7 @@
                 "size": 2
               },
               "text": "Critique and redesign the Table tab (CampaignTableSettings in CampaignDetailPage) with impeccable: fix alignment at the layout owner so varying text length cannot shift rows, at desktop and 375 px. Storybook stories with short and long content plus a browser visual check.",
-              "note": "UAT round 1 (2026-12-03)."
+              "note": "UAT round 1 (2026-12-03). User screenshot of the Table tab (desktop, dark theme) shows: (1) Rules automation is a 4-column grid where descriptions of different lengths push each control to a different height (Automation mode select sits well above Noticing concealed zones; Initiative tie resolver sits above Reaction time and Initiative policy); (2) checkboxes (Track ammunition, Automatic cover) share the grid with selects, so their long descriptions form ragged text columns; (3) empty number inputs (Normal cadence, Expected duration, Quorum) and empty selects (Initiative policy, tie resolver, Optional combat rules) show no placeholder or default hint; (4) Absent-character policy, Content guidance and Allowed content and rules are large textareas with no description. Direction to evaluate with impeccable: group settings into clear sections and use one setting per row (label and description on one side, control aligned on the other, or controls anchored to a shared baseline) so text length never moves a control; show defaults in empty fields."
             }
           ],
           "wsjf": {
