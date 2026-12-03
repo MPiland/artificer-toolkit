@@ -7202,7 +7202,7 @@
         {
           "id": "CAMPAIGN-1",
           "title": "Create and manage a Campaign",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [
             "apps/apis/convex/campaigns/lifecycle.test.ts",
             "apps/apis/convex/campaigns/deletionLifecycle.test.ts"
@@ -7250,17 +7250,29 @@
             {
               "id": "CAMPAIGN-1.5",
               "text": "Every signed-in page exposes exactly one main landmark: the app shell owns <main>, and no page or layout rendered inside it adds a second one.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 (user, 2026-12-03): fix the two issues parked from the CAMPAIGN-1.T1 review"
+              ],
+              "proof": [
+                "apps/web/tests/e2e/storybook/campaignCreateScroll.spec.ts › Create a Campaign validation (CAMPAIGN-5, CAMPAIGN-6) › has the app shell as its only main landmark",
+                "apps/web/src/domains/campaigns/CampaignListPage.landmark.test.tsx › Campaign list landmarks › leaves the app shell as the only main landmark (CAMPAIGN-5)",
+                "apps/web/src/domains/campaigns/vtt/CampaignTabletopDeviceGate.test.tsx › CampaignTabletopDeviceGate › leaves the app shell as the only main landmark around the phone notice (CAMPAIGN-5)",
+                "impl: inner <main> became <div> in the campaign create/list/detail/encounter/session pages, tabletop window and device gate, and AuthoringLayout; AuthPageShell and MarketingPage keep theirs (outside Shell); live-backend campaignMembership header selector moved to app-shell-content (campaign-membership-browser green in BJ 47138213514)",
+                "known limits: AuthoringLayout, detail, encounter and session pages have no direct landmark test (same tag swap under Shell)"
               ]
             },
             {
               "id": "CAMPAIGN-1.6",
               "text": "On Create a Campaign, the user always learns why a campaign cannot be created yet: submitting with a missing name, Game System or Primary Rules Catalogue shows an inline error on each missing field and moves focus to the first one, instead of a silently disabled Create Campaign button.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 (user, 2026-12-03): fix the two issues parked from the CAMPAIGN-1.T1 review"
+              ],
+              "proof": [
+                "apps/web/tests/e2e/storybook/campaignCreateScroll.spec.ts › Create a Campaign validation (CAMPAIGN-5, CAMPAIGN-6) › explains each missing field on submit, focuses the first, and clears errors as fields fill",
+                "impl: CampaignCreatePage form is noValidate; submit shows Mantine field errors derived from current values and focuses the first missing field; Create Campaign is disabled only while systems.isError (alert shown)",
+                "known limits: only the focused field's error is announced to screen readers; no live-region summary"
               ]
             }
           ],
@@ -7281,7 +7293,7 @@
             },
             {
               "id": "CAMPAIGN-1.T2",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["CAMPAIGN-1.5", "CAMPAIGN-1.6"],
               "wsjf": {
                 "bv": 5,
@@ -7290,7 +7302,8 @@
                 "size": 1
               },
               "text": "Remove nested <main> from pages and layouts rendered inside Shell (campaign pages, tabletop, AuthoringLayout) so Shell owns the landmark; replace the disabled Create Campaign button with submit-time inline validation and focus on the first missing field.",
-              "note": "Parked in future-enhancements.md from the CAMPAIGN-1.T1 review; user asked to fix both (2026-12-03)."
+              "note": "Parked in future-enhancements.md from the CAMPAIGN-1.T1 review; user asked to fix both (2026-12-03).",
+              "mergedAt": "2026-12-03"
             }
           ],
           "wsjf": {
