@@ -305739,6 +305739,17 @@ export declare const api: {
           version: number;
         }
       >;
+      createForEmail: FunctionReference<
+        "mutation",
+        "public",
+        {
+          email: string;
+          expectedListingVersion: number;
+          expiresAt?: string;
+          listingPublicId: string;
+        },
+        null
+      >;
       decline: FunctionReference<
         "mutation",
         "public",
@@ -307133,18 +307144,6 @@ export declare const api: {
           status: "ACTIVE" | "SUSPENDED" | null;
         }
       >;
-      initialize: FunctionReference<
-        "mutation",
-        "public",
-        {},
-        {
-          adultAttestedAt: string | null;
-          contentPreference: "STANDARD" | "MATURE";
-          eligible: boolean;
-          profilePublicId: string | null;
-          status: "ACTIVE" | "SUSPENDED" | null;
-        }
-      >;
       updatePreference: FunctionReference<
         "mutation",
         "public",
@@ -307517,6 +307516,7 @@ export declare const internal: {
     >;
   };
   authInvitationActions: {
+    issue: FunctionReference<"action", "internal", { email: string }, null>;
     redeem: FunctionReference<
       "action",
       "internal",
@@ -313910,6 +313910,36 @@ export declare const internal: {
           profileGeneration?: number;
         },
         null
+      >;
+    };
+    profileBackfill: {
+      profiles: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+      run: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
       >;
     };
     profileModerationCleanup: {
