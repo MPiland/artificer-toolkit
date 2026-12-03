@@ -7746,10 +7746,11 @@
             },
             {
               "id": "SOCIAL-1.12",
-              "text": "A GM can invite a player by username or by email address. An email invitation to someone without an account sends an email that leads through sign-up; once they sign up, the pending invitation is in their Social Hub inbox and accepting it adds them to the Party. An email that matches an existing account delivers the invitation to that account. The GM never sees whether an email belongs to an account or the invitee's email address after sending, and email invitations are rate limited per GM.",
+              "text": "A GM can invite a player by username or by email address. A username must belong to an existing account; an unknown username is rejected with a clear message suggesting an email invitation instead. An email address may belong to someone without an account: they receive an email whose link takes them through sign-up, and once signed up the invitation is in their Social Hub inbox exactly like any other invitation, and accepting it adds them to the Party. An email that matches an existing account delivers the invitation to that account. The GM never sees whether an email belongs to an account or the invitee's email address after sending, and email invitations are rate limited per GM.",
               "status": "TODO",
               "origin": [
-                "UAT round 1 finding (user, 2026-12-03): inviting is username-only, so a friend without an account cannot be invited; \"we need to add username or email\"."
+                "UAT round 1 finding (user, 2026-12-03): inviting is username-only, so a friend without an account cannot be invited; \"we need to add username or email\".",
+                "User clarification (2026-12-03): username invites are for real users only; email invites may target non-users, who sign up from the link and then find the invitation in their inbox like a normal user, so a GM can invite a friend who has not signed up yet."
               ]
             }
           ],
