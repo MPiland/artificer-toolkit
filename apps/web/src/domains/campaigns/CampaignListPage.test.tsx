@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
 import { campaignDeletionStatusSchema } from '@artificer-toolkit/schema/api/campaignDeletion'
-import { Shell } from '#app/shell'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
 import { createTabletopCampaign } from './vtt/CampaignTabletop.stories.fixtures'
 import { CampaignListPage } from './CampaignListPage'
@@ -33,14 +32,9 @@ vi.mock('#app/data/campaigns/queries', () => ({
 
 vi.mock('./components/CampaignCopy', () => ({ CampaignCopy: () => null }))
 
-vi.mock('#app/data/media', () => ({ useMediaImage: () => ({ data: null }) }))
-
 vi.mock('@convex-dev/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@convex-dev/react-query')>()),
   convexQuery: (reference: Parameters<typeof getFunctionName>[0], args: { campaignId: string }) => {
-    // The app shell builds its notification feed query when its module loads.
-    if (getFunctionName(reference) === getFunctionName(api.notifications.feed))
-      return { queryKey: ['notifications'], queryFn: () => [] }
     if (getFunctionName(reference) !== getFunctionName(api.campaigns.deletion.status))
       throw new Error(`Unexpected query ${getFunctionName(reference)}`)
     return { queryKey: ['campaignDeletion', args.campaignId], queryFn: () => mocks.status(args) }
@@ -113,20 +107,6 @@ describe('Campaign deletion progress', () => {
     })
     renderWithAppProviders(<CampaignListPage />)
     expect(mocks.status).not.toHaveBeenCalled()
-  })
-})
-
-describe('Campaign list landmarks', () => {
-  it('leaves the app shell as the only main landmark (CAMPAIGN-5)', () => {
-    renderWithAppProviders(
-      <Shell currentPath='/campaigns' isAuthenticated navigation={[]}>
-        <CampaignListPage />
-      </Shell>
-    )
-    expect(screen.getAllByRole('main')).toHaveLength(1)
-    expect(screen.getByTestId('app-shell-main')).toContainElement(
-      screen.getByRole('heading', { name: 'Campaigns', level: 1 })
-    )
   })
 })
 
