@@ -7698,6 +7698,14 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): posting a Campaign means going to Social Hub > New Post; contextually the GM expects \"Post to Social Hub\" on the Campaign. Log only."
               ]
+            },
+            {
+              "id": "SOCIAL-1.9",
+              "text": "Every safety practice option (Session zero, Lines and veils, X-card, Open door, Script change, Other) explains in one plain sentence what it means, readable on desktop and touch without hovering: on the listing form's Expectations and safety section and wherever a listing shows its practices to players.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): the expectations and safety checkboxes are not intuitive and need tooltips explaining what they mean."
+              ]
             }
           ],
           "tasks": [
@@ -7713,6 +7721,19 @@
               },
               "text": "Seam-audit social/invitations.ts (invitations are listing-scoped today) and decide how a Campaign-scoped invitation works without a listing; add Invite player to the Campaign Party section and to the Social Hub Invitations tab, reusing SocialInviteDialog behavior. Browser journey: GM invites from the Campaign, player accepts and appears on the Party roster. Also add a Post to Social Hub action on the Campaign that opens the listing form with the Campaign preselected (or the existing listing).",
               "note": "Logged only at the user's request (2026-12-03); not started. Workaround in UAT: create a hosting listing for the Campaign, then Invite player from Social Hub > Hosting."
+            },
+            {
+              "id": "SOCIAL-1.T2",
+              "status": "TODO",
+              "closes": ["SOCIAL-1.9"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 2,
+                "size": 1
+              },
+              "text": "Add a short description to each safetyPracticeOptions entry (socialModels.ts) and render it with the option in SocialListingExpectationsSection (Mantine Checkbox description) and on listing views that show practices to players. Prefer always-visible descriptions over hover tooltips, which touch users cannot open. Invoke impeccable for copy and layout.",
+              "note": "User asked for tooltips; recommended inline descriptions for touch and accessibility (2026-12-03)."
             }
           ],
           "wsjf": {
