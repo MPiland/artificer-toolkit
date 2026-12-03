@@ -17,9 +17,9 @@ export const GatedTabletop: Story = {
   args: {
     campaignRouteParams: { campaignPublicId: 'camp1', campaignSlug: 'the-lost-mine' },
     children: (
-      <main>
+      <div>
         <Title order={1}>Tabletop stage</Title>
-      </main>
+      </div>
     )
   }
 }
@@ -28,10 +28,10 @@ export const GatedTabletop: Story = {
 export const EntryPoints: Story = {
   args: GatedTabletop.args,
   render: () => (
-    <main>
+    <div>
       <Title order={1}>Campaign workspace</Title>
       <Text>Session notes stay available on every device.</Text>
       <CampaignTabletopLauncher campaign={createTabletopCampaign('OWNER')} />
-    </main>
+    </div>
   )
 }

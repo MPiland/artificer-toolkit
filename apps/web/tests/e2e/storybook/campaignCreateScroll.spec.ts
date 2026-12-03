@@ -21,6 +21,46 @@ async function chooseSystemAndCatalogue(page: Page) {
   await page.getByRole('option', { name: 'Story Rules Catalogue' }).click()
 }
 
+test.describe('Create a Campaign validation (CAMPAIGN-5, CAMPAIGN-6)', () => {
+  test('has the app shell as its only main landmark', async ({ page }) => {
+    await openCreatePage(page)
+    await expect(page.getByRole('main')).toHaveCount(1)
+    await expect(page.getByRole('main')).toHaveAttribute('data-testid', 'app-shell-main')
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
+  test('explains each missing field on submit, focuses the first, and clears errors as fields fill', async ({
+    page
+  }) => {
+    await openCreatePage(page)
+    const create = page.getByRole('button', { name: 'Create Campaign' })
+    await expect(create).toBeEnabled()
+    await create.click()
+
+    const name = page.getByLabel(/^Campaign name/)
+    const system = page.getByRole('combobox', { name: /^Game System/ })
+    await expect(page.getByText('Enter a Campaign name.')).toBeVisible()
+    await expect(page.getByText('Select a Game System.')).toBeVisible()
+    await expect(
+      page.getByText('Select a Game System first, then a Primary Rules Catalogue.')
+    ).toBeVisible()
+    await expect(name).toBeFocused()
+
+    await name.fill('Lost Mine')
+    await expect(page.getByText('Enter a Campaign name.')).toBeHidden()
+    await system.click()
+    await page.getByRole('option', { name: 'Story System' }).click()
+    await expect(page.getByText('Select a Game System.')).toBeHidden()
+    await expect(page.getByText('Select a Primary Rules Catalogue.')).toBeVisible()
+
+    await create.click()
+    await expect(page.getByRole('combobox', { name: /^Primary Rules Catalogue/ })).toBeFocused()
+    await page.getByRole('combobox', { name: /^Primary Rules Catalogue/ }).click()
+    await page.getByRole('option', { name: 'Story Rules Catalogue' }).click()
+    await expect(page.getByText('Select a Primary Rules Catalogue.')).toBeHidden()
+  })
+})
+
 for (const [name, viewport] of Object.entries(viewports)) {
   test.describe(`Create a Campaign page at ${name} size`, () => {
     test.use({ viewport })

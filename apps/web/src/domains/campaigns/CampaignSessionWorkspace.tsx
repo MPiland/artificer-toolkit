@@ -63,7 +63,7 @@ export function CampaignSessionWorkspace({
   }
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <CampaignSessionHeader
         campaign={campaign}
         currentUserId={currentUserId}
@@ -130,6 +130,6 @@ export function CampaignSessionWorkspace({
       {campaign.capabilities.manageActiveCampaign ? (
         <CampaignGmRoller campaignId={campaign.id} rollModes={campaign.rollModes} />
       ) : null}
-    </main>
+    </div>
   )
 }

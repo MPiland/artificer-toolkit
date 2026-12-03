@@ -1,7 +1,7 @@
 import { Alert, Button, Group, Select, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { type SubmitEvent, useState } from 'react'
+import { type SubmitEvent, useRef, useState } from 'react'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type {
   CampaignContentMaturityDto,
@@ -28,6 +28,17 @@ export function CampaignCreatePage() {
   const [contentMaturity, setContentMaturity] = useState<CampaignContentMaturityDto>('STANDARD')
   const [gameSystemId, setGameSystemId] = useState('')
   const [primaryRulesCatalogueId, setPrimaryRulesCatalogueId] = useState('')
+  const [showErrors, setShowErrors] = useState(false)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const systemInput = useRef<HTMLInputElement>(null)
+  const catalogueInput = useRef<HTMLInputElement>(null)
+  const nameError = name.trim() ? null : 'Enter a Campaign name.'
+  const systemError = gameSystemId ? null : 'Select a Game System.'
+  const catalogueError = primaryRulesCatalogueId
+    ? null
+    : gameSystemId
+      ? 'Select a Primary Rules Catalogue.'
+      : 'Select a Game System first, then a Primary Rules Catalogue.'
   const selectedSystem = systems.data?.find((system) => system.id === gameSystemId)
   const createNativeCampaign = useConvexMutation(convexApi.campaigns.create.create)
   const createCampaign = useMutation({
@@ -54,17 +65,22 @@ export function CampaignCreatePage() {
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
-    if (!gameSystemId || !primaryRulesCatalogueId) return
+    if (nameError || systemError || catalogueError) {
+      setShowErrors(true)
+      const firstInvalid = nameError ? nameInput : systemError ? systemInput : catalogueInput
+      firstInvalid.current?.focus()
+      return
+    }
     createCampaign.mutate()
   }
 
   return (
-    <main className={`${sharedStyles.page} ${sharedStyles.createPage}`}>
+    <div className={`${sharedStyles.page} ${sharedStyles.createPage}`}>
       <header className={sharedStyles.createHeader}>
         <Title order={1}>Create a Campaign</Title>
         <Text c='dimmed'>Open a table and invite players when you are ready.</Text>
       </header>
-      <form className={sharedStyles.createForm} onSubmit={handleSubmit}>
+      <form className={sharedStyles.createForm} noValidate onSubmit={handleSubmit}>
         {createCampaign.error ? (
           <Alert color='red' title='Campaign not created'>
             {createCampaign.error.message}
@@ -77,9 +93,11 @@ export function CampaignCreatePage() {
         ) : null}
         <TextInput
           classNames={{ input: sharedStyles.input }}
+          error={showErrors ? nameError : null}
           label='Campaign name'
           maxLength={100}
           onChange={(event) => setName(event.currentTarget.value)}
+          ref={nameInput}
           required
           value={name}
         />
@@ -104,11 +122,13 @@ export function CampaignCreatePage() {
         <Select
           data={(systems.data ?? []).map((system) => ({ value: system.id, label: system.label }))}
           disabled={systems.isPending}
+          error={showErrors ? systemError : null}
           label='Game System'
           onChange={(value) => {
             setGameSystemId(value ?? '')
             setPrimaryRulesCatalogueId('')
           }}
+          ref={systemInput}
           required
           searchable
           value={gameSystemId || null}
@@ -119,17 +139,15 @@ export function CampaignCreatePage() {
             label: catalogue.label
           }))}
           disabled={!selectedSystem}
+          error={showErrors ? catalogueError : null}
           label='Primary Rules Catalogue'
           onChange={(value) => setPrimaryRulesCatalogueId(value ?? '')}
+          ref={catalogueInput}
           required
           value={primaryRulesCatalogueId || null}
         />
         <Group className={sharedStyles.createActions}>
-          <Button
-            disabled={!gameSystemId || !primaryRulesCatalogueId || systems.isError}
-            loading={createCampaign.isPending}
-            type='submit'
-          >
+          <Button disabled={systems.isError} loading={createCampaign.isPending} type='submit'>
             Create Campaign
           </Button>
           <Button component={Link} to='/campaigns' variant='default'>
@@ -137,6 +155,6 @@ export function CampaignCreatePage() {
           </Button>
         </Group>
       </form>
-    </main>
+    </div>
   )
 }
