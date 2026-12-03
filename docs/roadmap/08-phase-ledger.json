@@ -7690,20 +7690,28 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): after creating a Campaign there is no way to invite a player from Campaign management, and the Social Hub Invitations tab has no Invite player button; inviting today requires creating a hosting listing first. User: log only, do not fix yet."
               ]
+            },
+            {
+              "id": "SOCIAL-1.8",
+              "text": "A GM can post their Campaign to the Social Hub from the Campaign itself (a \"Post to Social Hub\" action on Campaign management) that opens the listing form with that Campaign already chosen; when a listing already exists, the action opens it instead.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): posting a Campaign means going to Social Hub > New Post; contextually the GM expects \"Post to Social Hub\" on the Campaign. Log only."
+              ]
             }
           ],
           "tasks": [
             {
               "id": "SOCIAL-1.T1",
               "status": "TODO",
-              "closes": ["SOCIAL-1.6", "SOCIAL-1.7"],
+              "closes": ["SOCIAL-1.6", "SOCIAL-1.7", "SOCIAL-1.8"],
               "wsjf": {
                 "bv": 8,
                 "tc": 5,
                 "rr": 3,
                 "size": 3
               },
-              "text": "Seam-audit social/invitations.ts (invitations are listing-scoped today) and decide how a Campaign-scoped invitation works without a listing; add Invite player to the Campaign Party section and to the Social Hub Invitations tab, reusing SocialInviteDialog behavior. Browser journey: GM invites from the Campaign, player accepts and appears on the Party roster.",
+              "text": "Seam-audit social/invitations.ts (invitations are listing-scoped today) and decide how a Campaign-scoped invitation works without a listing; add Invite player to the Campaign Party section and to the Social Hub Invitations tab, reusing SocialInviteDialog behavior. Browser journey: GM invites from the Campaign, player accepts and appears on the Party roster. Also add a Post to Social Hub action on the Campaign that opens the listing form with the Campaign preselected (or the existing listing).",
               "note": "Logged only at the user's request (2026-12-03); not started. Workaround in UAT: create a hosting listing for the Campaign, then Invite player from Social Hub > Hosting."
             }
           ],
