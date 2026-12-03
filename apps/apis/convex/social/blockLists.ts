@@ -1,5 +1,6 @@
 import { stream } from 'convex-helpers/server/stream'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
+import { EncounterDomainRejection } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   socialBlockListInputSchema,
   socialBlockPageSchema,
@@ -41,7 +42,11 @@ export const list = query({
             createdAt: block.createdAt
           }
         } catch (error) {
-          if (error instanceof Error && error.message === 'Social profile not found.') return null
+          if (
+            error instanceof EncounterDomainRejection &&
+            error.data.message === 'Social profile not found.'
+          )
+            return null
           throw error
         }
       })

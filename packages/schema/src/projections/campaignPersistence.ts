@@ -111,7 +111,23 @@ export const campaignStoredInviteSchema = lazySchema(() =>
       listingGeneration: z.optional(z.number().check(z.int()).check(z.nonnegative())),
       ownerProfileGeneration: z.optional(z.number().check(z.int()).check(z.nonnegative())),
       participantProfileGeneration: z.optional(z.number().check(z.int()).check(z.nonnegative())),
+      /** Sent to an email address: hidden from the host, who never learns who holds the address. */
+      addressedByEmail: z.optional(z.literal(true)),
       updatedAt: timestampSchema
     }
   )
+)
+
+/**
+ * A listing invitation sent to an email address that has no verified account yet. It holds only
+ * the address's SHA-256 digest and becomes a `campaignInvites` row when an account verifies it.
+ */
+export const campaignStoredEmailInviteSchema = lazySchema(() =>
+  z.strictObject({
+    listingId: uuidSchema,
+    createdBy: uuidSchema,
+    emailDigest: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
+    expiresAt: timestampSchema,
+    createdAt: timestampSchema
+  })
 )

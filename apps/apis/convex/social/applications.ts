@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   socialApplicationDtoSchema,
@@ -33,7 +34,7 @@ export const getOwn = query({
     const input = socialApplicationPublicIdInputSchema.parse(args)
     const value = await readApplication(ctx, input.applicationPublicId)
     if (!value.applicant || value.applicant.userId !== actor.userId)
-      throw new Error('Social application not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social application not found.')
     await requireAdmissionPair(ctx, value.host, value.applicant)
     return presentApplication(ctx, value, true, actor.contentPreference === 'MATURE')
   }
@@ -57,14 +58,14 @@ export const submit = mutation({
       listing.audience !== 'PUBLIC' ||
       listing.moderationStatus !== 'VISIBLE'
     )
-      throw new Error('Social listing not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
     if (listing.version !== input.expectedListingVersion)
-      throw new Error('Social listing version conflict.')
+      rejectDomain('SOCIAL_REFUSED', 'Social listing version conflict.')
     const members = await readActiveCampaignMembers(ctx, campaign)
     if (members.some((member) => member.userId === applicant.userId))
-      throw new Error('You are already a member of this Campaign.')
+      rejectDomain('SOCIAL_REFUSED', 'You are already a member of this Campaign.')
     if (members.filter((member) => member.role === 'PLAYER').length >= listing.capacity)
-      throw new Error('This table no longer has an available seat.')
+      rejectDomain('SOCIAL_REFUSED', 'This table no longer has an available seat.')
     for (const status of ['SUBMITTED', 'ACCEPTED'] as const) {
       const existing = await ctx.db
         .query('socialApplications')
@@ -93,7 +94,8 @@ export const submit = mutation({
             workflowKey: 'social-application-submitted',
             occurredAt: staleAt
           })
-        } else throw new Error('You already have an active application for this listing.')
+        } else
+          rejectDomain('SOCIAL_REFUSED', 'You already have an active application for this listing.')
       }
     }
     await consumeSocialRateLimit(ctx, applicant.userId, 'APPLICATION')
@@ -148,10 +150,10 @@ export const withdraw = mutation({
     const input = socialApplicationVersionInputSchema.parse(args)
     const value = await readApplication(ctx, input.applicationPublicId)
     if (!value.applicant || value.applicant.userId !== actor.userId)
-      throw new Error('Social application not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social application not found.')
     const { application } = value
     if (application.status !== 'SUBMITTED' || application.version !== input.expectedVersion)
-      throw new Error('Social application version conflict.')
+      rejectDomain('SOCIAL_REFUSED', 'Social application version conflict.')
     const now = new Date(Math.max(Date.now(), Date.parse(application.updatedAt) + 1)).toISOString()
     const updated = {
       ...application,
@@ -193,12 +195,12 @@ export const decide = mutation({
     }
     const value = await readApplication(ctx, input.applicationPublicId)
     if (value.campaign.ownerUserId !== actor.userId)
-      throw new Error('Social application not found.')
-    if (!value.applicant) throw new Error('Social application not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social application not found.')
+    if (!value.applicant) rejectDomain('SOCIAL_REFUSED', 'Social application not found.')
     await requireAdmissionPair(ctx, value.host, value.applicant)
     const { application } = value
     if (application.status !== 'SUBMITTED' || application.version !== input.expectedVersion)
-      throw new Error('Social application version conflict.')
+      rejectDomain('SOCIAL_REFUSED', 'Social application version conflict.')
     const now = new Date(Math.max(Date.now(), Date.parse(application.updatedAt) + 1)).toISOString()
     const updated = {
       ...application,

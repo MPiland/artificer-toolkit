@@ -46,14 +46,14 @@ export const FailedSendCanRetry: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = within(await body.findByRole('dialog'))
     await userEvent.type(
-      await dialog.findByRole('textbox', { name: /Username/ }),
+      await dialog.findByRole('textbox', { name: 'Email or username' }),
       REVIEW_STORY_PEER.username
     )
     await userEvent.click(dialog.getByRole('button', { name: 'Send invitation' }))
     await expect(
       await dialog.findByText('This user already has a pending invitation.')
     ).toBeVisible()
-    await expect(dialog.getByRole('textbox', { name: /Username/ })).toHaveValue(
+    await expect(dialog.getByRole('textbox', { name: 'Email or username' })).toHaveValue(
       REVIEW_STORY_PEER.username
     )
     await userEvent.click(dialog.getByRole('button', { name: 'Send invitation' }))
@@ -64,6 +64,40 @@ export const FailedSendCanRetry: Story = {
       username: REVIEW_STORY_PEER.username
     }
     await expect(writesTo(api.social.invitations.create)).toEqual([sent, sent])
+  }
+}
+
+export const EmailInvitation: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const listing = await readSeededListing(canvas)
+    await userEvent.click(
+      await canvas.findByRole(
+        'button',
+        { name: 'Invite player' },
+        { timeout: socialStoryLoadTimeout }
+      )
+    )
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = within(await body.findByRole('dialog'))
+    await userEvent.type(
+      await dialog.findByRole('textbox', { name: 'Email or username' }),
+      '  new.player@example.invalid '
+    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Send invitation' }))
+    await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(
+      await body.findByText(
+        "Invitation sent. They'll find it in their Social Hub inbox after signing in."
+      )
+    ).toBeVisible()
+    await expect(writesTo(api.social.invitations.createForEmail)).toEqual([
+      {
+        listingPublicId: listing.listingPublicId,
+        expectedListingVersion: listing.version,
+        email: 'new.player@example.invalid'
+      }
+    ])
+    await expect(writesTo(api.social.invitations.create)).toEqual([])
   }
 }
 

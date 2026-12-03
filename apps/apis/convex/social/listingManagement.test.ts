@@ -4,7 +4,6 @@ import type { z } from 'zod'
 import type { CreateCampaignInput } from '@artificer-toolkit/schema/api/campaignCore'
 import type {
   CreateSocialListingInput,
-  SocialEligibilityDto,
   SocialListingDto,
   UpdateSocialListingInput
 } from '@artificer-toolkit/schema/api/socialHub'
@@ -19,11 +18,6 @@ import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.j
 import { fixture as characterFixture } from '../../tests/fixtures/characters'
 import { api } from '../_generated/api'
 
-const initializeSocial = makeFunctionReference<
-  'mutation',
-  Record<string, never>,
-  SocialEligibilityDto
->('social/profiles:initialize')
 const createDraft = makeFunctionReference<
   'mutation',
   { input: CreateSocialListingInput },
@@ -107,8 +101,6 @@ async function setup() {
     username: 'ManagementPlayer',
     bio: null
   })
-  await base.owner.caller.mutation(initializeSocial, {})
-  await base.other.caller.mutation(initializeSocial, {})
   const campaign = await base.owner.caller.mutation(api.campaigns.create.create, campaignInput)
   await base.t.run((ctx) =>
     ctx.db.insert('campaignMemberships', {

@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Alert, Badge, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
@@ -81,7 +82,7 @@ function SocialApplicationsList({ applicationPublicId }: { applicationPublicId?:
     <>
       {loadingFirstPage ? <LoadingState label='Loading applications' variant='rows' /> : null}
       {direct.isError ? <Alert color='gray'>This item is no longer available.</Alert> : null}
-      {withdraw.error ? <Alert color='red'>{withdraw.error.message}</Alert> : null}
+      {withdraw.error ? <Alert color='red'>{errorMessage(withdraw.error)}</Alert> : null}
       {exhaustedEmpty && !applicationPublicId ? (
         <SocialEmptyState
           title='No applications yet'

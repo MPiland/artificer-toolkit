@@ -18,7 +18,6 @@ export async function fixture() {
     [base.other, 'AdmissionPlayer']
   ] as const) {
     await actor.caller.mutation(api.account.updateProfile, { username, bio: null })
-    await actor.caller.mutation(api.social.profiles.initialize, {})
   }
   const campaign = await base.owner.caller.mutation(api.campaigns.create.create, {
     name: 'A shitstorm campaign',
@@ -95,7 +94,6 @@ export async function fixture() {
     const identity = await caller.query(api.account.identity, {})
     if (!identity) throw new Error('Missing actor identity.')
     await caller.mutation(api.account.updateProfile, { username, bio: null })
-    await caller.mutation(api.social.profiles.initialize, {})
     return { caller, userId: identity.userId }
   }
   const snapshot = () =>

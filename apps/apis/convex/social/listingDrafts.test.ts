@@ -7,7 +7,6 @@ import type {
 import type {
   CreateSocialListingInput,
   UpdateSocialListingInput,
-  SocialEligibilityDto,
   SocialListingDto
 } from '@artificer-toolkit/schema/api/socialHub'
 import type {
@@ -23,9 +22,6 @@ import { api } from '../_generated/api'
 
 const campaignCreate = makeFunctionReference<'mutation', CreateCampaignInput, CampaignDetailDto>(
   'campaigns/create:create'
-)
-const initialize = makeFunctionReference<'mutation', Record<string, never>, SocialEligibilityDto>(
-  'social/profiles:initialize'
 )
 const create = makeFunctionReference<
   'mutation',
@@ -80,15 +76,18 @@ function input(campaignId: string): CreateSocialListingInput {
   }
 }
 
-async function fixture(initializeSocial = true) {
+async function fixture(withSocialProfiles = true) {
   const base = await characterFixture()
   for (const [actor, username] of [
     [base.owner, 'SocialOwner'],
     [base.other, 'SocialOther']
-  ] as const) {
+  ] as const)
     await actor.caller.mutation(api.account.updateProfile, { username, bio: null })
-    if (initializeSocial) await actor.caller.mutation(initialize, {})
-  }
+  // An account created before SOCIAL-1.14 has no Social profile until the backfill runs.
+  if (!withSocialProfiles)
+    await base.t.run(async (ctx) => {
+      for (const row of await ctx.db.query('socialProfiles').collect()) await ctx.db.delete(row._id)
+    })
   const campaign = await base.owner.caller.mutation(campaignCreate, campaignInput)
   return { ...base, campaign }
 }

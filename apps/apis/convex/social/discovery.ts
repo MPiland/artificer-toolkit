@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   socialProfileDtoSchema,
@@ -28,7 +29,7 @@ export const getProfile = query({
       .query('socialProfiles')
       .withIndex('by_publicId', (q) => q.eq('id', profilePublicId.toLowerCase()))
       .unique()
-    if (!row) throw new Error('Social profile not found.')
+    if (!row) rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
     const { _id, _creationTime, ...stored } = row
     const profile = socialStoredProfileSchema.parse(stored)
     const account = await readDiscoverableAccount(ctx, viewer, profile)
@@ -37,7 +38,7 @@ export const getProfile = query({
       !account ||
       (profile.userId !== viewer.userId && readProfileVisibility(account) !== 'PUBLIC')
     )
-      throw new Error('Social profile not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
     return presentSocialProfile(ctx, profile)
   }
 })
@@ -52,12 +53,12 @@ export const getListing = query({
       .query('socialListings')
       .withIndex('by_publicId', (q) => q.eq('id', listingPublicId.toLowerCase()))
       .unique()
-    if (!row) throw new Error('Social listing not found.')
+    if (!row) rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
     const { _id, _creationTime, ...stored } = row
     const listing = await resolveListingSuspension(ctx, socialStoredListingSchema.parse(stored))
     const host = (await readProfile(ctx, row.ownerUserId))?.profile
     if (!host || !(await readDiscoverableAccount(ctx, viewer, host)))
-      throw new Error('Social listing not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
     const campaign = await requireOwnedCampaign(ctx, row.campaignId, row.ownerUserId)
     const owner = campaign.ownerUserId === viewer.userId
     if (
@@ -67,7 +68,7 @@ export const getListing = query({
         row.moderationStatus !== 'VISIBLE' ||
         campaign.status !== 'ACTIVE')
     )
-      throw new Error('Social listing not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
     return presentListing(
       ctx,
       listing,

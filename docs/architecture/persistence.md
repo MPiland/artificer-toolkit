@@ -1648,15 +1648,24 @@ component for any deployment with existing profiles (expand, backfill, tighten).
 
 Tables: `socialProfiles` (private account UUID, independent public Social UUID, adult attestation, viewing
 preference, moderation status, version), `socialListings` (one per Campaign; draft, open and closed states, with
-`search_discovery`), `socialApplications`, `campaignInvites`, `socialBlocks` (directional pair), `socialReports`,
+`search_discovery`), `socialApplications`, `campaignInvites`, `campaignEmailInvites` (email invitations waiting
+for sign-up, keyed by an address digest), `socialBlocks` (directional pair), `socialReports`,
 `socialModerationActions` and the immutable `socialProfileInvalidations`, `socialListingInvalidations` and
 `socialBlockInvalidations`. Social DTOs carry no Campaign or account IDs, email or roster; Standard prose is
 always masked, and Mature originals reach only the owner or an adult-attested viewer who chose Mature.
 
+Every account gets its `socialProfiles` row in the Better Auth create trigger (`onAuthUserCreate`, through
+`social/profiles.createSocialProfile`), in the same transaction as its `userProfiles` row; there is no client
+initialize call. `social/profileBackfill:run` (Migrations component, idempotent) gives accounts created before
+SOCIAL-1.14 their profile; run it once per deployment that has such accounts.
+
+Social refusals are thrown with `rejectDomain('SOCIAL_REFUSED', message)`, so clients receive ConvexError
+domain-rejection data through `lib/domainRejectionTransport.ts` and show its message.
+
 ### Social rate limits
 
 `SOCIAL_RATE_LIMITS` (`packages/shared/src/domains/social/rateLimitPolicy.ts`) allows applications 10/hour and
-30/day, invitations 20/hour, reports 5/hour and 20/day, and block/unblock 30/hour. `lib/rateLimits.ts` maps each
+30/day, invitations 20/hour, email invitations 10/hour and 30/day, reports 5/hour and 20/day, and block/unblock 30/hour. `lib/rateLimits.ts` maps each
 onto a `@convex-dev/rate-limiter` fixed UTC window keyed by user ID and consumes it inside the authorized source
 mutation, so a rejected attempt consumes nothing. The same module owns the non-Social user limits (see
 [live sessions](live-sessions.md#security-and-limits)); account deletion resets every user-keyed counter.
@@ -1688,6 +1697,17 @@ snapshot a generation on pending requests; the earliest later BLOCK, HIDE or SUS
 Scheduled cleanup (`blockCleanup`, `listingModerationCleanup`, `profileModerationCleanup`) pages 20 requests at a
 time, cancels notifications and reschedules. Reversal never revives an invalidated request, and accepted
 membership is unchanged.
+
+Invitations name a username (`social/invitations:create`, which refuses an unknown one) or an email address
+(`createForEmail`, SOCIAL-1.12). An email invitation answers the host identically whatever the address holds:
+a verified account with a Social profile gets a `campaignInvites` row flagged `addressedByEmail`; any other
+address gets a `campaignEmailInvites` row, and an address with no account also gets an ACCOUNTS-12 account
+invitation, whose token `authInvitationActions:issue` mints outside scheduler arguments. When an address is
+verified (account creation or a later verification, in `auth.ts` triggers), `bindEmailInvitations` turns its
+waiting rows into inbox invitations in the same transaction. Hosts never see `addressedByEmail` invitations in
+`listListingInvitations` or `getForListing`, nor a decline notice for them; delivery refusals stay server-side.
+The dispatcher's expiry sweep deletes lapsed `campaignEmailInvites` rows, and account cleanup deletes the ones a
+deleted host created.
 
 ### Reports and moderation
 

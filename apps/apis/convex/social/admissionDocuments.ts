@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   socialApplicationDtoSchema,
   socialProfileDtoSchema
@@ -22,7 +23,7 @@ import {
 } from './admissionInvalidation'
 import { resolveListingSuspension } from './profileInvalidation'
 
-async function findAdmissionListing(ctx: QueryCtx, listingId: string) {
+export async function findAdmissionListing(ctx: QueryCtx, listingId: string) {
   const row = await ctx.db
     .query('socialListings')
     .withIndex('by_publicId', (q) => q.eq('id', listingId.toLowerCase()))
@@ -43,7 +44,7 @@ async function findAdmissionListing(ctx: QueryCtx, listingId: string) {
 
 export async function readAdmissionListing(ctx: QueryCtx, listingId: string) {
   const value = await findAdmissionListing(ctx, listingId)
-  if (!value) throw new Error('Social listing not found.')
+  if (!value) rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
   return value
 }
 
@@ -57,7 +58,7 @@ export async function requireAdmissionPair(
     participant.status !== 'ACTIVE' ||
     (await hasSocialBlock(ctx, host.id, participant.id))
   )
-    throw new Error('Social admission is unavailable.')
+    rejectDomain('SOCIAL_REFUSED', 'Social admission is unavailable.')
 }
 
 export async function findApplication(ctx: QueryCtx, id: string) {
@@ -111,7 +112,7 @@ export async function findApplication(ctx: QueryCtx, id: string) {
 
 export async function readApplication(ctx: QueryCtx, id: string) {
   const value = await findApplication(ctx, id)
-  if (!value) throw new Error('Social application not found.')
+  if (!value) rejectDomain('SOCIAL_REFUSED', 'Social application not found.')
   return value
 }
 
@@ -199,7 +200,7 @@ export async function findInvitation(ctx: QueryCtx, id: string) {
 
 export async function readInvitation(ctx: QueryCtx, id: string) {
   const value = await findInvitation(ctx, id)
-  if (!value) throw new Error('Social invitation not found.')
+  if (!value) rejectDomain('SOCIAL_REFUSED', 'Social invitation not found.')
   return value
 }
 

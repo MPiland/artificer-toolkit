@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { socialReportPublicIdInputSchema } from '@artificer-toolkit/schema/api/socialHub'
 import {
@@ -67,13 +68,14 @@ export const review = mutation({
     const actor = await requireSocialModerator(ctx)
     const input = socialReportReviewInputSchema.parse(args)
     const { rowId, report } = await readModerationReport(ctx, input.reportPublicId)
-    if (report.version !== input.expectedVersion) throw new Error('Social report version conflict.')
+    if (report.version !== input.expectedVersion)
+      rejectDomain('SOCIAL_REFUSED', 'Social report version conflict.')
     if (
       input.action === 'START_REVIEW'
         ? report.status !== 'SUBMITTED'
         : report.status !== 'UNDER_REVIEW'
     )
-      throw new Error('This report cannot make that transition.')
+      rejectDomain('SOCIAL_REFUSED', 'This report cannot make that transition.')
     const now = new Date(Math.max(Date.now(), Date.parse(report.updatedAt) + 1)).toISOString()
     const status =
       input.action === 'START_REVIEW'

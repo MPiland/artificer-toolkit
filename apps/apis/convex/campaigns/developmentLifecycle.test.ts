@@ -271,8 +271,7 @@ describe('reserved native Campaign lifecycle proof', () => {
       username: 'P09CataloguePlayer',
       bio: null
     })
-    await base.owner.caller.mutation(api.social.profiles.initialize, {})
-    const otherSocial = await base.other.caller.mutation(api.social.profiles.initialize, {})
+    const otherSocial = await base.other.caller.query(api.social.profiles.getEligibility, {})
     if (!otherSocial.profilePublicId) throw new Error('Missing public fixture Social profile.')
     await base.owner.caller.mutation(api.social.blocks.create, {
       profilePublicId: otherSocial.profilePublicId

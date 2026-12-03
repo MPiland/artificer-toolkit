@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { socialProfileDtoSchema } from '@artificer-toolkit/schema/api/socialHub'
 import type { SocialStoredProfile } from '@artificer-toolkit/schema/projections/socialPersistence'
 import type { QueryCtx } from '../_generated/server'
@@ -9,7 +10,7 @@ export async function requireSocialViewer(ctx: QueryCtx) {
   const { userId } = await requireIdentity(ctx)
   const profile = (await readProfile(ctx, userId))?.profile
   if (!profile || profile.status !== 'ACTIVE')
-    throw new Error('An active Social profile is required.')
+    rejectDomain('SOCIAL_REFUSED', 'An active Social profile is required.')
   return profile
 }
 
@@ -57,6 +58,6 @@ export async function presentSocialProfile(ctx: QueryCtx, profile: SocialStoredP
     .unique()
   const user = account ? await readAuthUser(ctx, account.authUserId) : null
   const username = user?.displayUsername ?? user?.username
-  if (!username) throw new Error('Social profile not found.')
+  if (!username) rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
   return socialProfileDtoSchema.parse({ profilePublicId: profile.id, username })
 }

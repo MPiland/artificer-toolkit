@@ -299,7 +299,13 @@ const ACCESS: Record<string, Record<string, Access>> = {
   'social/discovery': { getListing: 'signedIn', getProfile: 'signedIn' },
   'social/discoveryLists': { browse: 'signedIn', search: 'signedIn' },
   'social/invitationReads': { getForListing: 'owner', getReceived: 'self' },
-  'social/invitations': { accept: 'self', create: 'owner', decline: 'self', revoke: 'owner' },
+  'social/invitations': {
+    accept: 'self',
+    create: 'owner',
+    createForEmail: 'owner',
+    decline: 'self',
+    revoke: 'owner'
+  },
   'social/listingDrafts': {
     create: 'owner',
     get: 'owner',
@@ -317,7 +323,7 @@ const ACCESS: Record<string, Record<string, Access>> = {
   },
   'social/moderation': { list: 'superadmin', open: 'superadmin', review: 'superadmin' },
   'social/profileModeration': { action: 'superadmin' },
-  'social/profiles': { getEligibility: 'self', initialize: 'self', updatePreference: 'self' },
+  'social/profiles': { getEligibility: 'self', updatePreference: 'self' },
   'social/reports': { create: 'signedIn' }
 }
 

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -73,7 +74,7 @@ export const create = mutation({
     const actor = await requireSocialViewer(ctx)
     const target = await readProfileByPublicId(ctx, input.profilePublicId)
     if (!target || target.status !== 'ACTIVE' || target.id === actor.id)
-      throw new Error('Social profile not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
     const existing = await ctx.db
       .query('socialBlocks')
       .withIndex('by_blockerProfileId_blockedProfileId', (q) =>
@@ -86,8 +87,8 @@ export const create = mutation({
         q.eq('blockerProfileId', target.id).eq('blockedProfileId', actor.id)
       )
       .unique()
-    if (reverse) throw new Error('Social profile not found.')
-    if (existing) throw new Error('This Social profile is already blocked.')
+    if (reverse) rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
+    if (existing) rejectDomain('SOCIAL_REFUSED', 'This Social profile is already blocked.')
     await consumeSocialRateLimit(ctx, actor.userId, 'BLOCK')
     const now = new Date().toISOString()
     const { pair, invalidation } = await readBlockInvalidation(ctx, actor, target)
@@ -137,7 +138,7 @@ export const remove = mutation({
           .eq('blockedProfileId', input.profilePublicId.toLowerCase())
       )
       .unique()
-    if (!block) throw new Error('Social block not found.')
+    if (!block) rejectDomain('SOCIAL_REFUSED', 'Social block not found.')
     await consumeSocialRateLimit(ctx, actor.userId, 'BLOCK')
     const target = await readProfileByPublicId(ctx, block.blockedProfileId)
     if (block.invalidationGeneration === undefined) {

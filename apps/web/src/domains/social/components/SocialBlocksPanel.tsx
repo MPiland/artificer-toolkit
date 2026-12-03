@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Alert, Button, Group, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -48,7 +49,7 @@ function SocialBlockList() {
           </Button>
         </Group>
       ))}
-      {remove.error ? <Alert color='red'>{remove.error.message}</Alert> : null}
+      {remove.error ? <Alert color='red'>{errorMessage(remove.error)}</Alert> : null}
       {blocks.status === 'Exhausted' && blocks.results.length === 0 ? (
         <Text c='dimmed'>You have not blocked anyone.</Text>
       ) : null}

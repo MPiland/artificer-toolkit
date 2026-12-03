@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Alert, Badge, Button, Group, Select, Stack, Text, Textarea, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { notifications } from '@mantine/notifications'
@@ -77,7 +78,7 @@ function SocialModerationWorkspace() {
       {queue.status === 'LoadingFirstPage' ? (
         <LoadingState label='Loading moderation queue' variant='rows' />
       ) : null}
-      {openReport.error ? <Alert color='red'>{openReport.error.message}</Alert> : null}
+      {openReport.error ? <Alert color='red'>{errorMessage(openReport.error)}</Alert> : null}
       {queue.status === 'Exhausted' && queue.results.length === 0 ? (
         <Text c='dimmed'>No reports in the queue.</Text>
       ) : null}
@@ -142,7 +143,9 @@ function SocialModerationWorkspace() {
                     value={reason}
                     onChange={(event) => setReason(event.currentTarget.value)}
                   />
-                  {takeAction.error ? <Alert color='red'>{takeAction.error.message}</Alert> : null}
+                  {takeAction.error ? (
+                    <Alert color='red'>{errorMessage(takeAction.error)}</Alert>
+                  ) : null}
                   <Button
                     disabled={openReport.isPending || !reason.trim()}
                     loading={takeAction.isPending}

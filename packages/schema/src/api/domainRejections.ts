@@ -22,6 +22,7 @@ const reasonsWithoutPayload = [
   'REVERT_UNAVAILABLE',
   'ROLL_UNAVAILABLE',
   'SCENE_NOT_PRESENTED',
+  'SOCIAL_REFUSED',
   'SOURCE_REQUIREMENTS_NOT_MET',
   'TARGET_UNAVAILABLE',
   'TELEPORT_UNAVAILABLE',
@@ -51,6 +52,7 @@ export const DOMAIN_REJECTION_MESSAGES: Record<(typeof reasonsWithoutPayload)[nu
   REVERT_UNAVAILABLE: "The last action can't be undone; adjust manually.",
   ROLL_UNAVAILABLE: 'That roll no longer applies to this decision; roll again.',
   SCENE_NOT_PRESENTED: 'Present this Scene to move Encounter tokens.',
+  SOCIAL_REFUSED: "That Social Hub request can't be completed.",
   SOURCE_REQUIREMENTS_NOT_MET: "This actor doesn't meet the requirements to take that action.",
   TARGET_UNAVAILABLE: 'The target is unavailable.',
   TELEPORT_UNAVAILABLE: 'A teleport spell must be cast first, and it must be unspent.',
@@ -58,7 +60,7 @@ export const DOMAIN_REJECTION_MESSAGES: Record<(typeof reasonsWithoutPayload)[nu
   VERSION_STALE: 'Encounter version is stale.'
 }
 
-/** Why an expected Encounter command was refused; unexpected failures never carry a reason. */
+/** Why an expected command was refused; unexpected failures never carry a reason. */
 export const domainRejectionReasonDtoSchema = lazySchema(() =>
   z.enum([...reasonsWithoutPayload, 'RULE_WARNINGS', 'MAINTAINED_REPLACEMENT_REQUIRED'])
 )

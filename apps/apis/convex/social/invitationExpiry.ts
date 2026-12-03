@@ -51,4 +51,10 @@ export async function expireDueInvitations(ctx: MutationCtx, now: string) {
     .withIndex('by_status_expiresAt_id', (q) => q.eq('status', 'PENDING').lte('expiresAt', now))
     .take(10)
   for (const invitation of due) await expireInvitation(ctx, invitation, now)
+  // An email invitation nobody signed up for leaves no trace once it lapses.
+  const lapsed = await ctx.db
+    .query('campaignEmailInvites')
+    .withIndex('by_expiresAt', (q) => q.lte('expiresAt', now))
+    .take(10)
+  for (const row of lapsed) await ctx.db.delete(row._id)
 }

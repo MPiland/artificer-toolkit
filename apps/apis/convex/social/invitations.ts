@@ -1,37 +1,30 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   createCampaignInviteInputSchema,
+  createCampaignEmailInviteInputSchema,
   campaignInviteVersionInputSchema,
   campaignInviteDtoSchema,
   campaignDetailDtoSchema,
   type CampaignInviteDto,
   type CampaignDetailDto
 } from '@artificer-toolkit/schema/api/campaignCore'
-import { campaignStoredInviteSchema } from '@artificer-toolkit/schema/projections/campaignPersistence'
-import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
+import { campaignStoredEmailInviteSchema } from '@artificer-toolkit/schema/projections/campaignPersistence'
 import { mutation } from '../lib/mutations'
-import { components } from '../_generated/api'
-import {
-  readActiveCampaignMembers,
-  readCampaignDetail,
-  requireCampaignAuthority
-} from '../campaigns/documents'
-import { cancelNotification, enqueueNotification } from '../notifications/intents'
-import { requireSocialViewer, presentSocialProfile } from './visibility'
+import { components, internal } from '../_generated/api'
+import { readCampaignDetail, requireCampaignAuthority } from '../campaigns/documents'
+import { cancelNotification } from '../notifications/intents'
+import { requireSocialViewer } from './visibility'
 import { readProfile } from './profiles'
 import { consumeSocialRateLimit } from '../lib/rateLimits'
-import {
-  readAdmissionListing,
-  readInvitation,
-  presentInvitation,
-  requireAdmissionPair
-} from './admissionDocuments'
+import { readInvitation, presentInvitation, requireAdmissionPair } from './admissionDocuments'
 import { acceptAdmission, notifyInvitationDecision } from './admission'
-import { expireInvitation } from './invitationExpiry'
-import { readBlockInvalidation } from './blockInvalidation'
-import { readAdmissionInvalidation, invitationInvalidationPatch } from './admissionInvalidation'
-import { readListingInvalidation } from './listingInvalidation'
+import {
+  deliverInvitation,
+  invitationEmailDigest,
+  requireInvitableListing
+} from './invitationDelivery'
 
 export const create = mutation({
   args: () => zodToConvexFields(createCampaignInviteInputSchema.shape),
@@ -39,16 +32,7 @@ export const create = mutation({
   handler: async (ctx, args): Promise<CampaignInviteDto> => {
     const actor = await requireSocialViewer(ctx)
     const input = createCampaignInviteInputSchema.parse(args)
-    const value = await readAdmissionListing(ctx, input.listingPublicId)
-    const { listing, campaign, host } = value
-    if (campaign.ownerUserId !== actor.userId) throw new Error('Social listing not found.')
-    if (
-      listing.version !== input.expectedListingVersion ||
-      listing.status !== 'OPEN' ||
-      listing.moderationStatus !== 'VISIBLE' ||
-      campaign.status !== 'ACTIVE'
-    )
-      throw new Error('This Social listing is not available for invitations.')
+    const { value, expiresAt, now } = await requireInvitableListing(ctx, actor.userId, input)
     const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
       model: 'user',
       where: [{ field: 'username', value: input.username.trim().toLowerCase() }]
@@ -60,94 +44,74 @@ export const create = mutation({
           .unique()
       : null
     const recipient = account ? (await readProfile(ctx, account.userId))?.profile : null
-    if (!recipient || recipient.userId === actor.userId)
-      throw new Error('Social recipient not found.')
-    await requireAdmissionPair(ctx, host, recipient)
-    const { invalidation } = await readBlockInvalidation(ctx, host, recipient)
-    const listingInvalidation = await readListingInvalidation(ctx, listing.id, null)
-    const [members, entitlement] = await Promise.all([
-      readActiveCampaignMembers(ctx, campaign),
-      ctx.db
-        .query('accountEntitlements')
-        .withIndex('by_userId', (q) => q.eq('userId', actor.userId))
-        .unique()
-    ])
-    if (members.some((member) => member.userId === recipient.userId))
-      throw new Error('This user is already a Campaign member.')
-    const players = members.filter((member) => member.role === 'PLAYER').length
-    if (players >= listing.capacity) throw new Error('This table no longer has an available seat.')
-    if (players >= ENTITLEMENT_LIMITS[entitlement?.tier ?? 'FREE'].playerSeatsPerCampaign)
-      throw new Error('This Campaign has reached its account player seat limit.')
-    const nowMs = Date.now()
-    const expires = input.expiresAt ? Date.parse(input.expiresAt) : nowMs + 7 * 86_400_000
-    if (!Number.isFinite(expires) || expires <= nowMs || expires > nowMs + 30 * 86_400_000)
-      throw new Error('Invite expiry must be within the next 30 days.')
-    const now = new Date(nowMs).toISOString()
-    const existing = await ctx.db
-      .query('campaignInvites')
-      .withIndex('by_listingId_recipientUserId_status', (q) =>
-        q
-          .eq('listingId', listing.id)
-          .eq('recipientUserId', recipient.userId)
-          .eq('status', 'PENDING')
+    if (!recipient)
+      rejectDomain(
+        'SOCIAL_REFUSED',
+        'No account has that username. Check the spelling, or invite them by email.'
+      )
+    await consumeSocialRateLimit(ctx, actor.userId, 'INVITE')
+    const delivered = await deliverInvitation(ctx, value, recipient, {
+      expiresAt,
+      now,
+      addressedByEmail: false
+    })
+    if (typeof delivered === 'string') rejectDomain('SOCIAL_REFUSED', delivered)
+    return presentInvitation(ctx, { ...value, ...delivered }, true)
+  }
+})
+
+/**
+ * Invites by email address and answers the same way whatever the address holds, so the host never
+ * learns whether it has an account (SOCIAL-1.12). An account receives the invitation in its inbox;
+ * any other address waits for sign-up, and one with no account at all gets an account invitation.
+ */
+export const createForEmail = mutation({
+  args: () => zodToConvexFields(createCampaignEmailInviteInputSchema.shape),
+  returns: () => v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    const actor = await requireSocialViewer(ctx)
+    const input = createCampaignEmailInviteInputSchema.parse(args)
+    const { value, expiresAt, now } = await requireInvitableListing(ctx, actor.userId, input)
+    await consumeSocialRateLimit(ctx, actor.userId, 'EMAIL_INVITE')
+    const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
+      model: 'user',
+      where: [{ field: 'email', value: input.email }]
+    })
+    const account =
+      user?.emailVerified === true
+        ? await ctx.db
+            .query('userProfiles')
+            .withIndex('by_authUserId', (q) => q.eq('authUserId', user._id))
+            .unique()
+        : null
+    const recipient = account ? (await readProfile(ctx, account.userId))?.profile : null
+    if (recipient) {
+      // A refusal here (already a member, blocked, already invited) stays private to the server.
+      await deliverInvitation(ctx, value, recipient, { expiresAt, now, addressedByEmail: true })
+      return null
+    }
+    const emailDigest = invitationEmailDigest(input.email)
+    const waiting = await ctx.db
+      .query('campaignEmailInvites')
+      .withIndex('by_listingId_emailDigest', (q) =>
+        q.eq('listingId', value.listing.id).eq('emailDigest', emailDigest)
       )
       .unique()
-    if (existing) {
-      const event = await readAdmissionInvalidation(
-        ctx,
-        host.userId,
-        { userId: recipient.userId },
-        existing.blockGeneration ?? 0,
-        { id: listing.id, generation: existing.listingGeneration ?? 0 },
-        existing
-      )
-      if (event) {
-        const staleAt = event.invalidatedAt
-        await ctx.db.patch(existing._id, invitationInvalidationPatch(existing.version, event))
-        await cancelNotification(ctx, {
-          recipientUserId: existing.recipientUserId,
-          sourcePublicId: existing.id,
-          workflowKey: 'social-invitation-received',
-          occurredAt: staleAt
+    if (waiting) await ctx.db.patch(waiting._id, { expiresAt })
+    else
+      await ctx.db.insert(
+        'campaignEmailInvites',
+        campaignStoredEmailInviteSchema.parse({
+          listingId: value.listing.id,
+          createdBy: actor.userId,
+          emailDigest,
+          expiresAt,
+          createdAt: now
         })
-      } else if (!(await expireInvitation(ctx, existing, now)))
-        throw new Error('This user already has a pending invitation.')
-    }
-    await consumeSocialRateLimit(ctx, actor.userId, 'INVITE')
-    const invitation = campaignStoredInviteSchema.parse({
-      id: crypto.randomUUID(),
-      listingId: listing.id,
-      createdBy: actor.userId,
-      recipientUserId: recipient.userId,
-      recipientUsername: (await presentSocialProfile(ctx, recipient)).username,
-      listingVersion: listing.version,
-      status: 'PENDING',
-      expiresAt: new Date(expires).toISOString(),
-      respondedAt: null,
-      revokedAt: null,
-      expiredAt: null,
-      blockGeneration: invalidation?.generation ?? 0,
-      listingGeneration: listingInvalidation?.generation ?? 0,
-      ownerProfileGeneration: host.invalidationGeneration ?? 0,
-      participantProfileGeneration: recipient.invalidationGeneration ?? 0,
-      version: 0,
-      createdAt: now,
-      updatedAt: now
-    })
-    const rowId = await ctx.db.insert('campaignInvites', invitation)
-    await enqueueNotification(ctx, {
-      recipientUserId: recipient.userId,
-      data: {
-        kind: 'SOCIAL_INVITATION_RECEIVED',
-        sourcePublicId: invitation.id,
-        listingPublicId: listing.id,
-        listingTitle: campaign.name,
-        hostUsername: (await presentSocialProfile(ctx, host)).username,
-        expiresAt: invitation.expiresAt,
-        occurredAt: now
-      }
-    })
-    return presentInvitation(ctx, { ...value, rowId, invitation, recipient }, true)
+      )
+    if (!user)
+      await ctx.scheduler.runAfter(0, internal.authInvitationActions.issue, { email: input.email })
+    return null
   }
 })
 
@@ -176,13 +140,14 @@ export const decline = mutation({
     const actor = await requireSocialViewer(ctx)
     const input = campaignInviteVersionInputSchema.parse(args)
     const value = await readInvitation(ctx, input.invitePublicId)
-    if (value.recipient.userId !== actor.userId) throw new Error('Social invitation not found.')
+    if (value.recipient.userId !== actor.userId)
+      rejectDomain('SOCIAL_REFUSED', 'Social invitation not found.')
     await requireAdmissionPair(ctx, value.host, value.recipient)
     const { invitation } = value
     if (invitation.status !== 'PENDING' || invitation.version !== input.expectedVersion)
-      throw new Error('Social invitation version conflict.')
+      rejectDomain('SOCIAL_REFUSED', 'Social invitation version conflict.')
     if (Date.parse(invitation.expiresAt) <= Date.now())
-      throw new Error('Social invitation has expired.')
+      rejectDomain('SOCIAL_REFUSED', 'Social invitation has expired.')
     const now = new Date(Math.max(Date.now(), Date.parse(invitation.updatedAt) + 1)).toISOString()
     const updated = {
       ...invitation,
@@ -208,10 +173,11 @@ export const revoke = mutation({
     const actor = await requireSocialViewer(ctx)
     const input = campaignInviteVersionInputSchema.parse(args)
     const value = await readInvitation(ctx, input.invitePublicId)
-    if (value.campaign.ownerUserId !== actor.userId) throw new Error('Social invitation not found.')
+    if (value.campaign.ownerUserId !== actor.userId)
+      rejectDomain('SOCIAL_REFUSED', 'Social invitation not found.')
     const { invitation } = value
     if (invitation.status !== 'PENDING' || invitation.version !== input.expectedVersion)
-      throw new Error('Social invitation version conflict.')
+      rejectDomain('SOCIAL_REFUSED', 'Social invitation version conflict.')
     const now = new Date(Math.max(Date.now(), Date.parse(invitation.updatedAt) + 1)).toISOString()
     await ctx.db.replace(value.rowId, {
       ...invitation,

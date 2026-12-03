@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Alert, Badge, Button, Group, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -69,7 +70,7 @@ function SocialListingApplicationsList({ listingPublicId }: { listingPublicId: s
       {loadingFirstPage ? (
         <LoadingState label='Loading listing applications' variant='rows' />
       ) : null}
-      {decide.error ? <Alert color='red'>{decide.error.message}</Alert> : null}
+      {decide.error ? <Alert color='red'>{errorMessage(decide.error)}</Alert> : null}
       {empty ? <Text c='dimmed'>No applications for this listing.</Text> : null}
       {!empty ? (
         <div className={listStyles.rows} aria-label='Listing applications'>

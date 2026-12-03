@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   socialListingDtoSchema,
@@ -48,11 +49,13 @@ export const open = mutation({
       listingPublicId,
       actor.userId
     )
-    if (listing.version !== expectedVersion) throw new Error('Social listing version conflict.')
-    if (listing.status !== 'DRAFT') throw new Error('Only draft Social listings can be opened.')
+    if (listing.version !== expectedVersion)
+      rejectDomain('SOCIAL_REFUSED', 'Social listing version conflict.')
+    if (listing.status !== 'DRAFT')
+      rejectDomain('SOCIAL_REFUSED', 'Only draft Social listings can be opened.')
     const tier = await assertListingWrite(ctx, campaign, listing.capacity, listing.schedule.kind)
     if (listing.moderationStatus !== 'VISIBLE')
-      throw new Error('A hidden Social listing cannot be opened.')
+      rejectDomain('SOCIAL_REFUSED', 'A hidden Social listing cannot be opened.')
     if (listing.audience === 'PUBLIC') await assertPublicListingCapacity(ctx, actor.userId, tier)
     const now = new Date(Math.max(Date.now(), Date.parse(listing.updatedAt) + 1)).toISOString()
     const opened = socialStoredListingSchema.parse({
@@ -76,8 +79,10 @@ export const close = mutation({
     const actor = await requireSocialOwner(ctx)
     const { listingPublicId, expectedVersion } = socialListingVersionInputSchema.parse(args)
     const { listing, campaign } = await requireOwnedListing(ctx, listingPublicId, actor.userId)
-    if (listing.version !== expectedVersion) throw new Error('Social listing version conflict.')
-    if (listing.status !== 'OPEN') throw new Error('Only open Social listings can be closed.')
+    if (listing.version !== expectedVersion)
+      rejectDomain('SOCIAL_REFUSED', 'Social listing version conflict.')
+    if (listing.status !== 'OPEN')
+      rejectDomain('SOCIAL_REFUSED', 'Only open Social listings can be closed.')
     const now = new Date(Math.max(Date.now(), Date.parse(listing.updatedAt) + 1)).toISOString()
     await closeCampaignAdmission(ctx, campaign, actor.userId, now)
     const closed = await requireOwnedListing(ctx, listingPublicId, actor.userId)

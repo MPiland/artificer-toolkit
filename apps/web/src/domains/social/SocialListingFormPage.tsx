@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { findOption } from '../../forms/utils/valueGuards'
 import { Alert, Badge, Button, Group, Tabs, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
@@ -263,9 +264,11 @@ function SocialListingEditor({
           />
           <SocialListingExpectationsSection draft={draft} setDraft={setDraft} />
 
-          {deleteDraft.error ? <Alert color='red'>{deleteDraft.error.message}</Alert> : null}
-          {save.error ? <Alert color='red'>{save.error.message}</Alert> : null}
-          {changeStatus.error ? <Alert color='red'>{changeStatus.error.message}</Alert> : null}
+          {deleteDraft.error ? <Alert color='red'>{errorMessage(deleteDraft.error)}</Alert> : null}
+          {save.error ? <Alert color='red'>{errorMessage(save.error)}</Alert> : null}
+          {changeStatus.error ? (
+            <Alert color='red'>{errorMessage(changeStatus.error)}</Alert>
+          ) : null}
           <div className={styles.actions}>
             <Button
               disabled={changeStatus.isPending || deleteDraft.isPending}

@@ -81,7 +81,7 @@ export async function verifySocialLifecycle(
   )
   await mkdir(evidenceDirectory, { recursive: true })
   for (const account of accounts) {
-    const eligibility = await account.client.mutation(api.social.profiles.initialize, {})
+    const eligibility = await account.client.query(api.social.profiles.getEligibility, {})
     assert.ok(eligibility.profilePublicId)
     account.profileId = eligibility.profilePublicId
     await account.client.mutation(api.notifications.updatePreferences, {

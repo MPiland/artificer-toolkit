@@ -110,7 +110,7 @@ export async function verifyCampaignLifecycle(input: {
   let characterFixture: Awaited<ReturnType<typeof populateCampaignLifecycleCharacter>> | undefined
   const socialProfiles: SocialEligibilityDto[] = []
   for (const client of [owner, player, outsider, invitee]) {
-    socialProfiles.push(await client.mutation(api.social.profiles.initialize, {}))
+    socialProfiles.push(await client.query(api.social.profiles.getEligibility, {}))
     await client.mutation(api.notifications.updatePreferences, {
       category: 'SOCIAL',
       inApp: false,

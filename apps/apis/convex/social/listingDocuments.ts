@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   socialListingDtoSchema,
   type SocialListingDto
@@ -25,8 +26,8 @@ export async function requireSocialOwner(ctx: QueryCtx) {
   if (!account) throw new Error('Unauthenticated')
   const social = await readProfile(ctx, account.identity.userId)
   if (!social || social.profile.status !== 'ACTIVE')
-    throw new Error('An active Social profile is required.')
-  if (!account.username) throw new Error('A username is required.')
+    rejectDomain('SOCIAL_REFUSED', 'An active Social profile is required.')
+  if (!account.username) rejectDomain('SOCIAL_REFUSED', 'A username is required.')
   return {
     userId: account.identity.userId,
     invalidationGeneration: social.profile.invalidationGeneration ?? 0,
@@ -36,7 +37,7 @@ export async function requireSocialOwner(ctx: QueryCtx) {
 
 export async function requireOwnedCampaign(ctx: QueryCtx, campaignId: string, userId: string) {
   const { campaign, membership } = await requireCampaignAuthority(ctx, campaignId, userId)
-  if (membership.role !== 'OWNER') throw new Error('Social listing not found.')
+  if (membership.role !== 'OWNER') rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
   return campaign
 }
 
@@ -45,7 +46,8 @@ export async function requireOwnedListing(ctx: QueryCtx, id: string, userId: str
     .query('socialListings')
     .withIndex('by_publicId', (q) => q.eq('id', id.toLowerCase()))
     .unique()
-  if (!row || row.ownerUserId !== userId) throw new Error('Social listing not found.')
+  if (!row || row.ownerUserId !== userId)
+    rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
   const campaign = await requireOwnedCampaign(ctx, row.campaignId, userId)
   const { _id, _creationTime, ...stored } = row
   const listing = await resolveListingSuspension(ctx, socialStoredListingSchema.parse(stored))
@@ -117,9 +119,10 @@ export async function assertListingWrite(
   capacity: number,
   scheduleKind: SocialListingDto['schedule']['kind']
 ) {
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns cannot be listed.')
+  if (campaign.status !== 'ACTIVE')
+    rejectDomain('SOCIAL_REFUSED', 'Archived Campaigns cannot be listed.')
   if (campaign.format === 'ONE_SHOT' && scheduleKind === 'RECURRING')
-    throw new Error('One-shot Campaigns cannot use a recurring schedule.')
+    rejectDomain('SOCIAL_REFUSED', 'One-shot Campaigns cannot use a recurring schedule.')
   const [entitlement, members] = await Promise.all([
     ctx.db
       .query('accountEntitlements')
@@ -128,9 +131,9 @@ export async function assertListingWrite(
     readActiveCampaignMembers(ctx, campaign)
   ])
   if (capacity < members.filter((member) => member.role === 'PLAYER').length)
-    throw new Error('Capacity cannot be lower than the active player count.')
+    rejectDomain('SOCIAL_REFUSED', 'Capacity cannot be lower than the active player count.')
   if (capacity > ENTITLEMENT_LIMITS[entitlement?.tier ?? 'FREE'].playerSeatsPerCampaign)
-    throw new Error('Capacity exceeds your account player seat limit.')
+    rejectDomain('SOCIAL_REFUSED', 'Capacity exceeds your account player seat limit.')
   return entitlement?.tier ?? 'FREE'
 }
 
@@ -167,5 +170,5 @@ export async function assertPublicListingCapacity(
           .take(limit - active.length)
       : []
   if (active.length + legacy.length >= limit)
-    throw new Error('Your account has reached its publicListings limit.')
+    rejectDomain('SOCIAL_REFUSED', 'Your account has reached its publicListings limit.')
 }

@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Alert, Badge, Button, Group, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
@@ -76,8 +77,8 @@ function SocialInvitationsList({ invitePublicId }: { invitePublicId?: string }) 
     <>
       {loadingFirstPage ? <LoadingState label='Loading invitations' variant='rows' /> : null}
       {direct.isError ? <Alert color='gray'>This item is no longer available.</Alert> : null}
-      {accept.error ? <Alert color='red'>{accept.error.message}</Alert> : null}
-      {decline.error ? <Alert color='red'>{decline.error.message}</Alert> : null}
+      {accept.error ? <Alert color='red'>{errorMessage(accept.error)}</Alert> : null}
+      {decline.error ? <Alert color='red'>{errorMessage(decline.error)}</Alert> : null}
       {exhaustedEmpty && !invitePublicId ? (
         <SocialEmptyState
           title='No invitations'
