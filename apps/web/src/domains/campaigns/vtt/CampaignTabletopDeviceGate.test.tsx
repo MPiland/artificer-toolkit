@@ -2,9 +2,12 @@ import { screen } from '@testing-library/react'
 import { useEffect } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { Shell } from '#app/shell'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
 import { resizeViewport, stubDisplay } from '#test/stubDisplay'
 import { CampaignTabletopDeviceGate } from './CampaignTabletopDeviceGate'
+
+vi.mock('#app/data/media', () => ({ useMediaImage: () => ({ data: null }) }))
 
 const campaignRouteParams = { campaignPublicId: 'camp1', campaignSlug: 'the-lost-mine' }
 
@@ -56,6 +59,19 @@ describe('CampaignTabletopDeviceGate', () => {
       expect(screen.queryByText('Tabletop stage')).toBeNull()
       expect(room.joined).not.toHaveBeenCalled()
     })
+  })
+
+  it('leaves the app shell as the only main landmark around the phone notice (CAMPAIGN-5)', async () => {
+    stubDisplay({ screen: { height: 844, width: 390 }, viewportWidth: 390 })
+    renderWithAppProviders(
+      <Shell currentPath='/tabletop' isAuthenticated navigation={[]}>
+        <CampaignTabletopDeviceGate campaignRouteParams={campaignRouteParams}>
+          <TabletopProbe />
+        </CampaignTabletopDeviceGate>
+      </Shell>
+    )
+    await screen.findByRole('heading', { name: /needs a larger screen/i })
+    expect(screen.getAllByRole('main')).toHaveLength(1)
   })
 
   describe('on a large tablet in portrait', () => {

@@ -66,7 +66,7 @@ export function CampaignEncounterBuilderPage({ campaignId }: { campaignId: strin
   }
 
   return (
-    <main className={sharedStyles.page}>
+    <div className={sharedStyles.page}>
       <header className={sharedStyles.pageHeader}>
         <div>
           <Title order={1}>Build an encounter</Title>
@@ -230,6 +230,6 @@ export function CampaignEncounterBuilderPage({ campaignId }: { campaignId: strin
           ) : null}
         </section>
       </div>
-    </main>
+    </div>
   )
 }

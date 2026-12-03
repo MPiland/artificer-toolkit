@@ -145,7 +145,7 @@ function CampaignWorkspace({
   if (!campaign) return <LoadingState label='Returning to Campaigns' />
 
   return (
-    <main className={sharedStyles.page}>
+    <div className={sharedStyles.page}>
       <header className={sharedStyles.pageHeader}>
         <div>
           <Group gap='xs'>
@@ -270,6 +270,6 @@ function CampaignWorkspace({
       {campaign.capabilities.manageActiveCampaign ? (
         <CampaignGmRoller campaignId={campaign.id} rollModes={campaign.rollModes} />
       ) : null}
-    </main>
+    </div>
   )
 }

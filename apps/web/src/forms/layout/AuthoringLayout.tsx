@@ -243,7 +243,7 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
 
   const shell = (
     <>
-      <main
+      <div
         className={styles.canvas}
         data-testid='authoring-form-canvas'
         data-structure-open={isWideDesktop ? 'true' : 'false'}
@@ -259,7 +259,7 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
           </Editor>
           <Previews />
         </section>
-      </main>
+      </div>
       <ResetFormConfirmation />
     </>
   )

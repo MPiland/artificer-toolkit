@@ -28,15 +28,15 @@ export function CampaignListPage({ deletingCampaignId }: { deletingCampaignId?: 
 
   if (isLoading) {
     return (
-      <main className={sharedStyles.page}>
+      <div className={sharedStyles.page}>
         {deletingCampaignId ? <CampaignDeletionProgress campaignId={deletingCampaignId} /> : null}
         <LoadingState label='Loading Campaigns' />
-      </main>
+      </div>
     )
   }
 
   return (
-    <main className={sharedStyles.page}>
+    <div className={sharedStyles.page}>
       <header className={sharedStyles.pageHeader}>
         <div>
           <Title order={1}>Campaigns</Title>
@@ -171,7 +171,7 @@ export function CampaignListPage({ deletingCampaignId }: { deletingCampaignId?: 
         onClose={() => setCopySource(null)}
         onOpen={setCopySource}
       />
-    </main>
+    </div>
   )
 }
 

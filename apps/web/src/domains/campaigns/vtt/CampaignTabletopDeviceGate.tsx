@@ -18,7 +18,7 @@ export function CampaignTabletopDeviceGate({
 
   if (device === 'unsupported') {
     return (
-      <main className={styles.notice}>
+      <div className={styles.notice}>
         <Gamepad2 aria-hidden size={28} />
         <Title order={1} size='h3'>
           The live tabletop needs a larger screen
@@ -38,7 +38,7 @@ export function CampaignTabletopDeviceGate({
         >
           Back to the Campaign
         </Button>
-      </main>
+      </div>
     )
   }
 

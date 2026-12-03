@@ -480,7 +480,7 @@ export async function verifyCampaignMembershipBrowser<T>(
     await expect(
       page.getByRole('heading', { name: campaign.name, exact: true, level: 1 })
     ).toBeVisible({ timeout: 30_000 })
-    const header = page.locator('main > header')
+    const header = page.getByTestId('app-shell-content').locator('header').first()
     await expect(
       header.getByText(campaign.role === 'OWNER' ? 'GM' : 'Player', { exact: true })
     ).toBeVisible()

@@ -29,7 +29,7 @@ export function CampaignTabletopWindow({
   }, [campaign.name])
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <header className={styles.header}>
         <Group gap='sm' wrap='nowrap'>
           <Gamepad2 aria-hidden size={21} />
@@ -75,6 +75,6 @@ export function CampaignTabletopWindow({
           gameSystemId={campaign.gameSystemId}
         />
       )}
-    </main>
+    </div>
   )
 }
