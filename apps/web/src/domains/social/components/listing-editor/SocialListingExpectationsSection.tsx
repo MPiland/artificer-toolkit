@@ -1,5 +1,6 @@
 import { Checkbox, Stack, Textarea, Title } from '@mantine/core'
 import type { Dispatch, SetStateAction } from 'react'
+import { SafetyPracticeCheckbox } from '../SafetyPractice'
 import { updateSocialListingDraft, type SocialListingDraft } from '../../socialFormModel'
 import { safetyPracticeOptions, socialListingPolicyFields } from '../../socialModels'
 import * as styles from './SocialListingSections.css'
@@ -33,7 +34,7 @@ export function SocialListingExpectationsSection({
         >
           <Stack gap='xs' mt='xs'>
             {safetyPracticeOptions.map((option) => (
-              <Checkbox key={option.value} label={option.label} value={option.value} />
+              <SafetyPracticeCheckbox key={option.value} option={option} />
             ))}
           </Stack>
         </Checkbox.Group>

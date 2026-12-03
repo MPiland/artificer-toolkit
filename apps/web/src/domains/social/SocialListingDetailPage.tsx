@@ -5,6 +5,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { SocialApplicationDialog } from './components/SocialApplicationDialog'
+import { SafetyPracticeBadge } from './components/SafetyPractice'
 import { SocialDetailField } from './components/SocialDetailField'
 import { SocialReportDialog } from './components/SocialReportDialog'
 import { formatEnumLabel } from '#components/AuthoredDetail'
@@ -107,12 +108,11 @@ export function SocialListingDetailPage({ listingPublicId }: { listingPublicId: 
           <div>
             <Text fw={600}>Safety practices</Text>
             <div className={styles.metadata}>
-              {data.expectations.safetyPractices.map((practice) => (
-                <Badge key={practice} variant='light'>
-                  {safetyPracticeOptions.find((option) => option.value === practice)?.label ??
-                    practice}
-                </Badge>
-              ))}
+              {safetyPracticeOptions
+                .filter((option) => data.expectations.safetyPractices.includes(option.value))
+                .map((option) => (
+                  <SafetyPracticeBadge key={option.value} option={option} />
+                ))}
             </div>
           </div>
           <Text>

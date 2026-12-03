@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useQueryClient } from '@tanstack/react-query'
 import { getFunctionName } from 'convex/server'
 import { api } from '@artificer-toolkit/apis/convex/api'
@@ -112,5 +113,72 @@ describe('CampaignTableSettings draft', () => {
     view.rerender(<CampaignTableSettings campaign={{ ...campaign }} />)
 
     expect(screen.getByLabelText('Normal cadence (days)')).toHaveValue('21')
+  })
+
+  it('groups the settings into labelled sections', async () => {
+    renderSettings()
+    await screen.findByLabelText('Normal cadence (days)')
+
+    const sections = {
+      Schedule: ['Normal cadence (days)', 'Expected duration (minutes)', 'Quorum'],
+      'Rules automation': ['Automation mode', 'Track ammunition', 'Initiative policy'],
+      'Table agreements': ['Absent-character policy', 'Content guidance', 'Table conduct'],
+      Safety: ['Live pause / change / skip method']
+    }
+    for (const [name, labels] of Object.entries(sections)) {
+      const section = screen.getByRole('region', { name })
+      for (const label of labels) expect(within(section).getByLabelText(label)).toBeInTheDocument()
+    }
+    expect(
+      within(screen.getByRole('region', { name: 'Safety' })).getByText('Safety practices')
+    ).toBeVisible()
+    expect(
+      within(screen.getByRole('region', { name: 'Schedule' })).queryByLabelText('Automation mode')
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps long descriptions behind help icons that open on tap', async () => {
+    const user = userEvent.setup()
+    renderSettings()
+    await screen.findByLabelText('Automatic cover')
+    expect(screen.queryByText(/three-quarters cover/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'About Automatic cover' }))
+
+    expect(await screen.findByText(/three-quarters cover/)).toBeVisible()
+  })
+
+  it('shows a default or example in every empty field', async () => {
+    serverState.settings = campaignPlaySettingsDtoSchema.parse({
+      ...settingsAtVersion(1, 14),
+      normalCadenceDays: null,
+      expectedDurationMinutes: null,
+      quorum: null
+    })
+    renderSettings()
+    await screen.findByLabelText('Normal cadence (days)')
+
+    expect(screen.getByLabelText('Normal cadence (days)')).toHaveAttribute('placeholder', 'e.g. 7')
+    expect(screen.getByLabelText('Expected duration (minutes)')).toHaveAttribute(
+      'placeholder',
+      'e.g. 180'
+    )
+    expect(screen.getByLabelText('Quorum')).toHaveAttribute('placeholder', 'e.g. 3')
+    expect(screen.getByLabelText('Initiative policy')).toHaveAttribute(
+      'placeholder',
+      'Game System default'
+    )
+    expect(screen.getByLabelText('Initiative tie resolver')).toHaveAttribute(
+      'placeholder',
+      'Choose a policy first'
+    )
+    expect(screen.getByLabelText('Optional combat rules')).toHaveAttribute(
+      'placeholder',
+      'None selected'
+    )
+    expect(screen.getByLabelText('Absent-character policy')).toHaveAttribute(
+      'placeholder',
+      expect.stringMatching(/^e\.g\./)
+    )
   })
 })

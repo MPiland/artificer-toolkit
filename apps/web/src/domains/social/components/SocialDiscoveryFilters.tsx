@@ -192,7 +192,10 @@ export function SocialDiscoveryFilters({
             />
             <AppSelect
               clearable
-              data={safetyPracticeOptions.map((option) => ({ ...option }))}
+              data={safetyPracticeOptions.map((option) => ({
+                value: option.value,
+                label: option.label
+              }))}
               label='Safety practice'
               value={search.safetyPractice ?? null}
               onChange={(value) => set('safetyPractice', toSocialDiscoverySafetyPractice(value))}
