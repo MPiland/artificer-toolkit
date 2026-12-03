@@ -7722,6 +7722,14 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): could not find how to move a listing from draft to active; Save listing appears to only save a draft."
               ]
+            },
+            {
+              "id": "SOCIAL-1.12",
+              "text": "A GM can invite a player by username or by email address. An email invitation to someone without an account sends an email that leads through sign-up; once they sign up, the pending invitation is in their Social Hub inbox and accepting it adds them to the Party. An email that matches an existing account delivers the invitation to that account. The GM never sees whether an email belongs to an account or the invitee's email address after sending, and email invitations are rate limited per GM.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): inviting is username-only, so a friend without an account cannot be invited; \"we need to add username or email\"."
+              ]
             }
           ],
           "tasks": [
@@ -7750,6 +7758,19 @@
               },
               "text": "Add a short description to each safetyPracticeOptions entry (socialModels.ts) and render it with the option in SocialListingExpectationsSection (Mantine Checkbox description) and on listing views that show practices to players. Prefer always-visible descriptions over hover tooltips, which touch users cannot open. Invoke impeccable for copy and layout.",
               "note": "User asked for tooltips; recommended inline descriptions for touch and accessibility (2026-12-03)."
+            },
+            {
+              "id": "SOCIAL-1.T3",
+              "status": "TODO",
+              "closes": ["SOCIAL-1.12"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Seam-audit social/invitations.ts and the ACCOUNTS-12 invitation sign-in flow; add email-addressed invitations that reuse the existing invitation email and sign-in path, bind the pending invitation to the account at sign-up, keep account existence and email private from the GM, and rate limit sends per GM. Extend the invite dialog to accept a username or an email. Browser journey: GM invites an email with no account, the invitee signs up, accepts, and appears on the Party roster.",
+              "note": "Logged at the user's request (2026-12-03); not started. Sequence after SOCIAL-1.T1 (same invite dialog)."
             }
           ],
           "wsjf": {
