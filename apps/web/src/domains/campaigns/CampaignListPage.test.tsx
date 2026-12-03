@@ -38,6 +38,9 @@ vi.mock('#app/data/media', () => ({ useMediaImage: () => ({ data: null }) }))
 vi.mock('@convex-dev/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@convex-dev/react-query')>()),
   convexQuery: (reference: Parameters<typeof getFunctionName>[0], args: { campaignId: string }) => {
+    // The app shell builds its notification feed query when its module loads.
+    if (getFunctionName(reference) === getFunctionName(api.notifications.feed))
+      return { queryKey: ['notifications'], queryFn: () => [] }
     if (getFunctionName(reference) !== getFunctionName(api.campaigns.deletion.status))
       throw new Error(`Unexpected query ${getFunctionName(reference)}`)
     return { queryKey: ['campaignDeletion', args.campaignId], queryFn: () => mocks.status(args) }
