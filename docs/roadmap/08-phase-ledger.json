@@ -7714,6 +7714,14 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): after creating a Social listing, Invite player stayed greyed out with no reason; it needs the listing opened first (SocialInviteDialog disables unless status is OPEN)."
               ]
+            },
+            {
+              "id": "SOCIAL-1.11",
+              "text": "The listing editor makes the draft-to-open step obvious: it shows the listing's status (Draft, Open, Closed), says that a draft is not visible and cannot send invitations, and offers a clearly labelled primary action to open it (e.g. save and open in one step), without the GM having to find a secondary Open listing button.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): could not find how to move a listing from draft to active; Save listing appears to only save a draft."
+              ]
             }
           ],
           "tasks": [
@@ -7733,7 +7741,7 @@
             {
               "id": "SOCIAL-1.T2",
               "status": "TODO",
-              "closes": ["SOCIAL-1.9"],
+              "closes": ["SOCIAL-1.9", "SOCIAL-1.11"],
               "wsjf": {
                 "bv": 5,
                 "tc": 3,
