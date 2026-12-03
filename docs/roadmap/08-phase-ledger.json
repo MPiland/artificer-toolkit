@@ -7706,13 +7706,21 @@
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): the expectations and safety checkboxes are not intuitive and need tooltips explaining what they mean."
               ]
+            },
+            {
+              "id": "SOCIAL-1.10",
+              "text": "A GM is never shown a silently disabled Invite player button: while a listing is a draft or closed, the GM is told why invitations are unavailable and how to open the listing.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): after creating a Social listing, Invite player stayed greyed out with no reason; it needs the listing opened first (SocialInviteDialog disables unless status is OPEN)."
+              ]
             }
           ],
           "tasks": [
             {
               "id": "SOCIAL-1.T1",
               "status": "TODO",
-              "closes": ["SOCIAL-1.6", "SOCIAL-1.7", "SOCIAL-1.8"],
+              "closes": ["SOCIAL-1.6", "SOCIAL-1.7", "SOCIAL-1.8", "SOCIAL-1.10"],
               "wsjf": {
                 "bv": 8,
                 "tc": 5,
