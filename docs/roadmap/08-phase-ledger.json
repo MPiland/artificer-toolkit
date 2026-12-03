@@ -7202,7 +7202,7 @@
         {
           "id": "CAMPAIGN-1",
           "title": "Create and manage a Campaign",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/apis/convex/campaigns/lifecycle.test.ts",
             "apps/apis/convex/campaigns/deletionLifecycle.test.ts"
@@ -7274,6 +7274,14 @@
                 "impl: CampaignCreatePage form is noValidate; submit shows Mantine field errors derived from current values and focuses the first missing field; Create Campaign is disabled only while systems.isError (alert shown)",
                 "known limits: only the focused field's error is announced to screen readers; no live-region summary"
               ]
+            },
+            {
+              "id": "CAMPAIGN-1.7",
+              "text": "The Campaign page Table tab has a clean, aligned layout: labels, values and controls line up on a consistent grid whatever the length of their text, at desktop and 375 px phone width, following DESIGN.md.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): the Campaign Table tab needs a lot of cleanup; differing text content causes too much misalignment."
+              ]
             }
           ],
           "tasks": [
@@ -7304,6 +7312,19 @@
               "text": "Remove nested <main> from pages and layouts rendered inside Shell (campaign pages, tabletop, AuthoringLayout) so Shell owns the landmark; replace the disabled Create Campaign button with submit-time inline validation and focus on the first missing field.",
               "note": "Parked in future-enhancements.md from the CAMPAIGN-1.T1 review; user asked to fix both (2026-12-03).",
               "mergedAt": "2026-12-03"
+            },
+            {
+              "id": "CAMPAIGN-1.T3",
+              "status": "TODO",
+              "closes": ["CAMPAIGN-1.7"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 2,
+                "size": 2
+              },
+              "text": "Critique and redesign the Table tab (CampaignTableSettings in CampaignDetailPage) with impeccable: fix alignment at the layout owner so varying text length cannot shift rows, at desktop and 375 px. Storybook stories with short and long content plus a browser visual check.",
+              "note": "UAT round 1 (2026-12-03)."
             }
           ],
           "wsjf": {
