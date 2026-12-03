@@ -7753,6 +7753,24 @@
                 "UAT round 1 finding (user, 2026-12-03): inviting is username-only, so a friend without an account cannot be invited; \"we need to add username or email\".",
                 "User clarification (2026-12-03): username invites are for real users only; email invites may target non-users, who sign up from the link and then find the invitation in their inbox like a normal user, so a GM can invite a friend who has not signed up yet."
               ]
+            },
+            {
+              "id": "SOCIAL-1.13",
+              "text": "When a Social invitation, application or listing action is refused (unknown recipient, listing not open, seat limit, already invited, blocked, and the like), the user sees the specific reason in production, never a generic \"Server Error\".",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 bug (user, 2026-12-03): inviting a player on staging failed with \"[CONVEX M(social/invitations:create)] Server Error\" (request d84267e099dd6a61).",
+                "Cause: social mutations throw plain Error, which Convex redacts in production; only ConvexError data reaches the client (apps/web/src/lib/errorMessage.ts already reads domain rejection data)."
+              ]
+            },
+            {
+              "id": "SOCIAL-1.14",
+              "text": "A GM can invite any active account by username even if that player has never opened the Social Hub; the invitation reaches their inbox and they can accept it.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 bug (user, 2026-12-03): inviting a player on staging failed with \"[CONVEX M(social/invitations:create)] Server Error\" (request d84267e099dd6a61).",
+                "Likely cause: socialProfiles rows are created only by social/profiles:initialize when a user first opens the Social Hub, so invitations.create finds no recipient profile and throws \"Social recipient not found.\""
+              ]
             }
           ],
           "tasks": [
@@ -7794,6 +7812,19 @@
               },
               "text": "Seam-audit social/invitations.ts and the ACCOUNTS-12 invitation sign-in flow; add email-addressed invitations that reuse the existing invitation email and sign-in path, bind the pending invitation to the account at sign-up, keep account existence and email private from the GM, and rate limit sends per GM. Extend the invite dialog to accept a username or an email. Browser journey: GM invites an email with no account, the invitee signs up, accepts, and appears on the Party roster.",
               "note": "Logged at the user's request (2026-12-03); not started. Sequence after SOCIAL-1.T1 (same invite dialog)."
+            },
+            {
+              "id": "SOCIAL-1.T4",
+              "status": "TODO",
+              "closes": ["SOCIAL-1.13", "SOCIAL-1.14"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Fix the invite failure: (1) social refusals reach clients as ConvexError domain-rejection data (shared domainRejections schema) so errorMessage shows the reason, across social mutations rather than per call; (2) create the recipient social profile when an invitation targets an account that has none (one home for profile creation shared with initialize). Regression tests that fail before the fix: convex-test for inviting a never-initialized account, and a refusal surfacing its message as ConvexError data. Check other domains for the same plain-Error redaction and register any user-facing gaps.",
+              "note": "UAT round 1 (2026-12-03). Blocks the user inviting a player on staging; precedes T1 and T3."
             }
           ],
           "wsjf": {
