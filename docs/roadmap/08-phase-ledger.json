@@ -7631,7 +7631,7 @@
         {
           "id": "SOCIAL-1",
           "title": "Social profiles, listings, applications and blocks",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [
             "apps/apis/convex/social/admission.test.ts",
             "apps/apis/convex/social/listings.test.ts",
@@ -7674,8 +7674,45 @@
               "proof": [".codex/validation/phase82-social-live/acceptance.md"],
               "origin": ["P17.5"],
               "id": "SOCIAL-1.5"
+            },
+            {
+              "id": "SOCIAL-1.6",
+              "text": "A GM can invite a player by username directly from their Campaign (the Campaign page Party section) without creating a hosting listing first; the invited player receives the invitation and joins the Party on accepting.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): after creating a Campaign there is no way to invite a player from Campaign management, and the Social Hub Invitations tab has no Invite player button; inviting today requires creating a hosting listing first. User: log only, do not fix yet."
+              ]
+            },
+            {
+              "id": "SOCIAL-1.7",
+              "text": "The Social Hub Invitations tab has an Invite player action: the GM picks one of their Campaigns and enters a username, with the same result as inviting from the Campaign.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (user, 2026-12-03): after creating a Campaign there is no way to invite a player from Campaign management, and the Social Hub Invitations tab has no Invite player button; inviting today requires creating a hosting listing first. User: log only, do not fix yet."
+              ]
             }
-          ]
+          ],
+          "tasks": [
+            {
+              "id": "SOCIAL-1.T1",
+              "status": "TODO",
+              "closes": ["SOCIAL-1.6", "SOCIAL-1.7"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Seam-audit social/invitations.ts (invitations are listing-scoped today) and decide how a Campaign-scoped invitation works without a listing; add Invite player to the Campaign Party section and to the Social Hub Invitations tab, reusing SocialInviteDialog behavior. Browser journey: GM invites from the Campaign, player accepts and appears on the Party roster.",
+              "note": "Logged only at the user's request (2026-12-03); not started. Workaround in UAT: create a hosting listing for the Campaign, then Invite player from Social Hub > Hosting."
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 3,
+            "size": 3
+          }
         },
         {
           "id": "SOCIAL-2",
