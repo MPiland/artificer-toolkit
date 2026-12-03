@@ -7324,7 +7324,7 @@
                 "size": 2
               },
               "text": "Critique and redesign the Table tab (CampaignTableSettings in CampaignDetailPage) with impeccable: fix alignment at the layout owner so varying text length cannot shift rows, at desktop and 375 px. Storybook stories with short and long content plus a browser visual check.",
-              "note": "UAT round 1 (2026-12-03). User screenshot of the Table tab (desktop, dark theme) shows: (1) Rules automation is a 4-column grid where descriptions of different lengths push each control to a different height (Automation mode select sits well above Noticing concealed zones; Initiative tie resolver sits above Reaction time and Initiative policy); (2) checkboxes (Track ammunition, Automatic cover) share the grid with selects, so their long descriptions form ragged text columns; (3) empty number inputs (Normal cadence, Expected duration, Quorum) and empty selects (Initiative policy, tie resolver, Optional combat rules) show no placeholder or default hint; (4) Absent-character policy, Content guidance and Allowed content and rules are large textareas with no description. Direction to evaluate with impeccable: group settings into clear sections and use one setting per row (label and description on one side, control aligned on the other, or controls anchored to a shared baseline) so text length never moves a control; show defaults in empty fields."
+              "note": "UAT round 1 (2026-12-03). User screenshot of the Table tab (desktop, dark theme) shows: (1) Rules automation is a 4-column grid where descriptions of different lengths push each control to a different height (Automation mode select sits well above Noticing concealed zones; Initiative tie resolver sits above Reaction time and Initiative policy); (2) checkboxes (Track ammunition, Automatic cover) share the grid with selects, so their long descriptions form ragged text columns; (3) empty number inputs (Normal cadence, Expected duration, Quorum) and empty selects (Initiative policy, tie resolver, Optional combat rules) show no placeholder or default hint; (4) Absent-character policy, Content guidance and Allowed content and rules are large textareas with no description. Direction to evaluate with impeccable: group settings into clear sections and use one setting per row (label and description on one side, control aligned on the other, or controls anchored to a shared baseline) so text length never moves a control; show defaults in empty fields. User direction (2026-12-03): move long setting descriptions behind a small question-mark help icon next to the label that opens the explanation on hover, click, tap or keyboard focus (a shared accessible popover primitive in apps/web/src/ui/primitives; none exists yet), keeping at most a short line visible, so the tab is not flooded with text."
             }
           ],
           "wsjf": {
@@ -7722,10 +7722,11 @@
             },
             {
               "id": "SOCIAL-1.9",
-              "text": "Every safety practice option (Session zero, Lines and veils, X-card, Open door, Script change, Other) explains in one plain sentence what it means, readable on desktop and touch without hovering: on the listing form's Expectations and safety section and wherever a listing shows its practices to players.",
+              "text": "Every safety practice option (Session zero, Lines and veils, X-card, Open door, Script change, Other) has a one-sentence plain explanation behind a question-mark help icon next to its label that opens on hover, click, tap or keyboard focus, so it works on desktop and touch: on the listing form's Expectations and safety section and wherever a listing shows its practices to players.",
               "status": "TODO",
               "origin": [
-                "UAT round 1 finding (user, 2026-12-03): the expectations and safety checkboxes are not intuitive and need tooltips explaining what they mean."
+                "UAT round 1 finding (user, 2026-12-03): the expectations and safety checkboxes are not intuitive and need tooltips explaining what they mean.",
+                "User direction (2026-12-03): use tap-to-open question-mark tooltips rather than always-visible text when that is cleaner; mobile users can tap them."
               ]
             },
             {
@@ -7778,8 +7779,8 @@
                 "rr": 2,
                 "size": 1
               },
-              "text": "Add a short description to each safetyPracticeOptions entry (socialModels.ts) and render it with the option in SocialListingExpectationsSection (Mantine Checkbox description) and on listing views that show practices to players. Prefer always-visible descriptions over hover tooltips, which touch users cannot open. Invoke impeccable for copy and layout.",
-              "note": "User asked for tooltips; recommended inline descriptions for touch and accessibility (2026-12-03)."
+              "text": "Add a short description to each safetyPracticeOptions entry (socialModels.ts) and show it through a small question-mark help icon next to the label that opens the explanation on hover, click, tap or keyboard focus (a shared accessible popover primitive in apps/web/src/ui/primitives; none exists yet) in SocialListingExpectationsSection and on listing views that show practices to players. Invoke impeccable for copy and layout.",
+              "note": "User direction (2026-12-03): question-mark help icons that open on tap as well as hover; keep the form uncluttered."
             },
             {
               "id": "SOCIAL-1.T3",
