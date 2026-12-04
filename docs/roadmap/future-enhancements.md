@@ -112,6 +112,7 @@ Candidate, not yet registered. From the first real users on, every stored-shape 
 
 ### Deferred edge cases (watch for in real use)
 
+- **Revoke a sent Campaign invitation (SOCIAL-1.T1, m922):** a GM has no UI list of invitations sent straight to a Campaign, so cannot cancel one; the backend `revoke` exists, listing invitations still show on the listing's Invitations tab, and unaccepted invitations expire (30 days at most). Fix if seen: a sent-invitations list with Revoke on the Campaign Party tab.
 - **Released summons (QUALITY-15.T3x):** a creature that turned hostile keeps no 1-hour limit (the GM removes it); ending Concentration by choice counts as a break; casting Conjure Elemental or Conjure Fey at a higher slot does not raise the challenge rating offered; which elemental suits the chosen area is a GM ruling. Fix if seen: a released-creature lifetime; voluntary-end and upcast options.
 - **Barkskin floor display (QUALITY-15.T3y):** the Character armor class breakdown shows no line for the floor (only the total reflects it); a Wild Shape form's floor is untested. Fix if seen: add a floor contribution line; a Wild Shape test.
 - **Flesh to Stone (QUALITY-15.T3ad):** Greater Restoration on a target that is only restrained ends the whole effect; a Concentration break also removes a petrification another source applied mid-effect. Fix if seen: end only the restraint; track condition ownership per source.

@@ -7706,7 +7706,7 @@
         {
           "id": "SOCIAL-1",
           "title": "Social profiles, listings, applications and blocks",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [
             "apps/apis/convex/social/admission.test.ts",
             "apps/apis/convex/social/listings.test.ts",
@@ -7753,25 +7753,43 @@
             {
               "id": "SOCIAL-1.6",
               "text": "A GM can invite a player by username directly from their Campaign (the Campaign page Party section) without creating a hosting listing first; the invited player receives the invitation and joins the Party on accepting.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): after creating a Campaign there is no way to invite a player from Campaign management, and the Social Hub Invitations tab has no Invite player button; inviting today requires creating a hosting listing first. User: log only, do not fix yet."
+              ],
+              "proof": [
+                "apps/apis/convex/social/campaignInvitations.test.ts › Campaign invitations without a hosting listing (SOCIAL-1.6) › invites by username from the Campaign, and acceptance seats the player in the Party; keeps one pending invitation per player and Campaign across listing and Campaign invites; refuses a Campaign the actor does not own, and one that is not active; takes capacity from the account seat limit, at invite and at acceptance; revokes a pending Campaign invitation when the pair blocks, and listing changes leave it alone; expires a pending Campaign invitation when the Campaign is archived",
+                "apps/apis/convex/social/invitationScopeMigration.test.ts › scopes stored listing invitations to their Campaign and drops rows whose listing is gone",
+                "apps/web/src/domains/campaigns/components/CampaignParty.test.tsx › CampaignParty invitations (SOCIAL-1.6) › lets the GM invite a player by username straight into this Campaign",
+                "apps/web/tests/live-backend/social.ts (Browser journeys proof social-browser) › 'accept invitation': GM invites from the Campaign Party tab, player accepts, invitee appears on the Party roster",
+                "impl: one invitation model with target LISTING | CAMPAIGN (campaignInviteTargetSchema); stored invites carry campaignId, listing fields null for Campaign invites; capacity from the account Campaign seat limit; decision in docs/architecture/persistence.md (Social admission)",
+                "known limits: no UI list to revoke a sent Campaign invitation (backend revoke exists; listing invites still show on the listing Invitations tab)"
               ]
             },
             {
               "id": "SOCIAL-1.7",
               "text": "The Social Hub Invitations tab has an Invite player action: the GM picks one of their Campaigns and enters a username, with the same result as inviting from the Campaign.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): after creating a Campaign there is no way to invite a player from Campaign management, and the Social Hub Invitations tab has no Invite player button; inviting today requires creating a hosting listing first. User: log only, do not fix yet."
+              ],
+              "proof": [
+                "apps/web/src/domains/social/components/SocialCampaignInvite.test.tsx › Social Hub Invite player (SOCIAL-1.7) › picks one of the GM's active Campaigns and invites a username into it; names the GM's only active Campaign instead of asking them to pick it; loads more Campaigns from inside the picker; explains the disabled action when the GM has no active Campaign",
+                "apps/web/src/domains/social/components/SocialInviteDialog.test.tsx › SocialInviteDialog › makes the GM choose a Campaign when there is more than one, and invites into it"
               ]
             },
             {
               "id": "SOCIAL-1.8",
               "text": "A GM can post their Campaign to the Social Hub from the Campaign itself (a \"Post to Social Hub\" action on Campaign management) that opens the listing form with that Campaign already chosen; when a listing already exists, the action opens it instead.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): posting a Campaign means going to Social Hub > New Post; contextually the GM expects \"Post to Social Hub\" on the Campaign. Log only."
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/components/CampaignSocialPost.test.tsx › Post to Social Hub (SOCIAL-1.8) › opens the listing form with this Campaign chosen when it has no listing; opens the existing listing instead of a second one",
+                "apps/web/src/domains/social/SocialListingFormPage.test.tsx › SocialListingFormPage › starts a new listing with the Campaign Post to Social Hub chose (SOCIAL-1.8)",
+                "apps/apis/convex/social/listingManagement.test.ts › Post to Social Hub listing lookup (SOCIAL-1.8) › tells the GM whether their Campaign already has a listing; hides the listing from a player of the Campaign",
+                "known limits: a preselected Campaign beyond the first page of the form's Campaign list shows once more pages load"
               ]
             },
             {
@@ -7792,9 +7810,13 @@
             {
               "id": "SOCIAL-1.10",
               "text": "A GM is never shown a silently disabled Invite player button: while a listing is a draft or closed, the GM is told why invitations are unavailable and how to open the listing.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): after creating a Social listing, Invite player stayed greyed out with no reason; it needs the listing opened first (SocialInviteDialog disables unless status is OPEN)."
+              ],
+              "proof": [
+                "apps/web/src/domains/social/components/SocialInviteDialog.test.tsx › SocialInviteDialog › says why a %s (%s) listing cannot invite and how to change that (DRAFT, CLOSED, OPEN hidden by moderation)",
+                "apps/web/src/domains/social/components/SocialCampaignInvite.test.tsx › Social Hub Invite player (SOCIAL-1.7) › explains the disabled action when the GM has no active Campaign"
               ]
             },
             {
@@ -7861,7 +7883,7 @@
           "tasks": [
             {
               "id": "SOCIAL-1.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["SOCIAL-1.6", "SOCIAL-1.7", "SOCIAL-1.8", "SOCIAL-1.10"],
               "wsjf": {
                 "bv": 8,
@@ -7870,7 +7892,8 @@
                 "size": 3
               },
               "text": "Seam-audit social/invitations.ts (invitations are listing-scoped today) and decide how a Campaign-scoped invitation works without a listing; add Invite player to the Campaign Party section and to the Social Hub Invitations tab, reusing SocialInviteDialog behavior. Browser journey: GM invites from the Campaign, player accepts and appears on the Party roster. Also add a Post to Social Hub action on the Campaign that opens the listing form with the Campaign preselected (or the existing listing).",
-              "note": "Logged only at the user's request (2026-12-03); not started. Workaround in UAT: create a hosting listing for the Campaign, then Invite player from Social Hub > Hosting."
+              "note": "Logged only at the user's request (2026-12-03); not started. Workaround in UAT: create a hosting listing for the Campaign, then Invite player from Social Hub > Hosting.",
+              "mergedAt": "2026-12-03"
             },
             {
               "id": "SOCIAL-1.T2",
