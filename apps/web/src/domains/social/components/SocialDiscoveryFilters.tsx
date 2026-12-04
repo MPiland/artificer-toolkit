@@ -1,3 +1,4 @@
+import { tableSafetyPracticeOptions } from '#domains/campaigns/tableSafetyPractices'
 import { Accordion, NumberInput, TextInput } from '@mantine/core'
 import { useSystemList } from '#app/data/systems/useSystemList'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
@@ -6,7 +7,6 @@ import {
   campaignFormatOptions,
   contentMaturityOptions,
   playModeOptions,
-  safetyPracticeOptions,
   scheduleKindOptions,
   toneTagOptions,
   weekdayOptions
@@ -192,7 +192,7 @@ export function SocialDiscoveryFilters({
             />
             <AppSelect
               clearable
-              data={safetyPracticeOptions.map((option) => ({
+              data={tableSafetyPracticeOptions.map((option) => ({
                 value: option.value,
                 label: option.label
               }))}

@@ -1,9 +1,9 @@
+import { tableSafetyPracticeOptions } from '#domains/campaigns/tableSafetyPractices'
 import type { SocialBrowseInput } from '@artificer-toolkit/schema/api/socialDiscovery'
 import {
   campaignFormatOptions,
   contentMaturityOptions,
   playModeOptions,
-  safetyPracticeOptions,
   scheduleKindOptions
 } from './socialModels'
 import type { SocialHubSearch } from './socialSearch'
@@ -50,5 +50,5 @@ export function toSocialDiscoveryScheduleKind(
 export function toSocialDiscoverySafetyPractice(
   value: string | null
 ): SocialHubSearch['safetyPractice'] {
-  return safetyPracticeOptions.find((option) => option.value === value)?.value
+  return tableSafetyPracticeOptions.find((option) => option.value === value)?.value
 }

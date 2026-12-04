@@ -2,25 +2,28 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
-import { createEmptySocialListingDraft, type SocialListingDraft } from '../socialFormModel'
-import { safetyPracticeOptions } from '../socialModels'
-import { SocialListingExpectationsSection } from './listing-editor/SocialListingExpectationsSection'
-import { SafetyPracticeBadge } from './SafetyPractice'
+import {
+  createEmptySocialListingDraft,
+  type SocialListingDraft
+} from '#domains/social/socialFormModel'
+import { tableSafetyPracticeOptions } from '../../tableSafetyPractices'
+import { SocialListingExpectationsSection } from '#domains/social/components/listing-editor/SocialListingExpectationsSection'
+import { TableSafetyPracticeBadge } from './TableSafetyPractice'
 
 function ExpectationsHarness() {
   const [draft, setDraft] = useState<SocialListingDraft>(createEmptySocialListingDraft)
   return <SocialListingExpectationsSection draft={draft} setDraft={setDraft} />
 }
 
-describe('safety practice explanations', () => {
+describe('table safety practice explanations', () => {
   it('gives every option a one-sentence explanation', () => {
-    for (const option of safetyPracticeOptions) {
+    for (const option of tableSafetyPracticeOptions) {
       expect(option.description).toMatch(/^[A-Z].*\.$/)
       expect(option.description.match(/\. /g) ?? []).toHaveLength(0)
     }
   })
 
-  it.each(safetyPracticeOptions.map((option) => [option.label, option] as const))(
+  it.each(tableSafetyPracticeOptions.map((option) => [option.label, option] as const))(
     'shows the %s explanation in the listing form when its help icon is tapped',
     async (_label, option) => {
       const user = userEvent.setup()
@@ -36,7 +39,7 @@ describe('safety practice explanations', () => {
   it('does not toggle the checkbox when its help icon is tapped', async () => {
     const user = userEvent.setup()
     renderWithAppProviders(<ExpectationsHarness />)
-    const sessionZero = safetyPracticeOptions[0]
+    const sessionZero = tableSafetyPracticeOptions[0]
     const checkbox = screen.getByRole('checkbox', { name: sessionZero.label })
     expect(checkbox).toBeChecked()
 
@@ -48,8 +51,8 @@ describe('safety practice explanations', () => {
 
   it('shows the explanation next to each practice players see on a listing', async () => {
     const user = userEvent.setup()
-    const option = safetyPracticeOptions.find((candidate) => candidate.value === 'X_CARD')!
-    renderWithAppProviders(<SafetyPracticeBadge option={option} />)
+    const option = tableSafetyPracticeOptions.find((candidate) => candidate.value === 'X_CARD')!
+    renderWithAppProviders(<TableSafetyPracticeBadge option={option} />)
 
     await user.click(screen.getByRole('button', { name: `About ${option.label}` }))
 

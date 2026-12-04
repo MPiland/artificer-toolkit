@@ -1,8 +1,9 @@
+import { tableSafetyPracticeOptions } from '#domains/campaigns/tableSafetyPractices'
 import { Checkbox, Stack, Textarea, Title } from '@mantine/core'
 import type { Dispatch, SetStateAction } from 'react'
-import { SafetyPracticeCheckbox } from '../SafetyPractice'
+import { TableSafetyPracticeCheckbox } from '#domains/campaigns/components/TableSafetyPractice/TableSafetyPractice'
 import { updateSocialListingDraft, type SocialListingDraft } from '../../socialFormModel'
-import { safetyPracticeOptions, socialListingPolicyFields } from '../../socialModels'
+import { socialListingPolicyFields } from '../../socialModels'
 import * as styles from './SocialListingSections.css'
 
 export function SocialListingExpectationsSection({
@@ -26,15 +27,15 @@ export function SocialListingExpectationsSection({
             updateSocialListingDraft(
               setDraft,
               'safetyPractices',
-              safetyPracticeOptions
+              tableSafetyPracticeOptions
                 .filter((option) => values.includes(option.value))
                 .map((option) => option.value)
             )
           }
         >
           <Stack gap='xs' mt='xs'>
-            {safetyPracticeOptions.map((option) => (
-              <SafetyPracticeCheckbox key={option.value} option={option} />
+            {tableSafetyPracticeOptions.map((option) => (
+              <TableSafetyPracticeCheckbox key={option.value} option={option} />
             ))}
           </Stack>
         </Checkbox.Group>

@@ -11,8 +11,8 @@ import {
   Title
 } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
-import { SafetyPracticeCheckbox } from '#domains/social/components/SafetyPractice'
-import { safetyPracticeOptions } from '#domains/social/socialModels'
+import { tableSafetyPracticeOptions } from '../../tableSafetyPractices'
+import { TableSafetyPracticeCheckbox } from '../TableSafetyPractice/TableSafetyPractice'
 import { convexQuery } from '@convex-dev/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -365,15 +365,19 @@ function CampaignTableSettingsForm({
           onChange={(values) =>
             set(
               'safetyPractices',
-              safetyPracticeOptions
+              tableSafetyPracticeOptions
                 .filter((practice) => values.includes(practice.value))
                 .map((practice) => practice.value)
             )
           }
         >
           <div className={styles.practiceGrid}>
-            {safetyPracticeOptions.map((practice) => (
-              <SafetyPracticeCheckbox disabled={!editable} key={practice.value} option={practice} />
+            {tableSafetyPracticeOptions.map((practice) => (
+              <TableSafetyPracticeCheckbox
+                disabled={!editable}
+                key={practice.value}
+                option={practice}
+              />
             ))}
           </div>
         </Checkbox.Group>

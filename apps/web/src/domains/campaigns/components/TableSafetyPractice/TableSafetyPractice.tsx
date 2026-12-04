@@ -1,17 +1,17 @@
 import { Badge, Checkbox } from '@mantine/core'
 import { HelpIcon } from '#app/ui/primitives/HelpIcon'
-import type { safetyPracticeOptions } from '../socialModels'
-import * as styles from './SafetyPractice.css'
+import type { tableSafetyPracticeOptions } from '../../tableSafetyPractices'
+import * as styles from './TableSafetyPractice.css'
 
-type SafetyPracticeOption = (typeof safetyPracticeOptions)[number]
+type TableSafetyPracticeOption = (typeof tableSafetyPracticeOptions)[number]
 
 /** Checkbox plus help icon; the icon sits beside the label so tapping it never toggles the box. */
-export function SafetyPracticeCheckbox({
+export function TableSafetyPracticeCheckbox({
   disabled,
   option
 }: {
   disabled?: boolean
-  option: SafetyPracticeOption
+  option: TableSafetyPracticeOption
 }) {
   return (
     <div className={styles.row}>
@@ -21,7 +21,7 @@ export function SafetyPracticeCheckbox({
   )
 }
 
-export function SafetyPracticeBadge({ option }: { option: SafetyPracticeOption }) {
+export function TableSafetyPracticeBadge({ option }: { option: TableSafetyPracticeOption }) {
   return (
     <span className={styles.row}>
       <Badge variant='light'>{option.label}</Badge>
