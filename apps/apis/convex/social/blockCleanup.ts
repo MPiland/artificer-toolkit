@@ -11,7 +11,9 @@ import { cancelNotification } from '../notifications/intents'
 import {
   readAdmissionInvalidation,
   applicationInvalidationPatch,
-  invitationInvalidationPatch
+  invitationInvalidationPatch,
+  invitationListing,
+  readInvitationOwner
 } from './admissionInvalidation'
 
 const PAGE_SIZE = 20
@@ -120,7 +122,7 @@ export const run = internalMutation({
         })
       } else {
         const record = campaignStoredInviteSchema.parse(stored)
-        const ownerUserId = await currentListingOwner(ctx, record.listingId)
+        const ownerUserId = await readInvitationOwner(ctx, record)
         if (
           !ownerUserId ||
           record.createdBy !== ownerUserId ||
@@ -133,7 +135,7 @@ export const run = internalMutation({
           ownerUserId,
           { userId: record.recipientUserId },
           record.blockGeneration ?? 0,
-          { id: record.listingId, generation: record.listingGeneration ?? 0 },
+          invitationListing(record),
           record
         )
         if (!event || (event.kind === 'BLOCK' && event.generation > args.generation))

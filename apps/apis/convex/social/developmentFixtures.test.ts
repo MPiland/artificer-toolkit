@@ -463,8 +463,11 @@ describe('development Social fixture guards', () => {
       })
     )
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'FixtureInvitee'
     })
     const application = await invitee.caller.mutation(submit, {
@@ -503,8 +506,11 @@ describe('development Social fixture guards', () => {
   it('removes fixture listing history while retaining invitations and blocks for account cleanup', async () => {
     const { base, invitee, args } = await setup()
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'FixtureInvitee'
     })
     const application = await invitee.caller.mutation(submit, {

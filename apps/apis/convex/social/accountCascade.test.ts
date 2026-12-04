@@ -55,6 +55,7 @@ it('atomically schedules bounded, retry-safe account cascades and immediately hi
           'campaignInvites',
           campaignStoredInviteSchema.parse({
             id: crypto.randomUUID(),
+            campaignId: base.campaign.id,
             listingId: base.listing.listingPublicId,
             createdBy: createdByVictim ? victim.userId : host.userId,
             recipientUserId: createdByVictim ? host.userId : victim.userId,

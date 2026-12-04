@@ -160,8 +160,11 @@ export async function createDevelopmentAccountDeletionFixture<Author extends Fix
     expectedVersion: listingDraft.version
   })
   const invitation = await auditor.client.mutation(api.social.invitations.create, {
-    listingPublicId: listing.listingPublicId,
-    expectedListingVersion: listing.version,
+    target: {
+      kind: 'LISTING',
+      listingPublicId: listing.listingPublicId,
+      expectedListingVersion: listing.version
+    },
     username: subject.username
   })
   await subject.client.mutation(api.social.invitations.accept, {

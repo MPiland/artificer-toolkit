@@ -4,6 +4,7 @@ import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { usePaginatedQuery } from 'convex/react'
 import { CatchBoundary, useNavigate } from '@tanstack/react-router'
 import { SocialEmptyState } from './SocialEmptyState'
+import { listingInvite } from '../socialInviteModel'
 import { SocialInviteDialog } from './SocialInviteDialog'
 import { SocialListingRow } from './SocialListingRow'
 import * as styles from './SocialHubViews.css'
@@ -76,7 +77,7 @@ function SocialHostingList() {
                 >
                   Review applications
                 </Button>
-                <SocialInviteDialog listing={listing} />
+                <SocialInviteDialog {...listingInvite(listing)} />
               </>
             }
           />

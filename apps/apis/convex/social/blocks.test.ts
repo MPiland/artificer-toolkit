@@ -157,8 +157,11 @@ describe('native Social block removal', () => {
       message: 'Pending before block.'
     })
     const invitation = await base.owner.caller.mutation(invite, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     const [owner, other] = await base.t.run(async (ctx) => [

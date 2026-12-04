@@ -61,9 +61,10 @@ describe('SocialListingInvitations', () => {
   })
 
   it('focuses the linked row again when a horizon refresh remounts it', async () => {
+    const listingPublicId = 'bbbbbbbb-2222-4222-8222-222222222222'
     const invitation = campaignInviteDtoSchema.parse({
       invitePublicId: 'aaaaaaaa-1111-4111-8111-111111111111',
-      listingPublicId: 'bbbbbbbb-2222-4222-8222-222222222222',
+      listingPublicId,
       hostProfilePublicId: 'cccccccc-3333-4333-8333-333333333333',
       hostUsername: 'Host',
       recipientUsername: 'Player',
@@ -78,7 +79,7 @@ describe('SocialListingInvitations', () => {
     renderWithAppProviders(
       <SocialListingInvitations
         invitePublicId={invitation.invitePublicId}
-        listingPublicId={invitation.listingPublicId}
+        listingPublicId={listingPublicId}
       />
     )
     const first = screen.getByRole('article')

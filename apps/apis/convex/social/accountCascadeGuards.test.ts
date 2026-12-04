@@ -90,8 +90,11 @@ describe('Social account cascade guards', () => {
       })
     )
     const invitation = await base.owner.caller.mutation(api.social.invitations.create, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'TransferredInvitee'
     })
     await base.owner.caller.mutation(api.campaigns.ownership.request, {

@@ -5,6 +5,9 @@ import { timestampSchema, uuidSchema } from './campaignContractSchemas.js'
 const listingTitleSchema = lazySchema(() =>
   z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(100))
 )
+const campaignPublicIdSchema = lazySchema(() =>
+  z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(120))
+)
 const usernameSchema = lazySchema(() =>
   z.string().check(z.trim()).check(z.minLength(3)).check(z.maxLength(30))
 )
@@ -47,27 +50,41 @@ export const socialApplicationDecidedNotificationDataSchema = lazySchema(() =>
   })
 )
 
+/** A Campaign invitation (SOCIAL-1.6) has no listing; `listingTitle` then names the Campaign. */
 export const socialInvitationReceivedNotificationDataSchema = lazySchema(() =>
   z.extend(socialSourceSchema, {
     kind: z.literal('SOCIAL_INVITATION_RECEIVED'),
+    listingPublicId: z.nullable(uuidSchema),
     hostUsername: usernameSchema,
     expiresAt: timestampSchema
   })
 )
 
 export const socialInvitationDecidedNotificationDataSchema = lazySchema(() =>
-  z.extend(socialSourceSchema, {
-    kind: z.literal('SOCIAL_INVITATION_DECIDED'),
-    recipientUsername: usernameSchema,
-    decision: z.enum(['ACCEPTED', 'DECLINED'])
-  })
+  z
+    .extend(socialSourceSchema, {
+      kind: z.literal('SOCIAL_INVITATION_DECIDED'),
+      listingPublicId: z.nullable(uuidSchema),
+      /** Set exactly when no listing carried the invitation, so the notice opens the Party. */
+      campaignPublicId: z.optional(campaignPublicIdSchema),
+      recipientUsername: usernameSchema,
+      decision: z.enum(['ACCEPTED', 'DECLINED'])
+    })
+    .check(
+      z.refine(
+        (data) => (data.listingPublicId === null) === (data.campaignPublicId !== undefined),
+        {
+          message: 'An invitation decision names either its listing or its Campaign.'
+        }
+      )
+    )
 )
 
 export const campaignAnnouncementNotificationDataSchema = lazySchema(() =>
   z.strictObject({
     kind: z.literal('CAMPAIGN_ANNOUNCEMENT'),
     announcementPublicId: uuidSchema,
-    campaignPublicId: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(120)),
+    campaignPublicId: campaignPublicIdSchema,
     summary: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(240)),
     scope: z.enum(['TABLE', 'PARTY']),
     occurredAt: timestampSchema

@@ -29,6 +29,7 @@ const fixtureRetentionApplyArgs = {
 type FixtureScope = {
   userIds: Set<string>
   profileIds: Set<string>
+  campaignId: string
   listingId: string | null
 }
 
@@ -65,6 +66,7 @@ async function fixtureScope(
   return {
     userIds: new Set(userIds),
     profileIds: new Set(profiles.flatMap((profile) => (profile ? [profile.id] : []))),
+    campaignId,
     listingId: listings.length === 1 ? listings[0]!.id : null
   }
 }
@@ -77,8 +79,7 @@ async function isFixturePage(
   if (page.phase === 'INVITATIONS')
     return page.rows.every(
       (row) =>
-        scope.listingId !== null &&
-        row.listingId === scope.listingId &&
+        row.campaignId === scope.campaignId &&
         scope.userIds.has(row.createdBy) &&
         scope.userIds.has(row.recipientUserId)
     )

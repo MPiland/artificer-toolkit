@@ -168,8 +168,11 @@ describe('native Social admission source writers', () => {
   it('creates invitations through case-insensitive username lookup and presents Standard titles masked', async () => {
     const base = await setup()
     const result = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId.toUpperCase(),
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId.toUpperCase(),
+        expectedListingVersion: base.listing.version
+      },
       username: ' admissionplayer '
     })
     expect(result).toMatchObject({
@@ -200,8 +203,11 @@ describe('native Social admission source writers', () => {
   it('declines an invitation as recipient and revokes one as owner with optimistic versions', async () => {
     const base = await setup()
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     await expect(
@@ -213,8 +219,11 @@ describe('native Social admission source writers', () => {
 
     const second = await setup()
     const pending = await second.owner.caller.mutation(createInvitation, {
-      listingPublicId: second.listing.listingPublicId,
-      expectedListingVersion: second.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: second.listing.listingPublicId,
+        expectedListingVersion: second.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     await expect(
@@ -249,8 +258,11 @@ describe('native Social admission source writers', () => {
     ).rejects.toThrow('Social listing not found')
     await expect(
       base.other.caller.mutation(createInvitation, {
-        listingPublicId: base.listing.listingPublicId,
-        expectedListingVersion: base.listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: base.listing.listingPublicId,
+          expectedListingVersion: base.listing.version
+        },
         username: 'AdmissionHost'
       })
     ).rejects.toThrow('Social listing not found')
@@ -350,15 +362,21 @@ describe('native Social admission source writers', () => {
     expect(submitted.status).toBe('SUBMITTED')
 
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     const beforeInviteDuplicate = await readSocialRateLimits(base.t, base.owner.userId, 'INVITE')
     await expect(
       base.owner.caller.mutation(createInvitation, {
-        listingPublicId: base.listing.listingPublicId,
-        expectedListingVersion: base.listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: base.listing.listingPublicId,
+          expectedListingVersion: base.listing.version
+        },
         username: 'ADMISSIONPLAYER'
       })
     ).rejects.toThrow('pending invitation')
@@ -372,8 +390,11 @@ describe('native Social admission source writers', () => {
     const base = await setup()
     const now = Date.now()
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     expect(Date.parse(invitation.expiresAt)).toBeGreaterThan(now + 6 * 86_400_000)
@@ -386,8 +407,11 @@ describe('native Social admission source writers', () => {
     ]) {
       await expect(
         second.owner.caller.mutation(createInvitation, {
-          listingPublicId: second.listing.listingPublicId,
-          expectedListingVersion: second.listing.version,
+          target: {
+            kind: 'LISTING',
+            listingPublicId: second.listing.listingPublicId,
+            expectedListingVersion: second.listing.version
+          },
           username: 'AdmissionPlayer',
           expiresAt
         })
@@ -395,8 +419,11 @@ describe('native Social admission source writers', () => {
     }
     await expect(
       second.owner.caller.mutation(createInvitation, {
-        listingPublicId: second.listing.listingPublicId,
-        expectedListingVersion: second.listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: second.listing.listingPublicId,
+          expectedListingVersion: second.listing.version
+        },
         username: 'AdmissionPlayer',
         expiresAt: 'not-a-timestamp'
       })
@@ -452,8 +479,11 @@ describe('native Social admission source writers', () => {
               expectedListingVersion: base.listing.version
             })
           : actor.caller.mutation(createInvitation, {
-              listingPublicId: base.listing.listingPublicId,
-              expectedListingVersion: base.listing.version,
+              target: {
+                kind: 'LISTING',
+                listingPublicId: base.listing.listingPublicId,
+                expectedListingVersion: base.listing.version
+              },
               username: 'AdmissionPlayer'
             })
       await expect(command).rejects.toThrow('Too many Social actions')

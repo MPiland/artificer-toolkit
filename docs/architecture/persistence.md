@@ -1711,6 +1711,23 @@ waiting rows into inbox invitations in the same transaction. Hosts never see `ad
 The dispatcher's expiry sweep deletes lapsed `campaignEmailInvites` rows, and account cleanup deletes the ones a
 deleted host created.
 
+There is one invitation model, and a listing is optional on it (SOCIAL-1.6, decided 2026-12-03). Both create
+mutations take a `target`: `LISTING` (listing public id and expected version, the hosting path above) or
+`CAMPAIGN` (the Campaign id, from the Campaign Party or the Social Hub Invite player action). Every
+`campaignInvites` row stores `campaignId`; `listingId`, `listingVersion` and `listingGeneration` are null on a
+Campaign invitation. The host is always the Campaign's current owner (`readInvitationOwner`), so block checks,
+privacy, rate limits, expiry and acceptance are the same for both targets. Capacity comes from the Campaign's
+PLAYER seat limit on the owner's entitlement; a listing's capacity still bounds listing invitations. Listing
+changes and listing invalidation events touch only listing-bound invitations. A Campaign keeps at most one PENDING
+Campaign invitation per recipient (`by_campaignId_recipientUserId_status`). Archive and ownership transfer expire
+PENDING Campaign invitations with the listing ones (`closeCampaignAdmission`), Campaign deletion deletes them, and
+acceptance refuses an invitation whose creator no longer owns the Campaign. Notices and emails for a Campaign
+invitation name the Campaign and open its Party tab.
+
+`campaignInvites` and `campaignEmailInvites` rows written before this change have no `campaignId`. Deploy once with
+schema validation off, run the idempotent `social/invitationScopeMigration:run` (it copies `campaignId` from each
+row's listing and deletes rows whose listing no longer exists), then deploy normally. Staging is never reset, so promotion runs the same sequence there.
+
 ### Reports and moderation
 
 `social/reports:create` captures bounded server-side evidence and consumes the REPORT allowance in one mutation.

@@ -12,6 +12,7 @@ import type { SocialListingDto } from '@artificer-toolkit/schema/api/socialHub'
 import { type ComponentProps, type SubmitEvent, useState } from 'react'
 import { useSystemList } from '#app/data/systems/useSystemList'
 import { SocialInviteDialog } from './components/SocialInviteDialog'
+import { listingInvite } from './socialInviteModel'
 import { SocialListingApplications } from './components/listing-editor/SocialListingApplications'
 import { SocialListingInvitations } from './components/listing-editor/SocialListingInvitations'
 import { SocialListingBasicsSection } from './components/listing-editor/SocialListingBasicsSection'
@@ -49,11 +50,14 @@ function ListingEditorError() {
 }
 
 function SocialListingEditor({
+  initialCampaignId = '',
   invitePublicId,
   listingPublicId,
   section = 'listing',
   onSectionChange
 }: {
+  /** A new listing's Campaign, preselected by Post to Social Hub. */
+  initialCampaignId?: string
   invitePublicId?: string
   listingPublicId?: string
   section?: SocialListingManagementSection
@@ -77,7 +81,7 @@ function SocialListingEditor({
   const openListing = useConvexMutation(convexApi.social.listings.open)
   const closeListing = useConvexMutation(convexApi.social.listings.close)
   const removeListing = useConvexMutation(convexApi.social.listingDrafts.remove)
-  const [campaignId, setCampaignId] = useState('')
+  const [campaignId, setCampaignId] = useState(initialCampaignId)
   const [draft, setDraft] = useState<SocialListingDraft>(createEmptySocialListingDraft)
   const [savedListing, setSavedListing] = useState<SocialListingDto>()
 
@@ -219,7 +223,7 @@ function SocialListingEditor({
           >
             Back to hosting
           </Button>
-          {listing.data ? <SocialInviteDialog listing={listing.data} /> : null}
+          {listing.data ? <SocialInviteDialog {...listingInvite(listing.data)} /> : null}
         </div>
       </header>
 

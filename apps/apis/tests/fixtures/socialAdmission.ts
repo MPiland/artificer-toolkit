@@ -116,6 +116,7 @@ export async function fixture() {
         'campaignInvites',
         campaignStoredInviteSchema.parse({
           id,
+          campaignId: campaign.id,
           listingId,
           createdBy: base.owner.userId,
           recipientUserId,

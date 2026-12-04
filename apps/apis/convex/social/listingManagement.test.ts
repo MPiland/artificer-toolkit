@@ -468,3 +468,31 @@ describe('native Social listing management', () => {
     ).resolves.toMatchObject({ status: 'OPEN', version: 2, summary: 'Changed summary' })
   })
 })
+
+const getForCampaign = makeFunctionReference<
+  'query',
+  { campaignId: string },
+  { listingPublicId: string | null }
+>('social/listings:getForCampaign')
+
+describe('Post to Social Hub listing lookup (SOCIAL-1.8)', () => {
+  it('tells the GM whether their Campaign already has a listing', async () => {
+    const base = await setup()
+    const args = { campaignId: base.campaign.id }
+    await expect(base.owner.caller.query(getForCampaign, args)).resolves.toEqual({
+      listingPublicId: null
+    })
+    const listing = await createFor(base)
+    await expect(base.owner.caller.query(getForCampaign, args)).resolves.toEqual({
+      listingPublicId: listing.listingPublicId
+    })
+  })
+
+  it('hides the listing from a player of the Campaign', async () => {
+    const base = await setup()
+    await createFor(base)
+    await expect(
+      base.other.caller.query(getForCampaign, { campaignId: base.campaign.id })
+    ).rejects.toThrow('Social listing not found.')
+  })
+})

@@ -10,8 +10,8 @@ import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.j
 import { fixture as characters } from './characters'
 import { api, components, internal } from '../../convex/_generated/api'
 
-export async function fixture() {
-  const base = await characters()
+export async function fixture(...schema: Parameters<typeof characters>) {
+  const base = await characters(...schema)
   register(base.t)
   for (const [actor, username] of [
     [base.owner, 'AdmissionHost'],
