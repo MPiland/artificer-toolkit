@@ -32,7 +32,6 @@ export function HelpIcon({ children, label }: { children: ReactNode; label: stri
       }}
       opened={hovered || pinned || focused}
       position='top-start'
-      shadow='md'
       width={288}
       withArrow
     >

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { HelpIcon } from './HelpIcon'
 
 const meta = {
@@ -18,7 +18,9 @@ export const ShortContent: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'About X-card' }))
-    await expect(await within(document.body).findByText(/Anyone can tap a card/)).toBeVisible()
+    await waitFor(async () =>
+      expect(await within(document.body).findByText(/Anyone can tap a card/)).toBeVisible()
+    )
   }
 }
 
