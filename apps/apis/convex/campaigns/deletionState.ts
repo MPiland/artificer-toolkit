@@ -87,6 +87,11 @@ export async function removeCampaignState(ctx: MutationCtx, job: Doc<'campaignDe
         .withIndex('by_listingId_status', (q) => q.eq('listingId', listing.id))
         .take(PAGE_SIZE)
       if (!(await deletePage(ctx, invites))) return false
+      const emailInvites = await ctx.db
+        .query('campaignEmailInvites')
+        .withIndex('by_listingId_emailDigest', (q) => q.eq('listingId', listing.id))
+        .take(PAGE_SIZE)
+      if (!(await deletePage(ctx, emailInvites))) return false
       await ctx.db.delete(listing._id)
       return false
     },

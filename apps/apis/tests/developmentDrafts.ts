@@ -1989,7 +1989,7 @@ try {
       deletionSourceStatus: 'ACTIVE'
     })
     for (const actor of lifecycleActors) actor.client.setAuth(await actor.fetchToken())
-    const outsiderSocial = await outsider.client.mutation(api.social.profiles.initialize, {})
+    const outsiderSocial = await outsider.client.query(api.social.profiles.getEligibility, {})
     assert.equal(typeof outsiderSocial.profilePublicId, 'string')
     await cli(
       'social/developmentFixtures:resetBlockPair',
@@ -6159,7 +6159,7 @@ try {
     const profileUsername = generateProfileUsername()
     const profileBio = 'Private profile proof for the first account.'
     const socialBaseline = other
-      ? await author.client.mutation(api.social.profiles.initialize, {})
+      ? await author.client.query(api.social.profiles.getEligibility, {})
       : null
     const profile = other
       ? {

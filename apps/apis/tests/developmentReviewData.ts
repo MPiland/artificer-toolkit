@@ -1171,8 +1171,6 @@ async function seedStorySocial(
   campaignId: string,
   deliverNotifications: () => Promise<void>
 ) {
-  for (const account of [reader, peer, blocked, admin])
-    await account.mutation(api.social.profiles.initialize, {})
   // The moderation queue admits a superadmin with an active Social profile, and the reader's report
   // below is what it lists.
   await grantSuperadmin((await admin.query(api.account.identity, {})).userId)
@@ -1402,8 +1400,6 @@ async function admitPlayers(
   members: readonly Pick<ReviewAccount, 'client' | 'username'>[],
   capacity: number
 ) {
-  for (const account of [host, ...members])
-    await account.client.mutation(api.social.profiles.initialize, {})
   const listing = await openReviewListing(host.client, campaignId, capacity)
   for (const member of members) {
     const invitation = await host.client.mutation(api.social.invitations.create, {

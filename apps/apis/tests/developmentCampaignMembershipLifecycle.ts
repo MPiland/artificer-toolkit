@@ -129,7 +129,7 @@ export async function verifyCampaignMembershipLifecycle(
     [observer.client, observerUsername]
   ] as const) {
     await client.mutation(api.account.updateProfile, { username, bio: null })
-    const profile = await client.mutation(api.social.profiles.initialize, {})
+    const profile = await client.query(api.social.profiles.getEligibility, {})
     assert.ok(profile.profilePublicId, 'Social profile initialization must return a profile ID.')
     profileIds.push(profile.profilePublicId)
     const preferences = await client.mutation(api.notifications.updatePreferences, {

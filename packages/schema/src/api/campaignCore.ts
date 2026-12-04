@@ -5,6 +5,7 @@ import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { offeredRollModeSchema } from '../shared/systemCoreCode.js'
 import { authoredSubjectKindSchema } from '../projections/identity.js'
 import { entitlementTierDtoSchema } from './accountEntitlements.js'
+import { authInvitationIssueInputSchema } from './auth.js'
 export { entitlementTierDtoSchema }
 import {
   jsonSchema,
@@ -344,6 +345,18 @@ export const createCampaignInviteInputSchema = lazySchema(() =>
     listingPublicId: uuidSchema,
     expectedListingVersion: versionSchema,
     username: z.string().check(z.trim()).check(z.minLength(3)).check(z.maxLength(30)),
+    expiresAt: z.optional(timestampSchema)
+  })
+)
+/**
+ * Invites by email address. The response never says whether the address has an account: an
+ * account receives the invitation in its inbox, and an unknown address gets a sign-up link.
+ */
+export const createCampaignEmailInviteInputSchema = lazySchema(() =>
+  z.strictObject({
+    listingPublicId: uuidSchema,
+    expectedListingVersion: versionSchema,
+    email: authInvitationIssueInputSchema.shape.email,
     expiresAt: z.optional(timestampSchema)
   })
 )

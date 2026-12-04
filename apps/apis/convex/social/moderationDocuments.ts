@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   socialModerationQueueItemDtoSchema,
   socialProfileDtoSchema
@@ -23,7 +24,7 @@ export async function readModerationReport(ctx: QueryCtx, id: string) {
     .query('socialReports')
     .withIndex('by_publicId', (q) => q.eq('id', id.toLowerCase()))
     .unique()
-  if (!row) throw new Error('Social report not found.')
+  if (!row) rejectDomain('SOCIAL_REFUSED', 'Social report not found.')
   const { _id, _creationTime, ...stored } = row
   return { rowId: _id, report: socialStoredReportSchema.parse(stored) }
 }

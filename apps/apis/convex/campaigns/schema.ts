@@ -12,7 +12,8 @@ import {
   campaignStoredRecordSchema,
   campaignStoredRevisionSchema,
   campaignStoredOwnershipTransferSchema,
-  campaignStoredInviteSchema
+  campaignStoredInviteSchema,
+  campaignStoredEmailInviteSchema
 } from '@artificer-toolkit/schema/projections/campaignPersistence'
 import { campaignPlaySettingsDtoSchema } from '@artificer-toolkit/schema/api/campaignSettings'
 import { campaignStoredVehicleSchema } from '@artificer-toolkit/schema/projections/campaignVehicleCleanupPersistence'
@@ -116,6 +117,11 @@ export const campaignTables = {
     .index('by_listingId_status_createdAt_id', ['listingId', 'status', 'createdAt', 'id'])
     .index('by_listingId_recipientUserId_status', ['listingId', 'recipientUserId', 'status'])
     .index('by_status_expiresAt_id', ['status', 'expiresAt', 'id']),
+  campaignEmailInvites: defineTable(zodToConvexFields(campaignStoredEmailInviteSchema.shape))
+    .index('by_emailDigest', ['emailDigest'])
+    .index('by_listingId_emailDigest', ['listingId', 'emailDigest'])
+    .index('by_createdBy', ['createdBy'])
+    .index('by_expiresAt', ['expiresAt']),
   campaignVehicles: defineTable(zodToConvexFields(campaignStoredVehicleSchema.shape))
     .index('by_campaignId_id', ['campaignId', 'id'])
     .index('by_campaignId_vehicleDefinitionId_id', ['campaignId', 'vehicleDefinitionId', 'id'])

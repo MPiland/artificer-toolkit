@@ -2,6 +2,8 @@ import { zeroAccountUsage } from '@artificer-toolkit/schema/projections/accountU
 import { internal } from '../_generated/api'
 import type { MutationCtx } from '../_generated/server'
 import { scheduleLiveSessionInputInvalidation } from '../liveSessions/controlScheduling'
+import { bindEmailInvitations } from '../social/invitationDelivery'
+import { createSocialProfile, readProfile } from '../social/profiles'
 
 type AuthUser = { _id: string }
 
@@ -26,15 +28,30 @@ export async function onAuthUserUpdate(ctx: MutationCtx, user: AuthUser): Promis
   }
 }
 
+/** Email invitations wait for a verified address; verification binds them to the account. */
+export async function onAuthUserEmailVerified(
+  ctx: MutationCtx,
+  user: AuthUser & { email: string }
+): Promise<void> {
+  const profile = await ctx.db
+    .query('userProfiles')
+    .withIndex('by_authUserId', (q) => q.eq('authUserId', user._id))
+    .unique()
+  if (profile) await bindEmailInvitations(ctx, profile.userId, user.email)
+}
+
+/** Every account starts with its user profile and Social profile (SOCIAL-1.14). */
 export async function onAuthUserCreate(ctx: MutationCtx, user: AuthUser): Promise<void> {
   const existingProfile = await ctx.db
     .query('userProfiles')
     .withIndex('by_authUserId', (query) => query.eq('authUserId', user._id))
     .unique()
+  const userId = existingProfile?.userId ?? crypto.randomUUID()
+  if (!(await readProfile(ctx, userId))) await createSocialProfile(ctx, userId)
 
   if (!existingProfile) {
     await ctx.db.insert('userProfiles', {
-      userId: crypto.randomUUID(),
+      userId,
       authUserId: user._id,
       bio: null,
       registrationCompleted: true,

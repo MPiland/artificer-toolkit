@@ -259,7 +259,7 @@ export async function verifySocialBrowser(input: SocialBrowserInput): Promise<vo
 
     stage = 'accept invitation'
     await owner.getByRole('button', { name: 'Invite player', exact: true }).click()
-    await getField(owner, 'Username').fill(input.invitee.username)
+    await getField(owner, 'Email or username').fill(input.invitee.username)
     await owner.getByRole('button', { name: 'Send invitation', exact: true }).click()
     await expect(
       owner.getByText('Invitation added to the player inbox.', { exact: true })

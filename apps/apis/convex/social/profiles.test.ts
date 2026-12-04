@@ -15,36 +15,31 @@ import { internal } from '../_generated/api'
 const get = makeFunctionReference<'query', Record<string, never>, SocialEligibilityDto>(
   'social/profiles:getEligibility'
 )
-const initialize = makeFunctionReference<'mutation', Record<string, never>, SocialEligibilityDto>(
-  'social/profiles:initialize'
-)
 const update = makeFunctionReference<
   'mutation',
   { input: UpdateSocialContentPreferenceInput },
   SocialEligibilityDto
 >('social/profiles:updatePreference')
 
+async function authUserId(t: Awaited<ReturnType<typeof fixture>>['t'], userId: string) {
+  const account = await t.run((ctx) =>
+    ctx.db
+      .query('userProfiles')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .unique()
+  )
+  if (!account) throw new Error('Missing account.')
+  return account.authUserId
+}
+
 describe('native private Social eligibility and preferences', () => {
-  it('authenticates every operation, reads without creating, and initializes one actor-scoped profile under contention', async () => {
+  it('authenticates every operation and gives every account one actor-scoped profile at creation', async () => {
     const { t, owner, other } = await fixture()
     await expect(t.query(get, {})).rejects.toThrow('Unauthenticated')
-    await expect(t.mutation(initialize, {})).rejects.toThrow('Unauthenticated')
     await expect(t.mutation(update, { input: { contentPreference: 'STANDARD' } })).rejects.toThrow(
       'Unauthenticated'
     )
-    expect(await owner.caller.query(get, {})).toEqual({
-      eligible: false,
-      profilePublicId: null,
-      adultAttestedAt: null,
-      contentPreference: 'STANDARD',
-      status: null
-    })
-    expect(await t.run((ctx) => ctx.db.query('socialProfiles').take(1))).toEqual([])
-    const [first, replay] = await Promise.all([
-      owner.caller.mutation(initialize, {}),
-      owner.caller.mutation(initialize, {})
-    ])
-    expect(replay).toEqual(first)
+    const first = await owner.caller.query(get, {})
     expect(first).toMatchObject({
       eligible: true,
       adultAttestedAt: null,
@@ -52,11 +47,16 @@ describe('native private Social eligibility and preferences', () => {
       status: 'ACTIVE'
     })
     expect(first.profilePublicId).not.toBe(owner.userId)
-    const otherProfile = await other.caller.mutation(initialize, {})
+    const otherProfile = await other.caller.query(get, {})
     expect(otherProfile.profilePublicId).not.toBe(first.profilePublicId)
     const before = await t.run((ctx) => ctx.db.query('socialProfiles').take(3))
     expect(before).toHaveLength(2)
-    await expect(owner.caller.mutation(initialize, {})).resolves.toEqual(first)
+    // A replayed account-creation trigger keeps the one profile it already made.
+    await t.mutation(internal.auth.onCreate, {
+      model: 'user',
+      doc: { _id: await authUserId(t, owner.userId) }
+    })
+    await expect(owner.caller.query(get, {})).resolves.toEqual(first)
     expect(await t.run((ctx) => ctx.db.query('socialProfiles').take(3))).toEqual(before)
   })
 
@@ -83,8 +83,9 @@ describe('native private Social eligibility and preferences', () => {
         .withIndex('by_userId', (q) => q.eq('userId', owner.userId))
         .unique()
     )
+    // Four preference writes on the version-0 profile made at account creation.
     expect(stored).toMatchObject({
-      version: 3,
+      version: 4,
       adultAttestedAt: mature.adultAttestedAt,
       contentPreference: 'MATURE'
     })
@@ -99,8 +100,9 @@ describe('native private Social eligibility and preferences', () => {
     ])
   })
 
-  it('rejects missing, invalid, future and underage attestations without creating or changing a profile', async () => {
+  it('rejects missing, invalid, future and underage attestations without changing the profile', async () => {
     const { t, owner } = await fixture()
+    const initial = await owner.caller.query(get, {})
     for (const input of [
       { contentPreference: 'MATURE' },
       { contentPreference: 'MATURE', birthDate: '2026-02-31' },
@@ -109,8 +111,6 @@ describe('native private Social eligibility and preferences', () => {
     ] as const) {
       await expect(owner.caller.mutation(update, { input })).rejects.toThrow()
     }
-    expect(await t.run((ctx) => ctx.db.query('socialProfiles').take(1))).toEqual([])
-    const initial = await owner.caller.mutation(initialize, {})
     await expect(
       owner.caller.mutation(update, { input: { contentPreference: 'MATURE' } })
     ).rejects.toThrow('at least 18')
@@ -125,9 +125,10 @@ describe('native private Social eligibility and preferences', () => {
     ).toMatchObject({ version: 0 })
   })
 
-  it('does not let initialization or preference writes restore a suspended profile or target another actor', async () => {
+  it('does not let account triggers or preference writes restore a suspended profile or target another actor', async () => {
     const { t, owner, other } = await fixture()
-    const initial = await owner.caller.mutation(initialize, {})
+    const initial = await owner.caller.query(get, {})
+    const otherInitial = await other.caller.query(get, {})
     await t.run(async (ctx) => {
       const row = await ctx.db
         .query('socialProfiles')
@@ -137,14 +138,25 @@ describe('native private Social eligibility and preferences', () => {
       await ctx.db.patch(row._id, { status: 'SUSPENDED' })
     })
     const suspended = { ...initial, status: 'SUSPENDED', eligible: false }
-    await expect(owner.caller.mutation(initialize, {})).resolves.toEqual(suspended)
+    await t.mutation(internal.auth.onCreate, {
+      model: 'user',
+      doc: { _id: await authUserId(t, owner.userId) }
+    })
+    await expect(owner.caller.query(get, {})).resolves.toEqual(suspended)
     await expect(
       owner.caller.mutation(update, { input: { contentPreference: 'STANDARD' } })
     ).resolves.toEqual(suspended)
-    const forged = makeFunctionReference<'mutation', { userId: string }, SocialEligibilityDto>(
-      'social/profiles:initialize'
-    )
-    await expect(other.caller.mutation(forged, { userId: owner.userId })).rejects.toThrow()
+    const forged = makeFunctionReference<
+      'mutation',
+      { input: { contentPreference: 'MATURE'; birthDate: string }; userId: string },
+      SocialEligibilityDto
+    >('social/profiles:updatePreference')
+    await expect(
+      other.caller.mutation(forged, {
+        input: { contentPreference: 'MATURE', birthDate: '1900-01-01' },
+        userId: owner.userId
+      })
+    ).rejects.toThrow()
     const forgedStatus = makeFunctionReference<
       'mutation',
       { input: { contentPreference: 'STANDARD'; status: 'ACTIVE' } },
@@ -155,10 +167,8 @@ describe('native private Social eligibility and preferences', () => {
         input: { contentPreference: 'STANDARD', status: 'ACTIVE' }
       })
     ).rejects.toThrow()
-    expect(await other.caller.query(get, {})).toMatchObject({
-      profilePublicId: null,
-      eligible: false
-    })
+    await expect(other.caller.query(get, {})).resolves.toEqual(otherInitial)
+    await expect(owner.caller.query(get, {})).resolves.toEqual(suspended)
   })
 
   it('fails closed on corrupt mature preference evidence and deletes only the departing account profile', async ({
@@ -169,8 +179,7 @@ describe('native private Social eligibility and preferences', () => {
       vi.useRealTimers()
     })
     const { t, owner, other } = await fixture()
-    await owner.caller.mutation(initialize, {})
-    const otherInitial = await other.caller.mutation(initialize, {})
+    const otherInitial = await other.caller.query(get, {})
     await t.run(async (ctx) => {
       const row = await ctx.db
         .query('socialProfiles')

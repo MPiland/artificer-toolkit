@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CreateSocialReportInput } from '@artificer-toolkit/schema/api/socialHub'
 import {
   socialApplicationEvidenceSchema,
@@ -29,7 +30,7 @@ export async function captureReportEvidence(
       row.id === reporter.id ||
       (row.status !== 'ACTIVE' && !(await hasSocialBlock(ctx, reporter.id, row.id)))
     )
-      throw new Error('Report target not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Report target not found.')
     const { _id, _creationTime, ...stored } = row
     const profile = socialStoredProfileSchema.parse(stored)
     return socialProfileEvidenceSchema.parse({
@@ -40,9 +41,9 @@ export async function captureReportEvidence(
   if (input.targetKind === 'APPLICATION') {
     const value = await readApplication(ctx, id)
     const { application, listing, campaign, host, applicant } = value
-    if (!applicant) throw new Error('Report target not found.')
+    if (!applicant) rejectDomain('SOCIAL_REFUSED', 'Report target not found.')
     if (application.applicantProfileId !== reporter.id && campaign.ownerUserId !== reporter.userId)
-      throw new Error('Report target not found.')
+      rejectDomain('SOCIAL_REFUSED', 'Report target not found.')
     const [hostProfile, applicantProfile] = await Promise.all([
       presentSocialProfile(ctx, host),
       presentSocialProfile(ctx, applicant)
@@ -91,7 +92,7 @@ export async function captureReportEvidence(
       host.status !== 'ACTIVE' ||
       (await hasSocialBlock(ctx, reporter.id, host.id)))
   )
-    throw new Error('Report target not found.')
+    rejectDomain('SOCIAL_REFUSED', 'Report target not found.')
   const profile = await presentSocialProfile(ctx, host)
   return socialListingEvidenceSchema.parse({
     listingPublicId: listing.id,

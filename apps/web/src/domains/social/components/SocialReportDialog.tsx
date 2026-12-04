@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Alert, Button, Modal, Select, Stack, Textarea } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
@@ -57,7 +58,7 @@ export function SocialReportDialog({
               value={details}
               onChange={(event) => setDetails(event.currentTarget.value)}
             />
-            {report.error ? <Alert color='red'>{report.error.message}</Alert> : null}
+            {report.error ? <Alert color='red'>{errorMessage(report.error)}</Alert> : null}
             <Button disabled={!details.trim()} loading={report.isPending} type='submit'>
               Submit report
             </Button>

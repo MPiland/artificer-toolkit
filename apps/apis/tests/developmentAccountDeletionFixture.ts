@@ -128,8 +128,8 @@ export async function createDevelopmentAccountDeletionFixture<Author extends Fix
   assert.notEqual(subjectAuthUserId, auditorAuthUserId)
 
   const [subjectProfile, auditorProfile] = await Promise.all([
-    subject.client.mutation(api.social.profiles.initialize, {}),
-    auditor.client.mutation(api.social.profiles.initialize, {})
+    subject.client.query(api.social.profiles.getEligibility, {}),
+    auditor.client.query(api.social.profiles.getEligibility, {})
   ])
   assert.ok(subjectProfile.profilePublicId)
   assert.ok(auditorProfile.profilePublicId)

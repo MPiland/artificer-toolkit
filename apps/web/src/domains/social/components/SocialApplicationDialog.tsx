@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Alert, Button, Modal, Stack, Textarea } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
@@ -69,7 +70,9 @@ export function SocialApplicationDialog({
               value={message}
               onChange={(event) => setMessage(event.currentTarget.value)}
             />
-            {application.error ? <Alert color='red'>{application.error.message}</Alert> : null}
+            {application.error ? (
+              <Alert color='red'>{errorMessage(application.error)}</Alert>
+            ) : null}
             <Button disabled={!message.trim()} loading={application.isPending} type='submit'>
               Send application
             </Button>

@@ -1,6 +1,4 @@
-import { makeFunctionReference } from 'convex/server'
 import type { CreateCampaignInput } from '@artificer-toolkit/schema/api/campaignCore'
-import type { SocialEligibilityDto } from '@artificer-toolkit/schema/api/socialHub'
 import { notificationStoredIntentSchema } from '@artificer-toolkit/schema/projections/notificationPersistence'
 import {
   socialStoredApplicationSchema,
@@ -11,12 +9,6 @@ import { SRD_RULES_CATALOGUE } from '@artificer-toolkit/source-data/srd/catalogu
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { fixture as characterFixture } from './characters'
 import { api } from '../../convex/_generated/api'
-
-const initializeSocial = makeFunctionReference<
-  'mutation',
-  Record<string, never>,
-  SocialEligibilityDto
->('social/profiles:initialize')
 
 const campaignInput: CreateCampaignInput = {
   name: 'Social ownership transfer',
@@ -47,8 +39,6 @@ export async function fixture() {
     username: 'TransferPlayer',
     bio: null
   })
-  await base.owner.caller.mutation(initializeSocial, {})
-  await base.other.caller.mutation(initializeSocial, {})
   const campaign = await base.owner.caller.mutation(api.campaigns.create.create, campaignInput)
   const now = campaign.createdAt
   const listingId = crypto.randomUUID()

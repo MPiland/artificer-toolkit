@@ -85,35 +85,46 @@ export const run = internalMutation({
       : null
     if (account || profile) return null
 
-    const [outgoingBlocks, incomingBlocks, createdInvites, receivedInvites] = await Promise.all([
-      profileId
-        ? ctx.db
-            .query('socialBlocks')
-            .withIndex('by_blockerProfileId_blockedProfileId', (query) =>
-              query.eq('blockerProfileId', profileId)
-            )
-            .take(PAGE_SIZE)
-        : [],
-      profileId
-        ? ctx.db
-            .query('socialBlocks')
-            .withIndex('by_blockedProfileId_blockerProfileId', (query) =>
-              query.eq('blockedProfileId', profileId)
-            )
-            .take(PAGE_SIZE)
-        : [],
-      ctx.db
-        .query('campaignInvites')
-        .withIndex('by_createdBy_id', (query) => query.eq('createdBy', args.userId))
-        .take(PAGE_SIZE),
-      ctx.db
-        .query('campaignInvites')
-        .withIndex('by_recipientUserId_status_createdAt_id', (query) =>
-          query.eq('recipientUserId', args.userId)
-        )
-        .take(PAGE_SIZE)
-    ])
-    const pages = [outgoingBlocks, incomingBlocks, createdInvites, receivedInvites]
+    const [outgoingBlocks, incomingBlocks, createdInvites, receivedInvites, createdEmailInvites] =
+      await Promise.all([
+        profileId
+          ? ctx.db
+              .query('socialBlocks')
+              .withIndex('by_blockerProfileId_blockedProfileId', (query) =>
+                query.eq('blockerProfileId', profileId)
+              )
+              .take(PAGE_SIZE)
+          : [],
+        profileId
+          ? ctx.db
+              .query('socialBlocks')
+              .withIndex('by_blockedProfileId_blockerProfileId', (query) =>
+                query.eq('blockedProfileId', profileId)
+              )
+              .take(PAGE_SIZE)
+          : [],
+        ctx.db
+          .query('campaignInvites')
+          .withIndex('by_createdBy_id', (query) => query.eq('createdBy', args.userId))
+          .take(PAGE_SIZE),
+        ctx.db
+          .query('campaignInvites')
+          .withIndex('by_recipientUserId_status_createdAt_id', (query) =>
+            query.eq('recipientUserId', args.userId)
+          )
+          .take(PAGE_SIZE),
+        ctx.db
+          .query('campaignEmailInvites')
+          .withIndex('by_createdBy', (query) => query.eq('createdBy', args.userId))
+          .take(PAGE_SIZE)
+      ])
+    const pages = [
+      outgoingBlocks,
+      incomingBlocks,
+      createdInvites,
+      receivedInvites,
+      createdEmailInvites
+    ]
     for (const page of pages) for (const row of page) await ctx.db.delete(row._id)
     if (pages.some((page) => page.length === PAGE_SIZE))
       await ctx.scheduler.runAfter(0, internal.social.accountCleanup.run, args)

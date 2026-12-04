@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type {
   SocialListingDto,
   UpdateSocialListingInput
@@ -22,7 +23,8 @@ export async function saveListingEdit(
 ): Promise<SocialListingDto> {
   const { rowId, listing, campaign } = owned
   const { listingPublicId: _listingPublicId, expectedVersion, ...changes } = input
-  if (listing.version !== expectedVersion) throw new Error('Social listing version conflict.')
+  if (listing.version !== expectedVersion)
+    rejectDomain('SOCIAL_REFUSED', 'Social listing version conflict.')
   const tier = await assertListingWrite(ctx, campaign, input.capacity, input.schedule.kind)
   if (listing.status === 'OPEN' && listing.audience === 'PRIVATE' && input.audience === 'PUBLIC')
     await assertPublicListingCapacity(ctx, campaign.ownerUserId, tier)

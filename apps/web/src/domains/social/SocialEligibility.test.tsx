@@ -1,5 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   socialEligibilityDtoSchema,
@@ -26,7 +25,6 @@ const eligibility = (
 
 const mocks = vi.hoisted(() => ({
   eligibility: { data: undefined, isPending: true, isError: false } as EligibilityFixture,
-  initialize: vi.fn(),
   query: vi.fn()
 }))
 
@@ -41,13 +39,8 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: () => mocks.eligibility
 }))
-vi.mock('convex/react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('convex/react')>()),
-  useMutation: () => mocks.initialize
-}))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
-  Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
   Outlet: () => <div>Social outlet</div>
 }))
 
@@ -59,35 +52,22 @@ describe('SocialEligibility', () => {
       isPending: false,
       isError: false
     }
-    mocks.initialize.mockResolvedValue(mocks.eligibility.data)
   })
 
   it('renders the outlet for an active eligible profile', () => {
     renderWithAppProviders(<SocialEligibility />)
     expect(screen.getByText('Social outlet')).toBeVisible()
-    expect(mocks.initialize).not.toHaveBeenCalled()
   })
 
-  it('initializes once when the profile is absent', async () => {
-    mocks.eligibility = {
-      data: eligibility({ status: null, eligible: false }),
-      isPending: false,
-      isError: false
-    }
-    renderWithAppProviders(<SocialEligibility />)
-    await waitFor(() => expect(mocks.initialize).toHaveBeenCalledTimes(1))
-  })
-
-  it('does not initialize or render the outlet for suspended profiles', () => {
-    mocks.eligibility = {
-      data: eligibility({ status: 'SUSPENDED', eligible: false }),
-      isPending: false,
-      isError: false
-    }
+  it.each([
+    ['suspended', eligibility({ status: 'SUSPENDED', eligible: false })],
+    // Accounts get their profile at creation; a missing one waits for the backfill.
+    ['missing', eligibility({ status: null, eligible: false })]
+  ])('keeps a %s profile out of the Social Hub', (_label, data) => {
+    mocks.eligibility = { data, isPending: false, isError: false }
     renderWithAppProviders(<SocialEligibility />)
     expect(screen.getByText('Social Hub unavailable')).toBeVisible()
     expect(screen.queryByText('Social outlet')).not.toBeInTheDocument()
-    expect(mocks.initialize).not.toHaveBeenCalled()
   })
 
   it('keeps query failures unavailable', () => {
@@ -96,16 +76,5 @@ describe('SocialEligibility', () => {
     expect(
       screen.getByText('Social Hub is unavailable. Reload the page to try again.')
     ).toBeVisible()
-  })
-
-  it('keeps initialization failures unavailable', async () => {
-    mocks.eligibility = {
-      data: eligibility({ status: null, eligible: false }),
-      isPending: false,
-      isError: false
-    }
-    mocks.initialize.mockRejectedValue(new Error('Username required.'))
-    renderWithAppProviders(<SocialEligibility />)
-    expect(await screen.findByText('Username required.')).toBeVisible()
   })
 })

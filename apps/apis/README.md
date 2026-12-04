@@ -271,9 +271,9 @@ Character history and TABLE audit commit atomically with the Campaign-wide recei
 finish. Complete managed concurrency/control and cleanup acceptance remain pending; see
 [native Sessions](../../docs/architecture/persistence.md#sessions).
 
-Native `social/profiles:getEligibility`, `initialize` and `updatePreference` operate only on the
-authenticated account's private Social profile. Initialization is idempotent; preference changes
-retain the first adult-attestation timestamp and cannot restore suspension. Birth dates are validated
+Native `social/profiles:getEligibility` and `updatePreference` operate only on the authenticated
+account's private Social profile, which the account-creation trigger creates
+(`social/profileBackfill:run` covers older accounts). Preference changes retain the first adult-attestation timestamp and cannot restore suspension. Birth dates are validated
 in memory through the shared age check and are absent from stored records and result DTOs. Account
 deletion removes this owned profile. Native shared profile/listing reads, owner listing lifecycle,
 application/invitation writers and four participant/owner inbox queries now have local implementation.
@@ -291,7 +291,7 @@ authorized mutation before any write, so a rejection rolls back the whole transa
   `liveSessions/tickets:issue`.
 - `campaignConversation` (token bucket, 30/min, burst 30): chat, public rolls and table rolls.
 - Social (fixed UTC-aligned hour/day windows from the shared `SOCIAL_RATE_LIMITS` policy):
-  application, invitation, report and block writers.
+  application, invitation, email invitation, report and block writers.
 
 Account deletion (the FINISH step in `accountDeletionFinish.ts`) resets every user-keyed counter. The component
 exposes no client mutation. See

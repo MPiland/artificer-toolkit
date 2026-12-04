@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { makeFunctionReference } from 'convex/server'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -41,19 +42,20 @@ export const action = mutation({
     const actor = await requireSocialModerator(ctx)
     const input = socialProfileModerationInputSchema.parse(args)
     const { rowId: reportRowId, report } = await readModerationReport(ctx, input.reportPublicId)
-    if (report.version !== input.expectedVersion) throw new Error('Social report version conflict.')
+    if (report.version !== input.expectedVersion)
+      rejectDomain('SOCIAL_REFUSED', 'Social report version conflict.')
     const profileId = report.targetProfileId
-    if (!profileId) throw new Error('Social report does not target a profile.')
+    if (!profileId) rejectDomain('SOCIAL_REFUSED', 'Social report does not target a profile.')
     const profileRow = await ctx.db
       .query('socialProfiles')
       .withIndex('by_publicId', (q) => q.eq('id', profileId))
       .unique()
-    if (!profileRow) throw new Error('Social profile not found.')
+    if (!profileRow) rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
     const { _id: profileRowId, _creationTime, ...profileStored } = profileRow
     const profile = socialStoredProfileSchema.parse(profileStored)
     const status = input.action === 'SUSPEND_PROFILE' ? 'SUSPENDED' : 'ACTIVE'
     if (profile.status === status)
-      throw new Error('Social profile is already in that moderation state.')
+      rejectDomain('SOCIAL_REFUSED', 'Social profile is already in that moderation state.')
     const latest = await readProfileInvalidation(ctx, { profileId: profile.id }, null)
     const priorGeneration = profile.invalidationGeneration ?? 0
     if (

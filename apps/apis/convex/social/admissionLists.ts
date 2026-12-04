@@ -109,6 +109,8 @@ async function invitationPage(
     ['createdAt', 'id']
   )
     .map(async (row) => {
+      // The host never sees whether an invited email address belongs to an account.
+      if (owned && row.addressedByEmail) return null
       const value = await findInvitation(ctx, row.id)
       if (
         !value ||

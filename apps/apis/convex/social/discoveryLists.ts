@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   socialBrowseInputSchema,
@@ -64,7 +65,8 @@ async function discoveryPage(
   // Search ignores row/byte limits, and reactive endCursor ranges can outgrow numItems.
   // ponytail: enrich at most eight; native clients split larger ranges or restart without a split cursor.
   if ('query' in input && result.page.length > 8) {
-    if (!result.splitCursor) throw new Error('Social search page grew too large. Restart search.')
+    if (!result.splitCursor)
+      rejectDomain('SOCIAL_REFUSED', 'Social search page grew too large. Restart search.')
     return socialListingPageSchema.parse({ ...result, page: [], pageStatus: 'SplitRequired' })
   }
   const page = await Promise.all(

@@ -1,4 +1,5 @@
 import { zodToConvex } from 'convex-helpers/server/zod4'
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   socialEligibilityDtoSchema,
   updateSocialContentPreferenceInputSchema,
@@ -9,7 +10,7 @@ import {
   type SocialStoredProfile
 } from '@artificer-toolkit/schema/projections/socialPersistence'
 import { isAtLeast18 } from '@artificer-toolkit/shared/account/ageAttestation'
-import type { QueryCtx } from '../_generated/server'
+import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { query } from '../lib/queries'
 import { mutation } from '../lib/mutations'
 import { requireIdentity } from '../lib/identity'
@@ -24,17 +25,22 @@ export async function readProfile(ctx: QueryCtx, userId: string) {
   return { rowId: _id, profile: socialStoredProfileSchema.parse(stored) }
 }
 
-function newProfile(userId: string, now: string): SocialStoredProfile {
-  return {
-    id: crypto.randomUUID(),
-    userId,
-    adultAttestedAt: null,
-    contentPreference: 'STANDARD',
-    status: 'ACTIVE',
-    version: 0,
-    createdAt: now,
-    updatedAt: now
-  }
+/** Every account has one Social profile from creation; the account-creation trigger calls this. */
+export async function createSocialProfile(ctx: MutationCtx, userId: string) {
+  const now = new Date().toISOString()
+  await ctx.db.insert(
+    'socialProfiles',
+    socialStoredProfileSchema.parse({
+      id: crypto.randomUUID(),
+      userId,
+      adultAttestedAt: null,
+      contentPreference: 'STANDARD',
+      status: 'ACTIVE',
+      version: 0,
+      createdAt: now,
+      updatedAt: now
+    })
+  )
 }
 
 function eligibility(profile: SocialStoredProfile | null): SocialEligibilityDto {
@@ -56,19 +62,6 @@ export const getEligibility = query({
   }
 })
 
-export const initialize = mutation({
-  args: () => ({}),
-  returns: () => zodToConvex(socialEligibilityDtoSchema),
-  handler: async (ctx): Promise<SocialEligibilityDto> => {
-    const { userId } = await requireIdentity(ctx)
-    const existing = await readProfile(ctx, userId)
-    if (existing) return eligibility(existing.profile)
-    const profile = socialStoredProfileSchema.parse(newProfile(userId, new Date().toISOString()))
-    await ctx.db.insert('socialProfiles', profile)
-    return eligibility(profile)
-  }
-})
-
 export const updatePreference = mutation({
   args: () => ({ input: zodToConvex(updateSocialContentPreferenceInputSchema) }),
   returns: () => zodToConvex(socialEligibilityDtoSchema),
@@ -76,24 +69,25 @@ export const updatePreference = mutation({
     const { userId } = await requireIdentity(ctx)
     const input = updateSocialContentPreferenceInputSchema.parse(args.input)
     const existing = await readProfile(ctx, userId)
+    if (!existing) rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
     const now = new Date()
-    let adultAttestedAt = existing?.profile.adultAttestedAt ?? null
+    let adultAttestedAt = existing.profile.adultAttestedAt
     if (input.contentPreference === 'MATURE' && adultAttestedAt === null) {
       if (!input.birthDate || !isAtLeast18(input.birthDate, now))
-        throw new Error(
+        rejectDomain(
+          'SOCIAL_REFUSED',
           'Mature content requires confirming that you are at least 18 using your birth date.'
         )
       adultAttestedAt = now.toISOString()
     }
     const profile = socialStoredProfileSchema.parse({
-      ...(existing?.profile ?? newProfile(userId, now.toISOString())),
+      ...existing.profile,
       contentPreference: input.contentPreference,
       adultAttestedAt,
-      version: existing ? existing.profile.version + 1 : 0,
+      version: existing.profile.version + 1,
       updatedAt: now.toISOString()
     })
-    if (existing) await ctx.db.replace(existing.rowId, profile)
-    else await ctx.db.insert('socialProfiles', profile)
+    await ctx.db.replace(existing.rowId, profile)
     return eligibility(profile)
   }
 })

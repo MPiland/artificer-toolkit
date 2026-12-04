@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -31,7 +32,7 @@ import { saveListingEdit } from './listingEdits'
 async function requireDraft(ctx: QueryCtx, id: string, userId: string) {
   const owned = await requireOwnedListing(ctx, id, userId)
   if (owned.listing.status !== 'DRAFT')
-    throw new Error('Only draft Social listings are supported by this operation.')
+    rejectDomain('SOCIAL_REFUSED', 'Only draft Social listings are supported by this operation.')
   return owned
 }
 
@@ -47,7 +48,7 @@ export const create = mutation({
       .query('socialListings')
       .withIndex('by_campaignId', (q) => q.eq('campaignId', campaign.id))
       .unique()
-    if (existing) throw new Error('This Campaign already has a Social listing.')
+    if (existing) rejectDomain('SOCIAL_REFUSED', 'This Campaign already has a Social listing.')
     const now = new Date().toISOString()
     const listing = socialStoredListingSchema.parse({
       ...input,
@@ -130,7 +131,8 @@ export const remove = mutation({
     const actor = await requireSocialOwner(ctx)
     const { listingPublicId, expectedVersion } = socialListingVersionInputSchema.parse(args)
     const { rowId, listing } = await requireDraft(ctx, listingPublicId, actor.userId)
-    if (listing.version !== expectedVersion) throw new Error('Social listing version conflict.')
+    if (listing.version !== expectedVersion)
+      rejectDomain('SOCIAL_REFUSED', 'Social listing version conflict.')
     await ctx.db.delete(rowId)
     await syncAccountUsage(ctx, 'publicListings', listing.id)
     return null

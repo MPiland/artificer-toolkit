@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   socialInvitationPublicIdInputSchema,
@@ -21,7 +22,8 @@ export const getReceived = query({
     const actor = await requireSocialViewer(ctx)
     const input: SocialInvitationPublicIdInput = socialInvitationPublicIdInputSchema.parse(args)
     const value = await readInvitation(ctx, input.invitePublicId)
-    if (value.recipient.userId !== actor.userId) throw new Error('Social invitation not found.')
+    if (value.recipient.userId !== actor.userId)
+      rejectDomain('SOCIAL_REFUSED', 'Social invitation not found.')
     await requireAdmissionPair(ctx, value.host, value.recipient)
     return presentInvitation(
       ctx,
@@ -41,8 +43,8 @@ export const getForListing = query({
       socialListingInvitationPublicIdInputSchema.parse(args)
     const owned = await requireOwnedListing(ctx, input.listingPublicId, actor.userId)
     const value = await readInvitation(ctx, input.invitePublicId)
-    if (value.invitation.listingId !== owned.listing.id)
-      throw new Error('Social invitation not found.')
+    if (value.invitation.listingId !== owned.listing.id || value.invitation.addressedByEmail)
+      rejectDomain('SOCIAL_REFUSED', 'Social invitation not found.')
     await requireAdmissionPair(ctx, value.host, value.recipient)
     return presentInvitation(ctx, value, true, Date.parse(input.asOf))
   }
