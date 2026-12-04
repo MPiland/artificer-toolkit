@@ -307516,7 +307516,12 @@ export declare const internal: {
     >;
   };
   authInvitationActions: {
-    issue: FunctionReference<"action", "internal", { email: string }, null>;
+    issue: FunctionReference<
+      "action",
+      "internal",
+      { email: string; expiresAt: number },
+      null
+    >;
     redeem: FunctionReference<
       "action",
       "internal",
@@ -307528,7 +307533,7 @@ export declare const internal: {
     issue: FunctionReference<
       "mutation",
       "internal",
-      { email: string; token: string },
+      { email: string; pendingInvitationExpiresAt?: number; token: string },
       null
     >;
     redeem: FunctionReference<
