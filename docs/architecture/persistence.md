@@ -1702,7 +1702,9 @@ Invitations name a username (`social/invitations:create`, which refuses an unkno
 (`createForEmail`, SOCIAL-1.12). An email invitation answers the host identically whatever the address holds:
 a verified account with a Social profile gets a `campaignInvites` row flagged `addressedByEmail`; any other
 address gets a `campaignEmailInvites` row, and an address with no account also gets an ACCOUNTS-12 account
-invitation, whose token `authInvitationActions:issue` mints outside scheduler arguments. When an address is
+invitation, whose token `authInvitationActions:issue` mints outside scheduler arguments. That single-use link
+expires with the Campaign invitation (at most 30 days) instead of the 24 hours of an admin-issued link, and an
+address that gained an account before the link was issued gets no link and waits for verification. When an address is
 verified (account creation or a later verification, in `auth.ts` triggers), `bindEmailInvitations` turns its
 waiting rows into inbox invitations in the same transaction. Hosts never see `addressedByEmail` invitations in
 `listListingInvitations` or `getForListing`, nor a decline notice for them; delivery refusals stay server-side.

@@ -53,9 +53,11 @@ const getForListing = makeFunctionReference<
   SocialListingInvitationPublicIdInput,
   CampaignInviteDto
 >('social/invitationReads:getForListing')
-const issueAccountInvitation = makeFunctionReference<'action', { email: string }, null>(
-  'authInvitationActions:issue'
-)
+const issueAccountInvitation = makeFunctionReference<
+  'action',
+  { email: string; expiresAt: number },
+  null
+>('authInvitationActions:issue')
 
 afterEach(() => {
   vi.useRealTimers()
@@ -87,6 +89,25 @@ const scheduledArgs = (base: Base) =>
   base.t.run(async (ctx) =>
     (await ctx.db.system.query('_scheduled_functions').collect()).map((job) => job.args[0])
   )
+const accountInvitationEmails = async (base: Base, email: string) =>
+  (await scheduledArgs(base))
+    .map((args) => authEmailDeliveryInputSchema.safeParse(args))
+    .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+    .filter((parsed) => parsed.action === 'invite' && parsed.recipient === email)
+
+/** Runs the scheduled account invitation for an address and returns the token its email carries. */
+async function issueSignUpLink(base: Base, email: string) {
+  const [waiting] = await emailInvites(base)
+  const args = { email, expiresAt: Date.parse(waiting!.expiresAt) }
+  // The account invitation token is minted in the action, so it never sits in scheduler args.
+  expect(await scheduledArgs(base)).toContainEqual(args)
+  await base.t.action(issueAccountInvitation, args)
+  const [delivery] = await accountInvitationEmails(base, email)
+  if (!delivery) throw new Error('Missing account invitation email.')
+  const token = new URLSearchParams(new URL(delivery.actionUrl).hash.slice(1)).get('token')
+  if (!token) throw new Error('Missing account invitation token.')
+  return token
+}
 
 /** Signs in an account that was created outside the fixture, as the web app would after sign-up. */
 async function signIn(base: Base, email: string) {
@@ -200,16 +221,7 @@ describe('Social invitations by email', () => {
       })
     ])
     expect(JSON.stringify(waiting)).not.toContain('new.player')
-    // The account invitation token is minted in the action, so it never sits in scheduler args.
-    expect(await scheduledArgs(base)).toContainEqual({ email })
-    await base.t.action(issueAccountInvitation, { email })
-    const delivery = (await scheduledArgs(base))
-      .map((args) => authEmailDeliveryInputSchema.safeParse(args))
-      .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
-      .find((parsed) => parsed.action === 'invite' && parsed.recipient === email)
-    if (!delivery) throw new Error('Missing account invitation email.')
-    const token = new URLSearchParams(new URL(delivery.actionUrl).hash.slice(1)).get('token')
-    if (!token) throw new Error('Missing account invitation token.')
+    const token = await issueSignUpLink(base, email)
 
     await base.t.action(internal.authInvitationActions.redeem, {
       email,
@@ -263,7 +275,56 @@ describe('Social invitations by email', () => {
     expect(await emailInvites(base)).toEqual([
       expect.objectContaining({ emailDigest: invitationEmailDigest(email) })
     ])
-    expect(await scheduledArgs(base)).not.toContainEqual({ email })
+    expect(await scheduledArgs(base)).not.toContainEqual(expect.objectContaining({ email }))
+  })
+
+  it('keeps the sign-up link open past 24 hours until the invitation expires', async () => {
+    const base = await fixture()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: Date.now() })
+    const email = 'late.reader@example.invalid'
+    const expiresAt = new Date(Date.now() + 10 * 86_400_000).toISOString()
+    await base.owner.caller.mutation(createForEmail, { ...target(base), email, expiresAt })
+    const token = await issueSignUpLink(base, email)
+
+    vi.setSystemTime(new Date(Date.now() + 3 * 86_400_000))
+    await base.t.action(internal.authInvitationActions.redeem, {
+      email,
+      token,
+      username: 'LateReader',
+      password: 'invited-password-123'
+    })
+    expect(await emailInvites(base)).toEqual([])
+    expect(await received(await signIn(base, email))).toEqual([
+      expect.objectContaining({ listingPublicId: base.listing.listingPublicId, status: 'PENDING' })
+    ])
+  })
+
+  it('sends no sign-up link to an address that gained an account before the link was issued', async () => {
+    const base = await fixture()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const email = 'raced@example.invalid'
+    await base.owner.caller.mutation(createForEmail, { ...target(base), email })
+    const [waiting] = await emailInvites(base)
+    await base.t.run((ctx) =>
+      ctx.runMutation(components.betterAuth.adapter.create, {
+        input: {
+          model: 'user',
+          data: {
+            name: 'Raced',
+            email,
+            emailVerified: false,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          }
+        }
+      })
+    )
+
+    await expect(
+      base.t.action(issueAccountInvitation, { email, expiresAt: Date.parse(waiting!.expiresAt) })
+    ).resolves.toBeNull()
+    expect(await accountInvitationEmails(base, email)).toEqual([])
+    expect(await emailInvites(base)).toEqual([waiting])
   })
 
   it('rate limits email invitations per host and drops lapsed ones', async () => {

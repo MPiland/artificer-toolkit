@@ -110,7 +110,10 @@ export const createForEmail = mutation({
         })
       )
     if (!user)
-      await ctx.scheduler.runAfter(0, internal.authInvitationActions.issue, { email: input.email })
+      await ctx.scheduler.runAfter(0, internal.authInvitationActions.issue, {
+        email: input.email,
+        expiresAt: Date.parse(expiresAt)
+      })
     return null
   }
 })

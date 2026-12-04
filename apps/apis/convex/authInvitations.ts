@@ -1,6 +1,7 @@
 import * as zMini from 'zod/mini'
 import {
   authInvitationRedeemInputSchema,
+  authPendingInvitationIssueInputSchema,
   authInvitationRedeemPreparedInputSchema,
   type AuthInvitationRedeemPreparedInput
 } from '@artificer-toolkit/schema/api/auth'
@@ -11,7 +12,16 @@ import { internal } from './_generated/api'
 import { internalMutation } from './lib/mutations'
 import { createAuth, createAuthOptions } from './authFactory.helper'
 
-const issueInput = zMini.pick(authInvitationRedeemInputSchema, { email: true, token: true })
+const issueInput = zMini.extend(
+  zMini.pick(authInvitationRedeemInputSchema, { email: true, token: true }),
+  {
+    // Set for a pending Campaign email invitation (see authPendingInvitationIssueInputSchema).
+    pendingInvitationExpiresAt: zMini.optional(
+      authPendingInvitationIssueInputSchema.shape.expiresAt
+    )
+  }
+)
+const DIRECT_INVITATION_LIFETIME_MS = 24 * 60 * 60 * 1000
 
 async function tokenDigest(token: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
@@ -22,15 +32,18 @@ export const issue = internalMutation({
   args: () => zodToConvexFields(issueInput.shape),
   returns: () => v.null(),
   handler: async (ctx, args): Promise<null> => {
-    const { email, token } = issueInput.parse(args)
+    const { email, token, pendingInvitationExpiresAt } = issueInput.parse(args)
     const { internalAdapter } = await createAuth(ctx).$context
-    if (await internalAdapter.findUserByEmail(email)) throw new Error('Account already exists.')
+    if (await internalAdapter.findUserByEmail(email)) {
+      if (pendingInvitationExpiresAt !== undefined) return null
+      throw new Error('Account already exists.')
+    }
     const identifier = `account-invitation:${email}`
     await internalAdapter.deleteVerificationByIdentifier(identifier)
     await internalAdapter.createVerificationValue({
       identifier,
       value: await tokenDigest(token),
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+      expiresAt: new Date(pendingInvitationExpiresAt ?? Date.now() + DIRECT_INVITATION_LIFETIME_MS)
     })
     const actionUrl = new URL('/update-password?flow=invite', process.env.SITE_URL)
     // Fragment credentials are not sent in HTTP requests, server logs, or Referer headers.

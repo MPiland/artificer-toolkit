@@ -213,6 +213,14 @@ export const authInvitationIssueInputSchema = lazySchema(() =>
   })
 )
 
+// Issued for a pending Campaign email invitation: the link lives as long as that invitation, and an
+// address that gained an account meanwhile gets no link (the invitation binds once it is verified).
+export const authPendingInvitationIssueInputSchema = lazySchema(() =>
+  z.extend(authInvitationIssueInputSchema, {
+    expiresAt: z.number().check(z.int()).check(z.positive())
+  })
+)
+
 // Deployment-admin CLI batch: each address is invited independently.
 export const authInvitationBatchInputSchema = lazySchema(() =>
   z.strictObject({
