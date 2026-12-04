@@ -29,8 +29,11 @@ async function sourceFixture() {
   const base = await fixture()
   const expiresAt = new Date(Date.now() + 60_000).toISOString()
   const invitation = await base.owner.caller.mutation(create, {
-    listingPublicId: base.listing.listingPublicId,
-    expectedListingVersion: base.listing.version,
+    target: {
+      kind: 'LISTING',
+      listingPublicId: base.listing.listingPublicId,
+      expectedListingVersion: base.listing.version
+    },
     username: 'AdmissionPlayer',
     expiresAt
   })

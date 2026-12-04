@@ -340,10 +340,23 @@ export const listSentCampaignInvitesInputSchema = lazySchema(() =>
     listingPublicId: uuidSchema
   })
 )
+/**
+ * What an invitation seats the player in: an open Social listing, or the Campaign itself. A
+ * Campaign invitation needs no listing; the Campaign's account seat limit bounds it (SOCIAL-1.6).
+ */
+export const campaignInviteTargetSchema = lazySchema(() =>
+  z.discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('LISTING'),
+      listingPublicId: uuidSchema,
+      expectedListingVersion: versionSchema
+    }),
+    z.strictObject({ kind: z.literal('CAMPAIGN'), campaignId: uuidSchema })
+  ])
+)
 export const createCampaignInviteInputSchema = lazySchema(() =>
   z.strictObject({
-    listingPublicId: uuidSchema,
-    expectedListingVersion: versionSchema,
+    target: campaignInviteTargetSchema,
     username: z.string().check(z.trim()).check(z.minLength(3)).check(z.maxLength(30)),
     expiresAt: z.optional(timestampSchema)
   })
@@ -354,8 +367,7 @@ export const createCampaignInviteInputSchema = lazySchema(() =>
  */
 export const createCampaignEmailInviteInputSchema = lazySchema(() =>
   z.strictObject({
-    listingPublicId: uuidSchema,
-    expectedListingVersion: versionSchema,
+    target: campaignInviteTargetSchema,
     email: authInvitationIssueInputSchema.shape.email,
     expiresAt: z.optional(timestampSchema)
   })
@@ -363,7 +375,8 @@ export const createCampaignEmailInviteInputSchema = lazySchema(() =>
 export const campaignInviteDtoSchema = lazySchema(() =>
   z.strictObject({
     invitePublicId: uuidSchema,
-    listingPublicId: uuidSchema,
+    /** Null for an invitation to the Campaign itself, which no listing carries. */
+    listingPublicId: z.nullable(uuidSchema),
     listingTitle: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(100)),
     hostProfilePublicId: uuidSchema,
     hostUsername: z.string().check(z.trim()).check(z.minLength(3)).check(z.maxLength(30)),
@@ -485,6 +498,7 @@ export type CampaignDeletionResult = z.output<typeof campaignDeletionResultSchem
 export type CampaignPublicIdInput = z.input<typeof campaignPublicIdInputSchema>
 export type UpdateCampaignInput = z.input<typeof updateCampaignInputSchema>
 export type CampaignInviteDto = z.infer<typeof campaignInviteDtoSchema>
+export type CampaignInviteTarget = z.infer<typeof campaignInviteTargetSchema>
 export type CreateCampaignInviteInput = z.input<typeof createCampaignInviteInputSchema>
 export type CampaignInviteVersionInput = z.input<typeof campaignInviteVersionInputSchema>
 export type CampaignContentShareDto = z.infer<typeof campaignContentShareDtoSchema>

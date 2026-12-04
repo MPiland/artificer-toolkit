@@ -32,6 +32,7 @@ import {
   useGetCampaignList
 } from '#app/data/campaigns/queries'
 import { CharacterSheetView } from '#domains/characters/sheet/core/CharacterSheetView'
+import { SocialInviteDialog } from '#domains/social/components/SocialInviteDialog'
 import { attachedCharacters } from '../campaignCharacters'
 import { resolveHitPoints } from '../vtt/liveCampaignSummary'
 import { useCampaignLiveSummary } from '../vtt/useCampaignLiveSummary'
@@ -173,15 +174,24 @@ export function CampaignParty({
               At-a-glance Character state for this Campaign.
             </Text>
           </div>
-          {campaign.capabilities.assignOwnCharacter ? (
-            <Button
-              disabled={characters.isLoading || campaigns.isLoading}
-              loading={assign.isPending}
-              onClick={characterPicker.open}
-            >
-              Add Character
-            </Button>
-          ) : null}
+          <Group gap='xs'>
+            {campaign.capabilities.manageActiveCampaign ? (
+              <SocialInviteDialog
+                destinations={[
+                  { name: campaign.name, target: { kind: 'CAMPAIGN', campaignId: campaign.id } }
+                ]}
+              />
+            ) : null}
+            {campaign.capabilities.assignOwnCharacter ? (
+              <Button
+                disabled={characters.isLoading || campaigns.isLoading}
+                loading={assign.isPending}
+                onClick={characterPicker.open}
+              >
+                Add Character
+              </Button>
+            ) : null}
+          </Group>
         </Group>
 
         {unassign.error ? <Alert color='red'>{unassign.error.message}</Alert> : null}

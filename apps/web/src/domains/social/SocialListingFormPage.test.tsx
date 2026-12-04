@@ -229,6 +229,18 @@ describe('SocialListingFormPage', () => {
     }
   })
 
+  it('starts a new listing with the Campaign Post to Social Hub chose (SOCIAL-1.8)', async () => {
+    campaignPages.results = [laterCampaign]
+    try {
+      renderWithAppProviders(<SocialListingFormPage initialCampaignId={laterCampaign.id} />)
+      expect(await screen.findByRole('combobox', { name: 'Campaign' })).toHaveValue(
+        laterCampaign.name
+      )
+    } finally {
+      campaignPages.results = []
+    }
+  })
+
   describe('status and primary action', () => {
     beforeEach(() => mutations.clear())
 

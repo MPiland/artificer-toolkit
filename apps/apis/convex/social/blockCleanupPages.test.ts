@@ -169,9 +169,10 @@ describe('native Social block cleanup paging', () => {
           const ownerInviteId = crypto.randomUUID()
           const participantInviteId = crypto.randomUUID()
           invitationIds.push(ownerInviteId, participantInviteId)
-          for (const [id, listingId, createdBy, recipientUserId, recipientUsername] of [
+          for (const [id, campaignId, listingId, createdBy, recipientUserId, recipientUsername] of [
             [
               ownerInviteId,
+              base.campaign.id,
               listingForOwner,
               base.owner.userId,
               base.other.userId,
@@ -179,6 +180,7 @@ describe('native Social block cleanup paging', () => {
             ],
             [
               participantInviteId,
+              participantCampaign.id,
               listingForParticipant,
               base.other.userId,
               base.owner.userId,
@@ -189,6 +191,7 @@ describe('native Social block cleanup paging', () => {
               'campaignInvites',
               campaignStoredInviteSchema.parse({
                 id,
+                campaignId,
                 listingId,
                 createdBy,
                 recipientUserId,
@@ -233,21 +236,37 @@ describe('native Social block cleanup paging', () => {
           crypto.randomUUID(),
           crypto.randomUUID()
         ]
-        for (const [id, listingId, createdBy, recipientUserId, blockGeneration] of [
+        for (const [id, campaignId, listingId, createdBy, recipientUserId, blockGeneration] of [
           [
             unchangedInvitationIds[0]!,
+            crypto.randomUUID(),
             crypto.randomUUID(),
             base.owner.userId,
             base.other.userId,
             0
           ],
-          [unchangedInvitationIds[1]!, unrelatedListing, base.owner.userId, base.other.userId, 0],
-          [unchangedInvitationIds[2]!, listingForOwner, base.owner.userId, base.other.userId, 1]
+          [
+            unchangedInvitationIds[1]!,
+            unrelatedCampaign.id,
+            unrelatedListing,
+            base.owner.userId,
+            base.other.userId,
+            0
+          ],
+          [
+            unchangedInvitationIds[2]!,
+            base.campaign.id,
+            listingForOwner,
+            base.owner.userId,
+            base.other.userId,
+            1
+          ]
         ] as const)
           await ctx.db.insert(
             'campaignInvites',
             campaignStoredInviteSchema.parse({
               id,
+              campaignId,
               listingId,
               createdBy,
               recipientUserId,

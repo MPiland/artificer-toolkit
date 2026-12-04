@@ -313,6 +313,7 @@ export async function verifySocialLifecycle(
     player: browserAccount(player),
     invitee: browserAccount(invitee),
     moderator: browserAccount(moderator),
+    campaignId: campaign.id,
     evidenceDirectory,
     verifyState,
     readHandles: async () => {
@@ -433,8 +434,11 @@ export async function verifySocialLifecycle(
   assert.ok(remaining.listing && invitee.profileId)
   if (!remaining.invitations.some((invitation) => invitation.status === 'PENDING'))
     await owner.client.mutation(api.social.invitations.create, {
-      listingPublicId: remaining.listing.id,
-      expectedListingVersion: remaining.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: remaining.listing.id,
+        expectedListingVersion: remaining.listing.version
+      },
       username: player.username
     })
   await owner.client.mutation(api.social.blocks.create, { profilePublicId: invitee.profileId })

@@ -1,10 +1,13 @@
 import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
+  socialCampaignListingDtoSchema,
+  socialCampaignListingInputSchema,
   socialListingDtoSchema,
   socialListingPublicIdInputSchema,
   socialListingVersionInputSchema,
   updateSocialListingInputSchema,
+  type SocialCampaignListingDto,
   type SocialListingDto
 } from '@artificer-toolkit/schema/api/socialHub'
 import { socialStoredListingSchema } from '@artificer-toolkit/schema/projections/socialPersistence'
@@ -21,10 +24,12 @@ import {
   assertPublicListingCapacity,
   presentListing,
   listingSearch,
+  requireOwnedCampaign,
   requireOwnedListing,
   requireSocialOwner
 } from './listingDocuments'
-import { closeCampaignAdmission } from './admissionClosure'
+import { requireIdentity } from '../lib/identity'
+import { closeCampaignListing } from './admissionClosure'
 import { saveListingEdit } from './listingEdits'
 
 export const getOwned = query({
@@ -35,6 +40,21 @@ export const getOwned = query({
     const { listingPublicId } = socialListingPublicIdInputSchema.parse(args)
     const { listing, campaign } = await requireOwnedListing(ctx, listingPublicId, actor.userId)
     return presentListing(ctx, listing, campaign, actor.host, true)
+  }
+})
+
+export const getForCampaign = query({
+  args: () => zodToConvexFields(socialCampaignListingInputSchema.shape),
+  returns: () => zodToConvex(socialCampaignListingDtoSchema),
+  handler: async (ctx, args): Promise<SocialCampaignListingDto> => {
+    const { userId } = await requireIdentity(ctx)
+    const { campaignId } = socialCampaignListingInputSchema.parse(args)
+    const campaign = await requireOwnedCampaign(ctx, campaignId, userId)
+    const listing = await ctx.db
+      .query('socialListings')
+      .withIndex('by_campaignId', (q) => q.eq('campaignId', campaign.id))
+      .unique()
+    return { listingPublicId: listing?.id ?? null }
   }
 })
 
@@ -84,7 +104,7 @@ export const close = mutation({
     if (listing.status !== 'OPEN')
       rejectDomain('SOCIAL_REFUSED', 'Only open Social listings can be closed.')
     const now = new Date(Math.max(Date.now(), Date.parse(listing.updatedAt) + 1)).toISOString()
-    await closeCampaignAdmission(ctx, campaign, actor.userId, now)
+    await closeCampaignListing(ctx, campaign, actor.userId, now)
     const closed = await requireOwnedListing(ctx, listingPublicId, actor.userId)
     return presentListing(ctx, closed.listing, campaign, actor.host, true)
   }

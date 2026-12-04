@@ -3,13 +3,16 @@ import type { QueryCtx } from '../_generated/server'
 import { readListingInvalidation } from './listingInvalidation'
 import { readProfileInvalidation } from './profileInvalidation'
 
-/** The caller supplies the pre-transition owner when closing or transferring a listing. */
+/**
+ * The caller supplies the pre-transition owner when closing or transferring a listing. A Campaign
+ * invitation passes no listing, so listing changes never invalidate it.
+ */
 export async function readAdmissionInvalidation(
   ctx: QueryCtx,
   ownerUserId: string,
   participant: { profileId: string } | { userId: string },
   requestGeneration: number,
-  listing: { id: string; generation: number },
+  listing: { id: string; generation: number } | null,
   profileGenerations: { ownerProfileGeneration?: number; participantProfileGeneration?: number }
 ) {
   // Event identity survives account/profile deletion; the earliest later generation owns history.
@@ -60,7 +63,7 @@ export async function readAdmissionInvalidation(
   if (present.length > 1) throw new Error('Social block invalidation is unavailable.')
   const row = present[0]
   const [listingEvent, ownerEvent, participantEvent] = await Promise.all([
-    readListingInvalidation(ctx, listing.id, listing.generation),
+    listing ? readListingInvalidation(ctx, listing.id, listing.generation) : null,
     readProfileInvalidation(
       ctx,
       { userId: ownerUserId },
@@ -96,6 +99,25 @@ export async function readAdmissionInvalidation(
     return a.committedAt < b.committedAt ? -1 : 1
   })
   return events[0] ?? null
+}
+
+/** The listing generation an invitation was sent under; a Campaign invitation has none. */
+export function invitationListing(invitation: {
+  listingId: string | null
+  listingGeneration?: number
+}) {
+  return invitation.listingId
+    ? { id: invitation.listingId, generation: invitation.listingGeneration ?? 0 }
+    : null
+}
+
+/** Every invitation's host is its Campaign's current owner, with or without a listing. */
+export async function readInvitationOwner(ctx: QueryCtx, invitation: { campaignId: string }) {
+  const campaign = await ctx.db
+    .query('campaigns')
+    .withIndex('by_publicId', (q) => q.eq('id', invitation.campaignId))
+    .unique()
+  return campaign?.ownerUserId ?? null
 }
 
 type AdmissionInvalidation = NonNullable<Awaited<ReturnType<typeof readAdmissionInvalidation>>>

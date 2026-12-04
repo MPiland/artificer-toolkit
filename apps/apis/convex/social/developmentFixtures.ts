@@ -55,18 +55,19 @@ async function readFixtureState(ctx: QueryCtx | MutationCtx, args: FixtureArgs) 
     .query('socialListings')
     .withIndex('by_campaignId', (q) => q.eq('campaignId', campaign.id))
     .unique()
-  const [applications, invitations] = listing
-    ? await Promise.all([
-        ctx.db
+  const [applications, invitations] = await Promise.all([
+    listing
+      ? ctx.db
           .query('socialApplications')
           .withIndex('by_listingId_status', (q) => q.eq('listingId', listing.id))
-          .take(17),
-        ctx.db
-          .query('campaignInvites')
-          .withIndex('by_listingId_status', (q) => q.eq('listingId', listing.id))
           .take(17)
-      ])
-    : [[], []]
+      : [],
+    // Campaign invitations carry no listing, so the fixture reads every invitation by Campaign.
+    ctx.db
+      .query('campaignInvites')
+      .withIndex('by_campaignId_status', (q) => q.eq('campaignId', campaign.id))
+      .take(17)
+  ])
   if (applications.length > 16 || invitations.length > 16)
     throw new Error('Fixture Social dependency bounds exceeded.')
   if (

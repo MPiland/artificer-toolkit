@@ -76,9 +76,10 @@ export async function captureReportEvidence(
       .first(),
     ctx.db
       .query('campaignInvites')
-      .withIndex('by_listingId_recipientUserId_status', (q) =>
-        q.eq('listingId', listing.id).eq('recipientUserId', reporter.userId)
+      .withIndex('by_campaignId_recipientUserId_status', (q) =>
+        q.eq('campaignId', campaign.id).eq('recipientUserId', reporter.userId)
       )
+      .filter((q) => q.eq(q.field('listingId'), listing.id))
       .first()
   ])
   const historical =

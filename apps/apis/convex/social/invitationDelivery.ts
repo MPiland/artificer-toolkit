@@ -3,18 +3,26 @@ import { campaignStoredInviteSchema } from '@artificer-toolkit/schema/projection
 import type { SocialStoredProfile } from '@artificer-toolkit/schema/projections/socialPersistence'
 import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
 import { sha256Hex } from '@artificer-toolkit/shared/sha256'
+import type { CampaignInviteTarget } from '@artificer-toolkit/schema/api/campaignCore'
 import type { MutationCtx } from '../_generated/server'
 import { readActiveCampaignMembers } from '../campaigns/documents'
 import { cancelNotification, enqueueNotification } from '../notifications/intents'
-import { findAdmissionListing, readAdmissionListing } from './admissionDocuments'
-import { invitationInvalidationPatch, readAdmissionInvalidation } from './admissionInvalidation'
+import {
+  findAdmissionCampaign,
+  findInvitationTarget,
+  readAdmissionListing,
+  type AdmissionTarget
+} from './admissionDocuments'
+import {
+  invitationInvalidationPatch,
+  invitationListing,
+  readAdmissionInvalidation
+} from './admissionInvalidation'
 import { readBlockInvalidation } from './blockInvalidation'
 import { expireInvitation } from './invitationExpiry'
 import { readListingInvalidation } from './listingInvalidation'
 import { readProfile } from './profiles'
 import { hasSocialBlock, presentSocialProfile } from './visibility'
-
-type AdmissionListing = Awaited<ReturnType<typeof readAdmissionListing>>
 
 const MAX_EXPIRY_MS = 30 * 86_400_000
 
@@ -23,29 +31,46 @@ export function invitationEmailDigest(email: string) {
   return sha256Hex(email.trim().toLowerCase())
 }
 
-function isInvitable({ listing, campaign }: AdmissionListing, ownerUserId: string) {
+/** A listing invitation needs its listing open; a Campaign invitation only the active Campaign. */
+function isInvitable({ listing, campaign }: AdmissionTarget, ownerUserId: string) {
   return (
     campaign.ownerUserId === ownerUserId &&
-    listing.status === 'OPEN' &&
-    listing.moderationStatus === 'VISIBLE' &&
-    campaign.status === 'ACTIVE'
+    campaign.status === 'ACTIVE' &&
+    (listing === null || (listing.status === 'OPEN' && listing.moderationStatus === 'VISIBLE'))
   )
+}
+
+async function readInvitableTarget(
+  ctx: MutationCtx,
+  ownerUserId: string,
+  target: CampaignInviteTarget
+): Promise<AdmissionTarget> {
+  if (target.kind === 'LISTING') {
+    const value = await readAdmissionListing(ctx, target.listingPublicId)
+    if (value.campaign.ownerUserId !== ownerUserId)
+      rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
+    if (value.listing.version !== target.expectedListingVersion || !isInvitable(value, ownerUserId))
+      rejectDomain('SOCIAL_REFUSED', 'This Social listing is not available for invitations.')
+    return value
+  }
+  const value = await findAdmissionCampaign(ctx, target.campaignId)
+  if (!value || value.campaign.ownerUserId !== ownerUserId)
+    rejectDomain('SOCIAL_REFUSED', 'Campaign not found.')
+  if (!isInvitable(value, ownerUserId))
+    rejectDomain('SOCIAL_REFUSED', 'Only an active Campaign can invite players.')
+  return value
 }
 
 /**
  * The checks that do not depend on who is invited, so an email invitation can refuse them openly
  * without revealing anything about the address.
  */
-export async function requireInvitableListing(
+export async function requireInvitableTarget(
   ctx: MutationCtx,
   ownerUserId: string,
-  input: { listingPublicId: string; expectedListingVersion: number; expiresAt?: string }
+  input: { target: CampaignInviteTarget; expiresAt?: string }
 ) {
-  const value = await readAdmissionListing(ctx, input.listingPublicId)
-  if (value.campaign.ownerUserId !== ownerUserId)
-    rejectDomain('SOCIAL_REFUSED', 'Social listing not found.')
-  if (value.listing.version !== input.expectedListingVersion || !isInvitable(value, ownerUserId))
-    rejectDomain('SOCIAL_REFUSED', 'This Social listing is not available for invitations.')
+  const value = await readInvitableTarget(ctx, ownerUserId, input.target)
   const [members, entitlement] = await Promise.all([
     readActiveCampaignMembers(ctx, value.campaign),
     ctx.db
@@ -54,7 +79,7 @@ export async function requireInvitableListing(
       .unique()
   ])
   const players = members.filter((member) => member.role === 'PLAYER').length
-  if (players >= value.listing.capacity)
+  if (value.listing && players >= value.listing.capacity)
     rejectDomain('SOCIAL_REFUSED', 'This table no longer has an available seat.')
   if (players >= ENTITLEMENT_LIMITS[entitlement?.tier ?? 'FREE'].playerSeatsPerCampaign)
     rejectDomain('SOCIAL_REFUSED', 'This Campaign has reached its account player seat limit.')
@@ -75,7 +100,7 @@ export async function requireInvitableListing(
  */
 export async function deliverInvitation(
   ctx: MutationCtx,
-  value: AdmissionListing,
+  value: AdmissionTarget,
   recipient: SocialStoredProfile,
   delivery: { expiresAt: string; now: string; addressedByEmail: boolean }
 ) {
@@ -92,10 +117,14 @@ export async function deliverInvitation(
   )
     return 'Social admission is unavailable.'
   const { invalidation } = await readBlockInvalidation(ctx, host, recipient)
+  // One pending invitation per player and Campaign, whether a listing or the Campaign sent it.
   const existing = await ctx.db
     .query('campaignInvites')
-    .withIndex('by_listingId_recipientUserId_status', (q) =>
-      q.eq('listingId', listing.id).eq('recipientUserId', recipient.userId).eq('status', 'PENDING')
+    .withIndex('by_campaignId_recipientUserId_status', (q) =>
+      q
+        .eq('campaignId', campaign.id)
+        .eq('recipientUserId', recipient.userId)
+        .eq('status', 'PENDING')
     )
     .unique()
   if (existing) {
@@ -104,7 +133,7 @@ export async function deliverInvitation(
       host.userId,
       { userId: recipient.userId },
       existing.blockGeneration ?? 0,
-      { id: listing.id, generation: existing.listingGeneration ?? 0 },
+      invitationListing(existing),
       existing
     )
     if (event) {
@@ -128,21 +157,22 @@ export async function deliverInvitation(
       return { rowId: _id, invitation, recipient }
     }
   }
-  const listingInvalidation = await readListingInvalidation(ctx, listing.id, null)
+  const listingInvalidation = listing ? await readListingInvalidation(ctx, listing.id, null) : null
   const invitation = campaignStoredInviteSchema.parse({
     id: crypto.randomUUID(),
-    listingId: listing.id,
+    campaignId: campaign.id,
+    listingId: listing?.id ?? null,
     createdBy: campaign.ownerUserId,
     recipientUserId: recipient.userId,
     recipientUsername: (await presentSocialProfile(ctx, recipient)).username,
-    listingVersion: listing.version,
+    listingVersion: listing?.version ?? null,
     status: 'PENDING',
     expiresAt: delivery.expiresAt,
     respondedAt: null,
     revokedAt: null,
     expiredAt: null,
     blockGeneration: invalidation?.generation ?? 0,
-    listingGeneration: listingInvalidation?.generation ?? 0,
+    ...(listing ? { listingGeneration: listingInvalidation?.generation ?? 0 } : {}),
     ownerProfileGeneration: host.invalidationGeneration ?? 0,
     participantProfileGeneration: recipient.invalidationGeneration ?? 0,
     ...(delivery.addressedByEmail ? { addressedByEmail: true } : {}),
@@ -156,7 +186,7 @@ export async function deliverInvitation(
     data: {
       kind: 'SOCIAL_INVITATION_RECEIVED',
       sourcePublicId: invitation.id,
-      listingPublicId: listing.id,
+      listingPublicId: listing?.id ?? null,
       listingTitle: campaign.name,
       hostUsername: (await presentSocialProfile(ctx, host)).username,
       expiresAt: invitation.expiresAt,
@@ -181,7 +211,7 @@ export async function bindEmailInvitations(ctx: MutationCtx, userId: string, ema
   for (const row of waiting) {
     await ctx.db.delete(row._id)
     if (Date.parse(row.expiresAt) <= Date.parse(now)) continue
-    const value = await findAdmissionListing(ctx, row.listingId)
+    const value = await findInvitationTarget(ctx, row)
     if (!value || !isInvitable(value, row.createdBy)) continue
     await deliverInvitation(ctx, value, recipient, {
       expiresAt: row.expiresAt,

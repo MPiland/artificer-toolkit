@@ -48,8 +48,11 @@ async function setup(kind: 'APPLICATION' | 'INVITATION') {
           message: 'I enjoy shitstorm adventures.'
         })
       : await base.owner.caller.mutation(invite, {
-          listingPublicId: base.listing.listingPublicId,
-          expectedListingVersion: base.listing.version,
+          target: {
+            kind: 'LISTING',
+            listingPublicId: base.listing.listingPublicId,
+            expectedListingVersion: base.listing.version
+          },
           username: 'AdmissionPlayer'
         })
   const id = 'applicationPublicId' in source ? source.applicationPublicId : source.invitePublicId
@@ -135,8 +138,11 @@ describe('native shared Social admission transaction', () => {
       message: 'Let me join.'
     })
     const invitation = await base.owner.caller.mutation(invite, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'SecondApplicant'
     })
     const results = await Promise.allSettled([
@@ -165,8 +171,11 @@ describe('native shared Social admission transaction', () => {
   it('accepts both sources for the same already-active player without another seat or access epoch', async () => {
     const base = await setup('APPLICATION')
     const invitation = await base.owner.caller.mutation(invite, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     await base.accept()

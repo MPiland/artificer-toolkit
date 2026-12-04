@@ -1218,8 +1218,11 @@ async function seedStorySocial(
     )
   )
     await reader.mutation(api.social.invitations.create, {
-      listingPublicId,
-      expectedListingVersion: listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: listingPublicId,
+        expectedListingVersion: listing.version
+      },
       username: REVIEW_STORY_PEER.username
     })
 
@@ -1403,8 +1406,11 @@ async function admitPlayers(
   const listing = await openReviewListing(host.client, campaignId, capacity)
   for (const member of members) {
     const invitation = await host.client.mutation(api.social.invitations.create, {
-      listingPublicId: listing.listingPublicId,
-      expectedListingVersion: listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: listing.listingPublicId,
+        expectedListingVersion: listing.version
+      },
       username: member.username
     })
     await member.client.mutation(api.social.invitations.accept, {

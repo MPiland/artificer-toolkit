@@ -109,10 +109,12 @@ export function getSocialEmailContent({
         title: `Invitation ${data.decision.toLowerCase()}`,
         body: `@${data.recipientUsername} ${data.decision.toLowerCase()} the invitation to ${data.listingTitle}.`,
         preferencesUrl,
-        actionLabel: 'View invitation',
+        actionLabel: data.campaignPublicId ? 'View Party' : 'View invitation',
         actionUrl: socialUrl(
           appUrl,
-          `/social/hosting/${data.listingPublicId}/edit?section=invitations&invitePublicId=${encodeURIComponent(data.sourcePublicId)}`
+          data.campaignPublicId
+            ? `/campaigns/${encodeURIComponent(data.campaignPublicId)}?tab=party`
+            : `/social/hosting/${data.listingPublicId}/edit?section=invitations&invitePublicId=${encodeURIComponent(data.sourcePublicId)}`
         )
       }
     }

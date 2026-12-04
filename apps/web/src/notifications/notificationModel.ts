@@ -12,6 +12,7 @@ export type NotificationDestination =
   | { kind: 'MY_APPLICATION'; applicationPublicId: string }
   | { kind: 'MY_INVITATION'; invitePublicId: string }
   | { kind: 'HOST_INVITATION'; invitePublicId: string; listingPublicId: string }
+  | { kind: 'CAMPAIGN_PARTY'; campaignPublicId: string }
   | {
       kind: 'CAMPAIGN_ANNOUNCEMENT'
       announcementPublicId: string
@@ -115,11 +116,16 @@ export function toNotificationViewModel(input: unknown): NotificationViewModel {
           ' the invitation to ' +
           data.data.listingTitle +
           '.',
-        destination: {
-          kind: 'HOST_INVITATION',
-          invitePublicId: data.data.sourcePublicId,
-          listingPublicId: data.data.listingPublicId
-        }
+        destination:
+          data.data.listingPublicId !== null
+            ? {
+                kind: 'HOST_INVITATION',
+                invitePublicId: data.data.sourcePublicId,
+                listingPublicId: data.data.listingPublicId
+              }
+            : data.data.campaignPublicId !== undefined
+              ? { kind: 'CAMPAIGN_PARTY', campaignPublicId: data.data.campaignPublicId }
+              : undefined
       }
     case 'CAMPAIGN_ANNOUNCEMENT':
       return {

@@ -17,8 +17,44 @@ import { resolveListingSuspension } from './profileInvalidation'
 import { readProfile } from './profiles'
 import { readListingInvalidation } from './listingInvalidation'
 
-/** Close admission using the pre-transition owner for notification cancellation. */
+/**
+ * Ends every admission path into a Campaign that leaves its owner's active hands (archive, transfer,
+ * deletion): closes its listing and expires the Campaign invitations no listing carries. Deletion
+ * defers both; its state removal deletes the invitations.
+ */
 export async function closeCampaignAdmission(
+  ctx: MutationCtx,
+  campaign: Doc<'campaigns'>,
+  nextOwnerUserId: string,
+  now: string,
+  deferReconciliation = false
+) {
+  await closeCampaignListing(ctx, campaign, nextOwnerUserId, now, deferReconciliation)
+  if (deferReconciliation) return
+  const pending = ctx.db
+    .query('campaignInvites')
+    .withIndex('by_campaignId_status', (q) =>
+      q.eq('campaignId', campaign.id).eq('status', 'PENDING')
+    )
+  for await (const invite of pending) {
+    if (invite.listingId !== null) continue
+    await ctx.db.patch(invite._id, {
+      status: 'EXPIRED',
+      expiredAt: now,
+      updatedAt: now,
+      version: invite.version + 1
+    })
+    await cancelNotification(ctx, {
+      recipientUserId: invite.recipientUserId,
+      sourcePublicId: invite.id,
+      workflowKey: 'social-invitation-received',
+      occurredAt: now
+    })
+  }
+}
+
+/** Close the Campaign's listing using the pre-transition owner for notification cancellation. */
+export async function closeCampaignListing(
   ctx: MutationCtx,
   campaign: Doc<'campaigns'>,
   nextOwnerUserId: string,

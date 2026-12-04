@@ -115,11 +115,12 @@ export const campaignTables = {
       'id'
     ])
     .index('by_listingId_status_createdAt_id', ['listingId', 'status', 'createdAt', 'id'])
-    .index('by_listingId_recipientUserId_status', ['listingId', 'recipientUserId', 'status'])
+    .index('by_campaignId_recipientUserId_status', ['campaignId', 'recipientUserId', 'status'])
+    .index('by_campaignId_status', ['campaignId', 'status'])
     .index('by_status_expiresAt_id', ['status', 'expiresAt', 'id']),
   campaignEmailInvites: defineTable(zodToConvexFields(campaignStoredEmailInviteSchema.shape))
     .index('by_emailDigest', ['emailDigest'])
-    .index('by_listingId_emailDigest', ['listingId', 'emailDigest'])
+    .index('by_campaignId_emailDigest', ['campaignId', 'emailDigest'])
     .index('by_createdBy', ['createdBy'])
     .index('by_expiresAt', ['expiresAt']),
   campaignVehicles: defineTable(zodToConvexFields(campaignStoredVehicleSchema.shape))

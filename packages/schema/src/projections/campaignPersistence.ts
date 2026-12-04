@@ -101,10 +101,12 @@ export const campaignStoredInviteSchema = lazySchema(() =>
     }),
     {
       id: uuidSchema,
-      listingId: uuidSchema,
+      campaignId: uuidSchema,
+      /** The listing the invitation was sent from; null when it invites to the Campaign itself. */
+      listingId: z.nullable(uuidSchema),
       createdBy: uuidSchema,
       recipientUserId: uuidSchema,
-      listingVersion: z.number().check(z.int()).check(z.nonnegative()),
+      listingVersion: z.nullable(z.number().check(z.int()).check(z.nonnegative())),
       revokedAt: z.nullable(timestampSchema),
       expiredAt: z.nullable(timestampSchema),
       blockGeneration: z.optional(z.number().check(z.int()).check(z.nonnegative())),
@@ -119,12 +121,13 @@ export const campaignStoredInviteSchema = lazySchema(() =>
 )
 
 /**
- * A listing invitation sent to an email address that has no verified account yet. It holds only
- * the address's SHA-256 digest and becomes a `campaignInvites` row when an account verifies it.
+ * An invitation sent to an email address that has no verified account yet. It holds only the
+ * address's SHA-256 digest and becomes a `campaignInvites` row when an account verifies it.
  */
 export const campaignStoredEmailInviteSchema = lazySchema(() =>
   z.strictObject({
-    listingId: uuidSchema,
+    campaignId: uuidSchema,
+    listingId: z.nullable(uuidSchema),
     createdBy: uuidSchema,
     emailDigest: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
     expiresAt: timestampSchema,

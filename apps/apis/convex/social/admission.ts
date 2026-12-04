@@ -52,7 +52,8 @@ export async function notifyInvitationDecision(
     data: {
       kind: 'SOCIAL_INVITATION_DECIDED',
       sourcePublicId: value.invitation.id,
-      listingPublicId: value.listing.id,
+      listingPublicId: value.listing?.id ?? null,
+      ...(value.listing ? {} : { campaignPublicId: value.campaign.publicId }),
       listingTitle: value.campaign.name,
       recipientUsername: value.invitation.recipientUsername,
       decision,
@@ -77,7 +78,7 @@ export async function acceptAdmission(
   const record = value.kind === 'APPLICATION' ? value.application : value.invitation
   if (
     value.kind === 'APPLICATION'
-      ? actor.userId !== campaign.ownerUserId || listing.audience !== 'PUBLIC'
+      ? actor.userId !== campaign.ownerUserId || value.listing.audience !== 'PUBLIC'
       : actor.userId !== value.recipient.userId
   )
     rejectDomain('SOCIAL_REFUSED', 'Social admission is unavailable.')
@@ -102,14 +103,15 @@ export async function acceptAdmission(
   if (
     record.status !== (value.kind === 'APPLICATION' ? 'SUBMITTED' : 'PENDING') ||
     record.version !== source.expectedVersion ||
-    record.listingVersion !== listing.version
+    record.listingVersion !== (listing?.version ?? null)
   )
     rejectDomain('SOCIAL_REFUSED', 'Social admission version conflict.')
   if (value.kind === 'INVITATION' && Date.parse(value.invitation.expiresAt) <= Date.now())
     rejectDomain('SOCIAL_REFUSED', 'Social invitation has expired.')
+  // A Campaign invitation has no listing to stay open; the owner who sent it must still own it.
   if (
-    listing.status !== 'OPEN' ||
-    listing.moderationStatus !== 'VISIBLE' ||
+    (listing && (listing.status !== 'OPEN' || listing.moderationStatus !== 'VISIBLE')) ||
+    (value.kind === 'INVITATION' && value.invitation.createdBy !== campaign.ownerUserId) ||
     campaign.status !== 'ACTIVE'
   )
     rejectDomain('SOCIAL_REFUSED', 'Social admission is unavailable.')
@@ -134,7 +136,7 @@ export async function acceptAdmission(
       .withIndex('by_userId', (q) => q.eq('userId', campaign.ownerUserId))
       .unique()
     const players = members.filter((member) => member.role === 'PLAYER').length
-    if (players >= listing.capacity)
+    if (listing && players >= listing.capacity)
       rejectDomain('SOCIAL_REFUSED', 'This table no longer has an available seat.')
     if (players >= ENTITLEMENT_LIMITS[entitlement?.tier ?? 'FREE'].playerSeatsPerCampaign)
       rejectDomain('SOCIAL_REFUSED', 'This Campaign has reached its account player seat limit.')

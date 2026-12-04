@@ -256,6 +256,14 @@ export const socialListingPublicIdInputSchema = lazySchema(() =>
   })
 )
 
+/** A Campaign has at most one listing; its owner reads which, to manage it or post a new one. */
+export const socialCampaignListingInputSchema = lazySchema(() =>
+  z.strictObject({ campaignId: uuidSchema })
+)
+export const socialCampaignListingDtoSchema = lazySchema(() =>
+  z.strictObject({ listingPublicId: z.nullable(uuidSchema) })
+)
+
 export const socialDiscoveryCursorDtoSchema = lazySchema(() =>
   z.strictObject({
     publishedAt: timestampSchema,
@@ -422,6 +430,7 @@ export type SocialListingScheduleDto = z.infer<typeof socialListingScheduleDtoSc
 export type SocialListingLocationDto = z.infer<typeof socialListingLocationDtoSchema>
 export type SocialListingExpectationsDto = z.infer<typeof socialListingExpectationsDtoSchema>
 export type SocialListingDto = z.infer<typeof socialListingDtoSchema>
+export type SocialCampaignListingDto = z.infer<typeof socialCampaignListingDtoSchema>
 export type CreateSocialListingInput = z.input<typeof createSocialListingInputSchema>
 export type UpdateSocialListingInput = z.input<typeof updateSocialListingInputSchema>
 export type SocialDiscoveryInput = z.input<typeof socialDiscoveryInputSchema>

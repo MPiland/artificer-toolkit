@@ -66,8 +66,11 @@ afterEach(() => {
 type Base = Awaited<ReturnType<typeof fixture>>
 
 const target = (base: Base) => ({
-  listingPublicId: base.listing.listingPublicId,
-  expectedListingVersion: base.listing.version
+  target: {
+    kind: 'LISTING' as const,
+    listingPublicId: base.listing.listingPublicId,
+    expectedListingVersion: base.listing.version
+  }
 })
 const pending = () => ({
   group: 'PENDING' as const,

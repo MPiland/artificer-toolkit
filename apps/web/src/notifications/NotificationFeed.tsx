@@ -92,7 +92,12 @@ export function NotificationFeed({
         window.location.assign(
           `/campaigns/${encodeURIComponent(destination.campaignPublicId)}?${query}`
         )
+        return
       }
+      case 'CAMPAIGN_PARTY':
+        window.location.assign(
+          `/campaigns/${encodeURIComponent(destination.campaignPublicId)}?tab=party`
+        )
     }
   }
 

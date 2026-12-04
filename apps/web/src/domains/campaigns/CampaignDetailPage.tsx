@@ -15,6 +15,7 @@ import { CampaignParty } from './components/CampaignParty'
 import { CampaignLeave } from './components/CampaignLeave'
 import { CampaignLiveControls } from './components/CampaignLiveControls'
 import { CampaignSessions } from './components/CampaignSessions'
+import { CampaignSocialPost } from './components/CampaignSocialPost'
 import { CampaignGmRoller } from './components/CampaignGmRoller'
 import { CampaignAnnouncements } from './components/CampaignAnnouncements/CampaignAnnouncements'
 import { CampaignTableSettings } from './components/CampaignTableSettings/CampaignTableSettings'
@@ -161,6 +162,9 @@ function CampaignWorkspace({
         <div className={sharedStyles.headerActions}>
           <Group gap='xs'>
             <CampaignLiveControls campaign={campaign} />
+            {campaign.capabilities.manageActiveCampaign ? (
+              <CampaignSocialPost campaignId={campaign.id} />
+            ) : null}
             {campaign.capabilities.readTableChat ? (
               <CampaignChatDrawer
                 campaignId={campaign.id}

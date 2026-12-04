@@ -224,8 +224,11 @@ describe('Campaign deletion Social boundaries', () => {
     })
     await base.addActor('InvitedPlayer')
     const invitation = await base.owner.caller.mutation(invite, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'InvitedPlayer'
     })
     const unrelated = await base.addActor('UnrelatedProfile')

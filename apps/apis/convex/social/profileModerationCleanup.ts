@@ -12,12 +12,15 @@ import { cancelNotification } from '../notifications/intents'
 import {
   applicationInvalidationPatch,
   invitationInvalidationPatch,
-  readAdmissionInvalidation
+  invitationListing,
+  readAdmissionInvalidation,
+  readInvitationOwner
 } from './admissionInvalidation'
 import { resolveListingSuspension } from './profileInvalidation'
 
 const PAGE_SIZE = 20
-const phases = ['LISTING', 'APPLICATION', 'INVITATION'] as const
+// A suspended host's listings clean up their own invitations; HOSTED_INVITATION takes the rest.
+const phases = ['LISTING', 'APPLICATION', 'INVITATION', 'HOSTED_INVITATION'] as const
 type CleanupPhase = (typeof phases)[number]
 type CleanupArgs = {
   profileId: string
@@ -104,12 +107,17 @@ export const run = internalMutation({
             q.eq('applicantProfileId', args.profileId).eq('status', 'SUBMITTED')
           )
           .paginate({ cursor: args.cursor, numItems: PAGE_SIZE })
-      : await ctx.db
-          .query('campaignInvites')
-          .withIndex('by_recipientUserId_status_createdAt_id', (q) =>
-            q.eq('recipientUserId', args.userId).eq('status', 'PENDING')
-          )
-          .paginate({ cursor: args.cursor, numItems: PAGE_SIZE })
+      : args.phase === 'INVITATION'
+        ? await ctx.db
+            .query('campaignInvites')
+            .withIndex('by_recipientUserId_status_createdAt_id', (q) =>
+              q.eq('recipientUserId', args.userId).eq('status', 'PENDING')
+            )
+            .paginate({ cursor: args.cursor, numItems: PAGE_SIZE })
+        : await ctx.db
+            .query('campaignInvites')
+            .withIndex('by_createdBy_id', (q) => q.eq('createdBy', args.userId))
+            .paginate({ cursor: args.cursor, numItems: PAGE_SIZE })
     for (const row of page.page) {
       const { _id, _creationTime, ...stored } = row
       if (application) {
@@ -135,15 +143,23 @@ export const run = internalMutation({
         })
       } else {
         const record = campaignStoredInviteSchema.parse(stored)
-        if ((record.participantProfileGeneration ?? 0) >= args.generation) continue
-        const listing = await currentListing(ctx, record.listingId)
-        if (!listing || record.createdBy !== listing.ownerUserId) continue
+        const hosted = args.phase === 'HOSTED_INVITATION'
+        if (
+          hosted
+            ? record.status !== 'PENDING' ||
+              record.listingId !== null ||
+              (record.ownerProfileGeneration ?? 0) >= args.generation
+            : (record.participantProfileGeneration ?? 0) >= args.generation
+        )
+          continue
+        const ownerUserId = await readInvitationOwner(ctx, record)
+        if (!ownerUserId || record.createdBy !== ownerUserId) continue
         const event = await readAdmissionInvalidation(
           ctx,
-          listing.ownerUserId,
+          ownerUserId,
           { userId: record.recipientUserId },
           record.blockGeneration ?? 0,
-          { id: record.listingId, generation: record.listingGeneration ?? 0 },
+          invitationListing(record),
           record
         )
         if (!event) throw new Error('Social profile invalidation is unavailable.')
@@ -160,8 +176,8 @@ export const run = internalMutation({
       await ctx.scheduler.runAfter(0, nextPage, { ...args, cursor: page.continueCursor })
       return null
     }
-    if (args.phase === 'APPLICATION')
-      await ctx.scheduler.runAfter(0, nextPage, { ...args, phase: 'INVITATION', cursor: null })
+    const next = phases[phases.indexOf(args.phase) + 1]
+    if (next) await ctx.scheduler.runAfter(0, nextPage, { ...args, phase: next, cursor: null })
     return null
   }
 })
