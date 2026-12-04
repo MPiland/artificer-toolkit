@@ -109,8 +109,11 @@ describe('native Social block actions', () => {
         message: 'Old application'
       })
       const invitation = await base.owner.caller.mutation(invite, {
-        listingPublicId: base.listing.listingPublicId,
-        expectedListingVersion: base.listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: base.listing.listingPublicId,
+          expectedListingVersion: base.listing.version
+        },
         username: 'AdmissionPlayer'
       })
       const [owner, player] = await base.t.run(async (ctx) =>
@@ -246,8 +249,11 @@ describe('native Social block actions', () => {
         message: 'Replacement application'
       })
       const replacementInvitation = await base.owner.caller.mutation(invite, {
-        listingPublicId: base.listing.listingPublicId,
-        expectedListingVersion: base.listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: base.listing.listingPublicId,
+          expectedListingVersion: base.listing.version
+        },
         username: 'AdmissionPlayer'
       })
       expect(replacementApplication).toMatchObject({ status: 'SUBMITTED', version: 0 })

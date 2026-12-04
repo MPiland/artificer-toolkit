@@ -2,26 +2,28 @@ import { campaignStoredInviteSchema } from '@artificer-toolkit/schema/projection
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { cancelNotification } from '../notifications/intents'
-import { readAdmissionInvalidation, invitationInvalidationPatch } from './admissionInvalidation'
+import {
+  readAdmissionInvalidation,
+  invitationInvalidationPatch,
+  invitationListing,
+  readInvitationOwner
+} from './admissionInvalidation'
 
 export async function expireInvitation(ctx: MutationCtx, row: Doc<'campaignInvites'>, now: string) {
   const { _id, _creationTime, ...stored } = row
   const invitation = campaignStoredInviteSchema.parse(stored)
   if (invitation.status !== 'PENDING' || Date.parse(invitation.expiresAt) > Date.parse(now))
     return false
-  const listing = await ctx.db
-    .query('socialListings')
-    .withIndex('by_publicId', (q) => q.eq('id', invitation.listingId))
-    .unique()
-  const invalidation = listing
+  const ownerUserId = await readInvitationOwner(ctx, invitation)
+  const invalidation = ownerUserId
     ? await readAdmissionInvalidation(
         ctx,
-        listing.ownerUserId,
+        ownerUserId,
         {
           userId: invitation.recipientUserId
         },
         invitation.blockGeneration ?? 0,
-        { id: invitation.listingId, generation: invitation.listingGeneration ?? 0 },
+        invitationListing(invitation),
         invitation
       )
     : null

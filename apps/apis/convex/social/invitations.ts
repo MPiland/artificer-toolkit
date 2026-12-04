@@ -23,7 +23,7 @@ import { acceptAdmission, notifyInvitationDecision } from './admission'
 import {
   deliverInvitation,
   invitationEmailDigest,
-  requireInvitableListing
+  requireInvitableTarget
 } from './invitationDelivery'
 
 export const create = mutation({
@@ -32,7 +32,7 @@ export const create = mutation({
   handler: async (ctx, args): Promise<CampaignInviteDto> => {
     const actor = await requireSocialViewer(ctx)
     const input = createCampaignInviteInputSchema.parse(args)
-    const { value, expiresAt, now } = await requireInvitableListing(ctx, actor.userId, input)
+    const { value, expiresAt, now } = await requireInvitableTarget(ctx, actor.userId, input)
     const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
       model: 'user',
       where: [{ field: 'username', value: input.username.trim().toLowerCase() }]
@@ -71,7 +71,7 @@ export const createForEmail = mutation({
   handler: async (ctx, args): Promise<null> => {
     const actor = await requireSocialViewer(ctx)
     const input = createCampaignEmailInviteInputSchema.parse(args)
-    const { value, expiresAt, now } = await requireInvitableListing(ctx, actor.userId, input)
+    const { value, expiresAt, now } = await requireInvitableTarget(ctx, actor.userId, input)
     await consumeSocialRateLimit(ctx, actor.userId, 'EMAIL_INVITE')
     const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
       model: 'user',
@@ -93,16 +93,18 @@ export const createForEmail = mutation({
     const emailDigest = invitationEmailDigest(input.email)
     const waiting = await ctx.db
       .query('campaignEmailInvites')
-      .withIndex('by_listingId_emailDigest', (q) =>
-        q.eq('listingId', value.listing.id).eq('emailDigest', emailDigest)
+      .withIndex('by_campaignId_emailDigest', (q) =>
+        q.eq('campaignId', value.campaign.id).eq('emailDigest', emailDigest)
       )
       .unique()
-    if (waiting) await ctx.db.patch(waiting._id, { expiresAt })
+    if (waiting)
+      await ctx.db.patch(waiting._id, { expiresAt, listingId: value.listing?.id ?? null })
     else
       await ctx.db.insert(
         'campaignEmailInvites',
         campaignStoredEmailInviteSchema.parse({
-          listingId: value.listing.id,
+          campaignId: value.campaign.id,
+          listingId: value.listing?.id ?? null,
           createdBy: actor.userId,
           emailDigest,
           expiresAt,

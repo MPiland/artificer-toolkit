@@ -11,7 +11,7 @@ import { isPartyMember, readParty } from '../campaigns/announcements'
 import { readCampaignAuthority } from '../campaigns/authority'
 import { readProfile } from '../social/profiles'
 import { hasSocialBlock } from '../social/visibility'
-import { readAdmissionInvalidation } from '../social/admissionInvalidation'
+import { invitationListing, readAdmissionInvalidation } from '../social/admissionInvalidation'
 
 async function readSocialSource(ctx: QueryCtx, listingId: string) {
   const listingRow = await ctx.db
@@ -21,22 +21,33 @@ async function readSocialSource(ctx: QueryCtx, listingId: string) {
   if (!listingRow) return null
   const { _id: _listingId, _creationTime: _listingCreated, ...listingStored } = listingRow
   const listing = socialStoredListingSchema.parse(listingStored)
+  const source = await readCampaignHost(ctx, listing.campaignId, listing.ownerUserId)
+  return source && { ...source, listing }
+}
+
+async function readCampaignHost(ctx: QueryCtx, campaignId: string, ownerUserId: string) {
   const [authority, host] = await Promise.all([
-    readCampaignAuthority(ctx, listing.campaignId, listing.ownerUserId),
-    readProfile(ctx, listing.ownerUserId)
+    readCampaignAuthority(ctx, campaignId, ownerUserId),
+    readProfile(ctx, ownerUserId)
   ])
   if (
     !authority ||
     authority.membership.role !== 'OWNER' ||
-    authority.campaign.ownerUserId !== listing.ownerUserId ||
+    authority.campaign.ownerUserId !== ownerUserId ||
     !host
   )
     return null
-  return {
-    listing,
-    campaign: authority.campaign,
-    host: host.profile
-  }
+  return { campaign: authority.campaign, host: host.profile }
+}
+
+/** A Campaign invitation (no listing) is sourced from the Campaign its sender still owns. */
+async function readInvitationSource(
+  ctx: QueryCtx,
+  invitation: { listingId: string | null; campaignId: string; createdBy: string }
+) {
+  if (invitation.listingId) return readSocialSource(ctx, invitation.listingId)
+  const source = await readCampaignHost(ctx, invitation.campaignId, invitation.createdBy)
+  return source && { ...source, listing: null }
 }
 
 async function isSocialPairAvailable(
@@ -120,7 +131,7 @@ async function invitationEligible(
   const invitation = campaignStoredInviteSchema.parse(stored)
   if (invitation.listingId !== data.listingPublicId) return false
   const [source, recipientRow] = await Promise.all([
-    readSocialSource(ctx, invitation.listingId),
+    readInvitationSource(ctx, invitation),
     ctx.db
       .query('socialProfiles')
       .withIndex('by_userId', (q) => q.eq('userId', invitation.recipientUserId))
@@ -137,7 +148,7 @@ async function invitationEligible(
           source.host.userId,
           { userId: recipient.userId },
           invitation.blockGeneration ?? 0,
-          { id: invitation.listingId, generation: invitation.listingGeneration ?? 0 },
+          invitationListing(invitation),
           invitation
         )
       : null
@@ -148,9 +159,10 @@ async function invitationEligible(
       !invalidation &&
       Date.parse(invitation.expiresAt) > Date.now() &&
       Date.parse(invitation.expiresAt) === Date.parse(data.expiresAt) &&
-      invitation.listingVersion === source.listing.version &&
-      source.listing.status === 'OPEN' &&
-      source.listing.moderationStatus === 'VISIBLE' &&
+      (source.listing === null ||
+        (invitation.listingVersion === source.listing.version &&
+          source.listing.status === 'OPEN' &&
+          source.listing.moderationStatus === 'VISIBLE')) &&
       source.campaign.status === 'ACTIVE'
     )
   return recipientUserId === source.campaign.ownerUserId && invitation.status === data.decision

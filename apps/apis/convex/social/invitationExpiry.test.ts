@@ -25,8 +25,11 @@ describe('native invitation expiry before notification delivery', () => {
     const base = await fixture()
     const expiresAt = new Date(Date.now() + 10_000).toISOString()
     const invitation = await base.owner.caller.mutation(create, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer',
       expiresAt
     })
@@ -68,8 +71,11 @@ describe('native invitation expiry before notification delivery', () => {
       const username = `ExpiredRecipient${index}`
       await base.addActor(username)
       await base.owner.caller.mutation(create, {
-        listingPublicId: base.listing.listingPublicId,
-        expectedListingVersion: base.listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: base.listing.listingPublicId,
+          expectedListingVersion: base.listing.version
+        },
         username,
         expiresAt
       })
@@ -101,8 +107,11 @@ describe('native invitation expiry before notification delivery', () => {
     const base = await fixture()
     const expiresAt = new Date(Date.now() + 10_000).toISOString()
     await base.owner.caller.mutation(create, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer',
       expiresAt
     })
@@ -143,8 +152,11 @@ describe('native invitation expiry before notification delivery', () => {
     const base = await fixture()
     const expiresAt = new Date(Date.now() + 10_000).toISOString()
     await base.owner.caller.mutation(create, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer',
       expiresAt
     })

@@ -873,8 +873,11 @@ export async function verifyCampaignLifecycle(input: {
     message: 'Exact pending native application'
   })
   const invitation = await owner.mutation(api.social.invitations.create, {
-    listingPublicId: listing.listingPublicId,
-    expectedListingVersion: listing.version,
+    target: {
+      kind: 'LISTING',
+      listingPublicId: listing.listingPublicId,
+      expectedListingVersion: listing.version
+    },
     username: inviteeUsername
   })
   const outsiderProfile = socialProfiles[2]!

@@ -268,8 +268,7 @@ describe('Social Hub contracts', () => {
 
   it('uses authenticated inbox invitation identifiers, never bearer values', () => {
     const createInvite = {
-      listingPublicId: id,
-      expectedListingVersion: 2,
+      target: { kind: 'LISTING', listingPublicId: id, expectedListingVersion: 2 },
       username: 'invited-player'
     }
     expect(createCampaignInviteInputSchema.safeParse(createInvite).success).toBe(true)

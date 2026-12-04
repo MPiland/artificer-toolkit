@@ -114,8 +114,11 @@ describe('native listing moderation', () => {
       message: 'Pending before moderation.'
     })
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     const copiedIds = await base.t.run(async (ctx) => {
@@ -321,8 +324,11 @@ describe('native listing moderation', () => {
       message: 'Ordering application.'
     })
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     await base.owner.caller.mutation(moderate, {
@@ -411,8 +417,11 @@ describe('native listing moderation', () => {
       message: 'Block before hide application.'
     })
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     const participant = await base.t.run((ctx) =>

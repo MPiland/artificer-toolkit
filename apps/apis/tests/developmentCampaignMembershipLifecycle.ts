@@ -297,12 +297,15 @@ export async function verifyCampaignMembershipLifecycle(
   await onStage?.('AFTER_LEAVE')
   const afterLeave = await member(player1UserId)
   const invitation = await owner.mutation(api.social.invitations.create, {
-    listingPublicId: listing.listingPublicId,
-    expectedListingVersion: (
-      await owner.query(api.social.listings.getOwned, {
-        listingPublicId: listing.listingPublicId
-      })
-    ).version,
+    target: {
+      kind: 'LISTING',
+      listingPublicId: listing.listingPublicId,
+      expectedListingVersion: (
+        await owner.query(api.social.listings.getOwned, {
+          listingPublicId: listing.listingPublicId
+        })
+      ).version
+    },
     username: player0Username
   })
   await player0.client.mutation(api.social.invitations.accept, {
@@ -329,12 +332,15 @@ export async function verifyCampaignMembershipLifecycle(
       : await verifyMembershipDeparture(1, 'MEMBER_REMOVED')
   await onStage?.('AFTER_REMOVE')
   const invitation1 = await owner.mutation(api.social.invitations.create, {
-    listingPublicId: listing.listingPublicId,
-    expectedListingVersion: (
-      await owner.query(api.social.listings.getOwned, {
-        listingPublicId: listing.listingPublicId
-      })
-    ).version,
+    target: {
+      kind: 'LISTING',
+      listingPublicId: listing.listingPublicId,
+      expectedListingVersion: (
+        await owner.query(api.social.listings.getOwned, {
+          listingPublicId: listing.listingPublicId
+        })
+      ).version
+    },
     username: player1Username
   })
   await player1.client.mutation(api.social.invitations.accept, {

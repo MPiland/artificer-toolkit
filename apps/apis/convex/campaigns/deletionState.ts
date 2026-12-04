@@ -72,6 +72,18 @@ export async function removeCampaignState(ctx: MutationCtx, job: Doc<'campaignDe
       return false
     },
     async () => {
+      const invites = await ctx.db
+        .query('campaignInvites')
+        .withIndex('by_campaignId_status', (q) => q.eq('campaignId', campaignId))
+        .take(PAGE_SIZE)
+      if (!(await deletePage(ctx, invites))) return false
+      const emailInvites = await ctx.db
+        .query('campaignEmailInvites')
+        .withIndex('by_campaignId_emailDigest', (q) => q.eq('campaignId', campaignId))
+        .take(PAGE_SIZE)
+      return deletePage(ctx, emailInvites)
+    },
+    async () => {
       const listing = await ctx.db
         .query('socialListings')
         .withIndex('by_campaignId', (q) => q.eq('campaignId', campaignId))
@@ -82,16 +94,6 @@ export async function removeCampaignState(ctx: MutationCtx, job: Doc<'campaignDe
         .withIndex('by_listingId_status', (q) => q.eq('listingId', listing.id))
         .take(PAGE_SIZE)
       if (!(await deletePage(ctx, applications))) return false
-      const invites = await ctx.db
-        .query('campaignInvites')
-        .withIndex('by_listingId_status', (q) => q.eq('listingId', listing.id))
-        .take(PAGE_SIZE)
-      if (!(await deletePage(ctx, invites))) return false
-      const emailInvites = await ctx.db
-        .query('campaignEmailInvites')
-        .withIndex('by_listingId_emailDigest', (q) => q.eq('listingId', listing.id))
-        .take(PAGE_SIZE)
-      if (!(await deletePage(ctx, emailInvites))) return false
       await ctx.db.delete(listing._id)
       return false
     },

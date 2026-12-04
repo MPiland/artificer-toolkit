@@ -303030,15 +303030,16 @@ export declare const api: {
                 expiresAt: string;
                 hostUsername: string;
                 kind: "SOCIAL_INVITATION_RECEIVED";
-                listingPublicId: string;
+                listingPublicId: string | null;
                 listingTitle: string;
                 occurredAt: string;
                 sourcePublicId: string;
               }
             | {
+                campaignPublicId?: string;
                 decision: "ACCEPTED" | "DECLINED";
                 kind: "SOCIAL_INVITATION_DECIDED";
-                listingPublicId: string;
+                listingPublicId: string | null;
                 listingTitle: string;
                 occurredAt: string;
                 recipientUsername: string;
@@ -304960,7 +304961,7 @@ export declare const api: {
             hostProfilePublicId: string;
             hostUsername: string;
             invitePublicId: string;
-            listingPublicId: string;
+            listingPublicId: string | null;
             listingTitle: string;
             recipientUsername: string;
             respondedAt: string | null;
@@ -305046,7 +305047,7 @@ export declare const api: {
             hostProfilePublicId: string;
             hostUsername: string;
             invitePublicId: string;
-            listingPublicId: string;
+            listingPublicId: string | null;
             listingTitle: string;
             recipientUsername: string;
             respondedAt: string | null;
@@ -305598,7 +305599,7 @@ export declare const api: {
           hostProfilePublicId: string;
           hostUsername: string;
           invitePublicId: string;
-          listingPublicId: string;
+          listingPublicId: string | null;
           listingTitle: string;
           recipientUsername: string;
           respondedAt: string | null;
@@ -305616,7 +305617,7 @@ export declare const api: {
           hostProfilePublicId: string;
           hostUsername: string;
           invitePublicId: string;
-          listingPublicId: string;
+          listingPublicId: string | null;
           listingTitle: string;
           recipientUsername: string;
           respondedAt: string | null;
@@ -305720,9 +305721,14 @@ export declare const api: {
         "mutation",
         "public",
         {
-          expectedListingVersion: number;
           expiresAt?: string;
-          listingPublicId: string;
+          target:
+            | {
+                expectedListingVersion: number;
+                kind: "LISTING";
+                listingPublicId: string;
+              }
+            | { campaignId: string; kind: "CAMPAIGN" };
           username: string;
         },
         {
@@ -305731,7 +305737,7 @@ export declare const api: {
           hostProfilePublicId: string;
           hostUsername: string;
           invitePublicId: string;
-          listingPublicId: string;
+          listingPublicId: string | null;
           listingTitle: string;
           recipientUsername: string;
           respondedAt: string | null;
@@ -305744,9 +305750,14 @@ export declare const api: {
         "public",
         {
           email: string;
-          expectedListingVersion: number;
           expiresAt?: string;
-          listingPublicId: string;
+          target:
+            | {
+                expectedListingVersion: number;
+                kind: "LISTING";
+                listingPublicId: string;
+              }
+            | { campaignId: string; kind: "CAMPAIGN" };
         },
         null
       >;
@@ -305760,7 +305771,7 @@ export declare const api: {
           hostProfilePublicId: string;
           hostUsername: string;
           invitePublicId: string;
-          listingPublicId: string;
+          listingPublicId: string | null;
           listingTitle: string;
           recipientUsername: string;
           respondedAt: string | null;
@@ -306373,6 +306384,12 @@ export declare const api: {
           >;
           version: number;
         }
+      >;
+      getForCampaign: FunctionReference<
+        "query",
+        "public",
+        { campaignId: string },
+        { listingPublicId: string | null }
       >;
       getOwned: FunctionReference<
         "query",
@@ -313126,15 +313143,16 @@ export declare const internal: {
                 expiresAt: string;
                 hostUsername: string;
                 kind: "SOCIAL_INVITATION_RECEIVED";
-                listingPublicId: string;
+                listingPublicId: string | null;
                 listingTitle: string;
                 occurredAt: string;
                 sourcePublicId: string;
               }
             | {
+                campaignPublicId?: string;
                 decision: "ACCEPTED" | "DECLINED";
                 kind: "SOCIAL_INVITATION_DECIDED";
-                listingPublicId: string;
+                listingPublicId: string | null;
                 listingTitle: string;
                 occurredAt: string;
                 recipientUsername: string;
@@ -313901,6 +313919,50 @@ export declare const internal: {
         }
       >;
     };
+    invitationScopeMigration: {
+      run: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+      runEmailInvites: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+      runInvites: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+    };
     listingModerationCleanup: {
       run: FunctionReference<
         "mutation",
@@ -313955,7 +314017,7 @@ export declare const internal: {
           cursor: null | string;
           generation: number;
           invalidatedAt: string;
-          phase: "LISTING" | "APPLICATION" | "INVITATION";
+          phase: "LISTING" | "APPLICATION" | "INVITATION" | "HOSTED_INVITATION";
           profileId: string;
           userId: string;
         },

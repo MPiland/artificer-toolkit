@@ -45,6 +45,8 @@ const mocks = vi.hoisted(() => ({
   declineRequest: vi.fn(),
   setControllers: vi.fn(),
   remove: vi.fn(),
+  invite: vi.fn(),
+  inviteByEmail: vi.fn(),
   personalSheet: vi.fn(),
   campaignSheet: vi.fn(),
   liveSummary: null as LiveCampaignSummaryDto | null,
@@ -75,6 +77,10 @@ vi.mock('convex/react', async (importOriginal) => ({
         return mocks.setControllers
       case getFunctionName(convexApi.campaigns.membershipDeparture.removeMember):
         return mocks.remove
+      case getFunctionName(convexApi.social.invitations.create):
+        return mocks.invite
+      case getFunctionName(convexApi.social.invitations.createForEmail):
+        return mocks.inviteByEmail
       default:
         throw new Error('Unexpected mutation')
     }
@@ -752,5 +758,41 @@ describe('CampaignParty native transport', () => {
         controllerUserIds: [borinId]
       })
     )
+  })
+})
+
+describe('CampaignParty invitations (SOCIAL-1.6)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.queryData.mockImplementation(() => undefined)
+    mocks.invite.mockResolvedValue({})
+  })
+
+  it('lets the GM invite a player by username straight into this Campaign', async () => {
+    const user = userEvent.setup()
+    renderWithAppProviders(
+      <CampaignParty onLeave={onLeave} campaign={campaign} currentUserId='owner-1' />
+    )
+    await user.click(screen.getByRole('button', { name: 'Invite player' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(`Invite to ${campaign.name}`)).toBeVisible()
+    await user.type(within(dialog).getByRole('textbox', { name: 'Email or username' }), 'Borin')
+    await user.click(within(dialog).getByRole('button', { name: 'Send invitation' }))
+    await waitFor(() =>
+      expect(mocks.invite).toHaveBeenCalledWith({
+        target: { kind: 'CAMPAIGN', campaignId: campaign.id },
+        username: 'Borin'
+      })
+    )
+  })
+
+  it.each([
+    ['a player', playerCampaign],
+    ['an archived Campaign', createCampaignDetail({ status: 'ARCHIVED' })]
+  ])('offers no invitation to %s', (_case, shown) => {
+    renderWithAppProviders(
+      <CampaignParty onLeave={onLeave} campaign={shown} currentUserId={playerId} />
+    )
+    expect(screen.queryByRole('button', { name: 'Invite player' })).not.toBeInTheDocument()
   })
 })

@@ -744,16 +744,10 @@ async function campaignRows(
       32,
       'campaignConversationMembers'
     ),
-    campaignInvites: await children(
-      descendants.listingIds,
-      (id) =>
-        rows(
-          ctx.db
-            .query('campaignInvites')
-            .withIndex('by_listingId_status', (q) => q.eq('listingId', id)),
-          32,
-          'campaignInvites'
-        ),
+    campaignInvites: await rows(
+      ctx.db
+        .query('campaignInvites')
+        .withIndex('by_campaignId_status', (q) => q.eq('campaignId', campaignId)),
       32,
       'campaignInvites'
     ),

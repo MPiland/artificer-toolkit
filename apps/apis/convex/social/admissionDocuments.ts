@@ -19,7 +19,8 @@ import { hasSocialBlock, presentSocialProfile } from './visibility'
 import {
   readAdmissionInvalidation,
   applicationInvalidationPatch,
-  invitationInvalidationPatch
+  invitationInvalidationPatch,
+  invitationListing
 } from './admissionInvalidation'
 import { resolveListingSuspension } from './profileInvalidation'
 
@@ -41,6 +42,36 @@ export async function findAdmissionListing(ctx: QueryCtx, listingId: string) {
   if (!host) return null
   return { listing, campaign, host }
 }
+
+/** A Campaign invitation's admission target: the Campaign and its host, with no listing. */
+export async function findAdmissionCampaign(ctx: QueryCtx, campaignId: string) {
+  const row = await ctx.db
+    .query('campaigns')
+    .withIndex('by_publicId', (q) => q.eq('id', campaignId.toLowerCase()))
+    .unique()
+  if (!row) return null
+  const deletion = await ctx.db
+    .query('campaignDeletionJobs')
+    .withIndex('by_campaignId', (q) => q.eq('campaignId', row.id))
+    .unique()
+  if (deletion) return null
+  const campaign = await requireOwnedCampaign(ctx, row.id, row.ownerUserId)
+  const host = (await readProfile(ctx, campaign.ownerUserId))?.profile
+  if (!host) return null
+  return { listing: null, campaign, host }
+}
+
+/** Where an invitation admits its recipient: its listing, or the Campaign when it has none. */
+export function findInvitationTarget(
+  ctx: QueryCtx,
+  invitation: { listingId: string | null; campaignId: string }
+) {
+  return invitation.listingId
+    ? findAdmissionListing(ctx, invitation.listingId)
+    : findAdmissionCampaign(ctx, invitation.campaignId)
+}
+
+export type AdmissionTarget = NonNullable<Awaited<ReturnType<typeof findInvitationTarget>>>
 
 export async function readAdmissionListing(ctx: QueryCtx, listingId: string) {
   const value = await findAdmissionListing(ctx, listingId)
@@ -172,16 +203,16 @@ export async function findInvitation(ctx: QueryCtx, id: string) {
   if (!creator) return null
   const recipient = (await readProfile(ctx, invitation.recipientUserId))?.profile
   if (!recipient) return null
-  const listing = await findAdmissionListing(ctx, invitation.listingId)
-  if (!listing) return null
+  const target = await findInvitationTarget(ctx, invitation)
+  if (!target) return null
   const invalidation =
     invitation.status === 'PENDING'
       ? await readAdmissionInvalidation(
           ctx,
-          listing.host.userId,
+          target.host.userId,
           { userId: invitation.recipientUserId },
           invitation.blockGeneration ?? 0,
-          { id: invitation.listingId, generation: invitation.listingGeneration ?? 0 },
+          invitationListing(invitation),
           invitation
         )
       : null
@@ -194,7 +225,7 @@ export async function findInvitation(ctx: QueryCtx, id: string) {
         }
       : invitation,
     recipient,
-    ...listing
+    ...target
   }
 }
 

@@ -39,6 +39,7 @@ type SocialBrowserInput = {
   player: SocialAccount
   invitee: SocialAccount
   moderator: SocialAccount
+  campaignId: string
   evidenceDirectory: string
   verifyState: (stage: SocialBrowserStage) => Promise<void>
   readHandles: () => Promise<{
@@ -257,10 +258,25 @@ export async function verifySocialBrowser(input: SocialBrowserInput): Promise<vo
     await expect(player.getByText('Accepted', { exact: true })).toBeVisible()
     await captureMobile(player, `${input.evidenceDirectory}/social-mobile-applications.png`)
 
+    // SOCIAL-1.6: the GM invites from the Campaign Party; the invitation needs no listing.
     stage = 'accept invitation'
+    await owner.goto(`${origin}/campaigns/${input.campaignId}?tab=party`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 90_000
+    })
+    const roster = owner.getByRole('region', { name: 'Party roster', exact: true })
+    await expect(roster).toBeVisible()
+    const inviteeCard = roster
+      .getByRole('article')
+      .filter({ has: owner.getByText(`@${input.invitee.username}`, { exact: true }) })
+    await expect(inviteeCard).toHaveCount(0)
     await owner.getByRole('button', { name: 'Invite player', exact: true }).click()
-    await getField(owner, 'Email or username').fill(input.invitee.username)
-    await owner.getByRole('button', { name: 'Send invitation', exact: true }).click()
+    const inviteDialog = owner.getByRole('dialog')
+    await expect(
+      inviteDialog.getByText('Invite to Encounter execution fixture', { exact: true })
+    ).toBeVisible()
+    await getField(inviteDialog, 'Email or username').fill(input.invitee.username)
+    await inviteDialog.getByRole('button', { name: 'Send invitation', exact: true }).click()
     await expect(
       owner.getByText('Invitation added to the player inbox.', { exact: true })
     ).toBeVisible()
@@ -271,6 +287,9 @@ export async function verifySocialBrowser(input: SocialBrowserInput): Promise<vo
     await invitee.getByRole('button', { name: 'Accept', exact: true }).click()
     await expect(invitee.getByText('Invitation accepted.', { exact: true })).toBeVisible()
     await input.verifyState('invitation-accepted')
+    // The GM's open Party page learns of the new member through its own live subscription.
+    await expect(inviteeCard).toHaveCount(1)
+    await captureMobile(owner, `${input.evidenceDirectory}/social-mobile-campaign-party.png`)
     await captureMobile(invitee, `${input.evidenceDirectory}/social-mobile-invitations.png`)
 
     stage = 'mature preference'

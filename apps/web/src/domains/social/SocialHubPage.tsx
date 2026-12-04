@@ -1,10 +1,11 @@
-import { Button, Text, Title } from '@mantine/core'
+import { Button, Group, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { SocialApplicationsView } from './components/SocialApplicationsView'
+import { SocialCampaignInvite } from './components/SocialCampaignInvite'
 import { SocialDiscoveryView } from './components/SocialDiscoveryView'
 import { SocialHostingView } from './components/SocialHostingView'
 import { SocialHubNavigation } from './components/SocialHubNavigation'
@@ -53,7 +54,12 @@ export function SocialHubPage({
         <SocialApplicationsView applicationPublicId={search.applicationPublicId} />
       ) : null}
       {search.view === 'invitations' ? (
-        <SocialInvitationsView invitePublicId={search.invitePublicId} />
+        <>
+          <Group justify='flex-end'>
+            <SocialCampaignInvite />
+          </Group>
+          <SocialInvitationsView invitePublicId={search.invitePublicId} />
+        </>
       ) : null}
       {search.view === 'hosting' ? <SocialHostingView /> : null}
     </section>

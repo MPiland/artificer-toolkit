@@ -124,8 +124,11 @@ export async function verifySocialAdmission(
   })
 
   const invite = await owner.client.mutation(api.social.invitations.create, {
-    listingPublicId: listingId,
-    expectedListingVersion: updatedListing.version,
+    target: {
+      kind: 'LISTING',
+      listingPublicId: listingId,
+      expectedListingVersion: updatedListing.version
+    },
     username: [player, invitee][firstWinnerIndex]!.username
   })
   const mixedRace = await Promise.allSettled([

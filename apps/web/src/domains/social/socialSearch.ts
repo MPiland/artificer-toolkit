@@ -38,4 +38,9 @@ export const socialListingManagementSearchSchema = z.object({
   invitePublicId: z.string().uuid().optional()
 })
 
+/** A new listing may start with its Campaign chosen, as Post to Social Hub does. */
+export const socialNewListingSearchSchema = z.object({
+  campaignId: z.string().uuid().optional()
+})
+
 export type SocialHubSearch = z.infer<typeof socialHubSearchSchema>

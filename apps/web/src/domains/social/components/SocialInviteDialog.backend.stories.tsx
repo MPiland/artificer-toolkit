@@ -11,12 +11,13 @@ import {
 import { readSeededListing } from '../stories/seededListing'
 import { SeededHostedListing } from '../stories/SeededSocialListing'
 import { socialStoryLoadTimeout } from '../stories/storyLoad'
+import { listingInvite } from '../socialInviteModel'
 import { SocialInviteDialog } from './SocialInviteDialog'
 
 function SeededInviteDialog({ title }: { title: string }) {
   return (
     <SeededHostedListing title={title}>
-      {(listing) => <SocialInviteDialog listing={listing} />}
+      {(listing) => <SocialInviteDialog {...listingInvite(listing)} />}
     </SeededHostedListing>
   )
 }
@@ -59,8 +60,11 @@ export const FailedSendCanRetry: Story = {
     await userEvent.click(dialog.getByRole('button', { name: 'Send invitation' }))
     await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument())
     const sent = {
-      listingPublicId: listing.listingPublicId,
-      expectedListingVersion: listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: listing.listingPublicId,
+        expectedListingVersion: listing.version
+      },
       username: REVIEW_STORY_PEER.username
     }
     await expect(writesTo(api.social.invitations.create)).toEqual([sent, sent])
@@ -92,8 +96,11 @@ export const EmailInvitation: Story = {
     ).toBeVisible()
     await expect(writesTo(api.social.invitations.createForEmail)).toEqual([
       {
-        listingPublicId: listing.listingPublicId,
-        expectedListingVersion: listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: listing.listingPublicId,
+          expectedListingVersion: listing.version
+        },
         email: 'new.player@example.invalid'
       }
     ])
@@ -112,6 +119,7 @@ export const DraftListing: Story = {
         { timeout: socialStoryLoadTimeout }
       )
     ).toBeDisabled()
+    await expect(canvas.getByText('Draft listing')).toBeVisible()
     await expect(writesTo(api.social.invitations.create)).toEqual([])
   }
 }

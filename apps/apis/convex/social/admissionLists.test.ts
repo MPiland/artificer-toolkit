@@ -85,8 +85,11 @@ async function sourceFixture() {
     message: 'A shitstorm message'
   })
   const invitation = await base.owner.caller.mutation(invite, {
-    listingPublicId: base.listing.listingPublicId,
-    expectedListingVersion: base.listing.version,
+    target: {
+      kind: 'LISTING',
+      listingPublicId: base.listing.listingPublicId,
+      expectedListingVersion: base.listing.version
+    },
     username: 'AdmissionPlayer'
   })
   return { ...base, application, invitation }

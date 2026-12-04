@@ -27,6 +27,7 @@ vi.mock('#app/data/campaigns/queries', async (importOriginal) => ({
 vi.mock('./components/CampaignSessions', () => ({ CampaignSessions: () => null }))
 vi.mock('./components/CampaignLiveControls', () => ({ CampaignLiveControls: () => null }))
 vi.mock('./components/CampaignGmRoller', () => ({ CampaignGmRoller: () => null }))
+vi.mock('./components/CampaignSocialPost', () => ({ CampaignSocialPost: () => null }))
 vi.mock('./components/CampaignSettings', () => ({
   CampaignSettings: ({ onDeleteConfirmed }: { onDeleteConfirmed: () => void }) => (
     <button onClick={onDeleteConfirmed}>Confirm deletion</button>

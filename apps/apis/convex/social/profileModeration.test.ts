@@ -158,8 +158,11 @@ describe('native profile moderation', () => {
       message: 'Host suspension application.'
     })
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     await moderator.caller.mutation(moderate, {
@@ -212,8 +215,11 @@ describe('native profile moderation', () => {
         message: 'Source application for paging.'
       })
       const invitation = await base.owner.caller.mutation(createInvitation, {
-        listingPublicId: base.listing.listingPublicId,
-        expectedListingVersion: base.listing.version,
+        target: {
+          kind: 'LISTING',
+          listingPublicId: base.listing.listingPublicId,
+          expectedListingVersion: base.listing.version
+        },
         username: 'AdmissionPlayer'
       })
       const copied = await base.t.run(async (ctx) => {
@@ -465,8 +471,11 @@ describe('native profile moderation', () => {
       message: 'Participant suspension application.'
     })
     const invitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     await moderator.caller.mutation(moderate, {
@@ -498,8 +507,11 @@ describe('native profile moderation', () => {
       message: 'Participant replacement application.'
     })
     const replacementInvitation = await base.owner.caller.mutation(createInvitation, {
-      listingPublicId: base.listing.listingPublicId,
-      expectedListingVersion: base.listing.version,
+      target: {
+        kind: 'LISTING',
+        listingPublicId: base.listing.listingPublicId,
+        expectedListingVersion: base.listing.version
+      },
       username: 'AdmissionPlayer'
     })
     await base.t.finishAllScheduledFunctions(vi.runAllTimers)
