@@ -1,6 +1,6 @@
 import { errorMessage } from '#app/lib/errorMessage'
 import { findOption } from '../../forms/utils/valueGuards'
-import { Alert, Badge, Button, Group, Tabs, Text, Title } from '@mantine/core'
+import { Alert, Button, Tabs, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,13 +11,13 @@ import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type { SocialListingDto } from '@artificer-toolkit/schema/api/socialHub'
 import { type ComponentProps, type SubmitEvent, useState } from 'react'
 import { useSystemList } from '#app/data/systems/useSystemList'
-import { formatEnumLabel } from '#components/AuthoredDetail'
 import { SocialInviteDialog } from './components/SocialInviteDialog'
 import { SocialListingApplications } from './components/listing-editor/SocialListingApplications'
 import { SocialListingInvitations } from './components/listing-editor/SocialListingInvitations'
 import { SocialListingBasicsSection } from './components/listing-editor/SocialListingBasicsSection'
 import { SocialListingExpectationsSection } from './components/listing-editor/SocialListingExpectationsSection'
 import { SocialListingScheduleSection } from './components/listing-editor/SocialListingScheduleSection'
+import { SocialListingStatusNotice } from './components/listing-editor/SocialListingStatusNotice'
 import {
   createEmptySocialListingDraft,
   socialListingDraftToFields,
@@ -86,39 +86,62 @@ function SocialListingEditor({
     setSavedListing(listing.data)
   }
 
+  function persistDraft() {
+    const fields = socialListingDraftToFields(draft)
+    if (savedListing) {
+      return updateListing({
+        input: {
+          ...fields,
+          listingPublicId: savedListing.listingPublicId,
+          expectedVersion: savedListing.version
+        }
+      })
+    }
+    if (listingPublicId) throw new Error('Wait for the listing to load.')
+    if (!campaignId) throw new Error('Choose a Campaign for this listing.')
+    return createListing({ input: { ...fields, campaignId } })
+  }
+  function rememberSaved(result: SocialListingDto) {
+    queryClient.setQueryData(
+      convexQuery(convexApi.social.listings.getOwned, { listingPublicId: result.listingPublicId })
+        .queryKey,
+      result
+    )
+    setDraft(socialListingToDraft(result))
+    setSavedListing(result)
+  }
+  function showCreatedListing(result: SocialListingDto) {
+    if (!listingPublicId) {
+      void navigate({
+        params: { listingPublicId: result.listingPublicId },
+        replace: true,
+        search: { section: 'listing' },
+        to: '/social/hosting/$listingPublicId/edit'
+      })
+    }
+  }
+
   const save = useMutation({
-    mutationFn: () => {
-      const fields = socialListingDraftToFields(draft)
-      if (savedListing) {
-        return updateListing({
-          input: {
-            ...fields,
-            listingPublicId: savedListing.listingPublicId,
-            expectedVersion: savedListing.version
-          }
-        })
-      }
-      if (listingPublicId) throw new Error('Wait for the listing to load.')
-      if (!campaignId) throw new Error('Choose a Campaign for this listing.')
-      return createListing({ input: { ...fields, campaignId } })
+    mutationFn: persistDraft,
+    onSuccess: (result) => {
+      rememberSaved(result)
+      notifications.show({ color: 'green', message: 'Listing saved.' })
+      showCreatedListing(result)
+    }
+  })
+  const saveAndOpen = useMutation({
+    mutationFn: async () => {
+      const saved = await persistDraft()
+      rememberSaved(saved)
+      return openListing({
+        listingPublicId: saved.listingPublicId,
+        expectedVersion: saved.version
+      })
     },
     onSuccess: (result) => {
-      queryClient.setQueryData(
-        convexQuery(convexApi.social.listings.getOwned, { listingPublicId: result.listingPublicId })
-          .queryKey,
-        result
-      )
-      setDraft(socialListingToDraft(result))
-      setSavedListing(result)
-      notifications.show({ color: 'green', message: 'Listing saved.' })
-      if (!listingPublicId) {
-        void navigate({
-          params: { listingPublicId: result.listingPublicId },
-          replace: true,
-          search: { section: 'listing' },
-          to: '/social/hosting/$listingPublicId/edit'
-        })
-      }
+      rememberSaved(result)
+      notifications.show({ color: 'green', message: 'Listing open.' })
+      showCreatedListing(result)
     }
   })
   const changeStatus = useMutation({
@@ -171,22 +194,16 @@ function SocialListingEditor({
         contentMaturity: listing.data.contentMaturity
       }
     : (ownedCampaigns.find((campaign) => campaign.id === campaignId) ?? null)
-  const hasUnsavedChanges = savedListing
-    ? JSON.stringify(draft) !== JSON.stringify(socialListingToDraft(savedListing))
-    : true
+  const status = listing.data?.status ?? 'DRAFT'
+  const busy = changeStatus.isPending || deleteDraft.isPending || saveAndOpen.isPending
 
   return (
     <section className={styles.page} aria-labelledby='social-listing-editor-title'>
       <header className={styles.header}>
         <div className={styles.headerCopy}>
-          <Group gap='xs'>
-            <Title id='social-listing-editor-title' order={1}>
-              {listing.data ? `Manage ${listing.data.title}` : 'Create a Social listing'}
-            </Title>
-            {listing.data ? (
-              <Badge variant='light'>{formatEnumLabel(listing.data.status)}</Badge>
-            ) : null}
-          </Group>
+          <Title id='social-listing-editor-title' order={1}>
+            {listing.data ? `Manage ${listing.data.title}` : 'Create a Social listing'}
+          </Title>
           <Text c='dimmed'>
             {section === 'applications'
               ? 'Review applicants for this listing.'
@@ -237,6 +254,7 @@ function SocialListingEditor({
             save.mutate()
           }}
         >
+          <SocialListingStatusNotice status={status} />
           <SocialListingBasicsSection
             campaignId={campaignId}
             campaignsLoading={campaigns.status === 'LoadingFirstPage'}
@@ -266,31 +284,32 @@ function SocialListingEditor({
 
           {deleteDraft.error ? <Alert color='red'>{errorMessage(deleteDraft.error)}</Alert> : null}
           {save.error ? <Alert color='red'>{errorMessage(save.error)}</Alert> : null}
+          {saveAndOpen.error ? <Alert color='red'>{errorMessage(saveAndOpen.error)}</Alert> : null}
           {changeStatus.error ? (
             <Alert color='red'>{errorMessage(changeStatus.error)}</Alert>
           ) : null}
           <div className={styles.actions}>
-            <Button
-              disabled={changeStatus.isPending || deleteDraft.isPending}
-              loading={save.isPending}
-              type='submit'
-            >
-              {listing.data?.status === 'CLOSED' ? 'Return to draft' : 'Save listing'}
-            </Button>
-            {listing.data?.status === 'DRAFT' ? (
+            {status === 'DRAFT' ? (
               <Button
-                disabled={hasUnsavedChanges || save.isPending || deleteDraft.isPending}
-                loading={changeStatus.isPending}
+                disabled={busy || save.isPending}
+                loading={saveAndOpen.isPending}
                 type='button'
-                variant='default'
-                onClick={() => changeStatus.mutate('open')}
+                onClick={() => saveAndOpen.mutate()}
               >
-                Open listing
+                Save and open
               </Button>
             ) : null}
-            {listing.data?.status === 'OPEN' ? (
+            <Button
+              disabled={busy}
+              loading={save.isPending}
+              type='submit'
+              variant={status === 'DRAFT' ? 'default' : 'filled'}
+            >
+              {status === 'CLOSED' ? 'Return to draft' : 'Save listing'}
+            </Button>
+            {status === 'OPEN' ? (
               <Button
-                disabled={save.isPending || deleteDraft.isPending}
+                disabled={save.isPending || busy}
                 loading={changeStatus.isPending}
                 type='button'
                 variant='default'
@@ -302,7 +321,7 @@ function SocialListingEditor({
             {listing.data?.status === 'DRAFT' ? (
               <Button
                 color='red'
-                disabled={save.isPending || changeStatus.isPending}
+                disabled={save.isPending || changeStatus.isPending || saveAndOpen.isPending}
                 loading={deleteDraft.isPending}
                 type='button'
                 variant='subtle'
@@ -314,11 +333,6 @@ function SocialListingEditor({
               </Button>
             ) : null}
           </div>
-          {listing.data && hasUnsavedChanges ? (
-            <Text c='dimmed' size='sm'>
-              Save changes before opening the listing.
-            </Text>
-          ) : null}
         </form>
       ) : null}
 

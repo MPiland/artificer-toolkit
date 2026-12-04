@@ -7202,7 +7202,7 @@
         {
           "id": "CAMPAIGN-1",
           "title": "Create and manage a Campaign",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [
             "apps/apis/convex/campaigns/lifecycle.test.ts",
             "apps/apis/convex/campaigns/deletionLifecycle.test.ts"
@@ -7278,9 +7278,14 @@
             {
               "id": "CAMPAIGN-1.7",
               "text": "The Campaign page Table tab has a clean, aligned layout: labels, values and controls line up on a consistent grid whatever the length of their text, at desktop and 375 px phone width, following DESIGN.md.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): the Campaign Table tab needs a lot of cleanup; differing text content causes too much misalignment."
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/components/CampaignTableSettings/CampaignTableSettings.test.tsx › CampaignTableSettings draft › groups the settings into labelled sections; keeps long descriptions behind help icons that open on tap; shows a default or example in every empty field",
+                "apps/web/src/domains/campaigns/components/CampaignTableSettings/SettingsLayout.stories.tsx › ShortAndLongLabels (play asserts controls align for short and long labels)",
+                "impl: SettingsSection/SettingRow one setting per row on a fixed two-column grid, single column at 375 px; screenshots at desktop and 375 px reviewed at merge"
               ]
             }
           ],
@@ -7315,7 +7320,7 @@
             },
             {
               "id": "CAMPAIGN-1.T3",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["CAMPAIGN-1.7"],
               "wsjf": {
                 "bv": 5,
@@ -7324,7 +7329,8 @@
                 "size": 2
               },
               "text": "Critique and redesign the Table tab (CampaignTableSettings in CampaignDetailPage) with impeccable: fix alignment at the layout owner so varying text length cannot shift rows, at desktop and 375 px. Storybook stories with short and long content plus a browser visual check.",
-              "note": "UAT round 1 (2026-12-03). User screenshot of the Table tab (desktop, dark theme) shows: (1) Rules automation is a 4-column grid where descriptions of different lengths push each control to a different height (Automation mode select sits well above Noticing concealed zones; Initiative tie resolver sits above Reaction time and Initiative policy); (2) checkboxes (Track ammunition, Automatic cover) share the grid with selects, so their long descriptions form ragged text columns; (3) empty number inputs (Normal cadence, Expected duration, Quorum) and empty selects (Initiative policy, tie resolver, Optional combat rules) show no placeholder or default hint; (4) Absent-character policy, Content guidance and Allowed content and rules are large textareas with no description. Direction to evaluate with impeccable: group settings into clear sections and use one setting per row (label and description on one side, control aligned on the other, or controls anchored to a shared baseline) so text length never moves a control; show defaults in empty fields. User direction (2026-12-03): move long setting descriptions behind a small question-mark help icon next to the label that opens the explanation on hover, click, tap or keyboard focus (a shared accessible popover primitive in apps/web/src/ui/primitives; none exists yet), keeping at most a short line visible, so the tab is not flooded with text."
+              "note": "UAT round 1 (2026-12-03). User screenshot of the Table tab (desktop, dark theme) shows: (1) Rules automation is a 4-column grid where descriptions of different lengths push each control to a different height (Automation mode select sits well above Noticing concealed zones; Initiative tie resolver sits above Reaction time and Initiative policy); (2) checkboxes (Track ammunition, Automatic cover) share the grid with selects, so their long descriptions form ragged text columns; (3) empty number inputs (Normal cadence, Expected duration, Quorum) and empty selects (Initiative policy, tie resolver, Optional combat rules) show no placeholder or default hint; (4) Absent-character policy, Content guidance and Allowed content and rules are large textareas with no description. Direction to evaluate with impeccable: group settings into clear sections and use one setting per row (label and description on one side, control aligned on the other, or controls anchored to a shared baseline) so text length never moves a control; show defaults in empty fields. User direction (2026-12-03): move long setting descriptions behind a small question-mark help icon next to the label that opens the explanation on hover, click, tap or keyboard focus (a shared accessible popover primitive in apps/web/src/ui/primitives; none exists yet), keeping at most a short line visible, so the tab is not flooded with text.",
+              "mergedAt": "2026-12-03"
             }
           ],
           "wsjf": {
@@ -7723,10 +7729,16 @@
             {
               "id": "SOCIAL-1.9",
               "text": "Every safety practice option (Session zero, Lines and veils, X-card, Open door, Script change, Other) has a one-sentence plain explanation behind a question-mark help icon next to its label that opens on hover, click, tap or keyboard focus, so it works on desktop and touch: on the listing form's Expectations and safety section and wherever a listing shows its practices to players.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): the expectations and safety checkboxes are not intuitive and need tooltips explaining what they mean.",
                 "User direction (2026-12-03): use tap-to-open question-mark tooltips rather than always-visible text when that is cleaner; mobile users can tap them."
+              ],
+              "proof": [
+                "apps/web/src/ui/primitives/HelpIcon/HelpIcon.test.tsx › HelpIcon › opens on keyboard focus, click or tap and hover; closes on Escape, second click and outside click",
+                "apps/web/src/domains/campaigns/components/TableSafetyPractice/TableSafetyPractice.test.tsx › table safety practice explanations › gives every option a one-sentence explanation; shows each explanation in the listing form when its help icon is tapped; does not toggle the checkbox; shows the explanation next to each practice players see on a listing",
+                "impl: shared HelpIcon primitive (ui/primitives) on Mantine Popover; tableSafetyPracticeOptions typed against TableSafetyPracticeDto in domains/campaigns, used by Social listing form, detail and discovery filters",
+                "known limits: visual check via headless Storybook screenshots (m920 slice local-validation), not on the full backend listing page"
               ]
             },
             {
@@ -7740,9 +7752,14 @@
             {
               "id": "SOCIAL-1.11",
               "text": "The listing editor makes the draft-to-open step obvious: it shows the listing's status (Draft, Open, Closed), says that a draft is not visible and cannot send invitations, and offers a clearly labelled primary action to open it (e.g. save and open in one step), without the GM having to find a secondary Open listing button.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (user, 2026-12-03): could not find how to move a listing from draft to active; Save listing appears to only save a draft."
+              ],
+              "proof": [
+                "apps/web/src/domains/social/SocialListingFormPage.test.tsx › SocialListingFormPage › status and primary action › shows a draft's status and explains that it is hidden and cannot invite; saves the edited draft and then opens it with Save and open; explains open and closed listings without offering Save and open",
+                "apps/web/tests/live-backend/social.ts (Browser journeys) opens listings through Save and open",
+                "impl: SocialListingStatusNotice shows Draft/Open/Closed with explanation; Save and open is the draft primary action"
               ]
             },
             {
@@ -7791,7 +7808,7 @@
             },
             {
               "id": "SOCIAL-1.T2",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["SOCIAL-1.9", "SOCIAL-1.11"],
               "wsjf": {
                 "bv": 5,
@@ -7800,7 +7817,8 @@
                 "size": 1
               },
               "text": "Add a short description to each safetyPracticeOptions entry (socialModels.ts) and show it through a small question-mark help icon next to the label that opens the explanation on hover, click, tap or keyboard focus (a shared accessible popover primitive in apps/web/src/ui/primitives; none exists yet) in SocialListingExpectationsSection and on listing views that show practices to players. Invoke impeccable for copy and layout.",
-              "note": "User direction (2026-12-03): question-mark help icons that open on tap as well as hover; keep the form uncluttered."
+              "note": "User direction (2026-12-03): question-mark help icons that open on tap as well as hover; keep the form uncluttered.",
+              "mergedAt": "2026-12-03"
             },
             {
               "id": "SOCIAL-1.T3",

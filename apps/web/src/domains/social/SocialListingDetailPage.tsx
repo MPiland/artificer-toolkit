@@ -1,3 +1,4 @@
+import { tableSafetyPracticeOptions } from '#domains/campaigns/tableSafetyPractices'
 import { Alert, Badge, Button, Group, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useQuery } from '@tanstack/react-query'
@@ -5,10 +6,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { SocialApplicationDialog } from './components/SocialApplicationDialog'
+import { TableSafetyPracticeBadge } from '#domains/campaigns/components/TableSafetyPractice/TableSafetyPractice'
 import { SocialDetailField } from './components/SocialDetailField'
 import { SocialReportDialog } from './components/SocialReportDialog'
 import { formatEnumLabel } from '#components/AuthoredDetail'
-import { formatListingLocation, formatSocialSchedule, safetyPracticeOptions } from './socialModels'
+import { formatListingLocation, formatSocialSchedule } from './socialModels'
 import * as styles from './SocialListingDetailPage.css'
 
 export function SocialListingDetailPage({ listingPublicId }: { listingPublicId: string }) {
@@ -107,12 +109,11 @@ export function SocialListingDetailPage({ listingPublicId }: { listingPublicId: 
           <div>
             <Text fw={600}>Safety practices</Text>
             <div className={styles.metadata}>
-              {data.expectations.safetyPractices.map((practice) => (
-                <Badge key={practice} variant='light'>
-                  {safetyPracticeOptions.find((option) => option.value === practice)?.label ??
-                    practice}
-                </Badge>
-              ))}
+              {tableSafetyPracticeOptions
+                .filter((option) => data.expectations.safetyPractices.includes(option.value))
+                .map((option) => (
+                  <TableSafetyPracticeBadge key={option.value} option={option} />
+                ))}
             </div>
           </div>
           <Text>

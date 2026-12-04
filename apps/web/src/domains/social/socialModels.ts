@@ -57,15 +57,6 @@ export const scheduleKindOptions = [
   { value: 'RECURRING', label: 'Recurring' }
 ] as const
 
-export const safetyPracticeOptions = [
-  { value: 'SESSION_ZERO', label: 'Session zero' },
-  { value: 'LINES_AND_VEILS', label: 'Lines and veils' },
-  { value: 'X_CARD', label: 'X-card' },
-  { value: 'OPEN_DOOR', label: 'Open door' },
-  { value: 'SCRIPT_CHANGE', label: 'Script change' },
-  { value: 'OTHER', label: 'Other' }
-] as const
-
 export const reportReasonOptions = [
   { value: 'HARASSMENT', label: 'Harassment' },
   { value: 'HATE_OR_ABUSE', label: 'Hate or abuse' },
