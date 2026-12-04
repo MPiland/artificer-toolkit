@@ -316,6 +316,7 @@ const ACCESS: Record<string, Record<string, Access>> = {
   'social/listingModeration': { action: 'superadmin' },
   'social/listings': {
     close: 'owner',
+    getForCampaign: 'owner',
     getOwned: 'owner',
     listOwned: 'self',
     open: 'owner',
