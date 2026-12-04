@@ -40,7 +40,11 @@ const PLAIN_MODULES: readonly (readonly [RegExp, string])[] = [
     /^encounters\/turnResponseAuthority\.ts$/,
     'Anti-oracle: the response must not reveal why it refused.'
   ],
-  [\n    /^liveSessions\/authorityGuard\.ts$/,\n    'Authority fences read by Worker-secret routes, which answer a generic 409 (the chat and play guards there use rejectDomain).'\n  ],\n  [/^social\/[^/]*Invalidation\.ts$/, 'Social invalidation scheduler invariants.']
+  [
+    /^liveSessions\/authorityGuard\.ts$/,
+    'Authority fences read by Worker-secret routes, which answer a generic 409 (the chat and play guards there use rejectDomain).'
+  ],
+  [/^social\/[^/]*Invalidation\.ts$/, 'Social invalidation scheduler invariants.']
 ]
 
 /** Message wording that only names a broken stored state or a violated bound. */
