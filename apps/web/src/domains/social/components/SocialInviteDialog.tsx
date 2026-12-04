@@ -61,7 +61,7 @@ export function SocialInviteDialog({
         title={
           <Group gap='xs' wrap='nowrap'>
             <span>Invite to {listing.title}</span>
-            <Popover position='bottom' shadow='md' width={280} withinPortal>
+            <Popover position='bottom' width={280} withinPortal>
               <Popover.Target>
                 <ActionIcon aria-label='How invitations work' size='sm' variant='subtle'>
                   <CircleHelp aria-hidden size={16} />
