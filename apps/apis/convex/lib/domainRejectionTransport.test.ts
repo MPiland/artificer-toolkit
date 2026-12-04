@@ -65,7 +65,7 @@ describe('Encounter domain rejections at the Convex boundary', () => {
 
   it('reach an action caller as the same ConvexError', async () => {
     const refusing = action({
-      args: {},
+      args: () => ({}),
       handler: () => rejectDomain('INVALID_INPUT', 'That upload is not an image.')
     }) as unknown as { _handler: (ctx: ActionCtx, args: object) => Promise<never> }
     const rejection = await domainRejection(refusing._handler({} as ActionCtx, {}))
@@ -78,7 +78,7 @@ describe('Encounter domain rejections at the Convex boundary', () => {
 
   it('report a refused Sheet command with its message as an invalid-state rejection', async () => {
     const refusing = mutation({
-      args: {},
+      args: () => ({}),
       handler: () => {
         throw new CharacterSheetCommandError('"Quiver" has no room for "Arrows".')
       }
