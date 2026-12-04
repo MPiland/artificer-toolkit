@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CharacterSheetCurrencyOptionDto } from '@artificer-toolkit/schema/api/characterSheetData'
 import {
   currencySystemDtoSchema,
@@ -18,14 +19,15 @@ export function validateCurrencySystem(system: CurrencySystemDto) {
       new Set(result.denominations.map((denomination) => denomination[key])).size !==
       result.denominations.length
     )
-      throw new Error(
+      rejectDomain(
+        'INVALID_INPUT',
         'Currency denominations must have unique IDs, labels, abbreviations and scales.'
       )
   }
   if (
     result.denominations.filter((denomination) => denomination.scaleInReference === 1).length !== 1
   )
-    throw new Error('A currency system needs exactly one reference denomination.')
+    rejectDomain('INVALID_INPUT', 'A currency system needs exactly one reference denomination.')
   return result
 }
 

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import type { FunctionReference } from 'convex/server'
 import { internal } from './_generated/api'
@@ -61,7 +62,7 @@ export async function startAccountDeletion(ctx: MutationCtx, authUserId: string,
       .withIndex('by_userId', (q) => q.eq('userId', userId))
       .first()
   )
-    throw new Error('Account deletion is already scheduled.')
+    rejectDomain('INVALID_STATE', 'Account deletion is already scheduled.')
   const token = crypto.randomUUID()
   const jobId = await ctx.db.insert('accountDeletionJobs', {
     authUserId,

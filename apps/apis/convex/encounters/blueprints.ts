@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { v, type Validator } from 'convex/values'
 import type { z } from 'zod'
@@ -91,7 +92,7 @@ export const create = mutation({
       .unique()
     if (prior) {
       if (prior.commandFingerprint !== commandFingerprint)
-        throw new Error('Command ID was already used with different input.')
+        rejectDomain('COMMAND_ID_REUSED', 'Command ID was already used with different input.')
       return readBlueprint(prior)
     }
     const entitlement = await ctx.db
@@ -105,7 +106,7 @@ export const create = mutation({
         .withIndex('by_ownerUserId_gameSystemId_createdAt_id', (q) => q.eq('ownerUserId', userId))
         .take(limit)
       if (owned.length >= limit)
-        throw new Error('Your account has reached its savedEncounters limit.')
+        rejectDomain('LIMIT_REACHED', 'Your account has reached its savedEncounters limit.')
     }
     const setup = await snapshotBlueprintEnemies(ctx, userId, input)
     const now = new Date().toISOString()
@@ -145,7 +146,8 @@ export const remove = mutation({
       .query('encounterBlueprints')
       .withIndex('by_publicId', (q) => q.eq('id', blueprintId))
       .unique()
-    if (!row || row.ownerUserId !== userId) throw new Error('Encounter Blueprint is unavailable.')
+    if (!row || row.ownerUserId !== userId)
+      rejectDomain('NOT_FOUND', 'Encounter Blueprint is unavailable.')
     await deleteBlueprintRow(ctx, row)
     await ctx.scheduler.runAfter(0, internal.encounters.blueprintDeletion.purgeUpdates, {
       blueprintId
@@ -164,7 +166,8 @@ export const update = mutation({
       .query('encounterBlueprints')
       .withIndex('by_publicId', (q) => q.eq('id', input.blueprintId))
       .unique()
-    if (!row || row.ownerUserId !== userId) throw new Error('Encounter Blueprint is unavailable.')
+    if (!row || row.ownerUserId !== userId)
+      rejectDomain('NOT_FOUND', 'Encounter Blueprint is unavailable.')
     const commandFingerprint = checksumCanonicalJson(input)
     const prior = await ctx.db
       .query('encounterBlueprintUpdates')
@@ -174,12 +177,12 @@ export const update = mutation({
       .unique()
     if (prior) {
       if (prior.commandFingerprint !== commandFingerprint)
-        throw new Error('Command ID was already used with different input.')
+        rejectDomain('COMMAND_ID_REUSED', 'Command ID was already used with different input.')
       return encounterBlueprintDtoSchema.parse(JSON.parse(prior.resultJson))
     }
     const current = readBlueprint(row)
     if (current.version !== input.expectedVersion)
-      throw new Error('Encounter Blueprint version is stale.')
+      rejectDomain('VERSION_STALE', 'Encounter Blueprint version is stale.')
     const setup = await snapshotBlueprintEnemies(ctx, userId, {
       gameSystemId: current.gameSystemId,
       enemies: input.enemies

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { campaignVehicleDtoSchema } from '@artificer-toolkit/schema/api/campaignVehicles'
 import { campaignStoredVehicleSchema } from '@artificer-toolkit/schema/projections/campaignVehicleCleanupPersistence'
 import { presentCampaignPlainText } from '@artificer-toolkit/shared/campaign/textPolicy'
@@ -17,13 +18,13 @@ export async function requireCampaignVehicleCargoAccess(
       q.eq('campaignId', campaign.id).eq('id', vehicleId.toLowerCase())
     )
     .unique()
-  if (!vehicle) throw new Error('Campaign Vehicle inventory owner is unavailable.')
+  if (!vehicle) rejectDomain('NOT_FOUND', 'Campaign Vehicle inventory owner is unavailable.')
   const { _id, _creationTime, ...stored } = vehicle
   const metadata = campaignStoredVehicleSchema.parse(stored)
   if (metadata.campaignId !== campaign.id)
     throw new Error('Stored Campaign Vehicle scope mismatch.')
   if (membership.role !== 'OWNER' && metadata.availability === 'UNAVAILABLE')
-    throw new Error('Campaign Vehicle inventory owner is unavailable.')
+    rejectDomain('NOT_FOUND', 'Campaign Vehicle inventory owner is unavailable.')
   return vehicle
 }
 export function presentCampaignVehicle(campaign: Doc<'campaigns'>, row: Doc<'campaignVehicles'>) {

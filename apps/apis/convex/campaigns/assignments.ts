@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   assignCampaignCharacterInputSchema,
@@ -36,11 +37,11 @@ export const assign = mutation({
     const input = assignCampaignCharacterInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const characterId = input.characterId.toLowerCase()
     const record = await readCharacterRow(ctx, characterId)
     // Only the owner brings a Character into a party, the GM included (D211).
-    if (!record || record.userId !== userId) throw new Error('Character is unavailable.')
+    if (!record || record.userId !== userId) rejectDomain('NOT_FOUND', 'Character is unavailable.')
     const attached = await ctx.db
       .query('campaignCharacterAssignments')
       .withIndex('by_campaignId_userId', (q) =>
@@ -55,12 +56,13 @@ export const assign = mutation({
       return { ok: true as const }
     }
     if (record.status !== 'ACTIVE' || record.systemId !== campaign.gameSystemId)
-      throw new Error('An active Character in the Campaign System is required.')
+      rejectDomain('INVALID_INPUT', 'An active Character in the Campaign System is required.')
     const existing = await ctx.db
       .query('campaignCharacterAssignments')
       .withIndex('by_characterId', (q) => q.eq('characterId', characterId))
       .unique()
-    if (existing) throw new Error('Character is already assigned to another Campaign.')
+    if (existing)
+      rejectDomain('INVALID_STATE', 'Character is already assigned to another Campaign.')
     // Attaching never replaces: the first attached Character plays, later ones wait on the bench (D236).
     await ctx.db.insert(
       'campaignCharacterAssignments',
@@ -88,7 +90,7 @@ export const assign = mutation({
       checksumRuleDocument(JSON.parse(JSON.stringify(prepared.character.intent))) !==
         checksumRuleDocument(JSON.parse(JSON.stringify(character.intent)))
     )
-      throw new Error('Character sources or choices are unavailable in this Campaign.')
+      rejectDomain('NOT_FOUND', 'Character sources or choices are unavailable in this Campaign.')
     const state = { adjustments: [], conditions: [] }
     if ((await readCampaignCharacterState(ctx, campaign.id, characterId)).stored)
       throw new Error('Stored Campaign Character overlay has no matching assignment.')
@@ -119,8 +121,8 @@ export const setActive = mutation({
       input.characterId,
       userId
     )
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
-    if (assignment.userId !== userId) throw new Error('Assigned Character not found.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
+    if (assignment.userId !== userId) rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     if (assignment.active) return { status: 'SWITCHED' as const }
     const current = await ctx.db
       .query('campaignCharacterAssignments')
@@ -163,7 +165,7 @@ export const unassign = mutation({
     const input = unassignCampaignCharacterInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const { campaign } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     // Players remove their own Characters; the GM may name anyone's. Nothing is promoted afterwards.
     const { assignment } = await requireCampaignCharacterAuthority(
       ctx,

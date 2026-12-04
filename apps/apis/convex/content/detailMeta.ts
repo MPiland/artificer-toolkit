@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   authoredDetailResponseSchemas,
   type AuthoredDetailReadInput
@@ -93,7 +94,7 @@ export async function readDetailMeta(
     .query('systems')
     .withIndex('by_publicId', (q) => q.eq('id', item.systemId))
     .unique()
-  if (!system) throw new Error('System not found.')
+  if (!system) rejectDomain('NOT_FOUND', 'System not found.')
   const vocabulary = readSystem(system)
   const meta: Record<string, { value: string; label: string; short?: string }[]> = {}
   for (const key of keys) {

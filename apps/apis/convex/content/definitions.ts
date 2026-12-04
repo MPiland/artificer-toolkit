@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   createReusableDefinitionInputDtoSchema,
   getReusableDefinitionInputDtoSchema,
@@ -33,7 +34,7 @@ import { readSystem } from './systemDocuments'
 
 async function workspace(ctx: Parameters<typeof readDefinitionRoot>[0], id: string, actor: string) {
   const root = await readDefinitionRoot(ctx, id, actor)
-  if (!root) throw new Error('Reusable definition unavailable.')
+  if (!root) rejectDomain('NOT_FOUND', 'Reusable definition unavailable.')
   const draft = await readDefinitionDraft(ctx, root)
   return reusableDefinitionWorkspaceDtoSchema.parse({
     ...summary(root, actor),
@@ -68,7 +69,7 @@ function publisher(ctx: MutationCtx, actorUserId: string) {
         .query('systems')
         .withIndex('by_publicId', (q) => q.eq('id', gameSystemId))
         .unique()
-      if (!system) throw new Error('Game System is unavailable.')
+      if (!system) rejectDomain('NOT_FOUND', 'Game System is unavailable.')
       return readSystem(system)
     }
   })
@@ -100,7 +101,7 @@ export const list = query({
     const result = await mergedStream(ranges, ['definitionFamilyKey', 'label', 'id'])
       .map(async (record) => {
         const root = await readDefinitionRoot(ctx, record.id, userId)
-        if (!root) throw new Error('Reusable definition unavailable.')
+        if (!root) rejectDomain('NOT_FOUND', 'Reusable definition unavailable.')
         return summary(root, userId)
       })
       .paginate({
@@ -130,12 +131,12 @@ export const create = mutation({
         (family) => family === input.definitionFamilyKey
       )
     )
-      throw new Error('Reusable definition family is unavailable.')
+      rejectDomain('NOT_FOUND', 'Reusable definition family is unavailable.')
     const system = await ctx.db
       .query('systems')
       .withIndex('by_publicId', (q) => q.eq('id', input.gameSystemId))
       .unique()
-    if (!system) throw new Error('Game System is unavailable.')
+    if (!system) rejectDomain('NOT_FOUND', 'Game System is unavailable.')
     readSystem(system)
     const contentSourceId = await requireDefaultUserContentSource(ctx, input.gameSystemId, userId)
     const id = crypto.randomUUID()

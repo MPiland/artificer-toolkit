@@ -1,5 +1,6 @@
 'use node'
 
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { ActionCtx } from '../_generated/server'
 import { internal } from '../_generated/api'
 import {
@@ -63,7 +64,7 @@ async function cropThumbnail(ctx: ActionCtx, asset: MediaStoredAsset, crop: Norm
   )
   if (claim.kind === 'READY') return claim.variant
   const source = asset.variants.find((item) => item.kind === 'SOURCE')
-  if (!source) throw new Error('Image is unavailable.')
+  if (!source) rejectDomain('NOT_FOUND', 'Image is unavailable.')
   const storage = createMediaStorage()
   const thumbnail = await cropMediaThumbnail(
     await readMediaBytes(
@@ -99,7 +100,8 @@ export async function deliverReferencedImage(
     variantKind === 'THUMBNAIL' && image.crop
       ? await cropThumbnail(ctx, image.asset, image.crop)
       : image.asset.variants.find((item) => item.kind === variantKind)
-  if (!variant || variant.mimeType !== 'image/webp') throw new Error('Image is unavailable.')
+  if (!variant || variant.mimeType !== 'image/webp')
+    rejectDomain('NOT_FOUND', 'Image is unavailable.')
   return signedImageDeliveryDtoSchema.parse({
     assetId: image.asset.id,
     variantKind,

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignPlaySettingsDtoSchema,
@@ -26,7 +27,7 @@ export async function readSettings(ctx: QueryCtx, campaignId: string) {
     .query('campaignPlaySettings')
     .withIndex('by_campaignId', (q) => q.eq('campaignId', campaignId))
     .unique()
-  if (!record) throw new Error('Campaign play settings are unavailable.')
+  if (!record) rejectDomain('NOT_FOUND', 'Campaign play settings are unavailable.')
   const { _id, _creationTime, ...stored } = record
   return { rowId: _id, settings: campaignPlaySettingsDtoSchema.parse(stored) }
 }
@@ -49,7 +50,8 @@ async function readPlaySettingsSourceAccess(
         root.gameSystemId !== campaign.gameSystemId ||
         !sourceIds.has(root.contentSourceId)
       )
-        throw new Error(
+        rejectDomain(
+          'INVALID_INPUT',
           `Rule definition is not enabled for this Campaign. Definition: ${definitionId}`
         )
       return root.current
@@ -179,11 +181,12 @@ export const save = mutation({
     const { userId } = await requireIdentity(ctx)
     const { expectedVersion, ...input } = saveCampaignPlaySettingsInputSchema.parse(args)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (membership.role !== 'OWNER') throw new Error('You cannot perform this Campaign action.')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (membership.role !== 'OWNER')
+      rejectDomain('NOT_ALLOWED', 'You cannot perform this Campaign action.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const { rowId, settings } = await readSettings(ctx, campaign.id)
     if (settings.version !== expectedVersion)
-      throw new Error('Campaign play settings changed before saving.')
+      rejectDomain('VERSION_STALE', 'Campaign play settings changed before saving.')
 
     await resolvePlaySettingsSources(ctx, campaign, userId, input)
 

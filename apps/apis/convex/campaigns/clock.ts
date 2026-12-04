@@ -102,7 +102,7 @@ function assertClockBounds(clock: CampaignClockDto): CampaignClockDto {
 async function requireClockOwner(ctx: MutationCtx, campaignId: string, userId: string) {
   const authority = await requireCampaignAuthority(ctx, campaignId, userId)
   if (authority.membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-  if (authority.campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (authority.campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   return authority.campaign
 }
 
@@ -183,13 +183,13 @@ async function runClockCommand(
     .unique()
   if (prior) {
     if (prior.commandType !== commandType || prior.inputFingerprint !== inputFingerprint)
-      throw new Error('This command ID was already used with different input.')
+      rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
     return campaignClockDtoSchema.parse(prior.resultPayload)
   }
   const existingRecord = await readClock(ctx, campaign.id)
   const existing = existingRecord ? assertClockBounds(toClockDto(existingRecord)) : null
   if (input.expectedVersion !== (existing?.version ?? 0))
-    throw new Error('Campaign clock changed before this command completed.')
+    rejectDomain('VERSION_STALE', 'Campaign clock changed before this command completed.')
   const at = now()
   const next = await apply(existing, at)
   const saved = campaignClockDtoSchema.parse({
@@ -302,7 +302,7 @@ export const initialize = mutation({
     const input = initializeCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'INITIALIZE_CLOCK', async (existing, at) => {
-      if (existing) throw new Error('Campaign clock is already initialized.')
+      if (existing) rejectDomain('INVALID_STATE', 'Campaign clock is already initialized.')
       return {
         campaignId: input.campaignId,
         day: input.day,
@@ -327,7 +327,7 @@ export const configure = mutation({
     const input = configureCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'CONFIGURE_CLOCK', async (existing, at) => {
-      if (!existing) throw new Error('Campaign clock is not initialized.')
+      if (!existing) rejectDomain('INVALID_STATE', 'Campaign clock is not initialized.')
       const derived = deriveClock(existing, at).clock
       const target = toAbsoluteMinute(derived.day, derived.minuteOfDay)
       await rotateSegment(ctx, derived, target, at)
@@ -353,8 +353,8 @@ export const start = mutation({
     const input = startCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'START_CLOCK', async (existing, at) => {
-      if (!existing) throw new Error('Campaign clock is not initialized.')
-      if (existing.running) throw new Error('Campaign clock is already running.')
+      if (!existing) rejectDomain('INVALID_STATE', 'Campaign clock is not initialized.')
+      if (existing.running) rejectDomain('INVALID_STATE', 'Campaign clock is already running.')
       await openClockSegment(
         ctx.db,
         existing.campaignId,
@@ -373,7 +373,7 @@ export const pause = mutation({
     const input = pauseCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'PAUSE_CLOCK', async (existing, at) => {
-      if (!existing) throw new Error('Campaign clock is not initialized.')
+      if (!existing) rejectDomain('INVALID_STATE', 'Campaign clock is not initialized.')
       if (!existing.running) return { ...existing, pausedForCombat: false }
       const derived = deriveClock(existing, at).clock
       const target = toAbsoluteMinute(derived.day, derived.minuteOfDay)
@@ -391,7 +391,7 @@ export const advance = mutation({
     const input = advanceCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'ADVANCE_CLOCK', async (existing, at) => {
-      if (!existing) throw new Error('Campaign clock is not initialized.')
+      if (!existing) rejectDomain('INVALID_STATE', 'Campaign clock is not initialized.')
       const derived = deriveClock(existing, at).clock
       const target = toAbsoluteMinute(derived.day, derived.minuteOfDay) + input.minutes
       if (!Number.isSafeInteger(target) || target < 0)
@@ -409,11 +409,11 @@ export const rewind = mutation({
     const input = rewindCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'REWIND_CLOCK', async (existing, at) => {
-      if (!existing) throw new Error('Campaign clock is not initialized.')
+      if (!existing) rejectDomain('INVALID_STATE', 'Campaign clock is not initialized.')
       const derived = deriveClock(existing, at).clock
       const target = toAbsoluteMinute(derived.day, derived.minuteOfDay) - input.minutes
       if (!Number.isSafeInteger(target) || target < 0)
-        throw new Error('Campaign time cannot move before Day 1 · 00:00.')
+        rejectDomain('INVALID_STATE', 'Campaign time cannot move before Day 1 · 00:00.')
       await rotateSegment(ctx, derived, target, at)
       return { ...derived, ...splitAbsoluteMinute(target) }
     })
@@ -427,7 +427,7 @@ export const reset = mutation({
     const input = resetCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'RESET_CLOCK', async (existing, at) => {
-      if (!existing) throw new Error('Campaign clock is not initialized.')
+      if (!existing) rejectDomain('INVALID_STATE', 'Campaign clock is not initialized.')
       const derived = deriveClock(existing, at).clock
       const current = toAbsoluteMinute(derived.day, derived.minuteOfDay)
       const target = toAbsoluteMinute(input.day, input.minuteOfDay)
@@ -450,7 +450,7 @@ export const reconcile = mutation({
     const input = reconcileCampaignClockInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     return runClockCommand(ctx, userId, input, 'RECONCILE_CLOCK', async (existing, at) => {
-      if (!existing) throw new Error('Campaign clock is not initialized.')
+      if (!existing) rejectDomain('INVALID_STATE', 'Campaign clock is not initialized.')
       const derived = deriveClock(existing, at).clock
       const target = toAbsoluteMinute(derived.day, derived.minuteOfDay)
       await rotateSegment(ctx, derived, target, at)

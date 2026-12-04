@@ -173,7 +173,7 @@ export const remove = mutation({
             .eq('generation', block.invalidationGeneration!)
         )
         .unique()
-      if (!row) throw new Error('Social block invalidation is unavailable.')
+      if (!row) rejectDomain('NOT_FOUND', 'Social block invalidation is unavailable.')
       const { _id, _creationTime, committedAt: _committedAt, ...stored } = row
       const invalidation = socialStoredBlockInvalidationSchema.parse(stored)
       const actorUserId =
@@ -181,7 +181,7 @@ export const remove = mutation({
       const targetUserId =
         actor.id === firstProfileId ? invalidation.secondUserId : invalidation.firstUserId
       if (actorUserId !== actor.userId || (target && target.userId !== targetUserId))
-        throw new Error('Social block invalidation is unavailable.')
+        rejectDomain('NOT_FOUND', 'Social block invalidation is unavailable.')
     }
     await ctx.db.delete(block._id)
     return null

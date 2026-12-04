@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvexFields } from 'convex-helpers/server/zod4'
 import { sourceImportAuditRecordDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
@@ -80,7 +81,8 @@ export async function assertNoRaceChildren(ctx: QueryCtx, systemId: string, race
     if (await isImportRowVisible(ctx, root.importJobId)) dependents.push(root.id)
   }
   if (dependents.length > 0)
-    throw new Error(
+    rejectDomain(
+      'INVALID_STATE',
       `A Race with published subraces cannot be deleted or made a subrace. Subraces: ${dependents.join(', ')}.`
     )
 }
@@ -97,7 +99,8 @@ export async function recompileRaceChildren(
       q.eq('systemId', parent.systemId).eq('subjectKind', 'RACE').eq('parentRaceId', parent.id)
     )
     .take(500)
-  if (children.length >= 500) throw new Error('Race inheritance exceeds the authoring limit.')
+  if (children.length >= 500)
+    rejectDomain('LIMIT_REACHED', 'Race inheritance exceeds the authoring limit.')
   for (const root of children) {
     if (!(await isImportRowVisible(ctx, root.importJobId))) continue
     if (

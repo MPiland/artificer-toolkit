@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import type { Doc } from '../_generated/dataModel'
@@ -23,6 +24,6 @@ export async function requireSystem(ctx: QueryCtx, systemId: string) {
     .query('systems')
     .withIndex('by_publicId', (q) => q.eq('id', systemId))
     .unique()
-  if (!record) throw new Error('The selected Game System is unavailable.')
+  if (!record) rejectDomain('NOT_FOUND', 'The selected Game System is unavailable.')
   return deriveOnce(record, readSystem)
 }

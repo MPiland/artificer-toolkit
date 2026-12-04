@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignChatUnreadCountLimit,
@@ -52,9 +53,9 @@ export async function readCampaignChatPage(
   const participants =
     input.room === 'DIRECT' ? [userId, input.directUserId!.toLowerCase()].sort() : []
   const room = await findConversation(ctx, authority.campaign.id, input.room, participants)
-  if (!room) throw new Error('Conversation not found.')
+  if (!room) rejectDomain('NOT_FOUND', 'Conversation not found.')
   const access = await conversationAccess(ctx, authority, room)
-  if (!access) throw new Error('Conversation not found.')
+  if (!access) rejectDomain('NOT_FOUND', 'Conversation not found.')
   const { member } = access
   const cursor = input.cursor
     ? await ctx.db
@@ -143,7 +144,7 @@ export async function postCampaignChatEntry(
   >
 ): Promise<CampaignChatEntryDto> {
   const userId = authority.membership.userId
-  if (authority.campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (authority.campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   const access = await openConversation(ctx, authority, input.room, input.directUserId)
   const { conversation } = access
   const clientNonce = input.clientNonce.toLowerCase()
@@ -159,7 +160,7 @@ export async function postCampaignChatEntry(
     input.mode === 'ROLEPLAY' &&
     (!character || character.id !== input.assignedCharacterId!.toLowerCase())
   )
-    throw new Error('Assigned Character is unavailable.')
+    rejectDomain('NOT_FOUND', 'Assigned Character is unavailable.')
   requireCampaignAuthorUsername(username)
   const stored = await insertConversationEntry(
     ctx,
@@ -183,23 +184,23 @@ async function mutableChatEntry(
   userId: string
 ) {
   const authority = await requireCampaignAuthority(ctx, campaignId, userId)
-  if (authority.campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (authority.campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   const entry = await ctx.db
     .query('campaignConversationEntries')
     .withIndex('by_publicId', (q) => q.eq('id', entryId.toLowerCase()))
     .unique()
   if (!entry || entry.campaignId !== authority.campaign.id || entry.authorUserId !== userId)
-    throw new Error('Chat entry not found.')
+    rejectDomain('NOT_FOUND', 'Chat entry not found.')
   const conversation = await ctx.db
     .query('campaignConversations')
     .withIndex('by_publicId', (q) => q.eq('id', entry.conversationId))
     .unique()
-  if (!conversation) throw new Error('Conversation not found.')
+  if (!conversation) rejectDomain('NOT_FOUND', 'Conversation not found.')
   const access = await conversationAccess(ctx, authority, conversation)
   if (!access || entry.createdAt < access.member.accessStartedAt)
-    throw new Error('Chat entry not found.')
+    rejectDomain('NOT_FOUND', 'Chat entry not found.')
   if (entry.kind !== 'CHAT' || entry.unsentAt !== null)
-    throw new Error('Chat entry cannot be changed.')
+    rejectDomain('INVALID_STATE', 'Chat entry cannot be changed.')
   return { authority, entry, conversation }
 }
 
@@ -216,7 +217,7 @@ export const edit = mutation({
       userId
     )
     if (Date.now() - Date.parse(entry.createdAt) > 15 * 60_000)
-      throw new Error('Chat entries can only be edited for 15 minutes.')
+      rejectDomain('INVALID_STATE', 'Chat entries can only be edited for 15 minutes.')
     const patch = { body: input.body, editedAt: new Date().toISOString() }
     await ctx.db.patch(entry._id, patch)
     return presentChatEntry(
@@ -241,7 +242,7 @@ export const unsend = mutation({
       userId
     )
     if (Date.now() - Date.parse(entry.createdAt) > 5 * 60_000)
-      throw new Error('Chat entries can only be unsent for 5 minutes.')
+      rejectDomain('INVALID_STATE', 'Chat entries can only be unsent for 5 minutes.')
     const patch = { body: null, unsentAt: new Date().toISOString() }
     await ctx.db.patch(entry._id, patch)
     return presentChatEntry(

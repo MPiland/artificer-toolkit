@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   rollRecordDtoSchema,
   type ExecuteRollInputDto,
@@ -45,18 +46,18 @@ export async function evaluateCharacterRoll(
   campaignId?: string
 ) {
   const id = await resolveCharacterId(ctx, input.characterId)
-  if (!id) throw new Error('Character not found.')
+  if (!id) rejectDomain('NOT_FOUND', 'Character not found.')
   const active = await readCharacterRow(ctx, id)
-  if (!active) throw new Error('Character not found.')
+  if (!active) rejectDomain('NOT_FOUND', 'Character not found.')
   if (campaignId) await requireCampaignCharacterAuthority(ctx, campaignId, id, userId)
-  else if (active.userId !== userId) throw new Error('Character not found.')
+  else if (active.userId !== userId) rejectDomain('NOT_FOUND', 'Character not found.')
   const character = readCharacterRecord(active)
   if (active.status !== 'ACTIVE')
-    throw new Error('Character requires Builder repair before rolling.')
+    rejectDomain('INVALID_STATE', 'Character requires Builder repair before rolling.')
   const system = await requireSystem(ctx, character.systemId)
   const sheet =
     input.source.kind === 'MANUAL' ? null : await loadCharacterSheet(ctx, userId, id, campaignId)
-  if (input.source.kind !== 'MANUAL' && !sheet) throw new Error('Character not found.')
+  if (input.source.kind !== 'MANUAL' && !sheet) rejectDomain('NOT_FOUND', 'Character not found.')
   const maturity = sheet
     ? sheet.contentMaturity
     : ((await readCharacterCampaign(ctx, character, character.userId))?.contentMaturity ?? null)
@@ -113,7 +114,7 @@ async function readRollOffering(ctx: MutationCtx, userId: string, id: string) {
     .order('desc')
     .take(1)
   if (!record?.afterRollOffers || latest?._id !== record._id)
-    throw new Error('This roll holds no die to add.')
+    rejectDomain('INVALID_INPUT', 'This roll holds no die to add.')
   return record
 }
 
@@ -135,13 +136,14 @@ export async function addAfterRollDieToRoll(
   const offer = row.afterRollOffers?.find(
     (candidate) => candidate.effectId === effectId && candidate.grantId === grantId
   )
-  if (!offer || !row.characterId) throw new Error('That die is not offered for this roll.')
+  if (!offer || !row.characterId)
+    rejectDomain('INVALID_INPUT', 'That die is not offered for this roll.')
   const effectStore = createActiveRuleEffectStore({ db: createConvexEncounterStore(ctx) })
   const effect = await effectStore.findById(
     { kind: 'CHARACTER', characterId: row.characterId },
     effectId
   )
-  if (!effect) throw new Error('That die is no longer held.')
+  if (!effect) rejectDomain('INVALID_STATE', 'That die is no longer held.')
   await effectStore.deleteCas({
     id: effect.id,
     owner: effect.owner,

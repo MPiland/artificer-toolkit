@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { authoredContentSourceDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 
@@ -52,6 +53,7 @@ export async function readAuthoringSources(ctx: QueryCtx, systemId: string, user
   ])
   // ponytail: inline selectors require all visible sources; above 100, migrate
   // to paginated option search instead of silently truncating normalization.
-  if (platform.length + owned.length > 100) throw new Error('System content source limit exceeded.')
+  if (platform.length + owned.length > 100)
+    rejectDomain('LIMIT_REACHED', 'System content source limit exceeded.')
   return [...platform, ...owned]
 }

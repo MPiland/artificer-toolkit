@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { QueryCtx } from '../_generated/server'
 import { requireSystem } from './systemDocuments'
 
@@ -28,7 +29,7 @@ export async function requireRulesCatalogueSources(
 ) {
   const catalogueIds = [input.primaryRulesCatalogueId, ...(input.additionalRulesCatalogueIds ?? [])]
   if (new Set(catalogueIds).size !== catalogueIds.length)
-    throw new Error('Rules Catalogues must be unique.')
+    rejectDomain('INVALID_INPUT', 'Rules Catalogues must be unique.')
   const catalogues = await Promise.all(
     catalogueIds.map((id) =>
       ctx.db
@@ -40,7 +41,8 @@ export async function requireRulesCatalogueSources(
   const sourceIds = new Set<string>()
   for (const [index, catalogue] of catalogues.entries()) {
     if (!catalogue || catalogue.gameSystemId !== input.systemId) {
-      throw new Error(
+      rejectDomain(
+        'INVALID_INPUT',
         index === 0
           ? 'The selected primary Rules Catalogue is unavailable for the Game System.'
           : 'The selected additional Rules Catalogue is unavailable for the Game System.'
@@ -51,10 +53,10 @@ export async function requireRulesCatalogueSources(
       catalogue.contentSourceIds.length > 100 ||
       new Set(catalogue.contentSourceIds).size !== catalogue.contentSourceIds.length
     )
-      throw new Error('Invalid catalogue content sources.')
+      rejectDomain('INVALID_INPUT', 'Invalid catalogue content sources.')
     for (const id of catalogue.contentSourceIds) sourceIds.add(id)
   }
-  if (sourceIds.size > 100) throw new Error('System content source limit exceeded.')
+  if (sourceIds.size > 100) rejectDomain('LIMIT_REACHED', 'System content source limit exceeded.')
   const sources = await Promise.all(
     [...sourceIds].map(async (id) => {
       const source = await ctx.db
@@ -67,7 +69,7 @@ export async function requireRulesCatalogueSources(
         source.kind !== 'PLATFORM' ||
         source.ownerUserId !== null
       )
-        throw new Error('Invalid catalogue content source binding.')
+        rejectDomain('INVALID_INPUT', 'Invalid catalogue content source binding.')
       return source
     })
   )

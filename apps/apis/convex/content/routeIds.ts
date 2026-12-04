@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { AuthoredRouteSubjectKind } from '@artificer-toolkit/schema/shared/authoredRouteIdentity'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { isImportRowVisible } from '../imports/visibility'
@@ -35,12 +36,12 @@ export async function ensureAuthoredRouteId(
     subjectKind === 'CHARACTER' &&
     (!ownerUserId || (existing && existing.ownerUserId !== ownerUserId))
   ) {
-    throw new Error('Character route is not available to the current user.')
+    rejectDomain('NOT_ALLOWED', 'Character route is not available to the current user.')
   }
   if (existing) {
     if (existing.subjectKind !== subjectKind) throw new Error('Authored route identity mismatch.')
     if (!(await isImportRowVisible(ctx, existing.importJobId, currentJobId)))
-      throw new Error('Authored route identity conflict.')
+      rejectDomain('INVALID_STATE', 'Authored route identity conflict.')
     return existing.publicId
   }
 
@@ -63,7 +64,7 @@ export async function ensureAuthoredRouteId(
         // so future canonical additions cannot collide with already-issued drafts.
         Math.max(sequence?.lastNumber ?? 0, 0xffff * 100000 + 0xffff) + 1
   if (!Number.isSafeInteger(routeNumber) || routeNumber <= 0)
-    throw new Error('Invalid authored route number.')
+    rejectDomain('INVALID_INPUT', 'Invalid authored route number.')
   const publicId = routeNumber.toString(36)
   if (
     await ctx.db
@@ -71,7 +72,7 @@ export async function ensureAuthoredRouteId(
       .withIndex('by_publicId', (q) => q.eq('publicId', publicId))
       .unique()
   ) {
-    throw new Error('Authored route identity conflict.')
+    rejectDomain('INVALID_STATE', 'Authored route identity conflict.')
   }
   await ctx.db.insert('authoredRouteIds', {
     subjectKind,

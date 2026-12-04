@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { makeFunctionReference } from 'convex/server'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
@@ -105,7 +106,7 @@ async function findJob(ctx: Parameters<typeof requireIdentity>[0], copyId: strin
     .query('campaignCopyJobs')
     .withIndex('by_publicId', (q) => q.eq('id', copyId))
     .unique()
-  if (!row) throw new Error('Campaign copy not found.')
+  if (!row) rejectDomain('NOT_FOUND', 'Campaign copy not found.')
   const job = parseCopyJob(row)
 
   return { row, job }
@@ -116,19 +117,19 @@ async function assertWorkerOwner(ctx: Parameters<typeof requireIdentity>[0], job
     .query('userProfiles')
     .withIndex('by_userId', (q) => q.eq('userId', job.ownerUserId))
     .unique()
-  if (!profile) throw new Error('Copy owner account is unavailable.')
+  if (!profile) rejectDomain('NOT_FOUND', 'Copy owner account is unavailable.')
   const user = await readAuthUser(ctx, profile.authUserId)
   if (!user || (user.banned && (!user.banExpires || user.banExpires >= Date.now())))
-    throw new Error('Copy owner account is unavailable.')
+    rejectDomain('NOT_FOUND', 'Copy owner account is unavailable.')
   const authority = await requireCampaignAuthority(ctx, job.command.campaignId, job.ownerUserId)
   if (authority.membership.role !== 'OWNER' || authority.campaign.ownerUserId !== job.ownerUserId)
-    throw new Error('Only the Campaign owner can copy a Campaign.')
+    rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can copy a Campaign.')
   const revision = await readCampaignRevision(ctx, authority.campaign.id)
   if (
     revision.version !== job.command.expectedVersion ||
     revision.notebookRevision !== job.sourceNotebookRevision
   )
-    throw new Error('Campaign changed before this copy completed.')
+    rejectDomain('VERSION_STALE', 'Campaign changed before this copy completed.')
   return authority.campaign
 }
 
@@ -163,7 +164,7 @@ export const begin = mutation({
         existing.ownerUserId !== userId ||
         existing.inputFingerprint !== fingerprint(userId, command)
       )
-        throw new Error('This command ID was already used with different input.')
+        rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
       const destination =
         existing.status === 'COMPLETED'
           ? await readCampaignDetail(
@@ -179,13 +180,14 @@ export const begin = mutation({
         q.eq('campaignId', command.campaignId).eq('commandId', command.commandId)
       )
       .unique()
-    if (priorEvent) throw new Error('This command ID was already used with different input.')
+    if (priorEvent)
+      rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
     const sourceAuthority = await requireCampaignAuthority(ctx, command.campaignId, userId)
     if (
       sourceAuthority.membership.role !== 'OWNER' ||
       sourceAuthority.campaign.ownerUserId !== userId
     )
-      throw new Error('Only the Campaign owner can copy a Campaign.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can copy a Campaign.')
     const sourceRevision = await requireCampaignVersion(
       ctx,
       sourceAuthority.campaign.id,
@@ -291,7 +293,7 @@ export const step = internalMutation({
     const found = await findJob(ctx, args.copyId)
     const job = found.job
     if (job.status !== 'RUNNING') return null
-    if (Date.now() >= job.expiresAt) throw new Error('Campaign copy expired.')
+    if (Date.now() >= job.expiresAt) rejectDomain('NOT_FOUND', 'Campaign copy expired.')
     const source = await assertWorkerOwner(ctx, job)
     const category = job.command.notebookCategories[job.categoryIndex]
     if (!category) {
@@ -301,7 +303,8 @@ export const step = internalMutation({
           q.eq('campaignId', source.id).eq('commandId', job.command.commandId)
         )
         .unique()
-      if (priorEvent) throw new Error('This command ID was already used with different input.')
+      if (priorEvent)
+        rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
       const destination = await createCampaignForOwner(
         ctx,
         job.ownerUserId,
@@ -394,7 +397,7 @@ export const progress = query({
     const input = campaignCopyLookupSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const { job } = await findJob(ctx, input.copyId)
-    if (job.ownerUserId !== userId) throw new Error('Campaign copy not found.')
+    if (job.ownerUserId !== userId) rejectDomain('NOT_FOUND', 'Campaign copy not found.')
     const destination =
       job.status === 'COMPLETED'
         ? await readCampaignDetail(
@@ -413,9 +416,9 @@ export const cancel = mutation({
     const input = campaignCopyLookupSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const found = await findJob(ctx, input.copyId)
-    if (found.job.ownerUserId !== userId) throw new Error('Campaign copy not found.')
+    if (found.job.ownerUserId !== userId) rejectDomain('NOT_FOUND', 'Campaign copy not found.')
     if (found.job.status === 'COMPLETED')
-      throw new Error('Completed Campaign copies cannot be cancelled.')
+      rejectDomain('INVALID_STATE', 'Completed Campaign copies cannot be cancelled.')
     if (found.job.status !== 'RUNNING') return presentProgress(found.job, null)
     const cancelled: StoredJob = {
       ...found.job,

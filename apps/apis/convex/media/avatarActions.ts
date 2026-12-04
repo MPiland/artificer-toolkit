@@ -4,6 +4,7 @@ import * as zMini from 'zod/mini'
 
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { v } from 'convex/values'
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { publicProfileInputSchema } from '@artificer-toolkit/schema/api/account'
 import {
   avatarBindingSchema,
@@ -17,7 +18,8 @@ import {
   signedImageDeliveryDtoSchema,
   type SignedImageDeliveryDto
 } from '@artificer-toolkit/schema/api/media'
-import { action, internalAction } from '../_generated/server'
+import { internalAction } from '../_generated/server'
+import { action } from '../lib/actions'
 import { components, internal } from '../_generated/api'
 import { createMediaStorage } from './storage'
 import { MediaValidationError } from './processing'
@@ -63,7 +65,8 @@ export const saveAvatar = action({
         assetId: asset.id,
         operationId: operation.id
       })
-      throw new Error(
+      rejectDomain(
+        'INVALID_INPUT',
         error instanceof MediaValidationError
           ? error.message
           : 'Could not save the image. Try again.'

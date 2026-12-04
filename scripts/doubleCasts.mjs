@@ -85,6 +85,11 @@ export const ALLOWED = {
     count: 2,
     reason: 'Convex handles over a runtime-selected table cannot carry the generic Table'
   },
+  'apps/apis/convex/lib/actions.ts': {
+    count: 1,
+    reason:
+      "a library registrar takes Convex's overloaded ActionBuilder; the translating one keeps its signature"
+  },
   'apps/apis/convex/lib/mutations.ts': {
     count: 1,
     reason:

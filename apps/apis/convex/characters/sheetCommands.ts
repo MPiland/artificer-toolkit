@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   characterSheetCommandExecutionDtoSchema,
@@ -175,7 +176,10 @@ export async function executeCharacterSheetCommand(
   sourceContext?: CharacterSheetSourceContext
 ): Promise<CharacterSheetCommandExecutionDto> {
   if (sourceContext && input.command.type !== 'RECOVER_SHEET_RESOURCE')
-    throw new Error('Only Clock resource recovery accepts an existing source context.')
+    rejectDomain(
+      'INVALID_INPUT',
+      'Only Clock resource recovery accepts an existing source context.'
+    )
   const catalogScope =
     input.command.type === 'UPSERT_SHEET_ADJUSTMENT' &&
     input.command.adjustment.family === 'PROFICIENCY'
@@ -194,10 +198,9 @@ export async function executeCharacterSheetCommand(
       ? [input.command.source.spellId]
       : []
   )
-  if (!initial) throw new Error('Character Sheet is unavailable for the current user.')
+  if (!initial) rejectDomain('NOT_FOUND', 'Character Sheet is unavailable for the current user.')
   if (initial.campaignContext.viewer === 'CAMPAIGN_OWNER') {
-    if (initial.campaignContext.campaignStatus !== 'ACTIVE')
-      throw new Error('Archived Campaigns are read-only.')
+    if (initial.campaignContext.campaignStatus !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     assertCampaignGmSheetCommandAllowed(input.command)
   }
   assertGmOnlySheetCommandAllowed(input.command, initial.campaignContext.isCampaignOwner)
@@ -234,7 +237,7 @@ export async function executeCharacterSheetCommand(
   }
 
   if (input.command.expectedVersion !== initial.active.play.streamVersion)
-    throw new Error('Character Sheet changed; refresh before applying this command.')
+    rejectDomain('VERSION_STALE', 'Character Sheet changed; refresh before applying this command.')
 
   const command = input.command
   // A Sheet death save is one auto-rolled d20 in the Normal mode, settled like every other d20.
@@ -322,7 +325,7 @@ export async function executeCharacterSheetCommand(
       (adjustment) => adjustment.id === command.adjustmentId && adjustment.family === command.family
     )
     if (!existing || !characterSheetAdjustmentMatchesPanelTarget(existing, command.target))
-      throw new Error('The adjustment is unavailable in this Sheet panel.')
+      rejectDomain('NOT_FOUND', 'The adjustment is unavailable in this Sheet panel.')
   }
   if (command.type === 'RESET_SHEET_PANEL_ADJUSTMENTS')
     validatePanelTarget(command.target, initial.resolution, initial.character)
@@ -332,7 +335,7 @@ export async function executeCharacterSheetCommand(
   ) {
     const speedId = command.preference.speedId
     if (!initial.resolution.registry.system?.speeds.some((speed) => speed.id === speedId))
-      throw new Error('Movement type is unavailable in this Game System.')
+      rejectDomain('NOT_FOUND', 'Movement type is unavailable in this Game System.')
   }
   const resourceUsageUpdate = getSheetCommandResourceUsageUpdate({
     sheet: initial.sheet,

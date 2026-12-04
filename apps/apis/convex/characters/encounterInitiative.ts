@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   characterEncounterInitiativeInputSchema,
   characterEncounterInitiativeResultSchema,
@@ -18,7 +19,7 @@ export async function loadCharacterEncounterInitiative(
   const input = characterEncounterInitiativeInputSchema.parse(args)
   const loaded = await loadCharacterSheetFacts(ctx, userId, input.characterId, input.campaignId)
   if (!loaded || loaded.active.id !== input.characterId)
-    throw new Error('Character initiative source is unavailable.')
+    rejectDomain('NOT_FOUND', 'Character initiative source is unavailable.')
   if (loaded.character.systemId !== input.systemId)
     throw new Error('Character initiative source is stale.')
   // Initiative reads the Character's active grants, as its Sheet does (a held Stealth bonus).
@@ -29,7 +30,7 @@ export async function loadCharacterEncounterInitiative(
     vocabularySnapshot: loaded.prepared.context.vocabularySnapshot
   })
   if (snapshot.characterId !== input.characterId || snapshot.systemId !== input.systemId)
-    throw new Error('Character initiative source identity does not match the actor.')
+    rejectDomain('INVALID_INPUT', 'Character initiative source identity does not match the actor.')
   return characterEncounterInitiativeResultSchema.parse({
     streamVersion: loaded.active.play.streamVersion,
     initiativeActorFacts: toCharacterInitiativeActorFacts({

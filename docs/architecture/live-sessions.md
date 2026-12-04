@@ -1324,11 +1324,24 @@ unbounded Convex work:
 Rate-limit rejections throw `ConvexError` data matching `rateLimitedErrorDataSchema`
 (`packages/schema/src/api/rateLimits.ts`); the web reads it through `apps/web/src/lib/errorMessage.ts`.
 
-**Domain rejections.** Expected Encounter rejections (a stale version, a pending decision, an active
-Encounter already in the Campaign) throw `ConvexError` data matching `domainRejectionErrorDataSchema`
+**Domain rejections.** Every refusal a user can act on (a stale version, a pending decision, an active
+Encounter already in the Campaign, a missing record, a permission, an input or limit, an archived
+Campaign) throws `ConvexError` data matching `domainRejectionErrorDataSchema`
 (`packages/schema/src/api/domainRejections.ts`) through `rejectDomain`
-(`apps/apis/convex/lib/domainRejections.ts`): a closed `reason` and a user-safe `message`. The
-Worker-secret routes in `liveSessions/stateHttp.ts` return that data as JSON with status 422; every other
+(`packages/encounter-persistence/src/domainRejections.ts`): a closed `reason` and a user-safe `message`
+of at most 200 characters (longer text is cut). Deployed Convex redacts a plain `Error` from a public
+function to "Server Error", so a refusal that stays plain is invisible to the user. Beside the specific
+reasons, the generic `INVALID_INPUT`, `INVALID_STATE`, `LIMIT_REACHED`, `NOT_ALLOWED` and `NOT_FOUND`
+carry a refusal that needs no feature-specific reason; the message names the cause. The wrapped
+`query`, `mutation` (`lib/queries.ts`, `lib/mutations.ts`) and `action` (`lib/actions.ts`) builders
+translate the rejection into the `ConvexError`; an action's own refusals use `lib/actions.ts`, while one
+raised in a mutation the action runs arrives already translated. Plain `Error` stays for internal
+invariants (stored state that must exist, paging and backfill bounds), the sign-in guard
+(`Unauthenticated`), the `turnResponseAuthority` anti-oracle, Worker hydration and Worker-secret
+routes, and development fixtures. `lib/plainErrorGuard.test.ts` scans every module that exports a
+public function, and each module those import, and fails on a plain `throw new Error(...)` outside its
+allowlist; each allowlist entry states why it stays plain, so a new user-facing refusal must be a
+`rejectDomain`. The Worker-secret routes in `liveSessions/stateHttp.ts` return that data as JSON with status 422; every other
 failure keeps the redacted 409 text. A nested Convex function stopped at its execution limit changed
 nothing, so the route answers 503 and the room refuses with `UNAVAILABLE` and
 `LIVE_SESSION_TRY_AGAIN_MESSAGE` (D47). A Campaign the caller cannot see is refused the same way

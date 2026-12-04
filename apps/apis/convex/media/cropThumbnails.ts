@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex } from 'convex-helpers/server/zod4'
 import { normalizedImageCropSchema } from '@artificer-toolkit/schema/api/media'
@@ -68,11 +69,12 @@ export const claim = internalMutation({
     const crop = normalizedImageCropSchema.parse(args.crop)
     const asset = await readAsset(ctx, args.assetId)
     if (!asset || asset.profileClass !== 'CONTENT_ART' || asset.status !== 'READY')
-      throw new Error('Image is unavailable.')
+      rejectDomain('NOT_FOUND', 'Image is unavailable.')
     const hash = await cropHash(crop)
     const current = asset.cropThumbnails.find((thumbnail) => thumbnail.cropHash === hash)
     if (current) return { kind: 'READY', variant: current.variant }
-    if (!(await cropsInUse(ctx, asset)).has(hash)) throw new Error('Image is unavailable.')
+    if (!(await cropsInUse(ctx, asset)).has(hash))
+      rejectDomain('NOT_FOUND', 'Image is unavailable.')
     const objectKey = `ready/${asset.id}/crop/${hash}/${crypto.randomUUID()}.webp`
     // The key stays fenced for deletion until `record` commits it.
     await ctx.scheduler.runAfter(OPERATION_WINDOW, internal.media.cropThumbnails.retireUnrecorded, {
@@ -95,12 +97,13 @@ export const record = internalMutation({
     const variant = thumbnailVariant().parse(args.variant)
     const asset = await readAsset(ctx, args.assetId)
     if (!asset || asset.profileClass !== 'CONTENT_ART' || asset.status !== 'READY')
-      throw new Error('Image is unavailable.')
+      rejectDomain('NOT_FOUND', 'Image is unavailable.')
     const cropHashValue = await cropHash(crop)
     const current = asset.cropThumbnails.find((thumbnail) => thumbnail.cropHash === cropHashValue)
     // A concurrent reader recorded the same framing first; its thumbnail wins.
     if (current) return current.variant
-    if (asset.cropThumbnails.length >= 32) throw new Error('Image framing is unavailable.')
+    if (asset.cropThumbnails.length >= 32)
+      rejectDomain('NOT_FOUND', 'Image framing is unavailable.')
     await ctx.db.patch(asset._id, {
       cropThumbnails: [
         ...asset.cropThumbnails,

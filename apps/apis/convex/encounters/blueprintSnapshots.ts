@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CreateEncounterBlueprintInputDto } from '@artificer-toolkit/schema/api/encounterData'
 import { buildEncounterBlueprintEnemies } from '@artificer-toolkit/encounter-persistence/blueprintSnapshots'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -27,7 +28,7 @@ export async function readEncounterSource(
     root.systemId !== systemId ||
     !(await canReadAuthoredRoot(ctx, root, userId))
   ) {
-    throw new Error('Encounter source is unavailable in the selected Game System.')
+    rejectDomain('INVALID_INPUT', 'Encounter source is unavailable in the selected Game System.')
   }
   if (kind === 'EQUIPMENT') {
     const { version, document, compilation } = await readStoredEquipment(ctx, root, userId)

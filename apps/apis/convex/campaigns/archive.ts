@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   archiveCampaignInputSchema,
@@ -19,8 +20,9 @@ export const archive = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaignId, expectedVersion } = archiveCampaignInputSchema.parse(args)
     const { campaign, membership } = await requireCampaignAuthority(ctx, campaignId, userId)
-    if (membership.role !== 'OWNER') throw new Error('You cannot perform this Campaign action.')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (membership.role !== 'OWNER')
+      rejectDomain('NOT_ALLOWED', 'You cannot perform this Campaign action.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const revision = await requireCampaignVersion(ctx, campaign.id, expectedVersion)
 
     const { updatedAt: now } = await advanceCampaignRevision(ctx, revision)

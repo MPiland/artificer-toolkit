@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { z } from '@artificer-toolkit/schema/zod'
 import { encounterSceneActorTokenBindingDtoSchema } from '@artificer-toolkit/schema/api/vttScenes'
@@ -72,7 +73,8 @@ export const forVisibleTokens = internalQuery({
   handler: async (ctx, args) => {
     const input = sceneRecipientEncounterBindingsLookupInputSchema.parse(args)
     const { run, capture, binding } = await readBoundSceneScope(ctx, input)
-    if (binding === null) throw new Error('Encounter is not bound to this presented Scene.')
+    if (binding === null)
+      rejectDomain('INVALID_STATE', 'Encounter is not bound to this presented Scene.')
     if (checksumCanonicalJson(capture) !== input.expectedRecipientRevision)
       throw new Error('Scene recipient authority changed before binding hydration.')
     const bindings: ReturnType<typeof encounterSceneActorTokenBindingDtoSchema.parse>[] = []

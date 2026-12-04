@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CharacterSheetPanelTargetDto } from '@artificer-toolkit/schema/api/characterSheetPanel'
 import {
   characterSheetSliceResponseDtoSchema,
@@ -253,7 +254,8 @@ export async function readStoredCharacterSheetSections(
   const { head, play } = reader
   const { partyVisibility } = readCharacterPlay(play)
   // The derived reads refuse the same reader with the same error, after deriving the whole Sheet.
-  if (input.party && !partyVisibility.sheet) throw new Error('Assigned Character not found.')
+  if (input.party && !partyVisibility.sheet)
+    rejectDomain('NOT_FOUND', 'Assigned Character not found.')
   const viewer: CharacterSheetSectionViewer = input.party
     ? 'PARTY_MEMBER'
     : head.userId === input.userId

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import * as zMini from 'zod/mini'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -40,7 +41,7 @@ async function readSystemSummary(
     .query('rulesCatalogues')
     .withIndex('by_gameSystemId', (q) => q.eq('gameSystemId', record.id))
     .take(101)
-  if (catalogues.length > 100) throw new Error('System catalogue limit exceeded.')
+  if (catalogues.length > 100) rejectDomain('LIMIT_REACHED', 'System catalogue limit exceeded.')
   const sourceIds = new Set<string>()
   for (const catalogue of catalogues) {
     if (
@@ -48,11 +49,11 @@ async function readSystemSummary(
       catalogue.contentSourceIds.length > 100 ||
       new Set(catalogue.contentSourceIds).size !== catalogue.contentSourceIds.length
     ) {
-      throw new Error('Invalid catalogue content sources.')
+      rejectDomain('INVALID_INPUT', 'Invalid catalogue content sources.')
     }
     for (const id of catalogue.contentSourceIds) sourceIds.add(id)
   }
-  if (sourceIds.size > 100) throw new Error('System content source limit exceeded.')
+  if (sourceIds.size > 100) rejectDomain('LIMIT_REACHED', 'System content source limit exceeded.')
   await Promise.all(
     [...sourceIds].map(async (sourceId) => {
       const source = await ctx.db
@@ -65,7 +66,7 @@ async function readSystemSummary(
         source.kind !== 'PLATFORM' ||
         source.ownerUserId !== null
       ) {
-        throw new Error('Invalid catalogue content source binding.')
+        rejectDomain('INVALID_INPUT', 'Invalid catalogue content source binding.')
       }
     })
   )

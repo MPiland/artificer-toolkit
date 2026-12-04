@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignAssignmentResultSchema,
@@ -21,14 +22,16 @@ export const setControllers = mutation({
     const input = setCampaignCharacterControllersInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (membership.role !== 'OWNER') throw new Error('Only the Campaign GM can grant control.')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (membership.role !== 'OWNER')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign GM can grant control.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const characterId = input.characterId.toLowerCase()
     const assignment = await ctx.db
       .query('campaignCharacterAssignments')
       .withIndex('by_characterId', (q) => q.eq('characterId', characterId))
       .unique()
-    if (assignment?.campaignId !== campaign.id) throw new Error('Assigned Character not found.')
+    if (assignment?.campaignId !== campaign.id)
+      rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     const controllerUserIds = input.controllerUserIds.map((id) => id.toLowerCase())
     for (const controllerUserId of controllerUserIds) {
       const member = await ctx.db
@@ -38,9 +41,9 @@ export const setControllers = mutation({
         )
         .unique()
       if (member?.status !== 'ACTIVE' || member.role !== 'PLAYER')
-        throw new Error('Character controllers must be current Campaign players.')
+        rejectDomain('INVALID_INPUT', 'Character controllers must be current Campaign players.')
       if (controllerUserId === assignment.userId)
-        throw new Error('The assigned player always controls their Character.')
+        rejectDomain('INVALID_STATE', 'The assigned player always controls their Character.')
     }
     await ctx.db.patch(assignment._id, { controllerUserIds })
     return { ok: true as const }

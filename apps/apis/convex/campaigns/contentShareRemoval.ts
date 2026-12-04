@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   campaignContentRemovalReceiptDtoSchema,
   unshareCampaignContentInputSchema,
@@ -170,13 +171,13 @@ export async function unshareCampaignContentAndReconcile(input: {
       prior.actorUserId !== actorUserId ||
       prior.inputFingerprint !== fingerprint
     )
-      throw new Error('This command ID was already used with different input.')
+      rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
     return eventPayload(prior)
   }
   const { campaign, membership } = await requireCampaignAuthority(ctx, campaignId, actorUserId)
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   if (membership.role !== 'OWNER' && sharedBy !== actorUserId)
-    throw new Error('You cannot remove this Campaign content share.')
+    rejectDomain('NOT_ALLOWED', 'You cannot remove this Campaign content share.')
   await requireCampaignVersion(ctx, campaign.id, request.expectedCampaignVersion)
   const direct = await ctx.db
     .query('campaignContentShares')
@@ -188,7 +189,7 @@ export async function unshareCampaignContentAndReconcile(input: {
     )
     .unique()
   if (!direct || direct.sharedBy !== sharedBy)
-    throw new Error('Campaign content share changed before removal completed.')
+    rejectDomain('VERSION_STALE', 'Campaign content share changed before removal completed.')
   return removeCampaignSharesAndReconcile({
     ctx,
     campaign,

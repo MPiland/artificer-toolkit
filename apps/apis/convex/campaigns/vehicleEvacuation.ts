@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   campaignStoredPartyCurrencyGroupSchema,
   campaignStoredPartyCurrencySchema,
@@ -37,7 +38,8 @@ export function assertCampaignVehicleCargo(
     const parsed = campaignStoredPartyItemSchema.parse(stored)
     if (parsed.campaignId !== campaignId || parsed.vehicleId !== vehicleId)
       throw new Error('Campaign Vehicle item scope is inconsistent.')
-    if (itemsById.has(parsed.id)) throw new Error('Campaign Vehicle item IDs must be unique.')
+    if (itemsById.has(parsed.id))
+      rejectDomain('INVALID_INPUT', 'Campaign Vehicle item IDs must be unique.')
     itemsById.set(parsed.id, item)
   }
   for (const item of items) {
@@ -48,7 +50,7 @@ export function assertCampaignVehicleCargo(
         throw new Error('Campaign Vehicle item containers contain a cycle.')
       visited.add(parentId)
       const parent = itemsById.get(parentId)
-      if (!parent) throw new Error('Campaign Vehicle item container is unavailable.')
+      if (!parent) rejectDomain('NOT_FOUND', 'Campaign Vehicle item container is unavailable.')
       parentId = parent.containerId
     }
   }
@@ -60,14 +62,15 @@ export function assertCampaignVehicleCargo(
     if (parsed.campaignId !== campaignId || parsed.vehicleId !== vehicleId)
       throw new Error('Campaign Vehicle currency group scope is inconsistent.')
     if (groupsById.has(parsed.id))
-      throw new Error('Campaign Vehicle currency group IDs must be unique.')
+      rejectDomain('INVALID_INPUT', 'Campaign Vehicle currency group IDs must be unique.')
     if (parsed.containerId !== null && !itemsById.has(parsed.containerId))
-      throw new Error('Campaign Vehicle currency group container is unavailable.')
+      rejectDomain('NOT_FOUND', 'Campaign Vehicle currency group container is unavailable.')
     groupsById.set(parsed.id, group)
   }
   const balanceIds = new Set<string>()
   for (const balance of balances) {
-    if (balanceIds.has(balance.id)) throw new Error('Campaign Vehicle currency IDs must be unique.')
+    if (balanceIds.has(balance.id))
+      rejectDomain('INVALID_INPUT', 'Campaign Vehicle currency IDs must be unique.')
     balanceIds.add(balance.id)
     const { _id, _creationTime, ...stored } = balance
     const parsed = campaignStoredPartyCurrencySchema.parse(stored)
@@ -78,7 +81,7 @@ export function assertCampaignVehicleCargo(
       if (!group || parsed.containerId !== group.containerId)
         throw new Error('Campaign Vehicle currency group placement mismatch.')
     } else if (parsed.containerId !== null && !itemsById.has(parsed.containerId)) {
-      throw new Error('Campaign Vehicle currency container is unavailable.')
+      rejectDomain('NOT_FOUND', 'Campaign Vehicle currency container is unavailable.')
     }
   }
 }
@@ -125,7 +128,7 @@ export async function evacuateCampaignVehicle(input: {
       .collect()
   ])
   if ((items.length > 0 || groups.length > 0 || balances.length > 0) && !sourceInventory)
-    throw new Error('Campaign Vehicle inventory owner is unavailable.')
+    rejectDomain('NOT_FOUND', 'Campaign Vehicle inventory owner is unavailable.')
   if (sourceInventory) {
     const { _id, _creationTime, ...stored } = sourceInventory
     campaignStoredPartyInventorySchema.parse(stored)
@@ -170,7 +173,7 @@ export async function evacuateCampaignVehicle(input: {
     const amount = sourceBalances.reduce((total, balance) => total + BigInt(balance.amount), 0n)
     const total = amount + BigInt(destination?.amount ?? 0)
     if (total > BigInt(Number.MAX_SAFE_INTEGER))
-      throw new Error('Inventory amount exceeds the supported range.')
+      rejectDomain('LIMIT_REACHED', 'Inventory amount exceeds the supported range.')
     destinations.set(slot, destination)
   }
 

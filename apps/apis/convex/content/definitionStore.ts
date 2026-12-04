@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   reusableDefinitionCurrentDtoSchema,
   reusableDefinitionDocumentDtoSchema,
@@ -23,7 +24,7 @@ export async function readCurrentSourceDefinitions(
   const current: ReusableDefinitionCurrentDto[] = []
   for (const [definition, source] of await readPublishedSourceDefinitions(ctx, sources)) {
     const root = readStoredDefinitionRoot(definition, source, actorUserId)
-    if (!root.current) throw new Error('Definition is not published.')
+    if (!root.current) rejectDomain('INVALID_STATE', 'Definition is not published.')
     current.push(root.current)
   }
   return current.sort(
@@ -85,7 +86,7 @@ export async function readDefinitionRoot(
     .query('contentSources')
     .withIndex('by_publicId', (q) => q.eq('id', record.contentSourceId))
     .unique()
-  if (!source) throw new Error('Reusable definition unavailable.')
+  if (!source) rejectDomain('NOT_FOUND', 'Reusable definition unavailable.')
   return readStoredDefinitionRoot(record, source, actorUserId)
 }
 
@@ -144,14 +145,14 @@ function assertStoredDefinitionRecord(
   actorUserId: string | null
 ): string | null {
   if (source.id !== record.contentSourceId || source.gameSystemId !== record.gameSystemId)
-    throw new Error('Reusable definition unavailable.')
+    rejectDomain('NOT_FOUND', 'Reusable definition unavailable.')
   const owner = source.kind === 'USER' ? source.ownerUserId : null
   if (
     (source.kind === 'PLATFORM' &&
       (record.ownerUserId !== undefined || source.ownerUserId !== null)) ||
     (source.kind === 'USER' && (!owner || record.ownerUserId !== owner || owner !== actorUserId))
   )
-    throw new Error('Reusable definition unavailable.')
+    rejectDomain('NOT_FOUND', 'Reusable definition unavailable.')
   const metadataAbsent =
     record.contractVersion === undefined &&
     record.publishedAt === undefined &&
@@ -219,28 +220,29 @@ export function createConvexReusableDefinitionStore(
   return {
     async requireCurrent(definitionId) {
       const root = await readDefinitionRoot(ctx, definitionId, actorUserId)
-      if (!root?.current) throw new Error('Reusable definition is not currently published.')
+      if (!root?.current)
+        rejectDomain('INVALID_STATE', 'Reusable definition is not currently published.')
       return root.current
     },
     async saveDraft(input) {
       const root = await readDefinitionRoot(ctx, input.definitionId, actorUserId)
-      if (!root) throw new Error('Reusable definition unavailable.')
+      if (!root) rejectDomain('NOT_FOUND', 'Reusable definition unavailable.')
       await input.authorize(root)
       if (root.version !== input.expectedDefinitionVersion)
-        throw new Error('Reusable definition version is stale.')
+        rejectDomain('VERSION_STALE', 'Reusable definition version is stale.')
       const document = reusableDefinitionDocumentDtoSchema.parse(input.document)
       if (
         document.id !== root.id ||
         document.gameSystemId !== root.gameSystemId ||
         reusableDefinitionDocumentFamilyKey(document) !== root.definitionFamilyKey
       )
-        throw new Error('Reusable definition document does not match its root.')
+        rejectDomain('INVALID_INPUT', 'Reusable definition document does not match its root.')
       const stored = await readDefinitionDraft(ctx, root)
       const existing = stored?.draft
       const now = new Date().toISOString()
       if (existing) {
         if (input.expectedDraftVersion !== existing.version)
-          throw new Error('Reusable definition draft is stale.')
+          rejectDomain('VERSION_STALE', 'Reusable definition draft is stale.')
         const next = {
           ...existing,
           authorUserId: input.actorUserId,
@@ -259,7 +261,7 @@ export function createConvexReusableDefinitionStore(
         return reusableDefinitionDraftDtoSchema.parse(next)
       }
       if (input.expectedDraftVersion !== null)
-        throw new Error('Reusable definition draft does not exist.')
+        rejectDomain('NOT_FOUND', 'Reusable definition draft does not exist.')
       const next = {
         definitionId: root.id,
         gameSystemId: root.gameSystemId,
@@ -281,7 +283,7 @@ export function createConvexReusableDefinitionStore(
     },
     async publishDraft(input) {
       const root = await readDefinitionRoot(ctx, input.definitionId, actorUserId)
-      if (!root) throw new Error('Reusable definition unavailable.')
+      if (!root) rejectDomain('NOT_FOUND', 'Reusable definition unavailable.')
       input.authorize(root)
       const storedDraft = await readDefinitionDraft(ctx, root)
       const draft = storedDraft?.draft
@@ -291,7 +293,7 @@ export function createConvexReusableDefinitionStore(
         draft.version !== input.expectedDraftVersion ||
         draft.baseDefinitionVersion !== root.version
       )
-        throw new Error('Reusable definition draft is stale.')
+        rejectDomain('VERSION_STALE', 'Reusable definition draft is stale.')
       const dependencyIds = [...new Set(input.dependencyDefinitionIds(draft))]
         .filter((id) => id !== root.id)
         .sort()

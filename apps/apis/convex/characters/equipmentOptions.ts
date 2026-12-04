@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   characterSheetEquipmentOptionsInputSchema,
   characterSheetEquipmentOptionsResponseDtoSchema,
@@ -23,7 +24,7 @@ export const list = query({
       undefined,
       'resolution'
     )
-    if (!current) throw new Error('Character Equipment options are unavailable.')
+    if (!current) rejectDomain('NOT_FOUND', 'Character Equipment options are unavailable.')
     return current.sheet.reference.equipmentOptions
   }
 })

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   listCampaignInventoryAuditInputSchema,
@@ -21,7 +22,7 @@ export const list = query({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER')
-      throw new Error('Only the Campaign owner can read inventory audit history.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can read inventory audit history.')
     const cutoff = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString()
     const cursor = input.cursor
       ? await ctx.db

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { executeEncounterActorTokenBinding } from '@artificer-toolkit/encounter-persistence/actorTokenBindingPersistence'
 import { zodToConvex } from 'convex-helpers/server/zod4'
 import type { Validator } from 'convex/values'
@@ -42,7 +43,7 @@ export const execute = mutation({
       .withIndex('by_publicId', (q) => q.eq('id', args.encounterId.toLowerCase()))
       .unique()
     if (run && (await isRoomHeldRun(ctx, run)))
-      throw new Error('This Encounter is currently owned by its Campaign live table.')
+      rejectDomain('INVALID_STATE', 'This Encounter is currently owned by its Campaign live table.')
     return executeEncounterActorTokenBinding(encounterWriteTransaction(ctx), args, {
       readCharacterRules: async (campaign, characterId) =>
         (await loadCharacterSheetFacts(ctx, campaign.ownerUserId, characterId, campaign.id))

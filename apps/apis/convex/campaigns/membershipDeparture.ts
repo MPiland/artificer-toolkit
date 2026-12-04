@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import type { z } from 'zod'
 import {
@@ -52,7 +53,7 @@ async function depart(
       prior.actorUserId !== actorUserId ||
       prior.inputFingerprint !== inputFingerprint
     )
-      throw new Error('This command ID was already used with different input.')
+      rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
     const payload: unknown = JSON.parse(prior.payloadJson)
     if (!payload || typeof payload !== 'object' || !('receipt' in payload))
       throw new Error('Stored Campaign departure receipt is invalid.')
@@ -70,9 +71,9 @@ async function depart(
     campaignId,
     actorUserId
   )
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   if (reason === 'MEMBER_REMOVED' && actor.role !== 'OWNER')
-    throw new Error('Only the Campaign owner may remove a member.')
+    rejectDomain('NOT_ALLOWED', 'Only the Campaign owner may remove a member.')
   const departing = await ctx.db
     .query('campaignMemberships')
     .withIndex('by_campaignId_userId', (q) =>
@@ -80,9 +81,12 @@ async function depart(
     )
     .unique()
   if (!departing || departing.status !== 'ACTIVE' || departing.role !== 'PLAYER')
-    throw new Error('An active player membership is required; the Campaign owner cannot leave.')
+    rejectDomain(
+      'INVALID_INPUT',
+      'An active player membership is required; the Campaign owner cannot leave.'
+    )
   if (Date.parse(departing.accessStartedAt) !== Date.parse(input.expectedMembershipAccessStartedAt))
-    throw new Error('Campaign membership changed before this action completed.')
+    rejectDomain('VERSION_STALE', 'Campaign membership changed before this action completed.')
   await requireCampaignVersion(ctx, campaign.id, input.expectedCampaignVersion)
 
   for (const assignment of await ctx.db

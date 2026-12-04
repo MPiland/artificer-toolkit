@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { z } from '@artificer-toolkit/schema/zod'
 import {
@@ -46,11 +47,14 @@ export const publishDraft = mutation({
     if (subject.subjectKind === 'CREATURE') {
       const publishable = creaturePublicationDtoSchema.safeParse(subject.document)
       if (!publishable.success)
-        throw new Error(publishable.error.issues.map((issue) => issue.message).join(' '))
+        rejectDomain(
+          'INVALID_INPUT',
+          publishable.error.issues.map((issue) => issue.message).join(' ')
+        )
       await assertCreatureSensesDefined(ctx, publishable.data, state.userId)
       await assertCreatureLoadoutHands(ctx, publishable.data, state.userId)
       const armorClass = await readCreatureArmorClass(ctx, publishable.data, state.userId)
-      if (armorClass && !armorClass.ok) throw new Error(armorClass.reason)
+      if (armorClass && !armorClass.ok) rejectDomain('INVALID_INPUT', armorClass.reason)
     }
     if (subject.subjectKind === 'RACE' && subject.document.category === 'SUBRACE') {
       const { systemId, parentRaceId } = subject.document
@@ -61,7 +65,7 @@ export const publishDraft = mutation({
         )
         .take(500)
       if (siblings.filter((root) => root.id !== subject.document.id).length >= 499)
-        throw new Error('Race inheritance exceeds the authoring limit.')
+        rejectDomain('LIMIT_REACHED', 'Race inheritance exceeds the authoring limit.')
     }
     const equipment =
       subject.subjectKind === 'EQUIPMENT'

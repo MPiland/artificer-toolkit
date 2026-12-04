@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex } from 'convex-helpers/server/zod4'
 import {
   campaignInventoryOwnerVersionDtoSchema,
@@ -27,7 +28,7 @@ async function readOwnerVersion(
 ): Promise<CampaignInventoryOwnerVersionDto> {
   if (owner.kind === 'CAMPAIGN') {
     if (owner.campaignId.toLowerCase() !== campaign.id)
-      throw new Error('Inventory owner is unavailable in this Campaign.')
+      rejectDomain('NOT_FOUND', 'Inventory owner is unavailable in this Campaign.')
     return {
       owner: { kind: 'CAMPAIGN', campaignId: campaign.id },
       version: (await readCampaignInventory(ctx, campaign.id))?.version ?? 0
@@ -36,7 +37,7 @@ async function readOwnerVersion(
   if (owner.kind === 'VEHICLE') {
     const vehicleId = owner.vehicleId.toLowerCase()
     if (access === 'SOURCE' && member.role !== 'OWNER')
-      throw new Error('Only the Campaign owner can transfer Vehicle cargo.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can transfer Vehicle cargo.')
     await requireCampaignVehicleCargoAccess(ctx, campaign, member, vehicleId)
     return {
       owner: { kind: 'VEHICLE', vehicleId },
@@ -75,13 +76,13 @@ export const transferVersions = query({
     const input = campaignInventoryTransferOwnersInputSchema.parse(args.input)
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const [source, destination] = await Promise.all([
       readOwnerVersion(ctx, campaign, membership, input.source, 'SOURCE'),
       readOwnerVersion(ctx, campaign, membership, input.destination, 'DESTINATION')
     ])
     if (JSON.stringify(source.owner) === JSON.stringify(destination.owner))
-      throw new Error('Choose two different inventory owners.')
+      rejectDomain('INVALID_INPUT', 'Choose two different inventory owners.')
     return { sourceVersion: source.version, destinationVersion: destination.version }
   }
 })

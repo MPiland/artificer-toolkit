@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CharacterSheetNoteCommandInputDto } from '@artificer-toolkit/schema/api/characterSheetCommandInputs'
 import { characterStoredHeadSchema } from '@artificer-toolkit/schema/projections/characterPersistence'
 import { readCharacterNoteState } from '@artificer-toolkit/schema/projections/characterOperationalState'
@@ -27,7 +28,7 @@ export async function executeCharacterNoteCommand(
 ) {
   const id = await resolveCharacterId(ctx, lookupId)
   const stored = id ? await readCharacterHead(ctx, id) : null
-  if (!stored) throw new Error('Character Sheet is unavailable for the current user.')
+  if (!stored) rejectDomain('NOT_FOUND', 'Character Sheet is unavailable for the current user.')
   const { _id, _creationTime, ...headFields } = stored
   const active = characterStoredHeadSchema.parse(headFields)
   const authority = campaignId
@@ -36,11 +37,11 @@ export async function executeCharacterNoteCommand(
   if (authority && authority.assignment.userId !== active.userId)
     throw new Error('Stored Campaign Character assignment mismatch.')
   if (authority && active.userId !== userId) {
-    if (authority.campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (authority.campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     assertCampaignGmSheetCommandAllowed(command)
   }
   if (active.userId !== userId)
-    throw new Error('Character Sheet is unavailable for the current user.')
+    rejectDomain('NOT_FOUND', 'Character Sheet is unavailable for the current user.')
   // Personal commands retain the implicit assignment and Campaign deletion fence too.
   const campaign = await readCharacterCampaign(ctx, active, userId)
   const [draft, route, play, build, notes, noteGroups] = await Promise.all([
@@ -79,7 +80,7 @@ export async function executeCharacterNoteCommand(
   const replay = await readCharacterCommandReplay(ctx, scope)
   if (replay) return replay
   if (command.expectedVersion !== play.streamVersion)
-    throw new Error('Character Sheet changed; refresh before applying this command.')
+    rejectDomain('VERSION_STALE', 'Character Sheet changed; refresh before applying this command.')
   const occurredAt = new Date(
     Math.max(Date.now(), Date.parse(buildFields.updatedAt) + 1, Date.parse(play.updatedAt) + 1)
   ).toISOString()

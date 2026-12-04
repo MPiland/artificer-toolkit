@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignChatEntryDtoSchema,
@@ -52,12 +53,13 @@ async function evaluateOwnerRoll(
   roll: ExecuteCampaignPrivateRollInput['roll']
 ) {
   if (roll.characterId !== null || roll.source.kind !== 'MANUAL')
-    throw new Error('A manual Campaign roll is required without a Character.')
+    rejectDomain('INVALID_INPUT', 'A manual Campaign roll is required without a Character.')
   const [assignment] = await ctx.db
     .query('campaignCharacterAssignments')
     .withIndex('by_campaignId', (q) => q.eq('campaignId', campaign.id))
     .take(1)
-  if (!assignment) throw new Error('Assign at least one Character before making a Campaign roll.')
+  if (!assignment)
+    rejectDomain('INVALID_STATE', 'Assign at least one Character before making a Campaign roll.')
   await requireCampaignCharacterAuthority(ctx, campaign.id, assignment.characterId, userId)
   const system = await requireSystem(ctx, campaign.gameSystemId)
   return createRollRecord({
@@ -138,7 +140,7 @@ export const execute = mutation({
     const { userId } = actor.identity
     const input = executeCampaignRollInputSchema.parse(args)
     const authority = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (authority.campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (authority.campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     await assertConvexOwnsCampaignChat(ctx, authority.campaign.id)
     if (input.roll.characterId !== null) {
       await requireCampaignCharacterAuthority(
@@ -148,11 +150,11 @@ export const execute = mutation({
         userId
       )
     } else if (authority.membership.role !== 'OWNER' || input.roll.source.kind !== 'MANUAL') {
-      throw new Error('Only the Campaign owner may roll without an assigned Character.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner may roll without an assigned Character.')
     }
     // The GM has no one to send a GM roll to; their hidden rolls use executePrivate.
     if (input.destination === 'GM' && authority.membership.role === 'OWNER')
-      throw new Error('The GM rolls privately instead of to the GM.')
+      rejectDomain('INVALID_STATE', 'The GM rolls privately instead of to the GM.')
     const access =
       input.destination === 'TABLE'
         ? await openConversation(ctx, authority, 'TABLE')
@@ -197,8 +199,9 @@ export const executePrivate = mutation({
     const { userId } = actor.identity
     const input = executeCampaignPrivateRollInputSchema.parse(args)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
-    if (membership.role !== 'OWNER') throw new Error('Only the Campaign owner may roll privately.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
+    if (membership.role !== 'OWNER')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner may roll privately.')
     await assertConvexOwnsCampaignChat(ctx, campaign.id)
     const rollId = input.clientNonce.toLowerCase()
     const existing = await ctx.db
@@ -218,7 +221,7 @@ export const executePrivate = mutation({
           (existing.normalizedExpression ===
             parseRollExpression(roll.expression).normalizedExpression &&
             existing.evidence.mode === roll.rollMode))
-      if (!sameRoll) throw new Error('Roll nonce was used for a different roll.')
+      if (!sameRoll) rejectDomain('COMMAND_ID_REUSED', 'Roll nonce was used for a different roll.')
       return rollHistoryEntryDtoSchema.parse(
         presentRetainedRoll(existing, existing.characterId ? campaign.contentMaturity : null)
       )
@@ -259,9 +262,9 @@ export const reveal = mutation({
     const { userId } = actor.identity
     const input = revealCampaignRollInputSchema.parse(args)
     const authority = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (authority.campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (authority.campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     if (authority.membership.role !== 'OWNER')
-      throw new Error('Only the Campaign owner may reveal a roll.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner may reveal a roll.')
     await assertConvexOwnsCampaignChat(ctx, authority.campaign.id)
     const retained = await ctx.db
       .query('userRollHistory')
@@ -269,7 +272,7 @@ export const reveal = mutation({
       .unique()
     const gmCampaignRoll = retained?.gmCampaignRoll
     if (!retained || !gmCampaignRoll || gmCampaignRoll.campaignId !== authority.campaign.id)
-      throw new Error('Roll not found.')
+      rejectDomain('NOT_FOUND', 'Roll not found.')
     const access = await openConversation(ctx, authority, 'TABLE')
     const nonce = input.mode === 'FULL' ? retained.id : rollNoticeNonce(retained.id)
     const replay = await readConversationEntryReplay(
@@ -284,11 +287,11 @@ export const reveal = mutation({
         input.mode === 'FULL' &&
         !replay.rolls.some((entry) => entry.revealedByGm && entry.roll.id === retained.id)
       )
-        throw new Error('Chat nonce was used with a different roll.')
+        rejectDomain('COMMAND_ID_REUSED', 'Chat nonce was used with a different roll.')
       return presentChatEntry(ctx, replay, access.conversation, authority.campaign.contentMaturity)
     }
     const refusal = readRollRevealRefusal(gmCampaignRoll, input.mode)
-    if (refusal) throw new Error(refusal)
+    if (refusal) rejectDomain('INVALID_STATE', refusal)
     requireCampaignAuthorUsername(actor.username)
     const entry = await insertRollEntry(ctx, {
       authority,

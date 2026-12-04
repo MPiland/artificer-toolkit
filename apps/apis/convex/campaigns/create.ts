@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import type { z } from 'zod'
 import {
@@ -36,7 +37,7 @@ export async function createCampaignForOwner(
       .withIndex('by_ownerUserId_status', (q) => q.eq('ownerUserId', userId).eq('status', 'ACTIVE'))
       .take(limit)
     if (owned.length >= limit)
-      throw new Error('Your account has reached its activeHostedCampaigns limit.')
+      rejectDomain('LIMIT_REACHED', 'Your account has reached its activeHostedCampaigns limit.')
   }
   await requireRulesCatalogueBinding(ctx, {
     systemId: input.gameSystemId,
@@ -50,7 +51,7 @@ export async function createCampaignForOwner(
     .query('campaigns')
     .withIndex('by_publicId', (q) => q.eq('id', id))
     .unique()
-  if (existing) throw new Error('Campaign destination already exists.')
+  if (existing) rejectDomain('INVALID_STATE', 'Campaign destination already exists.')
   const publicId = await ensureAuthoredRouteId(ctx, 'CAMPAIGN', id)
   const now = new Date().toISOString()
   await ctx.db.insert(

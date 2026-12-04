@@ -53,7 +53,7 @@ export const get = query({
         q.eq('campaignId', campaign.id).eq('sessionNumber', input.sessionNumber)
       )
       .unique()
-    if (!session) throw new Error('Session not found.')
+    if (!session) rejectDomain('NOT_FOUND', 'Session not found.')
     return presentSession(session, campaign.contentMaturity)
   }
 })
@@ -84,7 +84,7 @@ export const create = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const previous = await ctx.db
       .query('campaignSessions')
       .withIndex('by_campaignId_sessionNumber', (q) => q.eq('campaignId', campaign.id))
@@ -126,9 +126,10 @@ export const update = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const existing = await requireSession(ctx, campaign.id, input.sessionId)
-    if (existing.version !== input.expectedVersion) throw new Error('Session version conflict.')
+    if (existing.version !== input.expectedVersion)
+      rejectDomain('VERSION_STALE', 'Session version conflict.')
     const merged = createCampaignSessionInputSchema.parse({
       campaignId: campaign.id,
       title: input.title === undefined ? existing.title : input.title,

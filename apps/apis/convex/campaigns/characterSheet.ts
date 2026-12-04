@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { listCampaignAdjustmentsInputSchema } from '@artificer-toolkit/schema/api/campaignLiveState'
 import {
@@ -51,7 +52,7 @@ export const executeRoll = mutation({
       input.characterId,
       userId
     )
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const { record, maturity } = await evaluateCharacterRoll(ctx, userId, input, campaignId)
     await retainUserRoll(ctx, userId, record, null)
     return presentRoll(record, maturity)
@@ -80,7 +81,7 @@ export const get = query({
     if (stored) return stored
     const current = await loadCharacterSheet(ctx, loadAsUserId, characterId, campaignId)
     if (!current || (party && !current.sheetState.partyVisibility.sheet))
-      throw new Error('Assigned Character not found.')
+      rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     return characterSheetResponseDtoSchema.parse(
       projectCharacterSheetForViewer(
         current.sheet,
@@ -115,7 +116,7 @@ export const panel = query({
       undefined,
       target.kind === 'SPELL' ? [target.source.spellId] : []
     )
-    if (!current) throw new Error('Assigned Character not found.')
+    if (!current) rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     return projectCharacterSheetPanel(current, target)
   }
 })
@@ -133,7 +134,7 @@ export const preparationOptions = query({
     })
     if (stored) return stored
     const current = await loadCharacterSheet(ctx, userId, characterId, campaignId)
-    if (!current) throw new Error('Assigned Character not found.')
+    if (!current) rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     return projectCharacterPreparationOptions(ctx, current)
   }
 })
@@ -145,7 +146,7 @@ export const restPreview = query({
     const { userId } = await requireIdentity(ctx)
     const { campaignId, characterId, input } = campaignCharacterRestPreviewInputSchema.parse(args)
     const current = await loadCharacterSheet(ctx, userId, characterId, campaignId)
-    if (!current) throw new Error('Assigned Character not found.')
+    if (!current) rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     return projectCharacterRestForViewer(
       (await prepareCharacterRest(ctx, userId, current, input)).preview,
       current.campaignContext

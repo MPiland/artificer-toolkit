@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   campaignCharacterStateSchema,
   type CampaignCharacterState
@@ -32,14 +33,15 @@ export async function requireCampaignCharacterAuthority(
     assignment.campaignId !== campaign.id ||
     (membership.role !== 'OWNER' && assignment.userId !== userId)
   )
-    throw new Error('Assigned Character not found.')
+    rejectDomain('NOT_FOUND', 'Assigned Character not found.')
   const member = await ctx.db
     .query('campaignMemberships')
     .withIndex('by_campaignId_userId', (q) =>
       q.eq('campaignId', campaign.id).eq('userId', assignment.userId)
     )
     .unique()
-  if (!member || member.status !== 'ACTIVE') throw new Error('Assigned Character not found.')
+  if (!member || member.status !== 'ACTIVE')
+    rejectDomain('NOT_FOUND', 'Assigned Character not found.')
   const character = await readCampaignAttachedCharacter(ctx, campaign, member, assignment)
   if (character.id !== characterId)
     throw new Error('Stored Campaign Character assignment mismatch.')
@@ -64,7 +66,7 @@ export async function readCampaignCharacterReader(
     .withIndex('by_characterId', (q) => q.eq('characterId', lookupId.toLowerCase()))
     .unique()
   if (!assignment || assignment.campaignId !== campaign.id)
-    throw new Error('Assigned Character not found.')
+    rejectDomain('NOT_FOUND', 'Assigned Character not found.')
   return { loadAsUserId: assignment.userId, party: assignment.userId !== userId }
 }
 

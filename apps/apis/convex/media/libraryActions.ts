@@ -1,5 +1,6 @@
 'use node'
 
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   mediaLibraryImageInputSchema,
@@ -9,7 +10,7 @@ import {
   signedImageDeliveryDtoSchema,
   type SignedImageDeliveryDto
 } from '@artificer-toolkit/schema/api/media'
-import { action } from '../_generated/server'
+import { action } from '../lib/actions'
 import { internal } from '../_generated/api'
 import { createMediaStorage } from './storage'
 
@@ -22,7 +23,7 @@ export const getImage = action({
       internal.media.library.readOwnedVariant,
       input
     )
-    if (!variant) throw new Error('Image is unavailable.')
+    if (!variant) rejectDomain('NOT_FOUND', 'Image is unavailable.')
     return signedImageDeliveryDtoSchema.parse({
       assetId: input.assetId,
       variantKind: input.variantKind,

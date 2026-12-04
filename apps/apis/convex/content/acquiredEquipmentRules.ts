@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   acquiredEquipmentRulesSchema,
   type AcquiredPresentation
@@ -58,10 +59,11 @@ export async function captureAcquiredEquipmentRules(
         (await input.canReadSharedRoot?.(root))
       )
     )
-      throw new Error('Acquired Equipment dependency is unavailable.')
+      rejectDomain('NOT_FOUND', 'Acquired Equipment dependency is unavailable.')
     const catalogue = readRootCatalogue(root)
     if (!catalogue.publishedActive)
-      throw new Error(
+      rejectDomain(
+        'INVALID_INPUT',
         `Acquired ${kind === 'EQUIPMENT' ? 'Equipment' : 'Spell'} must have an active publication.`
       )
     return { root, catalogue }
@@ -120,7 +122,10 @@ export async function captureAcquiredEquipmentRules(
     }
   }
   if (spellIds.size > 500)
-    throw new Error('Acquired Equipment Spell dependencies exceed the complete catalogue limit.')
+    rejectDomain(
+      'LIMIT_REACHED',
+      'Acquired Equipment Spell dependencies exceed the complete catalogue limit.'
+    )
   const sources = [equipment]
   for (const id of [...spellIds].sort()) {
     const { root, catalogue } = await readRoot(id, 'SPELL')

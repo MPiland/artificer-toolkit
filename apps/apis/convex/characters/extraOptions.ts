@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   characterSheetExtraCatalogReadInputSchema,
@@ -22,10 +23,10 @@ export const list = query({
     const { userId } = await requireIdentity(ctx)
     const input = characterSheetExtraCatalogReadInputSchema.parse(args)
     const id = await resolveCharacterId(ctx, input.id)
-    if (!id) throw new Error('Character extras are unavailable for the current user.')
+    if (!id) rejectDomain('NOT_FOUND', 'Character extras are unavailable for the current user.')
     const active = await readCharacterRow(ctx, id)
     if (!active || active.userId !== userId || active.status !== 'ACTIVE')
-      throw new Error('Character extras are unavailable for the current user.')
+      rejectDomain('NOT_FOUND', 'Character extras are unavailable for the current user.')
     const character = readCharacterRecord(active)
     const sources = await readCharacterSources(ctx, character, userId)
     const roots = await readCharacterSourceRoots(ctx, character.systemId, sources, input.kind)
@@ -59,7 +60,7 @@ export const list = query({
             sources
           )
           if (!publication || !sources.campaign)
-            throw new Error('Character extra source is unavailable.')
+            rejectDomain('NOT_FOUND', 'Character extra source is unavailable.')
           const { document } = publication
           const maturity = sources.campaign.contentMaturity
           return {

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { Doc } from '../_generated/dataModel'
@@ -37,7 +38,7 @@ export async function validateCampaignUpdateDependencies(
   for (const assignment of assignments.sort((a, b) => a.characterId.localeCompare(b.characterId))) {
     await requireCampaignCharacterAuthority(ctx, campaign.id, assignment.characterId, userId)
     const record = await readCharacterRow(ctx, assignment.characterId)
-    if (!record) throw new Error('Assigned Character is unavailable.')
+    if (!record) rejectDomain('NOT_FOUND', 'Assigned Character is unavailable.')
     if (removedSources.size > 0) {
       const current = readCharacterRecord(record) as CharacterAuthored
       const draft = await ctx.db
@@ -65,11 +66,12 @@ export async function validateCampaignUpdateDependencies(
             checksumCanonicalJson(prepared.character.intent) !==
               checksumCanonicalJson(character.intent)
           )
-            throw new Error('Authored choices would lose source access.')
-        } catch (cause) {
-          throw new Error(`Campaign Rules Catalogues are required by Character ${record.id}.`, {
-            cause
-          })
+            rejectDomain('INVALID_STATE', 'Authored choices would lose source access.')
+        } catch {
+          rejectDomain(
+            'INVALID_STATE',
+            `Campaign Rules Catalogues are required by Character ${record.id}.`
+          )
         }
       }
     }
@@ -93,11 +95,11 @@ export async function validateCampaignUpdateDependencies(
       if (
         !(await readCampaignSharedAuthorizedRoot(ctx, campaign, share.subjectKind, share.subjectId))
       )
-        throw new Error('Shared content is unavailable.')
-    } catch (cause) {
-      throw new Error(
-        `Campaign Rules Catalogues are required by shared ${share.subjectKind} ${share.subjectId}.`,
-        { cause }
+        rejectDomain('NOT_FOUND', 'Shared content is unavailable.')
+    } catch {
+      rejectDomain(
+        'INVALID_STATE',
+        `Campaign Rules Catalogues are required by shared ${share.subjectKind} ${share.subjectId}.`
       )
     }
   }
@@ -111,10 +113,11 @@ export async function validateCampaignUpdateDependencies(
     equipmentIds.add(item.equipmentId)
     try {
       await readPartyEquipment(ctx, campaign, item.equipmentId)
-    } catch (cause) {
-      throw new Error(`Campaign Rules Catalogues are required by Equipment ${item.equipmentId}.`, {
-        cause
-      })
+    } catch {
+      rejectDomain(
+        'INVALID_STATE',
+        `Campaign Rules Catalogues are required by Equipment ${item.equipmentId}.`
+      )
     }
   }
   const vehicleIds = new Set<string>()
@@ -125,8 +128,11 @@ export async function validateCampaignUpdateDependencies(
     vehicleIds.add(vehicle.vehicleDefinitionId)
     try {
       await requireCampaignVehicleDefinition(ctx, campaign, vehicle.vehicleDefinitionId)
-    } catch (cause) {
-      throw new Error(`Campaign Rules Catalogues are required by Vehicle ${vehicle.id}.`, { cause })
+    } catch {
+      rejectDomain(
+        'INVALID_STATE',
+        `Campaign Rules Catalogues are required by Vehicle ${vehicle.id}.`
+      )
     }
   }
 }

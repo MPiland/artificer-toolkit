@@ -107,16 +107,16 @@ export const get = query({
           .eq('announcementPublicId', input.announcementPublicId.toLowerCase())
       )
       .unique()
-    if (!record) throw new Error('Announcement not found.')
+    if (!record) rejectDomain('NOT_FOUND', 'Announcement not found.')
     if (record.scope === 'PARTY') {
-      if (membership.role !== 'PLAYER') throw new Error('Announcement not found.')
+      if (membership.role !== 'PLAYER') rejectDomain('NOT_FOUND', 'Announcement not found.')
       const party = await readParty(ctx, campaign.id)
       if (
         !party ||
         party.id !== record.partyId ||
         !(await isPartyMember(ctx, party.id, membership))
       )
-        throw new Error('Announcement not found.')
+        rejectDomain('NOT_FOUND', 'Announcement not found.')
     }
     return present(record, campaign, membership.role === 'OWNER')
   }
@@ -130,7 +130,7 @@ export const create = mutation({
     const input = createCampaignAnnouncementInputSchema.parse(args)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const inputFingerprint = checksumCanonicalJson(input)
     const commandId = input.commandId.toLowerCase()
     let partyId: string | null = null
@@ -149,7 +149,7 @@ export const create = mutation({
       .unique()
     if (prior) {
       if (prior.inputFingerprint !== inputFingerprint)
-        throw new Error('This command ID was already used with different input.')
+        rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
       return present(prior, campaign, true)
     }
     const record = campaignStoredAnnouncementSchema.parse({

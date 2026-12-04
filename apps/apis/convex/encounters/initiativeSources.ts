@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { prepareEncounterInitiativeSources } from '@artificer-toolkit/rules-runtime/encounterInitiativeSources'
 import { readInitiativeSourceRoll } from '@artificer-toolkit/rules-runtime/encounterInitiativeRoll'
 import type { InitiativeFactSources } from '@artificer-toolkit/schema/shared/initiativeFactSources'
@@ -45,7 +46,7 @@ export async function readActorInitiativeRoll(
   const source = (await loadEncounterInitiativeSources(ctx, state, campaign)).actors.find(
     (candidate) => candidate.actor.id === actorId
   )
-  if (!source) throw new Error('Encounter initiative source was not found.')
+  if (!source) rejectDomain('NOT_FOUND', 'Encounter initiative source was not found.')
   const { characterId, expression, rollMode } = readInitiativeSourceRoll(source)
   return { characterId, expression, rollMode }
 }

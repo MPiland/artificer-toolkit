@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { v } from 'convex/values'
 import {
@@ -114,7 +115,7 @@ export const retry = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER')
-      throw new Error('Only the Campaign owner can retry inventory cleanup.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can retry inventory cleanup.')
     await readVehicleCleanupJob(ctx, input.jobId, campaign.id)
     return ctx.runMutation(internal.campaigns.vehicleCleanup.retry, { jobId: input.jobId })
   }

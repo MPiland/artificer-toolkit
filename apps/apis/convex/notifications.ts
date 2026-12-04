@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -55,7 +56,7 @@ export const markRead = mutation({
       .query('notificationFeedItems')
       .withIndex('by_userId_id', (q) => q.eq('userId', userId).eq('id', id))
       .unique()
-    if (!item) throw new Error('Notification is unavailable.')
+    if (!item) rejectDomain('NOT_FOUND', 'Notification is unavailable.')
     const now = new Date().toISOString()
     await ctx.db.patch(item._id, { readAt: item.readAt ?? now, seenAt: item.seenAt ?? now })
     return { ok: true } as const

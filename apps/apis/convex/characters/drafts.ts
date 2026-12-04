@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import * as zMini from 'zod/mini'
 import { ConvexError, v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
@@ -67,7 +68,7 @@ async function openDraft(
     .query('characterReceiptPurgeJobs')
     .withIndex('by_characterId', (q) => q.eq('characterId', characterId))
     .unique()
-  if (retiring) throw new Error('This Character identity is still being deleted.')
+  if (retiring) rejectDomain('INVALID_STATE', 'This Character identity is still being deleted.')
   if (!active) {
     const entitlement = await ctx.db
       .query('accountEntitlements')
@@ -91,7 +92,7 @@ async function openDraft(
           ...drafts.map((record) => record.characterId)
         ]).size >= limit
       ) {
-        throw new Error('Your account has reached its personalCharacters limit.')
+        rejectDomain('LIMIT_REACHED', 'Your account has reached its personalCharacters limit.')
       }
     }
   }
@@ -136,20 +137,23 @@ export async function saveCharacterDraft(
 ): Promise<CharacterBuilderDraftDto> {
   const { userId } = await requireIdentity(ctx)
   if (input.characterId !== input.character.id)
-    throw new Error('Character draft route and payload identities do not match.')
+    rejectDomain('INVALID_STATE', 'Character draft route and payload identities do not match.')
   const draft = await ctx.db
     .query('characterDrafts')
     .withIndex('by_characterId', (q) => q.eq('characterId', input.characterId))
     .unique()
   if (!draft) throw draftReplaced('Character draft is unavailable; it was finalized or discarded.')
   if (draft.userId !== userId)
-    throw new Error('Character draft is unavailable for the current user; reopen it before saving.')
+    rejectDomain(
+      'NOT_FOUND',
+      'Character draft is unavailable for the current user; reopen it before saving.'
+    )
   if (draft.id !== input.expectedDraftId)
     throw draftReplaced('Character draft generation changed; reopen it before saving.')
   if (draft.systemId !== input.character.systemId)
-    throw new Error('Character Game System is immutable.')
+    rejectDomain('INVALID_STATE', 'Character Game System is immutable.')
   if (input.mode !== draft.mode)
-    throw new Error('Character draft mode does not match the current Character.')
+    rejectDomain('INVALID_INPUT', 'Character draft mode does not match the current Character.')
   if (
     input.baseActiveUpdatedAt !== undefined &&
     input.baseActiveUpdatedAt !== draft.baseActiveUpdatedAt
@@ -195,14 +199,14 @@ export const create = mutation({
       (state.active && state.active.userId !== userId) ||
       (state.draft && state.draft.userId !== userId)
     ) {
-      throw new Error('Character cannot be edited by the current user.')
+      rejectDomain('NOT_ALLOWED', 'Character cannot be edited by the current user.')
     }
     const existing = state.draft ? await readCharacterDraft(ctx, state.draft, state.active) : null
     const current = state.active ? readCharacterRecord(state.active) : null
     const character =
       existing?.payload.character ?? current ?? createEmptyCharacterAuthored({ ...input, userId })
     if (character.systemId !== input.systemId) {
-      throw new Error('Character Game System is immutable.')
+      rejectDomain('INVALID_STATE', 'Character Game System is immutable.')
     }
     if (existing) {
       await requireSystem(ctx, input.systemId)
@@ -269,7 +273,10 @@ export const discard = mutation({
       const { active, draft } = await loadCharacterState(ctx, id)
       if (draft?.userId === userId && (!active || active.userId === userId)) {
         if (draft.id !== input.expectedDraftId)
-          throw new Error('Character draft generation changed; reopen it before discarding.')
+          rejectDomain(
+            'VERSION_STALE',
+            'Character draft generation changed; reopen it before discarding.'
+          )
         await deleteCharacterDraftPayload(ctx, draft)
         await ctx.db.delete(draft._id)
         await syncAccountUsage(ctx, 'personalCharacters', draft.characterId)

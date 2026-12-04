@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   characterSheetPanelInputSchema,
@@ -111,7 +112,8 @@ export const get = query({
       undefined,
       input.target.kind === 'SPELL' ? [input.target.source.spellId] : []
     )
-    if (!current) throw new Error('Character Sheet panel is unavailable for the current user.')
+    if (!current)
+      rejectDomain('NOT_FOUND', 'Character Sheet panel is unavailable for the current user.')
     return projectCharacterSheetPanel(current, input.target)
   }
 })

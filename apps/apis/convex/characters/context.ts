@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { authoredSourceKindsByTable } from '@artificer-toolkit/authoring/nodeRuntime/authoredSourceFacts'
 import type {
   AuthoredCurrentSourceIdentity,
@@ -229,7 +230,8 @@ export async function loadCharacterRuleContext(
       const hinted = rootIds.size === 0
       if (hinted) {
         const hint = hints.get(featureId)
-        if (!hint) throw new Error(`Standalone feature ${featureId} requires its source root.`)
+        if (!hint)
+          rejectDomain('INVALID_INPUT', `Standalone feature ${featureId} requires its source root.`)
         rootIds.add(hint)
       }
       for (const rootId of rootIds) {
@@ -240,7 +242,10 @@ export async function loadCharacterRuleContext(
           continue
         }
         if (hinted && !publicationFeatureIds(published).has(featureId))
-          throw new Error(`Feature source hint ${rootId} does not hold feature ${featureId}.`)
+          rejectDomain(
+            'INVALID_INPUT',
+            `Feature source hint ${rootId} does not hold feature ${featureId}.`
+          )
         matched.push(published)
       }
     }

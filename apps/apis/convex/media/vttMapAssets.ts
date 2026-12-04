@@ -42,10 +42,10 @@ export const readDelivery = internalQuery({
     const { userId } = await requireIdentity(ctx)
     const asset = await findAsset(ctx, assetId.toLowerCase())
     if (!asset || asset.profileClass !== 'VTT_MAP' || asset.status !== 'READY')
-      throw new Error('Map is unavailable.')
+      rejectDomain('NOT_FOUND', 'Map is unavailable.')
     await requireMapUploader(ctx, asset.ownerUserId)
     if (asset.ownerUserId !== userId && !(await readsCampaignMap(ctx, asset.id, userId)))
-      throw new Error('Map is unavailable.')
+      rejectDomain('NOT_FOUND', 'Map is unavailable.')
     const { _id, _creationTime, ...stored } = asset
     return vttMapStoredAssetSchema.parse(stored)
   }
@@ -120,7 +120,7 @@ async function requireActiveOwner(
 ) {
   const authority = await requireCampaignAuthority(ctx, campaignId, userId)
   if (authority.membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-  if (authority.campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (authority.campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   return authority
 }
 
@@ -150,15 +150,16 @@ export const beginFinalize = internalMutation({
     }
     // Processing is the uploader's own; which Scene uses the map is authorized when it is attached.
     const { asset } = await ownedAsset(ctx, args.assetId.toLowerCase())
-    if (asset.profileClass !== 'VTT_MAP') throw new Error('Map is unavailable.')
-    if (asset.operation) throw new Error('Map processing is still running. Try again shortly.')
+    if (asset.profileClass !== 'VTT_MAP') rejectDomain('NOT_FOUND', 'Map is unavailable.')
+    if (asset.operation)
+      rejectDomain('INVALID_STATE', 'Map processing is still running. Try again shortly.')
     if (asset.status === 'READY')
       return {
         kind: 'CURRENT',
         result: { assetId: asset.id, status: 'READY' }
       }
     if (asset.status !== 'PENDING_UPLOAD' || !asset.rawObjectKey)
-      throw new Error('Map is unavailable.')
+      rejectDomain('NOT_FOUND', 'Map is unavailable.')
     const operationId = crypto.randomUUID()
     const operation = {
       id: operationId,
@@ -188,7 +189,7 @@ export const finishFinalize = internalMutation({
   handler: async (ctx, args): Promise<FinalizeVttMapUploadOutput> => {
     const input = vttMapFinalizeInputSchema.parse(args)
     const { authenticated, asset } = await ownedAsset(ctx, input.assetId.toLowerCase())
-    if (asset.profileClass !== 'VTT_MAP') throw new Error('Map is unavailable.')
+    if (asset.profileClass !== 'VTT_MAP') rejectDomain('NOT_FOUND', 'Map is unavailable.')
     const operation = asset.operation
     if (
       asset.status !== 'PROCESSING' ||
@@ -197,7 +198,8 @@ export const finishFinalize = internalMutation({
       Date.now() >= operation.expiresAt
     )
       throw new Error('Map processing is no longer current.')
-    if (input.width * input.height > 64_000_000) throw new Error('Map dimensions are unavailable.')
+    if (input.width * input.height > 64_000_000)
+      rejectDomain('NOT_FOUND', 'Map dimensions are unavailable.')
 
     const expectedKeys = outputKeys(asset.id, operation.id)
     const expectedTiles = Math.ceil(input.height / 1024) * Math.ceil(input.width / 1024)

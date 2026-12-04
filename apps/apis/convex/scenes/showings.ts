@@ -64,20 +64,23 @@ export const show = mutation({
   handler: async (ctx, args) => {
     const input = showCampaignSceneInputSchema.parse(args)
     const { campaign, userId } = await requireOwnedCampaign(ctx, input.campaignId.toLowerCase())
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const sceneId = input.sceneId.toLowerCase()
     const scene = await ctx.db
       .query('campaignScenes')
       .withIndex('by_publicId', (q) => q.eq('id', sceneId))
       .unique()
     if (!scene || scene.campaignId !== campaign.id)
-      throw new Error('Campaign live Scene was not found.')
+      rejectDomain('NOT_FOUND', 'Campaign live Scene was not found.')
     const presentation = await ctx.db
       .query('campaignScenePresentations')
       .withIndex('by_campaignId', (q) => q.eq('campaignId', campaign.id))
       .unique()
     if (presentation?.sceneId === sceneId)
-      throw new Error('This Scene is already in front of players. It is the presented Scene.')
+      rejectDomain(
+        'INVALID_STATE',
+        'This Scene is already in front of players. It is the presented Scene.'
+      )
     await requireSceneMap(ctx, campaign.id, scene.map, null)
     const showing = sceneStoredShowingSchema.parse({
       campaignId: campaign.id,

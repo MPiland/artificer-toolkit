@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { campaignStoredRevisionSchema } from '@artificer-toolkit/schema/projections/campaignPersistence'
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -35,7 +36,7 @@ export async function requireCampaignVersion(
 ) {
   const revision = await readCampaignRevision(ctx, campaignId)
   if (revision.version !== expectedVersion)
-    throw new Error('Campaign changed before this action completed.')
+    rejectDomain('VERSION_STALE', 'Campaign changed before this action completed.')
   return revision
 }
 

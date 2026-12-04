@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   makeFunctionReference,
   paginationOptsValidator,
@@ -305,7 +306,7 @@ export function chunkImportPreviewLookupRequests(
   let chunk: ImportPreviewExactLookupRequest[] = []
   for (const request of unique) {
     if (argumentBytes([request]) > IMPORT_PREVIEW_LOOKUP_ARGUMENT_MAX_BYTES)
-      throw new Error('One import preview lookup request is too large.')
+      rejectDomain('LIMIT_REACHED', 'One import preview lookup request is too large.')
     const candidate = [...chunk, request]
     if (
       chunk.length > 0 &&
@@ -521,10 +522,10 @@ async function requireRunningImportJobOwner(ctx: QueryCtx, jobId: string) {
     .query('importJobs')
     .withIndex('by_publicId', (query) => query.eq('id', jobId))
     .unique()
-  if (!row) throw new Error('Import job is unavailable.')
+  if (!row) rejectDomain('NOT_FOUND', 'Import job is unavailable.')
   const job = parseImportJob(row)
   if (job.status !== 'RUNNING' || job.expiresAt <= Date.now())
-    throw new Error('Import job is unavailable.')
+    rejectDomain('NOT_FOUND', 'Import job is unavailable.')
   await requireCurrentImportOwner(ctx, job.ownerUserId)
   return job.ownerUserId
 }
@@ -541,7 +542,7 @@ async function loadExactForUser(
     argumentBytes(requests) > IMPORT_PREVIEW_LOOKUP_ARGUMENT_MAX_BYTES ||
     new Set(requests.map(exactRequestKey)).size !== requests.length
   )
-    throw new Error('Import preview lookup request is invalid.')
+    rejectDomain('INVALID_INPUT', 'Import preview lookup request is invalid.')
 
   const importReferences = new Map<string, ImportReferenceSnapshot>()
   const activeAuthored = new Map<string, ActiveAuthoredSnapshot>()

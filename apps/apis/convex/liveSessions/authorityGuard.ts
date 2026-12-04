@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { QueryCtx } from '../_generated/server'
 import type { Doc } from '../_generated/dataModel'
 import { LIVE_SESSION_TICKET_TTL_SECONDS } from '@artificer-toolkit/schema/api/liveSessionIdentity'
@@ -48,12 +49,15 @@ export async function isRoomHeldRun(
 /** Chat and Campaign rolls are room commands while the Campaign's live table holds authority. */
 export async function assertConvexOwnsCampaignChat(ctx: QueryCtx, campaignId: string) {
   if (await readLiveCampaignAuthority(ctx, campaignId))
-    throw new Error('The live table owns chat and rolls; use the room to send them.')
+    rejectDomain('INVALID_STATE', 'The live table owns chat and rolls; use the room to send them.')
 }
 
 export async function assertConvexOwnsCharacterPlay(ctx: QueryCtx, characterId: string) {
   if (await readCharacterLiveHold(ctx, characterId))
-    throw new Error('This Character is held by its live table; use the room for play commands.')
+    rejectDomain(
+      'INVALID_STATE',
+      'This Character is held by its live table; use the room for play commands.'
+    )
 }
 
 export async function requireCampaignLiveAuthority(
@@ -66,7 +70,7 @@ export async function requireCampaignLiveAuthority(
     isExpiredActivatingAuthority(authority) ||
     authority.epoch !== input.epoch.toLowerCase()
   )
-    throw new Error('Live Session authority is stale.')
+    rejectDomain('VERSION_STALE', 'Live Session authority is stale.')
   return authority
 }
 
@@ -75,11 +79,12 @@ export async function requireActiveCampaignLiveAuthority(
   input: { campaignId: string; epoch: string }
 ) {
   const authority = await requireCampaignLiveAuthority(ctx, input)
-  if (authority.phase !== 'DO_ACTIVE') throw new Error('Live Session authority is not active.')
+  if (authority.phase !== 'DO_ACTIVE')
+    rejectDomain('INVALID_STATE', 'Live Session authority is not active.')
   const deletion = await ctx.db
     .query('campaignDeletionJobs')
     .withIndex('by_campaignId', (q) => q.eq('campaignId', authority.campaignId))
     .unique()
-  if (deletion) throw new Error('Campaign not found.')
+  if (deletion) rejectDomain('NOT_FOUND', 'Campaign not found.')
   return authority
 }

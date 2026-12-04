@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignLiveSceneListPageSchema,
@@ -36,7 +37,7 @@ async function ownedCampaign(
   const { userId } = await requireIdentity(ctx)
   const { campaign, membership } = await requireCampaignAuthority(ctx, lower(campaignId), userId)
   if (membership.role !== 'OWNER')
-    throw new Error('Scene definitions are only available to the Campaign owner.')
+    rejectDomain('NOT_ALLOWED', 'Scene definitions are only available to the Campaign owner.')
   return campaign
 }
 
@@ -50,7 +51,8 @@ export const get = query({
       .query('sceneDefinitions')
       .withIndex('by_publicId', (q) => q.eq('id', lower(input.sceneId)))
       .unique()
-    if (!row || row.campaignId !== campaign.id) throw new Error('Scene definition is unavailable.')
+    if (!row || row.campaignId !== campaign.id)
+      rejectDomain('NOT_FOUND', 'Scene definition is unavailable.')
     return sceneDefinitionHeaderSchema.parse(sceneStoredDefinitionSchema.parse(stored(row)))
   }
 })
@@ -117,7 +119,7 @@ export const entities = query({
       definition.campaignId !== campaign.id ||
       definition.saveId !== lower(input.saveId)
     )
-      throw new Error('Scene definition version is unavailable.')
+      rejectDomain('NOT_FOUND', 'Scene definition version is unavailable.')
     const result = await ctx.db
       .query('sceneDefinitionEntities')
       .withIndex('by_saveId_collection_ordinal', (q) =>

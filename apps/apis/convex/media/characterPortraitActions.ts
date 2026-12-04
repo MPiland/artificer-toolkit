@@ -3,6 +3,7 @@
 import * as zMini from 'zod/mini'
 
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   avatarBindingSchema,
   characterPortraitLookupSchema,
@@ -16,7 +17,7 @@ import {
   signedImageDeliveryDtoSchema,
   type SignedImageDeliveryDto
 } from '@artificer-toolkit/schema/api/media'
-import { action } from '../_generated/server'
+import { action } from '../lib/actions'
 import { internal } from '../_generated/api'
 import { deliverReferencedImage, processImageClaim } from './imageProcessing'
 import { MediaValidationError } from './processing'
@@ -42,7 +43,8 @@ export const save = action({
         assetId: claim.asset.id,
         operationId: claim.operation.id
       })
-      throw new Error(
+      rejectDomain(
+        'INVALID_INPUT',
         error instanceof MediaValidationError
           ? error.message
           : 'Could not save the image. Try again.'
