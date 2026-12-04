@@ -22,6 +22,7 @@ import { readDefinitionRoot } from '../content/definitionStore'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { query } from '../lib/queries'
 import { requireIdentity } from '../lib/identity'
+import { reportSheetCommandRefusals } from './sheetCommandRejection'
 import { loadCharacterSheet } from './sheetPreparation'
 import { assertConvexOwnsCharacterPlay } from '../liveSessions/authorityGuard'
 
@@ -176,12 +177,14 @@ export const preview = query({
   handler: async (ctx, args) => {
     const { userId } = await requireIdentity(ctx)
     const input = characterRestPreviewInputSchema.parse(args)
-    const current = await loadCharacterSheet(ctx, userId, input.id)
-    if (!current)
-      throw new CharacterSheetCommandError('Character Sheet is unavailable for the current user.')
-    return projectCharacterRestForViewer(
-      (await prepareCharacterRest(ctx, userId, current, input.input)).preview,
-      current.campaignContext
-    )
+    return reportSheetCommandRefusals(async () => {
+      const current = await loadCharacterSheet(ctx, userId, input.id)
+      if (!current)
+        throw new CharacterSheetCommandError('Character Sheet is unavailable for the current user.')
+      return projectCharacterRestForViewer(
+        (await prepareCharacterRest(ctx, userId, current, input.input)).preview,
+        current.campaignContext
+      )
+    })
   }
 })

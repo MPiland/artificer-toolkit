@@ -85,6 +85,7 @@ import { readCharacterEquipmentCatalogue } from './builderContext'
 import { readDefinitionRoot } from '../content/definitionStore'
 import { mutation } from '../lib/mutations'
 import { requireIdentity } from '../lib/identity'
+import { reportSheetCommandRefusals } from './sheetCommandRejection'
 import { loadCharacterSheet, projectCharacterSheetFacts } from './sheetPreparation'
 import { writeCharacterRecord } from './characterWrites'
 import { storeCharacterSheetSections } from './sheetSectionDerivation'
@@ -815,10 +816,12 @@ export const execute = mutation({
   returns: () => zodToConvex(characterSheetCommandResponseDtoSchema),
   handler: async (ctx, args): Promise<CharacterSheetCommandResponseDto> => {
     const { userId } = await requireIdentity(ctx)
-    return executeCharacterSheetCommandAcknowledgement(
-      ctx,
-      userId,
-      characterSheetExecuteInputSchema.parse(args)
+    return reportSheetCommandRefusals(() =>
+      executeCharacterSheetCommandAcknowledgement(
+        ctx,
+        userId,
+        characterSheetExecuteInputSchema.parse(args)
+      )
     )
   }
 })

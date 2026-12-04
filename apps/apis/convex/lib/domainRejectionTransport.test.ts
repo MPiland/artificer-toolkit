@@ -7,6 +7,8 @@ import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRej
 import { CharacterSheetCommandError } from '@artificer-toolkit/rules-runtime/character/sheetCommandError'
 import { api } from '../_generated/api'
 import type { ActionCtx } from '../_generated/server'
+import { reportSheetCommandRefusals } from '../characters/sheetCommandRejection'
+import { translateDomainRejections } from './domainRejectionTransport'
 import { action } from './actions'
 import { mutation } from './mutations'
 import { query } from './queries'
@@ -77,13 +79,12 @@ describe('Encounter domain rejections at the Convex boundary', () => {
   })
 
   it('report a refused Sheet command with its message as an invalid-state rejection', async () => {
-    const refusing = mutation({
-      args: () => ({}),
-      handler: () => {
+    const translated = translateDomainRejections(() =>
+      reportSheetCommandRefusals(async () => {
         throw new CharacterSheetCommandError('"Quiver" has no room for "Arrows".')
-      }
-    }) as unknown as { _handler: (ctx: unknown, args: object) => Promise<never> }
-    expect(await domainRejection(refusing._handler({}, {}))).toStrictEqual({
+      })
+    )
+    expect(await domainRejection(translated({}))).toStrictEqual({
       code: 'DOMAIN_REJECTED',
       reason: 'INVALID_STATE',
       message: '"Quiver" has no room for "Arrows".'

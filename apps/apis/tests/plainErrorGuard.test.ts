@@ -50,6 +50,7 @@ const PLAIN_MODULES: readonly (readonly [RegExp, string])[] = [
 /** Message wording that only names a broken stored state or a violated bound. */
 const PLAIN_MESSAGES: readonly (readonly [RegExp, string])[] = [
   [/^Unauthenticated$/, 'Sign-in guard: the client routes to sign-in, not a message.'],
+  [/^Forbidden$/, 'Superadmin gate; the response must not describe the boundary.'],
   [/^Authenticated user /, 'Auth profile invariant.'],
   [
     /mismatch|do(es)? not match|inconsistent|integrity|invalid\.$|not canonical|orphan|duplicated|out of order/i,
