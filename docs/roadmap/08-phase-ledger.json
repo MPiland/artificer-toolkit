@@ -2774,16 +2774,16 @@
         {
           "id": "PLATFORM-30",
           "title": "Every refusal a user can hit explains itself on deployed Convex",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/apis/convex/campaigns/refusalReasons.test.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User approval (2026-12-03): \"Yes add that app wide task\" — after the m921 review found user-facing plain-Error refusals outside Social that deployed Convex redacts to \"Server Error\"."
           ],
           "tasks": [
             {
               "id": "PLATFORM-30.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["PLATFORM-30.1", "PLATFORM-30.2"],
               "wsjf": {
                 "bv": 8,
@@ -2791,24 +2791,35 @@
                 "rr": 5,
                 "size": 5
               },
-              "text": "Inventory every plain Error thrown from a public Convex function in apps/apis/convex that a user can trigger (known from the m921 review: campaigns chat, membershipDeparture, notebooks, ownership, create limits, sessionRsvps; characters drafts and sheetCommands; content draftCommands; encounters blueprints and runs; imports; liveSessions; media; loot). Convert each user-facing refusal to the shared rejectDomain / DOMAIN_REJECTED data (packages/schema domainRejections, adding reasons where none fit) so web errorMessage shows the reason; keep internal invariants and the documented anti-oracle and Worker-secret exceptions plain (docs/architecture/live-sessions.md). Add a guard test that fails when a public function throws a plain Error outside an allowlist, plus convex-test regressions per domain that assert the ConvexError data. Update docs/architecture where the error contract is described."
+              "text": "Inventory every plain Error thrown from a public Convex function in apps/apis/convex that a user can trigger (known from the m921 review: campaigns chat, membershipDeparture, notebooks, ownership, create limits, sessionRsvps; characters drafts and sheetCommands; content draftCommands; encounters blueprints and runs; imports; liveSessions; media; loot). Convert each user-facing refusal to the shared rejectDomain / DOMAIN_REJECTED data (packages/schema domainRejections, adding reasons where none fit) so web errorMessage shows the reason; keep internal invariants and the documented anti-oracle and Worker-secret exceptions plain (docs/architecture/live-sessions.md). Add a guard test that fails when a public function throws a plain Error outside an allowlist, plus convex-test regressions per domain that assert the ConvexError data. Update docs/architecture where the error contract is described.",
+              "mergedAt": "2026-12-04"
             }
           ],
           "acs": [
             {
               "id": "PLATFORM-30.1",
               "text": "When any action a user takes is refused (not found, not allowed, limit reached, wrong state, invalid input), the user sees the specific reason in production, never a generic \"Server Error\"; internal faults and the documented anti-oracle exceptions stay generic.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User approval (2026-12-03): \"Yes add that app wide task\" — after the m921 review found user-facing plain-Error refusals outside Social that deployed Convex redacts to \"Server Error\"."
+              ],
+              "proof": [
+                "apps/apis/convex/campaigns/refusalReasons.test.ts (NOT_FOUND, NOT_ALLOWED, VERSION_STALE, CAMPAIGN_NOT_ACTIVE reach the caller as DOMAIN_REJECTED data; Unauthenticated stays plain)",
+                "apps/apis/convex/lib/domainRejectionTransport.test.ts › Encounter domain rejections at the Convex boundary › reach an action caller as the same ConvexError; report a refused Sheet command with its message as an invalid-state rejection; leave other failures untouched",
+                "apps/apis/convex/characters/drafts.test.ts › native Character working drafts (a foreign draft save is a NOT_FOUND rejection, not a draft-save conflict)",
+                "impl: ~475 plain refusals in ~130 public Convex modules use rejectDomain with generic reasons NOT_FOUND, NOT_ALLOWED, INVALID_INPUT, INVALID_STATE, LIMIT_REACHED (packages/schema domainRejections); lib/actions.ts translates rejections in actions; characters/sheetCommandRejection.ts maps CharacterSheetCommandError to INVALID_STATE",
+                "known limits: generic-reason message wording kept from the old plain errors, not reviewed for tone; exceptions kept plain per docs/architecture/live-sessions.md (Unauthenticated, superadmin Forbidden, turnResponseAuthority, Worker-secret routes and authority fences, internal invariants)"
               ]
             },
             {
               "id": "PLATFORM-30.2",
               "text": "A new plain-Error refusal in a public Convex function fails CI unless it is on a documented allowlist.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User approval (2026-12-03): \"Yes add that app wide task\" — after the m921 review found user-facing plain-Error refusals outside Social that deployed Convex redacts to \"Server Error\"."
+              ],
+              "proof": [
+                "apps/apis/tests/plainErrorGuard.test.ts (source scan of public Convex modules; fails on a plain Error outside the single allowlist, each entry with a reason)"
               ]
             }
           ],
