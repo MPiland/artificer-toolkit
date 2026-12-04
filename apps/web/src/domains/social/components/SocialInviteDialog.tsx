@@ -1,19 +1,9 @@
-import {
-  ActionIcon,
-  Alert,
-  Button,
-  Group,
-  Modal,
-  Popover,
-  Stack,
-  Text,
-  TextInput
-} from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { useMutation } from '@tanstack/react-query'
-import { CircleHelp } from 'lucide-react'
 import { type SubmitEvent, useState } from 'react'
+import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import type { SocialListingDto } from '@artificer-toolkit/schema/api/socialHub'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useMutation as useConvexMutation } from 'convex/react'
@@ -61,20 +51,13 @@ export function SocialInviteDialog({
         title={
           <Group gap='xs' wrap='nowrap'>
             <span>Invite to {listing.title}</span>
-            <Popover position='bottom' width={280} withinPortal>
-              <Popover.Target>
-                <ActionIcon aria-label='How invitations work' size='sm' variant='subtle'>
-                  <CircleHelp aria-hidden size={16} />
-                </ActionIcon>
-              </Popover.Target>
-              <Popover.Dropdown>
-                <Text size='sm'>
-                  A username reaches that player&apos;s Social Hub inbox. An email address reaches
-                  its account&apos;s inbox, or invites them to sign up first. For privacy, you
-                  won&apos;t see which, and email invitations stay off your invitation list.
-                </Text>
-              </Popover.Dropdown>
-            </Popover>
+            <HelpIcon label='invitations'>
+              <Text size='sm'>
+                A username reaches that player&apos;s Social Hub inbox. An email address reaches its
+                account&apos;s inbox, or invites them to sign up first. For privacy, you won&apos;t
+                see which, and email invitations stay off your invitation list.
+              </Text>
+            </HelpIcon>
           </Group>
         }
         onClose={close}

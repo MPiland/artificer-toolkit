@@ -87,7 +87,7 @@ describe('SocialInviteDialog', () => {
   it('explains invitations behind a help icon', async () => {
     renderWithAppProviders(<SocialInviteDialog listing={listing} />)
     fireEvent.click(screen.getByRole('button', { name: 'Invite player' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'How invitations work' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'About invitations' }))
     expect(await screen.findByText(/For privacy, you won't see which/)).toBeVisible()
   })
 })
