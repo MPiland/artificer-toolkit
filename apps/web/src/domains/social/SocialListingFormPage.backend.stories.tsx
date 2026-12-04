@@ -107,18 +107,15 @@ export const SaveThenOpenDraft: Story = {
       timeout: socialStoryLoadTimeout
     })
     await userEvent.type(summary, ' More adventures.')
-    await expect(canvas.getByRole('button', { name: 'Open listing' })).toBeDisabled()
-    await userEvent.click(canvas.getByRole('button', { name: 'Save listing' }))
-    await waitFor(() => expect(canvas.getByRole('button', { name: 'Open listing' })).toBeEnabled())
-    expect(writesTo(api.social.listings.update)).toEqual([
-      updateInput(listing, `${listing.summary} More adventures.`)
-    ])
-    await userEvent.click(canvas.getByRole('button', { name: 'Open listing' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Save and open' }))
     await waitFor(() =>
       expect(writesTo(api.social.listings.open)).toEqual([
         { listingPublicId: listing.listingPublicId, expectedVersion: listing.version }
       ])
     )
+    expect(writesTo(api.social.listings.update)).toEqual([
+      updateInput(listing, `${listing.summary} More adventures.`)
+    ])
   }
 }
 

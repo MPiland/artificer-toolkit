@@ -80,7 +80,24 @@ const campaignPages = vi.hoisted(() => ({
   status: 'Exhausted' as 'CanLoadMore' | 'Exhausted' | 'LoadingFirstPage',
   loadMore: vi.fn()
 }))
-const listings = new Map([baseListing, otherListing].map((entry) => [entry.listingPublicId, entry]))
+const openListing = {
+  ...baseListing,
+  listingPublicId: 'aaaaaaaa-6666-4666-8666-666666666666',
+  status: 'OPEN' as const,
+  publishedAt: '2026-08-02T12:00:00.000Z'
+}
+const closedListing = {
+  ...openListing,
+  listingPublicId: 'aaaaaaaa-7777-4777-8777-777777777777',
+  status: 'CLOSED' as const
+}
+const listings = new Map(
+  [baseListing, otherListing, openListing, closedListing].map((entry) => [
+    entry.listingPublicId,
+    entry
+  ])
+)
+const mutations = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>())
 
 vi.mock('@convex-dev/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@convex-dev/react-query')>()),
@@ -100,7 +117,12 @@ vi.mock('@convex-dev/react-query', async (importOriginal) => ({
 vi.mock('convex/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('convex/react')>()),
   usePaginatedQuery: () => ({ ...campaignPages, isLoading: false }),
-  useMutation: () => vi.fn()
+  useMutation: (reference: Parameters<typeof getFunctionName>[0]) => {
+    const name = getFunctionName(reference)
+    const mutation = mutations.get(name) ?? vi.fn()
+    mutations.set(name, mutation)
+    return mutation
+  }
 }))
 
 vi.mock('#app/data/systems/useSystemList', () => ({
@@ -205,5 +227,87 @@ describe('SocialListingFormPage', () => {
       campaignPages.results = []
       campaignPages.status = 'Exhausted'
     }
+  })
+
+  describe('status and primary action', () => {
+    beforeEach(() => mutations.clear())
+
+    it('shows a draft’s status and explains that it is hidden and cannot invite', async () => {
+      renderWithAppProviders(
+        <SocialListingFormPage listingPublicId={baseListing.listingPublicId} />
+      )
+
+      expect(await screen.findByText('Draft')).toBeVisible()
+      expect(
+        screen.getByText(/Players cannot see a draft and it cannot send invitations/)
+      ).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Save and open' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Open listing' })).not.toBeInTheDocument()
+    })
+
+    it('saves the edited draft and then opens it with Save and open', async () => {
+      const user = userEvent.setup()
+      const saved = { ...baseListing, summary: 'Edited summary.', version: 3 }
+      const opened = { ...saved, status: 'OPEN' as const, version: 4 }
+      const calls: string[] = []
+      mutations.set(
+        getFunctionName(api.social.listings.update),
+        vi.fn(async () => {
+          calls.push('update')
+          listings.set(saved.listingPublicId, saved)
+          return saved
+        })
+      )
+      mutations.set(
+        getFunctionName(api.social.listings.open),
+        vi.fn(async () => {
+          calls.push('open')
+          listings.set(opened.listingPublicId, opened)
+          return opened
+        })
+      )
+
+      try {
+        renderWithAppProviders(
+          <SocialListingFormPage listingPublicId={baseListing.listingPublicId} />
+        )
+        const summary = await screen.findByRole('textbox', { name: /Summary/ })
+        await user.clear(summary)
+        await user.type(summary, saved.summary)
+        await user.click(screen.getByRole('button', { name: 'Save and open' }))
+
+        expect(await screen.findByRole('button', { name: 'Close listing' })).toBeVisible()
+        expect(calls).toEqual(['update', 'open'])
+        expect(mutations.get(getFunctionName(api.social.listings.update))).toHaveBeenCalledWith({
+          input: expect.objectContaining({
+            listingPublicId: baseListing.listingPublicId,
+            expectedVersion: baseListing.version,
+            summary: saved.summary
+          })
+        })
+        expect(mutations.get(getFunctionName(api.social.listings.open))).toHaveBeenCalledWith({
+          listingPublicId: baseListing.listingPublicId,
+          expectedVersion: saved.version
+        })
+        expect(screen.getByText('Open')).toBeVisible()
+      } finally {
+        listings.set(baseListing.listingPublicId, baseListing)
+      }
+    })
+
+    it('explains open and closed listings without offering Save and open', async () => {
+      const { rerender } = renderWithAppProviders(
+        <SocialListingFormPage listingPublicId={openListing.listingPublicId} />
+      )
+      expect(await screen.findByText('Open')).toBeVisible()
+      expect(screen.getByText(/Players can find this listing and apply/)).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'Save and open' })).not.toBeInTheDocument()
+
+      rerender(<SocialListingFormPage listingPublicId={closedListing.listingPublicId} />)
+      expect(await screen.findByText('Closed')).toBeVisible()
+      expect(screen.getByText(/cannot send invitations/)).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Return to draft' })).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'Save and open' })).not.toBeInTheDocument()
+    })
   })
 })
