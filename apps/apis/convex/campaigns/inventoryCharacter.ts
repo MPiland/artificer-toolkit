@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { campaignStoredAssignmentSchema } from '@artificer-toolkit/schema/projections/campaignPersistence'
 import type { QueryCtx } from '../_generated/server'
 import type { Doc } from '../_generated/dataModel'
@@ -19,16 +20,19 @@ export async function readAssignedInventoryCharacter(
     .withIndex('by_characterId', (q) => q.eq('characterId', characterId))
     .unique()
   if (!row || row.campaignId !== campaign.id)
-    throw new Error('Assigned Character is unavailable in this Campaign.')
+    rejectDomain('NOT_FOUND', 'Assigned Character is unavailable in this Campaign.')
   const { _id, _creationTime, ...stored } = row
   const assignment = campaignStoredAssignmentSchema.parse(stored)
   if (access !== 'DESTINATION' && member.role !== 'OWNER' && assignment.userId !== member.userId)
-    throw new Error('Only the assigned player or Campaign owner can access this inventory.')
+    rejectDomain(
+      'NOT_ALLOWED',
+      'Only the assigned player or Campaign owner can access this inventory.'
+    )
   const { membership: target } = await requireCampaignAuthority(ctx, campaign.id, assignment.userId)
   if ((await readCampaignAttachedCharacter(ctx, campaign, target, row)).id !== characterId)
     throw new Error('Stored Campaign Character assignment mismatch.')
   const record = await readCharacterRow(ctx, characterId)
-  if (!record) throw new Error('Assigned Character is unavailable in this Campaign.')
+  if (!record) rejectDomain('NOT_FOUND', 'Assigned Character is unavailable in this Campaign.')
   const character = readCharacterRecord(record)
   return { record, character }
 }

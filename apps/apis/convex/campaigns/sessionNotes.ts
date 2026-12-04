@@ -63,7 +63,7 @@ async function requireNote(
       q.eq('campaignId', campaignId).eq('sessionId', sessionId).eq('id', sectionId.toLowerCase())
     )
     .unique()
-  if (!note || !canViewNote(note, viewer)) throw new Error('Session note not found.')
+  if (!note || !canViewNote(note, viewer)) rejectDomain('NOT_FOUND', 'Session note not found.')
   return note
 }
 
@@ -113,7 +113,7 @@ export const create = mutation({
     if (!actor) throw new Error('Unauthenticated')
     const { userId } = actor.identity
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     if (input.visibility === 'SHARED') requireCampaignAuthorUsername(actor.username)
     if (input.kind !== 'NOTE' && membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
     const session = await requireSession(ctx, campaign.id, input.sessionId)
@@ -145,15 +145,16 @@ export const update = mutation({
     if (!actor) throw new Error('Unauthenticated')
     const { userId } = actor.identity
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const session = await requireSession(ctx, campaign.id, input.sessionId)
     const existing = await requireNote(ctx, campaign.id, session.id, input.sectionId, {
       userId,
       role: membership.role
     })
-    if (existing.authorUserId !== userId) throw new Error('Only the author can edit this note.')
+    if (existing.authorUserId !== userId)
+      rejectDomain('NOT_ALLOWED', 'Only the author can edit this note.')
     if (existing.version !== input.expectedVersion)
-      throw new Error('Session note version conflict.')
+      rejectDomain('VERSION_STALE', 'Session note version conflict.')
     const merged = createCampaignSessionNoteSectionInputSchema.parse({
       campaignId: campaign.id,
       sessionId: session.id,
@@ -184,14 +185,14 @@ export const remove = mutation({
     const input = deleteCampaignSessionNoteSectionInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const session = await requireSession(ctx, campaign.id, input.sessionId)
     const note = await requireNote(ctx, campaign.id, session.id, input.sectionId, {
       userId,
       role: membership.role
     })
     if (note.authorUserId !== userId && membership.role !== 'OWNER')
-      throw new Error('Only the author or the GM can delete this note.')
+      rejectDomain('NOT_ALLOWED', 'Only the author or the GM can delete this note.')
     await ctx.db.delete(note._id)
     return { ok: true }
   }

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -37,8 +38,9 @@ async function requireWritableState(ctx: MutationCtx, campaignId: string, lookup
     lookupId,
     userId
   )
-  if (membership.role !== 'OWNER') throw new Error('You cannot perform this Campaign action.')
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (membership.role !== 'OWNER')
+    rejectDomain('NOT_ALLOWED', 'You cannot perform this Campaign action.')
+  if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   const characterId = lookupId.toLowerCase()
   return {
     userId,
@@ -64,7 +66,7 @@ async function refreshCharacterMaximum(
         storeSheetSections: storeCharacterSheetSections
       })
     : { facts: null }
-  if (!facts) throw new Error('Assigned Character not found.')
+  if (!facts) rejectDomain('NOT_FOUND', 'Assigned Character not found.')
   // Projecting validates the adjusted Sheet; a rejected effect rolls back the write and its event.
   projectCharacterSheetFacts(facts)
 }
@@ -112,7 +114,7 @@ export const saveAdjustment = mutation({
     const current = await requireWritableState(ctx, input.campaignId, input.characterId)
     const { campaign, characterId, state, userId } = current
     const sheet = await loadCharacterSheet(ctx, userId, characterId, campaign.id)
-    if (!sheet) throw new Error('Assigned Character not found.')
+    if (!sheet) rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     validateSheetAdjustmentTarget(input.adjustment, sheet.resolution, sheet.character)
     if (input.adjustment.family === 'SPELL')
       validateSpellSource(input.adjustment.source, sheet.sheet)
@@ -121,7 +123,7 @@ export const saveAdjustment = mutation({
       (record) => getCharacterSheetAdjustmentSlotKey(record.adjustment) === slotKey
     )
     if (existing ? existing.version !== input.expectedVersion : input.expectedVersion !== 0)
-      throw new Error('Campaign adjustment changed before this save completed.')
+      rejectDomain('VERSION_STALE', 'Campaign adjustment changed before this save completed.')
     const { id: _inputId, ...adjustment } = input.adjustment
     const now = new Date().toISOString()
     const saved = campaignAdjustmentDtoSchema.parse({
@@ -164,7 +166,7 @@ export const deleteAdjustment = mutation({
     const { state } = current
     const existing = state.adjustments.find((row) => row.id === input.adjustmentId.toLowerCase())
     if (!existing || existing.version !== input.expectedVersion)
-      throw new Error('Campaign adjustment changed before this delete completed.')
+      rejectDomain('VERSION_STALE', 'Campaign adjustment changed before this delete completed.')
     state.adjustments = state.adjustments.filter((row) => row.id !== existing.id)
     await commitState(ctx, current, {
       type: 'CAMPAIGN_ADJUSTMENT_DELETED',
@@ -192,10 +194,13 @@ export const saveCondition = mutation({
     const conditionTypeId = input.conditionTypeId.toLowerCase()
     const system = await requireSystem(ctx, campaign.gameSystemId)
     if (!system.conditionTypes.some((condition) => condition.id === conditionTypeId))
-      throw new Error(`Condition "${conditionTypeId}" is not available in this rules system.`)
+      rejectDomain(
+        'INVALID_STATE',
+        `Condition "${conditionTypeId}" is not available in this rules system.`
+      )
     const existing = state.conditions.find((row) => row.conditionTypeId === conditionTypeId)
     if (existing ? existing.version !== input.expectedVersion : input.expectedVersion !== 0)
-      throw new Error('Campaign condition changed before this save completed.')
+      rejectDomain('VERSION_STALE', 'Campaign condition changed before this save completed.')
     const now = new Date().toISOString()
     const saved = campaignConditionDtoSchema.parse({
       id: existing?.id ?? crypto.randomUUID(),
@@ -230,7 +235,7 @@ export const deleteCondition = mutation({
     const { state } = current
     const existing = state.conditions.find((row) => row.id === input.conditionId.toLowerCase())
     if (!existing || existing.version !== input.expectedVersion)
-      throw new Error('Campaign condition changed before this delete completed.')
+      rejectDomain('VERSION_STALE', 'Campaign condition changed before this delete completed.')
     state.conditions = state.conditions.filter((row) => row.id !== existing.id)
     await commitState(ctx, current, {
       type: 'CAMPAIGN_CONDITION_DELETED',

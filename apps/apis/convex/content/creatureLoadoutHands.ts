@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CreatureAuthoredDto } from '@artificer-toolkit/schema/subjects/creature'
 import {
   EQUIPMENT_PROPERTY_CODE,
@@ -50,7 +51,7 @@ export async function assertCreatureLoadoutHands(
   if (handEntries.length === 0) return
   const equipment = await readLoadoutEquipment(ctx, handEntries, userId)
   if (handEntries.some((entry) => !equipment.has(entry.equipmentId)))
-    throw new Error('Readable Equipment is required for every held loadout entry.')
+    rejectDomain('INVALID_INPUT', 'Readable Equipment is required for every held loadout entry.')
   const [conflict] = resolveHandOccupancy(
     handEntries.map((entry) => ({
       id: entry.id,
@@ -60,7 +61,7 @@ export async function assertCreatureLoadoutHands(
         .properties.includes(EQUIPMENT_PROPERTY_CODE.TWO_HANDED)
     }))
   ).conflicts
-  if (conflict) throw new Error(HAND_CONFLICT_MESSAGE[conflict.code])
+  if (conflict) rejectDomain('INVALID_INPUT', HAND_CONFLICT_MESSAGE[conflict.code])
 }
 
 /**

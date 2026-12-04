@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignSessionRsvpDtoSchema,
@@ -51,9 +52,10 @@ export const set = mutation({
     const input = setCampaignSessionRsvpInputSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const { campaign } = await requireCampaignAuthority(ctx, input.campaignId, userId)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const session = await requireSession(ctx, campaign.id, input.sessionId)
-    if (session.status !== 'OPEN') throw new Error('Finished sessions cannot receive RSVPs.')
+    if (session.status !== 'OPEN')
+      rejectDomain('INVALID_STATE', 'Finished sessions cannot receive RSVPs.')
     const row = campaignSessionRsvpDtoSchema.parse({
       campaignId: campaign.id,
       sessionId: session.id,

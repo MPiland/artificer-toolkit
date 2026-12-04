@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import * as zMini from 'zod/mini'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import type { NormalizedImageCrop } from '@artificer-toolkit/schema/api/media'
@@ -53,7 +54,7 @@ export async function ownedDraft(ctx: QueryCtx, target: AuthoredImageTarget) {
         root.ownerUserId !== authenticated.identity.userId ||
         !(await canReadAuthoredRoot(ctx, root, authenticated.identity.userId))))
   )
-    throw new Error('Save an owned draft before changing its artwork.')
+    rejectDomain('INVALID_STATE', 'Save an owned draft before changing its artwork.')
   return { authenticated, draft }
 }
 
@@ -155,7 +156,7 @@ export const read = internalQuery({
     if (!slot?.assetId) return null
     const asset = await findAsset(ctx, slot.assetId)
     if (!asset || asset.profileClass !== 'CONTENT_ART' || asset.status !== 'READY')
-      throw new Error('Image is unavailable.')
+      rejectDomain('NOT_FOUND', 'Image is unavailable.')
     return { asset: storedImage(asset), crop: slot.crop }
   }
 })

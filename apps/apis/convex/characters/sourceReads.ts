@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { ConvexError } from 'convex/values'
 import type { AuthoredCurrentSourceIdentity } from '@artificer-toolkit/schema/api/authoredPublication'
 import type { CharacterBuilderCommitErrorData } from '@artificer-toolkit/schema/api/characterBuilderQueries'
@@ -21,7 +22,8 @@ export async function readCharacterCampaign(
   userId: string,
   authorityScope?: CampaignInternalScope
 ) {
-  if (character.userId !== userId) throw new Error('Character is not owned by the current user.')
+  if (character.userId !== userId)
+    rejectDomain('NOT_ALLOWED', 'Character is not owned by the current user.')
   const { systemId } = character
   const assignment = await ctx.db
     .query('campaignCharacterAssignments')
@@ -81,7 +83,8 @@ export async function readCampaignCharacterSources(
       )
       .take(101)
   ])
-  if (platform.length + owned.length > 100) throw new Error('System content source limit exceeded.')
+  if (platform.length + owned.length > 100)
+    rejectDomain('LIMIT_REACHED', 'System content source limit exceeded.')
   return { campaign, sources: [...platform, ...owned] }
 }
 
@@ -95,7 +98,7 @@ export async function readSystemCharacterSources(ctx: QueryCtx, systemId: string
       .take(101)
   ])
   // Match the existing complete System catalogue bound; never expose a partial source set.
-  if (catalogues.length > 100) throw new Error('System catalogue limit exceeded.')
+  if (catalogues.length > 100) rejectDomain('LIMIT_REACHED', 'System catalogue limit exceeded.')
   const sourceById = new Map(sources.map((source) => [source.id, source]))
   const includedIds = new Set<string>()
   for (const catalogue of catalogues) {
@@ -104,7 +107,7 @@ export async function readSystemCharacterSources(ctx: QueryCtx, systemId: string
       catalogue.contentSourceIds.length > 100 ||
       new Set(catalogue.contentSourceIds).size !== catalogue.contentSourceIds.length
     )
-      throw new Error('Invalid catalogue content sources.')
+      rejectDomain('INVALID_INPUT', 'Invalid catalogue content sources.')
     for (const id of catalogue.contentSourceIds) {
       const source = sourceById.get(id)
       if (
@@ -113,7 +116,7 @@ export async function readSystemCharacterSources(ctx: QueryCtx, systemId: string
         source.ownerUserId !== null ||
         source.gameSystemId !== systemId
       )
-        throw new Error('Invalid catalogue content source binding.')
+        rejectDomain('INVALID_INPUT', 'Invalid catalogue content source binding.')
       includedIds.add(id)
     }
   }

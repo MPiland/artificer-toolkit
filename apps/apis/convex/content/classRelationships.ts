@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   classAuthoredDtoSchema,
   type SubclassAuthoredDto
@@ -36,10 +37,10 @@ export async function requireClassParent(
     ) &&
       !(await canReadSharedRoot?.(parent)))
   )
-    throw new Error('A readable base class in the same System is required.')
+    rejectDomain('INVALID_INPUT', 'A readable base class in the same System is required.')
   const authored = classAuthoredDtoSchema.parse(await readDocument(parent))
   if (authored.category !== 'BASE')
-    throw new Error('A readable base class in the same System is required.')
+    rejectDomain('INVALID_INPUT', 'A readable base class in the same System is required.')
   onRead?.(parent)
   return authored
 }

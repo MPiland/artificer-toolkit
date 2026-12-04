@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { DOMAIN_REJECTION_MESSAGES } from '@artificer-toolkit/schema/api/domainRejections'
 import { domainRejection, playerControlFixture } from '../../tests/fixtures/playerControl'
 import { executeInRoom, useLocalRoomWorker } from '../../tests/fixtures/localRoomWorker'
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import { CharacterSheetCommandError } from '@artificer-toolkit/rules-runtime/character/sheetCommandError'
 import { api } from '../_generated/api'
+import type { ActionCtx } from '../_generated/server'
+import { reportSheetCommandRefusals } from '../characters/sheetCommandRejection'
+import { translateDomainRejections } from './domainRejectionTransport'
+import { action } from './actions'
 import { mutation } from './mutations'
 import { query } from './queries'
 
@@ -59,11 +65,38 @@ describe('Encounter domain rejections at the Convex boundary', () => {
     ).rejects.toMatchObject({ data: expected('GM_ONLY') })
   })
 
+  it('reach an action caller as the same ConvexError', async () => {
+    const refusing = action({
+      args: {},
+      handler: () => rejectDomain('INVALID_INPUT', 'That upload is not an image.')
+    }) as unknown as { _handler: (ctx: ActionCtx, args: object) => Promise<never> }
+    const rejection = await domainRejection(refusing._handler({} as ActionCtx, {}))
+    expect(rejection).toStrictEqual({
+      code: 'DOMAIN_REJECTED',
+      reason: 'INVALID_INPUT',
+      message: 'That upload is not an image.'
+    })
+  })
+
+  it('report a refused Sheet command with its message as an invalid-state rejection', async () => {
+    const translated = translateDomainRejections(() =>
+      reportSheetCommandRefusals(async () => {
+        throw new CharacterSheetCommandError('"Quiver" has no room for "Arrows".')
+      })
+    )
+    expect(await domainRejection(translated({}))).toStrictEqual({
+      code: 'DOMAIN_REJECTED',
+      reason: 'INVALID_STATE',
+      message: '"Quiver" has no room for "Arrows".'
+    })
+  })
+
   it('leave other failures untouched', async () => {
     const base = await playerControlFixture()
-    const failure = await base.owner.caller
+    // Signed out: the sign-in guard stays a plain Error, which is not a user-facing refusal.
+    const failure = await base.t
       .query(api.encounters.actionChoices.get, {
-        encounterId: crypto.randomUUID(),
+        encounterId: base.run.id,
         expectedVersion: await base.version(),
         actorId: base.companion.id
       })

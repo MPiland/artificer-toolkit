@@ -168,9 +168,12 @@ describe('native Character working drafts', () => {
       if (!(error instanceof ConvexError)) throw new Error('Expected a ConvexError.')
       return characterDraftSaveErrorDataSchema.parse(error.data)
     }
-    // Another user's draft stays a plain error: nothing the owner's client should stop on.
+    // Another user's draft is a refusal with a reason, not a draft-save conflict the owner's client
+    // should stop on.
     const foreign = await other.caller.mutation(save, saveInput).catch((reason: unknown) => reason)
-    expect(foreign).not.toBeInstanceOf(ConvexError)
+    if (!(foreign instanceof ConvexError)) throw new Error('Expected a ConvexError.')
+    expect(characterDraftSaveErrorDataSchema.safeParse(foreign.data).success).toBe(false)
+    expect(foreign.data).toMatchObject({ code: 'DOMAIN_REJECTED', reason: 'NOT_FOUND' })
     // The generation was reopened elsewhere.
     await expect(
       replacedBy(

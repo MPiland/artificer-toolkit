@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -51,7 +52,7 @@ async function requireWritableNotebook(ctx: QueryCtx, campaignId: string) {
   if (!actor) throw new Error('Unauthenticated')
   const { userId } = actor.identity
   const { campaign, membership } = await requireCampaignAuthority(ctx, campaignId, userId)
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   return { campaign, membership, userId, username: actor.username }
 }
 
@@ -67,7 +68,8 @@ async function requireSection(
       q.eq('campaignId', campaignId).eq('id', sectionId.toLowerCase())
     )
     .unique()
-  if (!section || !canViewNote(section, viewer)) throw new Error('Notebook section not found.')
+  if (!section || !canViewNote(section, viewer))
+    rejectDomain('NOT_FOUND', 'Notebook section not found.')
   return section
 }
 
@@ -144,9 +146,10 @@ export const update = mutation({
       userId,
       role: membership.role
     })
-    if (existing.authorUserId !== userId) throw new Error('Only the author can edit this entry.')
+    if (existing.authorUserId !== userId)
+      rejectDomain('NOT_ALLOWED', 'Only the author can edit this entry.')
     if (existing.version !== input.expectedVersion)
-      throw new Error('Notebook section version conflict.')
+      rejectDomain('VERSION_STALE', 'Notebook section version conflict.')
     const patch = {
       title: input.title ?? existing.title,
       content: input.content ?? existing.content,
@@ -174,7 +177,7 @@ export const remove = mutation({
       role: membership.role
     })
     if (section.authorUserId !== userId && membership.role !== 'OWNER')
-      throw new Error('Only the author or the GM can delete this entry.')
+      rejectDomain('NOT_ALLOWED', 'Only the author or the GM can delete this entry.')
     await deleteNotebookSection(ctx, section)
     return { ok: true }
   }

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   characterBuilderCommitInputSchema,
@@ -37,14 +38,17 @@ export async function commitCharacter(
     (input.featureSourceHints ?? []).map((hint) => [hint.featureId, hint.rootId])
   )
   if (featureSourceHints.size !== (input.featureSourceHints?.length ?? 0))
-    throw new Error('Feature source hints must name each feature once.')
+    rejectDomain('INVALID_INPUT', 'Feature source hints must name each feature once.')
   const { character, current, draftRecord, activeRecord } = await loadCharacterDraftCandidate(
     ctx,
     userId,
     input
   )
   if (draftRecord.baseActiveUpdatedAt !== (activeRecord?.updatedAt ?? null)) {
-    throw new Error('Character changed since this draft opened; reopen it before committing.')
+    rejectDomain(
+      'VERSION_STALE',
+      'Character changed since this draft opened; reopen it before committing.'
+    )
   }
   const reads: CharacterReferencedReads = {
     featureSourceHints,
@@ -60,7 +64,8 @@ export async function commitCharacter(
     referenced: reads
   })
   if (!prepared.resolution.readiness.ready) {
-    throw new Error(
+    rejectDomain(
+      'INVALID_STATE',
       'Character is not ready to activate. Resolve the Builder blockers before committing.'
     )
   }

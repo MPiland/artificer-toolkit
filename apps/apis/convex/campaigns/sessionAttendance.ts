@@ -51,17 +51,18 @@ export const set = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const session = await requireSession(ctx, campaign.id, input.sessionId)
-    if (session.status !== 'OPEN') throw new Error('Finished sessions are locked.')
-    if (session.version !== input.expectedVersion) throw new Error('Session version conflict.')
+    if (session.status !== 'OPEN') rejectDomain('INVALID_STATE', 'Finished sessions are locked.')
+    if (session.version !== input.expectedVersion)
+      rejectDomain('VERSION_STALE', 'Session version conflict.')
     const characterId = input.characterId.toLowerCase()
     const assignment = await ctx.db
       .query('campaignCharacterAssignments')
       .withIndex('by_characterId', (q) => q.eq('characterId', characterId))
       .unique()
     if (!assignment || assignment.campaignId !== campaign.id)
-      throw new Error('Character is not assigned to this Campaign.')
+      rejectDomain('INVALID_STATE', 'Character is not assigned to this Campaign.')
     const member = await requireCampaignAuthority(ctx, campaign.id, assignment.userId)
     const character = await readCampaignAttachedCharacter(
       ctx,
@@ -69,7 +70,8 @@ export const set = mutation({
       member.membership,
       assignment
     )
-    if (character.id !== characterId) throw new Error('Character is not assigned to this Campaign.')
+    if (character.id !== characterId)
+      rejectDomain('INVALID_STATE', 'Character is not assigned to this Campaign.')
     const row = campaignSessionAttendanceDtoSchema.parse({
       campaignId: campaign.id,
       sessionId: session.id,

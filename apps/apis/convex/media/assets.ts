@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
@@ -54,7 +55,7 @@ export function requireAttachableImage(asset: Doc<'mediaAssets'>, userId: string
     asset.status !== 'READY' ||
     asset.profileClass !== 'CONTENT_ART'
   )
-    throw new Error('Image is unavailable.')
+    rejectDomain('NOT_FOUND', 'Image is unavailable.')
   return asset
 }
 
@@ -132,7 +133,7 @@ export async function ownedAsset(ctx: QueryCtx | MutationCtx, id: string) {
   if (!authenticated) throw new Error('Unauthenticated')
   const asset = await findAsset(ctx, id)
   if (!asset || asset.ownerUserId !== authenticated.identity.userId || asset.status === 'DELETED') {
-    throw new Error('Image is unavailable.')
+    rejectDomain('NOT_FOUND', 'Image is unavailable.')
   }
   return { authenticated, asset }
 }
@@ -200,7 +201,7 @@ export async function createMediaUpload(ctx: MutationCtx, args: unknown, target:
       asset.upload.declaredMimeType !== input.declaredMimeType ||
       asset.upload.declaredBytes !== input.declaredBytes)
   )
-    throw new Error('Upload command has already been used.')
+    rejectDomain('COMMAND_ID_REUSED', 'Upload command has already been used.')
   if (!asset) {
     const reservationBytes = (profileClass === 'VTT_MAP' ? 25 : 6) * MIB
     await charge(ctx, authenticated.profile, reservationBytes)
@@ -232,7 +233,7 @@ export async function createMediaUpload(ctx: MutationCtx, args: unknown, target:
     const rowId = await ctx.db.insert('mediaAssets', row)
     asset = await ctx.db.get(rowId)
   }
-  if (!asset?.rawObjectKey) throw new Error('Upload is unavailable.')
+  if (!asset?.rawObjectKey) rejectDomain('NOT_FOUND', 'Upload is unavailable.')
   const storage = createMediaStorage()
   // The component's convenience signer omits body size. Bind the single PUT
   // to the authorized file so abandoned uploads cannot exceed reserved quota.
@@ -272,10 +273,12 @@ export async function beginImageUpload(
   asset: Doc<'mediaAssets'>,
   binding: MediaImageBinding
 ): Promise<MediaProcessClaim> {
-  if (asset.profileClass !== 'CONTENT_ART') throw new Error('Image is unavailable.')
-  if (asset.operation) throw new Error('Image processing is still running. Try again shortly.')
-  if (asset.status !== 'PENDING_UPLOAD') throw new Error('Image is unavailable.')
-  if (Date.now() > asset.uploadExpiresAt) throw new Error('Upload expired. Choose the image again.')
+  if (asset.profileClass !== 'CONTENT_ART') rejectDomain('NOT_FOUND', 'Image is unavailable.')
+  if (asset.operation)
+    rejectDomain('INVALID_STATE', 'Image processing is still running. Try again shortly.')
+  if (asset.status !== 'PENDING_UPLOAD') rejectDomain('NOT_FOUND', 'Image is unavailable.')
+  if (Date.now() > asset.uploadExpiresAt)
+    rejectDomain('INVALID_STATE', 'Upload expired. Choose the image again.')
   const id = crypto.randomUUID()
   const operation = mediaProcessingOperationSchema.parse({
     id,
@@ -410,7 +413,7 @@ export const readAvatar = internalQuery({
     if (!profile.avatarAssetId) return null
     const { asset } = await ownedAsset(ctx, profile.avatarAssetId)
     if (asset.status !== 'READY' || asset.profileClass !== 'CONTENT_ART')
-      throw new Error('Image is unavailable.')
+      rejectDomain('NOT_FOUND', 'Image is unavailable.')
     return { asset: storedImage(asset), crop: profile.avatarCrop ?? null }
   }
 })
@@ -669,7 +672,7 @@ export const purgeAccount = internalMutation({
       // F12 must resolve retained Campaign media before deleting its uploader.
       // A stale cleanup job must never erase a still-referenced Scene map.
       if (asset.profileClass === 'VTT_MAP' && (await mapIsReferenced(ctx, asset.id)))
-        throw new Error('Account media cleanup is restricted by retained Scene maps.')
+        rejectDomain('INVALID_STATE', 'Account media cleanup is restricted by retained Scene maps.')
       const portraits = await ctx.db
         .query('characters')
         .withIndex('by_portraitAssetId', (q) => q.eq('portraitAssetId', asset.id))

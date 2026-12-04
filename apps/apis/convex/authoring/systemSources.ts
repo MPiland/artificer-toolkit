@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { AuthoredNodeRuntimeSourceFacts } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import {
   createNodeRuntimeSourceReader,
@@ -22,7 +23,7 @@ export async function createSystemSourceReader(
     .query('systems')
     .withIndex('by_publicId', (q) => q.eq('id', systemId))
     .unique()
-  if (!stored) throw new Error('System not found.')
+  if (!stored) rejectDomain('NOT_FOUND', 'System not found.')
   const system = readSystem(stored)
   const authored = createAuthoredSourceReader(ctx, systemId, userId)
   return createNodeRuntimeSourceReader({

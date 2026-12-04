@@ -1,4 +1,5 @@
 import {
+  DOMAIN_REJECTION_MESSAGE_MAX,
   DOMAIN_REJECTION_MESSAGES,
   type DomainRejectionErrorData,
   type DomainRejectionReasonDto
@@ -30,6 +31,6 @@ export function rejectDomain(reason: PlainReason, message?: string): never {
   throw new EncounterDomainRejection({
     code: 'DOMAIN_REJECTED',
     reason,
-    message: message ?? DOMAIN_REJECTION_MESSAGES[reason]
+    message: (message ?? DOMAIN_REJECTION_MESSAGES[reason]).slice(0, DOMAIN_REJECTION_MESSAGE_MAX)
   })
 }

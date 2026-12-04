@@ -198,9 +198,12 @@ describe('native Creature publication', () => {
 
     await expect(
       first.caller.mutation(publish, creaturePublicationInput(withoutAttackRoll))
-    ).rejects.toThrow(
-      '"Hooves" makes an attack, so it must define exactly one ATTACK roll with its attack bonus (it defines 0).'
-    )
+    ).rejects.toMatchObject({
+      data: {
+        message:
+          '"Hooves" makes an attack, so it must define exactly one ATTACK roll with its attack bonus (it defines 0).'
+      }
+    })
     expect(
       await first.caller.query(api.content.drafts.get, {
         subjectKind: 'CREATURE',

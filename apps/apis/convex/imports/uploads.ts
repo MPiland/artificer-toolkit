@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { makeFunctionReference } from 'convex/server'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
@@ -111,7 +112,7 @@ export const finalize = mutation({
     const identity = await requireIdentity(ctx)
     const claim = await claimByPublicId(ctx, input.claimId)
     if (!claim || claim.ownerUserId !== identity.userId) {
-      throw new Error('Upload claim is unavailable.')
+      rejectDomain('NOT_FOUND', 'Upload claim is unavailable.')
     }
     if (claim.status !== 'PENDING') {
       if (claim.storageId === args.storageId) return completion(claim.claimId, 'READY')
@@ -151,7 +152,7 @@ export const registerFetched = internalMutation({
   handler: async (ctx, args) => {
     const { userId } = await requireIdentity(ctx)
     if (await claimByStorageId(ctx, args.storageId))
-      throw new Error('Fetched import is unavailable.')
+      rejectDomain('NOT_FOUND', 'Fetched import is unavailable.')
     const metadata = await ctx.storage.getMetadata(args.storageId)
     const actualBytes = metadata?.size ?? null
     if (
@@ -160,7 +161,7 @@ export const registerFetched = internalMutation({
       actualBytes <= 0 ||
       actualBytes > IMPORT_MAX_ENTRY_BYTES
     )
-      throw new Error('Fetched import is unavailable.')
+      rejectDomain('NOT_FOUND', 'Fetched import is unavailable.')
 
     const claimId = crypto.randomUUID()
     const createdAt = Date.now()
@@ -214,9 +215,10 @@ export const createPreview = internalMutation({
         !Number.isSafeInteger(claim.actualBytes) ||
         claim.actualBytes > IMPORT_MAX_ENTRY_BYTES
       )
-        throw new Error('Upload claim is unavailable.')
+        rejectDomain('NOT_FOUND', 'Upload claim is unavailable.')
       totalBytes += claim.actualBytes
-      if (totalBytes > IMPORT_MAX_BATCH_BYTES) throw new Error('Import batch is too large.')
+      if (totalBytes > IMPORT_MAX_BATCH_BYTES)
+        rejectDomain('LIMIT_REACHED', 'Import batch is too large.')
       claims.push(claim)
       entries.push({
         claimId: claim.claimId,

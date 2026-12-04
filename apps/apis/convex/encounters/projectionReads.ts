@@ -40,7 +40,7 @@ export async function readActiveRun(ctx: QueryCtx, campaignId: string) {
     .query('encounterRuns')
     .withIndex('by_campaignId_status', (q) => q.eq('campaignId', campaignId).eq('status', 'ACTIVE'))
     .take(2)
-  if (rows.length > 1) throw new Error('Campaign has multiple active Encounters.')
+  if (rows.length > 1) rejectDomain('INVALID_STATE', 'Campaign has multiple active Encounters.')
   return rows[0] ?? null
 }
 
@@ -157,7 +157,7 @@ export const actorSides = query({
       .query('encounterRuns')
       .withIndex('by_publicId', (q) => q.eq('id', input.encounterId.toLowerCase()))
       .unique()
-    if (!row) throw new Error('Encounter is unavailable.')
+    if (!row) rejectDomain('NOT_FOUND', 'Encounter is unavailable.')
     const { campaign, membership } = await requireCampaignAuthority(ctx, row.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
     if (row.version !== input.expectedVersion) return null

@@ -62,7 +62,7 @@ export const action = mutation({
       (latest?.generation ?? 0) !== priorGeneration ||
       (latest && latest.userId !== profile.userId)
     )
-      throw new Error('Social profile invalidation is unavailable.')
+      rejectDomain('NOT_FOUND', 'Social profile invalidation is unavailable.')
     const now = new Date(
       Math.max(
         Date.now(),

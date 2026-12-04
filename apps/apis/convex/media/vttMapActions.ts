@@ -1,5 +1,6 @@
 'use node'
 
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   finalizeImageUploadInputSchema,
@@ -12,7 +13,7 @@ import type {
   VttMapProcessClaim,
   VttMapStoredAsset
 } from '@artificer-toolkit/schema/projections/vttMapPersistence'
-import { action } from '../_generated/server'
+import { action } from '../lib/actions'
 import { internal } from '../_generated/api'
 import { MediaValidationError } from './processing'
 import { processVttMapClaim } from './vttMapProcessing'
@@ -31,7 +32,7 @@ export const getDelivery = action({
       .filter((variant) => variant.kind === 'TILE')
       .sort((left, right) => left.row - right.row || left.column - right.column)
     if (!overview || asset.width === null || asset.height === null || tiles.length === 0)
-      throw new Error('Map is unavailable.')
+      rejectDomain('NOT_FOUND', 'Map is unavailable.')
     const storage = createMediaStorage()
     const expiresAt = new Date(Date.now() + 300_000).toISOString()
     const [overviewUrl, ...tileUrls] = await Promise.all([
@@ -80,7 +81,7 @@ export const finalize = action({
         return { assetId: claim.asset.id, status: 'REJECTED' }
       }
       await ctx.runMutation(internal.media.assets.failSave, operation)
-      throw new Error('Could not finalize the map. Try again.')
+      rejectDomain('INVALID_STATE', 'Could not finalize the map. Try again.')
     }
   }
 })

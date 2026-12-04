@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvexFields } from 'convex-helpers/server/zod4'
 import { v } from 'convex/values'
 import { characterDeleteInputSchema } from '@artificer-toolkit/schema/api/characterDrafts'
@@ -29,7 +30,7 @@ export const remove = mutation({
       ? await loadCharacterState(ctx, characterId)
       : { active: null, draft: null }
     if (!characterId || (!active && !draft) || (active ?? draft)?.userId !== userId)
-      throw new Error('Character is unavailable.')
+      rejectDomain('NOT_FOUND', 'Character is unavailable.')
 
     const assignment = await ctx.db
       .query('campaignCharacterAssignments')

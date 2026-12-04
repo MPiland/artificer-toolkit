@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -60,15 +61,17 @@ async function ownedSave(ctx: MutationCtx, saveId: string, userId: string) {
     .query('sceneDefinitionSaves')
     .withIndex('by_publicId', (q) => q.eq('id', lower(saveId)))
     .unique()
-  if (!row || row.ownerUserId !== userId) throw new Error('Scene definition save is unavailable.')
+  if (!row || row.ownerUserId !== userId)
+    rejectDomain('NOT_FOUND', 'Scene definition save is unavailable.')
   return { row, save: sceneStoredDefinitionSaveSchema.parse(stored(row)) }
 }
 
 async function writableCampaign(ctx: MutationCtx, campaignId: string) {
   const { userId } = await requireIdentity(ctx)
   const { campaign, membership } = await requireCampaignAuthority(ctx, lower(campaignId), userId)
-  if (membership.role !== 'OWNER') throw new Error('Only the Campaign owner can author Scenes.')
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (membership.role !== 'OWNER')
+    rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can author Scenes.')
+  if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   return { campaign, userId }
 }
 
@@ -77,7 +80,8 @@ async function currentDefinition(ctx: MutationCtx, campaignId: string, sceneId: 
     .query('sceneDefinitions')
     .withIndex('by_publicId', (q) => q.eq('id', lower(sceneId)))
     .unique()
-  if (!row || row.campaignId !== campaignId) throw new Error('Scene definition is unavailable.')
+  if (!row || row.campaignId !== campaignId)
+    rejectDomain('NOT_FOUND', 'Scene definition is unavailable.')
   return { row, definition: sceneStoredDefinitionSchema.parse(stored(row)) }
 }
 
@@ -119,10 +123,11 @@ export const begin = mutation({
       .unique()
     if (prior) {
       const save = sceneStoredDefinitionSaveSchema.parse(stored(prior))
-      if (!replayMatches(save, input)) throw new Error('Scene definition command was already used.')
+      if (!replayMatches(save, input))
+        rejectDomain('COMMAND_ID_REUSED', 'Scene definition command was already used.')
       if (save.status === 'PUBLISHED') return progress(save)
       if (save.status === 'EXPIRED' || save.expiresAt <= Date.now())
-        throw new Error('Scene definition save expired.')
+        rejectDomain('INVALID_STATE', 'Scene definition save expired.')
       return progress(save)
     }
     if (input.sceneId === null)
@@ -130,7 +135,7 @@ export const begin = mutation({
     else {
       const { definition } = await currentDefinition(ctx, campaign.id, input.sceneId)
       if (definition.version !== input.expectedVersion)
-        throw new Error('Scene definition changed before this save began.')
+        rejectDomain('VERSION_STALE', 'Scene definition changed before this save began.')
     }
     await requireSceneMap(ctx, campaign.id, input.settings.map, userId)
     const now = new Date().toISOString()
@@ -208,7 +213,7 @@ export const append = mutation({
       save.entitiesRemoved ||
       (save.status === 'RECEIVING' && save.expiresAt <= Date.now())
     )
-      throw new Error('Scene definition save expired.')
+      rejectDomain('INVALID_STATE', 'Scene definition save expired.')
     const exactReplay = await exactBatchReplay(ctx, save.id, input)
     if (save.status === 'PUBLISHED') {
       if (!exactReplay) throw new Error('Published Scene definition batches cannot change.')
@@ -266,7 +271,7 @@ export const publish = mutation({
     const { campaign } = await writableCampaign(ctx, save.settings.campaignId)
     if (save.status === 'PUBLISHED') return progress(save)
     if (save.status !== 'RECEIVING' || save.entitiesRemoved || save.expiresAt <= Date.now())
-      throw new Error('Scene definition save expired.')
+      rejectDomain('INVALID_STATE', 'Scene definition save expired.')
     if (
       save.received.annotations !== save.counts.annotations ||
       save.received.barriers !== save.counts.barriers ||
@@ -274,14 +279,14 @@ export const publish = mutation({
       save.received.lights !== save.counts.lights ||
       save.received.tokens !== save.counts.tokens
     )
-      throw new Error('Scene definition is incomplete.')
+      rejectDomain('INVALID_STATE', 'Scene definition is incomplete.')
     await requireSceneMap(ctx, campaign.id, save.settings.map, userId)
     const existing = await ctx.db
       .query('sceneDefinitions')
       .withIndex('by_publicId', (q) => q.eq('id', save.definitionId))
       .unique()
     if (save.expectedVersion === null) {
-      if (existing) throw new Error('Scene definition already exists.')
+      if (existing) rejectDomain('INVALID_STATE', 'Scene definition already exists.')
       await assertCampaignContentAllowed(ctx.db, campaign, 'scenesPerCampaign')
     } else {
       if (
@@ -289,7 +294,7 @@ export const publish = mutation({
         existing.campaignId !== campaign.id ||
         existing.version !== save.expectedVersion
       )
-        throw new Error('Scene definition changed before publication.')
+        rejectDomain('VERSION_STALE', 'Scene definition changed before publication.')
     }
     const now = new Date().toISOString()
     const definition = sceneStoredDefinitionSchema.parse({
@@ -345,7 +350,7 @@ export const remove = mutation({
     const { campaign } = await writableCampaign(ctx, lower(input.campaignId))
     const { row, definition } = await currentDefinition(ctx, campaign.id, lower(input.sceneId))
     if (definition.version !== input.expectedVersion)
-      throw new Error('Scene definition changed before deletion.')
+      rejectDomain('VERSION_STALE', 'Scene definition changed before deletion.')
     await ctx.db.delete(row._id)
     const loot = await findLootRow(ctx, {
       kind: 'SCENE',

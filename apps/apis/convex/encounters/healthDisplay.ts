@@ -37,7 +37,7 @@ export const share = mutation({
       .query('encounterRuns')
       .withIndex('by_publicId', (q) => q.eq('id', input.encounterId.toLowerCase()))
       .unique()
-    if (!row) throw new Error('Encounter is unavailable.')
+    if (!row) rejectDomain('NOT_FOUND', 'Encounter is unavailable.')
     const authority = await requireCampaignAuthority(ctx, row.campaignId, profile.identity.userId)
     if (authority.membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
     const projection = encounterGmProjectionDtoSchema.parse(
@@ -53,7 +53,7 @@ export const share = mutation({
     )
     // Sharing a hidden actor would reveal it; a Character's player shares their own health.
     if (!actor || !actor.public || actor.kind === 'CHARACTER')
-      throw new Error('Encounter actor was not found.')
+      rejectDomain('NOT_FOUND', 'Encounter actor was not found.')
     const state = healthDescriptiveState(actor.currentHitPoints, actor.maxHitPoints)
     return postCampaignChatEntry(ctx, authority, profile.username, {
       room: 'TABLE',

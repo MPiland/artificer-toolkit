@@ -86,14 +86,14 @@ export const create = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const session = await requireSession(ctx, campaign.id, input.sessionId)
     const target =
       input.target.kind === 'CAMPAIGN_NOTE'
         ? { ...input.target, noteSectionId: input.target.noteSectionId.toLowerCase() }
         : input.target
     const label = await readLabel(ctx, campaign.id, target)
-    if (label === null) throw new Error('Reference target not found.')
+    if (label === null) rejectDomain('NOT_FOUND', 'Reference target not found.')
     const pin = campaignStoredSessionReferenceSchema.parse({
       id: crypto.randomUUID(),
       campaignId: campaign.id,
@@ -117,7 +117,7 @@ export const remove = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const session = await requireSession(ctx, campaign.id, input.sessionId)
     const pin = await ctx.db
       .query('campaignSessionReferences')
@@ -128,7 +128,7 @@ export const remove = mutation({
           .eq('id', input.pinId.toLowerCase())
       )
       .unique()
-    if (!pin) throw new Error('Session reference pin not found.')
+    if (!pin) rejectDomain('NOT_FOUND', 'Session reference pin not found.')
     await ctx.db.delete(pin._id)
     return { ok: true }
   }

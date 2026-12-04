@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   artificerPortableContentDtoSchema,
@@ -24,10 +25,11 @@ export const get = query({
     const { userId } = await requireIdentity(ctx)
     const detail = await readAuthoredDetail(ctx, input)
     if (!detail || !detail.permissions.canEdit || detail.provenance.kind !== 'OWNED')
-      throw new Error('Only owned authored content can be exported.')
+      rejectDomain('NOT_ALLOWED', 'Only owned authored content can be exported.')
 
     const item = input.view === 'draft' ? detail.draft?.payload : detail.item
-    if (!item) throw new Error(`Authored content has no exportable ${input.view} view.`)
+    if (!item)
+      rejectDomain('INVALID_STATE', `Authored content has no exportable ${input.view} view.`)
     // Validate the portable bounds before performing reference lookups.
     const content = artificerPortableContentDtoSchema.parse({
       format: 'artificer-content',
@@ -37,7 +39,7 @@ export const get = query({
     })
     const candidates = collectTopLevelReferenceCandidates(content.item.data)
     if (candidates.length > IMPORT_MAX_PORTABLE_REFERENCES)
-      throw new Error('Portable content contains too many references.')
+      rejectDomain('LIMIT_REACHED', 'Portable content contains too many references.')
     content.references = await Promise.all(
       candidates.map(async ({ kind, id }) => {
         const uuid = postgresUuidSchema.safeParse(id)

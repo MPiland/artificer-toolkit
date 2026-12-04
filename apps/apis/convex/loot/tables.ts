@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   saveLootInputSchema,
@@ -32,7 +33,7 @@ async function requireCampaignOwner(ctx: QueryCtx, campaignId: string) {
   const { userId } = await requireIdentity(ctx)
   const { campaign, membership } = await requireCampaignAuthority(ctx, lower(campaignId), userId)
   if (membership.role !== 'OWNER')
-    throw new Error('Loot tables are only available to the Campaign owner.')
+    rejectDomain('NOT_ALLOWED', 'Loot tables are only available to the Campaign owner.')
   return { campaign, userId }
 }
 
@@ -44,7 +45,7 @@ async function requireLootOwner(ctx: QueryCtx, owner: LootOwner) {
       .withIndex('by_publicId', (q) => q.eq('id', lower(owner.sceneDefinitionId)))
       .unique()
     if (!definition || definition.campaignId !== campaign.id)
-      throw new Error('Scene definition is unavailable.')
+      rejectDomain('NOT_FOUND', 'Scene definition is unavailable.')
     return {
       campaign,
       userId,
@@ -56,7 +57,7 @@ async function requireLootOwner(ctx: QueryCtx, owner: LootOwner) {
     .withIndex('by_publicId', (q) => q.eq('id', lower(owner.encounterId)))
     .unique()
   if (!encounter || encounter.campaignId !== campaign.id)
-    throw new Error('Encounter is unavailable.')
+    rejectDomain('NOT_FOUND', 'Encounter is unavailable.')
   const actor = await ctx.db
     .query('encounterRunActors')
     .withIndex('by_encounterId_id', (q) =>
@@ -64,7 +65,7 @@ async function requireLootOwner(ctx: QueryCtx, owner: LootOwner) {
     )
     .unique()
   if (!actor || readStoredRunActor(actor).kind === 'CHARACTER')
-    throw new Error('Encounter creature is unavailable.')
+    rejectDomain('NOT_FOUND', 'Encounter creature is unavailable.')
   return {
     campaign,
     userId,
@@ -90,12 +91,18 @@ async function requireLootReferences(
   const itemIds = new Set<string>()
   for (const table of tables) {
     if (table.skillId !== undefined && !skillIds.has(table.skillId))
-      throw new Error(`Loot table "${table.name}" names a check this System does not define.`)
+      rejectDomain(
+        'INVALID_INPUT',
+        `Loot table "${table.name}" names a check this System does not define.`
+      )
     for (const range of table.ranges)
       for (const entry of range.entries) {
         if (entry.kind === 'ITEM') itemIds.add(entry.itemId)
         else if (!denominationIds.has(entry.denominationId))
-          throw new Error(`Loot table "${table.name}" names a coin this System does not define.`)
+          rejectDomain(
+            'INVALID_INPUT',
+            `Loot table "${table.name}" names a coin this System does not define.`
+          )
       }
   }
   for (const itemId of itemIds) {
@@ -110,7 +117,7 @@ async function requireLootReferences(
       !(await canReadAuthoredRoot(ctx, root, userId)) ||
       !readRootCatalogue(root).publishedActive
     )
-      throw new Error('A loot entry names an item that is unavailable.')
+      rejectDomain('NOT_FOUND', 'A loot entry names an item that is unavailable.')
   }
 }
 
@@ -161,10 +168,10 @@ export const save = mutation({
   handler: async (ctx, args): Promise<LootDocument> => {
     const input = saveLootInputSchema.parse(args)
     const { campaign, userId, owner } = await requireLootOwner(ctx, input.owner)
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const row = await findLootRow(ctx, owner)
     if ((row?.version ?? 0) !== input.expectedVersion)
-      throw new Error('Loot tables changed before this save.')
+      rejectDomain('VERSION_STALE', 'Loot tables changed before this save.')
     await requireLootReferences(ctx, campaign, userId, input.tables)
     const document = storedLootSchema.parse({
       owner,

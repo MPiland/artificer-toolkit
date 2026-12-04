@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import * as zMini from 'zod/mini'
 import type { CharacterBuilderResolveInput } from '@artificer-toolkit/schema/api/characterBuilderQueries'
 import { readCharacterReceiptHistory as parseCharacterReceiptHistory } from '@artificer-toolkit/encounter-persistence/characterReceiptHistory'
@@ -295,15 +296,18 @@ export async function loadCharacterDraftCandidate(
 ) {
   const { active, draft } = await loadCharacterState(ctx, input.character.id)
   if (!draft || draft.userId !== userId || (active && active.userId !== userId))
-    throw new Error('Character draft is unavailable for the current user.')
+    rejectDomain('NOT_FOUND', 'Character draft is unavailable for the current user.')
   if (draft.id !== input.expectedDraftId)
-    throw new Error('Character draft generation changed; reopen it before committing.')
+    rejectDomain(
+      'VERSION_STALE',
+      'Character draft generation changed; reopen it before committing.'
+    )
   const working = await readCharacterDraft(ctx, draft, active)
   const current = active ? readCharacterRecord(active) : null
   if (input.mode !== (active ? 'edit' : 'create') || input.mode !== working.mode)
-    throw new Error('Character draft mode does not match the current Character.')
+    rejectDomain('INVALID_INPUT', 'Character draft mode does not match the current Character.')
   if (input.character.systemId !== working.payload.character.systemId)
-    throw new Error('Character Game System is immutable.')
+    rejectDomain('INVALID_STATE', 'Character Game System is immutable.')
   return {
     activeRecord: active,
     draftRecord: draft,

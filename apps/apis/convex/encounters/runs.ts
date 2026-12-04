@@ -88,7 +88,8 @@ export async function createEncounterRun(
   ])
   if (created) {
     if (created.createCommandFingerprint !== commandFingerprint) rejectDomain('COMMAND_ID_REUSED')
-    if (created.gameSystemId !== campaign.gameSystemId) throw new Error('Encounter is unavailable.')
+    if (created.gameSystemId !== campaign.gameSystemId)
+      rejectDomain('NOT_FOUND', 'Encounter is unavailable.')
     return readEncounterGmProjection(encounterReadTransaction(ctx), readRunState(created))
   }
   if (priorCommand) rejectDomain('COMMAND_ID_REUSED')
@@ -97,17 +98,17 @@ export async function createEncounterRun(
     .withIndex('by_publicId', (q) => q.eq('id', input.blueprintId))
     .unique()
   if (!blueprintRow || blueprintRow.ownerUserId !== userId)
-    throw new Error('Encounter Blueprint is unavailable.')
+    rejectDomain('NOT_FOUND', 'Encounter Blueprint is unavailable.')
   const blueprint = readBlueprint(blueprintRow)
   if (blueprint.gameSystemId !== campaign.gameSystemId)
-    throw new Error('Encounter Blueprint does not match the Campaign Game System.')
+    rejectDomain('INVALID_INPUT', 'Encounter Blueprint does not match the Campaign Game System.')
   const party: string[] = []
   for (const member of await readActiveCampaignMembers(ctx, campaign)) {
     const character = await readCampaignActiveCharacter(ctx, campaign, member)
     if (character) party.push(character.id)
   }
   if (party.length + blueprint.enemies.length > MAX_ENCOUNTER_ACTORS)
-    throw new Error(`Encounters support at most ${MAX_ENCOUNTER_ACTORS} actors.`)
+    rejectDomain('LIMIT_REACHED', `Encounters support at most ${MAX_ENCOUNTER_ACTORS} actors.`)
   const policies = await snapshotEncounterPolicies(ctx, campaign, userId)
   const now = new Date().toISOString()
   const encounterId = crypto.randomUUID()
@@ -117,10 +118,10 @@ export async function createEncounterRun(
   const characterStates = new Map<string, ReturnType<typeof characterProjectionState>>()
   for (const characterId of party) {
     const loaded = await loadCharacterSheet(ctx, userId, characterId, campaign.id)
-    if (!loaded) throw new Error('Assigned Character is unavailable.')
+    if (!loaded) rejectDomain('NOT_FOUND', 'Assigned Character is unavailable.')
     const { character, sheet } = loaded
     if (character.systemId !== campaign.gameSystemId)
-      throw new Error('Assigned Character does not match the Campaign Game System.')
+      rejectDomain('INVALID_INPUT', 'Assigned Character does not match the Campaign Game System.')
     characterStates.set(
       character.id,
       characterProjectionState(character.state, sheet.overview.maxHitPoints)
@@ -169,7 +170,7 @@ export async function createEncounterRun(
   }
   for (const enemy of blueprint.enemies) {
     if (enemy.systemId !== campaign.gameSystemId)
-      throw new Error('Encounter actor does not match the Campaign Game System.')
+      rejectDomain('INVALID_INPUT', 'Encounter actor does not match the Campaign Game System.')
     actors.push(
       encounterRunActorStateSchema.parse({
         id: crypto.randomUUID(),
@@ -329,17 +330,19 @@ export const deletePrepared = mutation({
       .withIndex('by_publicId', (q) => q.eq('id', input.encounterId))
       .unique()
     if (!run || run.campaignId !== campaign.id || run.gameSystemId !== campaign.gameSystemId)
-      throw new Error('Encounter is unavailable.')
+      rejectDomain('NOT_FOUND', 'Encounter is unavailable.')
     if (run.version !== input.expectedVersion) rejectDomain('VERSION_STALE')
-    if (run.status !== 'PREPARED') throw new Error('Only prepared Encounters can be deleted.')
+    if (run.status !== 'PREPARED')
+      rejectDomain('INVALID_STATE', 'Only prepared Encounters can be deleted.')
     readRunState(run)
     if (await isRoomHeldRun(ctx, run))
-      throw new Error('This Encounter is currently owned by its Campaign live table.')
+      rejectDomain('INVALID_STATE', 'This Encounter is currently owned by its Campaign live table.')
     const pending = await ctx.db
       .query('encounterRuleOccurrences')
       .withIndex('by_encounterId_state', (q) => q.eq('encounterId', run.id).eq('state', 'PENDING'))
       .first()
-    if (pending) throw new Error('Resolve the pending Encounter occurrence before deleting it.')
+    if (pending)
+      rejectDomain('INVALID_STATE', 'Resolve the pending Encounter occurrence before deleting it.')
     let removed = false
     while (!removed) removed = await removeEncounterRunChildren(ctx, run.id)
     await ctx.db.delete(run._id)

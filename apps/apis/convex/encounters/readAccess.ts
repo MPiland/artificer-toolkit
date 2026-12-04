@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { canMemberReadRun } from '@artificer-toolkit/encounter-persistence/sessionReads'
 import type { QueryCtx } from '../_generated/server'
 import { requireCampaignAuthority } from '../campaigns/authority'
@@ -15,7 +16,7 @@ export async function readMemberEncounter(ctx: QueryCtx, encounterId: string) {
     .query('encounterRuns')
     .withIndex('by_publicId', (q) => q.eq('id', encounterId))
     .unique()
-  if (!run) throw new Error('Encounter is unavailable.')
+  if (!run) rejectDomain('NOT_FOUND', 'Encounter is unavailable.')
   const authority = await requireCampaignAuthority(ctx, run.campaignId, userId)
   if (
     !(await canMemberReadRun(
@@ -25,6 +26,6 @@ export async function readMemberEncounter(ctx: QueryCtx, encounterId: string) {
       authority.membership
     ))
   )
-    throw new Error('Encounter is unavailable.')
+    rejectDomain('NOT_FOUND', 'Encounter is unavailable.')
   return { run, userId, ...authority }
 }

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { vehicleAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/vehicle'
 import type { Doc } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
@@ -20,7 +21,7 @@ export async function requireCampaignVehicleDefinition(
     .withIndex('by_publicId', (q) => q.eq('id', vehicleDefinitionId))
     .unique()
   if (!root || root.subjectKind !== 'VEHICLE' || root.systemId !== campaign.gameSystemId)
-    throw new Error('Campaign Vehicle definition is unavailable.')
+    rejectDomain('NOT_FOUND', 'Campaign Vehicle definition is unavailable.')
   const { sourceIds } = await requireRulesCatalogueBinding(ctx, {
     systemId: campaign.gameSystemId,
     primaryRulesCatalogueId: campaign.primaryRulesCatalogueId,
@@ -36,10 +37,13 @@ export async function requireCampaignVehicleDefinition(
     )
     // Canonical imported Vehicle documents predate the optional authored status field.
     if (document.status !== undefined && document.status !== 'ACTIVE')
-      throw new Error('Campaign Vehicle definition is unavailable.')
+      rejectDomain('NOT_FOUND', 'Campaign Vehicle definition is unavailable.')
     return
   }
   const publication = await readCampaignSharedRootPublication(ctx, campaign, 'VEHICLE', root.id)
   if (publication?.subjectKind !== 'VEHICLE')
-    throw new Error('Choose an enabled official Vehicle or a Vehicle shared with this Campaign.')
+    rejectDomain(
+      'INVALID_INPUT',
+      'Choose an enabled official Vehicle or a Vehicle shared with this Campaign.'
+    )
 }

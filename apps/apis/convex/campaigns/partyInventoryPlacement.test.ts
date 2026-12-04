@@ -275,14 +275,14 @@ describe('native party and Vehicle inventory placement', () => {
 
     await base.execute(into(slingBullets.id, 10), vehicleId)
     const beforeOverfill = await base.read()
-    await expect(base.execute(into(blowgunNeedles.id, 26), vehicleId)).rejects.toThrow(
-      '"Pouch" has room for only 25 more "Blowgun Needles".'
-    )
+    await expect(base.execute(into(blowgunNeedles.id, 26), vehicleId)).rejects.toMatchObject({
+      data: { message: '"Pouch" has room for only 25 more "Blowgun Needles".' }
+    })
     expect(await base.read()).toEqual(beforeOverfill)
     await base.execute(into(blowgunNeedles.id, 25), vehicleId)
-    await expect(base.execute(into(slingBullets.id, 1), vehicleId)).rejects.toThrow(
-      '"Pouch" has no room for "Sling Bullets".'
-    )
+    await expect(base.execute(into(slingBullets.id, 1), vehicleId)).rejects.toMatchObject({
+      data: { message: '"Pouch" has no room for "Sling Bullets".' }
+    })
     // Contents no limit names take no item-count room.
     await base.execute(into(club.id, 1), vehicleId)
 
@@ -296,10 +296,12 @@ describe('native party and Vehicle inventory placement', () => {
         { kind: 'ITEM_UPDATE', itemId: loose.id, quantity: 1, containerId: bag.id },
         vehicleId
       )
-    ).rejects.toThrow('"Pouch" has no room for "Sling Bullets".')
+    ).rejects.toMatchObject({ data: { message: '"Pouch" has no room for "Sling Bullets".' } })
     await expect(
       base.execute({ kind: 'ITEM_UPDATE', itemId: bullets.id, quantity: 11 }, vehicleId)
-    ).rejects.toThrow('"Pouch" has room for only 10 more "Sling Bullets".')
+    ).rejects.toMatchObject({
+      data: { message: '"Pouch" has room for only 10 more "Sling Bullets".' }
+    })
     expect(await base.read()).toEqual(beforeRefusals)
 
     await base.execute({ kind: 'ITEM_UPDATE', itemId: bullets.id, quantity: 9 }, vehicleId)

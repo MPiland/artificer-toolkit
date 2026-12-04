@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   equipmentAuthoredDtoSchema,
   type EquipmentAuthoredDto
@@ -87,10 +88,11 @@ export async function requireParentRoots(
   const kind = root.subjectKind as keyof typeof PARENT_REQUIRED
   for (let parentId = rootParentId(root); parentId !== null;) {
     if (seen.has(parentId)) {
-      if (kind === 'EQUIPMENT') throw new Error('Equipment variant cycle detected.')
-      throw new Error(PARENT_REQUIRED[kind])
+      if (kind === 'EQUIPMENT') rejectDomain('INVALID_STATE', 'Equipment variant cycle detected.')
+      rejectDomain('INVALID_INPUT', PARENT_REQUIRED[kind])
     }
-    if (seen.size >= 500) throw new Error('Equipment inheritance exceeds the authoring limit.')
+    if (seen.size >= 500)
+      rejectDomain('LIMIT_REACHED', 'Equipment inheritance exceeds the authoring limit.')
     seen.add(parentId)
     const parent = await readRoot(parentId)
     if (
@@ -105,7 +107,7 @@ export async function requireParentRoots(
       ) &&
         !(await access.canReadSharedRoot?.(parent)))
     )
-      throw new Error(PARENT_REQUIRED[kind])
+      rejectDomain('INVALID_INPUT', PARENT_REQUIRED[kind])
     ancestors.push(parent)
     parentId = rootParentId(parent)
   }
@@ -142,12 +144,12 @@ export async function requireRaceParent(
     ) &&
       !(await canReadSharedRoot?.(parent)))
   )
-    throw new Error('A readable base Race in the same System is required.')
+    rejectDomain('INVALID_INPUT', 'A readable base Race in the same System is required.')
   const authored = raceAuthoredDtoSchema.parse(
     (await readPublishedRootDocument(ctx, parent, documents, currentImportJobId)).document
   )
   if (authored.category !== 'BASE')
-    throw new Error('A readable base Race in the same System is required.')
+    rejectDomain('INVALID_INPUT', 'A readable base Race in the same System is required.')
   onRead?.(parent)
   return authored
 }
@@ -173,8 +175,9 @@ export async function requireEquipmentParents(
   let current = document
   while (current.category === 'VARIANT') {
     const parentId = current.parentEquipmentId
-    if (ancestors.has(parentId)) throw new Error('Equipment variant cycle detected.')
-    if (ancestors.size >= 500) throw new Error('Equipment inheritance exceeds the authoring limit.')
+    if (ancestors.has(parentId)) rejectDomain('INVALID_STATE', 'Equipment variant cycle detected.')
+    if (ancestors.size >= 500)
+      rejectDomain('LIMIT_REACHED', 'Equipment inheritance exceeds the authoring limit.')
     const root = await readRoot(parentId)
     if (
       !root ||
@@ -186,7 +189,7 @@ export async function requireEquipmentParents(
       ) &&
         !(await canReadSharedRoot?.(root)))
     )
-      throw new Error('Readable parent Equipment in the same System is required.')
+      rejectDomain('INVALID_INPUT', 'Readable parent Equipment in the same System is required.')
     current = equipmentAuthoredDtoSchema.parse(
       (await readPublishedRootDocument(ctx, root, documents, currentImportJobId)).document
     )

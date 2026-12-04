@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -83,9 +84,9 @@ export const markRead = mutation({
       .query('campaignConversations')
       .withIndex('by_publicId', (q) => q.eq('id', input.conversationId.toLowerCase()))
       .unique()
-    if (!conversation) throw new Error('Conversation not found.')
+    if (!conversation) rejectDomain('NOT_FOUND', 'Conversation not found.')
     const access = await conversationAccess(ctx, authority, conversation)
-    if (!access) throw new Error('Conversation not found.')
+    if (!access) rejectDomain('NOT_FOUND', 'Conversation not found.')
     const entry = await ctx.db
       .query('campaignConversationEntries')
       .withIndex('by_publicId', (q) => q.eq('id', input.entryId.toLowerCase()))
@@ -96,7 +97,7 @@ export const markRead = mutation({
       entry.conversationId !== conversation.id ||
       entry.createdAt < access.member.accessStartedAt
     )
-      throw new Error('Chat entry not found.')
+      rejectDomain('NOT_FOUND', 'Chat entry not found.')
     if (access.member.lastReadAt === null || entry.createdAt > access.member.lastReadAt)
       await ctx.db.patch(access.member._id, { lastReadAt: entry.createdAt })
     return { ok: true } as const

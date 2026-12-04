@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignCharacterBasicsDtoSchema,
@@ -30,7 +31,7 @@ export const get = query({
       .withIndex('by_characterId', (q) => q.eq('characterId', id))
       .unique()
     if (!assignment || assignment.campaignId !== campaign.id)
-      throw new Error('Assigned Character not found.')
+      rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     const [head, play] = await Promise.all([
       readCharacterHead(ctx, id),
       readCharacterPlayRow(ctx, id)

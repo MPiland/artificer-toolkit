@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   authoredCatalogueMetadataSchema,
   authoredCatalogueOwnerCountsSchema,
@@ -99,7 +100,8 @@ export async function catalogueMetadata(
         (entry) => entry.id === spell.magicSchoolId
       )
     : null
-  if (spell && !magicSchool) throw new Error('Spell magic school is not in the current System.')
+  if (spell && !magicSchool)
+    rejectDomain('INVALID_INPUT', 'Spell magic school is not in the current System.')
   return authoredCatalogueMetadataSchema.parse({
     checksum: identity.checksum,
     publicId: identity.publicId,

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type {
   EncounterTurnReadPorts,
   EncounterTurnReadTransaction
@@ -69,10 +70,10 @@ function turnReadPorts(ctx: QueryCtx): EncounterTurnReadPorts<ConvexCharacterTur
             .take(VTT_SCENE_LIMITS.tokens + 1)
           const matches = tokens.filter((token) => token.entityId.toLowerCase() === tokenId)
           if (tokens.length > VTT_SCENE_LIMITS.tokens || matches.length !== 1)
-            throw new Error('Action Scene token is unavailable.')
+            rejectDomain('NOT_FOUND', 'Action Scene token is unavailable.')
           row = matches[0] ?? null
         }
-        if (!row) throw new Error('Action Scene token is unavailable.')
+        if (!row) rejectDomain('NOT_FOUND', 'Action Scene token is unavailable.')
         const { _id, _creationTime, ...stored } = row
         return stored
       }

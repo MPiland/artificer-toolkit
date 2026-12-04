@@ -13,10 +13,15 @@ const reasonsWithoutPayload = [
   'ENCOUNTER_NOT_ACTIVE',
   'FACING_UNAVAILABLE',
   'GM_ONLY',
+  'INVALID_INPUT',
+  'INVALID_STATE',
   'LEGENDARY_WINDOW_ONLY',
+  'LIMIT_REACHED',
   'MOVEMENT_BLOCKED',
   'NOT_ACTOR_CONTROLLER',
+  'NOT_ALLOWED',
   'NOT_CURRENT_ACTOR',
+  'NOT_FOUND',
   'PENDING_DECISION',
   'REACTION_TRIGGER_ONLY',
   'REVERT_UNAVAILABLE',
@@ -43,10 +48,15 @@ export const DOMAIN_REJECTION_MESSAGES: Record<(typeof reasonsWithoutPayload)[nu
   ENCOUNTER_NOT_ACTIVE: 'Completed Encounters are read-only.',
   FACING_UNAVAILABLE: "This Encounter doesn't use facing, or tokens can't face that way.",
   GM_ONLY: 'Only the GM can do that.',
+  INVALID_INPUT: "That input isn't valid.",
+  INVALID_STATE: "That can't be done in the current state.",
   LEGENDARY_WINDOW_ONLY: "Legendary Actions are taken at the end of another creature's turn.",
+  LIMIT_REACHED: 'A limit has been reached.',
   MOVEMENT_BLOCKED: "You can't end your move there.",
   NOT_ACTOR_CONTROLLER: "You don't control this actor.",
+  NOT_ALLOWED: "You don't have permission to do that.",
   NOT_CURRENT_ACTOR: 'The selected actor does not have the turn.',
+  NOT_FOUND: 'That could not be found.',
   PENDING_DECISION: 'An Encounter rule occurrence is awaiting resolution.',
   REACTION_TRIGGER_ONLY: 'A reaction is used when its trigger happens, not as an action.',
   REVERT_UNAVAILABLE: "The last action can't be undone; adjust manually.",
@@ -80,7 +90,12 @@ export const maintainedReplacementChoicesDtoSchema = lazySchema(() =>
 )
 export type MaintainedReplacementChoicesDto = z.infer<typeof maintainedReplacementChoicesDtoSchema>
 
-const messageSchema = lazySchema(() => z.string().check(z.minLength(1)).check(z.maxLength(200)))
+/** The longest message a rejection carries; `rejectDomain` truncates to it so the data always parses. */
+export const DOMAIN_REJECTION_MESSAGE_MAX = 200
+
+const messageSchema = lazySchema(() =>
+  z.string().check(z.minLength(1)).check(z.maxLength(DOMAIN_REJECTION_MESSAGE_MAX))
+)
 
 /**
  * `ConvexError` data for an expected domain rejection. The message is safe to show to users.

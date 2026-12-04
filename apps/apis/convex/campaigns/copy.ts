@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   campaignDetailDtoSchema,
@@ -54,7 +55,8 @@ export const copy = mutation({
         q.eq('command.campaignId', campaignId).eq('command.commandId', commandId)
       )
       .unique()
-    if (pendingCopy) throw new Error('This command ID was already used with different input.')
+    if (pendingCopy)
+      rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
     const prior = await ctx.db
       .query('campaignEvents')
       .withIndex('by_campaignId_commandId', (q) =>
@@ -70,14 +72,14 @@ export const copy = mutation({
         stored.commandId !== commandId ||
         stored.inputFingerprint !== inputFingerprint
       )
-        throw new Error('This command ID was already used with different input.')
+        rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
       const copiedCampaignId = copyReceiptDestinationId(stored.payloadJson, input.expectedVersion)
       return readCampaignDetail(ctx, await requireCampaignAuthority(ctx, copiedCampaignId, userId))
     }
 
     const sourceAuthority = await requireCampaignAuthority(ctx, campaignId, userId)
     if (sourceAuthority.membership.role !== 'OWNER')
-      throw new Error('Only the Campaign owner can copy a Campaign.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can copy a Campaign.')
     await requireCampaignVersion(ctx, sourceAuthority.campaign.id, input.expectedVersion)
     const source = sourceAuthority.campaign
     const copied = await createCampaignForOwner(

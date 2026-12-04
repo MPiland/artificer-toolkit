@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   updateCampaignInputSchema,
@@ -25,8 +26,9 @@ export const update = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaignId, expectedVersion, ...changes } = updateCampaignInputSchema.parse(args)
     const { campaign, membership } = await requireCampaignAuthority(ctx, campaignId, userId)
-    if (membership.role !== 'OWNER') throw new Error('You cannot perform this Campaign action.')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (membership.role !== 'OWNER')
+      rejectDomain('NOT_ALLOWED', 'You cannot perform this Campaign action.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const revision = await requireCampaignVersion(ctx, campaign.id, expectedVersion)
     let listing = await ctx.db
       .query('socialListings')
@@ -46,7 +48,8 @@ export const update = mutation({
         listing.status === 'OPEN' &&
         listing.schedule.kind === 'RECURRING'
       )
-        throw new Error(
+        rejectDomain(
+          'INVALID_STATE',
           'Close or reschedule the recurring Social listing before changing this Campaign to One-shot.'
         )
     }

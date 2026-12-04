@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { AuthoredNodeRuntimeSourceFacts } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import {
   authoredPublicationNameErrorSchema,
@@ -134,12 +135,15 @@ export async function readPublicationState(ctx: QueryCtx, args: AuthoredPublishD
         root.ownerUserId !== userId ||
         !(await canReadAuthoredRoot(ctx, root, userId))))
   )
-    throw new Error('Authored content cannot be published by the current user.')
+    rejectDomain('NOT_ALLOWED', 'Authored content cannot be published by the current user.')
   if (
     draft.updatedAt !== input.expectedDraftUpdatedAt ||
     draft.basePublishedChecksum !== (root?.checksum ?? null)
   )
-    throw new Error('The draft or published content changed. Reload before publishing.')
+    rejectDomain(
+      'VERSION_STALE',
+      'The draft or published content changed. Reload before publishing.'
+    )
   const previous = root ? await readAuthoredVersion(ctx, root) : null
   if (root && previous) await readPublishedDocument(ctx, root, previous)
   return { input, userId, draft, root, previous }
@@ -193,7 +197,7 @@ export async function assertPreparedClassDocument(
   document: unknown
 ) {
   const { input, userId, draft, root } = state
-  if (input.subjectKind !== 'CLASS') throw new Error('Class publication is required.')
+  if (input.subjectKind !== 'CLASS') rejectDomain('INVALID_INPUT', 'Class publication is required.')
   await assertClassRelationshipsIndexed(ctx, draft.systemId)
   const subject = parsePublicationDocument('CLASS', document)
   if (
@@ -203,7 +207,7 @@ export async function assertPreparedClassDocument(
     subject.document.userId !== userId ||
     subject.document.status !== 'ACTIVE'
   )
-    throw new Error('Prepared Class publication does not match the saved draft.')
+    rejectDomain('INVALID_INPUT', 'Prepared Class publication does not match the saved draft.')
   if (subject.document.category === 'SUBCLASS') {
     await requireClassParent(ctx, subject.document, userId)
     if (root) await assertNoClassChildren(ctx, root.systemId, root.id)
@@ -215,7 +219,7 @@ export async function assertPreparedClassDocument(
       )
       .take(500)
     if (siblings.filter((sibling) => sibling.id !== id).length >= 499)
-      throw new Error('Class family exceeds the 500-record authoring limit.')
+      rejectDomain('LIMIT_REACHED', 'Class family exceeds the 500-record authoring limit.')
   }
   return subject
 }

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { sceneLiveStateHeaderSchema } from '@artificer-toolkit/schema/api/sceneLiveState'
 import {
   sceneStoredInitialStateSchema,
@@ -65,7 +66,7 @@ export async function readLiveSceneForUser(
     .query('campaignScenes')
     .withIndex('by_publicId', (q) => q.eq('id', sceneId.toLowerCase()))
     .unique()
-  if (!row) throw new Error('Live Scene is unavailable.')
+  if (!row) rejectDomain('NOT_FOUND', 'Live Scene is unavailable.')
   const { campaign, membership } = await requireCampaignAuthority(
     ctx,
     row.campaignId,
@@ -73,17 +74,17 @@ export async function readLiveSceneForUser(
     authorityScope
   )
   if (scope === 'OWNER' && membership.role !== 'OWNER')
-    throw new Error('Live Scene preparation is only available to the Campaign owner.')
+    rejectDomain('NOT_ALLOWED', 'Live Scene preparation is only available to the Campaign owner.')
   const reveal: SceneReveal | null =
     membership.role === 'OWNER' ? 'PRESENTED' : await readSceneReveal(ctx, campaign.id, row.id)
   if (reveal === null || (reveal === 'SHOWN' && scope !== 'VIEWER'))
-    throw new Error('Live Scene is unavailable.')
+    rejectDomain('NOT_FOUND', 'Live Scene is unavailable.')
   const scene = sceneStoredInitialStateSchema.parse(stored(row))
   const saveRow = await ctx.db
     .query('sceneDefinitionSaves')
     .withIndex('by_publicId', (q) => q.eq('id', scene.definitionSaveId))
     .unique()
-  if (!saveRow) throw new Error('Live Scene source snapshot is unavailable.')
+  if (!saveRow) rejectDomain('NOT_FOUND', 'Live Scene source snapshot is unavailable.')
   const save = sceneStoredDefinitionSaveSchema.parse(stored(saveRow))
   if (
     save.status !== 'PUBLISHED' ||

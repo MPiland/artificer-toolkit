@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { makeFunctionReference } from 'convex/server'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
@@ -60,10 +61,10 @@ export async function requireCurrentImportOwner(ctx: QueryCtx | MutationCtx, own
     .query('userProfiles')
     .withIndex('by_userId', (q) => q.eq('userId', ownerUserId))
     .unique()
-  if (!profile) throw new Error('Import owner account is unavailable.')
+  if (!profile) rejectDomain('NOT_FOUND', 'Import owner account is unavailable.')
   const user = await readAuthUser(ctx, profile.authUserId)
   if (!user || (user.banned && (!user.banExpires || user.banExpires >= Date.now())))
-    throw new Error('Import owner account is unavailable.')
+    rejectDomain('NOT_FOUND', 'Import owner account is unavailable.')
   return profile
 }
 
@@ -72,7 +73,7 @@ async function findJob(ctx: QueryCtx | MutationCtx, jobId: string) {
     .query('importJobs')
     .withIndex('by_publicId', (q) => q.eq('id', jobId))
     .unique()
-  if (!row) throw new Error('Import job not found.')
+  if (!row) rejectDomain('NOT_FOUND', 'Import job not found.')
   return { row, job: parseImportJob(row) }
 }
 
@@ -92,7 +93,7 @@ function presentSummary(job: ImportStoredJob): ImportJobSummaryDto {
 
 async function assembleResult(ctx: QueryCtx | MutationCtx, job: ImportStoredJob) {
   if (job.status !== 'COMPLETED') return null
-  if (!job.summary) throw new Error('Completed import result is unavailable.')
+  if (!job.summary) rejectDomain('NOT_FOUND', 'Completed import result is unavailable.')
   const rows = await ctx.db
     .query('importJobResults')
     .withIndex('by_jobId_sequence', (q) => q.eq('jobId', job.id))
@@ -104,14 +105,14 @@ async function assembleResult(ctx: QueryCtx | MutationCtx, job: ImportStoredJob)
     storedRows.length !== job.totalEntries ||
     storedRows.some((row, index) => row.sequence !== index || row.jobId !== job.id)
   )
-    throw new Error('Completed import result is unavailable.')
+    rejectDomain('NOT_FOUND', 'Completed import result is unavailable.')
   const result = importResultReportDtoSchema.parse({
     source: job.source,
     items: storedRows.map((row) => importResultItemDtoSchema.parse(JSON.parse(row.resultJson))),
     summary: job.summary
   })
   if (checksumCanonicalJson(result.summary) !== checksumCanonicalJson(job.summary))
-    throw new Error('Completed import result is unavailable.')
+    rejectDomain('NOT_FOUND', 'Completed import result is unavailable.')
   return result
 }
 
@@ -136,18 +137,18 @@ function assertCommandEntries(
   const custom = new Set<string>()
   for (const entryId of command.selectedEntryIds) {
     if (selected.has(entryId) || !entryIds.has(entryId))
-      throw new Error('Import selection does not match this preview.')
+      rejectDomain('INVALID_INPUT', 'Import selection does not match this preview.')
     selected.add(entryId)
   }
   for (const resolution of command.resolutions) {
     if (resolved.has(resolution.entryId) || !entryIds.has(resolution.entryId))
-      throw new Error('Import selection does not match this preview.')
+      rejectDomain('INVALID_INPUT', 'Import selection does not match this preview.')
     resolved.add(resolution.entryId)
   }
   for (const choice of command.customContentChoices) {
     const key = `${choice.entryId}:${choice.subjectKind}:${choice.externalId}`
     if (custom.has(key) || !entryIds.has(choice.entryId))
-      throw new Error('Import selection does not match this preview.')
+      rejectDomain('INVALID_INPUT', 'Import selection does not match this preview.')
     custom.add(key)
   }
 }
@@ -172,7 +173,7 @@ export const begin = mutation({
     if (existingRow) {
       const existing = parseImportJob(existingRow)
       if (existing.inputFingerprint !== fingerprint(userId, command))
-        throw new Error('This command ID was already used with different input.')
+        rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
       return presentProgress(ctx, existing)
     }
 
@@ -180,7 +181,7 @@ export const begin = mutation({
       .query('importPreviewSessions')
       .withIndex('by_publicId', (q) => q.eq('id', command.previewId))
       .unique()
-    if (!previewRow) throw new Error('Import preview is unavailable.')
+    if (!previewRow) rejectDomain('NOT_FOUND', 'Import preview is unavailable.')
     const { _id, _creationTime, ...storedPreview } = previewRow
     const preview = importStoredPreviewSessionSchema.parse(storedPreview)
     const descriptor = preview.descriptor
@@ -191,7 +192,7 @@ export const begin = mutation({
       preview.expiresAt <= Date.now() ||
       !descriptor
     )
-      throw new Error('Import preview is unavailable.')
+      rejectDomain('NOT_FOUND', 'Import preview is unavailable.')
     assertCommandEntries(command, descriptor)
 
     const claims: Array<Doc<'importUploadClaims'>> = []
@@ -215,7 +216,7 @@ export const begin = mutation({
         !claim.storageId ||
         !claim.actualBytes
       )
-        throw new Error('Import preview is unavailable.')
+        rejectDomain('NOT_FOUND', 'Import preview is unavailable.')
       claims.push(claim)
     }
 
@@ -267,7 +268,7 @@ export const progress = query({
     const input = importJobLookupSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const { job } = await findJob(ctx, input.jobId)
-    if (job.ownerUserId !== userId) throw new Error('Import job not found.')
+    if (job.ownerUserId !== userId) rejectDomain('NOT_FOUND', 'Import job not found.')
     return presentProgress(ctx, job)
   }
 })
@@ -279,7 +280,7 @@ export const cancel = mutation({
     const input = importJobLookupSchema.parse(args)
     const { userId } = await requireIdentity(ctx)
     const found = await findJob(ctx, input.jobId)
-    if (found.job.ownerUserId !== userId) throw new Error('Import job not found.')
+    if (found.job.ownerUserId !== userId) rejectDomain('NOT_FOUND', 'Import job not found.')
     if (found.job.status !== 'RUNNING') return presentProgress(ctx, found.job)
 
     const now = new Date().toISOString()

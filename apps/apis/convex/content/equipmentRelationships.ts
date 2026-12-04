@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   equipmentAuthoredDtoSchema,
   type EquipmentAuthoredDto
@@ -85,7 +86,7 @@ export async function assertNoEquipmentChildren(
       q.eq('systemId', systemId).eq('subjectKind', 'EQUIPMENT').eq('parentEquipmentId', equipmentId)
     )) {
     if (await isImportRowVisible(ctx, root.importJobId))
-      throw new Error('Equipment with published variants cannot be deleted.')
+      rejectDomain('INVALID_STATE', 'Equipment with published variants cannot be deleted.')
   }
 }
 
@@ -110,10 +111,10 @@ export async function recompileEquipmentChildren(
       )
       .take(501 - visited.size)
     if (visited.size + children.length > 500)
-      throw new Error('Equipment inheritance exceeds the authoring limit.')
+      rejectDomain('LIMIT_REACHED', 'Equipment inheritance exceeds the authoring limit.')
     for (const root of children) {
       if (!(await isImportRowVisible(ctx, root.importJobId))) continue
-      if (visited.has(root.id)) throw new Error('Equipment variant cycle detected.')
+      if (visited.has(root.id)) rejectDomain('INVALID_STATE', 'Equipment variant cycle detected.')
       if (
         root.ownerUserId !== (userId ?? undefined) ||
         !(await canReadAuthoredRoot(ctx, root, userId))

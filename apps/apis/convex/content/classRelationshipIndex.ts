@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { QueryCtx } from '../_generated/server'
 import { isImportRowVisible } from '../imports/visibility'
 
@@ -24,7 +25,8 @@ export async function assertNoClassChildren(ctx: QueryCtx, systemId: string, cla
     if (await isImportRowVisible(ctx, root.importJobId)) dependents.push(root.id)
   }
   if (dependents.length > 0)
-    throw new Error(
+    rejectDomain(
+      'INVALID_STATE',
       `A class with published subclasses cannot be deleted or made a subclass. Subclasses: ${dependents.join(', ')}.`
     )
 }

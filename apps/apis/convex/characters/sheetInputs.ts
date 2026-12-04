@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { CharacterSheetCampaignContext } from '@artificer-toolkit/rules-runtime/character/campaignCharacterSheet'
 import type { prepareCharacterRuleSources } from '@artificer-toolkit/rules-runtime/character/characterRuleSnapshot'
@@ -216,7 +217,7 @@ export async function loadCharacterSheetInputs<TRow extends CharacterRecordRow =
           sourceIdentities
         )
         if (published?.subjectKind !== 'SPELL')
-          throw new Error('Referenced Character Spell is unavailable.')
+          rejectDomain('NOT_FOUND', 'Referenced Character Spell is unavailable.')
         const spell = toCharacterRulePublication(
           published,
           await readCharacterStoredCompilation(ctx, root),
@@ -224,7 +225,7 @@ export async function loadCharacterSheetInputs<TRow extends CharacterRecordRow =
           true
         )
         if (spell.subjectKind !== 'SPELL')
-          throw new Error('Referenced Character Spell is unavailable.')
+          rejectDomain('NOT_FOUND', 'Referenced Character Spell is unavailable.')
         currentSpellsById.set(spellId, spell)
         spellsById.set(spellId, hydrateCharacterRuleSpell(character, spell))
         publications.set(spellId, published)

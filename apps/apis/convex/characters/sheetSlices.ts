@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { v } from 'convex/values'
 import {
@@ -111,7 +112,7 @@ async function readCharacterSheetSlice(
     const current = await loadCharacterSheet(ctx, reader.loadAsUserId, characterId, campaignId)
     if (!current) return null
     if (reader.party && !current.sheetState.partyVisibility.sheet)
-      throw new Error('Assigned Character not found.')
+      rejectDomain('NOT_FOUND', 'Assigned Character not found.')
     const projected = projectCharacterSheetForViewer(
       current.sheet,
       reader.party

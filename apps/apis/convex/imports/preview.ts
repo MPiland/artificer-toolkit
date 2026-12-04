@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { makeFunctionReference } from 'convex/server'
 import { v } from 'convex/values'
 import { zodToConvex } from 'convex-helpers/server/zod4'
@@ -36,7 +37,7 @@ import {
   type ImportStoredPreviewDescriptor
 } from '@artificer-toolkit/schema/projections/importJobPersistence'
 import type { ActionCtx } from '../_generated/server'
-import { action } from '../_generated/server'
+import { action } from '../lib/actions'
 import { internalQuery } from '../lib/queries'
 import type { Id } from '../_generated/dataModel'
 import { requireIdentity } from '../lib/identity'
@@ -108,12 +109,12 @@ export const loadClaims = internalQuery({
   handler: async (ctx, args): Promise<StoredClaim[]> => {
     const { userId } = await requireIdentity(ctx)
     if (args.claims.length === 0 || args.claims.length > IMPORT_MAX_ENTRIES)
-      throw new Error('Import upload claims are invalid.')
+      rejectDomain('INVALID_INPUT', 'Import upload claims are invalid.')
     if (
       new Set(args.claims.map((claim) => claim.claimId)).size !== args.claims.length ||
       new Set(args.claims.map((claim) => claim.entryId)).size !== args.claims.length
     )
-      throw new Error('Import upload claims are invalid.')
+      rejectDomain('INVALID_INPUT', 'Import upload claims are invalid.')
 
     let totalBytes = 0
     const claims: StoredClaim[] = []
@@ -136,9 +137,10 @@ export const loadClaims = internalQuery({
         !Number.isSafeInteger(claim.actualBytes) ||
         claim.actualBytes > IMPORT_MAX_ENTRY_BYTES
       )
-        throw new Error('Import upload claim is unavailable.')
+        rejectDomain('NOT_FOUND', 'Import upload claim is unavailable.')
       totalBytes += claim.actualBytes
-      if (totalBytes > IMPORT_MAX_BATCH_BYTES) throw new Error('Import batch is too large.')
+      if (totalBytes > IMPORT_MAX_BATCH_BYTES)
+        rejectDomain('LIMIT_REACHED', 'Import batch is too large.')
       claims.push({
         claimId: claim.claimId,
         entryId: claim.entryId,
@@ -160,14 +162,14 @@ export async function readStoredText(
     claim.actualBytes <= 0 ||
     claim.actualBytes > IMPORT_MAX_ENTRY_BYTES
   )
-    throw new Error('Import upload claim is unavailable.')
+    rejectDomain('NOT_FOUND', 'Import upload claim is unavailable.')
   const blob = await storage.get(claim.storageId)
   if (!blob || blob.size !== claim.actualBytes)
-    throw new Error('Import upload claim is unavailable.')
+    rejectDomain('NOT_FOUND', 'Import upload claim is unavailable.')
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(await blob.arrayBuffer())
   } catch {
-    throw new Error('Import files must use UTF-8 text.')
+    rejectDomain('INVALID_INPUT', 'Import files must use UTF-8 text.')
   }
 }
 
@@ -201,7 +203,7 @@ export async function materializeRunnerSource(
 ): Promise<{ batch: ImportBatchInputDto; dependencies: ImportPreparationDependencies }> {
   const { descriptor, claims } = source
   if (descriptor.entries.length !== claims.length)
-    throw new Error('Import job source is unavailable.')
+    rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
 
   let totalBytes = 0
   for (const [index, entry] of descriptor.entries.entries()) {
@@ -215,9 +217,10 @@ export async function materializeRunnerSource(
       claim.actualBytes <= 0 ||
       claim.actualBytes > IMPORT_MAX_ENTRY_BYTES
     )
-      throw new Error('Import job source is unavailable.')
+      rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
     totalBytes += claim.actualBytes
-    if (totalBytes > IMPORT_MAX_BATCH_BYTES) throw new Error('Import job source is unavailable.')
+    if (totalBytes > IMPORT_MAX_BATCH_BYTES)
+      rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
   }
 
   const texts = await Promise.all(claims.map((claim) => readStoredText(storage, claim)))
@@ -231,12 +234,12 @@ export async function materializeRunnerSource(
           utf8ByteLength: claims[index]!.actualBytes
         })
       } catch {
-        throw new Error('Import job source is unavailable.')
+        rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
       }
     }
     const loadFrozenDndBeyondPayload: FrozenDndLoader = async (entryId) => {
       const frozen = frozenByEntryId.get(entryId)
-      if (!frozen) throw new Error('Import job source is unavailable.')
+      if (!frozen) rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
       return frozen
     }
     return {

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { GenericDatabaseReader, GenericDatabaseWriter } from 'convex/server'
 import {
   CAMPAIGN_CONTENT_SAFETY_CAPS,
@@ -68,7 +69,7 @@ export async function assertCampaignContentAllowed(
   ...args: Parameters<typeof readCampaignContentRefusal>
 ) {
   const refusal = await readCampaignContentRefusal(...args)
-  if (refusal) throw new Error(refusal)
+  if (refusal) rejectDomain('LIMIT_REACHED', refusal)
 }
 
 /** Maintained only by the table triggers in `lib/mutations.ts`. */

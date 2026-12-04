@@ -742,9 +742,9 @@ describe('native Character Sheet item-count container capacity (D217)', () => {
     ])
     await run(add(arrows.id, 15, holder.id))
     const beforeOverfill = await readState()
-    await expect(run(add(arrowsPlus1.id, 6, holder.id))).rejects.toThrow(
-      '"Quiver" has room for only 5 more "Arrows +1".'
-    )
+    await expect(run(add(arrowsPlus1.id, 6, holder.id))).rejects.toMatchObject({
+      data: { message: '"Quiver" has room for only 5 more "Arrows +1".' }
+    })
     expect(await readState()).toEqual(beforeOverfill)
     await run(add(arrowsPlus1.id, 5, holder.id))
     const sheet = await run(add(arrows.id, 1))
@@ -755,12 +755,12 @@ describe('native Character Sheet item-count container capacity (D217)', () => {
       (item) => item.equipmentId === arrows.id && item.containerId === holder.id
     )!
     const beforeRefusals = await readState()
-    await expect(run(update(loose.id, { containerId: holder.id }))).rejects.toThrow(
-      '"Quiver" has no room for "Arrows".'
-    )
-    await expect(run(update(held.id, { quantity: 16 }))).rejects.toThrow(
-      '"Quiver" has room for only 15 more "Arrows".'
-    )
+    await expect(run(update(loose.id, { containerId: holder.id }))).rejects.toMatchObject({
+      data: { message: '"Quiver" has no room for "Arrows".' }
+    })
+    await expect(run(update(held.id, { quantity: 16 }))).rejects.toMatchObject({
+      data: { message: '"Quiver" has room for only 15 more "Arrows".' }
+    })
     expect(await readState()).toEqual(beforeRefusals)
 
     await run(update(held.id, { quantity: 14 }))

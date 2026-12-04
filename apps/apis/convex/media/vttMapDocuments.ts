@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { vttMapStoredAssetSchema } from '@artificer-toolkit/schema/projections/vttMapPersistence'
 import type { SceneDefinitionHeader } from '@artificer-toolkit/schema/api/sceneDefinitionSave'
 import type { QueryCtx, MutationCtx } from '../_generated/server'
@@ -33,7 +34,7 @@ export async function requireMapUploader(ctx: QueryCtx, ownerUserId: string) {
     .query('userProfiles')
     .withIndex('by_userId', (q) => q.eq('userId', ownerUserId))
     .unique()
-  if (!profile) throw new Error('Scene map is unavailable.')
+  if (!profile) rejectDomain('NOT_FOUND', 'Scene map is unavailable.')
   return profile
 }
 
@@ -81,13 +82,13 @@ export async function requireSceneMap(
     .withIndex('by_publicId', (q) => q.eq('id', map.assetId.toLowerCase()))
     .unique()
   if (!row || row.profileClass !== 'VTT_MAP' || row.status !== 'READY')
-    throw new Error('Scene map is unavailable.')
+    rejectDomain('NOT_FOUND', 'Scene map is unavailable.')
   if (
     attachingUserId !== null &&
     row.ownerUserId !== attachingUserId &&
     !(await mapCampaignIds(ctx, row.id)).has(campaignId)
   )
-    throw new Error('Scene map is unavailable.')
+    rejectDomain('NOT_FOUND', 'Scene map is unavailable.')
   await requireMapUploader(ctx, row.ownerUserId)
   const { _id, _creationTime, ...stored } = row
   const asset = vttMapStoredAssetSchema.parse(stored)

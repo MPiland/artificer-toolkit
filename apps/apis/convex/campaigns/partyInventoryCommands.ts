@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex } from 'convex-helpers/server/zod4'
 import {
   campaignPartyInventoryMutationInputSchema,
@@ -49,14 +50,15 @@ async function requirePlacementContainer(
       q.eq('campaignId', campaign.id).eq('vehicleId', vehicleId).eq('id', containerId)
     )
     .unique()
-  if (!container) throw new Error('Inventory container is unavailable.')
+  if (!container) rejectDomain('NOT_FOUND', 'Inventory container is unavailable.')
   await requireInventoryRowEditable(ctx, container)
   const { _id, _creationTime, ...stored } = container
   campaignStoredPartyItemSchema.parse(stored)
   if (container.containerId !== null)
-    throw new Error('Nested inventory containers are unavailable.')
+    rejectDomain('NOT_FOUND', 'Nested inventory containers are unavailable.')
   const equipment = await readHeldPartyEquipment(ctx, campaign, container)
-  if (!isContainerEquipment(equipment)) throw new Error('Inventory destination is not a container.')
+  if (!isContainerEquipment(equipment))
+    rejectDomain('INVALID_STATE', 'Inventory destination is not a container.')
   return { container, equipment }
 }
 
@@ -90,7 +92,7 @@ async function requireItemCapacityRoom(
     quantity,
     label: equipment.label
   })
-  if (refusal) throw new Error(refusal)
+  if (refusal) rejectDomain('LIMIT_REACHED', refusal)
 }
 export const mutate = mutation({
   args: () => ({ input: zodToConvex(campaignPartyInventoryMutationInputSchema) }),
@@ -100,8 +102,8 @@ export const mutate = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER')
-      throw new Error('Only the Campaign owner can change party inventory.')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can change party inventory.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const vehicleId = input.vehicleId?.toLowerCase()
     if (vehicleId !== undefined)
       await requireCampaignVehicleCargoAccess(ctx, campaign, membership, vehicleId)
@@ -153,13 +155,13 @@ export const mutate = mutation({
         prior.type !== `PARTY_${input.kind}` ||
         !prior.inventoryAudit
       )
-        throw new Error('This command ID was already used with different input.')
+        rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
       return { eventId: prior.id }
     }
     const inventory = await readCampaignInventory(ctx, campaign.id, vehicleId)
     const version = inventory?.version ?? 0
     if (version !== input.expectedOwnerVersion)
-      throw new Error('Party inventory changed before this mutation completed.')
+      rejectDomain('VERSION_STALE', 'Party inventory changed before this mutation completed.')
     const custody: CampaignEventDto['payload'] =
       vehicleId === undefined
         ? { kind: 'CAMPAIGN', campaignId: campaign.id, ownerId: campaign.id }
@@ -180,7 +182,7 @@ export const mutate = mutation({
       const equipment = await readPartyEquipment(ctx, campaign, equipmentId)
       if (placement) {
         if (isContainerEquipment(equipment))
-          throw new Error('Nested inventory containers are unavailable.')
+          rejectDomain('NOT_FOUND', 'Nested inventory containers are unavailable.')
         await requireItemCapacityRoom(
           ctx,
           campaign,
@@ -233,7 +235,7 @@ export const mutate = mutation({
             .eq('id', input.itemId.toLowerCase())
         )
         .unique()
-      if (!item) throw new Error('Party item is not available.')
+      if (!item) rejectDomain('INVALID_STATE', 'Party item is not available.')
       await requireInventoryRowEditable(ctx, item)
       // An update fills its destination when it moves the item in or raises its quantity there.
       const destinationId =
@@ -244,7 +246,8 @@ export const mutate = mutation({
             : input.quantity > item.quantity
               ? item.containerId
               : null
-      if (destinationId === item.id) throw new Error('An inventory item cannot contain itself.')
+      if (destinationId === item.id)
+        rejectDomain('INVALID_INPUT', 'An inventory item cannot contain itself.')
       const placement =
         destinationId !== null
           ? await requirePlacementContainer(ctx, campaign, vehicleId, destinationId)
@@ -257,7 +260,7 @@ export const mutate = mutation({
           : await readHeldPartyEquipment(ctx, campaign, item)
       if (input.kind === 'ITEM_UPDATE' && placement) {
         if (isContainerEquipment(equipment))
-          throw new Error('Nested inventory containers are unavailable.')
+          rejectDomain('NOT_FOUND', 'Nested inventory containers are unavailable.')
         if (destinationId !== item.containerId || input.quantity > item.quantity)
           await requireItemCapacityRoom(
             ctx,
@@ -275,7 +278,8 @@ export const mutate = mutation({
           : input.kind === 'ITEM_CONSUME'
             ? item.quantity - input.amount
             : 0
-      if (quantity < 0) throw new Error('Party item does not contain enough quantity.')
+      if (quantity < 0)
+        rejectDomain('INVALID_STATE', 'Party item does not contain enough quantity.')
       if (quantity === 0) {
         const [child, currencyGroups, currency] = await Promise.all([
           ctx.db
@@ -300,7 +304,8 @@ export const mutate = mutation({
         if (child) await requireInventoryRowEditable(ctx, child)
         if (currency) await requireInventoryRowEditable(ctx, currency)
         for (const group of currencyGroups) await requireInventoryRowEditable(ctx, group)
-        if (child || currency) throw new Error('Empty a container before removing or consuming it.')
+        if (child || currency)
+          rejectDomain('INVALID_STATE', 'Empty a container before removing or consuming it.')
         for (const group of currencyGroups) {
           await readCampaignCurrencyGroup(ctx, campaign.id, vehicleId, group.id)
           const balance = await ctx.db
@@ -310,7 +315,8 @@ export const mutate = mutation({
             )
             .first()
           if (balance) await requireInventoryRowEditable(ctx, balance)
-          if (balance) throw new Error('Empty a container before removing or consuming it.')
+          if (balance)
+            rejectDomain('INVALID_STATE', 'Empty a container before removing or consuming it.')
         }
         // Keep empty group identities when their explicitly removed container disappears.
         for (const group of currencyGroups) await ctx.db.patch(group._id, { containerId: null })
@@ -378,7 +384,7 @@ export const mutate = mutation({
       const beforeAmount = balances.reduce((total, balance) => total + BigInt(balance.amount), 0n)
       const delta = BigInt(input.amount)
       if (beforeAmount + delta < 0n)
-        throw new Error('Party inventory does not contain enough currency.')
+        rejectDomain('INVALID_STATE', 'Party inventory does not contain enough currency.')
       if (delta > 0n) {
         const existing = await ctx.db
           .query('campaignPartyCurrencies')
@@ -400,7 +406,7 @@ export const mutate = mutation({
         }
         const amount = BigInt(existing?.amount ?? 0) + delta
         if (amount > BigInt(Number.MAX_SAFE_INTEGER))
-          throw new Error('Inventory amount exceeds the supported range.')
+          rejectDomain('LIMIT_REACHED', 'Inventory amount exceeds the supported range.')
         if (existing) await ctx.db.patch(existing._id, { amount: Number(amount) })
         else
           await ctx.db.insert(
@@ -480,7 +486,7 @@ export const mutate = mutation({
       const beforeAmount = balances.reduce((total, row) => total + BigInt(row.amount), 0n)
       const amount = BigInt(input.amount)
       if (fromContainerId !== toContainerId && beforeAmount < amount)
-        throw new Error('Party inventory does not contain enough currency.')
+        rejectDomain('INVALID_STATE', 'Party inventory does not contain enough currency.')
       if (fromContainerId !== toContainerId) {
         const destination = await ctx.db
           .query('campaignPartyCurrencies')
@@ -502,7 +508,7 @@ export const mutate = mutation({
         }
         const nextAmount = BigInt(destination?.amount ?? 0) + amount
         if (nextAmount > BigInt(Number.MAX_SAFE_INTEGER))
-          throw new Error('Inventory amount exceeds the supported range.')
+          rejectDomain('LIMIT_REACHED', 'Inventory amount exceeds the supported range.')
         let remaining = amount
         for (const balance of balances) {
           if (remaining === 0n) break

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import * as zMini from 'zod/mini'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -77,7 +78,7 @@ export const readOwnedVariant = internalQuery({
   handler: async (ctx, args) => {
     const input = mediaLibraryImageInputSchema.parse(args)
     const { asset } = await ownedAsset(ctx, input.assetId.toLowerCase())
-    if (asset.status !== 'READY') throw new Error('Image is unavailable.')
+    if (asset.status !== 'READY') rejectDomain('NOT_FOUND', 'Image is unavailable.')
     const variant = asset.variants.find((item) => item.kind === input.variantKind)
     return variant?.mimeType === 'image/webp' ? mediaStoredVariantSchema.parse(variant) : null
   }

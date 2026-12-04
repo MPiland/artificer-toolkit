@@ -22,7 +22,8 @@ import { encodeCampaignEvent } from '@artificer-toolkit/schema/api/campaignEvent
 import { campaignStoredEventSchema } from '@artificer-toolkit/schema/projections/campaignEventPersistence'
 import { sceneStoredPresentationSchema } from '@artificer-toolkit/schema/projections/sceneDefinitionPersistence'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { action, type MutationCtx, type QueryCtx } from '../_generated/server'
+import { type MutationCtx, type QueryCtx } from '../_generated/server'
+import { action } from '../lib/actions'
 import { internalQuery, query } from '../lib/queries'
 import { internalMutation, mutation } from '../lib/mutations'
 import { requireIdentity } from '../lib/identity'
@@ -88,7 +89,7 @@ export const preflight = internalQuery({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const authority = await readLiveCampaignAuthority(ctx, campaign.id)
     return { campaignId: campaign.id, actorUserId: userId, epoch: authority?.epoch ?? null }
   }
@@ -147,7 +148,7 @@ async function setPresentation(
   const commandId = input.commandId.toLowerCase()
   const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
   if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   const commandFingerprint = checksumCanonicalJson(input)
   const prior = await ctx.db
     .query('campaignEvents')
@@ -166,7 +167,7 @@ async function setPresentation(
       receipt.result.commandId !== commandId ||
       receipt.result.campaignId !== campaign.id
     )
-      throw new Error('This command ID was already used with different input.')
+      rejectDomain('COMMAND_ID_REUSED', 'This command ID was already used with different input.')
     return setCampaignLiveScenePresentationResultDtoSchema.parse({
       ...receipt.result,
       replayed: true
@@ -174,16 +175,20 @@ async function setPresentation(
   }
   if (commit) {
     const authority = await requireCampaignLiveAuthority(ctx, commit)
-    if (authority.phase === 'DRAINING') throw new Error('Live Session authority is draining.')
+    if (authority.phase === 'DRAINING')
+      rejectDomain('INVALID_STATE', 'Live Session authority is draining.')
     if (
       authority.persistedSequence !== commit.expectedSequence ||
       (authority.phase === 'ACTIVATING'
         ? commit.expectedSequence !== 0 || commit.expectedStateChecksum !== null
         : authority.persistedStateChecksum !== commit.expectedStateChecksum)
     )
-      throw new Error('Live Session presentation state is stale.')
+      rejectDomain('VERSION_STALE', 'Live Session presentation state is stale.')
   } else if (await readLiveCampaignAuthority(ctx, campaign.id))
-    throw new Error('Scene presentation is currently owned by the Campaign live table.')
+    rejectDomain(
+      'INVALID_STATE',
+      'Scene presentation is currently owned by the Campaign live table.'
+    )
   let activeMapAssetId: string | null = null
   const sceneId = input.sceneId === null ? null : input.sceneId.toLowerCase()
   if (sceneId !== null) {
@@ -192,7 +197,7 @@ async function setPresentation(
       .withIndex('by_publicId', (q) => q.eq('id', sceneId))
       .unique()
     if (!scene || scene.campaignId !== campaign.id)
-      throw new Error('Campaign live Scene was not found.')
+      rejectDomain('NOT_FOUND', 'Campaign live Scene was not found.')
     await requireSceneMap(ctx, campaign.id, scene.map, null)
     activeMapAssetId = scene.map.assetId.toLowerCase()
   }
@@ -203,7 +208,7 @@ async function setPresentation(
       ? current.version !== input.expectedPresentationVersion
       : input.expectedPresentationVersion !== null
   )
-    throw new Error('Campaign Scene presentation version is stale.')
+    rejectDomain('VERSION_STALE', 'Campaign Scene presentation version is stale.')
   const now = new Date().toISOString()
   const presentation = sceneStoredPresentationSchema.parse({
     campaignId: campaign.id,

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   campaignSessionDtoSchema,
   type CampaignSessionDto
@@ -12,7 +13,7 @@ export async function requireSession(ctx: QueryCtx, campaignId: string, sessionI
       q.eq('campaignId', campaignId).eq('id', sessionId.toLowerCase())
     )
     .unique()
-  if (!session) throw new Error('Session not found.')
+  if (!session) rejectDomain('NOT_FOUND', 'Session not found.')
   return session
 }
 

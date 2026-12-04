@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { z } from 'zod'
 import { DEFAULT_CHARACTER_PARTY_VISIBILITY } from '@artificer-toolkit/schema/api/healthDisplay'
 import {
@@ -112,7 +113,8 @@ export async function writeCharacterRecord(
     _creationTime: undefined,
     ...(current?.play ?? { _id: null })
   }
-  if (!current && !input.document) throw new Error('A new Character needs its document.')
+  if (!current && !input.document)
+    rejectDomain('INVALID_INPUT', 'A new Character needs its document.')
   const split =
     input.document || input.sheetState
       ? splitCharacterPlayState(
@@ -196,7 +198,10 @@ export async function writeCharacterRecord(
   const playChanged =
     !current || checksumCanonicalJson(storedPlay) !== checksumCanonicalJson(playRecord)
   if (held && current && !structureChanged && playRecord.checksum !== current.play.checksum)
-    throw new Error('This Character is held by its live table; use the room for play commands.')
+    rejectDomain(
+      'INVALID_STATE',
+      'This Character is held by its live table; use the room for play commands.'
+    )
   // Outside structural edits invalidate the Builder inputs. The room reconciles them at its next
   // command boundary; its acknowledged checkpoint base and play fields stay intact meanwhile.
   const nextPlayRecord = held

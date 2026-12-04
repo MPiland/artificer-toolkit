@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   requestCampaignOwnershipTransferInputSchema,
@@ -24,14 +25,15 @@ export const request = mutation({
     const { userId } = await requireIdentity(ctx)
     const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
     if (membership.role !== 'OWNER')
-      throw new Error('Only the Campaign owner may transfer ownership.')
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner may transfer ownership.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     const { membership: recipient } = await requireCampaignAuthority(
       ctx,
       campaign.id,
       input.recipientUserId.toLowerCase()
     )
-    if (recipient.role !== 'PLAYER') throw new Error('An active player recipient is required.')
+    if (recipient.role !== 'PLAYER')
+      rejectDomain('INVALID_INPUT', 'An active player recipient is required.')
     const document = campaignStoredOwnershipTransferSchema.parse({
       campaignId: campaign.id,
       fromUserId: userId,
@@ -60,9 +62,10 @@ export const accept = mutation({
       .withIndex('by_campaignId', (q) => q.eq('campaignId', campaignId))
       .unique()
     if (!transfer || Date.parse(transfer.expiresAt) <= Date.now())
-      throw new Error('Ownership transfer is invalid or expired.')
+      rejectDomain('NOT_FOUND', 'Ownership transfer is invalid or expired.')
     const { userId } = await requireIdentity(ctx)
-    if (transfer.toUserId !== userId) throw new Error('Ownership transfer is invalid or expired.')
+    if (transfer.toUserId !== userId)
+      rejectDomain('NOT_FOUND', 'Ownership transfer is invalid or expired.')
     const { _id, _creationTime, ...stored } = transfer
     campaignStoredOwnershipTransferSchema.parse(stored)
     const { campaign, membership: recipient } = await requireCampaignAuthority(
@@ -70,9 +73,9 @@ export const accept = mutation({
       campaignId,
       userId
     )
-    if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+    if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
     if (recipient.role !== 'PLAYER' || transfer.fromUserId !== campaign.ownerUserId)
-      throw new Error('Ownership transfer is invalid or expired.')
+      rejectDomain('NOT_FOUND', 'Ownership transfer is invalid or expired.')
     const { membership: formerOwner } = await requireCampaignAuthority(
       ctx,
       campaignId,
@@ -91,7 +94,7 @@ export const accept = mutation({
         )
         .take(limit)
       if (owned.length >= limit)
-        throw new Error('Your account has reached its activeHostedCampaigns limit.')
+        rejectDomain('LIMIT_REACHED', 'Your account has reached its activeHostedCampaigns limit.')
     }
     // Strictly advance past all prior same-millisecond traffic; subsequent senders use this clock.
     const now = new Date((await readCampaignAccessTime(ctx, campaign)) + 1).toISOString()

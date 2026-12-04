@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   equipmentAuthoredDtoSchema,
   type EquipmentAuthoredDto
@@ -168,7 +169,7 @@ export async function readPartyEquipment(
   equipmentId: string
 ) {
   const source = await readPartyEquipmentSource(ctx, campaign, equipmentId)
-  if (!source) throw new Error('Campaign Equipment is unavailable.')
+  if (!source) rejectDomain('NOT_FOUND', 'Campaign Equipment is unavailable.')
   return (
     await resolveCurrentEquipment(
       ctx,
@@ -186,7 +187,8 @@ function readRetainedPartyEquipment(
   item: { equipmentId: string; retainedRulesJson?: string }
 ) {
   if (!item.retainedRulesJson)
-    throw new Error(
+    rejectDomain(
+      'NOT_FOUND',
       'Acquired Campaign Equipment is unavailable without usable source or retained rules.'
     )
   return readAcquiredEquipmentRules(item.retainedRulesJson, item.equipmentId, campaign.gameSystemId)
@@ -263,14 +265,14 @@ export async function readPartyDenomination(
         (storedCampaignCurrencySystemId !== undefined &&
           denomination.systemId !== storedCampaignCurrencySystemId)
       )
-        throw new Error('Campaign currency denomination is unavailable.')
+        rejectDomain('NOT_FOUND', 'Campaign currency denomination is unavailable.')
       const system = await ctx.db
         .query('campaignCurrencySystems')
         .withIndex('by_campaignId_id', (q) =>
           q.eq('campaignId', campaign.id).eq('id', denomination.systemId)
         )
         .unique()
-      if (!system) throw new Error('Campaign currency system is unavailable.')
+      if (!system) rejectDomain('NOT_FOUND', 'Campaign currency system is unavailable.')
       await readCurrencySystem(ctx, system)
       return {
         campaignCurrencySystemId: system.id,
@@ -286,12 +288,12 @@ export async function readPartyDenomination(
       }
     }
     if (storedCampaignCurrencySystemId !== undefined)
-      throw new Error('Campaign currency denomination is unavailable.')
+      rejectDomain('NOT_FOUND', 'Campaign currency denomination is unavailable.')
   }
   const system = await requireSystem(ctx, campaign.gameSystemId)
   const denomination = system.currencies.find((currency) => currency.id === denominationId)
   if (!denomination)
-    throw new Error('Currency denomination is unavailable in this Campaign System.')
+    rejectDomain('NOT_FOUND', 'Currency denomination is unavailable in this Campaign System.')
   return {
     campaignCurrencySystemId: undefined,
     denomination: inventoryCurrencyDtoSchema.parse({

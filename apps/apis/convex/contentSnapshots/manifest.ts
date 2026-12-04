@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
   contentSnapshotCatalogueManifestDtoSchema,
@@ -84,7 +85,7 @@ export const manifest = query({
         records.length === 0 ||
         records.some((record) => record.userId !== userId || record.systemId !== systemId)
       )
-        throw new Error('Character content is unavailable for the current user.')
+        rejectDomain('NOT_FOUND', 'Character content is unavailable for the current user.')
       access = await readCharacterSources(ctx, { id, systemId, userId }, userId)
     }
     return readContentSnapshotManifest(ctx, systemId, access)
@@ -115,7 +116,7 @@ export const catalogue = query({
         .take(MAX_TOKEN_SCOPES + 1)
     ])
     if (platform.length + owned.length > MAX_TOKEN_SCOPES)
-      throw new Error('Catalogue content source limit exceeded.')
+      rejectDomain('LIMIT_REACHED', 'Catalogue content source limit exceeded.')
     return contentSnapshotCatalogueManifestDtoSchema.parse({
       userId,
       sources: await Promise.all(
@@ -149,7 +150,7 @@ export const readTokenGrant = internalQuery({
         .take(MAX_TOKEN_SCOPES + 1)
     ])
     if (sources.length > MAX_TOKEN_SCOPES || memberships.length > MAX_TOKEN_SCOPES)
-      throw new Error('Content access scope limit exceeded.')
+      rejectDomain('LIMIT_REACHED', 'Content access scope limit exceeded.')
     const campaignIds: string[] = []
     for (const { campaignId } of memberships) {
       const deletion = await ctx.db

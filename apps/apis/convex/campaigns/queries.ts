@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { v } from 'convex/values'
 import {
@@ -58,7 +59,7 @@ export const contentUsage = query({
     const { campaign, membership } = await requireCampaignAuthority(ctx, id, userId)
     // Usage reveals the host's plan, so only the host sees it, beside the owner-only Settings.
     if (membership.role !== 'OWNER')
-      throw new Error('Only the Campaign owner can view Campaign usage.')
+      rejectDomain('NOT_ALLOWED', 'Only the Campaign owner can view Campaign usage.')
     return readCampaignContentUsage(ctx.db, campaign)
   }
 })

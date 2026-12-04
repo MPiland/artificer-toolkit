@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { CreatureAuthoredDto } from '@artificer-toolkit/schema/subjects/creature'
 import type { QueryCtx } from '../_generated/server'
 import { readDefinitionRoot } from './definitionStore'
@@ -16,6 +17,9 @@ export async function assertCreatureSensesDefined(
   for (const { senseDefinitionId } of creature.senses) {
     const root = await readDefinitionRoot(ctx, senseDefinitionId, userId)
     if (!root?.current || root.definitionFamilyKey !== 'sense')
-      throw new Error('Every Creature sense must reference a published sense definition.')
+      rejectDomain(
+        'INVALID_INPUT',
+        'Every Creature sense must reference a published sense definition.'
+      )
   }
 }

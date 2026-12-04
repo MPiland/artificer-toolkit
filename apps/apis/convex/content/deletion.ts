@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { v } from 'convex/values'
 import { zodToConvexFields } from 'convex-helpers/server/zod4'
 import {
@@ -65,7 +66,7 @@ async function deleteOwnedActiveAuthoredContent(
     root.ownerUserId !== userId ||
     !(await canReadAuthoredRoot(ctx, root, userId))
   ) {
-    throw new Error('Authored content cannot be deleted by the current user.')
+    rejectDomain('NOT_ALLOWED', 'Authored content cannot be deleted by the current user.')
   }
   const [version, draft, route] = await Promise.all([
     readAuthoredVersion(ctx, root),
@@ -268,7 +269,8 @@ async function nextDeletableAuthoredRoot(ctx: MutationCtx, userId: string) {
     }
     return root
   }
-  if (roots.length) throw new Error('Owned authored dependency cycle prevents account deletion.')
+  if (roots.length)
+    rejectDomain('INVALID_STATE', 'Owned authored dependency cycle prevents account deletion.')
   return null
 }
 

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { QueryCtx } from '../_generated/server'
 import type { Doc } from '../_generated/dataModel'
 import { readRunState } from '@artificer-toolkit/encounter-persistence/documents'
@@ -30,7 +31,8 @@ export async function requireEncounterPolicySources(
           : [])
       ]
       if (pins.some((pin) => removedSourceIds.has(pin.contentSourceId)))
-        throw new Error(
+        rejectDomain(
+          'INVALID_STATE',
           `Campaign Rules Catalogues cannot remove an active combat-policy dependency. Encounter: ${row.id}.`
         )
     }

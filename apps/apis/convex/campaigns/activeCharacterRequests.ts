@@ -81,7 +81,7 @@ export const approve = mutation({
     const to = attached.find(({ characterId }) => characterId === request.toCharacterId)
     // Unassigning either Character or switching freely deletes the request, so this guards drift.
     if (!from?.active || !to || to.active)
-      throw new Error('The request no longer matches the Characters at the table.')
+      rejectDomain('INVALID_STATE', 'The request no longer matches the Characters at the table.')
     await switchActiveCharacter(ctx, { campaignId: campaign.id, userId: request.userId, from, to })
     return null
   }
@@ -102,14 +102,14 @@ async function requireGmRequest(ctx: MutationCtx, args: unknown) {
   const { userId } = await requireIdentity(ctx)
   const { campaign, membership } = await requireCampaignAuthority(ctx, input.campaignId, userId)
   if (membership.role !== 'OWNER') rejectDomain('CAMPAIGN_NOT_FOUND')
-  if (campaign.status !== 'ACTIVE') throw new Error('Archived Campaigns are read-only.')
+  if (campaign.status !== 'ACTIVE') rejectDomain('CAMPAIGN_NOT_ACTIVE')
   const request = (
     await ctx.db
       .query('campaignActiveCharacterRequests')
       .withIndex('by_campaignId', (q) => q.eq('campaignId', campaign.id))
       .collect()
   ).find(({ id }) => id === input.requestId.toLowerCase())
-  if (!request) throw new Error('The request was already settled.')
+  if (!request) rejectDomain('INVALID_STATE', 'The request was already settled.')
   return { campaign, request }
 }
 
@@ -119,7 +119,7 @@ async function toRequestDto(ctx: QueryCtx, request: Doc<'campaignActiveCharacter
       .query('characters')
       .withIndex('by_publicId', (q) => q.eq('id', characterId))
       .unique()
-    if (!character) throw new Error('Requested Character is unavailable.')
+    if (!character) rejectDomain('NOT_FOUND', 'Requested Character is unavailable.')
     return character.label
   }
   return campaignActiveCharacterRequestDtoSchema.parse({

@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { z } from '@artificer-toolkit/schema/zod'
 import {
@@ -20,7 +21,7 @@ import {
 } from '@artificer-toolkit/schema/api/authoredPublication'
 import { canonicalizeRuleDocument, checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { internal } from '../_generated/api'
-import { action } from '../_generated/server'
+import { action } from '../lib/actions'
 import { compilePublicationDocument, parsePublicationDocument } from './publicationDocument'
 
 const classPublishDraftInputSchema = z.extend(authoredPublishDraftInputSchema, {
@@ -110,7 +111,7 @@ export const publishDraft = action({
       authored.document.category === 'SUBCLASS' &&
       normalizedParentClassId !== authored.document.parentClassId
     )
-      throw new Error('A readable base class in the same System is required.')
+      rejectDomain('INVALID_INPUT', 'A readable base class in the same System is required.')
     const subject = parsePublicationDocument('CLASS', normalized.values)
     const checksum = checksumRuleDocument(subject.document)
     const sourceChecksums = nodeRuntimeSourceChecksumsSchema.parse(

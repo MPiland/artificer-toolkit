@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { makeFunctionReference } from 'convex/server'
 import { v } from 'convex/values'
 import { zodToConvex } from 'convex-helpers/server/zod4'
@@ -86,10 +87,10 @@ async function requireRunningJob(ctx: QueryCtx, jobId: string) {
     .query('importJobs')
     .withIndex('by_publicId', (query) => query.eq('id', jobId))
     .unique()
-  if (!jobRow) throw new Error('Import job is unavailable.')
+  if (!jobRow) rejectDomain('NOT_FOUND', 'Import job is unavailable.')
   const job = parseImportJob(jobRow)
   if (job.status !== 'RUNNING' || job.expiresAt <= Date.now())
-    throw new Error('Import job is unavailable.')
+    rejectDomain('NOT_FOUND', 'Import job is unavailable.')
   await requireCurrentImportOwner(ctx, job.ownerUserId)
   return job
 }
@@ -104,7 +105,7 @@ export const loadSource = internalQuery({
       .query('importPreviewSessions')
       .withIndex('by_publicId', (query) => query.eq('id', job.previewId))
       .unique()
-    if (!previewRow) throw new Error('Import job source is unavailable.')
+    if (!previewRow) rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
     const { _id, _creationTime, ...storedPreview } = previewRow
     const preview = importStoredPreviewSessionSchema.parse(storedPreview)
     const descriptor = preview.descriptor
@@ -117,14 +118,14 @@ export const loadSource = internalQuery({
       preview.jobId !== job.id ||
       preview.expiresAt !== job.expiresAt
     )
-      throw new Error('Import job source is unavailable.')
+      rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
 
     const rows = await ctx.db
       .query('importUploadClaims')
       .withIndex('by_jobId', (query) => query.eq('jobId', job.id))
       .take(IMPORT_MAX_ENTRIES + 1)
     if (rows.length !== descriptor.entries.length)
-      throw new Error('Import job source is unavailable.')
+      rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
     const byClaimId = new Map(rows.map((row) => [row.claimId, row]))
     let totalBytes = 0
     const claims: ImportRunnerSourceClaim[] = []
@@ -149,9 +150,10 @@ export const loadSource = internalQuery({
         !Number.isSafeInteger(claim.actualBytes) ||
         claim.actualBytes > IMPORT_MAX_ENTRY_BYTES
       )
-        throw new Error('Import job source is unavailable.')
+        rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
       totalBytes += claim.actualBytes
-      if (totalBytes > IMPORT_MAX_BATCH_BYTES) throw new Error('Import job source is unavailable.')
+      if (totalBytes > IMPORT_MAX_BATCH_BYTES)
+        rejectDomain('NOT_FOUND', 'Import job source is unavailable.')
       claims.push({
         claimId: claim.claimId,
         entryId: claim.entryId,
@@ -184,7 +186,7 @@ export const loadPreflight = internalQuery({
       new Set(args.systemIds).size !== args.systemIds.length ||
       new Set(args.characterIds).size !== args.characterIds.length
     )
-      throw new Error('Import preflight request is invalid.')
+      rejectDomain('INVALID_INPUT', 'Import preflight request is invalid.')
 
     const availableSystemIds: string[] = []
     for (const systemId of args.systemIds) {

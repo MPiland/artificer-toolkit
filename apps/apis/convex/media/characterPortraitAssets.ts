@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import * as zMini from 'zod/mini'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import type { NormalizedImageCrop } from '@artificer-toolkit/schema/api/media'
@@ -44,7 +45,7 @@ export async function ownedCharacter(ctx: QueryCtx | MutationCtx, target: Charac
     .withIndex('by_publicId', (q) => q.eq('id', target.characterId))
     .unique()
   if (!character || character.userId !== authenticated.identity.userId)
-    throw new Error('Character is unavailable.')
+    rejectDomain('NOT_FOUND', 'Character is unavailable.')
   return { authenticated, character }
 }
 
@@ -75,7 +76,7 @@ async function readableCharacter(ctx: QueryCtx, target: CharacterPortraitLookup)
     assignment?.campaignId !== campaign.id ||
     assignment.userId !== character.userId
   )
-    throw new Error('Image is unavailable.')
+    rejectDomain('NOT_FOUND', 'Image is unavailable.')
   return character
 }
 
@@ -161,7 +162,7 @@ export const read = internalQuery({
     if (!character?.portraitAssetId) return null
     const asset = await findAsset(ctx, character.portraitAssetId)
     if (!asset || asset.status !== 'READY' || asset.profileClass !== 'CONTENT_ART')
-      throw new Error('Image is unavailable.')
+      rejectDomain('NOT_FOUND', 'Image is unavailable.')
     return { asset: storedImage(asset), crop: character.portraitCrop ?? null }
   }
 })

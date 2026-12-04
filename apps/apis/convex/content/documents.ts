@@ -1,3 +1,4 @@
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   AUTHORED_CHUNKED_PAYLOAD_MARKER,
   AUTHORED_PAYLOAD_CHUNK_MAX_BYTES,
@@ -169,7 +170,7 @@ export async function readDraft(
   currentImportJobId?: string
 ): Promise<AuthoredDraftResult> {
   if (!(await isImportRowVisible(ctx, record.importJobId, currentImportJobId)))
-    throw new Error('Authored draft is unavailable.')
+    rejectDomain('NOT_FOUND', 'Authored draft is unavailable.')
   const payloadJson = await readDraftPayloadJson(ctx, record)
   const { _id, _creationTime, ...stored } = record
   const metadata =
