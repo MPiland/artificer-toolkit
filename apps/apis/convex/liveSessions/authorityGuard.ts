@@ -70,7 +70,7 @@ export async function requireCampaignLiveAuthority(
     isExpiredActivatingAuthority(authority) ||
     authority.epoch !== input.epoch.toLowerCase()
   )
-    rejectDomain('VERSION_STALE', 'Live Session authority is stale.')
+    throw new Error('Live Session authority is stale.')
   return authority
 }
 
@@ -79,12 +79,11 @@ export async function requireActiveCampaignLiveAuthority(
   input: { campaignId: string; epoch: string }
 ) {
   const authority = await requireCampaignLiveAuthority(ctx, input)
-  if (authority.phase !== 'DO_ACTIVE')
-    rejectDomain('INVALID_STATE', 'Live Session authority is not active.')
+  if (authority.phase !== 'DO_ACTIVE') throw new Error('Live Session authority is not active.')
   const deletion = await ctx.db
     .query('campaignDeletionJobs')
     .withIndex('by_campaignId', (q) => q.eq('campaignId', authority.campaignId))
     .unique()
-  if (deletion) rejectDomain('NOT_FOUND', 'Campaign not found.')
+  if (deletion) throw new Error('Campaign not found.')
   return authority
 }

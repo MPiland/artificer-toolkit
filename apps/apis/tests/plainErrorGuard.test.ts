@@ -1,9 +1,9 @@
+// @vitest-environment node
 import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, posix } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, posix } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const convexRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const convexRoot = join(import.meta.dirname, '../convex')
 
 /**
  * Deployed Convex redacts a plain `Error` thrown from a public function to "Server Error", so a
@@ -40,7 +40,7 @@ const PLAIN_MODULES: readonly (readonly [RegExp, string])[] = [
     /^encounters\/turnResponseAuthority\.ts$/,
     'Anti-oracle: the response must not reveal why it refused.'
   ],
-  [/^social\/[^/]*Invalidation\.ts$/, 'Social invalidation scheduler invariants.']
+  [\n    /^liveSessions\/authorityGuard\.ts$/,\n    'Authority fences read by Worker-secret routes, which answer a generic 409 (the chat and play guards there use rejectDomain).'\n  ],\n  [/^social\/[^/]*Invalidation\.ts$/, 'Social invalidation scheduler invariants.']
 ]
 
 /** Message wording that only names a broken stored state or a violated bound. */

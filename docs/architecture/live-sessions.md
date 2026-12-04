@@ -1335,10 +1335,12 @@ reasons, the generic `INVALID_INPUT`, `INVALID_STATE`, `LIMIT_REACHED`, `NOT_ALL
 carry a refusal that needs no feature-specific reason; the message names the cause. The wrapped
 `query`, `mutation` (`lib/queries.ts`, `lib/mutations.ts`) and `action` (`lib/actions.ts`) builders
 translate the rejection into the `ConvexError`; an action's own refusals use `lib/actions.ts`, while one
-raised in a mutation the action runs arrives already translated. Plain `Error` stays for internal
+raised in a mutation the action runs arrives already translated. The same builders turn the rules
+runtime's `CharacterSheetCommandError` (a Sheet command refused with a user-facing message) into an
+`INVALID_STATE` rejection carrying that message. Plain `Error` stays for internal
 invariants (stored state that must exist, paging and backfill bounds), the sign-in guard
 (`Unauthenticated`), the `turnResponseAuthority` anti-oracle, Worker hydration and Worker-secret
-routes, and development fixtures. `lib/plainErrorGuard.test.ts` scans every module that exports a
+routes, and development fixtures. `apps/apis/tests/plainErrorGuard.test.ts` scans every module that exports a
 public function, and each module those import, and fails on a plain `throw new Error(...)` outside its
 allowlist; each allowlist entry states why it stays plain, so a new user-facing refusal must be a
 `rejectDomain`. The Worker-secret routes in `liveSessions/stateHttp.ts` return that data as JSON with status 422; every other

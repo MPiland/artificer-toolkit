@@ -4,6 +4,7 @@ import { DOMAIN_REJECTION_MESSAGES } from '@artificer-toolkit/schema/api/domainR
 import { domainRejection, playerControlFixture } from '../../tests/fixtures/playerControl'
 import { executeInRoom, useLocalRoomWorker } from '../../tests/fixtures/localRoomWorker'
 import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import { CharacterSheetCommandError } from '@artificer-toolkit/rules-runtime/character/sheetCommandError'
 import { api } from '../_generated/api'
 import type { ActionCtx } from '../_generated/server'
 import { action } from './actions'
@@ -72,6 +73,20 @@ describe('Encounter domain rejections at the Convex boundary', () => {
       code: 'DOMAIN_REJECTED',
       reason: 'INVALID_INPUT',
       message: 'That upload is not an image.'
+    })
+  })
+
+  it('report a refused Sheet command with its message as an invalid-state rejection', async () => {
+    const refusing = mutation({
+      args: {},
+      handler: () => {
+        throw new CharacterSheetCommandError('"Quiver" has no room for "Arrows".')
+      }
+    }) as unknown as { _handler: (ctx: unknown, args: object) => Promise<never> }
+    expect(await domainRejection(refusing._handler({}, {}))).toStrictEqual({
+      code: 'DOMAIN_REJECTED',
+      reason: 'INVALID_STATE',
+      message: '"Quiver" has no room for "Arrows".'
     })
   })
 

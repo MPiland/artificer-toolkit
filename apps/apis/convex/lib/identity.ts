@@ -2,7 +2,6 @@ import {
   authIdentityDtoSchema,
   type AuthIdentityDto
 } from '@artificer-toolkit/schema/api/authIdentity'
-import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { ProfileVisibilityDto } from '@artificer-toolkit/schema/api/account'
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -82,7 +81,7 @@ export async function requireSuperadmin(ctx: QueryCtx | MutationCtx): Promise<Au
   const authenticated = await getAuthenticatedProfile(ctx)
   if (!authenticated) throw new Error('Unauthenticated')
   if (authenticated.identity.role !== 'superadmin' || !authenticated.emailVerified) {
-    rejectDomain('NOT_ALLOWED')
+    throw new Error('Forbidden')
   }
   return authenticated.identity
 }
