@@ -67,7 +67,10 @@ export const rowLabel = style({
 })
 
 export const rowControl = style({
-  '@layer': { [app]: { minInlineSize: 0 } }
+  // Grid keeps full-width inputs full width while centring short controls (a switch) on the label.
+  '@layer': {
+    [app]: { display: 'grid', alignContent: 'center', minInlineSize: 0, minBlockSize: '2.25rem' }
+  }
 })
 
 export const practiceGrid = style({

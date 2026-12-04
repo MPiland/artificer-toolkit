@@ -92,7 +92,7 @@ export function CampaignTableSettings({ campaign }: { campaign: CampaignDetailDt
   )
 }
 
-function CampaignTableSettingsForm({
+export function CampaignTableSettingsForm({
   campaign,
   options,
   settings
