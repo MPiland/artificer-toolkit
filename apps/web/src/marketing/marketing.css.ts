@@ -502,7 +502,7 @@ export const productFrame = style({
       overflow: 'hidden',
       width: '100%',
       borderRadius: foundationVars.radius.xl,
-      border: `1px solid ${foundationVars.color.border.default}`,
+      border: `1px solid ${foundationVars.color.border.subtle}`,
       boxShadow: foundationVars.shadow.card,
       backgroundColor: foundationVars.color.surface.recessed
     }
@@ -545,7 +545,7 @@ export const extraItem = style({
       gap: foundationVars.space[2],
       alignContent: 'start',
       paddingTop: foundationVars.space[4],
-      borderTop: `1px solid ${foundationVars.color.border.default}`
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`
     }
   }
 })
