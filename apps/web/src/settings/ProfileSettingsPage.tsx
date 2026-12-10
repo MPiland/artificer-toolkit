@@ -18,6 +18,7 @@ import {
 } from '@artificer-toolkit/schema/api/account'
 import { MediaImageControl } from '#app/components/MediaImage'
 import { getUsernameStatus } from '#app/auth/usernameStatus'
+import { errorMessage } from '#app/lib/errorMessage'
 import {
   usernameFormatMessage,
   usernameNotAllowedMessage,
@@ -117,7 +118,12 @@ function ProfileForm({ initialProfile }: { initialProfile: AccountProfileDto }) 
       notifications.show({ color: 'green', message: 'Profile saved.' })
       void router.invalidate()
     },
-    onError: () => {
+    onError: (error) => {
+      const refusal = errorMessage(error)
+      if (refusal === usernameNotAllowedMessage) {
+        setUsernameError(refusal)
+        return
+      }
       notifications.show({
         color: 'red',
         message: 'Could not save your profile. Try again.'

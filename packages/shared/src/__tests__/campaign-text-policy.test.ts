@@ -56,6 +56,22 @@ describe('Campaign text policy', () => {
     expect(maskStandardPlainText(ordinary)).toBe(ordinary)
   })
 
+  // ACCOUNTS-19.1: underscores, hyphens and case changes are word breaks, as spaces are.
+  it.each([
+    ['ass_muncher', '****_muncher'],
+    ['AssMuncher', '****Muncher'],
+    ['ass-muncher', '****-muncher'],
+    ['ass muncher', '**** muncher'],
+    ['Table_of_Ass_Kickers', 'Table_of_****_Kickers']
+  ])('masks only the blocked term in %s', (text, masked) => {
+    expect(maskStandardPlainText(text)).toBe(masked)
+  })
+
+  it('leaves ordinary words and joined ordinary parts unmasked', () => {
+    const ordinary = "Cassandra's Classic Table, Glass_house, Pass-Key and SassyKnight"
+    expect(maskStandardPlainText(ordinary)).toBe(ordinary)
+  })
+
   it('preserves rich-text markup and attributes while masking visible text', () => {
     expect(
       maskStandardRichText('<p class="shit"><a href="https://example.com/shit">shit plan</a></p>')

@@ -1,5 +1,6 @@
 import { createEmailVerificationToken } from 'better-auth/api'
 import { createFunctionHandle } from 'convex/server'
+import { ConvexError } from 'convex/values'
 import { convexTest } from '../tests/convexTest'
 import { register as registerRateLimiter } from '@convex-dev/rate-limiter/test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -411,6 +412,31 @@ describe('Convex identity foundation', () => {
       })
     ).rejects.toThrow('Unauthenticated')
   })
+
+  // ACCOUNTS-18.1: a refused save carries the visible message, not a redacted server error.
+  it.each(['assmuncher', 'ass_muncher', 'fuck'])(
+    'refuses the moderated username %s with a visible message and keeps the profile',
+    async (username) => {
+      const user = await createAuthUser(true)
+      const session = await createSession(user._id)
+      const caller = t.withIdentity({ subject: user._id, sessionId: session._id })
+      const refusal = await caller
+        .mutation(api.account.updateProfile, { username, bio: 'Must not persist' })
+        .then(
+          () => null,
+          (error: unknown) => error
+        )
+      expect(refusal).toBeInstanceOf(ConvexError)
+      expect((refusal as ConvexError<unknown>).data).toMatchObject({
+        code: 'DOMAIN_REJECTED',
+        message: "That username isn't allowed."
+      })
+      await expect(caller.query(api.account.profile, {})).resolves.toMatchObject({
+        username: null,
+        bio: null
+      })
+    }
+  )
 
   it('rejects a case-insensitive username collision without changing either profile', async () => {
     const userA = await createAuthUser(true)
