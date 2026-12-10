@@ -13,6 +13,7 @@ import {
 } from '#domains/characters/sheet/stories/characterSheetBackendStory'
 import { Route } from '#routes/_authed/characters/$characterPublicId/$characterSlug/index'
 import { STORY_CHARACTERS } from '../../../../apis/tests/developmentReviewDataScenarios'
+import { saveMarketingCapture } from './saveMarketingCapture'
 
 // The marketing product captures: the seeded story Characters' Sheets inside the app shell (D218,
 // D221). The rest dialog's roll is a spied write.
@@ -46,19 +47,20 @@ function CharacterSheetCapture() {
 
 /** A capture of one Character's Sheet at the section the marketing page shows. */
 const opensSection =
-  (character: StoryCharacter, section: string): Story['play'] =>
+  (character: StoryCharacter, section: string, capture: string): Story['play'] =>
   async ({ canvasElement }) => {
     await findSeededSheetCharacter(canvasElement, character)
     await openSheetSection(canvasElement, section, false)
+    await saveMarketingCapture(capture)
   }
 
 export const CharacterSheet: Story = {
-  play: opensSection(STORY_CHARACTERS.caster, 'Spells')
+  play: opensSection(STORY_CHARACTERS.caster, 'Spells', 'sheet-spells')
 }
 
 export const CharacterSheetMulticlass: Story = {
   parameters: { tanstack: { router: sheetRouter(STORY_CHARACTERS.multiclass) } },
-  play: opensSection(STORY_CHARACTERS.multiclass, 'Actions')
+  play: opensSection(STORY_CHARACTERS.multiclass, 'Actions', 'sheet-actions')
 }
 
 const shortRest: Story = {

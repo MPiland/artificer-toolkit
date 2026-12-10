@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import viteReact from '@vitejs/plugin-react'
@@ -27,6 +28,15 @@ const storyBrowser: BrowserConfigOptions = {
       await session.send('ServiceWorker.enable')
       await session.send('ServiceWorker.stopAllWorkers')
       await session.detach()
+    },
+    // MarketingProductCapture.backend.stories.tsx saves the product images of the marketing page.
+    // The browser proof sets CONVEX_E2E_OUTPUT to its evidence folder; elsewhere nothing is written.
+    async saveMarketingCapture({ page }, name: string) {
+      const output = process.env.CONVEX_E2E_OUTPUT
+      if (!output) return
+      const directory = join(output, 'marketing')
+      await mkdir(directory, { recursive: true })
+      await page.screenshot({ path: join(directory, `${name}.png`) })
     }
   },
   enabled: true,
