@@ -3880,6 +3880,46 @@
               "status": "TODO"
             }
           ]
+        },
+        {
+          "id": "ACCOUNTS-19",
+          "title": "Campaign text masking catches words joined by underscores or capitals",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-13), user: \"ass_muncher was accepted immediately. But shouldn't it be? We didn't say they COULDN'T create stufff with those words, just that it should be filtered by the profanity filter if their user profile wasn't set to mature, right?\" Orchestrator check against the shipped matcher: \"ass_muncher\" and \"AssMuncher\" produce no match, so they would show unmasked to standard-maturity viewers (D117 intends masking)."
+          ],
+          "wsjf": {
+            "bv": 3,
+            "tc": 3,
+            "rr": 2,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "ACCOUNTS-19.T1",
+              "status": "TODO",
+              "closes": ["ACCOUNTS-19.1"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 3,
+                "rr": 2,
+                "size": 1
+              },
+              "text": "In the campaign-text masking path over packages/shared/src/domains/moderation/profanityMatcher.ts (D117), treat underscores, hyphens and lower-to-upper case changes as word breaks before matching, mapping match positions back to the original text so only the term is masked; do not change the username policy. Real-code unit tests (ass_muncher, AssMuncher, Cassandra's Classic Table, Fucking Coin). Rewrite UAT-ACCOUNTS-13 to expect masking for a standard-maturity viewer instead of refusal."
+            }
+          ],
+          "acs": [
+            {
+              "id": "ACCOUNTS-19.1",
+              "text": "Campaign text containing a blocked word joined by an underscore, hyphen or capital letter (ass_muncher, AssMuncher) is saved, and a standard-maturity viewer sees the blocked word masked, as with spaced text; ordinary words such as Cassandra and Classic are not masked.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-13), user: \"ass_muncher was accepted immediately. But shouldn't it be? We didn't say they COULDN'T create stufff with those words, just that it should be filtered by the profanity filter if their user profile wasn't set to mature, right?\" Orchestrator check against the shipped matcher: \"ass_muncher\" and \"AssMuncher\" produce no match, so they would show unmasked to standard-maturity viewers (D117 intends masking)."
+              ]
+            }
+          ]
         }
       ]
     },
