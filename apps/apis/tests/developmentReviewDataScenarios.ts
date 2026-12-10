@@ -894,7 +894,8 @@ export const MARKETING_SCENARIO = {
         CLASS: 'Fighter'
       },
       player: 1,
-      position: { x: 320, y: 512 }
+      // One square from the wolf, so the melee strike is in reach.
+      position: { x: 640, y: 448 }
     }
   ],
   creatures: [
