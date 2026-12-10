@@ -31,30 +31,46 @@ const storyBrowser: BrowserConfigOptions = {
     },
     // MarketingProductCapture.backend.stories.tsx saves the product images of the marketing page.
     // The browser proof sets CONVEX_E2E_OUTPUT to its evidence folder; elsewhere nothing is written.
-    // A capture with a width narrows the story's frame first, so the page's media queries answer
-    // as they do on a phone of that width.
-    async saveMarketingCapture({ iframe }, name: string, width?: number) {
+    // The frame is sized to the capture first (the runner fits it to its own window), so the page's
+    // media queries answer as they do at that width; `height: 'page'` grows it to the whole page.
+    async saveMarketingCapture(
+      { iframe },
+      name: string,
+      size: { width: number; height: number | 'page' }
+    ) {
       const output = process.env.CONVEX_E2E_OUTPUT
       if (!output) return
       const directory = join(output, 'marketing')
       await mkdir(directory, { recursive: true })
       const frame = iframe.owner()
-      if (width !== undefined)
-        await frame.evaluate((element, px) => (element.style.width = `${px}px`), width)
+      const body = iframe.locator('body')
+      const resize = (width: string, height: string) =>
+        frame.evaluate(
+          (element, px) => {
+            element.style.width = px.width
+            element.style.height = px.height
+          },
+          { width, height }
+        )
+      await resize(`${size.width}px`, size.height === 'page' ? '900px' : `${size.height}px`)
       try {
-        await iframe.locator('body').screenshot({ path: join(directory, `${name}.png`) })
+        if (size.height === 'page') {
+          const pageHeight = await body.evaluate(() => document.documentElement.scrollHeight)
+          await resize(`${size.width}px`, `${pageHeight}px`)
+        }
+        // The Stage renderer resizes to its host on the next frame.
+        await body.evaluate(() => new Promise((done) => setTimeout(done, 800)))
+        await body.screenshot({ path: join(directory, `${name}.png`) })
       } finally {
-        if (width !== undefined) await frame.evaluate((element) => (element.style.width = ''))
+        await resize('', '')
       }
     }
   },
   enabled: true,
   fileParallelism: false,
   headless: true,
+  // The marketing captures are shot at twice the pixel density.
   // A CI runner's /dev/shm is 64 MB; Chromium renderers that outgrow it crash between story files.
-  // The marketing captures are desktop shots at twice the pixel density; stories that need another
-  // viewport set it through Storybook's viewport global.
-  viewport: { width: 1440, height: 900 },
   provider: playwright({
     launchOptions: { args: ['--disable-dev-shm-usage'] },
     contextOptions: { deviceScaleFactor: 2 }

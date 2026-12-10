@@ -25,13 +25,13 @@ const pageLoaded = async (canvasElement: HTMLElement) => {
 export const Desktop: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
-    await saveMarketingCapture('page-1440')
+    await saveMarketingCapture('page-1440', { width: 1440, height: 'page' })
   }
 }
 
 export const Phone: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
-    await saveMarketingCapture('page-375', 375)
+    await saveMarketingCapture('page-375', { width: 375, height: 'page' })
   }
 }

@@ -901,8 +901,9 @@ export const MARKETING_SCENARIO = {
   creatures: [
     { key: 'wolf', sourceId: wolf.id, position: { x: 704, y: 448 } },
     { key: 'goblin1', sourceId: goblin.id, position: { x: 1152, y: 384 } },
-    { key: 'goblin2', sourceId: goblin.id, position: { x: 1216, y: 448 } },
-    { key: 'goblin3', sourceId: goblin.id, position: { x: 1152, y: 512 } }
+    // Beyond the Fireball's 20-foot radius around the first goblin, so two goblins stay standing.
+    { key: 'goblin2', sourceId: goblin.id, position: { x: 1408, y: 704 } },
+    { key: 'goblin3', sourceId: goblin.id, position: { x: 1088, y: 704 } }
   ],
   steps: [
     { actor: 'ember', action: 'Fireball', target: 'goblin1', d20: 4 },
