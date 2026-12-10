@@ -207,6 +207,40 @@ export const menuItemText = style({
   }
 })
 
+export const accountIdentity = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      minInlineSize: 0,
+      padding: `${foundationVars.space[1]} ${foundationVars.space[2]} ${foundationVars.space[2]}`
+    }
+  }
+})
+
+export const accountIdentityAvatar = style({
+  '@layer': {
+    [app]: {
+      flexShrink: 0
+    }
+  }
+})
+
+export const accountIdentityName = style({
+  '@layer': {
+    [app]: {
+      minInlineSize: 0,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      color: foundationVars.color.text.primary,
+      fontSize: '0.875rem',
+      fontWeight: foundationVars.fontWeight.semibold
+    }
+  }
+})
+
 export const themeSelector = style({
   '@layer': {
     [app]: {

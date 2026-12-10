@@ -95,7 +95,7 @@ export function CampaignClockEditor({
   return (
     <Popover opened={opened} position='bottom-end' onChange={setOpened}>
       <Popover.Target>
-        <Button size='compact-sm' variant='default' onClick={() => setOpened((value) => !value)}>
+        <Button size='sm' variant='default' onClick={() => setOpened((value) => !value)}>
           {clock ? 'Adjust' : 'Set time'}
         </Button>
       </Popover.Target>

@@ -4,6 +4,8 @@ import { getFunctionName } from 'convex/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
+import { createTabletopCampaign } from '../vtt/CampaignTabletop.stories.fixtures'
+import { CampaignClockEditor } from './CampaignClock/CampaignClockEditor'
 import { CampaignSocialPost } from './CampaignSocialPost'
 
 const mocks = vi.hoisted(() => ({
@@ -52,6 +54,20 @@ describe('Post to Social Hub (SOCIAL-1.8)', () => {
       search: { campaignId },
       to: '/social/hosting/new'
     })
+  })
+
+  it('is sized like the Set time button beside it in the Campaign header (CAMPAIGN-9.1)', () => {
+    mocks.listing = { data: { listingPublicId: null }, isPending: false }
+    renderWithAppProviders(
+      <>
+        <CampaignSocialPost campaignId={campaignId} />
+        <CampaignClockEditor campaign={createTabletopCampaign('OWNER')} clock={null} />
+      </>
+    )
+    expect(screen.getByRole('button', { name: 'Set time' })).toHaveAttribute(
+      'data-size',
+      screen.getByRole('button', { name: 'Post to Social Hub' }).getAttribute('data-size')
+    )
   })
 
   it('opens the existing listing instead of a second one', async () => {

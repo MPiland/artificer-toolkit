@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Avatar,
   Button,
   Drawer,
   Group,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import IUser from '#assets/icons/IUser'
+import { useAccountProfile } from '#app/data/accountProfile'
 import { useMediaImage } from '#app/data/media'
 import { ShellHeaderSupplementContext, type ShellHeaderSupplement } from './headerSupplement'
 import type { AppShellNavGroup, AppShellNavItem } from './navigation'
@@ -243,12 +245,39 @@ function UserMenu() {
   )
 }
 
+function AccountIdentity() {
+  const profile = useAccountProfile()
+  const avatarQuery = useMediaImage(
+    { lookup: { type: 'ACCOUNT_AVATAR' }, attach: { type: 'ACCOUNT_AVATAR' } },
+    'THUMBNAIL'
+  )
+  const username = profile?.username ?? null
+
+  return (
+    <div className={styles.accountIdentity} data-testid='account-identity'>
+      <Avatar
+        alt=''
+        className={styles.accountIdentityAvatar}
+        name={username ?? undefined}
+        radius='md'
+        size={28}
+        src={avatarQuery.data?.url}
+      />
+      {username ? (
+        <span className={styles.accountIdentityName} title={username}>
+          {username}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
 function AccountMenuItems() {
   const { colorScheme, setColorScheme } = useMantineColorScheme()
 
   return (
     <>
-      <Menu.Label>Theme</Menu.Label>
+      <AccountIdentity />
       <SegmentedControl
         aria-label='Theme preference'
         className={styles.themeSelector}
