@@ -3,8 +3,12 @@ import {
   authClientIpSchema,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  authInvitationCredentialsInputSchema,
   authInvitationRedeemInputSchema,
   authRecoveryCommandSchema,
+  PASSWORD_UNCHANGED_CODE,
+  PASSWORD_UNCHANGED_MESSAGE,
+  type AuthInvitationStatusDto,
   type AuthRecoveryResult,
   usernameInputSchema
 } from '@artificer-toolkit/schema/api/auth'
@@ -211,6 +215,11 @@ export function createAuthOptions(ctx: GenericCtx<DataModel>) {
                 throw new APIError('BAD_REQUEST', {
                   message: 'Your account email has changed. Refresh and try again.'
                 })
+              if (context.body.password === context.body.currentPassword)
+                throw new APIError('BAD_REQUEST', {
+                  code: PASSWORD_UNCHANGED_CODE,
+                  message: PASSWORD_UNCHANGED_MESSAGE
+                })
               // Revoking other sessions deletes every session, including this one, and issues a
               // replacement; its cookies must reach the caller or the changing session signs out.
               const changed = await changePassword({
@@ -332,6 +341,23 @@ export function createAuthOptions(ctx: GenericCtx<DataModel>) {
                 })
               }
               return context.json({ success: true })
+            }
+          ),
+          // The link's own token is the proof, so the answer names no account to anyone else.
+          invitationStatus: createAuthEndpoint(
+            '/invitation/status',
+            {
+              method: 'POST',
+              body: authInvitationCredentialsInputSchema,
+              use: [formCsrfMiddleware]
+            },
+            async (context) => {
+              if (!('runAction' in ctx)) throw new Error('Invitation HTTP requires an action.')
+              const status: AuthInvitationStatusDto = await ctx.runMutation(
+                internal.authInvitations.status,
+                context.body
+              )
+              return context.json(status)
             }
           )
         }

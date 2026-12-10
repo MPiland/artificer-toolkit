@@ -1,10 +1,14 @@
 import {
   authInvitationRedeemInputSchema,
+  authInvitationStatusDtoSchema,
   authPasswordResetInputSchema,
   authPasswordRecoveryVerificationInputSchema,
   authRecoveryCommandSchema,
   authSignInInputSchema,
   authSignUpInputSchema,
+  PASSWORD_UNCHANGED_CODE,
+  PASSWORD_UNCHANGED_MESSAGE,
+  type AuthInvitationCredentialsInput,
   type AuthInvitationRedeemInput,
   type AuthPasswordResetInput,
   type AuthPasswordRecoveryVerificationInput,
@@ -34,6 +38,7 @@ type VerifyPasswordRecoveryInput = AuthPasswordRecoveryVerificationInput
 type CompleteInvitationInput = AuthInvitationRedeemInput
 
 export interface AuthClient {
+  isInvitationRedeemable(input: AuthInvitationCredentialsInput): Promise<boolean>
   completeInvitation(input: CompleteInvitationInput): Promise<AuthResult>
   signIn(input: SignInInput): Promise<AuthResult>
   signUp(input: SignUpInput): Promise<AuthResult>
@@ -48,6 +53,19 @@ function isRateLimited(error: unknown) {
 }
 
 export const browserAuthClient: AuthClient = {
+  async isInvitationRedeemable(input) {
+    try {
+      const result = await betterAuthClient.$fetch('/invitation/status', {
+        method: 'POST',
+        body: input
+      })
+      const status = authInvitationStatusDtoSchema.safeParse(result.data)
+      // Only the server's answer closes the link; a failed check leaves redemption to decide.
+      return !status.success || status.data.redeemable
+    } catch {
+      return true
+    }
+  },
   async completeInvitation(input) {
     const parsed = authInvitationRedeemInputSchema.safeParse(input)
     if (!parsed.success) {
@@ -194,7 +212,13 @@ export const browserAuthClient: AuthClient = {
         password: parsed.data.password
       })
       return result.error
-        ? { ok: false, message: "We couldn't update your password. Try again." }
+        ? {
+            ok: false,
+            message:
+              result.error.code === PASSWORD_UNCHANGED_CODE
+                ? PASSWORD_UNCHANGED_MESSAGE
+                : "We couldn't update your password. Try again."
+          }
         : { ok: true }
     } catch {
       return {

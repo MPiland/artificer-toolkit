@@ -2,6 +2,10 @@ import { createFunctionHandle } from 'convex/server'
 import { convexTest } from '../tests/convexTest'
 import { describe, expect, it } from 'vitest'
 import type { AccountPasswordUpdateInput } from '@artificer-toolkit/schema/api/account'
+import {
+  PASSWORD_UNCHANGED_CODE,
+  PASSWORD_UNCHANGED_MESSAGE
+} from '@artificer-toolkit/schema/api/auth'
 import { components, internal } from './_generated/api'
 import { createAuth } from './authFactory.helper'
 import authSchema from './betterAuth/schema'
@@ -230,6 +234,22 @@ describe('native account password update', () => {
     expect(await base.snapshot()).toEqual(before)
     await expect(base.signIn(base.input.password)).rejects.toThrow('Invalid email or password')
     await expect(base.signIn(base.password)).resolves.toMatchObject({
+      user: { id: base.owner.user._id }
+    })
+  })
+
+  it('refuses a new password equal to the current one with a visible reason and changes nothing', async () => {
+    const base = await fixture()
+    const secondSession = await base.signInSecondSession()
+    const before = await base.snapshot()
+    await expect(base.update({ ...base.input, password: base.password })).rejects.toMatchObject({
+      body: { code: PASSWORD_UNCHANGED_CODE, message: PASSWORD_UNCHANGED_MESSAGE }
+    })
+    expect(await base.snapshot()).toEqual(before)
+    await expect(base.getSession(base.owner.headers)).resolves.toMatchObject({
+      user: { id: base.owner.user._id }
+    })
+    await expect(base.getSession(secondSession)).resolves.toMatchObject({
       user: { id: base.owner.user._id }
     })
   })

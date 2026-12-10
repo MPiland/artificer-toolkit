@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   accountDeleteInputSchema,
-  accountEmailConfirmationSearchSchema,
+  accountSettingsSearchSchema,
   accountProfileDtoSchema,
   accountProfileUpdateInputSchema,
   accountProfileVisibilityInputSchema,
@@ -28,20 +28,22 @@ describe('account contracts', () => {
       })
     ).toEqual({ error: 'TOKEN_EXPIRED' })
     expect(
-      accountEmailConfirmationSearchSchema.parse({
+      accountSettingsSearchSchema.parse({
         emailChanged: '1',
         error: 'TOKEN_EXPIRED',
         redirect: '/home'
       })
     ).toEqual({ emailChanged: '1', error: 'TOKEN_EXPIRED' })
-    expect(accountEmailConfirmationSearchSchema.safeParse({ emailChanged: 'true' }).success).toBe(
-      false
-    )
+    expect(accountSettingsSearchSchema.safeParse({ emailChanged: 'true' }).success).toBe(false)
+    expect(accountSettingsSearchSchema.parse({ passwordChanged: '1' })).toEqual({
+      passwordChanged: '1'
+    })
+    expect(accountSettingsSearchSchema.safeParse({ passwordChanged: 'yes' }).success).toBe(false)
     for (const error of ['x'.repeat(129), { message: 'private' }, false]) {
       expect(authEmailConfirmationSearchSchema.parse({ error })).toEqual({
         error: 'INVALID_CALLBACK'
       })
-      expect(accountEmailConfirmationSearchSchema.parse({ emailChanged: '1', error })).toEqual({
+      expect(accountSettingsSearchSchema.parse({ emailChanged: '1', error })).toEqual({
         emailChanged: '1',
         error: 'INVALID_CALLBACK'
       })

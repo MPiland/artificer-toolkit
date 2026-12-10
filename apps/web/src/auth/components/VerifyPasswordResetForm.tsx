@@ -7,8 +7,6 @@ import {
   authButton,
   authFooterRow,
   authForm,
-  authFormMessage,
-  authFormMessageError,
   fieldGroup,
   fieldHint,
   fieldLabel,
@@ -20,7 +18,8 @@ import {
   verificationCodeGroup
 } from '../auth.css'
 import { AuthDivider } from './AuthDivider'
-import { AuthFormProps } from './authForm.types'
+import { AuthFormFeedback } from './AuthFormFeedback'
+import type { AuthFeedback, AuthFormProps } from './authForm.types'
 
 export function VerifyPasswordResetForm({
   authClient = browserAuthClient,
@@ -28,41 +27,71 @@ export function VerifyPasswordResetForm({
   onVerified,
   onSuccess
 }: AuthFormProps & {
+  /** The address the code was requested for, carried from the request step or the email link. */
   initialEmail?: string
   onVerified?: (recovery: { email: string; token: string }) => void | Promise<void>
 }) {
   const hydrated = useHydrated()
-  const [email, setEmail] = useState(initialEmail)
+  const knownEmail = initialEmail.trim()
+  const [enteredEmail, setEnteredEmail] = useState('')
   const [token, setToken] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [isResending, setIsResending] = useState(false)
+  const [feedback, setFeedback] = useState<AuthFeedback | null>(null)
   const isVerifying = useRef(false)
+  const email = knownEmail || enteredEmail.trim()
 
   async function verifyCode(code: string) {
     if (isVerifying.current || code.length !== 6) return
 
-    if (!email.trim()) {
-      setError('Enter the email address that received this verification code.')
+    if (!email) {
+      setFeedback({
+        tone: 'error',
+        message: 'Enter the email address that received this verification code.'
+      })
       return
     }
 
     isVerifying.current = true
     setIsSubmitting(true)
-    setError(null)
+    setFeedback(null)
 
     try {
-      const result = await authClient.verifyPasswordRecovery({ email: email.trim(), token: code })
+      const result = await authClient.verifyPasswordRecovery({ email, token: code })
       if (!result.ok) {
-        setError(result.message ?? 'That verification code is invalid or has expired.')
+        setFeedback({
+          tone: 'error',
+          message: result.message ?? 'That verification code is invalid or has expired.'
+        })
         return
       }
 
-      const recovery = { email: email.trim(), token: code }
-      await onVerified?.(recovery)
+      await onVerified?.({ email, token: code })
       await onSuccess?.(result)
     } finally {
       isVerifying.current = false
       setIsSubmitting(false)
+    }
+  }
+
+  async function resendCode() {
+    setIsResending(true)
+    setFeedback(null)
+
+    try {
+      const result = await authClient.requestPasswordReset({ email: knownEmail })
+      setToken('')
+      setFeedback(
+        result.ok
+          ? {
+              tone: 'success',
+              message:
+                'If an account exists for that email, we sent a new code. Use the newest code; earlier ones stop working.'
+            }
+          : { tone: 'error', message: result.message ?? 'Could not send another code. Try again.' }
+      )
+    } finally {
+      setIsResending(false)
     }
   }
 
@@ -73,31 +102,37 @@ export function VerifyPasswordResetForm({
 
   return (
     <form className={authForm} method='post' onSubmit={handleSubmit}>
-      <TextInput
-        label='Email address'
-        classNames={{ input: textInput }}
-        autoComplete='email'
-        name='email'
-        type='email'
-        placeholder='you@example.com'
-        value={email}
-        onChange={(event) => {
-          setEmail(event.currentTarget.value)
-          setError(null)
-        }}
-        disabled={!hydrated || isSubmitting}
-        required
-      />
+      {!knownEmail && (
+        <TextInput
+          label='Email address'
+          classNames={{ input: textInput }}
+          autoComplete='email'
+          name='email'
+          type='email'
+          placeholder='you@example.com'
+          value={enteredEmail}
+          onChange={(event) => {
+            setEnteredEmail(event.currentTarget.value)
+            setFeedback(null)
+          }}
+          disabled={!hydrated || isSubmitting}
+          required
+        />
+      )}
       <div className={fieldGroup}>
         <span className={fieldLabel} id='verification-code-label'>
           Verification code
         </span>
-        <p className={fieldHint}>Enter the six-digit code from your password reset email.</p>
+        <p className={fieldHint}>
+          {knownEmail
+            ? `Enter the six-digit code we sent to ${knownEmail}, if it belongs to an account.`
+            : 'Enter the six-digit code from your password reset email.'}
+        </p>
         <PinInput
           aria-labelledby='verification-code-label'
           classNames={{ pinInput: verificationCodeDigit, root: verificationCodeGroup }}
           disabled={!hydrated || isSubmitting}
-          error={Boolean(error)}
+          error={feedback?.tone === 'error'}
           getInputProps={(index) => ({
             'aria-label': `Verification code digit ${index + 1}`
           })}
@@ -109,7 +144,7 @@ export function VerifyPasswordResetForm({
           value={token}
           onChange={(value) => {
             setToken(value)
-            setError(null)
+            setFeedback(null)
           }}
           onComplete={(value) => void verifyCode(value)}
         />
@@ -122,22 +157,25 @@ export function VerifyPasswordResetForm({
       >
         Continue
       </Button>
-      {error && (
-        <div
-          className={`${authFormMessage} ${authFormMessageError}`}
-          role='alert'
-          aria-live='assertive'
+      {knownEmail && (
+        <Button
+          type='button'
+          variant='subtle'
+          disabled={!hydrated || isSubmitting}
+          loading={isResending}
+          onClick={() => void resendCode()}
         >
-          {error}
-        </div>
+          Send another code
+        </Button>
       )}
+      <AuthFormFeedback feedback={feedback} />
       <AuthDivider />
       <div className={authFooterRow}>
         <Anchor className={inlineLink} href='/reset-password'>
           <span className={inlineLinkIcon} aria-hidden='true'>
             <IArrowLeft className={inlineLinkIconGlyph} size={14} />
           </span>
-          Request another code
+          {knownEmail ? 'Use a different email' : 'Request another code'}
         </Anchor>
       </div>
     </form>

@@ -61,6 +61,11 @@ export const passwordInputSchema = lazySchema(() =>
     )
 )
 
+/** A password change or reset whose new password equals the account's current one is refused. */
+export const PASSWORD_UNCHANGED_CODE = 'PASSWORD_UNCHANGED'
+export const PASSWORD_UNCHANGED_MESSAGE =
+  'Choose a new password that is different from your current one.'
+
 export const usernameInputSchema = lazySchema(() =>
   z
     .string()
@@ -238,6 +243,18 @@ export const authInvitationRedeemInputSchema = lazySchema(() =>
   })
 )
 export type AuthInvitationRedeemInput = z.infer<typeof authInvitationRedeemInputSchema>
+
+/** The credentials an invitation link carries in its fragment. */
+export const authInvitationCredentialsInputSchema = lazySchema(() =>
+  z.pick(authInvitationRedeemInputSchema, { email: true, token: true })
+)
+export type AuthInvitationCredentialsInput = z.infer<typeof authInvitationCredentialsInputSchema>
+
+/** Whether an invitation link can still complete an account (unused, unexpired, not withdrawn). */
+export const authInvitationStatusDtoSchema = lazySchema(() =>
+  z.strictObject({ redeemable: z.boolean() })
+)
+export type AuthInvitationStatusDto = z.infer<typeof authInvitationStatusDtoSchema>
 // Trusted server preparation only; the public redemption input never accepts a credential hash.
 export const authInvitationRedeemPreparedInputSchema = lazySchema(() =>
   z.extend(authInvitationRedeemInputSchema, {

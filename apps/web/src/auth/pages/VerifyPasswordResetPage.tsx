@@ -7,6 +7,8 @@ import { VerifyPasswordResetForm } from '../components/VerifyPasswordResetForm'
 
 export function VerifyPasswordResetPage({ initialEmail }: { initialEmail?: string }) {
   const navigate = useNavigate()
+  // The effect below strips `email` from the URL, which clears the route's search; keep the first value.
+  const [knownEmail] = useState(initialEmail)
   const [recovery, setRecovery] = useState<Pick<AuthPasswordResetInput, 'email' | 'token'> | null>(
     null
   )
@@ -34,7 +36,7 @@ export function VerifyPasswordResetPage({ initialEmail }: { initialEmail?: strin
       {recovery ? (
         <UpdatePasswordForm recovery={recovery} onSuccess={handleSuccess} />
       ) : (
-        <VerifyPasswordResetForm initialEmail={initialEmail} onVerified={setRecovery} />
+        <VerifyPasswordResetForm initialEmail={knownEmail} onVerified={setRecovery} />
       )}
     </AuthPageShell>
   )
