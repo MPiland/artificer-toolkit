@@ -680,6 +680,8 @@ export type ReviewStep =
 
 export type ReviewScenario = {
   campaign: string
+  /** The Social listing's pitch; absent keeps the review table's placeholder. */
+  listingSummary?: string
   play: ReviewPlay
   board: ReviewBoard
   /** The Scene's map; absent builds the 800x600 board of 50 px squares on a generated colour. */
@@ -861,6 +863,8 @@ export const MARKETING_HOMEBREW_SPELL = {
  */
 export const MARKETING_SCENARIO = {
   campaign: 'The Ashen Road',
+  listingSummary:
+    'A road of goblin ambushes and old wolf-lore, played online. Homebrew is welcome: bring your own spells and we will build them into the table.',
   play: ASSISTED_SPEED_FACTOR,
   board: OPEN_BOARD,
   map: {
@@ -885,7 +889,8 @@ export const MARKETING_SCENARIO = {
       position: { x: 256, y: 448 },
       spells: {
         // A first-level caster prepares two spells (the fixture's Intelligence 12).
-        list: [shield, fireball],
+        // Emberburst is the GM's homebrew spell, which Ember's player carries as her own copy.
+        list: [shield, { id: fireball.id, label: MARKETING_HOMEBREW_SPELL.label }],
         slots: [
           { spellLevel: 1, slotCount: 4 },
           { spellLevel: 2, slotCount: 2 },
@@ -917,7 +922,7 @@ export const MARKETING_SCENARIO = {
     { key: 'goblin3', sourceId: goblin.id, position: { x: 1088, y: 704 } }
   ],
   steps: [
-    { actor: 'ember', action: 'Fireball', target: 'goblin1', d20: 4 },
+    { actor: 'ember', action: MARKETING_HOMEBREW_SPELL.label, target: 'goblin1', d20: 4 },
     { actor: 'ember', advance: true },
     { actor: 'bryn', target: 'wolf' },
     { actor: 'bryn', advance: true }

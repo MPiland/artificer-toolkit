@@ -1432,8 +1432,13 @@ async function isFinished(client: ReviewClient, campaignId: string): Promise<boo
 }
 
 /** Opens the Social listing a review table shares: the host's draft with the table's expectations. */
-async function openReviewListing(host: ReviewClient, campaignId: string, capacity: number) {
-  const draft = await createReviewListingDraft(host, campaignId, capacity)
+async function openReviewListing(
+  host: ReviewClient,
+  campaignId: string,
+  capacity: number,
+  summary?: string
+) {
+  const draft = await createReviewListingDraft(host, campaignId, capacity, summary)
   return host.mutation(api.social.listings.open, {
     listingPublicId: draft.listingPublicId,
     expectedVersion: draft.version
@@ -1441,11 +1446,16 @@ async function openReviewListing(host: ReviewClient, campaignId: string, capacit
 }
 
 /** The host's draft listing for a review table, carrying the table's expectations. */
-function createReviewListingDraft(host: ReviewClient, campaignId: string, capacity: number) {
+function createReviewListingDraft(
+  host: ReviewClient,
+  campaignId: string,
+  capacity: number,
+  summary = 'Review table'
+) {
   return host.mutation(api.social.listingDrafts.create, {
     input: {
       campaignId,
-      summary: 'Review table',
+      summary,
       audience: 'PUBLIC',
       systemId: srdSystemRecord.id,
       playMode: 'ONLINE',
@@ -1473,9 +1483,10 @@ async function admitPlayers(
   host: Pick<ReviewAccount, 'client'>,
   campaignId: string,
   members: readonly Pick<ReviewAccount, 'client' | 'username'>[],
-  capacity: number
+  capacity: number,
+  summary?: string
 ) {
-  const listing = await openReviewListing(host.client, campaignId, capacity)
+  const listing = await openReviewListing(host.client, campaignId, capacity, summary)
   for (const member of members) {
     const invitation = await host.client.mutation(api.social.invitations.create, {
       target: {
@@ -1542,7 +1553,7 @@ async function buildScenario(context: ReviewContext, scenario: ReviewScenario) {
   })
   const campaignId = campaign.id
   log(`${scenario.campaign}: Campaign created`)
-  await admitPlayers(gm, campaignId, members, REVIEW_PLAYERS.length)
+  await admitPlayers(gm, campaignId, members, REVIEW_PLAYERS.length, scenario.listingSummary)
 
   const settings = await gm.client.query(api.campaigns.playSettings.get, { campaignId })
   const { version, updatedAt: _updatedAt, ...fields } = settings
