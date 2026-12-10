@@ -31571,6 +31571,62 @@
             }
           ],
           "internalReason": "Review data and an agent smoke walk for the owner; the owner accepts the play surfaces through staging UAT, whose scenarios are the journeys."
+        },
+        {
+          "id": "RELEASE-9",
+          "title": "The marketing page shows the real product in a human voice",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 3,
+            "rr": 2,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "RELEASE-9.T1",
+              "status": "TODO",
+              "closes": ["RELEASE-9.1", "RELEASE-9.2", "RELEASE-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 2,
+                "size": 3
+              },
+              "text": "Redesign apps/web/src/marketing with impeccable (critique first, then shape and build) against PRODUCT.md and DESIGN.md: replace the hand-built AppMockup with real captures of the current app taken from backend stories on seeded review data (extend MarketingProductCapture.backend.stories.tsx), rewrite marketingContent.ts so every claim matches shipped behavior (live table, Scenes, Encounters, Campaigns, Social Hub, Builder, Sheet, homebrew) in a plain, specific voice, and keep pricing hidden while marketingPricingEnabled is false. Real-code tests and screenshots at desktop and 375 px."
+            }
+          ],
+          "acs": [
+            {
+              "id": "RELEASE-9.1",
+              "text": "Every image of the app on the marketing page is a real capture of the current product, not a drawn mockup, and matches what a signed-in user sees.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
+              ]
+            },
+            {
+              "id": "RELEASE-9.2",
+              "text": "The marketing page reads and looks like a person made it for this product: specific, plain copy and a layout that avoids generic AI landing-page patterns.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
+              ]
+            },
+            {
+              "id": "RELEASE-9.3",
+              "text": "Every feature the marketing page claims is shipped and works as described.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
+              ]
+            }
+          ]
         }
       ]
     }
