@@ -93,13 +93,27 @@ export const REVIEW_STORY_BLOCKED = {
   username: 'Review_Story_Blocked'
 } satisfies ReviewAccountSpec
 
+/** The marketing page's accounts: a GM who hosts the showcase Campaign and the two players whose Characters are in it. */
+export const REVIEW_MARKETING_GM = {
+  key: 'marketingGm',
+  username: 'Review_Marketing_Gm'
+} satisfies ReviewAccountSpec
+export const REVIEW_MARKETING_PLAYERS = [
+  { key: 'marketingPlayer1', username: 'Review_Marketing_Ember' },
+  { key: 'marketingPlayer2', username: 'Review_Marketing_Bryn' }
+] as const satisfies readonly ReviewAccountSpec[]
+
 /** The accounts a backend story may sign in as; the reader is the default (D221). */
 export const STORY_ACCOUNTS = {
   reader: REVIEW_STORY_READER,
   peer: REVIEW_STORY_PEER,
   /** The GM of the open-fog Campaign, which the reader plays in. */
   openHost: REVIEW_STORY_OPEN_HOST,
-  admin: REVIEW_ADMIN
+  admin: REVIEW_ADMIN,
+  /** The marketing Campaign's GM and its caster's player (RELEASE-9). */
+  marketingGm: REVIEW_MARKETING_GM,
+  marketingCaster: REVIEW_MARKETING_PLAYERS[0],
+  marketingFighter: REVIEW_MARKETING_PLAYERS[1]
 } satisfies Record<string, ReviewAccountSpec>
 
 export type StoryAccountKey = keyof typeof STORY_ACCOUNTS
@@ -583,10 +597,24 @@ type Point = { x: number; y: number }
 
 export type ReviewSpell = { id: string; label: string }
 
+/** A real map image a Scene is built on; token positions and sizes are in its pixels. */
+export type ReviewMap = {
+  /** A WebP file in `apps/web/src/marketing/assets/maps`, uploaded through the VTT_MAP path. */
+  file: string
+  width: number
+  height: number
+  /** Pixels per grid square. */
+  cellSize: number
+}
+
 export type ReviewHero = {
   /** Names the Character in steps and derives its stable id. */
   slug: string
   label: string
+  /** A fixed id a story can open the Character at; absent derives one from the Campaign and slug. */
+  characterId?: string
+  /** Names for the Character's copied content; absent keeps the fixture's id-suffixed copy names. */
+  copyLabels?: Partial<Record<AuthoredSubjectKind, string>>
   /** Index into the review players: who owns and controls the Character. */
   player: number
   position: Point
@@ -652,6 +680,8 @@ export type ReviewScenario = {
   campaign: string
   play: ReviewPlay
   board: ReviewBoard
+  /** The Scene's map; absent builds the 800x600 board of 50 px squares on a generated colour. */
+  map?: ReviewMap
   heroes: readonly ReviewHero[]
   creatures: readonly ReviewCreature[]
   steps: readonly ReviewStep[]
@@ -813,6 +843,73 @@ export const REVIEW_SCENARIOS: readonly ReviewScenario[] = [
     steps: []
   }
 ]
+
+/**
+ * The scenario the marketing captures read (RELEASE-9): a party on the forest clearing, a wolf and
+ * three goblins across the stream, the Encounter started and presented to the room. Ember casts
+ * Fireball at the goblins and Bryn strikes the wolf, so the log shows both rules resolving.
+ * Positions are pixels of the 1536x1024 map, which holds 64 px squares.
+ */
+export const MARKETING_SCENARIO = {
+  campaign: 'The Ashen Road',
+  play: ASSISTED_SPEED_FACTOR,
+  board: OPEN_BOARD,
+  map: {
+    file: 'forest-clearing.webp',
+    width: 1536,
+    height: 1024,
+    cellSize: 64
+  },
+  heroes: [
+    {
+      slug: 'ember',
+      label: 'Ember',
+      characterId: '5b6f0c1e-8d2a-4e37-9a41-3c7d1f0b2e85',
+      copyLabels: {
+        EQUIPMENT: 'Backpack',
+        RACE: 'Human',
+        BACKGROUND: 'Acolyte',
+        CLASS: 'Emberwright'
+      },
+      player: 0,
+      position: { x: 256, y: 448 },
+      spells: {
+        // A first-level caster prepares two spells (the fixture's Intelligence 12).
+        list: [shield, fireball],
+        slots: [
+          { spellLevel: 1, slotCount: 4 },
+          { spellLevel: 2, slotCount: 2 },
+          { spellLevel: 3, slotCount: 2 }
+        ]
+      }
+    },
+    {
+      slug: 'bryn',
+      label: 'Bryn',
+      characterId: '9d3a7e24-1c58-4b06-a7f2-6e0b45c18d93',
+      copyLabels: {
+        EQUIPMENT: 'Backpack',
+        RACE: 'Human',
+        BACKGROUND: 'Acolyte',
+        CLASS: 'Fighter'
+      },
+      player: 1,
+      position: { x: 320, y: 512 }
+    }
+  ],
+  creatures: [
+    { key: 'wolf', sourceId: wolf.id, position: { x: 704, y: 448 } },
+    { key: 'goblin1', sourceId: goblin.id, position: { x: 1152, y: 384 } },
+    { key: 'goblin2', sourceId: goblin.id, position: { x: 1216, y: 448 } },
+    { key: 'goblin3', sourceId: goblin.id, position: { x: 1152, y: 512 } }
+  ],
+  steps: [
+    { actor: 'ember', action: 'Fireball', target: 'goblin1', d20: 4 },
+    { actor: 'ember', advance: true },
+    { actor: 'bryn', target: 'wolf' },
+    { actor: 'bryn', advance: true }
+  ]
+} as const satisfies ReviewScenario
 
 /** The review Campaigns of one managed tester set; set 0 is the local data and keeps its names. */
 export function reviewScenariosForSet(set: number): readonly ReviewScenario[] {

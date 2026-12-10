@@ -8,11 +8,14 @@ import {
   findSeededSheetCharacter,
   openSheetSection,
   rollsHitDice,
-  sheetRouter,
-  type StoryCharacter
+  sheetRouter
 } from '#domains/characters/sheet/stories/characterSheetBackendStory'
 import { Route } from '#routes/_authed/characters/$characterPublicId/$characterSlug/index'
-import { STORY_CHARACTERS } from '../../../../apis/tests/developmentReviewDataScenarios'
+import {
+  MARKETING_SCENARIO,
+  STORY_CHARACTERS,
+  type StoryAccountKey
+} from '../../../../apis/tests/developmentReviewDataScenarios'
 import { saveMarketingCapture } from './saveMarketingCapture'
 
 // The marketing product captures: the seeded story Characters' Sheets inside the app shell (D218,
@@ -47,20 +50,32 @@ function CharacterSheetCapture() {
 
 /** A capture of one Character's Sheet at the section the marketing page shows. */
 const opensSection =
-  (character: StoryCharacter, section: string, capture: string): Story['play'] =>
+  (character: { label: string }, section: string, capture: string): Story['play'] =>
   async ({ canvasElement }) => {
     await findSeededSheetCharacter(canvasElement, character)
     await openSheetSection(canvasElement, section, false)
     await saveMarketingCapture(capture)
   }
 
+/** The marketing Campaign's caster, whose Spells tab shows prepared spells and open slots. */
+const [marketingCaster] = MARKETING_SCENARIO.heroes
+
 export const CharacterSheet: Story = {
-  play: opensSection(STORY_CHARACTERS.caster, 'Spells', 'sheet-spells')
+  parameters: {
+    storyAccount: 'marketingCaster' satisfies StoryAccountKey,
+    tanstack: { router: sheetRouter(marketingCaster) }
+  },
+  play: opensSection(marketingCaster, 'Spells', 'sheet-spells')
 }
 
-export const CharacterSheetMulticlass: Story = {
-  parameters: { tanstack: { router: sheetRouter(STORY_CHARACTERS.multiclass) } },
-  play: opensSection(STORY_CHARACTERS.multiclass, 'Actions', 'sheet-actions')
+const [, marketingFighter] = MARKETING_SCENARIO.heroes
+
+export const CharacterSheetFighter: Story = {
+  parameters: {
+    storyAccount: 'marketingFighter' satisfies StoryAccountKey,
+    tanstack: { router: sheetRouter(marketingFighter) }
+  },
+  play: opensSection(marketingFighter, 'Actions', 'sheet-actions')
 }
 
 const shortRest: Story = {

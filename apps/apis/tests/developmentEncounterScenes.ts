@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 
 import sharp from 'sharp'
 import { makeFunctionReference } from 'convex/server'
@@ -62,6 +64,8 @@ type EncounterLifecycleSceneOwner = DevelopmentClient & Pick<ConvexHttpClient, '
 
 export type EncounterLifecycleSceneOptions = {
   map: { height: number; width: number }
+  /** A WebP file of `map`'s pixel size to upload as the map; absent uploads a generated solid colour. */
+  imagePath?: string
   grid: SceneDefinitionDto['grid']
   ambientIllumination?: SceneDefinitionDto['ambientIllumination']
   barriers?: SceneDefinitionDto['barriers']
@@ -172,23 +176,29 @@ async function createScene(
 async function createMap({
   owner,
   campaignId,
-  dimensions = { width: 64, height: 64 }
+  dimensions = { width: 64, height: 64 },
+  imagePath
 }: {
   owner: EncounterLifecycleSceneOwner
   campaignId: string
   dimensions?: { height: number; width: number }
+  /** A WebP map image on disk, uploaded as is; its pixel size must be `dimensions`. */
+  imagePath?: string
 }): Promise<string> {
-  // An account's identical upload is deduplicated to its first asset, so each map's content is unique.
-  const map = await sharp({
-    create: { ...dimensions, channels: 3, background: `#${crypto.randomUUID().slice(0, 6)}` }
-  })
-    .png()
-    .toBuffer()
+  // An account's identical upload is deduplicated to its first asset, so each generated map's content is unique.
+  const map = imagePath
+    ? await readFile(imagePath)
+    : await sharp({
+        create: { ...dimensions, channels: 3, background: `#${crypto.randomUUID().slice(0, 6)}` }
+      })
+        .png()
+        .toBuffer()
+  const mimeType = imagePath ? 'image/webp' : 'image/png'
   const intent = await owner.mutation(createUpload, {
     profile: 'VTT_MAP',
     target: { type: 'VTT_MAP', campaignId },
-    originalFileName: 'encounter-lifecycle.png',
-    declaredMimeType: 'image/png',
+    originalFileName: imagePath ? basename(imagePath) : 'encounter-lifecycle.png',
+    declaredMimeType: mimeType,
     declaredBytes: map.byteLength,
     idempotencyKey: crypto.randomUUID()
   })
@@ -199,7 +209,7 @@ async function createMap({
   const upload = await fetch(intent.url, {
     method: 'PUT',
     body: new Uint8Array(map),
-    headers: { 'content-type': 'image/png' }
+    headers: { 'content-type': mimeType }
   })
   assert.ok(upload.ok, `Map upload failed with status ${upload.status}.`)
   const finalized = await owner.action(finalize, { assetId: intent.assetId })
@@ -238,7 +248,12 @@ export async function createEncounterLifecycleScene({
   name: string
   options: EncounterLifecycleSceneOptions
 }): Promise<EncounterLifecycleScene & { assetId: string }> {
-  const assetId = await createMap({ owner, campaignId, dimensions: options.map })
+  const assetId = await createMap({
+    owner,
+    campaignId,
+    dimensions: options.map,
+    imagePath: options.imagePath
+  })
   return { ...(await createScene(owner, campaignId, assetId, name, options)), assetId }
 }
 

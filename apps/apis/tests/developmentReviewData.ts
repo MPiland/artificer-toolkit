@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import type { ConvexHttpClient } from 'convex/browser'
 import { type FunctionReturnType, makeFunctionReference } from 'convex/server'
 import {
@@ -37,6 +38,9 @@ import { type DevelopmentClient, executeEncounterCommand } from './developmentCl
 import { declarationCommand } from './fixtures/encounterInitiative'
 import { createDevelopmentSpellCharacter } from './developmentSpellCharacterFixture'
 import {
+  MARKETING_SCENARIO,
+  REVIEW_MARKETING_GM,
+  REVIEW_MARKETING_PLAYERS,
   REVIEW_PLAYERS,
   REVIEW_READY_TITLE,
   REVIEW_SCENARIOS,
@@ -64,6 +68,7 @@ import {
   type StoryCampaignSpec,
   type ReviewAccountSpec,
   type ReviewBoard,
+  type ReviewMap,
   type StoryRecordSpec,
   type ReviewHero,
   type ReviewScenario,
@@ -225,6 +230,59 @@ export async function seedStoryData(
     grantSuperadmin,
     campaignId,
     deliverNotifications
+  )
+}
+
+/** A marketing map image, kept with the marketing page that ships its optimized copy. */
+function mapImagePath(file: string): string {
+  return fileURLToPath(new URL(`../../web/src/marketing/assets/maps/${file}`, import.meta.url))
+}
+
+/**
+ * The marketing scenario (RELEASE-9): `MARKETING_SCENARIO` built by the review-data scenario builder
+ * on three accounts of its own, so no story account or story test sees it. A Campaign that is already
+ * finished is kept.
+ */
+export async function seedMarketingData(
+  connect: (spec: ReviewAccountSpec) => Promise<StoryClient>,
+  setTier: (userId: string, tier: 'GM' | 'FREE') => Promise<void>,
+  room: StoryRoom
+): Promise<void> {
+  const account = async (spec: ReviewAccountSpec): Promise<ReviewAccount> => {
+    const client = await connect(spec)
+    const { userId } = await client.query(api.account.identity, {})
+    return { client, userId, username: spec.username }
+  }
+  const gm = await account(REVIEW_MARKETING_GM)
+  const players = [
+    await account(REVIEW_MARKETING_PLAYERS[0]),
+    await account(REVIEW_MARKETING_PLAYERS[1])
+  ]
+  const existing = await findCampaign(gm.client, MARKETING_SCENARIO.campaign)
+  if (existing) {
+    assert.ok(
+      await isFinished(gm.client, existing),
+      `Marketing Campaign "${MARKETING_SCENARIO.campaign}" is incomplete; reset the local backend and run again.`
+    )
+    return
+  }
+  for (const { userId } of [gm, ...players]) await setTier(userId, 'GM')
+  // The scenario's steps type their dice, which the room reads from each roller's preference.
+  for (const { client } of [gm, ...players])
+    await client.mutation(api.account.setAutoRollDice, { autoRollDice: false })
+  await buildScenario(
+    {
+      gm,
+      players,
+      spares: [],
+      setTier,
+      grantSuperadmin: async () => {},
+      checkpoint: room.checkpoint,
+      buildSnapshots: room.buildSnapshots,
+      releaseRoom: room.releaseRoom,
+      log: () => {}
+    },
+    MARKETING_SCENARIO
   )
 }
 
@@ -1425,9 +1483,16 @@ async function createHero(
   hero: ReviewHero,
   owner: ReviewAccount
 ): Promise<{ characterId: string; classId: string | null; spellIds: string[] }> {
-  const characterId = reviewId(`${scenario.campaign}/${hero.slug}`)
+  const characterId = hero.characterId ?? reviewId(`${scenario.campaign}/${hero.slug}`)
   if (!hero.spells) {
-    await createDevelopmentCharacter(owner.client, characterId, {}, hero.label)
+    await createDevelopmentCharacter(
+      owner.client,
+      characterId,
+      {},
+      hero.label,
+      undefined,
+      hero.copyLabels
+    )
     return { characterId, classId: null, spellIds: [] }
   }
   const created = await createDevelopmentSpellCharacter(
@@ -1437,7 +1502,8 @@ async function createHero(
     hero.spells.slots,
     undefined,
     undefined,
-    hero.label
+    hero.label,
+    hero.copyLabels
   )
   return { characterId, classId: created.classId, spellIds: [...created.spellSubjectIds.values()] }
 }
@@ -1573,6 +1639,7 @@ async function buildScenario(context: ReviewContext, scenario: ReviewScenario) {
     run: started,
     name: `${scenario.campaign} map`,
     board: scenario.board,
+    map: scenario.map,
     tokens: [...actors.values()].map((actor) => ({ ...actor, actorId: actor.id }))
   })
   await gm.client.mutation(api.campaigns.sessions.create, {
@@ -1668,22 +1735,26 @@ async function presentRunScene(
     run,
     name,
     board,
+    map,
     tokens
   }: {
     campaignId: string
     run: RunProjection
     name: string
     board: ReviewBoard
+    /** The Scene's real map; absent builds the default 800x600 board of 50 px squares. */
+    map?: ReviewMap
     tokens: readonly SceneToken[]
   }
 ): Promise<{ sceneId: string; run: RunProjection }> {
   const { createEncounterLifecycleScene } = await import('./developmentEncounterScenes')
   const { bindScene, bindToken } = await import('./developmentEncounterLifecycle')
+  const { width, height, cellSize } = map ?? { width: 800, height: 600, cellSize: 50 }
   const [firstToken, secondToken, ...otherTokens] = tokens.map((token) => ({
     id: token.tokenId,
     assetId: null,
     controlledByUserIds: token.controlledBy,
-    height: token.squares * 50,
+    height: token.squares * cellSize,
     hidden: token.hidden,
     label: token.label,
     locked: false as const,
@@ -1691,7 +1762,7 @@ async function presentRunScene(
     rotationDegrees: 0,
     senses: [],
     vision: token.vision ?? null,
-    width: token.squares * 50
+    width: token.squares * cellSize
   }))
   assert.ok(firstToken && secondToken, 'A Scene needs at least two tokens.')
   const scene = await createEncounterLifecycleScene({
@@ -1703,11 +1774,12 @@ async function presentRunScene(
       ambientIllumination: board.ambientIllumination,
       barriers: board.barriers.map((barrier) => ({ ...barrier, id: crypto.randomUUID() })),
       lights: board.lights.map((light) => ({ ...light, id: crypto.randomUUID() })),
-      map: { width: 800, height: 600 },
+      map: { width, height },
+      ...(map && { imagePath: mapImagePath(map.file) }),
       grid: {
         kind: 'SQUARE',
         origin: { x: 0, y: 0 },
-        cellSize: 50,
+        cellSize,
         distancePerCell: 5,
         diagonalPolicy: 'EQUAL',
         unit: 'FEET'

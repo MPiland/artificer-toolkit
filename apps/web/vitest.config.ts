@@ -43,7 +43,13 @@ const storyBrowser: BrowserConfigOptions = {
   fileParallelism: false,
   headless: true,
   // A CI runner's /dev/shm is 64 MB; Chromium renderers that outgrow it crash between story files.
-  provider: playwright({ launchOptions: { args: ['--disable-dev-shm-usage'] } }),
+  // The marketing captures are desktop shots at twice the pixel density; stories that need another
+  // viewport set it through Storybook's viewport global.
+  viewport: { width: 1440, height: 900 },
+  provider: playwright({
+    launchOptions: { args: ['--disable-dev-shm-usage'] },
+    contextOptions: { deviceScaleFactor: 2 }
+  }),
   instances: [{ browser: 'chromium' }]
 }
 

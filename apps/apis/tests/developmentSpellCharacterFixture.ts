@@ -23,7 +23,9 @@ export async function createDevelopmentSpellCharacter(
     payload
   ) => payload,
   /** The Character's name; defaults to the shared fixture name. */
-  label?: string
+  label?: string,
+  /** Names for the Character's copied content; see `prepareDevelopmentCharacter`. */
+  copyLabels?: Parameters<typeof createDevelopmentCharacter>[5]
 ) {
   assert.ok(wizard.spellcasting)
   const copies = new Map<string, AuthoredDraftResult>()
@@ -46,7 +48,9 @@ export async function createDevelopmentSpellCharacter(
       },
       ...(features ? { features: features(copies) } : {})
     },
-    label
+    label,
+    undefined,
+    copyLabels
   )
   const classId = result.character.intent.classes[0]?.classId
   if (!classId) throw new Error('Spell fixture Character must retain its Class identity.')
