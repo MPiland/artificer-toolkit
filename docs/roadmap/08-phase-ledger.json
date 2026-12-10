@@ -3693,6 +3693,193 @@
               ]
             }
           ]
+        },
+        {
+          "id": "ACCOUNTS-15",
+          "title": "Setting a password shows it meets the rules and keeps me signed in",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"let's add like a green check mark or something on sign up that says the new password fits all criteria\"",
+            "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\""
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 5,
+            "rr": 3,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "ACCOUNTS-15.T1",
+              "status": "TODO",
+              "closes": ["ACCOUNTS-15.1", "ACCOUNTS-15.2", "ACCOUNTS-15.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "One shared new-password field pair (live criteria checklist with a green check when all are met, confirm-password match feedback) used by sign-up, invitation sign-up, password reset and Account Settings password change. Refuse a new password equal to the current one on change and on reset, server-side, with a DOMAIN_REJECTED-style visible reason. Fix the password change so the current window stays signed in while every other session is revoked. Do not add a live check of the current password (submit-time refusal only). Real-code tests for each AC; update UAT-ACCOUNTS-5, -6 and -14."
+            }
+          ],
+          "acs": [
+            {
+              "id": "ACCOUNTS-15.1",
+              "text": "Wherever a user sets a new password (sign-up, invitation sign-up, password reset, Account Settings), the form shows each password rule as it is met, a green check once all are met, and whether the confirmation matches, before they submit.",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"let's add like a green check mark or something on sign up that says the new password fits all criteria\"",
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\""
+              ],
+              "status": "TODO"
+            },
+            {
+              "id": "ACCOUNTS-15.2",
+              "text": "Changing or resetting a password to the same password the account already has is refused with a visible reason, and nothing changes.",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\"",
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"It allowed me to use the same password as the old one when resetting and it shouldn't. That's the point of resetting.\""
+              ],
+              "status": "TODO"
+            },
+            {
+              "id": "ACCOUNTS-15.3",
+              "text": "After changing the password in Account Settings, the window that made the change stays signed in; every other browser or device signed in to the account is signed out.",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\""
+              ],
+              "status": "TODO"
+            }
+          ]
+        },
+        {
+          "id": "ACCOUNTS-16",
+          "title": "Resetting a password never asks for my email twice",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"Having to enter email on the verification code piece is a bit weird also. It should carry from the page before on the request or from the link in the email.\""
+          ],
+          "wsjf": {
+            "bv": 3,
+            "tc": 3,
+            "rr": 2,
+            "size": 2
+          },
+          "tasks": [
+            {
+              "id": "ACCOUNTS-16.T1",
+              "status": "TODO",
+              "closes": ["ACCOUNTS-16.1", "ACCOUNTS-16.2"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 3,
+                "rr": 2,
+                "size": 2
+              },
+              "text": "Carry the email from the reset request to \"Verify your reset code\" (and fill it from the reset email link), so the verify page needs only the code; add a \"Send another code\" action on the verify page that re-sends to that email in place and confirms it was sent, instead of returning to the request form. Keep the request page privacy-neutral (same message whether or not the account exists). Real-code tests; update UAT-ACCOUNTS-5 and UAT-PLATFORM-4."
+            }
+          ],
+          "acs": [
+            {
+              "id": "ACCOUNTS-16.1",
+              "text": "After requesting a reset, or opening the link in the reset email, the verify page already knows the email address; the user only enters the code.",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"Having to enter email on the verification code piece is a bit weird also. It should carry from the page before on the request or from the link in the email.\""
+              ],
+              "status": "TODO"
+            },
+            {
+              "id": "ACCOUNTS-16.2",
+              "text": "From the verify page, the user can send another code without re-entering the email, and the page says it was sent.",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"Can't request multiple times because it makes me enter the same email again. Instead, it should just say email sent and not go back to enter email.\""
+              ],
+              "status": "TODO"
+            }
+          ]
+        },
+        {
+          "id": "ACCOUNTS-17",
+          "title": "A used invitation link says it is no longer valid",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"it should tell them that the invitation link is no longer valid if it's been used and the user has already registered. But instead, it's allowing me to complete sign up.\""
+          ],
+          "wsjf": {
+            "bv": 3,
+            "tc": 3,
+            "rr": 3,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "ACCOUNTS-17.T1",
+              "status": "TODO",
+              "closes": ["ACCOUNTS-17.1"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 3,
+                "rr": 3,
+                "size": 1
+              },
+              "text": "When an invitation sign-up link has already been used (or has expired or been revoked), the complete-account page shows a clear \"this invitation is no longer valid\" state with a link to sign in, instead of the sign-up form. Real-code test; update UAT-ACCOUNTS-6 (it registers from the invitation link, not by typing an email)."
+            }
+          ],
+          "acs": [
+            {
+              "id": "ACCOUNTS-17.1",
+              "text": "Opening an invitation link that was already used, has expired or was revoked shows that the invitation is no longer valid and offers sign-in; no sign-up form is shown.",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"it should tell them that the invitation link is no longer valid if it's been used and the user has already registered. But instead, it's allowing me to complete sign up.\""
+              ],
+              "status": "TODO"
+            }
+          ]
+        },
+        {
+          "id": "ACCOUNTS-18",
+          "title": "A refused username says why",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-7), user: \"assmuncher didn't tell me it wasn't allowed, but it didn't save the profile.\""
+          ],
+          "wsjf": {
+            "bv": 3,
+            "tc": 3,
+            "rr": 2,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "ACCOUNTS-18.T1",
+              "status": "TODO",
+              "closes": ["ACCOUNTS-18.1"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 3,
+                "rr": 2,
+                "size": 1
+              },
+              "text": "Show the server refusal from the username moderation hook (D117) as a visible reason on the profile/username form (and sign-up), rather than failing silently; reuse the shared error-message path from PLATFORM-30. Real-code test with a blocked compound such as assmuncher; update UAT-ACCOUNTS-7."
+            }
+          ],
+          "acs": [
+            {
+              "id": "ACCOUNTS-18.1",
+              "text": "Saving a username the moderation rules refuse shows a visible message that the name is not allowed, and the profile is not saved.",
+              "origin": [
+                "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-7), user: \"assmuncher didn't tell me it wasn't allowed, but it didn't save the profile.\""
+              ],
+              "status": "TODO"
+            }
+          ]
         }
       ]
     },
