@@ -426,8 +426,8 @@ describe('Convex identity foundation', () => {
           () => null,
           (error: unknown) => error
         )
-      expect(refusal).toBeInstanceOf(ConvexError)
-      expect((refusal as ConvexError<unknown>).data).toMatchObject({
+      if (!(refusal instanceof ConvexError)) throw new Error('Expected a domain rejection.')
+      expect(refusal.data).toMatchObject({
         code: 'DOMAIN_REJECTED',
         message: "That username isn't allowed."
       })
