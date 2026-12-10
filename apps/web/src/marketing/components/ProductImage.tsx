@@ -1,8 +1,12 @@
 import clsx from 'clsx'
-import type { marketingShowcases } from '../data/marketingContent'
 import { productFrame, productImage } from '../marketing.css'
 
-type ProductImageData = (typeof marketingShowcases)[number]['image']
+interface ProductImageData {
+  src: string
+  alt: string
+  width: number
+  height: number
+}
 
 /** A real capture of the app, shown in a frame. Only the first image on the page loads eagerly. */
 export function ProductImage({
