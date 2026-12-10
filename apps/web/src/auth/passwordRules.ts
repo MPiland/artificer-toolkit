@@ -1,10 +1,5 @@
 import { PASSWORD_MIN_LENGTH } from '@artificer-toolkit/schema/api/auth'
 
-export interface PasswordRuleCheck {
-  label: string
-  met: boolean
-}
-
 /**
  * The rules a new password is checked against as it is typed. `currentPassword` is the value the
  * person typed into a current-password field, when the form has one; the server still refuses an
@@ -13,7 +8,7 @@ export interface PasswordRuleCheck {
 export function passwordRuleChecks(
   password: string,
   currentPassword?: string
-): PasswordRuleCheck[] {
+): { label: string; met: boolean }[] {
   return [
     {
       label: `At least ${PASSWORD_MIN_LENGTH} characters`,
