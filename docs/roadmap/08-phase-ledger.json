@@ -3623,11 +3623,12 @@
           "acs": [
             {
               "id": "ACCOUNTS-13.1",
-              "text": "Opening the account icon's menu shows the signed-in user's username (and avatar) at the top, above Theme and Sign out, on desktop and mobile; it updates when the username changes and is never shown to anyone else.",
+              "text": "Opening the account icon's menu shows the signed-in user's profile image (or a small placeholder when they have none) and username at the top, in place of the \"Theme\" label, which is removed; the theme switcher stays. Works on desktop and mobile, updates when the username or image changes, and is never shown to anyone else.",
               "status": "TODO",
               "proof": [],
               "origin": [
-                "User ruling 2026-11-30: show the username in the account icon's menu; after UAT, before launch"
+                "User ruling 2026-11-30: show the username in the account icon's menu; after UAT, before launch",
+                "UAT round 1 finding (2026-12-10), user: \"let's remove the word \"Theme\" and add the users' profile image or small placeholder instead with their username\""
               ]
             }
           ],
@@ -3648,7 +3649,7 @@
                 "rr": 2,
                 "size": 1
               },
-              "text": "Add a signed-in identity header (username, avatar) to the account Menu.Dropdown in apps/web/src/shell/Shell.tsx, reading the existing profile query rather than a new one; style per DESIGN.md; a real-code component test that the username renders and follows a username change; a UAT scenario under docs/validation/uat/ACCOUNTS.",
+              "text": "Add a signed-in identity header (profile image or placeholder, username) to the account Menu.Dropdown in apps/web/src/shell/Shell.tsx in place of the \"Theme\" label, reading the existing profile query rather than a new one; style per DESIGN.md; a real-code component test that the image or placeholder and username render, the \"Theme\" label is gone, and the header follows a username change; a UAT scenario under docs/validation/uat/ACCOUNTS.",
               "note": "Sequence after UAT round 1, before launch."
             }
           ]
@@ -7657,6 +7658,46 @@
               "origin": [],
               "note": "The live-backend console regexes are updated but not yet observed on a live run (registered under RELEASE-6).",
               "id": "CAMPAIGN-8.2"
+            }
+          ]
+        },
+        {
+          "id": "CAMPAIGN-9",
+          "title": "Campaign page actions line up",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (2026-12-10), user: \"the buttons aren't the same size as the ones next to them so it looks weird\""
+          ],
+          "wsjf": {
+            "bv": 3,
+            "tc": 3,
+            "rr": 1,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "CAMPAIGN-9.T1",
+              "status": "TODO",
+              "closes": ["CAMPAIGN-9.1"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 3,
+                "rr": 1,
+                "size": 1
+              },
+              "text": "Give \"Set time\" (world time, Campaign header) and \"Invite player\" (Party roster) the same button size and variant scale as their neighbours (\"Post to Social Hub\", \"Add Character\"), fixing it at the shared button/size token rather than per page if the mismatch is a pattern; audit the other Campaign tabs for the same mismatch. Storybook story or screenshot evidence at desktop and 375 px."
+            }
+          ],
+          "acs": [
+            {
+              "id": "CAMPAIGN-9.1",
+              "text": "On the Campaign page, buttons that sit side by side have the same height and text size: \"Set time\" matches \"Post to Social Hub\" in the header, and \"Invite player\" matches \"Add Character\" on the Party roster, on desktop and mobile.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (2026-12-10), user: \"the buttons aren't the same size as the ones next to them so it looks weird\""
+              ]
             }
           ]
         }
