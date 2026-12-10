@@ -307565,6 +307565,12 @@ export declare const internal: {
       },
       null
     >;
+    status: FunctionReference<
+      "mutation",
+      "internal",
+      { email: string; token: string },
+      { redeemable: boolean }
+    >;
   };
   authInvitationsCli: {
     invite: FunctionReference<
