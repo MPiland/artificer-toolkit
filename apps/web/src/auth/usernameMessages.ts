@@ -4,5 +4,3 @@ export const usernameRuleDescription =
 export const usernameFormatMessage = `${usernameRuleDescription} Capitalization is preserved.`
 
 export const usernameTakenMessage = 'That username is already taken.'
-
-export const usernameNotAllowedMessage = "That username isn't allowed."

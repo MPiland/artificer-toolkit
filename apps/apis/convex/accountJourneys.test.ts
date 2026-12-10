@@ -111,6 +111,23 @@ describe('account journeys through the Better Auth HTTP handler', () => {
     expect((await request('sign-in/email', { body: signup })).status).toBe(401)
   })
 
+  // ACCOUNTS-18.1: the check made before a name is chosen gives the same verdict as saving it.
+  it('refuses every moderated username in the availability check, compounds included', async () => {
+    const { request } = await backend()
+    for (const username of ['assmuncher', 'ass_muncher', 'AssMuncher', 'fuck']) {
+      expect(await request('is-username-available', { body: { username } })).toMatchObject({
+        status: 400,
+        body: { code: 'INVALID_USERNAME', message: "That username isn't allowed." }
+      })
+    }
+    for (const username of ['Cassandra', 'Classic', signupInput().username]) {
+      expect(await request('is-username-available', { body: { username } })).toMatchObject({
+        status: 200,
+        body: { available: true }
+      })
+    }
+  })
+
   // The web form's invitation flow: redeem the link, then sign in with the credentials just set.
   it('redeems an invitation and signs the new account in; a refused redemption signs nobody in', async () => {
     const { t, request, findUser } = await backend()

@@ -8,13 +8,37 @@ export type CampaignContentMaturity = 'STANDARD' | 'MATURE'
 const MASKED_TEXT_LIMIT = 1024
 const maskedPlainText = new Map<string, string>()
 
+// Underscores, hyphens and lower-to-upper case changes join words without a space (`ass_muncher`,
+// `AssMuncher`), so each part is matched on its own as well as the whole text, like the username
+// parts (usernameModerationCandidates). Only the matched term is masked in the original text.
+const wordBreak = /[_-]|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/
+
+/** Matched spans of the whole text and of each joined part, sorted by start. */
+function profanitySpans(value: string): { startIndex: number; endIndex: number }[] {
+  const spans: { startIndex: number; endIndex: number }[] = [
+    ...profanityMatcher.getAllMatches(value, true)
+  ]
+  const parts = value.split(wordBreak)
+  if (parts.length > 1) {
+    let offset = 0
+    for (const part of parts) {
+      for (const { startIndex, endIndex } of profanityMatcher.getAllMatches(part, true)) {
+        spans.push({ startIndex: startIndex + offset, endIndex: endIndex + offset })
+      }
+      const separatorLength = /[_-]/.test(value[offset + part.length] ?? '') ? 1 : 0
+      offset += part.length + separatorLength
+    }
+  }
+  return spans.sort((a, b) => a.startIndex - b.startIndex)
+}
+
 /** Replaces each matched span with `****`. Matches are sorted by start; an overlapping one extends the span. */
 export function maskStandardPlainText(value: string): string {
   const cached = maskedPlainText.get(value)
   if (cached !== undefined) return cached
   let masked = ''
   let cursor = 0
-  for (const { startIndex, endIndex } of profanityMatcher.getAllMatches(value, true)) {
+  for (const { startIndex, endIndex } of profanitySpans(value)) {
     if (startIndex >= cursor) masked += `${value.slice(cursor, startIndex)}****`
     cursor = Math.max(cursor, endIndex + 1)
   }

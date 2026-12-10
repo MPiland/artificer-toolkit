@@ -116,8 +116,13 @@ export function createAuthOptions(ctx: GenericCtx<DataModel>) {
             message: 'A valid username is required.'
           })
         }
-        // Moderation applies when a name is chosen (sign-up, rename), never when it is typed to sign in.
-        if (context.path === '/sign-up/email' || context.path === '/update-user') {
+        // Moderation applies when a name is chosen (sign-up, rename) or checked before it is chosen,
+        // never when it is typed to sign in.
+        if (
+          context.path === '/sign-up/email' ||
+          context.path === '/update-user' ||
+          context.path === '/is-username-available'
+        ) {
           for (const name of [context.body?.username, context.body?.displayUsername]) {
             if (typeof name === 'string' && validateUsernameOnServer(name).message !== null) {
               throw new APIError('BAD_REQUEST', {

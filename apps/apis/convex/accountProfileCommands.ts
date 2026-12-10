@@ -1,4 +1,5 @@
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   accountProfileDtoSchema,
   accountProfileUpdateInputSchema,
@@ -20,7 +21,7 @@ export const update = internalMutation({
     const input = accountProfileUpdateInputSchema.parse(args)
     const username = input.username ?? authenticated.username
     if (!username || validateUsernameOnServer(username).message) {
-      throw new Error(USERNAME_NOT_ALLOWED_MESSAGE)
+      rejectDomain('INVALID_INPUT', USERNAME_NOT_ALLOWED_MESSAGE)
     }
 
     if (input.username !== undefined) {

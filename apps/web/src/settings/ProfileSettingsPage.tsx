@@ -18,11 +18,9 @@ import {
 } from '@artificer-toolkit/schema/api/account'
 import { MediaImageControl } from '#app/components/MediaImage'
 import { getUsernameStatus } from '#app/auth/usernameStatus'
-import {
-  usernameFormatMessage,
-  usernameNotAllowedMessage,
-  usernameTakenMessage
-} from '#app/auth/usernameMessages'
+import { errorMessage } from '#app/lib/errorMessage'
+import { USERNAME_NOT_ALLOWED_MESSAGE } from '@artificer-toolkit/shared/account/username'
+import { usernameFormatMessage, usernameTakenMessage } from '#app/auth/usernameMessages'
 import { ProfileVisibilitySetting } from './ProfileVisibilitySetting'
 import * as styles from './settings.css'
 
@@ -84,7 +82,7 @@ function ProfileForm({ initialProfile }: { initialProfile: AccountProfileDto }) 
         ? 'Could not check that username. Try again.'
         : usernameAvailability === 'not_allowed'
           ? usernameToCheck
-            ? usernameNotAllowedMessage
+            ? USERNAME_NOT_ALLOWED_MESSAGE
             : usernameFormatMessage
           : null
 
@@ -117,7 +115,12 @@ function ProfileForm({ initialProfile }: { initialProfile: AccountProfileDto }) 
       notifications.show({ color: 'green', message: 'Profile saved.' })
       void router.invalidate()
     },
-    onError: () => {
+    onError: (error) => {
+      const refusal = errorMessage(error)
+      if (refusal === USERNAME_NOT_ALLOWED_MESSAGE) {
+        setUsernameError(refusal)
+        return
+      }
       notifications.show({
         color: 'red',
         message: 'Could not save your profile. Try again.'
@@ -142,7 +145,7 @@ function ProfileForm({ initialProfile }: { initialProfile: AccountProfileDto }) 
             ? 'Could not check that username. Try again.'
             : usernameAvailability === 'taken'
               ? usernameTakenMessage
-              : usernameNotAllowedMessage
+              : USERNAME_NOT_ALLOWED_MESSAGE
       )
       return
     }
