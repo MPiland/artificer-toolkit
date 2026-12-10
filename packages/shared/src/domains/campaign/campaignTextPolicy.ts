@@ -15,7 +15,9 @@ const wordBreak = /[_-]|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/
 
 /** Matched spans of the whole text and of each joined part, sorted by start. */
 function profanitySpans(value: string): { startIndex: number; endIndex: number }[] {
-  const spans = [...profanityMatcher.getAllMatches(value, true)]
+  const spans: { startIndex: number; endIndex: number }[] = [
+    ...profanityMatcher.getAllMatches(value, true)
+  ]
   const parts = value.split(wordBreak)
   if (parts.length > 1) {
     let offset = 0
