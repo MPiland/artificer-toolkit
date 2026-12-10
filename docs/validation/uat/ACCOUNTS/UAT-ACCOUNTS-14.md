@@ -17,18 +17,22 @@ Level 1 (Single-user basics) · Feature ACCOUNTS · Mode: Solo (OWN) · Path pos
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [x] **OWN:** Open **Account Settings** from the account menu and find the password change section.
-2. [x] **OWN:** Enter a wrong value in **Current password** and a new password you will remember in the new-password fields. Submit.
-3. [x] **OWN:** Enter your real current password and the same new password. Submit.
-4. [ ] **OWN:** Sign out, then try to sign in with your old password.
-5. [ ] **OWN:** Sign in with the new password.
+1. [ ] **OWN:** Keep a second browser (or a private window) signed in as OWN. In the first, open **Account Settings** from the account menu and find the password change section.
+2. [ ] **OWN:** Enter your real current password, and type your current password again as the new password in both new-password fields. Submit.
+3. [ ] **OWN:** Enter a wrong value in **Current password** and a new password you will remember in the new-password fields. Submit.
+4. [ ] **OWN:** Type the new password slowly, watching the rules checklist; type a different value in **Confirm new password**, then fix it.
+5. [ ] **OWN:** Enter your real current password and the new password. Submit. Then reload the second browser.
+6. [ ] **OWN:** Sign out, then try to sign in with your old password.
+7. [ ] **OWN:** Sign in with the new password.
 
 ## Expected
 
-* Step 2: the change is refused with a message that the current password is wrong; nothing changes.
-* Step 3: the change is accepted and confirmed, and this window stays signed in. Any other browser or device signed in to the account is signed out and asks for the new password.
-* Step 4: the old password no longer signs in.
-* Step 5: the new password signs in. Keep the new password: your later scenarios use it.
+* Step 2: "Choose a new password that is different from your current one." Nothing changes. (The current password is checked only when you submit, by design.)
+* Step 3: the change is refused with a message that the current password is wrong; nothing changes.
+* Step 4: the checklist ticks each rule and the header turns into "Password meets every rule"; the confirm field says when the passwords don't match.
+* Step 5: the page reloads with you still signed in and shows "Password updated – You are still signed in here. Every other device was signed out." The second browser goes to sign-in.
+* Step 6: the old password no longer signs in.
+* Step 7: the new password signs in. Keep the new password: your later scenarios use it.
 
 ## Other users see
 
@@ -36,7 +40,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 ## ACs covered
 
-ACCOUNTS-11.1, ACCOUNTS-11.3
+ACCOUNTS-11.1, ACCOUNTS-11.3, ACCOUNTS-15.1, ACCOUNTS-15.2, ACCOUNTS-15.3
 
 ## Result
 

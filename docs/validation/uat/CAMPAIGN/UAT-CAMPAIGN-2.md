@@ -34,22 +34,25 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 13. [ ] **P1:** Accept the ownership offer.
 14. [ ] **P1 (now GM):** Check that Settings and Manage controls are available; **GM (now player):** check they are gone.
 15. [ ] **P1:** Transfer ownership back to the original GM, and **GM:** accept.
+16. [ ] **GM:** In the Campaign notes, save a shared (not private) note containing `ass_muncher, AssMuncher, ass-muncher and Glass_house`. **P1:** open the same note, then **GM:** delete it.
         R1. **P1:** After the rejoin in step 8 your Character was released. Choose **Add Character** and assign Aria again.
 
 ## Expected
 
 - After leaving or removal the player cannot open the Campaign ("Campaign membership is no longer available." or an access message) and the seat and Character assignment are released.
 - Rejoining works and starts clean; nothing from before returns automatically.
+- Layout (GM, desktop and 375 px): in the Campaign header **Set time** is the same height and text size as **Post to Social Hub**; on the Party roster **Invite player** matches **Add Character**.
 - Ownership transfer needs acceptance within seven days, and fails with a clear message if the new owner's plan cannot host another Campaign. After a successful transfer roles switch immediately and the old owner is a Player.
 
 ## Other users see
 
 - **P2:** after removal (step 10) sees an access-lost message and does not see the Party, chat or notes of the Campaign.
 - **P1 and P2:** never see the GM-only Campaign settings before a transfer (check at steps 4 and 8).
+- **P1:** at step 16 (standard content setting, the default) reads `****_muncher, ****Muncher, ****-muncher and Glass_house`; GM, the author, sees the text as typed. Nothing was refused.
 
 ## ACs covered
 
-CAMPAIGN-2.3, CAMPAIGN-2.4, CAMPAIGN-2.5
+CAMPAIGN-2.3, CAMPAIGN-2.4, CAMPAIGN-2.5, CAMPAIGN-9.1, ACCOUNTS-19.1
 
 ## Result
 
