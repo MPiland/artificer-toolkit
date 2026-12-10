@@ -227,6 +227,17 @@ export const accountIdentityAvatar = style({
   }
 })
 
+export const accountIdentityPlaceholder = style({
+  '@layer': {
+    [app]: {
+      border: `1px solid ${foundationVars.color.border.subtle}`,
+      backgroundColor: foundationVars.color.surface.recessed,
+      color: foundationVars.color.text.primary,
+      fontWeight: foundationVars.fontWeight.semibold
+    }
+  }
+})
+
 export const accountIdentityName = style({
   '@layer': {
     [app]: {

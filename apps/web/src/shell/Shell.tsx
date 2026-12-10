@@ -258,6 +258,7 @@ function AccountIdentity() {
       <Avatar
         alt=''
         className={styles.accountIdentityAvatar}
+        classNames={{ placeholder: styles.accountIdentityPlaceholder }}
         name={username ?? undefined}
         radius='md'
         size={28}
