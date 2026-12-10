@@ -21,7 +21,7 @@ export async function saveMarketingCapture(name: string) {
   try {
     await waitFor(
       () => {
-        if (document.querySelector('.mantine-Loader-root, [role="progressbar"]'))
+        if (document.querySelector('.mantine-Loader-root'))
           throw new Error('The page is still loading.')
       },
       { timeout: 20_000 }
