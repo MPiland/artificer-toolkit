@@ -38,26 +38,10 @@ export const marketingShowcases = [
       'The rest dialog rolls your hit dice for you'
     ],
     image: {
-      src: '/marketing/sheet-spells.webp',
+      src: '/marketing/sheet-actions.webp',
       alt: "The Spells tab of a caster's Character Sheet inside the Artificer Toolkit app.",
-      width: 1440,
-      height: 900
-    }
-  },
-  {
-    id: 'encounters',
-    title: 'Prepare the fight before the session',
-    copy: 'Build an Encounter from the creatures in your Library and leave it ready. When the session starts you run it from the same screen, and the table keeps turn order, health and conditions for you.',
-    points: [
-      'Prepared Encounters wait in the Session workspace until you start them',
-      'Each creature carries its own health and conditions',
-      'Players take their own turns and make their own choices'
-    ],
-    image: {
-      src: '/marketing/encounter-prepared.webp',
-      alt: "A prepared Encounter in a Campaign's Session workspace.",
-      width: 1440,
-      height: 900
+      width: 1152,
+      height: 720
     }
   },
   {
@@ -72,8 +56,8 @@ export const marketingShowcases = [
     image: {
       src: '/marketing/spell-builder.webp',
       alt: 'The spell editor open on a homebrew draft.',
-      width: 1440,
-      height: 900
+      width: 1280,
+      height: 720
     }
   }
 ] as const
