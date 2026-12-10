@@ -5,4 +5,4 @@ export const usernameFormatMessage = `${usernameRuleDescription} Capitalization 
 
 export const usernameTakenMessage = 'That username is already taken.'
 
-export const usernameNotAllowedMessage = "That username isn't allowed."
+export { USERNAME_NOT_ALLOWED_MESSAGE as usernameNotAllowedMessage } from '@artificer-toolkit/shared/account/username'
