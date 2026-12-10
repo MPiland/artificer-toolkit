@@ -31,12 +31,12 @@ const storyBrowser: BrowserConfigOptions = {
     },
     // MarketingProductCapture.backend.stories.tsx saves the product images of the marketing page.
     // The browser proof sets CONVEX_E2E_OUTPUT to its evidence folder; elsewhere nothing is written.
-    async saveMarketingCapture({ page }, name: string) {
+    async saveMarketingCapture({ iframe }, name: string) {
       const output = process.env.CONVEX_E2E_OUTPUT
       if (!output) return
       const directory = join(output, 'marketing')
       await mkdir(directory, { recursive: true })
-      await page.screenshot({ path: join(directory, `${name}.png`) })
+      await iframe.locator('body').screenshot({ path: join(directory, `${name}.png`) })
     }
   },
   enabled: true,
