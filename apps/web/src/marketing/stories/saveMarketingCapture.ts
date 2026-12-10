@@ -2,7 +2,7 @@ import { waitFor } from 'storybook/test'
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
-    saveMarketingCapture: (name: string) => Promise<void>
+    saveMarketingCapture: (name: string, width?: number) => Promise<void>
   }
 }
 
@@ -12,7 +12,7 @@ declare module 'vitest/browser' {
  * config sets the 1440 x 900 viewport and the pixel density. It is a no-op in Storybook itself,
  * where there is no Vitest browser to take the shot.
  */
-export async function saveMarketingCapture(name: string) {
+export async function saveMarketingCapture(name: string, width?: number) {
   const browser = await import('vitest/browser').catch(() => null)
   if (!browser) return
   await waitFor(
@@ -25,5 +25,5 @@ export async function saveMarketingCapture(name: string) {
     { timeout: 20_000 }
   )
   await document.fonts.ready
-  await browser.commands.saveMarketingCapture(name)
+  await browser.commands.saveMarketingCapture(name, width)
 }

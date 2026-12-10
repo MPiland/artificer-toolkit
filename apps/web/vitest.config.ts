@@ -31,12 +31,21 @@ const storyBrowser: BrowserConfigOptions = {
     },
     // MarketingProductCapture.backend.stories.tsx saves the product images of the marketing page.
     // The browser proof sets CONVEX_E2E_OUTPUT to its evidence folder; elsewhere nothing is written.
-    async saveMarketingCapture({ iframe }, name: string) {
+    // A capture with a width narrows the story's frame first, so the page's media queries answer
+    // as they do on a phone of that width.
+    async saveMarketingCapture({ iframe }, name: string, width?: number) {
       const output = process.env.CONVEX_E2E_OUTPUT
       if (!output) return
       const directory = join(output, 'marketing')
       await mkdir(directory, { recursive: true })
-      await iframe.locator('body').screenshot({ path: join(directory, `${name}.png`) })
+      const frame = iframe.owner()
+      if (width !== undefined)
+        await frame.evaluate((element, px) => (element.style.width = `${px}px`), width)
+      try {
+        await iframe.locator('body').screenshot({ path: join(directory, `${name}.png`) })
+      } finally {
+        if (width !== undefined) await frame.evaluate((element) => (element.style.width = ''))
+      }
     }
   },
   enabled: true,

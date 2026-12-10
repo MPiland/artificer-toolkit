@@ -34,8 +34,8 @@ export const marketingShowcases = [
     copy: 'Build a character in guided steps, then play from the sheet. Spells, actions, resources and inventory come from what you picked, so there is nothing to copy over.',
     points: [
       'Spell slots and prepared spells sit beside the spell list',
-      'A multiclass character gets one combined action list and its own hit dice',
-      'The rest dialog rolls your hit dice for you'
+      'A multiclass character keeps a separate hit dice pool for each die size',
+      'The rest dialog lets you choose which hit dice to roll'
     ],
     image: {
       src: '/marketing/sheet-actions.webp',
@@ -47,11 +47,10 @@ export const marketingShowcases = [
   {
     id: 'homebrew',
     title: 'Homebrew that sits next to the SRD',
-    copy: 'Write spells, classes, races, backgrounds, feats, equipment, creatures and vehicles one section at a time. Save a draft, review it, and activate it when it is ready. Active homebrew shows up in the Builder beside the SRD options.',
+    copy: 'Write spells, classes, races, backgrounds, feats, equipment, creatures and vehicles one section at a time. Save a draft, review it, and activate it when it is ready. Your own homebrew shows up in the Builder beside the SRD options.',
     points: [
       'SRD entries are read-only, and you can copy any of them into your own draft',
-      'Editing a draft never changes the active version players are using',
-      'A creature you activate can go into an Encounter'
+      'Editing a draft never changes the active version players are using'
     ],
     image: {
       src: '/marketing/spell-builder.webp',
@@ -65,7 +64,7 @@ export const marketingShowcases = [
 export const marketingExtras = [
   {
     title: 'Campaigns',
-    copy: 'Keep the party, notes, announcements, Sessions and inventory in one place.'
+    copy: 'Keep the party, notebooks, announcements, Sessions and party inventory in one place.'
   },
   {
     title: 'Live table',

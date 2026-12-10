@@ -1,0 +1,37 @@
+import type { Meta, StoryObj } from '@storybook/tanstack-react'
+import { within } from 'storybook/test'
+import { MarketingPage } from '../pages'
+import { saveMarketingCapture } from './saveMarketingCapture'
+
+// Review screenshots of the marketing page itself, at desktop and phone widths (RELEASE-9). The
+// browser proof keeps them with the product captures; nothing is asserted beyond the page loading.
+const meta = {
+  title: 'Guest/Marketing/Page captures',
+  parameters: { layout: 'fullscreen' },
+  render: () => <MarketingPage publicSignUpEnabled />
+} satisfies Meta
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+const pageLoaded = async (canvasElement: HTMLElement) => {
+  await within(canvasElement).findByRole('heading', { level: 1 })
+  await Promise.all(
+    [...canvasElement.querySelectorAll('img')].map((image) => image.decode().catch(() => null))
+  )
+}
+
+export const Desktop: Story = {
+  play: async ({ canvasElement }) => {
+    await pageLoaded(canvasElement)
+    await saveMarketingCapture('page-1440')
+  }
+}
+
+export const Phone: Story = {
+  play: async ({ canvasElement }) => {
+    await pageLoaded(canvasElement)
+    await saveMarketingCapture('page-375', 375)
+  }
+}
