@@ -7,8 +7,14 @@ import { UpdatePasswordPage } from './UpdatePasswordPage'
 const mocks = vi.hoisted(() => ({
   clear: vi.fn(),
   invalidate: vi.fn(),
+  fetch: vi.fn(),
   navigate: vi.fn(),
   result: { ok: true } as { ok: boolean }
+}))
+
+// Only the Better Auth HTTP transport is faked; the auth client's status check runs for real.
+vi.mock('../betterAuthClient', () => ({
+  betterAuthClient: { $fetch: mocks.fetch }
 }))
 
 vi.mock('@tanstack/react-query', () => ({
@@ -52,17 +58,18 @@ vi.mock('../components/UpdatePasswordForm', () => ({
 }))
 
 vi.mock('./InviteLinkErrorPage', () => ({
-  InviteLinkErrorPage: () => <p>This invitation link is unavailable</p>
+  InviteLinkErrorPage: () => <p>This invitation is no longer valid</p>
 }))
 
 describe('UpdatePasswordPage invitation flow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.navigate.mockResolvedValue(undefined)
+    mocks.fetch.mockResolvedValue({ data: { redeemable: true }, error: null })
     window.history.replaceState({}, '', '/update-password?flow=invite')
   })
 
-  it('server renders the registration form without exposing fragment credentials', () => {
+  it('server renders a link check, never the form or fragment credentials', () => {
     const token = 'a'.repeat(64)
     window.history.replaceState(
       {},
@@ -72,7 +79,8 @@ describe('UpdatePasswordPage invitation flow', () => {
     const html = renderToString(<UpdatePasswordPage invitation />)
 
     expect(html).toContain('Complete your account')
-    expect(html).toContain('<button disabled="">Complete registration</button>')
+    expect(html).toContain('Checking your invitation link')
+    expect(html).not.toContain('Complete registration')
     expect(html).not.toContain(token)
     expect(html).not.toContain('player@example.com')
     expect(html).not.toContain('Preparing secure registration')
@@ -85,7 +93,7 @@ describe('UpdatePasswordPage invitation flow', () => {
       </StrictMode>
     )
 
-    expect(await screen.findByText('This invitation link is unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('This invitation is no longer valid')).toBeInTheDocument()
   })
 
   it('rejects an invalid invitation fragment and removes it from the address bar', async () => {
@@ -101,7 +109,34 @@ describe('UpdatePasswordPage invitation flow', () => {
       </StrictMode>
     )
 
-    expect(await screen.findByText('This invitation link is unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('This invitation is no longer valid')).toBeInTheDocument()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('says a used, expired or replaced invitation is no longer valid and never shows the form', async () => {
+    // Regression (ACCOUNTS-17): a used link opened the registration form and let sign-up proceed.
+    mocks.fetch.mockResolvedValue({ data: { redeemable: false }, error: null })
+    const token = 'b'.repeat(64)
+    window.history.replaceState(
+      {},
+      '',
+      `/update-password?flow=invite#email=player%40example.com&token=${token}`
+    )
+
+    render(
+      <StrictMode>
+        <UpdatePasswordPage invitation />
+      </StrictMode>
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your invitation link')
+    expect(screen.queryByRole('button', { name: 'Complete registration' })).not.toBeInTheDocument()
+    expect(await screen.findByText('This invitation is no longer valid')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Complete registration' })).not.toBeInTheDocument()
+    expect(mocks.fetch).toHaveBeenCalledExactlyOnceWith('/invitation/status', {
+      method: 'POST',
+      body: { email: 'player@example.com', token }
+    })
     expect(window.location.hash).toBe('')
   })
 
@@ -153,7 +188,7 @@ describe('UpdatePasswordPage invitation flow', () => {
 
     try {
       render(<UpdatePasswordPage invitation={invitation} />)
-      const submit = screen.getByRole('button', { name: 'Complete registration' })
+      const submit = await screen.findByRole('button', { name: 'Complete registration' })
       await waitFor(() => expect(submit).toBeEnabled())
       fireEvent.click(submit)
 

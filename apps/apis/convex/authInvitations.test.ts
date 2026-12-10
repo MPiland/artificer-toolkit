@@ -184,6 +184,29 @@ describe('one-use account invitations', () => {
     expect(await f.t.run((ctx) => ctx.db.query('userProfiles').take(1))).toEqual([])
   })
 
+  it('reports a link redeemable only while it is unused, unexpired and not replaced', async () => {
+    const f = fixture()
+    const status = (token = f.input.token) =>
+      f.t.mutation(internal.authInvitations.status, { email: f.input.email, token })
+    await expect(status()).resolves.toEqual({ redeemable: false })
+    await f.issue()
+    await expect(status()).resolves.toEqual({ redeemable: true })
+    await expect(status('0'.repeat(64))).resolves.toEqual({ redeemable: false })
+    // Reissuing withdraws the earlier link.
+    await f.issue('b'.repeat(64))
+    await expect(status()).resolves.toEqual({ redeemable: false })
+    await expect(status('b'.repeat(64))).resolves.toEqual({ redeemable: true })
+    // Past the 24-hour lifetime; scheduled work can move the fake clock by a millisecond.
+    const pastLifetime = 24 * 60 * 60 * 1000 + 60_000
+    vi.setSystemTime(Date.now() + pastLifetime)
+    await expect(status('b'.repeat(64))).resolves.toEqual({ redeemable: false })
+    vi.setSystemTime(Date.now() - pastLifetime)
+    await f.issue()
+    await f.t.action(internal.authInvitationActions.redeem, f.input)
+    await expect(status()).resolves.toEqual({ redeemable: false })
+    expect((await f.user())?.accounts).toHaveLength(1)
+  })
+
   // The invitation signs up through the public options, so it runs the sign-up moderation hook.
   it('refuses a blocked username, keeps the invitation and creates no user', async () => {
     const f = fixture()

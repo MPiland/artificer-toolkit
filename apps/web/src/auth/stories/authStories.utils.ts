@@ -15,6 +15,10 @@ export function createMockAuthClient(options: MockAuthClientOptions = {}): AuthC
   const result = options.result ?? { ok: true }
 
   return {
+    isInvitationRedeemable: fn(async () => {
+      await wait(options.delayMs)
+      return true
+    }),
     completeInvitation: fn(async () => {
       await wait(options.delayMs)
       return result

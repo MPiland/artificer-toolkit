@@ -6,13 +6,13 @@ import { ctaRow, primaryLink } from '#app/marketing/marketing.css'
 export function InviteLinkErrorPage() {
   return (
     <AuthPageShell
-      title='This invitation link is unavailable'
-      description='It may have expired or already been used. Ask the person who invited you to send a new invitation.'
+      title='This invitation is no longer valid'
+      description='It has already been used, has expired, or was replaced by a newer invitation. If you already finished signing up, sign in. Otherwise, ask the person who invited you for a new invitation.'
     >
       <div className={transitionContent}>
         <div className={ctaRow}>
           <Link className={primaryLink} to='/sign-in'>
-            Back to sign in
+            Sign in
           </Link>
         </div>
       </div>

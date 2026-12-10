@@ -1,6 +1,8 @@
 import {
   authRecoveryCommandSchema,
   authRecoveryResultSchema,
+  PASSWORD_UNCHANGED_CODE,
+  PASSWORD_UNCHANGED_MESSAGE,
   type AuthRecoveryResult
 } from '@artificer-toolkit/schema/api/auth'
 import { isAPIError } from 'better-auth/api'
@@ -73,11 +75,31 @@ export const execute = internalMutation({
             body: { email: command.email, type: 'forget-password', otp: command.token }
           })
           break
-        case 'RESET':
+        case 'RESET': {
+          // Only a holder of a valid code learns whether the password is unchanged.
+          await auth.api.checkVerificationOTP({
+            body: { email: command.email, type: 'forget-password', otp: command.token }
+          })
+          const { internalAdapter, password } = await auth.$context
+          const found = await internalAdapter.findUserByEmail(command.email, {
+            includeAccounts: true
+          })
+          const hash = found?.accounts.find(
+            (account) => account.providerId === 'credential'
+          )?.password
+          if (hash && (await password.verify({ hash, password: command.password }))) {
+            return {
+              success: false,
+              status: 400,
+              code: PASSWORD_UNCHANGED_CODE,
+              message: PASSWORD_UNCHANGED_MESSAGE
+            }
+          }
           await auth.api.resetPasswordEmailOTP({
             body: { email: command.email, otp: command.token, password: command.password }
           })
           break
+        }
       }
       return { success: true }
     } catch (error) {

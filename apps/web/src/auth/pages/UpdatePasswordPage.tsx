@@ -2,28 +2,25 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import {
-  authInvitationRedeemInputSchema,
-  type AuthInvitationRedeemInput
+  authInvitationCredentialsInputSchema,
+  type AuthInvitationCredentialsInput
 } from '@artificer-toolkit/schema/api/auth'
-import { z } from 'zod/mini'
-import type { AuthResult } from '../authClient'
+import { transitionContent } from '../auth.css'
+import { type AuthResult, browserAuthClient } from '../authClient'
 import { AuthPageShell } from '../components/AuthPageShell'
 import { UpdatePasswordForm } from '../components/UpdatePasswordForm'
 import { openSignedInDocument } from '../openSignedInDocument'
 import { InviteLinkErrorPage } from './InviteLinkErrorPage'
 
-type InvitationCredentials = Pick<AuthInvitationRedeemInput, 'email' | 'token'>
-
-const invitationCredentialsSchema = z.pick(authInvitationRedeemInputSchema, {
-  email: true,
-  token: true
-})
+const invitationDescription = 'Choose a username and password to finish setting up your account.'
 
 export function UpdatePasswordPage({ invitation = false }: { invitation?: boolean }) {
   const navigate = useNavigate()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const [invitationCredentials, setInvitationCredentials] = useState<InvitationCredentials | null>()
+  // undefined: not yet read and checked; null: missing, malformed, used, expired or replaced.
+  const [invitationCredentials, setInvitationCredentials] =
+    useState<AuthInvitationCredentialsInput | null>()
   const fragmentRead = useRef(false)
 
   useEffect(() => {
@@ -32,14 +29,17 @@ export function UpdatePasswordPage({ invitation = false }: { invitation?: boolea
 
     const url = new URL(window.location.href)
     const fragment = new URLSearchParams(url.hash.slice(1))
-    const parsed = invitationCredentialsSchema.safeParse({
+    const parsed = authInvitationCredentialsInputSchema.safeParse({
       email: fragment.get('email'),
       token: fragment.get('token')
     })
 
     url.hash = ''
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`)
-    setInvitationCredentials(parsed.success ? parsed.data : null)
+    const credentials = parsed.success ? parsed.data : null
+    void (
+      credentials ? browserAuthClient.isInvitationRedeemable(credentials) : Promise.resolve(false)
+    ).then((redeemable) => setInvitationCredentials(redeemable ? credentials : null))
   }, [invitation])
 
   async function handleSuccess(result: AuthResult) {
@@ -55,14 +55,19 @@ export function UpdatePasswordPage({ invitation = false }: { invitation?: boolea
 
   if (invitation && invitationCredentials === null) return <InviteLinkErrorPage />
 
+  if (invitation && !invitationCredentials)
+    return (
+      <AuthPageShell title='Complete your account' description={invitationDescription}>
+        <p className={transitionContent} role='status'>
+          Checking your invitation link…
+        </p>
+      </AuthPageShell>
+    )
+
   return (
     <AuthPageShell
       title={invitation ? 'Complete your account' : 'Set a new password'}
-      description={
-        invitation
-          ? 'Choose a username and password to finish setting up your account.'
-          : 'Choose a new password for your account.'
-      }
+      description={invitation ? invitationDescription : 'Choose a new password for your account.'}
     >
       <UpdatePasswordForm
         invitation={invitation}

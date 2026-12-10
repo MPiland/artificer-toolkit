@@ -1609,7 +1609,14 @@ and drafts, owned Blueprints and immutable Social invalidation events remain.
 **Identity reads.** `lib/authUserReads` reads the current Better Auth session and user for query handlers;
 `lib/identity` adds the stored ban, role and profile checks. `lib/authClient.helper.ts` and
 `lib/authTriggers.helper.ts` own the full client and lifecycle triggers. Invitation redemption runs the password hash in a Node action and then one atomic mutation
-(account, credential, profile, token consumption).
+(account, credential, profile, token consumption). Before the registration form shows, the page asks
+`POST /invitation/status` (`authInvitations:status`) whether the link is still redeemable (unexpired, not
+replaced, no account at that email); it needs the link's token, reveals nothing else and changes no account state.
+
+**Password changes.** `POST /account/password` and an emailed-code reset both refuse a new password equal to the
+current one (`PASSWORD_UNCHANGED`); a reset says so only to a holder of a valid code. A change revokes every
+other session and rotates the changing window's session (ACCOUNTS-11.3), so the web reloads the page under the
+replacement cookie instead of keeping a backend token for the deleted session.
 
 ### Account deletion
 

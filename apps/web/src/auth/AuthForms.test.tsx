@@ -22,6 +22,7 @@ function renderAuthForm(ui: ReactElement) {
 
 function createAuthClient(overrides: Partial<AuthClient> = {}): AuthClient {
   return {
+    isInvitationRedeemable: async () => true,
     completeInvitation: async () => ({ ok: true }),
     signIn: async () => ({ ok: true }),
     signUp: async () => ({ ok: true }),
@@ -190,7 +191,11 @@ describe('AuthForms', () => {
     expect(passwordInput).toHaveAttribute('minlength', '12')
     expect(passwordInput).toHaveAttribute('maxlength', '128')
     expect(confirmPasswordInput).toHaveAttribute('autocomplete', 'new-password')
-    expect(screen.getByText('At least 12 characters.')).toBeInTheDocument()
+    // The minimum-length rule moved from a static description into the live rules checklist.
+    expect(screen.getByText('At least 12 characters').closest('li')).toHaveTextContent(
+      '(not met yet)'
+    )
+    expect(passwordInput).toHaveAccessibleDescription(/At least 12 characters/)
   })
 
   it('submits the required signup fields and shows neutral confirmation copy', async () => {
@@ -312,7 +317,7 @@ describe('AuthForms', () => {
     expect(screen.queryByText('Unable to send reset link')).not.toBeInTheDocument()
   })
 
-  it('prefills the email and automatically verifies a complete recovery code', async () => {
+  it('asks only for the code when the email is known and automatically verifies it', async () => {
     const verifyPasswordRecovery = vi.fn(async () => ({ ok: true }))
     const onSuccess = vi.fn()
     const onVerified = vi.fn()
@@ -326,7 +331,12 @@ describe('AuthForms', () => {
       />
     )
 
-    expect(screen.getByRole('textbox', { name: /email address/i })).toHaveValue('reset@example.com')
+    expect(screen.queryByRole('textbox', { name: /email address/i })).not.toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Enter the six-digit code we sent to reset@example.com, if it belongs to an account.'
+      )
+    ).toBeInTheDocument()
     fireEvent.change(screen.getByRole('textbox', { name: 'Verification code digit 1' }), {
       target: { value: '123456' }
     })
@@ -339,6 +349,50 @@ describe('AuthForms', () => {
     )
     expect(onVerified).toHaveBeenCalledWith({ email: 'reset@example.com', token: '123456' })
     expect(onSuccess).toHaveBeenCalled()
+  })
+
+  it('sends another code to the known email in place and says it was sent', async () => {
+    const requestPasswordReset = vi.fn(async () => ({ ok: true }))
+    renderAuthForm(
+      <VerifyPasswordResetForm
+        authClient={createAuthClient({ requestPasswordReset })}
+        initialEmail='reset@example.com'
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send another code' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'If an account exists for that email, we sent a new code.'
+    )
+    expect(requestPasswordReset).toHaveBeenCalledWith({ email: 'reset@example.com' })
+    expect(screen.getByRole('textbox', { name: 'Verification code digit 1' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Use a different email' })).toHaveAttribute(
+      'href',
+      '/reset-password'
+    )
+  })
+
+  it('asks for the email when the verify page is opened without one', async () => {
+    const verifyPasswordRecovery = vi.fn(async () => ({ ok: true }))
+    renderAuthForm(
+      <VerifyPasswordResetForm authClient={createAuthClient({ verifyPasswordRecovery })} />
+    )
+
+    expect(screen.queryByRole('button', { name: 'Send another code' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: /email address/i }), {
+      target: { value: ' typed@example.com ' }
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Verification code digit 1' }), {
+      target: { value: '654321' }
+    })
+
+    await waitFor(() =>
+      expect(verifyPasswordRecovery).toHaveBeenCalledWith({
+        email: 'typed@example.com',
+        token: '654321'
+      })
+    )
   })
 
   it('shows live password confirmation feedback during sign-up', () => {
@@ -356,6 +410,36 @@ describe('AuthForms', () => {
       target: { value: 'password1234' }
     })
     expect(screen.getByRole('status')).toHaveTextContent('Passwords match.')
+  })
+
+  it('checks a new password against the rules as it is typed on sign-up, invitation and reset', () => {
+    const credentials = { email: 'player@example.com', token: 'a'.repeat(64) }
+    const recovery = { email: 'reset@example.com', token: '123456' }
+    for (const form of [
+      <SignUpForm authClient={createAuthClient()} />,
+      <UpdatePasswordForm
+        authClient={createAuthClient()}
+        invitation
+        invitationCredentials={credentials}
+      />,
+      <UpdatePasswordForm authClient={createAuthClient()} recovery={recovery} />
+    ]) {
+      const { unmount } = renderAuthForm(form)
+      const password = screen.getByLabelText(/^(new )?password/i, { selector: 'input' })
+
+      fireEvent.change(password, { target: { value: 'too-short' } })
+      expect(screen.getByText('Password rules')).toBeInTheDocument()
+      expect(screen.getByText('At least 12 characters').closest('li')).toHaveTextContent(
+        '(not met yet)'
+      )
+      // These forms have no current password to compare; the server refuses reuse on reset.
+      expect(screen.queryByText('Different from your current password')).not.toBeInTheDocument()
+
+      fireEvent.change(password, { target: { value: 'long-enough-password' } })
+      expect(screen.getByText('Password meets every rule')).toBeInTheDocument()
+      expect(screen.getByText('At least 12 characters').closest('li')).toHaveTextContent('(met)')
+      unmount()
+    }
   })
 
   it('marks update-password fields as new-password entries without GET fallback', () => {

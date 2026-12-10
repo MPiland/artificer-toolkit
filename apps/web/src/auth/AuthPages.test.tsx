@@ -31,13 +31,10 @@ describe('SignUpPage', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This invitation link is unavailable'
+        name: 'This invitation is no longer valid'
       })
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute(
-      'href',
-      '/sign-in'
-    )
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
   })
 })
 

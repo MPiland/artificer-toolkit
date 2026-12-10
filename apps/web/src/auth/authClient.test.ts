@@ -1,3 +1,7 @@
+import {
+  PASSWORD_UNCHANGED_CODE,
+  PASSWORD_UNCHANGED_MESSAGE
+} from '@artificer-toolkit/schema/api/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -295,6 +299,36 @@ describe('browserAuthClient', () => {
       message: 'Could not complete registration.'
     })
     expect(mocks.resetPassword).not.toHaveBeenCalled()
+  })
+
+  it('closes an invitation link only when the server says it can no longer be redeemed', async () => {
+    const credentials = { email: 'player@example.com', token: 'a'.repeat(64) }
+    mocks.fetch.mockResolvedValueOnce({ data: { redeemable: false }, error: null })
+    await expect(browserAuthClient.isInvitationRedeemable(credentials)).resolves.toBe(false)
+    expect(mocks.fetch).toHaveBeenCalledWith('/invitation/status', {
+      body: credentials,
+      method: 'POST'
+    })
+    mocks.fetch.mockResolvedValueOnce({ data: { redeemable: true }, error: null })
+    await expect(browserAuthClient.isInvitationRedeemable(credentials)).resolves.toBe(true)
+    mocks.fetch.mockResolvedValueOnce({ data: null, error: { status: 503 } })
+    await expect(browserAuthClient.isInvitationRedeemable(credentials)).resolves.toBe(true)
+    mocks.fetch.mockRejectedValueOnce(new TypeError('offline'))
+    await expect(browserAuthClient.isInvitationRedeemable(credentials)).resolves.toBe(true)
+  })
+
+  it('names the reason when a reset would keep the current password', async () => {
+    mocks.resetPassword.mockResolvedValueOnce({
+      data: null,
+      error: { status: 400, code: PASSWORD_UNCHANGED_CODE, message: 'server text' }
+    })
+    await expect(
+      browserAuthClient.resetPassword({
+        email: 'reset@example.com',
+        password: 'same-password-123',
+        token: '123456'
+      })
+    ).resolves.toEqual({ ok: false, message: PASSWORD_UNCHANGED_MESSAGE })
   })
 
   it('clears private content snapshots only after a successful sign-out', async () => {

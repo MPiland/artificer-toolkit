@@ -1,11 +1,6 @@
 import { type SubmitEvent, useState } from 'react'
-import { Anchor, Button, PasswordInput, TextInput } from '@mantine/core'
-import {
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  passwordInputSchema,
-  usernameInputSchema
-} from '@artificer-toolkit/schema/api/auth'
+import { Anchor, Button, TextInput } from '@mantine/core'
+import { passwordInputSchema, usernameInputSchema } from '@artificer-toolkit/schema/api/auth'
 import type { AccountUsernameStatusDto } from '@artificer-toolkit/schema/api/account'
 import IArrowRight from '#assets/icons/IArrowRight'
 import { getUsernameStatus as readUsernameStatus } from '../usernameStatus'
@@ -28,7 +23,7 @@ import {
 import type { AuthFeedback, AuthFormProps } from './authForm.types'
 import { AuthDivider } from './AuthDivider'
 import { AuthFormFeedback } from './AuthFormFeedback'
-import { PasswordMatchFeedback } from './PasswordMatchFeedback'
+import { NewPasswordFields } from './NewPasswordFields'
 
 export function SignUpForm({
   authClient = browserAuthClient,
@@ -140,37 +135,15 @@ export function SignUpForm({
         disabled={isSubmitting}
         required
       />
-      <PasswordInput
-        label='Password'
-        description={`At least ${PASSWORD_MIN_LENGTH} characters.`}
-        classNames={{
-          input: textInput
-        }}
-        autoComplete='new-password'
-        minLength={PASSWORD_MIN_LENGTH}
-        maxLength={PASSWORD_MAX_LENGTH}
-        name='password'
-        type='password'
-        placeholder='********'
-        value={password}
-        onChange={(event) => setPassword(event.currentTarget.value)}
+      <NewPasswordFields
+        confirmation={confirmPassword}
         disabled={isSubmitting}
-        required
+        inputClassName={textInput}
+        onConfirmationChange={setConfirmPassword}
+        onPasswordChange={setPassword}
+        password={password}
+        passwordLabel='Password'
       />
-      <PasswordInput
-        label='Confirm password'
-        classNames={{ input: textInput }}
-        autoComplete='new-password'
-        minLength={PASSWORD_MIN_LENGTH}
-        maxLength={PASSWORD_MAX_LENGTH}
-        name='confirmPassword'
-        placeholder='********'
-        value={confirmPassword}
-        onChange={(event) => setConfirmPassword(event.currentTarget.value)}
-        disabled={isSubmitting}
-        required
-      />
-      <PasswordMatchFeedback confirmation={confirmPassword} password={password} />
       <Button className={authButton} type='submit' loading={isSubmitting}>
         Create account
       </Button>
