@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { fighter } from '@artificer-toolkit/source-data/srd/classes/fighter.js'
 import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
 import { magicMissile } from '@artificer-toolkit/source-data/srd/spells/magic-missile.js'
 import { shield } from '@artificer-toolkit/source-data/srd/spells/shield.js'
@@ -50,9 +51,19 @@ export async function createDevelopmentSpellCharacter(
       },
       ...(features ? { features: features(copies) } : {}),
       ...(keepGrantedProficiencies && {
-        proficiencies: wizard.proficiencies.filter(
-          ({ selectionKind }) => selectionKind === 'GRANTED'
-        )
+        // The Wizard's saving throws, and the Class's simple weapon grant, which the Sheet lists by name.
+        proficiencies: [
+          ...wizard.proficiencies.filter(
+            ({ selectionKind, proficiencyKind }) =>
+              selectionKind === 'GRANTED' && proficiencyKind === 'SAVE_ABILITY'
+          ),
+          ...fighter.proficiencies.filter(
+            (proficiency) =>
+              proficiency.proficiencyKind === 'EQUIPMENT_PROPERTY' &&
+              proficiency.category === 'WEAPON' &&
+              proficiency.properties.includes('SIMPLE')
+          )
+        ]
       })
     },
     label,

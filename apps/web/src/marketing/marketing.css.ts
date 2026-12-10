@@ -504,7 +504,14 @@ export const productFrame = style({
       borderRadius: foundationVars.radius.xl,
       border: `1px solid ${foundationVars.color.border.subtle}`,
       boxShadow: foundationVars.shadow.card,
-      backgroundColor: foundationVars.color.surface.recessed
+      backgroundColor: foundationVars.color.surface.recessed,
+      '@media': {
+        // A phone shows a capture at a size its text can be read, and the frame scrolls sideways.
+        'screen and (max-width: 640px)': {
+          overflowX: 'auto',
+          scrollSnapType: 'x proximity'
+        }
+      }
     }
   }
 })
@@ -514,7 +521,13 @@ export const productImage = style({
     [app]: {
       display: 'block',
       width: '100%',
-      height: 'auto'
+      height: 'auto',
+      '@media': {
+        'screen and (max-width: 640px)': {
+          width: '46rem',
+          maxWidth: 'none'
+        }
+      }
     }
   }
 })
