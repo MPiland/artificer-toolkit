@@ -1,4 +1,14 @@
-import { Alert, Button, Group, Modal, Select, Stack, Text, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  type ButtonProps,
+  Group,
+  Modal,
+  Select,
+  Stack,
+  Text,
+  TextInput
+} from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { useMutation } from '@tanstack/react-query'
@@ -17,11 +27,14 @@ export function SocialInviteDialog({
   destinations,
   unavailable,
   loading = false,
+  size = 'xs',
   onLoadMore
 }: {
   destinations: readonly InviteDestination[]
   unavailable?: InviteUnavailable
   loading?: boolean
+  /** Matches the buttons beside it. */
+  size?: ButtonProps['size']
   /** Loads more destinations into the picker, while there are more to load. */
   onLoadMore?: () => void
 }) {
@@ -61,7 +74,7 @@ export function SocialInviteDialog({
   if (unavailable)
     return (
       <Group gap={6}>
-        <Button disabled size='xs' variant='default'>
+        <Button disabled size={size} variant='default'>
           Invite player
         </Button>
         <Text c='dimmed' size='xs'>
@@ -75,7 +88,7 @@ export function SocialInviteDialog({
 
   return (
     <>
-      <Button loading={loading} size='xs' variant='default' onClick={open}>
+      <Button loading={loading} size={size} variant='default' onClick={open}>
         Invite player
       </Button>
       <Modal

@@ -1,6 +1,6 @@
-# UAT-ACCOUNTS-13: Campaign text follows the same language rules as usernames
+# UAT-ACCOUNTS-13: Campaign text masks blocked words for standard viewers
 
-Campaign text follows the same language rules as usernames.
+Campaign text is never refused for language; in a Campaign whose content setting is standard (the default), blocked words are masked for every member except the author. Usernames are the only text that is refused (see [UAT-ACCOUNTS-7](UAT-ACCOUNTS-7.md)).
 
 Level 1 (Single-user basics) · Feature ACCOUNTS · Mode: Solo (GM) · Path position 10 of 195
 
@@ -18,17 +18,16 @@ Level 1 (Single-user basics) · Feature ACCOUNTS · Mode: Solo (GM) · Path posi
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **GM:** Open `<STAGING_URL>/campaigns/new`.
-2. [ ] **GM:** In **Campaign name** type `ass_muncher` and try to continue or save.
-3. [ ] **GM:** Replace it with `Cassandra's Classic Table` and create the Campaign.
-4. [ ] **GM:** Open that Campaign's notes and try to save a note containing `AssMuncher`, then remove the text.
-5. [ ] **GM:** Delete "Cassandra's Classic Table" and wait for **Campaign deleted.**, so you have no Campaign again for [UAT-CAMPAIGN-1](../CAMPAIGN/UAT-CAMPAIGN-1.md).
+2. [ ] **GM:** In **Campaign name** type `Cassandra's Classic Table ass_muncher` and create the Campaign. Look at its name on the Campaign page.
+3. [ ] **GM:** Open that Campaign's notes and save a note containing `AssMuncher, ass-muncher and Glass_house`.
+4. [ ] **GM:** Delete the Campaign and wait for **Campaign deleted.**, so you have no Campaign again for [UAT-CAMPAIGN-1](../CAMPAIGN/UAT-CAMPAIGN-1.md).
 
 ## Expected
 
-* Step 2: refused with a visible message about the text; no Campaign is created.
-* Step 3: accepted as ordinary text (ordinary names containing "ass" inside words are not refused) and the Campaign is created.
-* Step 4: the blocked note text is refused and the note is not saved with it.
-* Step 5: the Campaign is deleted and disappears from your list.
+* Step 2: the Campaign is created, not refused. As its owner you see the name exactly as you typed it.
+* Step 3: the note saves, not refused.
+* Step 4: the Campaign is deleted and disappears from your list.
+* What other members see (masked) is checked in [UAT-CAMPAIGN-2](../CAMPAIGN/UAT-CAMPAIGN-2.md), once a player has joined.
 
 ## Other users see
 

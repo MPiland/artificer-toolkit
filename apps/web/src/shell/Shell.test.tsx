@@ -6,13 +6,64 @@ import { Shell } from './Shell'
 import { buildPlatformNavigation, contentKindOrder } from './navigation'
 import { useShellReturnHref } from './returnLocation'
 
-vi.mock('#app/data/media', () => ({
-  useMediaImage: () => ({ data: null })
+const mocks = vi.hoisted(() => ({
+  avatarUrl: null as string | null,
+  username: 'morgan' as string | null
 }))
+
+vi.mock('#app/data/media', () => ({
+  useMediaImage: () => ({ data: mocks.avatarUrl ? { url: mocks.avatarUrl } : null })
+}))
+
+vi.mock('convex/react', async (importOriginal) => {
+  const original = await importOriginal<typeof import('convex/react')>()
+  const { getFunctionName } = await import('convex/server')
+  const { api } = await import('@artificer-toolkit/apis/convex/api')
+  return {
+    ...original,
+    useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
+    useQuery: (reference: Parameters<typeof original.useQuery>[0]) =>
+      getFunctionName(reference) === getFunctionName(api.account.profile)
+        ? { username: mocks.username, bio: null, visibility: 'PRIVATE' }
+        : undefined
+  }
+})
 
 describe('Shell', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    mocks.avatarUrl = null
+    mocks.username = 'morgan'
+  })
+
+  it('opens the account menu on who is signed in, without a Theme label', async () => {
+    mocks.avatarUrl = 'https://images.test/morgan.png'
+    const { rerender } = renderWithAppProviders(shellAt('/home', '/home'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open account menu' }))
+
+    const identity = await screen.findByTestId('account-identity')
+    expect(identity).toHaveTextContent('morgan')
+    expect(identity.querySelector('img')).toHaveAttribute('src', mocks.avatarUrl)
+    expect(screen.queryByText('Theme')).not.toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Theme preference' })).toBeInTheDocument()
+
+    mocks.username = 'MorganRenamed'
+    rerender(shellAt('/home', '/home'))
+    await waitFor(() =>
+      expect(screen.getByTestId('account-identity')).toHaveTextContent('MorganRenamed')
+    )
+  })
+
+  it('shows the username initial as a placeholder when there is no profile image', async () => {
+    renderWithAppProviders(shellAt('/home', '/home'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open account menu' }))
+
+    const identity = await screen.findByTestId('account-identity')
+    expect(identity.querySelector('img')).toBeNull()
+    expect(identity).toHaveTextContent('morgan')
+    expect(identity).toHaveTextContent('M')
   })
 
   it('wraps normal authed pages in the scrollable content area', () => {

@@ -1,9 +1,15 @@
 import { convexTest } from '../tests/convexTest'
 import { register as registerRateLimiter } from '@convex-dev/rate-limiter/test'
 import { describe, expect, it } from 'vitest'
+import {
+  PASSWORD_UNCHANGED_CODE,
+  PASSWORD_UNCHANGED_MESSAGE
+} from '@artificer-toolkit/schema/api/auth'
 import { components, internal } from './_generated/api'
+import { createAuth } from './authFactory.helper'
 import schema from './schema'
 import authSchema from './betterAuth/schema'
+import type { Doc as AuthDoc } from './betterAuth/_generated/dataModel'
 
 process.env.SITE_URL = 'http://localhost:3000'
 process.env.BETTER_AUTH_SECRET = 'test-secret-that-is-long-enough'
@@ -123,6 +129,75 @@ describe('transactional password recovery', () => {
         command: { operation: 'RESET', email, token: '654321', password }
       })
     ).resolves.toMatchObject({ success: false, status: 403 })
+  })
+
+  it('refuses a reset to the current password with a visible reason, leaving the password and code intact', async () => {
+    const { t, email, code } = fixture()
+    const current = 'Current-recovery-password-4417!'
+    const credentialHash = async () =>
+      await t.run(async (ctx) => {
+        const found = await (
+          await createAuth(ctx).$context
+        ).internalAdapter.findUserByEmail(email, { includeAccounts: true })
+        return found?.accounts.find((account) => account.providerId === 'credential')?.password
+      })
+    await t.run(async (ctx) => {
+      const user: AuthDoc<'user'> = await ctx.runMutation(components.betterAuth.adapter.create, {
+        input: {
+          model: 'user',
+          data: {
+            email,
+            name: 'Recovery proof',
+            emailVerified: true,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          }
+        }
+      })
+      await ctx.runMutation(components.betterAuth.adapter.create, {
+        input: {
+          model: 'account',
+          data: {
+            accountId: user._id,
+            providerId: 'credential',
+            userId: user._id,
+            password: await (await createAuth(ctx).$context).password.hash(current),
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          }
+        }
+      })
+    })
+    await code('654321', Date.now())
+    const before = await credentialHash()
+    // Without a valid code the caller learns nothing about the current password.
+    const withoutCode = await t.mutation(internal.authRecovery.execute, {
+      command: { operation: 'RESET', email, token: '000000', password: current }
+    })
+    expect(withoutCode).toMatchObject({ success: false, status: 400 })
+    expect(withoutCode).not.toMatchObject({ code: PASSWORD_UNCHANGED_CODE })
+    await expect(
+      t.mutation(internal.authRecovery.execute, {
+        command: { operation: 'RESET', email, token: '654321', password: current }
+      })
+    ).resolves.toEqual({
+      success: false,
+      status: 400,
+      code: PASSWORD_UNCHANGED_CODE,
+      message: PASSWORD_UNCHANGED_MESSAGE
+    })
+    expect(await credentialHash()).toBe(before)
+    await expect(
+      t.mutation(internal.authRecovery.execute, {
+        command: {
+          operation: 'RESET',
+          email,
+          token: '654321',
+          password: 'Local-secure-replacement-8175!'
+        }
+      })
+    ).resolves.toEqual({ success: true })
+    expect(await credentialHash()).not.toBe(before)
   })
 
   it('does not revive a superseded code when CHECK exhausts the current code', async () => {

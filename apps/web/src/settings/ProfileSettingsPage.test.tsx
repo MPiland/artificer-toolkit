@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { notifications } from '@mantine/notifications'
 import { getFunctionName } from 'convex/server'
+import { ConvexError } from 'convex/values'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import {
   accountProfileDtoSchema,
@@ -186,6 +187,46 @@ describe('ProfileSettingsPage', () => {
 
     expect(screen.queryByText('That username is already taken.')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeEnabled()
+  })
+
+  // ACCOUNTS-18.1: a compound only the server refuses is flagged before saving.
+  it('flags a username the server refuses and disables Save', async () => {
+    mocks.usernameStatus.mockResolvedValue({ data: null, error: { code: 'INVALID_USERNAME' } })
+    renderWithAppProviders(<ProfileSettingsPage userId='user-1' />)
+
+    fireEvent.change(await screen.findByRole('textbox', { name: /^username/i }), {
+      target: { value: 'assmuncher' }
+    })
+
+    expect(
+      await screen.findByText("That username isn't allowed.", {}, { timeout: 1000 })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save profile' })).toBeDisabled()
+  })
+
+  it('shows the server refusal of a save beside the username', async () => {
+    mocks.updateProfile.mockRejectedValueOnce(
+      new ConvexError({
+        code: 'DOMAIN_REJECTED',
+        reason: 'INVALID_INPUT',
+        message: "That username isn't allowed."
+      })
+    )
+    renderWithAppProviders(<ProfileSettingsPage userId='user-1' />)
+
+    fireEvent.change(await screen.findByRole('textbox', { name: /^username/i }), {
+      target: { value: 'new_morgan' }
+    })
+    await waitFor(
+      () => expect(screen.getByRole('button', { name: 'Save profile' })).toBeEnabled(),
+      {
+        timeout: 1000
+      }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+
+    expect(await screen.findByText("That username isn't allowed.")).toBeInTheDocument()
+    expect(notifications.show).not.toHaveBeenCalled()
   })
 
   it('disables Save for a username that fails the format check, without a lookup', async () => {

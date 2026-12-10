@@ -22,6 +22,13 @@ describe('Better Auth username availability', () => {
     expect(isUsernameAvailable).toHaveBeenCalledWith({ username: 'Morgan' })
   })
 
+  // ACCOUNTS-18.1: the server verdict (dictionary compound rule) reaches the field.
+  it('reports a name the server refuses as not allowed', async () => {
+    isUsernameAvailable.mockResolvedValue({ data: null, error: { code: 'INVALID_USERNAME' } })
+    expect(await getUsernameStatus('assmuncher')).toEqual({ status: 'not_allowed' })
+    expect(isUsernameAvailable).toHaveBeenCalledWith({ username: 'assmuncher' })
+  })
+
   it.each([
     { data: null, error: { message: 'private' } },
     { data: null, error: null }

@@ -3614,9 +3614,9 @@
         {
           "id": "ACCOUNTS-13",
           "title": "See who I am signed in as from the account menu",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/src/shell/Shell.test.tsx"],
+          "journeyStatus": "verified",
           "origin": [
             "User ruling 2026-11-30: show the username in the account icon's menu; after UAT, before launch"
           ],
@@ -3624,8 +3624,10 @@
             {
               "id": "ACCOUNTS-13.1",
               "text": "Opening the account icon's menu shows the signed-in user's profile image (or a small placeholder when they have none) and username at the top, in place of the \"Theme\" label, which is removed; the theme switcher stays. Works on desktop and mobile, updates when the username or image changes, and is never shown to anyone else.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/shell/Shell.test.tsx (identity header shows the profile image and username instead of \"Theme\", follows a username change, keeps the theme switcher; initial placeholder when no image)"
+              ],
               "origin": [
                 "User ruling 2026-11-30: show the username in the account icon's menu; after UAT, before launch",
                 "UAT round 1 finding (2026-12-10), user: \"let's remove the word \"Theme\" and add the users' profile image or small placeholder instead with their username\""
@@ -3641,7 +3643,7 @@
           "tasks": [
             {
               "id": "ACCOUNTS-13.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["ACCOUNTS-13.1"],
               "wsjf": {
                 "bv": 3,
@@ -3650,16 +3652,17 @@
                 "size": 1
               },
               "text": "Add a signed-in identity header (profile image or placeholder, username) to the account Menu.Dropdown in apps/web/src/shell/Shell.tsx in place of the \"Theme\" label, reading the existing profile query rather than a new one; style per DESIGN.md; a real-code component test that the image or placeholder and username render, the \"Theme\" label is gone, and the header follows a username change; a UAT scenario under docs/validation/uat/ACCOUNTS.",
-              "note": "Sequence after UAT round 1, before launch."
+              "note": "Sequence after UAT round 1, before launch.",
+              "mergedAt": "2026-12-10"
             }
           ]
         },
         {
           "id": "ACCOUNTS-14",
           "title": "The reset code boxes show no stray cursor",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/live-backend/passwordRecovery.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (2026-12-10), user: \"On the reset code verification, there's an odd cursor by each of these boxes that shouldn't be there.\""
           ],
@@ -3672,7 +3675,7 @@
           "tasks": [
             {
               "id": "ACCOUNTS-14.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["ACCOUNTS-14.1"],
               "wsjf": {
                 "bv": 2,
@@ -3680,16 +3683,20 @@
                 "rr": 1,
                 "size": 1
               },
-              "text": "Remove the text caret that renders beside the filled digit boxes of the Mantine PinInput in apps/web/src/auth/components/VerifyPasswordResetForm.tsx (style verificationCodeDigit in auth.css.ts, e.g. caret-color), keeping a visible focus ring on the active box for keyboard users; check every other PinInput/one-time-code entry uses the same style. Screenshot evidence at desktop and 375 px."
+              "text": "Remove the text caret that renders beside the filled digit boxes of the Mantine PinInput in apps/web/src/auth/components/VerifyPasswordResetForm.tsx (style verificationCodeDigit in auth.css.ts, e.g. caret-color), keeping a visible focus ring on the active box for keyboard users; check every other PinInput/one-time-code entry uses the same style. Screenshot evidence at desktop and 375 px.",
+              "mergedAt": "2026-12-10"
             }
           ],
           "acs": [
             {
               "id": "ACCOUNTS-14.1",
               "text": "On the password reset \"Verify your reset code\" screen, no text cursor shows beside the digit boxes while typing or after the code is filled; the box with focus is still clearly marked for keyboard users.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (2026-12-10), user: \"On the reset code verification, there's an odd cursor by each of these boxes that shouldn't be there.\""
+              ],
+              "proof": [
+                "apps/web/src/auth/auth.css.ts verificationCodeDigit: transparent caret with token focus ring (style-only; visual check in UAT-ACCOUNTS-5 retest)"
               ]
             }
           ]
@@ -3697,9 +3704,12 @@
         {
           "id": "ACCOUNTS-15",
           "title": "Setting a password shows it meets the rules and keeps me signed in",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/web/tests/live-backend/passwordRecovery.ts",
+            "apps/apis/convex/accountJourneys.test.ts"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"let's add like a green check mark or something on sign up that says the new password fits all criteria\"",
             "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\""
@@ -3713,7 +3723,7 @@
           "tasks": [
             {
               "id": "ACCOUNTS-15.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["ACCOUNTS-15.1", "ACCOUNTS-15.2", "ACCOUNTS-15.3"],
               "wsjf": {
                 "bv": 5,
@@ -3721,7 +3731,8 @@
                 "rr": 3,
                 "size": 3
               },
-              "text": "One shared new-password field pair (live criteria checklist with a green check when all are met, confirm-password match feedback) used by sign-up, invitation sign-up, password reset and Account Settings password change. Refuse a new password equal to the current one on change and on reset, server-side, with a DOMAIN_REJECTED-style visible reason. Fix the password change so the current window stays signed in while every other session is revoked. Do not add a live check of the current password (submit-time refusal only). Real-code tests for each AC; update UAT-ACCOUNTS-5, -6 and -14."
+              "text": "One shared new-password field pair (live criteria checklist with a green check when all are met, confirm-password match feedback) used by sign-up, invitation sign-up, password reset and Account Settings password change. Refuse a new password equal to the current one on change and on reset, server-side, with a DOMAIN_REJECTED-style visible reason. Fix the password change so the current window stays signed in while every other session is revoked. Do not add a live check of the current password (submit-time refusal only). Real-code tests for each AC; update UAT-ACCOUNTS-5, -6 and -14.",
+              "mergedAt": "2026-12-10"
             }
           ],
           "acs": [
@@ -3732,7 +3743,12 @@
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"let's add like a green check mark or something on sign up that says the new password fits all criteria\"",
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\""
               ],
-              "status": "TODO"
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/auth/passwordRules.test.ts",
+                "apps/web/src/auth/AuthForms.test.tsx › checks a new password against the rules as it is typed on sign-up, invitation and reset",
+                "apps/web/src/settings/AccountSettingsPage.test.tsx › checks the new password against every rule as it is typed"
+              ]
             },
             {
               "id": "ACCOUNTS-15.2",
@@ -3741,7 +3757,13 @@
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\"",
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"It allowed me to use the same password as the old one when resetting and it shouldn't. That's the point of resetting.\""
               ],
-              "status": "TODO"
+              "status": "DONE",
+              "proof": [
+                "apps/apis/convex/accountPassword.test.ts (same-password refusal)",
+                "apps/apis/convex/authRecovery.test.ts (refuses a reset to the current password, password and code intact)",
+                "apps/web/src/settings/AccountSettingsPage.test.tsx › names the reason when the new password matches the current one",
+                "apps/web/tests/live-backend/passwordRecovery.ts stage \"reset to the current password is refused with its reason\""
+              ]
             },
             {
               "id": "ACCOUNTS-15.3",
@@ -3749,16 +3771,21 @@
               "origin": [
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-14), user: \"New password should show the same thing as sign up with a check saying it matches criteria. No check if confirm new password matches at all. I was signed out as soon as I changed the password and I used the same password for the new as the current and it allowed it. It should've stayed signed in.\""
               ],
-              "status": "TODO"
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/settings/AccountSettingsPage.test.tsx › reloads this window under its replacement session after the password changes",
+                "apps/web/src/settings/AccountSettingsPage.test.tsx › confirms the change and that other devices were signed out on arrival",
+                "apps/apis/convex/accountPassword.test.ts (sessions kept for the current window)"
+              ]
             }
           ]
         },
         {
           "id": "ACCOUNTS-16",
           "title": "Resetting a password never asks for my email twice",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/live-backend/passwordRecovery.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"Having to enter email on the verification code piece is a bit weird also. It should carry from the page before on the request or from the link in the email.\""
           ],
@@ -3771,7 +3798,7 @@
           "tasks": [
             {
               "id": "ACCOUNTS-16.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["ACCOUNTS-16.1", "ACCOUNTS-16.2"],
               "wsjf": {
                 "bv": 3,
@@ -3779,7 +3806,8 @@
                 "rr": 2,
                 "size": 2
               },
-              "text": "Carry the email from the reset request to \"Verify your reset code\" (and fill it from the reset email link), so the verify page needs only the code; add a \"Send another code\" action on the verify page that re-sends to that email in place and confirms it was sent, instead of returning to the request form. Keep the request page privacy-neutral (same message whether or not the account exists). Real-code tests; update UAT-ACCOUNTS-5 and UAT-PLATFORM-4."
+              "text": "Carry the email from the reset request to \"Verify your reset code\" (and fill it from the reset email link), so the verify page needs only the code; add a \"Send another code\" action on the verify page that re-sends to that email in place and confirms it was sent, instead of returning to the request form. Keep the request page privacy-neutral (same message whether or not the account exists). Real-code tests; update UAT-ACCOUNTS-5 and UAT-PLATFORM-4.",
+              "mergedAt": "2026-12-10"
             }
           ],
           "acs": [
@@ -3789,7 +3817,11 @@
               "origin": [
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"Having to enter email on the verification code piece is a bit weird also. It should carry from the page before on the request or from the link in the email.\""
               ],
-              "status": "TODO"
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/auth/AuthForms.test.tsx › asks only for the code when the email is known and automatically verifies it",
+                "apps/web/src/auth/AuthPages.test.tsx › VerifyPasswordResetPage › keeps the requested email after the page removes it from the address"
+              ]
             },
             {
               "id": "ACCOUNTS-16.2",
@@ -3797,16 +3829,23 @@
               "origin": [
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-5), user: \"Can't request multiple times because it makes me enter the same email again. Instead, it should just say email sent and not go back to enter email.\""
               ],
-              "status": "TODO"
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/auth/AuthForms.test.tsx › sends another code to the known email in place and says it was sent",
+                "apps/web/tests/live-backend/passwordRecovery.ts (resend in place returns 200 and shows the status)"
+              ]
             }
           ]
         },
         {
           "id": "ACCOUNTS-17",
           "title": "A used invitation link says it is no longer valid",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/apis/convex/accountJourneys.test.ts",
+            "apps/web/src/auth/invitationSignIn.test.tsx"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"it should tell them that the invitation link is no longer valid if it's been used and the user has already registered. But instead, it's allowing me to complete sign up.\""
           ],
@@ -3819,7 +3858,7 @@
           "tasks": [
             {
               "id": "ACCOUNTS-17.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["ACCOUNTS-17.1"],
               "wsjf": {
                 "bv": 3,
@@ -3827,7 +3866,8 @@
                 "rr": 3,
                 "size": 1
               },
-              "text": "When an invitation sign-up link has already been used (or has expired or been revoked), the complete-account page shows a clear \"this invitation is no longer valid\" state with a link to sign in, instead of the sign-up form. Real-code test; update UAT-ACCOUNTS-6 (it registers from the invitation link, not by typing an email)."
+              "text": "When an invitation sign-up link has already been used (or has expired or been revoked), the complete-account page shows a clear \"this invitation is no longer valid\" state with a link to sign in, instead of the sign-up form. Real-code test; update UAT-ACCOUNTS-6 (it registers from the invitation link, not by typing an email).",
+              "mergedAt": "2026-12-10"
             }
           ],
           "acs": [
@@ -3837,16 +3877,24 @@
               "origin": [
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-6), user: \"it should tell them that the invitation link is no longer valid if it's been used and the user has already registered. But instead, it's allowing me to complete sign up.\""
               ],
-              "status": "TODO"
+              "status": "DONE",
+              "proof": [
+                "apps/apis/convex/authInvitations.test.ts › reports a link redeemable only while it is unused, unexpired and not replaced",
+                "apps/web/src/auth/pages/UpdatePasswordPage.test.tsx › says a used, expired or replaced invitation is no longer valid and never shows the form",
+                "apps/web/src/auth/invitationSignIn.test.tsx › closes a link the server says can no longer be redeemed, without showing the form"
+              ]
             }
           ]
         },
         {
           "id": "ACCOUNTS-18",
           "title": "Every refused username is flagged as soon as I leave the field",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/apis/convex/accountJourneys.test.ts",
+            "apps/web/src/settings/ProfileSettingsPage.test.tsx"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-7), user: \"assmuncher didn't tell me it wasn't allowed, but it didn't save the profile.\"",
             "UAT round 1 correction (2026-12-10), user: \"I had it backwards. \\\"ass_muncher\\\" was caught, but \\\"assmuncher\\\" was not\". Cause: the blur check runs the client rule (validateUsername, underscore and case parts); the compound rule that refuses assmuncher runs server-side only (D117), so compounds are refused only on save."
@@ -3860,7 +3908,7 @@
           "tasks": [
             {
               "id": "ACCOUNTS-18.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["ACCOUNTS-18.1"],
               "wsjf": {
                 "bv": 3,
@@ -3868,7 +3916,8 @@
                 "rr": 2,
                 "size": 1
               },
-              "text": "Make the username blur check return the full server moderation verdict (D117 compound rule included) through a server-side username validation call (reuse the existing availability check if there is one), keeping the dictionary out of the client bundle; show any server refusal on save through the shared error-message path from PLATFORM-30. Real-code tests for blur and save with assmuncher, ass_muncher and a plain blocked word; update UAT-ACCOUNTS-7."
+              "text": "Make the username blur check return the full server moderation verdict (D117 compound rule included) through a server-side username validation call (reuse the existing availability check if there is one), keeping the dictionary out of the client bundle; show any server refusal on save through the shared error-message path from PLATFORM-30. Real-code tests for blur and save with assmuncher, ass_muncher and a plain blocked word; update UAT-ACCOUNTS-7.",
+              "mergedAt": "2026-12-10"
             }
           ],
           "acs": [
@@ -3879,16 +3928,22 @@
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-7), user: \"assmuncher didn't tell me it wasn't allowed, but it didn't save the profile.\"",
                 "UAT round 1 correction (2026-12-10), user: \"I had it backwards. \\\"ass_muncher\\\" was caught, but \\\"assmuncher\\\" was not\". Cause: the blur check runs the client rule (validateUsername, underscore and case parts); the compound rule that refuses assmuncher runs server-side only (D117), so compounds are refused only on save."
               ],
-              "status": "TODO"
+              "status": "DONE",
+              "proof": [
+                "apps/apis/convex/accountJourneys.test.ts › refuses every moderated username in the availability check, compounds included",
+                "apps/apis/convex/auth.test.ts › refuses the moderated username %s with a visible message and keeps the profile",
+                "apps/web/src/settings/ProfileSettingsPage.test.tsx › flags a username the server refuses and disables Save",
+                "apps/web/src/settings/ProfileSettingsPage.test.tsx › shows the server refusal of a save beside the username"
+              ]
             }
           ]
         },
         {
           "id": "ACCOUNTS-19",
           "title": "Campaign text masking catches words joined by underscores or capitals",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["packages/shared/src/__tests__/campaign-text-policy.test.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-13), user: \"ass_muncher was accepted immediately. But shouldn't it be? We didn't say they COULDN'T create stufff with those words, just that it should be filtered by the profanity filter if their user profile wasn't set to mature, right?\" Orchestrator check against the shipped matcher: \"ass_muncher\" and \"AssMuncher\" produce no match, so they would show unmasked to standard-maturity viewers (D117 intends masking)."
           ],
@@ -3901,7 +3956,7 @@
           "tasks": [
             {
               "id": "ACCOUNTS-19.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["ACCOUNTS-19.1"],
               "wsjf": {
                 "bv": 3,
@@ -3909,16 +3964,21 @@
                 "rr": 2,
                 "size": 1
               },
-              "text": "In the campaign-text masking path over packages/shared/src/domains/moderation/profanityMatcher.ts (D117), treat underscores, hyphens and lower-to-upper case changes as word breaks before matching, mapping match positions back to the original text so only the term is masked; do not change the username policy. Real-code unit tests (ass_muncher, AssMuncher, Cassandra's Classic Table, Fucking Coin). Rewrite UAT-ACCOUNTS-13 to expect masking for a standard-maturity viewer instead of refusal."
+              "text": "In the campaign-text masking path over packages/shared/src/domains/moderation/profanityMatcher.ts (D117), treat underscores, hyphens and lower-to-upper case changes as word breaks before matching, mapping match positions back to the original text so only the term is masked; do not change the username policy. Real-code unit tests (ass_muncher, AssMuncher, Cassandra's Classic Table, Fucking Coin). Rewrite UAT-ACCOUNTS-13 to expect masking for a standard-maturity viewer instead of refusal.",
+              "mergedAt": "2026-12-10"
             }
           ],
           "acs": [
             {
               "id": "ACCOUNTS-19.1",
               "text": "Campaign text containing a blocked word joined by an underscore, hyphen or capital letter (ass_muncher, AssMuncher) is saved, and a standard-maturity viewer sees the blocked word masked, as with spaced text; ordinary words such as Cassandra and Classic are not masked.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-13), user: \"ass_muncher was accepted immediately. But shouldn't it be? We didn't say they COULDN'T create stufff with those words, just that it should be filtered by the profanity filter if their user profile wasn't set to mature, right?\" Orchestrator check against the shipped matcher: \"ass_muncher\" and \"AssMuncher\" produce no match, so they would show unmasked to standard-maturity viewers (D117 intends masking)."
+              ],
+              "proof": [
+                "packages/shared/src/__tests__/campaign-text-policy.test.ts › masks only the blocked term in %s (ass_muncher, AssMuncher, ass-muncher, ass muncher)",
+                "packages/shared/src/__tests__/campaign-text-policy.test.ts › leaves ordinary words and joined ordinary parts unmasked"
               ]
             }
           ]
@@ -7933,9 +7993,9 @@
         {
           "id": "CAMPAIGN-9",
           "title": "Campaign page actions line up",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/src/domains/campaigns/components/CampaignParty.test.tsx"],
+          "journeyStatus": "verified",
           "origin": [
             "UAT round 1 finding (2026-12-10), user: \"the buttons aren't the same size as the ones next to them so it looks weird\""
           ],
@@ -7948,7 +8008,7 @@
           "tasks": [
             {
               "id": "CAMPAIGN-9.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["CAMPAIGN-9.1"],
               "wsjf": {
                 "bv": 3,
@@ -7956,16 +8016,22 @@
                 "rr": 1,
                 "size": 1
               },
-              "text": "Give \"Set time\" (world time, Campaign header) and \"Invite player\" (Party roster) the same button size and variant scale as their neighbours (\"Post to Social Hub\", \"Add Character\"), fixing it at the shared button/size token rather than per page if the mismatch is a pattern; audit the other Campaign tabs for the same mismatch. Storybook story or screenshot evidence at desktop and 375 px."
+              "text": "Give \"Set time\" (world time, Campaign header) and \"Invite player\" (Party roster) the same button size and variant scale as their neighbours (\"Post to Social Hub\", \"Add Character\"), fixing it at the shared button/size token rather than per page if the mismatch is a pattern; audit the other Campaign tabs for the same mismatch. Storybook story or screenshot evidence at desktop and 375 px.",
+              "mergedAt": "2026-12-10"
             }
           ],
           "acs": [
             {
               "id": "CAMPAIGN-9.1",
               "text": "On the Campaign page, buttons that sit side by side have the same height and text size: \"Set time\" matches \"Post to Social Hub\" in the header, and \"Invite player\" matches \"Add Character\" on the Party roster, on desktop and mobile.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "UAT round 1 finding (2026-12-10), user: \"the buttons aren't the same size as the ones next to them so it looks weird\""
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/components/CampaignParty.test.tsx (Invite player matches Add Character size)",
+                "apps/web/src/domains/campaigns/components/CampaignSocialPost.test.tsx (Set time matches Post to Social Hub size)",
+                "apps/web/src/domains/social/SocialListingFormPage.test.tsx › sizes Invite player like the Back to hosting button beside it"
               ]
             }
           ]

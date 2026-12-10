@@ -3,7 +3,11 @@ import { createLocalJWKSet, jwtVerify } from 'jose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { AccountPasswordUpdateInput } from '@artificer-toolkit/schema/api/account'
-import { authEmailDeliveryInputSchema } from '@artificer-toolkit/schema/api/auth'
+import {
+  authEmailDeliveryInputSchema,
+  PASSWORD_UNCHANGED_CODE,
+  PASSWORD_UNCHANGED_MESSAGE
+} from '@artificer-toolkit/schema/api/auth'
 import { convexTest } from '../tests/convexTest'
 import { generateValidUsername } from '../tests/fixtures/generatedUsername'
 import { api, components, internal } from './_generated/api'
@@ -111,12 +115,33 @@ describe('account journeys through the Better Auth HTTP handler', () => {
     expect((await request('sign-in/email', { body: signup })).status).toBe(401)
   })
 
+  // ACCOUNTS-18.1: the check made before a name is chosen gives the same verdict as saving it.
+  it('refuses every moderated username in the availability check, compounds included', async () => {
+    const { request } = await backend()
+    for (const username of ['assmuncher', 'ass_muncher', 'AssMuncher', 'fuck']) {
+      expect(await request('is-username-available', { body: { username } })).toMatchObject({
+        status: 400,
+        body: { code: 'INVALID_USERNAME', message: "That username isn't allowed." }
+      })
+    }
+    for (const username of ['Cassandra', 'Classic', signupInput().username]) {
+      expect(await request('is-username-available', { body: { username } })).toMatchObject({
+        status: 200,
+        body: { available: true }
+      })
+    }
+  })
+
   // The web form's invitation flow: redeem the link, then sign in with the credentials just set.
   it('redeems an invitation and signs the new account in; a refused redemption signs nobody in', async () => {
     const { t, request, findUser } = await backend()
     const { email, username, password } = signupInput()
     const token = 'c'.repeat(64)
     await t.mutation(internal.authInvitations.issue, { email, token })
+    expect(await request('invitation/status', { body: { email, token } })).toMatchObject({
+      status: 200,
+      body: { redeemable: true }
+    })
 
     const refused = await request('invitation/redeem', {
       body: { email, token: 'd'.repeat(64), username, password }
@@ -129,6 +154,11 @@ describe('account journeys through the Better Auth HTTP handler', () => {
     expect(
       await request('invitation/redeem', { body: { email, token, username, password } })
     ).toMatchObject({ status: 200, body: { success: true } })
+    // Reopening the used link shows it is no longer valid instead of the sign-up form.
+    expect(await request('invitation/status', { body: { email, token } })).toMatchObject({
+      status: 200,
+      body: { redeemable: false }
+    })
     const login = await request('sign-in/email', { body: { email, password } })
     expect(login.status).toBe(200)
     const sessionToken = login.body?.token
@@ -255,6 +285,14 @@ describe('account journeys through the Better Auth HTTP handler', () => {
     const otp = recovery[0]!.token
     if (typeof otp !== 'string') throw new Error('Recovery email carried no code.')
 
+    expect(
+      await request('email-otp/reset-password', {
+        body: { email: signup.email, otp, password: signup.password }
+      })
+    ).toMatchObject({
+      status: 400,
+      body: { code: PASSWORD_UNCHANGED_CODE, message: PASSWORD_UNCHANGED_MESSAGE }
+    })
     const newPassword = 'Local-journey-recovered-8175!'
     expect(
       (
@@ -309,6 +347,16 @@ describe('account journeys through the Better Auth HTTP handler', () => {
         bearer
       })
     ).toMatchObject({ status: 400, body: { code: 'INVALID_PASSWORD' } })
+    expect(
+      await request('account/password', {
+        body: { ...passwordChange, password: signup.password },
+        bearer
+      })
+    ).toMatchObject({
+      status: 400,
+      body: { code: PASSWORD_UNCHANGED_CODE, message: PASSWORD_UNCHANGED_MESSAGE }
+    })
+    expect((await request('convex/token', { bearer: otherBearer })).status).toBe(200)
     // The refused attempts changed nothing: the original password is still the current one.
     const changed = await request('account/password', { body: passwordChange, bearer })
     expect(changed).toMatchObject({ status: 200, body: null })

@@ -180,12 +180,14 @@ export function CampaignParty({
                 destinations={[
                   { name: campaign.name, target: { kind: 'CAMPAIGN', campaignId: campaign.id } }
                 ]}
+                size='sm'
               />
             ) : null}
             {campaign.capabilities.assignOwnCharacter ? (
               <Button
                 disabled={characters.isLoading || campaigns.isLoading}
                 loading={assign.isPending}
+                size='sm'
                 onClick={characterPicker.open}
               >
                 Add Character

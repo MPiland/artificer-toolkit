@@ -2,7 +2,7 @@
 
 The one ordered path through every UAT scenario and exploratory task (195 in all), in the order to run them. Each scenario builds on the ones before it, so run them in this order, once. The starting point is the accounts GM and P1 to P5 and nothing else; the scenarios build the Campaigns, Characters and Scenes they use. This file is the one record of progress; the orchestrator copies accepted results into the ledger's `uat` items.
 
-When you finish a scenario, whatever the outcome, change its Status from NOT RUN to PASSED, FAILED, BLOCKED (a gap or an earlier failure stopped it) or SKIPPED. The first NOT RUN row is where you left off. The # column is the scenario's path position. Failure details go in the Result block at the end of the scenario's file, with the tester and the scenario ID. A scenario marked "facilitator needed" has the owner act as the GM or another player from a numbered script. How to run: [README](README.md); coverage: [COVERAGE](COVERAGE.md).
+When you finish a scenario, whatever the outcome, change its Status from NOT RUN to PASSED, FAILED, BLOCKED (a gap or an earlier failure stopped it) or SKIPPED. RETEST marks a FAILED or MIXED scenario whose fixes are on staging and whose steps were updated; run it again and replace its Result block. The first NOT RUN row is where you left off. The # column is the scenario's path position. Failure details go in the Result block at the end of the scenario's file, with the tester and the scenario ID. A scenario marked "facilitator needed" has the owner act as the GM or another player from a numbered script. How to run: [README](README.md); coverage: [COVERAGE](COVERAGE.md).
 
 ## Level 0: Orientation (1 scenario: 1 Solo)
 
@@ -17,12 +17,12 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 | 2  | [UAT-ACCOUNTS-1](ACCOUNTS/UAT-ACCOUNTS-1.md)      | Sign in, reload, sign out, sign back in by username                    | ACCOUNTS  | Solo  | P1                 | PASSED  |
 | 3  | [UAT-ACCOUNTS-2](ACCOUNTS/UAT-ACCOUNTS-2.md)      | Wrong password and unknown account are refused                         | ACCOUNTS  | Solo  | P1                 | PASSED  |
 | 4  | [UAT-ACCOUNTS-4](ACCOUNTS/UAT-ACCOUNTS-4.md)      | Public sign-up is closed                                               | ACCOUNTS  | Solo  | none               | PASSED  |
-| 5  | [UAT-ACCOUNTS-6](ACCOUNTS/UAT-ACCOUNTS-6.md)      | Create an account from an invitation                                   | ACCOUNTS  | Solo  | OWN                | MIXED   |
-| 6  | [UAT-ACCOUNTS-5](ACCOUNTS/UAT-ACCOUNTS-5.md)      | Reset a forgotten password (wrong code, mismatch, then success)        | ACCOUNTS  | Solo  | OWN                | MIXED   |
-| 7  | [UAT-ACCOUNTS-14](ACCOUNTS/UAT-ACCOUNTS-14.md)    | Change your password in Account Settings                               | ACCOUNTS  | Solo  | OWN                | FAILED  |
+| 5  | [UAT-ACCOUNTS-6](ACCOUNTS/UAT-ACCOUNTS-6.md)      | Create an account from an invitation                                   | ACCOUNTS  | Solo  | OWN                | RETEST  |
+| 6  | [UAT-ACCOUNTS-5](ACCOUNTS/UAT-ACCOUNTS-5.md)      | Reset a forgotten password (wrong code, mismatch, then success)        | ACCOUNTS  | Solo  | OWN                | RETEST  |
+| 7  | [UAT-ACCOUNTS-14](ACCOUNTS/UAT-ACCOUNTS-14.md)    | Change your password in Account Settings                               | ACCOUNTS  | Solo  | OWN                | RETEST  |
 | 8  | [UAT-ACCOUNTS-15](ACCOUNTS/UAT-ACCOUNTS-15.md)    | Change your email in Account Settings                                  | ACCOUNTS  | Solo  | OWN                | PASSED  |
-| 9  | [UAT-ACCOUNTS-7](ACCOUNTS/UAT-ACCOUNTS-7.md)      | Choose, change and protect a username                                  | ACCOUNTS  | Solo  | OWN                | MIXED   |
-| 10 | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text follows the same language rules as usernames             | ACCOUNTS  | Solo  | GM                 | FAILED  |
+| 9  | [UAT-ACCOUNTS-7](ACCOUNTS/UAT-ACCOUNTS-7.md)      | Choose, change and protect a username                                  | ACCOUNTS  | Solo  | OWN                | RETEST  |
+| 10 | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text masks blocked words for standard viewers                 | ACCOUNTS  | Solo  | GM                 | RETEST  |
 | 11 | [UAT-ACCOUNTS-8](ACCOUNTS/UAT-ACCOUNTS-8.md)      | Private profiles stay private; Public profiles show only public fields | ACCOUNTS  | Group | GM, P1, P2         | NOT RUN |
 | 12 | [UAT-ACCOUNTS-3](ACCOUNTS/UAT-ACCOUNTS-3.md)      | Sign-out ends every tab of your account and nobody else's              | ACCOUNTS  | Group | P1, GM             | NOT RUN |
 | 13 | [UAT-ACCOUNTS-9](ACCOUNTS/UAT-ACCOUNTS-9.md)      | Ordinary users cannot use superadmin tools                             | ACCOUNTS  | Group | GM, P1             | NOT RUN |

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { chromium, expect, type Page } from '@playwright/test'
+import { PASSWORD_UNCHANGED_MESSAGE } from '@artificer-toolkit/schema/api/auth'
 import { routeFromClientAddress } from './clientAddress'
 
 // The driver supplies a fixture OTP; no inbox, credentials, or browser storage is persisted.
@@ -36,7 +37,10 @@ export async function verifyPasswordRecoveryBrowser(input: {
         if (!['warn', 'error'].includes(message.type())) return
         const path = new URL(message.location().url || origin, origin).pathname
         if (
-          (path === '/api/auth/email-otp/check-verification-otp' &&
+          ([
+            '/api/auth/email-otp/check-verification-otp',
+            '/api/auth/email-otp/reset-password'
+          ].includes(path) &&
             message.text().includes('400')) ||
           (path === '/api/auth/convex/token' && message.text().includes('401'))
         )
@@ -128,6 +132,18 @@ export async function verifyPasswordRecoveryBrowser(input: {
       })
     ).toBeVisible()
     await expect(page).toHaveURL(`${origin}/verify-password-reset`)
+    // The request step carries the email: the page asks only for the code and re-sends in place.
+    await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveCount(0)
+    await expect(page.getByText(input.unknownEmail, { exact: false })).toBeVisible()
+    const resend = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/auth/email-otp/request-password-reset'
+    )
+    await page.getByRole('button', { name: 'Send another code', exact: true }).click()
+    assert.equal((await resend).status(), 200)
+    await expect(page.getByRole('status')).toContainText(
+      'If an account exists for that email, we sent a new code.'
+    )
     await page.reload({ waitUntil: 'domcontentloaded' })
     await ready(page)
     await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveValue('')
@@ -149,6 +165,11 @@ export async function verifyPasswordRecoveryBrowser(input: {
     await page.getByRole('textbox', { name: 'Email address' }).fill(input.email)
     await enterCode(input.code)
     await expect(page.getByLabel(/^New password/)).toBeVisible()
+    stage = 'reset to the current password is refused with its reason'
+    await page.getByLabel(/^New password/).fill(input.password)
+    await page.getByLabel(/^Confirm password/).fill(input.password)
+    await page.getByRole('button', { name: 'Update password', exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveText(PASSWORD_UNCHANGED_MESSAGE)
     await page.getByLabel(/^New password/).fill(input.replacementPassword)
     await page.getByLabel(/^Confirm password/).fill(`${input.replacementPassword}x`)
     await page.getByRole('button', { name: 'Update password', exact: true }).click()
@@ -195,11 +216,19 @@ export async function verifyPasswordRecoveryBrowser(input: {
       ).length,
       1
     )
+    assert.equal(
+      responses.filter(
+        ({ path, status }) => path === '/api/auth/email-otp/reset-password' && status === 400
+      ).length,
+      1,
+      'Exactly the same-password reset is refused.'
+    )
     assert.deepEqual(
       responses.filter(
         ({ path, status }) =>
           !(
             (path === '/api/auth/email-otp/check-verification-otp' && status === 400) ||
+            (path === '/api/auth/email-otp/reset-password' && status === 400) ||
             (path === '/api/auth/convex/token' && status === 401)
           )
       ),
@@ -207,7 +236,7 @@ export async function verifyPasswordRecoveryBrowser(input: {
       'No unexpected failed responses.'
     )
     console.log(
-      'Recovery browser: request, invalid code, reload, reset, revoked session, new login/SSR and logout passed; zero legacy requests.'
+      'Recovery browser: request, in-place resend, invalid code, same-password refusal, reload, reset, revoked session, new login/SSR and logout passed; zero legacy requests.'
     )
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Browser check failed.'

@@ -142,6 +142,15 @@ vi.mock('#app/data/systems/useSystemList', () => ({
 import { SocialListingFormPage } from './SocialListingFormPage'
 
 describe('SocialListingFormPage', () => {
+  it('sizes Invite player like the Back to hosting button beside it (CAMPAIGN-9.1)', async () => {
+    renderWithAppProviders(<SocialListingFormPage listingPublicId={baseListing.listingPublicId} />)
+
+    const invite = await screen.findByRole('button', { name: 'Invite player' })
+    const back = screen.getByRole('button', { name: 'Back to hosting' })
+    // Mantine leaves data-size off the default (md) size.
+    expect(invite.getAttribute('data-size') ?? 'md').toBe(back.getAttribute('data-size') ?? 'md')
+  })
+
   it('seeds the form from the loaded listing and keeps later typing', async () => {
     const user = userEvent.setup()
     renderWithAppProviders(<SocialListingFormPage listingPublicId={baseListing.listingPublicId} />)

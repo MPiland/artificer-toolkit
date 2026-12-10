@@ -333,7 +333,91 @@ export const verificationCodeDigit = style({
       borderColor: foundationVars.color.input.border.default,
       backgroundColor: foundationVars.color.input.background.default,
       color: foundationVars.color.text.primary,
-      fontWeight: foundationVars.fontWeight.medium
+      fontWeight: foundationVars.fontWeight.medium,
+      // Each box holds one centred digit, so the text caret only reads as a stray mark beside it;
+      // the focus border and ring show which box takes the next digit.
+      caretColor: 'transparent',
+      transition: `border-color ${foundationVars.motion.fast} ease, box-shadow ${foundationVars.motion.fast} ease`
+    }
+  },
+  selectors: {
+    '&:focus, &:focus-visible': {
+      borderColor: foundationVars.color.input.border.focus,
+      boxShadow: foundationVars.shadow.focus,
+      outline: 'none'
+    }
+  }
+})
+
+export const passwordRules = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: foundationVars.space[1],
+      marginTop: foundationVars.space[2]
+    }
+  }
+})
+
+export const passwordRulesHeader = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: foundationVars.space[1],
+      color: foundationVars.color.text.secondary,
+      fontSize: foundationVars.typography.caption.fontSize,
+      lineHeight: foundationVars.typography.caption.lineHeight
+    }
+  }
+})
+
+export const passwordRulesComplete = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.status.success
+    }
+  }
+})
+
+export const passwordRuleList = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: foundationVars.space[1],
+      margin: 0,
+      padding: 0,
+      listStyle: 'none'
+    }
+  }
+})
+
+export const passwordRule = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      color: foundationVars.color.text.secondary,
+      fontSize: foundationVars.typography.caption.fontSize,
+      lineHeight: foundationVars.typography.caption.lineHeight,
+      transition: `color ${foundationVars.motion.fast} ease`
+    }
+  }
+})
+
+export const passwordRuleMet = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.status.success
+    }
+  }
+})
+
+export const passwordRuleIcon = style({
+  '@layer': {
+    [app]: {
+      flexShrink: 0
     }
   }
 })
