@@ -1,6 +1,11 @@
 import { screen } from '@testing-library/react'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
-import { AuthConfirmedPage, InviteLinkErrorPage, SignUpPage } from './pages'
+import {
+  AuthConfirmedPage,
+  InviteLinkErrorPage,
+  SignUpPage,
+  VerifyPasswordResetPage
+} from './pages'
 
 describe('SignUpPage', () => {
   it('renders the existing registration form when public sign-up is enabled', () => {
@@ -35,6 +40,22 @@ describe('SignUpPage', () => {
       })
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+  })
+})
+
+describe('VerifyPasswordResetPage', () => {
+  it('keeps the requested email after the page removes it from the address', async () => {
+    const view = renderWithAppProviders(
+      <VerifyPasswordResetPage initialEmail='player@example.com' />,
+      { initialPath: '/verify-password-reset?email=player%40example.com' }
+    )
+    await screen.findByText(/sent to player@example\.com/)
+
+    // The page strips `email` from the URL, so the route's search no longer carries it.
+    view.rerender(<VerifyPasswordResetPage />)
+
+    expect(screen.getByText(/sent to player@example\.com/)).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument()
   })
 })
 
