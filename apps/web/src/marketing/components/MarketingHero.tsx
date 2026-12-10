@@ -1,19 +1,16 @@
+import { marketingShowcases } from '../data/marketingContent'
 import {
   ctaRow,
   heroContent,
   heroCopy,
-  heroHighlightCard,
-  heroHighlightCopy,
-  heroHighlightGrid,
-  heroHighlightLabel,
+  heroFrame,
   heroSection,
   heroTitle,
   primaryLink,
   secondaryLink
 } from '../marketing.css'
-import { marketingHeroHighlights } from '../data/marketingContent'
-import { AppMockup } from './AppMockup'
 import { MarketingHashLink, MarketingRouteLink } from './MarketingLinks'
+import { ProductImage } from './ProductImage'
 
 interface MarketingHeroProps {
   publicSignUpEnabled?: boolean
@@ -28,11 +25,11 @@ export function MarketingHero({
     <section className={heroSection} aria-labelledby='marketing-hero-title'>
       <div className={heroContent}>
         <h1 id='marketing-hero-title' className={heroTitle}>
-          Build characters and homebrew you can use at the table.
+          Build the character. Run the table.
         </h1>
         <p className={heroCopy}>
-          Create spells, classes, creatures, equipment, and more. Use that content in Character
-          Builder, then play from the Character Sheet.
+          Artificer Toolkit is where you build characters, write homebrew and prepare Encounters.
+          What you make is what you play with, with nothing to copy between tools.
         </p>
         <div className={ctaRow}>
           {publicSignUpEnabled ? (
@@ -46,16 +43,8 @@ export function MarketingHero({
             </MarketingHashLink>
           ) : null}
         </div>
-        <div className={heroHighlightGrid} aria-label='Product highlights'>
-          {marketingHeroHighlights.map((highlight) => (
-            <article key={highlight.label} className={heroHighlightCard}>
-              <span className={heroHighlightLabel}>{highlight.label}</span>
-              <span className={heroHighlightCopy}>{highlight.copy}</span>
-            </article>
-          ))}
-        </div>
       </div>
-      <AppMockup />
+      <ProductImage className={heroFrame} image={marketingShowcases[0].image} priority />
     </section>
   )
 }

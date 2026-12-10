@@ -12,11 +12,11 @@ export function MarketingFinalCta({
     <section className={finalCta} aria-labelledby='final-cta-title'>
       <div className={finalCtaPanel}>
         <h2 id='final-cta-title' className={sectionTitle}>
-          Create your first character or homebrew draft.
+          Start with a character. Bring the homebrew when you want it.
         </h2>
         <p className={sectionCopy}>
-          Start from SRD content or make your own, then use it on a Character Sheet when it is
-          ready.
+          Build from the SRD, write your own content later, and keep everything on one Sheet and one
+          table.
         </p>
         <MarketingRouteLink className={primaryLink} to='/sign-up'>
           Create free account

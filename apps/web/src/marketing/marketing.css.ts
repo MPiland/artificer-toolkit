@@ -213,19 +213,16 @@ export const heroSection = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gridTemplateColumns: 'minmax(0, 0.9fr) minmax(460px, 1.1fr)',
-      alignItems: 'center',
-      gap: foundationVars.space[12],
-      padding: `${foundationVars.space[14]} ${foundationVars.space[8]} ${foundationVars.space[12]}`,
+      justifyItems: 'center',
+      gap: foundationVars.space[10],
+      padding: `${foundationVars.space[12]} ${foundationVars.space[8]} ${foundationVars.space[12]}`,
       maxWidth: '1320px',
       margin: '0 auto',
+      textAlign: 'center',
       '@media': {
         'screen and (max-width: 1040px)': {
-          gridTemplateColumns: '1fr',
-          justifyItems: 'center',
           gap: foundationVars.space[7],
-          padding: `${foundationVars.space[9]} ${foundationVars.space[6]} ${foundationVars.space[10]}`,
-          textAlign: 'center'
+          padding: `${foundationVars.space[9]} ${foundationVars.space[6]} ${foundationVars.space[10]}`
         },
         'screen and (max-width: 760px)': {
           padding: `${foundationVars.space[6]} ${foundationVars.space[5]} ${foundationVars.space[9]}`
@@ -240,14 +237,9 @@ export const heroContent = style({
     [app]: {
       display: 'grid',
       gap: foundationVars.space[5],
-      justifyItems: 'start',
+      justifyItems: 'center',
       alignContent: 'center',
-      maxWidth: '690px',
-      '@media': {
-        'screen and (max-width: 1040px)': {
-          justifyItems: 'center'
-        }
-      }
+      maxWidth: '780px'
     }
   }
 })
@@ -295,158 +287,17 @@ export const ctaRow = style({
       display: 'flex',
       alignItems: 'center',
       flexWrap: 'wrap',
-      gap: foundationVars.space[4],
-      '@media': {
-        'screen and (max-width: 1040px)': {
-          justifyContent: 'center'
-        }
-      }
+      justifyContent: 'center',
+      gap: foundationVars.space[4]
     }
   }
 })
 
-export const heroHighlightGrid = style({
+export const heroFrame = style({
   '@layer': {
     [app]: {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-      gap: foundationVars.space[2],
       width: '100%',
-      maxWidth: '660px',
-      marginTop: foundationVars.space[3],
-      paddingTop: foundationVars.space[4],
-      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
-      '@media': {
-        'screen and (max-width: 1040px)': {
-          maxWidth: '760px'
-        },
-        'screen and (max-width: 820px)': {
-          gridTemplateColumns: '1fr'
-        }
-      }
-    }
-  }
-})
-
-export const heroHighlightCard = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      gap: foundationVars.space[2],
-      padding: `${foundationVars.space[2]} ${foundationVars.space[3]}`,
-      borderRadius: foundationVars.radius.lg
-    }
-  }
-})
-
-export const heroHighlightLabel = style({
-  '@layer': {
-    [app]: {
-      color: foundationVars.color.text.accent,
-      fontSize: '0.6875rem',
-      fontWeight: 700,
-      letterSpacing: '0.08em',
-      textTransform: 'uppercase'
-    }
-  }
-})
-
-export const heroHighlightCopy = style({
-  '@layer': {
-    [app]: {
-      color: foundationVars.color.text.primary,
-      fontSize: '0.875rem',
-      lineHeight: 1.55
-    }
-  }
-})
-
-export const heroMockup = style({
-  '@layer': {
-    [app]: {
-      position: 'relative',
-      justifySelf: 'end',
-      width: '100%',
-      minHeight: '562px',
-      overflow: 'hidden',
-      '@media': {
-        'screen and (max-width: 1040px)': {
-          width: 'min(760px, 100%)'
-        },
-        'screen and (max-width: 760px)': {
-          display: 'none'
-        }
-      }
-    }
-  }
-})
-
-export const mockupBuilderWindow = style({
-  '@layer': {
-    [app]: {
-      position: 'absolute',
-      top: foundationVars.space[4],
-      left: 0,
-      width: '94%',
-      aspectRatio: '16 / 9',
-      overflow: 'hidden',
-      border: `1px solid ${foundationVars.color.border.strong}`,
-      borderRadius: foundationVars.radius.xl,
-      backgroundColor: foundationVars.color.surface.canvas,
-      boxShadow: foundationVars.shadow.card,
-      '@media': {
-        'screen and (max-width: 760px)': {
-          top: 0,
-          width: '100%'
-        }
-      }
-    }
-  }
-})
-
-export const mockupSheetWindow = style({
-  '@layer': {
-    [app]: {
-      position: 'absolute',
-      right: 0,
-      bottom: foundationVars.space[4],
-      zIndex: 1,
-      width: '78%',
-      aspectRatio: '16 / 9',
-      overflow: 'hidden',
-      border: `1px solid ${foundationVars.color.border.strong}`,
-      borderRadius: foundationVars.radius.xl,
-      backgroundColor: foundationVars.color.surface.canvas,
-      boxShadow: foundationVars.shadow.floatingControl,
-      '@media': {
-        'screen and (max-width: 760px)': {
-          right: `calc(${foundationVars.space[4]} * -1)`,
-          bottom: foundationVars.space[3],
-          width: '90%'
-        }
-      }
-    }
-  }
-})
-
-export const mockupBuilderImage = style({
-  '@layer': {
-    [app]: {
-      display: 'block',
-      width: '100%',
-      height: '100%',
-      objectFit: 'cover'
-    }
-  }
-})
-
-export const mockupSheetImage = style({
-  '@layer': {
-    [app]: {
-      display: 'block',
-      width: '100%',
-      height: '100%',
-      objectFit: 'cover'
+      maxWidth: '1180px'
     }
   }
 })
@@ -540,16 +391,45 @@ export const sectionCopy = style({
   }
 })
 
-export const featureGrid = style({
+export const showcaseList = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-      gap: foundationVars.space[5],
+      gap: foundationVars.space[13],
       width: '100%',
-      maxWidth: '1112px',
+      maxWidth: '1240px',
       '@media': {
-        'screen and (max-width: 900px)': {
+        'screen and (max-width: 760px)': {
+          gap: foundationVars.space[10]
+        }
+      }
+    }
+  }
+})
+
+export const showcaseRow = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 0.75fr) minmax(0, 1.25fr)',
+      alignItems: 'center',
+      gap: foundationVars.space[10],
+      '@media': {
+        'screen and (max-width: 1040px)': {
+          gridTemplateColumns: '1fr',
+          gap: foundationVars.space[6]
+        }
+      }
+    }
+  }
+})
+
+export const showcaseRowReversed = style({
+  '@layer': {
+    [app]: {
+      gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 0.75fr)',
+      '@media': {
+        'screen and (max-width: 1040px)': {
           gridTemplateColumns: '1fr'
         }
       }
@@ -557,143 +437,136 @@ export const featureGrid = style({
   }
 })
 
-export const featureCard = style({
+export const showcaseText = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gridColumn: 'span 6',
       gap: foundationVars.space[4],
-      padding: foundationVars.space[6],
-      border: `1px solid ${foundationVars.color.border.subtle}`,
-      borderRadius: foundationVars.radius.xl,
-      backgroundColor: foundationVars.color.surface.panel
+      alignContent: 'center'
     }
   }
 })
 
-export const featureCardWide = style({
+export const showcaseTextReversed = style({
   '@layer': {
     [app]: {
-      gridColumn: 'span 7',
-      minHeight: '280px',
       '@media': {
-        'screen and (max-width: 900px)': {
-          gridColumn: 'auto'
+        'screen and (min-width: 1041px)': {
+          order: 2
         }
       }
     }
   }
 })
 
-export const featureCardNarrow = style({
-  '@layer': {
-    [app]: {
-      gridColumn: 'span 5',
-      minHeight: '260px',
-      '@media': {
-        'screen and (max-width: 900px)': {
-          gridColumn: 'auto'
-        }
-      }
-    }
-  }
-})
-
-export const featureCardHeader = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      gap: foundationVars.space[3]
-    }
-  }
-})
-
-export const featureIcon = style({
-  '@layer': {
-    [app]: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: '48px',
-      height: '48px',
-      border: `1px solid ${foundationVars.color.accent.border}`,
-      borderRadius: foundationVars.radius.lg,
-      backgroundColor: foundationVars.color.accent.soft,
-      color: foundationVars.color.accent.solid
-    }
-  }
-})
-
-export const featureAudience = style({
-  '@layer': {
-    [app]: {
-      color: foundationVars.color.text.secondary,
-      fontSize: '0.75rem',
-      fontWeight: 700,
-      textTransform: 'uppercase'
-    }
-  }
-})
-
-export const featureTitle = style({
+export const showcaseTitle = style({
   '@layer': {
     [app]: {
       margin: 0,
       color: foundationVars.color.text.primary,
-      fontSize: '1.375rem',
+      fontSize: '1.875rem',
       fontWeight: 800,
       lineHeight: 1.2,
+      letterSpacing: '-0.02em',
       textWrap: 'balance'
     }
   }
 })
 
-export const featureBody = style({
+export const showcasePoints = style({
   '@layer': {
     [app]: {
+      display: 'grid',
       margin: 0,
+      padding: 0,
+      listStyle: 'none',
       color: foundationVars.color.text.secondary,
       fontSize: '0.9375rem',
-      lineHeight: 1.65
+      lineHeight: 1.5
     }
   }
 })
 
-export const featureBulletList = style({
+export const showcasePoint = style({
+  '@layer': {
+    [app]: {
+      padding: `${foundationVars.space[3]} 0`,
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`
+    }
+  }
+})
+
+export const productFrame = style({
+  '@layer': {
+    [app]: {
+      overflow: 'hidden',
+      width: '100%',
+      borderRadius: foundationVars.radius.xl,
+      border: `1px solid ${foundationVars.color.border.default}`,
+      boxShadow: foundationVars.shadow.card,
+      backgroundColor: foundationVars.color.surface.recessed
+    }
+  }
+})
+
+export const productImage = style({
+  '@layer': {
+    [app]: {
+      display: 'block',
+      width: '100%',
+      height: 'auto'
+    }
+  }
+})
+
+export const extrasList = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gap: foundationVars.space[3],
-      padding: `${foundationVars.space[4]} 0 0`,
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      gap: foundationVars.space[8],
+      width: '100%',
+      maxWidth: '1240px',
       margin: 0,
-      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
-      listStyle: 'none'
+      '@media': {
+        'screen and (max-width: 900px)': {
+          gridTemplateColumns: '1fr',
+          gap: foundationVars.space[5]
+        }
+      }
     }
   }
 })
 
-export const featureBullet = style({
+export const extraItem = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gridTemplateColumns: 'auto 1fr',
-      alignItems: 'start',
-      gap: foundationVars.space[3],
-      color: foundationVars.color.text.secondary,
-      fontSize: '0.875rem',
-      lineHeight: 1.55
+      gap: foundationVars.space[2],
+      alignContent: 'start',
+      paddingTop: foundationVars.space[4],
+      borderTop: `1px solid ${foundationVars.color.border.default}`
     }
   }
 })
 
-export const featureBulletMarker = style({
+export const extraTitle = style({
   '@layer': {
     [app]: {
-      width: '8px',
-      height: '8px',
-      marginTop: '0.45rem',
-      borderRadius: foundationVars.radius.pill,
-      backgroundColor: foundationVars.color.accent.solid
+      margin: 0,
+      color: foundationVars.color.text.primary,
+      fontSize: '1.125rem',
+      fontWeight: 700
+    }
+  }
+})
+
+export const extraCopy = style({
+  '@layer': {
+    [app]: {
+      margin: 0,
+      color: foundationVars.color.text.secondary,
+      lineHeight: 1.55
     }
   }
 })
@@ -868,4 +741,16 @@ export const marketingFooter = style({
 
 globalStyle(`${marketingFooter} p`, {
   margin: 0
+})
+
+export const showcaseCopy = style({
+  '@layer': {
+    [app]: {
+      margin: 0,
+      color: foundationVars.color.text.secondary,
+      fontSize: '1rem',
+      lineHeight: 1.6,
+      textWrap: 'pretty'
+    }
+  }
 })

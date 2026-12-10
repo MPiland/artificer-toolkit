@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import {
-  MarketingFeatureSection,
   MarketingFooter,
   MarketingHeader,
   MarketingHero,
-  MarketingPricingSection
+  MarketingPricingSection,
+  MarketingShowcaseSection
 } from '../components'
 import { MarketingPage } from '../pages'
 
@@ -32,7 +32,7 @@ export const Hero: Story = {
 }
 
 export const Features: Story = {
-  render: () => <MarketingFeatureSection />
+  render: () => <MarketingShowcaseSection />
 }
 
 export const Pricing: Story = {

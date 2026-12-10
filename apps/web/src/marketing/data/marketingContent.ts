@@ -27,58 +27,69 @@ export function isMarketingSectionEnabled(hash: MarketingSectionHash) {
   return marketingNavigation.some((item) => item.href === hash)
 }
 
-export const marketingHeroHighlights = [
+export const marketingShowcases = [
   {
-    label: 'Homebrew',
-    copy: 'Create spells, classes, equipment, creatures, and more one section at a time'
+    id: 'sheet',
+    title: 'The sheet is built from your choices',
+    copy: 'Build a character in guided steps, then play from the sheet. Spells, actions, resources and inventory come from what you picked, so there is nothing to copy over.',
+    points: [
+      'Spell slots and prepared spells sit beside the spell list',
+      'A multiclass character gets one combined action list and its own hit dice',
+      'The rest dialog rolls your hit dice for you'
+    ],
+    image: {
+      src: '/marketing/sheet-spells.webp',
+      alt: "The Spells tab of a caster's Character Sheet inside the Artificer Toolkit app.",
+      width: 1440,
+      height: 900
+    }
   },
   {
-    label: 'Characters',
-    copy: 'Use SRD content and your homebrew in Character Builder'
+    id: 'encounters',
+    title: 'Prepare the fight before the session',
+    copy: 'Build an Encounter from the creatures in your Library and leave it ready. When the session starts you run it from the same screen, and the table keeps turn order, health and conditions for you.',
+    points: [
+      'Prepared Encounters wait in the Session workspace until you start them',
+      'Each creature carries its own health and conditions',
+      'Players take their own turns and make their own choices'
+    ],
+    image: {
+      src: '/marketing/encounter-prepared.webp',
+      alt: "A prepared Encounter in a Campaign's Session workspace.",
+      width: 1440,
+      height: 900
+    }
   },
   {
-    label: 'At the table',
-    copy: 'Keep actions, spells, resources, and inventory ready during a session'
+    id: 'homebrew',
+    title: 'Homebrew that sits next to the SRD',
+    copy: 'Write spells, classes, races, backgrounds, feats, equipment, creatures and vehicles one section at a time. Save a draft, review it, and activate it when it is ready. Active homebrew shows up in the Builder beside the SRD options.',
+    points: [
+      'SRD entries are read-only, and you can copy any of them into your own draft',
+      'Editing a draft never changes the active version players are using',
+      'A creature you activate can go into an Encounter'
+    ],
+    image: {
+      src: '/marketing/spell-builder.webp',
+      alt: 'The spell editor open on a homebrew draft.',
+      width: 1440,
+      height: 900
+    }
   }
 ] as const
 
-export const marketingFeatures = [
+export const marketingExtras = [
   {
-    audience: 'For players',
-    title: 'Build a character, then play from the sheet',
-    copy: 'Use guided steps to build your character, then open actions, spells, resources, and inventory on the Character Sheet.',
-    bullets: [
-      'Review your choices before finishing the build',
-      'Track the character during a session'
-    ],
-    icon: 'character'
+    title: 'Campaigns',
+    copy: 'Keep the party, notes, announcements, Sessions and inventory in one place.'
   },
   {
-    audience: 'For homebrewers',
-    title: 'Author homebrew one section at a time',
-    copy: 'Create spells, equipment, races, classes, creatures, and vehicles without digging through one long form.',
-    bullets: ['Save your work as a draft', 'Review each section before activation'],
-    icon: 'scroll'
+    title: 'Live table',
+    copy: 'Scenes with tokens, fog and lighting for a live table on a large tablet or a computer.'
   },
   {
-    audience: 'For reference',
-    title: 'Keep SRD rules and your work in one Library',
-    copy: 'Browse SRD content for reference, or copy a read-only entry when you want your own editable version.',
-    bullets: [
-      'Find spells, creatures, equipment, and rules',
-      'Keep SRD content separate from your own version'
-    ],
-    icon: 'book'
-  },
-  {
-    audience: 'For creators',
-    title: 'Edit drafts without changing active content',
-    copy: 'Save and review changes as a draft, then activate the content when it is ready for play.',
-    bullets: [
-      'Keep the current version available while you edit',
-      'Choose when the draft replaces it'
-    ],
-    icon: 'status'
+    title: 'Social Hub',
+    copy: "List your table, or apply to someone else's."
   }
 ] as const
 

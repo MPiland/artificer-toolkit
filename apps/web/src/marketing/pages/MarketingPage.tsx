@@ -1,12 +1,12 @@
 import { marketingRoot } from '../marketing.css'
 import { isMarketingSectionEnabled } from '../data/marketingContent'
 import {
-  MarketingFeatureSection,
   MarketingFinalCta,
   MarketingFooter,
   MarketingHeader,
   MarketingHero,
-  MarketingPricingSection
+  MarketingPricingSection,
+  MarketingShowcaseSection
 } from '../components'
 
 export function MarketingPage({ publicSignUpEnabled = false }: { publicSignUpEnabled?: boolean }) {
@@ -23,7 +23,7 @@ export function MarketingPage({ publicSignUpEnabled = false }: { publicSignUpEna
       <MarketingHeader publicSignUpEnabled={publicSignUpEnabled} />
       <main>
         <MarketingHero publicSignUpEnabled={publicSignUpEnabled} showPricingLink={showPricing} />
-        {showFeatures ? <MarketingFeatureSection /> : null}
+        {showFeatures ? <MarketingShowcaseSection /> : null}
         {showPricing ? <MarketingPricingSection publicSignUpEnabled /> : null}
         <MarketingFinalCta publicSignUpEnabled={publicSignUpEnabled} />
       </main>

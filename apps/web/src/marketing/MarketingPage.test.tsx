@@ -5,7 +5,12 @@ import type { ReactElement } from 'react'
 import { vi } from 'vitest'
 import { resolver, theme } from '#css/theme'
 import { MarketingHeader } from './components'
-import { getMarketingNavigation, isMarketingSectionEnabled } from './data/marketingContent'
+import {
+  getMarketingNavigation,
+  isMarketingSectionEnabled,
+  marketingExtras,
+  marketingShowcases
+} from './data/marketingContent'
 import { MarketingPage } from './pages'
 
 function renderMarketing(ui: ReactElement) {
@@ -23,7 +28,7 @@ describe('MarketingPage', () => {
     expect(screen.getByTestId('marketing-page')).toBeInTheDocument()
     expect(
       screen.getByRole('heading', {
-        name: 'Build characters and homebrew you can use at the table.'
+        name: 'Build the character. Run the table.'
       })
     ).toBeInTheDocument()
     expect(
@@ -41,6 +46,26 @@ describe('MarketingPage', () => {
     expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/sign-in')
   })
 
+  it('shows each product area with its real capture', () => {
+    renderMarketing(<MarketingPage publicSignUpEnabled />)
+
+    for (const showcase of marketingShowcases) {
+      expect(screen.getByRole('heading', { level: 3, name: showcase.title })).toBeInTheDocument()
+      for (const point of showcase.points) expect(screen.getByText(point)).toBeInTheDocument()
+    }
+    for (const extra of marketingExtras) {
+      expect(screen.getByText(extra.title)).toBeInTheDocument()
+    }
+
+    const captures = [...screen.getByRole('main').querySelectorAll('img')]
+    expect(captures.map((image) => image.getAttribute('src'))).toEqual([
+      marketingShowcases[0].image.src,
+      ...marketingShowcases.map(({ image }) => image.src)
+    ])
+    expect(captures[0]).toHaveAttribute('loading', 'eager')
+    for (const image of captures.slice(1)) expect(image).toHaveAttribute('loading', 'lazy')
+    for (const image of captures) expect(image.getAttribute('alt')).toMatch(/\S/)
+  })
   it('renders mobile guest header actions without client state', () => {
     renderMarketing(<MarketingHeader publicSignUpEnabled />)
 
