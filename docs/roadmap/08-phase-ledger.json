@@ -3653,6 +3653,46 @@
               "note": "Sequence after UAT round 1, before launch."
             }
           ]
+        },
+        {
+          "id": "ACCOUNTS-14",
+          "title": "The reset code boxes show no stray cursor",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "UAT round 1 finding (2026-12-10), user: \"On the reset code verification, there's an odd cursor by each of these boxes that shouldn't be there.\""
+          ],
+          "wsjf": {
+            "bv": 2,
+            "tc": 2,
+            "rr": 1,
+            "size": 1
+          },
+          "tasks": [
+            {
+              "id": "ACCOUNTS-14.T1",
+              "status": "TODO",
+              "closes": ["ACCOUNTS-14.1"],
+              "wsjf": {
+                "bv": 2,
+                "tc": 2,
+                "rr": 1,
+                "size": 1
+              },
+              "text": "Remove the text caret that renders beside the filled digit boxes of the Mantine PinInput in apps/web/src/auth/components/VerifyPasswordResetForm.tsx (style verificationCodeDigit in auth.css.ts, e.g. caret-color), keeping a visible focus ring on the active box for keyboard users; check every other PinInput/one-time-code entry uses the same style. Screenshot evidence at desktop and 375 px."
+            }
+          ],
+          "acs": [
+            {
+              "id": "ACCOUNTS-14.1",
+              "text": "On the password reset \"Verify your reset code\" screen, no text cursor shows beside the digit boxes while typing or after the code is filled; the box with focus is still clearly marked for keyboard users.",
+              "status": "TODO",
+              "origin": [
+                "UAT round 1 finding (2026-12-10), user: \"On the reset code verification, there's an odd cursor by each of these boxes that shouldn't be there.\""
+              ]
+            }
+          ]
         }
       ]
     },
