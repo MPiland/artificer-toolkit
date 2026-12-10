@@ -44,25 +44,42 @@ const storyBrowser: BrowserConfigOptions = {
       await mkdir(directory, { recursive: true })
       const frame = iframe.owner()
       const body = iframe.locator('body')
-      const resize = (width: string, height: string) =>
+      // The runner scales its frame down to fit its window; a capture is shot at the frame's own size.
+      const resize = (width: string, height: string, unscaled: boolean) =>
         frame.evaluate(
-          (element, px) => {
-            element.style.width = px.width
-            element.style.height = px.height
+          (element, to) => {
+            element.style.width = to.width
+            element.style.height = to.height
+            for (let level = element as HTMLElement | null; level; level = level.parentElement) {
+              if (to.unscaled) {
+                level.dataset.savedTransform ??= level.style.transform
+                level.style.transform = 'none'
+              } else if (level.dataset.savedTransform !== undefined) {
+                level.style.transform = level.dataset.savedTransform
+                delete level.dataset.savedTransform
+              }
+            }
           },
-          { width, height }
+          { width, height, unscaled }
         )
-      await resize(`${size.width}px`, size.height === 'page' ? '900px' : `${size.height}px`)
+      await resize(`${size.width}px`, size.height === 'page' ? '900px' : `${size.height}px`, true)
       try {
         if (size.height === 'page') {
-          const pageHeight = await body.evaluate(() => document.documentElement.scrollHeight)
-          await resize(`${size.width}px`, `${pageHeight}px`)
+          // The page may scroll inside a nested container, so take the tallest scrollable content.
+          const pageHeight = await body.evaluate(() =>
+            Math.max(
+              ...[document.documentElement, ...document.body.querySelectorAll('*')].map(
+                (element) => element.scrollHeight
+              )
+            )
+          )
+          await resize(`${size.width}px`, `${pageHeight}px`, true)
         }
         // The Stage renderer resizes to its host on the next frame.
         await body.evaluate(() => new Promise((done) => setTimeout(done, 800)))
         await body.screenshot({ path: join(directory, `${name}.png`) })
       } finally {
-        await resize('', '')
+        await resize('', '', false)
       }
     }
   },

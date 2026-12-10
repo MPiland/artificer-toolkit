@@ -27,7 +27,30 @@ export function isMarketingSectionEnabled(hash: MarketingSectionHash) {
   return marketingNavigation.some((item) => item.href === hash)
 }
 
+export const marketingHeroImage = {
+  src: '/marketing/live-table.webp',
+  alt: 'The live table in the Artificer Toolkit app: a forest clearing with a stream and bridge, a party of two and goblins and a wolf as tokens, and the GM controls above the map.',
+  width: 1920,
+  height: 1200
+} as const
+
 export const marketingShowcases = [
+  {
+    id: 'encounter',
+    title: 'Run the fight from the turn order',
+    copy: 'An Encounter holds every combatant, their hit points and whose turn it is. The GM steps through the round from the same screen that shows the map.',
+    points: [
+      'Defeated combatants are marked, not forgotten',
+      'Each combatant shows its hit points, and the current turn is highlighted',
+      'Previous turn and Next turn sit in the same panel as the list'
+    ],
+    image: {
+      src: '/marketing/encounter-turn-order.webp',
+      alt: 'The turn order panel open over the live table, listing the goblins, Bryn, the Wolf whose turn it is, and Ember, with Previous turn and Next turn buttons.',
+      width: 1920,
+      height: 1200
+    }
+  },
   {
     id: 'sheet',
     title: 'The sheet is built from your choices',
@@ -38,10 +61,10 @@ export const marketingShowcases = [
       'The rest dialog lets you choose which hit dice to roll'
     ],
     image: {
-      src: '/marketing/sheet-actions.webp',
-      alt: "The Spells tab of a caster's Character Sheet inside the Artificer Toolkit app.",
-      width: 1152,
-      height: 720
+      src: '/marketing/sheet-spells.webp',
+      alt: "The Spells tab of Ember's Character Sheet, with spell slots by level and the prepared spells Shield and Fireball.",
+      width: 1920,
+      height: 1200
     }
   },
   {
@@ -55,8 +78,8 @@ export const marketingShowcases = [
     image: {
       src: '/marketing/spell-builder.webp',
       alt: 'The spell editor open on a homebrew draft.',
-      width: 1280,
-      height: 720
+      width: 1920,
+      height: 1200
     }
   }
 ] as const

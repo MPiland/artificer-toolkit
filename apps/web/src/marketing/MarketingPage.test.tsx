@@ -9,6 +9,7 @@ import {
   getMarketingNavigation,
   isMarketingSectionEnabled,
   marketingExtras,
+  marketingHeroImage,
   marketingShowcases
 } from './data/marketingContent'
 import { MarketingPage } from './pages'
@@ -59,7 +60,7 @@ describe('MarketingPage', () => {
 
     const captures = [...screen.getByRole('main').querySelectorAll('img')]
     expect(captures.map((image) => image.getAttribute('src'))).toEqual([
-      marketingShowcases[0].image.src,
+      marketingHeroImage.src,
       ...marketingShowcases.map(({ image }) => image.src)
     ])
     expect(captures[0]).toHaveAttribute('loading', 'eager')

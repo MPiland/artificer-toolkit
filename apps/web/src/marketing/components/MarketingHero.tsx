@@ -1,4 +1,4 @@
-import { marketingShowcases } from '../data/marketingContent'
+import { marketingHeroImage } from '../data/marketingContent'
 import {
   ctaRow,
   heroContent,
@@ -44,7 +44,7 @@ export function MarketingHero({
           ) : null}
         </div>
       </div>
-      <ProductImage className={heroFrame} image={marketingShowcases[0].image} priority />
+      <ProductImage className={heroFrame} image={marketingHeroImage} priority />
     </section>
   )
 }
