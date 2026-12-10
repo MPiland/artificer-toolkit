@@ -91,7 +91,7 @@ export const marketingExtras = [
   },
   {
     title: 'Live table',
-    copy: 'Scenes with tokens, fog and lighting for a live table on a large tablet or a computer.'
+    copy: 'Scenes with tokens, fog of war and a daylight switch for a live table on a large tablet or a computer.'
   },
   {
     title: 'Social Hub',

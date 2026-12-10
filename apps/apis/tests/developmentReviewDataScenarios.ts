@@ -615,6 +615,8 @@ export type ReviewHero = {
   characterId?: string
   /** Names for the Character's copied content; absent keeps the fixture's id-suffixed copy names. */
   copyLabels?: Partial<Record<AuthoredSubjectKind, string>>
+  /** Keeps the proficiencies the Class and Background grant outright; absent leaves the Character with none. */
+  keepGrantedProficiencies?: true
   /** Index into the review players: who owns and controls the Character. */
   player: number
   position: Point
@@ -844,6 +846,13 @@ export const REVIEW_SCENARIOS: readonly ReviewScenario[] = [
   }
 ]
 
+/** The marketing GM's own homebrew spell, a copy of Fireball under its own name (RELEASE-9). */
+export const MARKETING_HOMEBREW_SPELL = {
+  masterId: fireball.id,
+  subjectId: 'e7a2c5b1-4d68-4f90-8b13-2a6c9d0e5f47',
+  label: 'Emberburst'
+} as const
+
 /**
  * The scenario the marketing captures read (RELEASE-9): a party on the forest clearing, a wolf and
  * three goblins across the stream, the Encounter started and presented to the room. Ember casts
@@ -871,6 +880,7 @@ export const MARKETING_SCENARIO = {
         BACKGROUND: 'Acolyte',
         CLASS: 'Emberwright'
       },
+      keepGrantedProficiencies: true,
       player: 0,
       position: { x: 256, y: 448 },
       spells: {
@@ -893,6 +903,7 @@ export const MARKETING_SCENARIO = {
         BACKGROUND: 'Acolyte',
         CLASS: 'Fighter'
       },
+      keepGrantedProficiencies: true,
       player: 1,
       // One square from the wolf, so the melee strike is in reach.
       position: { x: 640, y: 448 }

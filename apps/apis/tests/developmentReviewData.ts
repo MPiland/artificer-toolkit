@@ -62,6 +62,7 @@ import {
   STORY_PLAYER_CAMPAIGN,
   STORY_DRAFT_ONLY,
   STORY_HELD_EQUIPMENT,
+  MARKETING_HOMEBREW_SPELL,
   STORY_RECORDS,
   STORY_PREPARED_SPELLS,
   STORY_SPELL_NOTE,
@@ -182,21 +183,7 @@ export async function seedStoryData(
   const { userId } = await reader.query(api.account.identity, {})
   for (const { subjectKind, masterId, ownedActive, ownedDraft } of Object.values(STORY_RECORDS)) {
     await activateStoryCopy(reader, subjectKind, masterId, ownedActive)
-    await activateStoryCopy(reader, subjectKind, masterId, ownedDraft)
-    const lookup = { subjectKind, subjectId: ownedDraft.subjectId }
-    if (await reader.query(api.content.drafts.get, lookup)) continue
-    // Editing the active record again opens the draft that waits on top of it.
-    const active = await reader.query(api.content.details.get, {
-      subjectKind,
-      id: ownedDraft.subjectId
-    })
-    assert.ok(active?.item, `Story record ${ownedDraft.label} is not active.`)
-    await reader.mutation(api.content.drafts.save, {
-      ...lookup,
-      systemId: srdSystemRecord.id,
-      label: ownedDraft.label,
-      payload: active.item
-    })
+    await seedDraftOnActive(reader, subjectKind, masterId, ownedDraft)
   }
   await seedStoryDraftOnly(reader)
   await seedStoryDefinitions(reader)
@@ -283,6 +270,13 @@ export async function seedMarketingData(
       log: () => {}
     },
     MARKETING_SCENARIO
+  )
+  // The GM's own homebrew spell, an Active copy of Fireball with an edit waiting in the Builder.
+  await seedDraftOnActive(
+    gm.client,
+    'SPELL',
+    MARKETING_HOMEBREW_SPELL.masterId,
+    MARKETING_HOMEBREW_SPELL
   )
 }
 
@@ -1317,6 +1311,26 @@ async function awaitFeedItem(
   throw new Error(`The ${kind} notification never reached its feed.`)
 }
 
+/** Activates a copy of `masterId` as `record`, then edits it again so a draft waits on top of it. */
+async function seedDraftOnActive(
+  client: StoryClient,
+  subjectKind: (typeof STORY_RECORDS)[keyof typeof STORY_RECORDS]['subjectKind'],
+  masterId: string,
+  record: StoryRecordSpec
+) {
+  await activateStoryCopy(client, subjectKind, masterId, record)
+  const lookup = { subjectKind, subjectId: record.subjectId }
+  if (await client.query(api.content.drafts.get, lookup)) return
+  const active = await client.query(api.content.details.get, { subjectKind, id: record.subjectId })
+  assert.ok(active?.item, `Story record ${record.label} is not active.`)
+  await client.mutation(api.content.drafts.save, {
+    ...lookup,
+    systemId: srdSystemRecord.id,
+    label: record.label,
+    payload: active.item
+  })
+}
+
 /** Copies `masterId` as the author does ("Duplicate to edit"), names the copy `record` and activates it. */
 async function activateStoryCopy(
   client: StoryClient,
@@ -1491,7 +1505,8 @@ async function createHero(
       {},
       hero.label,
       undefined,
-      hero.copyLabels
+      hero.copyLabels,
+      hero.keepGrantedProficiencies
     )
     return { characterId, classId: null, spellIds: [] }
   }
@@ -1503,7 +1518,8 @@ async function createHero(
     undefined,
     undefined,
     hero.label,
-    hero.copyLabels
+    hero.copyLabels,
+    hero.keepGrantedProficiencies
   )
   return { characterId, classId: created.classId, spellIds: [...created.spellSubjectIds.values()] }
 }

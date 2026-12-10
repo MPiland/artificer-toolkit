@@ -6,17 +6,19 @@ import {
   expectOwnedDraftAuthoringRoute,
   findSeededAuthoringRecord
 } from '#domains/authoredRouteStory.play'
-import { STORY_RECORDS } from '../../../../apis/tests/developmentReviewDataScenarios'
+import {
+  MARKETING_HOMEBREW_SPELL as ownedDraft,
+  type StoryAccountKey
+} from '../../../../apis/tests/developmentReviewDataScenarios'
 import { saveMarketingCapture } from './saveMarketingCapture'
 
-const { ownedDraft } = STORY_RECORDS.spell
-
-// The marketing capture of the homebrew spell editor on the story account's own draft (D218, D221).
+// The marketing capture of the homebrew spell editor on the marketing GM's own draft (D218, D221).
 const meta = {
   title: 'Guest/Marketing/Product captures/Spell builder',
   globals: authoringDesktopViewport.globals,
   parameters: {
     layout: 'fullscreen',
+    storyAccount: 'marketingGm' satisfies StoryAccountKey,
     viewport: { options: authoringDesktopViewport.options },
     tanstack: {
       router: {

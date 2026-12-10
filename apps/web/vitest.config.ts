@@ -75,7 +75,11 @@ const storyBrowser: BrowserConfigOptions = {
           )
           await resize(`${size.width}px`, `${pageHeight}px`, true)
         }
-        // The Stage renderer resizes to its host on the next frame.
+        // The Stage renderer resizes to its host on the next frame; the map's own fit control then
+        // refits it (dispatched, since an open drawer covers the button).
+        await body.evaluate(() => new Promise((done) => setTimeout(done, 400)))
+        const fit = body.getByRole('button', { name: 'Fit map to view' })
+        if ((await fit.count()) > 0) await fit.dispatchEvent('click')
         await body.evaluate(() => new Promise((done) => setTimeout(done, 800)))
         await body.screenshot({ path: join(directory, `${name}.png`) })
       } finally {

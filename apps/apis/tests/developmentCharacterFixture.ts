@@ -7,6 +7,7 @@ import { human } from '@artificer-toolkit/source-data/srd/races/human.js'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
 import { backpack } from '@artificer-toolkit/source-data/srd/equipment/backpack.js'
 import { classAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/class'
+import { backgroundAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/background'
 import { characterAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/character'
 import type { AuthoredDraftResult } from '@artificer-toolkit/schema/api/authoredDrafts'
 import type { AuthoredSubjectKind } from '@artificer-toolkit/schema/projections/identity'
@@ -30,7 +31,12 @@ export async function prepareDevelopmentCharacter(
    * Names for the Character's copies. A copy is otherwise labelled `<SRD name> Copy <characterId>`
    * (the id keeps every fixture Character's copies distinct); a showcase Character names them itself.
    */
-  copyLabels: Partial<Record<AuthoredSubjectKind, string>> = {}
+  copyLabels: Partial<Record<AuthoredSubjectKind, string>> = {},
+  /**
+   * A showcase Character keeps the proficiencies its Background and Class grant outright (those
+   * needing a choice are left out); every other fixture Character has none.
+   */
+  keepGrantedProficiencies = false
 ) {
   const equipment = await owner.mutation(api.content.drafts.duplicate, {
     subjectKind: 'EQUIPMENT',
@@ -51,6 +57,11 @@ export async function prepareDevelopmentCharacter(
   const classDocument = classAuthoredDtoSchema.parse(baseClass.payload)
   assert.equal(classDocument.category, 'BASE')
   if (classDocument.category !== 'BASE') throw new Error('Expected a base Class')
+  const backgroundDocument = backgroundAuthoredDtoSchema.parse(background.payload)
+  const grantedOnly = <T extends { selectionKind: string }>(proficiencies: readonly T[]) =>
+    keepGrantedProficiencies
+      ? proficiencies.filter(({ selectionKind }) => selectionKind === 'GRANTED')
+      : []
   const groupId = crypto.randomUUID()
   const optionId = crypto.randomUUID()
   async function publish(draft: AuthoredDraftResult, payload = draft.payload) {
@@ -82,7 +93,7 @@ export async function prepareDevelopmentCharacter(
   await publish(background, {
     ...background.payload,
     features: [],
-    proficiencies: [],
+    proficiencies: grantedOnly(backgroundDocument.proficiencies),
     startingEquipment: {
       id: crypto.randomUUID(),
       sets: [
@@ -120,7 +131,7 @@ export async function prepareDevelopmentCharacter(
     ...baseClass.payload,
     features: [],
     ...options,
-    proficiencies: options.proficiencies ?? [],
+    proficiencies: options.proficiencies ?? grantedOnly(classDocument.proficiencies),
     startingEquipment: { id: crypto.randomUUID(), sets: [] }
   })
   const draft = await owner.mutation(api.characters.drafts.create, {
@@ -199,7 +210,8 @@ export async function createDevelopmentCharacter(
   options: Parameters<typeof prepareDevelopmentCharacter>[2] = {},
   label?: string,
   multiclass?: Parameters<typeof prepareDevelopmentCharacter>[4],
-  copyLabels?: Parameters<typeof prepareDevelopmentCharacter>[5]
+  copyLabels?: Parameters<typeof prepareDevelopmentCharacter>[5],
+  keepGrantedProficiencies?: boolean
 ) {
   const { candidate, character, equipment } = await prepareDevelopmentCharacter(
     owner,
@@ -207,7 +219,8 @@ export async function createDevelopmentCharacter(
     options,
     label,
     multiclass,
-    copyLabels
+    copyLabels,
+    keepGrantedProficiencies
   )
   const committed = await owner.mutation(api.characters.commit.commit, candidate)
   return { committed, character, equipment }

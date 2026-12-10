@@ -72,7 +72,7 @@ async function settledTable(canvasElement: HTMLElement) {
 export const LiveTable: Story = {
   play: async ({ canvasElement }) => {
     await settledTable(canvasElement)
-    await saveMarketingCapture('live-table')
+    await saveMarketingCapture('live-table', { width: 1100, height: 700 })
   }
 }
 
@@ -86,6 +86,6 @@ export const TurnOrder: Story = {
     await waitFor(() => expect(drawer.getByText(`Round ${round}`)).toBeVisible())
     for (const { label } of actors)
       await expect(drawer.getAllByText(label).length).toBeGreaterThan(0)
-    await saveMarketingCapture('encounter-turn-order')
+    await saveMarketingCapture('encounter-turn-order', { width: 1280, height: 720 })
   }
 }
