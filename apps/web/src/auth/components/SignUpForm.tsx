@@ -19,9 +19,9 @@ import {
   inlineLinkIconGlyph,
   textInput
 } from '../auth.css'
+import { USERNAME_NOT_ALLOWED_MESSAGE } from '@artificer-toolkit/shared/account/username'
 import {
   usernameFormatMessage,
-  usernameNotAllowedMessage,
   usernameRuleDescription,
   usernameTakenMessage
 } from '../usernameMessages'
@@ -76,7 +76,7 @@ export function SignUpForm({
       const usernameStatus = await getUsernameStatus(parsedUsername.data)
       if (usernameStatus.status !== 'available') {
         setUsernameError(
-          usernameStatus.status === 'taken' ? usernameTakenMessage : usernameNotAllowedMessage
+          usernameStatus.status === 'taken' ? usernameTakenMessage : USERNAME_NOT_ALLOWED_MESSAGE
         )
         return
       }
