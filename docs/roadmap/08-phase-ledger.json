@@ -3849,7 +3849,7 @@
           "journeyStatus": "none",
           "origin": [
             "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-7), user: \"assmuncher didn't tell me it wasn't allowed, but it didn't save the profile.\"",
-            "UAT round 1 correction (2026-12-10), user: \"it caught assmuncher\". So the blur error appears for assmuncher but not for ass_muncher. Cause not yet known: shared validateUsername (usernamePolicy.ts) should already refuse ass_muncher through its underscore part \"ass\"; the slice reproduces it with a failing test before fixing."
+            "UAT round 1 correction (2026-12-10), user: \"I had it backwards. \\\"ass_muncher\\\" was caught, but \\\"assmuncher\\\" was not\". Cause: the blur check runs the client rule (validateUsername, underscore and case parts); the compound rule that refuses assmuncher runs server-side only (D117), so compounds are refused only on save."
           ],
           "wsjf": {
             "bv": 3,
@@ -3868,16 +3868,16 @@
                 "rr": 2,
                 "size": 1
               },
-              "text": "Reproduce on the real username form (apps/web Account Settings / profile) that blurring ass_muncher shows no error while assmuncher does, with a failing real-code test; find the cause (the blur path, the shared validateUsername in packages/shared/src/domains/account/usernamePolicy.ts, or the field wiring) and fix it at the shared rule so blur and save give the same verdict as the server (D117); show any server refusal on save through the shared error-message path from PLATFORM-30. Update UAT-ACCOUNTS-7."
+              "text": "Make the username blur check return the full server moderation verdict (D117 compound rule included) through a server-side username validation call (reuse the existing availability check if there is one), keeping the dictionary out of the client bundle; show any server refusal on save through the shared error-message path from PLATFORM-30. Real-code tests for blur and save with assmuncher, ass_muncher and a plain blocked word; update UAT-ACCOUNTS-7."
             }
           ],
           "acs": [
             {
               "id": "ACCOUNTS-18.1",
-              "text": "Leaving the username field shows the \"not allowed\" error for ass_muncher exactly as it already does for assmuncher and plain blocked words; saving such a name is refused with the same visible message and the profile is not saved.",
+              "text": "Leaving the username field shows the \"not allowed\" error for every name the moderation rules refuse, including unbroken compounds such as assmuncher, exactly as it already does for ass_muncher and plain blocked words; saving such a name is refused with the same visible message and the profile is not saved.",
               "origin": [
                 "UAT round 1 finding (2026-12-10, UAT-ACCOUNTS-7), user: \"assmuncher didn't tell me it wasn't allowed, but it didn't save the profile.\"",
-                "UAT round 1 correction (2026-12-10), user: \"it caught assmuncher\". So the blur error appears for assmuncher but not for ass_muncher. Cause not yet known: shared validateUsername (usernamePolicy.ts) should already refuse ass_muncher through its underscore part \"ass\"; the slice reproduces it with a failing test before fixing."
+                "UAT round 1 correction (2026-12-10), user: \"I had it backwards. \\\"ass_muncher\\\" was caught, but \\\"assmuncher\\\" was not\". Cause: the blur check runs the client rule (validateUsername, underscore and case parts); the compound rule that refuses assmuncher runs server-side only (D117), so compounds are refused only on save."
               ],
               "status": "TODO"
             }
