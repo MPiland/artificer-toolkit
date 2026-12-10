@@ -6,90 +6,90 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 
 ## Level 0: Orientation (1 scenario: 1 Solo)
 
-| #   | Scenario                                              | Title                                | Feature     | Mode | Who          | Status  |
-| --- | ----------------------------------------------------- | ------------------------------------ | ----------- | ---- | ------------ | ------- |
-| 1   | [UAT-ORIENTATION-1](ORIENTATION/UAT-ORIENTATION-1.md) | Sign in and look around your account | ORIENTATION | Solo | any one role | NOT RUN |
+| # | Scenario                                              | Title                                | Feature     | Mode | Who          | Status |
+| - | ----------------------------------------------------- | ------------------------------------ | ----------- | ---- | ------------ | ------ |
+| 1 | [UAT-ORIENTATION-1](ORIENTATION/UAT-ORIENTATION-1.md) | Sign in and look around your account | ORIENTATION | Solo | any one role | PASSED |
 
 ## Level 1: Single-user basics (45 scenarios: 36 Solo, 9 Group)
 
-| #   | Scenario                                          | Title                                                                  | Feature   | Mode  | Who                | Status  |
-| --- | ------------------------------------------------- | ---------------------------------------------------------------------- | --------- | ----- | ------------------ | ------- |
-| 2   | [UAT-ACCOUNTS-1](ACCOUNTS/UAT-ACCOUNTS-1.md)      | Sign in, reload, sign out, sign back in by username                    | ACCOUNTS  | Solo  | P1                 | PASSED  |
-| 3   | [UAT-ACCOUNTS-2](ACCOUNTS/UAT-ACCOUNTS-2.md)      | Wrong password and unknown account are refused                         | ACCOUNTS  | Solo  | P1                 | PASSED  |
-| 4   | [UAT-ACCOUNTS-4](ACCOUNTS/UAT-ACCOUNTS-4.md)      | Public sign-up is closed                                               | ACCOUNTS  | Solo  | none               | PASSED  |
-| 5   | [UAT-ACCOUNTS-6](ACCOUNTS/UAT-ACCOUNTS-6.md)      | Create an account from an invitation                                   | ACCOUNTS  | Solo  | OWN                | NOT RUN |
-| 6   | [UAT-ACCOUNTS-5](ACCOUNTS/UAT-ACCOUNTS-5.md)      | Reset a forgotten password (wrong code, mismatch, then success)        | ACCOUNTS  | Solo  | OWN                | NOT RUN |
-| 7   | [UAT-ACCOUNTS-14](ACCOUNTS/UAT-ACCOUNTS-14.md)    | Change your password in Account Settings                               | ACCOUNTS  | Solo  | OWN                | NOT RUN |
-| 8   | [UAT-ACCOUNTS-15](ACCOUNTS/UAT-ACCOUNTS-15.md)    | Change your email in Account Settings                                  | ACCOUNTS  | Solo  | OWN                | NOT RUN |
-| 9   | [UAT-ACCOUNTS-7](ACCOUNTS/UAT-ACCOUNTS-7.md)      | Choose, change and protect a username                                  | ACCOUNTS  | Solo  | OWN                | NOT RUN |
-| 10  | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text follows the same language rules as usernames             | ACCOUNTS  | Solo  | GM                 | NOT RUN |
-| 11  | [UAT-ACCOUNTS-8](ACCOUNTS/UAT-ACCOUNTS-8.md)      | Private profiles stay private; Public profiles show only public fields | ACCOUNTS  | Group | GM, P1, P2         | NOT RUN |
-| 12  | [UAT-ACCOUNTS-3](ACCOUNTS/UAT-ACCOUNTS-3.md)      | Sign-out ends every tab of your account and nobody else's              | ACCOUNTS  | Group | P1, GM             | NOT RUN |
-| 13  | [UAT-ACCOUNTS-9](ACCOUNTS/UAT-ACCOUNTS-9.md)      | Ordinary users cannot use superadmin tools                             | ACCOUNTS  | Group | GM, P1             | NOT RUN |
-| 14  | [UAT-ACCOUNTS-10](ACCOUNTS/UAT-ACCOUNTS-10.md)    | Superadmin moderation                                                  | ACCOUNTS  | Group | GM, P1, SUPERADMIN | NOT RUN |
-| 15  | [UAT-PLATFORM-1](PLATFORM/UAT-PLATFORM-1.md)      | SRD content is present and browsable                                   | PLATFORM  | Solo  | GM                 | NOT RUN |
-| 16  | [UAT-PLATFORM-2](PLATFORM/UAT-PLATFORM-2.md)      | Upload, replace and remove an avatar                                   | PLATFORM  | Group | P3, P1             | NOT RUN |
-| 17  | [UAT-PLATFORM-3](PLATFORM/UAT-PLATFORM-3.md)      | Artwork is private to its owner until shared                           | PLATFORM  | Group | P1, P2             | NOT RUN |
-| 18  | [UAT-PLATFORM-4](PLATFORM/UAT-PLATFORM-4.md)      | Password reset email is requested from the app                         | PLATFORM  | Solo  | P3                 | NOT RUN |
-| 19  | [UAT-AUTHORING-1](AUTHORING/UAT-AUTHORING-1.md)   | Browse Game Systems and Rules Catalogues                               | AUTHORING | Solo  | GM                 | NOT RUN |
-| 20  | [UAT-AUTHORING-2](AUTHORING/UAT-AUTHORING-2.md)   | SRD records are locked but can be copied into an owned draft           | AUTHORING | Solo  | GM                 | NOT RUN |
-| 21  | [UAT-AUTHORING-3](AUTHORING/UAT-AUTHORING-3.md)   | Background lifecycle — create, save, publish, replace, export, delete  | AUTHORING | Solo  | P1                 | NOT RUN |
-| 22  | [UAT-AUTHORING-10](AUTHORING/UAT-AUTHORING-10.md) | Another account cannot see or edit your drafts                         | AUTHORING | Group | GM, P1, P2         | NOT RUN |
-| 23  | [UAT-AUTHORING-4](AUTHORING/UAT-AUTHORING-4.md)   | Author, publish and filter a homebrew Spell with artwork               | AUTHORING | Solo  | P1                 | NOT RUN |
-| 24  | [UAT-AUTHORING-5](AUTHORING/UAT-AUTHORING-5.md)   | Author a Class and see the Spell guard                                 | AUTHORING | Solo  | P1                 | NOT RUN |
-| 25  | [UAT-AUTHORING-7](AUTHORING/UAT-AUTHORING-7.md)   | Equipment variants, inheritance and item names                         | AUTHORING | Solo  | P1                 | NOT RUN |
-| 26  | [UAT-AUTHORING-8](AUTHORING/UAT-AUTHORING-8.md)   | Author a Feat, a Race and a Vehicle                                    | AUTHORING | Solo  | P1                 | NOT RUN |
-| 27  | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)   | Reusable effects, grants and modifiers on a System                     | AUTHORING | Solo  | GM                 | NOT RUN |
-| 28  | [UAT-AUTHORING-12](AUTHORING/UAT-AUTHORING-12.md) | Option descriptions and adding a Check and a DC                        | AUTHORING | Solo  | P1                 | NOT RUN |
-| 29  | [UAT-AUTHORING-13](AUTHORING/UAT-AUTHORING-13.md) | Author a Fire Bolt-like cantrip from scratch                           | AUTHORING | Solo  | P1                 | NOT RUN |
-| 30  | [UAT-AUTHORING-14](AUTHORING/UAT-AUTHORING-14.md) | Author a Fireball-like spell from scratch                              | AUTHORING | Solo  | P1                 | NOT RUN |
-| 31  | [UAT-AUTHORING-15](AUTHORING/UAT-AUTHORING-15.md) | Author an Empowered Spell-like feature that spends a resource pool     | AUTHORING | Solo  | P1                 | NOT RUN |
-| 32  | [UAT-RULES-1](RULES/UAT-RULES-1.md)               | Authoring forms show, hide and require fields as choices change        | RULES     | Solo  | P1                 | NOT RUN |
-| 33  | [UAT-BUILDER-1](BUILDER/UAT-BUILDER-1.md)         | Build a Character, save, resume and commit                             | BUILDER   | Solo  | P1                 | NOT RUN |
-| 34  | [UAT-BUILDER-2](BUILDER/UAT-BUILDER-2.md)         | Two windows on one draft cannot overwrite each other                   | BUILDER   | Solo  | P1                 | NOT RUN |
-| 35  | [UAT-BUILDER-3](BUILDER/UAT-BUILDER-3.md)         | Choice-heavy builds — multiclass and spellcaster                       | BUILDER   | Solo  | P2                 | NOT RUN |
-| 36  | [UAT-BUILDER-7](BUILDER/UAT-BUILDER-7.md)         | Build the Characters P2 and P3 will use in The Campaign                | BUILDER   | Group | P1, P2, P3         | NOT RUN |
-| 37  | [UAT-BUILDER-4](BUILDER/UAT-BUILDER-4.md)         | Removing content a Character uses repairs the Character                | BUILDER   | Solo  | P1                 | NOT RUN |
-| 38  | [UAT-BUILDER-6](BUILDER/UAT-BUILDER-6.md)         | Imported custom items keep their kind, properties and damage           | BUILDER   | Solo  | P1                 | NOT RUN |
-| 39  | [UAT-SHEET-1](SHEET/UAT-SHEET-1.md)               | Edit a personal Sheet and reload                                       | SHEET     | Solo  | P1                 | NOT RUN |
-| 40  | [UAT-SHEET-2](SHEET/UAT-SHEET-2.md)               | Short and long rest                                                    | SHEET     | Solo  | P1                 | NOT RUN |
-| 41  | [UAT-SHEET-3](SHEET/UAT-SHEET-3.md)               | Learn, prepare and cast spells from the Sheet                          | SHEET     | Solo  | P1                 | NOT RUN |
-| 42  | [UAT-SHEET-6](SHEET/UAT-SHEET-6.md)               | Equipment, inventory, attunement and deleting an item                  | SHEET     | Group | P1, P2             | NOT RUN |
-| 43  | [UAT-SHEET-7](SHEET/UAT-SHEET-7.md)               | Starting equipment on a new Character                                  | SHEET     | Solo  | P1                 | NOT RUN |
-| 44  | [UAT-SHEET-8](SHEET/UAT-SHEET-8.md)               | Hands, two-handed weapons and shields                                  | SHEET     | Solo  | P1                 | NOT RUN |
-| 45  | [UAT-SHEET-9](SHEET/UAT-SHEET-9.md)               | Speed on the overview and the Movement panel                           | SHEET     | Solo  | P1                 | NOT RUN |
-| 46  | [UAT-SHEET-10](SHEET/UAT-SHEET-10.md)             | Sheet at phone width                                                   | SHEET     | Solo  | P1                 | NOT RUN |
+| #  | Scenario                                          | Title                                                                  | Feature   | Mode  | Who                | Status  |
+| -- | ------------------------------------------------- | ---------------------------------------------------------------------- | --------- | ----- | ------------------ | ------- |
+| 2  | [UAT-ACCOUNTS-1](ACCOUNTS/UAT-ACCOUNTS-1.md)      | Sign in, reload, sign out, sign back in by username                    | ACCOUNTS  | Solo  | P1                 | PASSED  |
+| 3  | [UAT-ACCOUNTS-2](ACCOUNTS/UAT-ACCOUNTS-2.md)      | Wrong password and unknown account are refused                         | ACCOUNTS  | Solo  | P1                 | PASSED  |
+| 4  | [UAT-ACCOUNTS-4](ACCOUNTS/UAT-ACCOUNTS-4.md)      | Public sign-up is closed                                               | ACCOUNTS  | Solo  | none               | PASSED  |
+| 5  | [UAT-ACCOUNTS-6](ACCOUNTS/UAT-ACCOUNTS-6.md)      | Create an account from an invitation                                   | ACCOUNTS  | Solo  | OWN                | MIXED   |
+| 6  | [UAT-ACCOUNTS-5](ACCOUNTS/UAT-ACCOUNTS-5.md)      | Reset a forgotten password (wrong code, mismatch, then success)        | ACCOUNTS  | Solo  | OWN                | MIXED   |
+| 7  | [UAT-ACCOUNTS-14](ACCOUNTS/UAT-ACCOUNTS-14.md)    | Change your password in Account Settings                               | ACCOUNTS  | Solo  | OWN                | FAILED  |
+| 8  | [UAT-ACCOUNTS-15](ACCOUNTS/UAT-ACCOUNTS-15.md)    | Change your email in Account Settings                                  | ACCOUNTS  | Solo  | OWN                | PASSED  |
+| 9  | [UAT-ACCOUNTS-7](ACCOUNTS/UAT-ACCOUNTS-7.md)      | Choose, change and protect a username                                  | ACCOUNTS  | Solo  | OWN                | MIXED   |
+| 10 | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text follows the same language rules as usernames             | ACCOUNTS  | Solo  | GM                 | FAILED  |
+| 11 | [UAT-ACCOUNTS-8](ACCOUNTS/UAT-ACCOUNTS-8.md)      | Private profiles stay private; Public profiles show only public fields | ACCOUNTS  | Group | GM, P1, P2         | NOT RUN |
+| 12 | [UAT-ACCOUNTS-3](ACCOUNTS/UAT-ACCOUNTS-3.md)      | Sign-out ends every tab of your account and nobody else's              | ACCOUNTS  | Group | P1, GM             | NOT RUN |
+| 13 | [UAT-ACCOUNTS-9](ACCOUNTS/UAT-ACCOUNTS-9.md)      | Ordinary users cannot use superadmin tools                             | ACCOUNTS  | Group | GM, P1             | NOT RUN |
+| 14 | [UAT-ACCOUNTS-10](ACCOUNTS/UAT-ACCOUNTS-10.md)    | Superadmin moderation                                                  | ACCOUNTS  | Group | GM, P1, SUPERADMIN | NOT RUN |
+| 15 | [UAT-PLATFORM-1](PLATFORM/UAT-PLATFORM-1.md)      | SRD content is present and browsable                                   | PLATFORM  | Solo  | GM                 | NOT RUN |
+| 16 | [UAT-PLATFORM-2](PLATFORM/UAT-PLATFORM-2.md)      | Upload, replace and remove an avatar                                   | PLATFORM  | Group | P3, P1             | NOT RUN |
+| 17 | [UAT-PLATFORM-3](PLATFORM/UAT-PLATFORM-3.md)      | Artwork is private to its owner until shared                           | PLATFORM  | Group | P1, P2             | NOT RUN |
+| 18 | [UAT-PLATFORM-4](PLATFORM/UAT-PLATFORM-4.md)      | Password reset email is requested from the app                         | PLATFORM  | Solo  | P3                 | NOT RUN |
+| 19 | [UAT-AUTHORING-1](AUTHORING/UAT-AUTHORING-1.md)   | Browse Game Systems and Rules Catalogues                               | AUTHORING | Solo  | GM                 | NOT RUN |
+| 20 | [UAT-AUTHORING-2](AUTHORING/UAT-AUTHORING-2.md)   | SRD records are locked but can be copied into an owned draft           | AUTHORING | Solo  | GM                 | NOT RUN |
+| 21 | [UAT-AUTHORING-3](AUTHORING/UAT-AUTHORING-3.md)   | Background lifecycle — create, save, publish, replace, export, delete  | AUTHORING | Solo  | P1                 | NOT RUN |
+| 22 | [UAT-AUTHORING-10](AUTHORING/UAT-AUTHORING-10.md) | Another account cannot see or edit your drafts                         | AUTHORING | Group | GM, P1, P2         | NOT RUN |
+| 23 | [UAT-AUTHORING-4](AUTHORING/UAT-AUTHORING-4.md)   | Author, publish and filter a homebrew Spell with artwork               | AUTHORING | Solo  | P1                 | NOT RUN |
+| 24 | [UAT-AUTHORING-5](AUTHORING/UAT-AUTHORING-5.md)   | Author a Class and see the Spell guard                                 | AUTHORING | Solo  | P1                 | NOT RUN |
+| 25 | [UAT-AUTHORING-7](AUTHORING/UAT-AUTHORING-7.md)   | Equipment variants, inheritance and item names                         | AUTHORING | Solo  | P1                 | NOT RUN |
+| 26 | [UAT-AUTHORING-8](AUTHORING/UAT-AUTHORING-8.md)   | Author a Feat, a Race and a Vehicle                                    | AUTHORING | Solo  | P1                 | NOT RUN |
+| 27 | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)   | Reusable effects, grants and modifiers on a System                     | AUTHORING | Solo  | GM                 | NOT RUN |
+| 28 | [UAT-AUTHORING-12](AUTHORING/UAT-AUTHORING-12.md) | Option descriptions and adding a Check and a DC                        | AUTHORING | Solo  | P1                 | NOT RUN |
+| 29 | [UAT-AUTHORING-13](AUTHORING/UAT-AUTHORING-13.md) | Author a Fire Bolt-like cantrip from scratch                           | AUTHORING | Solo  | P1                 | NOT RUN |
+| 30 | [UAT-AUTHORING-14](AUTHORING/UAT-AUTHORING-14.md) | Author a Fireball-like spell from scratch                              | AUTHORING | Solo  | P1                 | NOT RUN |
+| 31 | [UAT-AUTHORING-15](AUTHORING/UAT-AUTHORING-15.md) | Author an Empowered Spell-like feature that spends a resource pool     | AUTHORING | Solo  | P1                 | NOT RUN |
+| 32 | [UAT-RULES-1](RULES/UAT-RULES-1.md)               | Authoring forms show, hide and require fields as choices change        | RULES     | Solo  | P1                 | NOT RUN |
+| 33 | [UAT-BUILDER-1](BUILDER/UAT-BUILDER-1.md)         | Build a Character, save, resume and commit                             | BUILDER   | Solo  | P1                 | NOT RUN |
+| 34 | [UAT-BUILDER-2](BUILDER/UAT-BUILDER-2.md)         | Two windows on one draft cannot overwrite each other                   | BUILDER   | Solo  | P1                 | NOT RUN |
+| 35 | [UAT-BUILDER-3](BUILDER/UAT-BUILDER-3.md)         | Choice-heavy builds — multiclass and spellcaster                       | BUILDER   | Solo  | P2                 | NOT RUN |
+| 36 | [UAT-BUILDER-7](BUILDER/UAT-BUILDER-7.md)         | Build the Characters P2 and P3 will use in The Campaign                | BUILDER   | Group | P1, P2, P3         | NOT RUN |
+| 37 | [UAT-BUILDER-4](BUILDER/UAT-BUILDER-4.md)         | Removing content a Character uses repairs the Character                | BUILDER   | Solo  | P1                 | NOT RUN |
+| 38 | [UAT-BUILDER-6](BUILDER/UAT-BUILDER-6.md)         | Imported custom items keep their kind, properties and damage           | BUILDER   | Solo  | P1                 | NOT RUN |
+| 39 | [UAT-SHEET-1](SHEET/UAT-SHEET-1.md)               | Edit a personal Sheet and reload                                       | SHEET     | Solo  | P1                 | NOT RUN |
+| 40 | [UAT-SHEET-2](SHEET/UAT-SHEET-2.md)               | Short and long rest                                                    | SHEET     | Solo  | P1                 | NOT RUN |
+| 41 | [UAT-SHEET-3](SHEET/UAT-SHEET-3.md)               | Learn, prepare and cast spells from the Sheet                          | SHEET     | Solo  | P1                 | NOT RUN |
+| 42 | [UAT-SHEET-6](SHEET/UAT-SHEET-6.md)               | Equipment, inventory, attunement and deleting an item                  | SHEET     | Group | P1, P2             | NOT RUN |
+| 43 | [UAT-SHEET-7](SHEET/UAT-SHEET-7.md)               | Starting equipment on a new Character                                  | SHEET     | Solo  | P1                 | NOT RUN |
+| 44 | [UAT-SHEET-8](SHEET/UAT-SHEET-8.md)               | Hands, two-handed weapons and shields                                  | SHEET     | Solo  | P1                 | NOT RUN |
+| 45 | [UAT-SHEET-9](SHEET/UAT-SHEET-9.md)               | Speed on the overview and the Movement panel                           | SHEET     | Solo  | P1                 | NOT RUN |
+| 46 | [UAT-SHEET-10](SHEET/UAT-SHEET-10.md)             | Sheet at phone width                                                   | SHEET     | Solo  | P1                 | NOT RUN |
 
 ## Level 2: GM setup (26 scenarios: 4 Solo, 22 Group)
 
-| #   | Scenario                                              | Title                                                         | Feature     | Mode  | Who                | Status  |
-| --- | ----------------------------------------------------- | ------------------------------------------------------------- | ----------- | ----- | ------------------ | ------- |
-| 47  | [UAT-CAMPAIGN-1](CAMPAIGN/UAT-CAMPAIGN-1.md)          | Create, edit, copy, archive and delete a Campaign             | CAMPAIGN    | Solo  | GM                 | NOT RUN |
-| 48  | [UAT-CAMPAIGN-2](CAMPAIGN/UAT-CAMPAIGN-2.md)          | Invite, accept, leave, remove, rejoin and transfer            | CAMPAIGN    | Group | GM, P1, P2         | NOT RUN |
-| 49  | [UAT-CAMPAIGN-9](CAMPAIGN/UAT-CAMPAIGN-9.md)          | Seat the whole party in The Campaign                          | CAMPAIGN    | Group | GM, P1, P2, P3, P4 | NOT RUN |
-| 50  | [UAT-CAMPAIGN-10](CAMPAIGN/UAT-CAMPAIGN-10.md)        | Bench a second Character and mark it active                   | CAMPAIGN    | Group | GM, P1, P2         | NOT RUN |
-| 51  | [UAT-SOCIAL-1](SOCIAL/UAT-SOCIAL-1.md)                | Create a listing, apply, accept and fill a table              | SOCIAL      | Group | P3, P1, P2, P5     | NOT RUN |
-| 52  | [UAT-SOCIAL-2](SOCIAL/UAT-SOCIAL-2.md)                | Invitations and Social Hub navigation                         | SOCIAL      | Group | P3, P5             | NOT RUN |
-| 53  | [UAT-AUTHORING-11](AUTHORING/UAT-AUTHORING-11.md)     | Share homebrew with a Campaign, then withdraw it              | AUTHORING   | Group | GM, P1, P2, P5     | NOT RUN |
-| 54  | [UAT-BUILDER-5](BUILDER/UAT-BUILDER-5.md)             | Withdrawing shared content reconciles assigned Characters     | BUILDER     | Group | GM, P1             | NOT RUN |
-| 55  | [UAT-CAMPAIGN-4](CAMPAIGN/UAT-CAMPAIGN-4.md)          | Campaign content, sources and removals                        | CAMPAIGN    | Group | GM, P1             | NOT RUN |
-| 56  | [UAT-CAMPAIGN-5](CAMPAIGN/UAT-CAMPAIGN-5.md)          | Party inventory and Vehicles                                  | CAMPAIGN    | Group | GM, P1             | NOT RUN |
-| 57  | [UAT-CAMPAIGN-7](CAMPAIGN/UAT-CAMPAIGN-7.md)          | The GM plays a Character                                      | CAMPAIGN    | Group | GM, P1             | NOT RUN |
-| 58  | [UAT-CAMPAIGN-6](CAMPAIGN/UAT-CAMPAIGN-6.md)          | Announcements                                                 | CAMPAIGN    | Group | GM, P1, P2         | NOT RUN |
-| 59  | [UAT-SCENE-1](SCENE/UAT-SCENE-1.md)                   | Upload a map, calibrate and create a Scene                    | SCENE       | Solo  | GM                 | NOT RUN |
-| 60  | [UAT-SCENE-2](SCENE/UAT-SCENE-2.md)                   | Map upload refusals                                           | SCENE       | Solo  | GM                 | NOT RUN |
-| 61  | [UAT-SCENE-3](SCENE/UAT-SCENE-3.md)                   | Present a Scene and build it live                             | SCENE       | Group | GM, P1, P2         | NOT RUN |
-| 62  | [UAT-SCENE-4](SCENE/UAT-SCENE-4.md)                   | Fog of war off, shared and per player                         | SCENE       | Group | GM, P1, P2         | NOT RUN |
-| 63  | [UAT-SCENE-5](SCENE/UAT-SCENE-5.md)                   | Doors                                                         | SCENE       | Group | GM, P1             | NOT RUN |
-| 64  | [UAT-SCENE-6](SCENE/UAT-SCENE-6.md)                   | Offline edits recover                                         | SCENE       | Group | GM, P1             | NOT RUN |
-| 65  | [UAT-SCENE-9](SCENE/UAT-SCENE-9.md)                   | One shared table screen for several players                   | SCENE       | Group | GM, P1, P2, P3     | NOT RUN |
-| 66  | [UAT-MOVE-5](MOVE/UAT-MOVE-5.md)                      | Moving outside an Encounter and in a sandbox                  | MOVE        | Group | GM, P1             | NOT RUN |
-| 67  | [UAT-MOVE-6](MOVE/UAT-MOVE-6.md)                      | Peers converge, reload and departure                          | MOVE        | Group | GM, P1, P2         | NOT RUN |
-| 68  | [UAT-ENCOUNTER-3](ENCOUNTER/UAT-ENCOUNTER-3.md)       | Prepare, start, delete and persist a Run                      | ENCOUNTER   | Group | GM, P1             | NOT RUN |
-| 69  | [UAT-ENCOUNTER-7](ENCOUNTER/UAT-ENCOUNTER-7.md)       | Blueprint edits and who can reach them                        | ENCOUNTER   | Group | GM, P1             | NOT RUN |
-| 70  | [UAT-BUILDER-8](BUILDER/UAT-BUILDER-8.md)             | Permanently delete a Character that is in a running Encounter | BUILDER     | Group | GM, P1             | NOT RUN |
-| 71  | [UAT-RELIABILITY-4](RELIABILITY/UAT-RELIABILITY-4.md) | A new Scene measures lengths correctly in every unit          | RELIABILITY | Solo  | GM                 | NOT RUN |
-| 72  | [UAT-SCENE-7](SCENE/UAT-SCENE-7.md)                   | Map ownership and deletion                                    | SCENE       | Group | GM, P1             | NOT RUN |
+| #  | Scenario                                              | Title                                                         | Feature     | Mode  | Who                | Status  |
+| -- | ----------------------------------------------------- | ------------------------------------------------------------- | ----------- | ----- | ------------------ | ------- |
+| 47 | [UAT-CAMPAIGN-1](CAMPAIGN/UAT-CAMPAIGN-1.md)          | Create, edit, copy, archive and delete a Campaign             | CAMPAIGN    | Solo  | GM                 | NOT RUN |
+| 48 | [UAT-CAMPAIGN-2](CAMPAIGN/UAT-CAMPAIGN-2.md)          | Invite, accept, leave, remove, rejoin and transfer            | CAMPAIGN    | Group | GM, P1, P2         | NOT RUN |
+| 49 | [UAT-CAMPAIGN-9](CAMPAIGN/UAT-CAMPAIGN-9.md)          | Seat the whole party in The Campaign                          | CAMPAIGN    | Group | GM, P1, P2, P3, P4 | NOT RUN |
+| 50 | [UAT-CAMPAIGN-10](CAMPAIGN/UAT-CAMPAIGN-10.md)        | Bench a second Character and mark it active                   | CAMPAIGN    | Group | GM, P1, P2         | NOT RUN |
+| 51 | [UAT-SOCIAL-1](SOCIAL/UAT-SOCIAL-1.md)                | Create a listing, apply, accept and fill a table              | SOCIAL      | Group | P3, P1, P2, P5     | NOT RUN |
+| 52 | [UAT-SOCIAL-2](SOCIAL/UAT-SOCIAL-2.md)                | Invitations and Social Hub navigation                         | SOCIAL      | Group | P3, P5             | NOT RUN |
+| 53 | [UAT-AUTHORING-11](AUTHORING/UAT-AUTHORING-11.md)     | Share homebrew with a Campaign, then withdraw it              | AUTHORING   | Group | GM, P1, P2, P5     | NOT RUN |
+| 54 | [UAT-BUILDER-5](BUILDER/UAT-BUILDER-5.md)             | Withdrawing shared content reconciles assigned Characters     | BUILDER     | Group | GM, P1             | NOT RUN |
+| 55 | [UAT-CAMPAIGN-4](CAMPAIGN/UAT-CAMPAIGN-4.md)          | Campaign content, sources and removals                        | CAMPAIGN    | Group | GM, P1             | NOT RUN |
+| 56 | [UAT-CAMPAIGN-5](CAMPAIGN/UAT-CAMPAIGN-5.md)          | Party inventory and Vehicles                                  | CAMPAIGN    | Group | GM, P1             | NOT RUN |
+| 57 | [UAT-CAMPAIGN-7](CAMPAIGN/UAT-CAMPAIGN-7.md)          | The GM plays a Character                                      | CAMPAIGN    | Group | GM, P1             | NOT RUN |
+| 58 | [UAT-CAMPAIGN-6](CAMPAIGN/UAT-CAMPAIGN-6.md)          | Announcements                                                 | CAMPAIGN    | Group | GM, P1, P2         | NOT RUN |
+| 59 | [UAT-SCENE-1](SCENE/UAT-SCENE-1.md)                   | Upload a map, calibrate and create a Scene                    | SCENE       | Solo  | GM                 | NOT RUN |
+| 60 | [UAT-SCENE-2](SCENE/UAT-SCENE-2.md)                   | Map upload refusals                                           | SCENE       | Solo  | GM                 | NOT RUN |
+| 61 | [UAT-SCENE-3](SCENE/UAT-SCENE-3.md)                   | Present a Scene and build it live                             | SCENE       | Group | GM, P1, P2         | NOT RUN |
+| 62 | [UAT-SCENE-4](SCENE/UAT-SCENE-4.md)                   | Fog of war off, shared and per player                         | SCENE       | Group | GM, P1, P2         | NOT RUN |
+| 63 | [UAT-SCENE-5](SCENE/UAT-SCENE-5.md)                   | Doors                                                         | SCENE       | Group | GM, P1             | NOT RUN |
+| 64 | [UAT-SCENE-6](SCENE/UAT-SCENE-6.md)                   | Offline edits recover                                         | SCENE       | Group | GM, P1             | NOT RUN |
+| 65 | [UAT-SCENE-9](SCENE/UAT-SCENE-9.md)                   | One shared table screen for several players                   | SCENE       | Group | GM, P1, P2, P3     | NOT RUN |
+| 66 | [UAT-MOVE-5](MOVE/UAT-MOVE-5.md)                      | Moving outside an Encounter and in a sandbox                  | MOVE        | Group | GM, P1             | NOT RUN |
+| 67 | [UAT-MOVE-6](MOVE/UAT-MOVE-6.md)                      | Peers converge, reload and departure                          | MOVE        | Group | GM, P1, P2         | NOT RUN |
+| 68 | [UAT-ENCOUNTER-3](ENCOUNTER/UAT-ENCOUNTER-3.md)       | Prepare, start, delete and persist a Run                      | ENCOUNTER   | Group | GM, P1             | NOT RUN |
+| 69 | [UAT-ENCOUNTER-7](ENCOUNTER/UAT-ENCOUNTER-7.md)       | Blueprint edits and who can reach them                        | ENCOUNTER   | Group | GM, P1             | NOT RUN |
+| 70 | [UAT-BUILDER-8](BUILDER/UAT-BUILDER-8.md)             | Permanently delete a Character that is in a running Encounter | BUILDER     | Group | GM, P1             | NOT RUN |
+| 71 | [UAT-RELIABILITY-4](RELIABILITY/UAT-RELIABILITY-4.md) | A new Scene measures lengths correctly in every unit          | RELIABILITY | Solo  | GM                 | NOT RUN |
+| 72 | [UAT-SCENE-7](SCENE/UAT-SCENE-7.md)                   | Map ownership and deletion                                    | SCENE       | Group | GM, P1             | NOT RUN |
 
 ## Level 3: Core play (73 scenarios: 4 Solo, 69 Group)
 
@@ -142,9 +142,9 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 | 117 | [UAT-REACTION-7](REACTION/UAT-REACTION-7.md)          | Reconnect while a decision is open                                   | REACTION    | Group | GM, P1                     | NOT RUN |
 | 118 | [UAT-RULES-3](RULES/UAT-RULES-3.md)                   | A reaction pauses a hit; answering resumes it; privacy of the pause  | RULES       | Group | GM, P1, P2, P5             | NOT RUN |
 | 119 | [UAT-RULES-4](RULES/UAT-RULES-4.md)                   | Healing keeps its dice and modifier visible in the roll card         | RULES       | Group | GM, P1                     | NOT RUN |
-| 120 | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md)                | Token identity, status rings, facing and system state                | VTT_UI      | Group | GM, P1, P2                 | NOT RUN |
-| 121 | [UAT-VTT_UI-2](VTT_UI/UAT-VTT_UI-2.md)                | Previews, footprints, large tokens and dragging                      | VTT_UI      | Group | GM, P1, P2                 | NOT RUN |
-| 122 | [UAT-VTT_UI-4](VTT_UI/UAT-VTT_UI-4.md)                | Keyboard, screen reader and low zoom                                 | VTT_UI      | Group | GM, P1                     | NOT RUN |
+| 120 | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md)               | Token identity, status rings, facing and system state                | VTT_UI     | Group | GM, P1, P2                 | NOT RUN |
+| 121 | [UAT-VTT_UI-2](VTT_UI/UAT-VTT_UI-2.md)               | Previews, footprints, large tokens and dragging                      | VTT_UI     | Group | GM, P1, P2                 | NOT RUN |
+| 122 | [UAT-VTT_UI-4](VTT_UI/UAT-VTT_UI-4.md)               | Keyboard, screen reader and low zoom                                 | VTT_UI     | Group | GM, P1                     | NOT RUN |
 | 123 | [UAT-PRIVACY-9](PRIVACY/UAT-PRIVACY-9.md)             | A hidden Concentration source stays hidden                           | PRIVACY     | Group | GM, P1, P2                 | NOT RUN |
 | 124 | [UAT-RELIABILITY-1](RELIABILITY/UAT-RELIABILITY-1.md) | Privacy, replay, rollback, concurrency and performance hold together | RELIABILITY | Group | GM, P1, P2                 | NOT RUN |
 | 125 | [UAT-RELIABILITY-2](RELIABILITY/UAT-RELIABILITY-2.md) | Two users act at the same moment                                     | RELIABILITY | Group | GM, P1, P2, P3             | NOT RUN |
@@ -167,7 +167,7 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 | 142 | [UAT-REACTION-6](REACTION/UAT-REACTION-6.md)          | Disarm evidence from participants                                    | REACTION    | Group | GM, P1, P2                 | NOT RUN |
 | 143 | [UAT-RELIABILITY-7](RELIABILITY/UAT-RELIABILITY-7.md) | Authored speed and sense bonuses use the right length unit           | RELIABILITY | Group | GM, P1                     | NOT RUN |
 | 144 | [UAT-RELIABILITY-9](RELIABILITY/UAT-RELIABILITY-9.md) | Roll reasons and initiative read the right source                    | RELIABILITY | Group | GM, P1                     | NOT RUN |
-| 145 | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md)                | Light, fog, senses and the GM's view preview                         | VTT_UI      | Group | GM, P1                     | NOT RUN |
+| 145 | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md)               | Light, fog, senses and the GM's view preview                         | VTT_UI     | Group | GM, P1                     | NOT RUN |
 
 ## Level 4: Advanced play (40 scenarios: all Group)
 
@@ -233,17 +233,17 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 
 Runs after Level 3 and before [UAT-ACCOUNTS-12](ACCOUNTS/UAT-ACCOUNTS-12.md) (the last row above), on a phone and a tablet, using the existing accounts and data and no OWN account. D1 to D9 are not part of the 195-position path. D9 needs a build containing VTT_UI-6 (staging since 2026-11-29, m907) and is BLOCKED otherwise. How to run: [DEVICES](DEVICES/README.md).
 
-| #   | Scenario                                  | Title                                                        | Feature | Mode  | Who        | Status  |
-| --- | ----------------------------------------- | ------------------------------------------------------------ | ------- | ----- | ---------- | ------- |
-| D1  | [UAT-DEVICES-1](DEVICES/UAT-DEVICES-1.md) | Sign in, account menu, Settings and sign out on a phone      | DEVICES | Solo  | P1         | NOT RUN |
-| D2  | [UAT-DEVICES-2](DEVICES/UAT-DEVICES-2.md) | Mobile footer, search drawer and Library menu                | DEVICES | Solo  | P1         | NOT RUN |
-| D3  | [UAT-DEVICES-3](DEVICES/UAT-DEVICES-3.md) | Character Builder on a phone: create, draft, resume, commit  | DEVICES | Solo  | P1         | NOT RUN |
-| D4  | [UAT-DEVICES-4](DEVICES/UAT-DEVICES-4.md) | Campaigns on a phone: invitation, Party and Active Character | DEVICES | Group | GM, P5, P1 | NOT RUN |
-| D5  | [UAT-DEVICES-5](DEVICES/UAT-DEVICES-5.md) | Campaign chat on a phone                                     | DEVICES | Group | P1, GM     | NOT RUN |
-| D6  | [UAT-DEVICES-6](DEVICES/UAT-DEVICES-6.md) | Social Hub on a phone                                        | DEVICES | Solo  | P1         | NOT RUN |
-| D7  | [UAT-DEVICES-7](DEVICES/UAT-DEVICES-7.md) | Authoring editor on a phone                                  | DEVICES | Solo  | P1         | NOT RUN |
-| D8  | [UAT-DEVICES-8](DEVICES/UAT-DEVICES-8.md) | Library lists and authored detail pages on a phone           | DEVICES | Solo  | P1         | NOT RUN |
-| D9  | [UAT-DEVICES-9](DEVICES/UAT-DEVICES-9.md) | Tabletop limits on a phone and a tablet                      | DEVICES | Solo  | P1         | NOT RUN |
+| #  | Scenario                                  | Title                                                        | Feature | Mode  | Who        | Status  |
+| -- | ----------------------------------------- | ------------------------------------------------------------ | ------- | ----- | ---------- | ------- |
+| D1 | [UAT-DEVICES-1](DEVICES/UAT-DEVICES-1.md) | Sign in, account menu, Settings and sign out on a phone      | DEVICES | Solo  | P1         | NOT RUN |
+| D2 | [UAT-DEVICES-2](DEVICES/UAT-DEVICES-2.md) | Mobile footer, search drawer and Library menu                | DEVICES | Solo  | P1         | NOT RUN |
+| D3 | [UAT-DEVICES-3](DEVICES/UAT-DEVICES-3.md) | Character Builder on a phone: create, draft, resume, commit  | DEVICES | Solo  | P1         | NOT RUN |
+| D4 | [UAT-DEVICES-4](DEVICES/UAT-DEVICES-4.md) | Campaigns on a phone: invitation, Party and Active Character | DEVICES | Group | GM, P5, P1 | NOT RUN |
+| D5 | [UAT-DEVICES-5](DEVICES/UAT-DEVICES-5.md) | Campaign chat on a phone                                     | DEVICES | Group | P1, GM     | NOT RUN |
+| D6 | [UAT-DEVICES-6](DEVICES/UAT-DEVICES-6.md) | Social Hub on a phone                                        | DEVICES | Solo  | P1         | NOT RUN |
+| D7 | [UAT-DEVICES-7](DEVICES/UAT-DEVICES-7.md) | Authoring editor on a phone                                  | DEVICES | Solo  | P1         | NOT RUN |
+| D8 | [UAT-DEVICES-8](DEVICES/UAT-DEVICES-8.md) | Library lists and authored detail pages on a phone           | DEVICES | Solo  | P1         | NOT RUN |
+| D9 | [UAT-DEVICES-9](DEVICES/UAT-DEVICES-9.md) | Tabletop limits on a phone and a tablet                      | DEVICES | Solo  | P1         | NOT RUN |
 
 # Owner follow-ups: cross-role checks (11)
 

@@ -6,12 +6,12 @@ Level 1 (Single-user basics) · Feature ACCOUNTS · Mode: Solo (GM) · Path posi
 
 ## Prerequisites
 
-- **GM** has an account and has not created a Campaign yet (a free account hosts one active Campaign; this scenario creates and deletes its own).
+* **GM** has an account and has not created a Campaign yet (a free account hosts one active Campaign; this scenario creates and deletes its own).
 
 ## Accounts and windows
 
-- **Roles used:** GM
-- **Windows:** One browser, signed in as GM.
+* **Roles used:** GM
+* **Windows:** One browser, signed in as GM.
 
 ## Steps
 
@@ -25,14 +25,14 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 ## Expected
 
-- Step 2: refused with a visible message about the text; no Campaign is created.
-- Step 3: accepted as ordinary text (ordinary names containing "ass" inside words are not refused) and the Campaign is created.
-- Step 4: the blocked note text is refused and the note is not saved with it.
-- Step 5: the Campaign is deleted and disappears from your list.
+* Step 2: refused with a visible message about the text; no Campaign is created.
+* Step 3: accepted as ordinary text (ordinary names containing "ass" inside words are not refused) and the Campaign is created.
+* Step 4: the blocked note text is refused and the note is not saved with it.
+* Step 5: the Campaign is deleted and disappears from your list.
 
 ## Other users see
 
-- Not applicable: single user.
+* Not applicable: single user.
 
 ## ACs covered
 
@@ -42,10 +42,9 @@ ACCOUNTS-7.5
 
 Fill this in after the run. Leave the other scenarios' blocks alone.
 
-- **Status:** NOT RUN (change to PASSED, FAILED, BLOCKED or SKIPPED)
-- **Date:**
-- **Build:**
-- **Device:** (desktop, tablet or phone; browser; real device or emulated width)
-- **Tester:**
-- **Failure details:** (which step, expected vs actual, exact message text, does it repeat)
-- **Notes:**
+* **Status:** FAILED
+* **Build:** 0.1.0
+* **Device:** (desktop, tablet or phone; browser; real device or emulated width)
+* **Tester:** Mark
+* **Failure details:** (which step, expected vs actual, exact message text, does it repeat)
+* **Notes:** ass_muncher was accepted immediately. But shouldn't it be? We didn't say they COULDN'T create stufff with those words, just that it should be filtered by the profanity filter if their user profile wasn't set to mature, right? I get the usernames, that's fine blocking it.
