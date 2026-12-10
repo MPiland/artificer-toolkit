@@ -223,7 +223,7 @@ function SocialListingEditor({
           >
             Back to hosting
           </Button>
-          {listing.data ? <SocialInviteDialog {...listingInvite(listing.data)} /> : null}
+          {listing.data ? <SocialInviteDialog {...listingInvite(listing.data)} size='md' /> : null}
         </div>
       </header>
 

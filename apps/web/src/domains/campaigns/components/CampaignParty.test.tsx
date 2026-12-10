@@ -768,6 +768,17 @@ describe('CampaignParty invitations (SOCIAL-1.6)', () => {
     mocks.invite.mockResolvedValue({})
   })
 
+  it('sizes Invite player like the Add Character button beside it (CAMPAIGN-9.1)', () => {
+    renderWithAppProviders(
+      <CampaignParty onLeave={onLeave} campaign={campaign} currentUserId='owner-1' />
+    )
+    const addCharacter = screen.getByRole('button', { name: 'Add Character' })
+    expect(screen.getByRole('button', { name: 'Invite player' })).toHaveAttribute(
+      'data-size',
+      addCharacter.getAttribute('data-size')
+    )
+  })
+
   it('lets the GM invite a player by username straight into this Campaign', async () => {
     const user = userEvent.setup()
     renderWithAppProviders(
