@@ -8,9 +8,12 @@ import { MarketingHeader } from './components'
 import {
   getMarketingNavigation,
   isMarketingSectionEnabled,
-  marketingExtras,
-  marketingHeroImage,
-  marketingShowcases
+  marketingAudiences,
+  marketingBand,
+  marketingClosingTitle,
+  marketingHeroVariants,
+  marketingPillars,
+  marketingThread
 } from './data/marketingContent'
 import { MarketingPage } from './pages'
 
@@ -28,15 +31,10 @@ describe('MarketingPage', () => {
 
     expect(screen.getByTestId('marketing-page')).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', {
-        name: 'Build the character. Run the table.'
-      })
+      screen.getByRole('heading', { level: 1, name: marketingHeroVariants.homebrew.title })
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', {
-        name: 'One place for preparation and play'
-      })
-    ).toBeInTheDocument()
+    expect(screen.getByText(marketingBand)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: marketingClosingTitle })).toBeInTheDocument()
     if (isMarketingSectionEnabled('#pricing')) {
       expect(screen.getByRole('heading', { name: /Start free/ })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'View pricing' })).toBeInTheDocument()
@@ -50,22 +48,40 @@ describe('MarketingPage', () => {
   it('shows each product area with its real capture', () => {
     renderMarketing(<MarketingPage publicSignUpEnabled />)
 
-    for (const showcase of marketingShowcases) {
-      expect(screen.getByRole('heading', { level: 3, name: showcase.title })).toBeInTheDocument()
-      for (const point of showcase.points) expect(screen.getByText(point)).toBeInTheDocument()
+    for (const pillar of marketingPillars) {
+      expect(screen.getByRole('heading', { level: 2, name: pillar.title })).toBeInTheDocument()
+      expect(screen.getByText(pillar.copy)).toBeInTheDocument()
     }
-    for (const extra of marketingExtras) {
-      expect(screen.getByText(extra.title)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: marketingThread.title })).toBeInTheDocument()
+    for (const step of marketingThread.steps) {
+      expect(screen.getByText(step)).toBeInTheDocument()
+    }
+    for (const audience of marketingAudiences) {
+      expect(screen.getByText(audience.title)).toBeInTheDocument()
+      expect(screen.getByText(audience.copy)).toBeInTheDocument()
     }
 
     const captures = [...screen.getByRole('main').querySelectorAll('img')]
     expect(captures.map((image) => image.getAttribute('src'))).toEqual([
-      marketingHeroImage.src,
-      ...marketingShowcases.map(({ image }) => image.src)
+      marketingHeroVariants.homebrew.image.src,
+      ...marketingPillars.map(({ image }) => image.src)
     ])
     expect(captures[0]).toHaveAttribute('loading', 'eager')
     for (const image of captures.slice(1)) expect(image).toHaveAttribute('loading', 'lazy')
     for (const image of captures) expect(image.getAttribute('alt')).toMatch(/\S/)
+  })
+
+  it('renders the alternate hero with its own heading and capture', () => {
+    renderMarketing(<MarketingPage publicSignUpEnabled heroVariant='spells' />)
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: marketingHeroVariants.spells.title })
+    ).toBeInTheDocument()
+    expect(screen.getByText(marketingHeroVariants.spells.copy)).toBeInTheDocument()
+    expect(screen.getAllByRole('img')[0]).toHaveAttribute(
+      'src',
+      marketingHeroVariants.spells.image.src
+    )
   })
   it('renders mobile guest header actions without client state', () => {
     renderMarketing(<MarketingHeader publicSignUpEnabled />)

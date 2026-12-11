@@ -8,7 +8,12 @@ import { saveMarketingCapture } from './saveMarketingCapture'
 const meta = {
   title: 'Guest/Marketing/Page captures',
   parameters: { layout: 'fullscreen' },
-  render: () => <MarketingPage publicSignUpEnabled />
+  render: (_args, { name }) => (
+    <MarketingPage
+      publicSignUpEnabled
+      heroVariant={name.startsWith('Spells') ? 'spells' : 'homebrew'}
+    />
+  )
 } satisfies Meta
 
 export default meta
@@ -25,13 +30,27 @@ const pageLoaded = async (canvasElement: HTMLElement) => {
 export const Desktop: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
-    await saveMarketingCapture('page-1440', { width: 1440, height: 'page' })
+    await saveMarketingCapture('comp-d-1440', { width: 1440, height: 'page' })
   }
 }
 
 export const Phone: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
-    await saveMarketingCapture('page-375', { width: 375, height: 'page' })
+    await saveMarketingCapture('comp-d-375', { width: 375, height: 'page' })
+  }
+}
+
+export const SpellsDesktop: Story = {
+  play: async ({ canvasElement }) => {
+    await pageLoaded(canvasElement)
+    await saveMarketingCapture('comp-e-1440', { width: 1440, height: 'page' })
+  }
+}
+
+export const SpellsPhone: Story = {
+  play: async ({ canvasElement }) => {
+    await pageLoaded(canvasElement)
+    await saveMarketingCapture('comp-e-375', { width: 375, height: 'page' })
   }
 }

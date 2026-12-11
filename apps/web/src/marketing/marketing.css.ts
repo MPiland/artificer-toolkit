@@ -268,6 +268,23 @@ export const heroTitle = style({
   }
 })
 
+export const heroTitleLong = style({
+  '@layer': {
+    [app]: {
+      maxWidth: '900px',
+      fontSize: 'clamp(2.25rem, 4vw, 3.25rem)',
+      '@media': {
+        'screen and (max-width: 1040px)': {
+          fontSize: 'clamp(2.25rem, 7vw, 3rem)'
+        },
+        'screen and (max-width: 760px)': {
+          fontSize: '2rem'
+        }
+      }
+    }
+  }
+})
+
 export const heroCopy = style({
   '@layer': {
     [app]: {
@@ -473,29 +490,6 @@ export const showcaseTitle = style({
   }
 })
 
-export const showcasePoints = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      margin: 0,
-      padding: 0,
-      listStyle: 'none',
-      color: foundationVars.color.text.secondary,
-      fontSize: '0.9375rem',
-      lineHeight: 1.5
-    }
-  }
-})
-
-export const showcasePoint = style({
-  '@layer': {
-    [app]: {
-      padding: `${foundationVars.space[3]} 0`,
-      borderTop: `1px solid ${foundationVars.color.border.subtle}`
-    }
-  }
-})
-
 export const productFrame = style({
   '@layer': {
     [app]: {
@@ -532,30 +526,121 @@ export const productImage = style({
   }
 })
 
-export const extrasList = style({
+export const bandSection = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-      gap: foundationVars.space[8],
-      width: '100%',
-      maxWidth: '1240px',
-      margin: 0,
+      justifyItems: 'center',
+      padding: `${foundationVars.space[12]} ${foundationVars.space[8]}`,
       '@media': {
-        'screen and (max-width: 900px)': {
-          gridTemplateColumns: '1fr',
-          gap: foundationVars.space[5]
+        'screen and (max-width: 760px)': {
+          padding: `${foundationVars.space[9]} ${foundationVars.space[5]}`
         }
       }
     }
   }
 })
 
-export const extraItem = style({
+export const bandCopy = style({
+  '@layer': {
+    [app]: {
+      maxWidth: '44rem',
+      margin: 0,
+      color: foundationVars.color.text.primary,
+      fontSize: '1.5rem',
+      fontWeight: 750,
+      lineHeight: 1.35,
+      textAlign: 'center',
+      textWrap: 'balance',
+      '@media': {
+        'screen and (max-width: 760px)': {
+          fontSize: '1.25rem'
+        }
+      }
+    }
+  }
+})
+
+export const threadSection = style({
+  '@layer': {
+    [app]: {
+      width: '100%',
+      boxSizing: 'border-box'
+    }
+  }
+})
+
+export const threadList = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gap: foundationVars.space[2],
+      gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+      gap: foundationVars.space[6],
+      width: '100%',
+      maxWidth: '1240px',
+      margin: 0,
+      padding: 0,
+      listStyle: 'none',
+      '@media': {
+        'screen and (max-width: 900px)': {
+          gridTemplateColumns: '1fr',
+          gap: foundationVars.space[4]
+        }
+      }
+    }
+  }
+})
+
+export const threadStep = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: foundationVars.space[3],
+      alignContent: 'start',
+      paddingTop: foundationVars.space[4],
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
+      color: foundationVars.color.text.primary,
+      fontSize: '1.25rem',
+      fontWeight: 750,
+      lineHeight: 1.3
+    }
+  }
+})
+
+export const threadStepNumber = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.accent,
+      fontSize: '0.875rem',
+      fontWeight: 700
+    }
+  }
+})
+
+export const audienceList = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      gap: foundationVars.space[10],
+      width: '100%',
+      maxWidth: '1240px',
+      margin: 0,
+      '@media': {
+        'screen and (max-width: 900px)': {
+          gridTemplateColumns: '1fr',
+          gap: foundationVars.space[6]
+        }
+      }
+    }
+  }
+})
+
+export const audienceItem = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: foundationVars.space[3],
       alignContent: 'start',
       paddingTop: foundationVars.space[4],
       borderTop: `1px solid ${foundationVars.color.border.subtle}`
@@ -563,23 +648,25 @@ export const extraItem = style({
   }
 })
 
-export const extraTitle = style({
+export const audienceTitle = style({
   '@layer': {
     [app]: {
       margin: 0,
       color: foundationVars.color.text.primary,
-      fontSize: '1.125rem',
-      fontWeight: 700
+      fontSize: '1.5rem',
+      fontWeight: 750
     }
   }
 })
 
-export const extraCopy = style({
+export const audienceCopy = style({
   '@layer': {
     [app]: {
       margin: 0,
       color: foundationVars.color.text.secondary,
-      lineHeight: 1.55
+      fontSize: '1rem',
+      lineHeight: 1.6,
+      textWrap: 'pretty'
     }
   }
 })

@@ -27,77 +27,87 @@ export function isMarketingSectionEnabled(hash: MarketingSectionHash) {
   return marketingNavigation.some((item) => item.href === hash)
 }
 
-export const marketingHeroImage = {
-  src: '/marketing/live-table.webp',
-  alt: 'The live table in the Artificer Toolkit app: a forest clearing with a stream and bridge, a party of two and goblins and a wolf as tokens, and the GM controls above the map.',
-  width: 1920,
-  height: 1200
+export const marketingHeroVariants = {
+  homebrew: {
+    title: 'Bring your homebrew to any table.',
+    copy: 'Artificer Toolkit is where players and GMs build characters and homebrew, find a group on the Social Hub, and play together on a live table.',
+    image: {
+      src: '/marketing/live-table.webp',
+      alt: 'The live table in the Artificer Toolkit app: a forest clearing with a stream and bridge, a party of two and goblins and a wolf as tokens, and the GM controls above the map.',
+      width: 1920,
+      height: 1222
+    }
+  },
+  spells: {
+    title: 'The spells you write come with you to every campaign you join.',
+    copy: 'Build characters and homebrew in your library, then bring them to the table.',
+    image: {
+      src: '/marketing/sheet-spells.webp',
+      alt: "The Spells tab of Ember's Character Sheet, listing the homebrew spell Emberburst beside Shield, with spell slots by level.",
+      width: 1920,
+      height: 1200
+    }
+  }
 } as const
 
-export const marketingShowcases = [
+export type MarketingHeroVariant = keyof typeof marketingHeroVariants
+
+export const marketingBand =
+  'Your character builder, your virtual tabletop and the place you find players are the same app, so what you build in one shows up in the others.'
+
+export const marketingPillars = [
   {
-    id: 'encounter',
-    title: 'Run the fight from the turn order',
-    copy: 'An Encounter holds every combatant, their hit points and whose turn it is. The GM steps through the round from the same screen that shows the map.',
-    points: [
-      'Defeated combatants are marked, not forgotten',
-      'Each combatant shows its hit points, and the current turn is highlighted',
-      'Previous turn and Next turn sit in the same panel as the list'
-    ],
+    id: 'build',
+    title: 'Write your own spells, classes, races and creatures.',
+    copy: "Homebrew sits next to the SRD in your library. Start a draft, edit it until it plays the way you want, and activate it when it's ready. Your characters are built here too.",
+    image: {
+      src: '/marketing/spell-builder.webp',
+      alt: 'The spell editor open on a homebrew draft of Emberburst, with the finished spell shown beside the form.',
+      width: 1920,
+      height: 1200
+    }
+  },
+  {
+    id: 'find',
+    title: 'Find a group on the Social Hub.',
+    copy: 'List your table with its schedule and open seats, or browse listings and apply to join one. Games run online, so your group can be anywhere. When you join a campaign, you can share your homebrew with it.',
+    image: {
+      src: '/marketing/social-hub.webp',
+      alt: 'A Social Hub listing for The Ashen Road, showing that it is open, plays online, has one seat open and meets on a schedule.',
+      width: 1600,
+      height: 756
+    }
+  },
+  {
+    id: 'play',
+    title: 'Play on a live table that uses your rules.',
+    copy: 'The live table shows the scene map, turn order and character sheets together. A spell you wrote resolves the way you wrote it. It works best on a large tablet or a computer.',
     image: {
       src: '/marketing/encounter-turn-order.webp',
       alt: 'The turn order panel open over the live table, listing the goblins, Bryn, the Wolf whose turn it is, and Ember, with Previous turn and Next turn buttons.',
       width: 1920,
-      height: 1200
-    }
-  },
-  {
-    id: 'sheet',
-    title: 'The sheet is built from your choices',
-    copy: 'Build a character in guided steps, then play from the sheet. Spells, actions, resources and inventory come from what you picked, so there is nothing to copy over.',
-    points: [
-      'Spell slots and prepared spells sit beside the spell list',
-      'A multiclass character keeps a separate hit dice pool for each die size',
-      'The rest dialog lets you choose which hit dice to roll'
-    ],
-    image: {
-      src: '/marketing/sheet-spells.webp',
-      alt: "The Spells tab of Ember's Character Sheet, with spell slots by level and the prepared spells Shield and Fireball.",
-      width: 1920,
-      height: 1200
-    }
-  },
-  {
-    id: 'homebrew',
-    title: 'Homebrew that sits next to the SRD',
-    copy: 'Write spells, classes, races, backgrounds, feats, equipment, creatures and vehicles one section at a time. Save a draft, review it, and activate it when it is ready. Your own homebrew shows up in the Builder beside the SRD options.',
-    points: [
-      'SRD entries are read-only, and you can copy any of them into your own draft',
-      'Editing a draft never changes the active version players are using'
-    ],
-    image: {
-      src: '/marketing/spell-builder.webp',
-      alt: 'The spell editor open on a homebrew draft.',
-      width: 1920,
-      height: 1200
+      height: 1080
     }
   }
 ] as const
 
-export const marketingExtras = [
+export const marketingThread = {
+  title: 'One spell, from your library to the table.',
+  steps: ['Written', "On Ember's sheet", 'Shared with the campaign', 'Cast in play']
+} as const
+
+export const marketingAudiences = [
   {
-    title: 'Campaigns',
-    copy: 'Keep the party, notebooks, announcements, Sessions and party inventory in one place.'
+    title: 'For players',
+    copy: 'Build the character you have in mind with your own spells, then find a group with an open seat.'
   },
   {
-    title: 'Live table',
-    copy: 'Scenes with tokens, fog of war and a daylight switch for a live table on a large tablet or a computer.'
-  },
-  {
-    title: 'Social Hub',
-    copy: "List your table, or apply to someone else's."
+    title: 'For GMs',
+    copy: 'Build your setting and list your table on the Social Hub. Your sessions can use your homebrew and anything your players share.'
   }
 ] as const
+
+export const marketingClosingTitle = 'Build your world and play in it.'
 
 const free = ENTITLEMENT_LIMITS.FREE
 const gm = ENTITLEMENT_LIMITS.GM

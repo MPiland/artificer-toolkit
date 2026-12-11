@@ -1,5 +1,5 @@
 import { marketingRoot } from '../marketing.css'
-import { isMarketingSectionEnabled } from '../data/marketingContent'
+import { isMarketingSectionEnabled, type MarketingHeroVariant } from '../data/marketingContent'
 import {
   MarketingFinalCta,
   MarketingFooter,
@@ -9,7 +9,13 @@ import {
   MarketingShowcaseSection
 } from '../components'
 
-export function MarketingPage({ publicSignUpEnabled = false }: { publicSignUpEnabled?: boolean }) {
+export function MarketingPage({
+  publicSignUpEnabled = false,
+  heroVariant
+}: {
+  publicSignUpEnabled?: boolean
+  heroVariant?: MarketingHeroVariant
+}) {
   const showFeatures = isMarketingSectionEnabled('#features')
   const showPricing = publicSignUpEnabled && isMarketingSectionEnabled('#pricing')
 
@@ -22,7 +28,11 @@ export function MarketingPage({ publicSignUpEnabled = false }: { publicSignUpEna
     >
       <MarketingHeader publicSignUpEnabled={publicSignUpEnabled} />
       <main>
-        <MarketingHero publicSignUpEnabled={publicSignUpEnabled} showPricingLink={showPricing} />
+        <MarketingHero
+          publicSignUpEnabled={publicSignUpEnabled}
+          showPricingLink={showPricing}
+          variant={heroVariant}
+        />
         {showFeatures ? <MarketingShowcaseSection /> : null}
         {showPricing ? <MarketingPricingSection publicSignUpEnabled /> : null}
         <MarketingFinalCta publicSignUpEnabled={publicSignUpEnabled} />

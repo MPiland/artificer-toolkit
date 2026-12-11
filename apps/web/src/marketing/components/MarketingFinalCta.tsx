@@ -1,4 +1,5 @@
-import { finalCta, finalCtaPanel, primaryLink, sectionCopy, sectionTitle } from '../marketing.css'
+import { marketingClosingTitle } from '../data/marketingContent'
+import { finalCta, finalCtaPanel, primaryLink, sectionTitle } from '../marketing.css'
 import { MarketingRouteLink } from './MarketingLinks'
 
 export function MarketingFinalCta({
@@ -12,14 +13,10 @@ export function MarketingFinalCta({
     <section className={finalCta} aria-labelledby='final-cta-title'>
       <div className={finalCtaPanel}>
         <h2 id='final-cta-title' className={sectionTitle}>
-          Start with a character. Bring the homebrew when you want it.
+          {marketingClosingTitle}
         </h2>
-        <p className={sectionCopy}>
-          Build from the SRD, write your own content later, and keep everything on one Sheet and one
-          table.
-        </p>
         <MarketingRouteLink className={primaryLink} to='/sign-up'>
-          Create free account
+          Start building free
         </MarketingRouteLink>
       </div>
     </section>

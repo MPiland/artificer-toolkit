@@ -1,67 +1,87 @@
 import clsx from 'clsx'
-import { marketingExtras, marketingShowcases } from '../data/marketingContent'
 import {
-  extraCopy,
-  extraItem,
-  extraTitle,
-  extrasList,
+  marketingAudiences,
+  marketingBand,
+  marketingPillars,
+  marketingThread
+} from '../data/marketingContent'
+import {
+  audienceCopy,
+  audienceItem,
+  audienceList,
+  audienceTitle,
+  bandCopy,
+  bandSection,
   section,
-  sectionHeader,
+  sectionAlt,
   sectionTitle,
   showcaseCopy,
   showcaseList,
-  showcasePoint,
-  showcasePoints,
   showcaseRow,
   showcaseRowReversed,
   showcaseText,
   showcaseTextReversed,
-  showcaseTitle
+  showcaseTitle,
+  threadList,
+  threadSection,
+  threadStep,
+  threadStepNumber
 } from '../marketing.css'
 import { ProductImage } from './ProductImage'
 
 export function MarketingShowcaseSection() {
   return (
-    <section id='features' className={section} aria-labelledby='features-title'>
-      <div className={sectionHeader} data-marketing-scroll-target='features'>
-        <h2 id='features-title' className={sectionTitle}>
-          One place for preparation and play
+    <>
+      <section className={bandSection} aria-label='How the app fits together'>
+        <p className={bandCopy}>{marketingBand}</p>
+      </section>
+
+      <section id='features' className={section} aria-label='What you can do'>
+        <div className={showcaseList} data-marketing-scroll-target='features'>
+          {marketingPillars.map((pillar, index) => {
+            const reversed = index % 2 === 1
+            return (
+              <article
+                key={pillar.id}
+                id={pillar.id}
+                className={clsx(showcaseRow, reversed && showcaseRowReversed)}
+                data-marketing-scroll-target={pillar.id}
+              >
+                <div className={clsx(showcaseText, reversed && showcaseTextReversed)}>
+                  <h2 className={showcaseTitle}>{pillar.title}</h2>
+                  <p className={showcaseCopy}>{pillar.copy}</p>
+                </div>
+                <ProductImage image={pillar.image} />
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className={clsx(section, sectionAlt, threadSection)} aria-labelledby='thread-title'>
+        <h2 id='thread-title' className={sectionTitle}>
+          {marketingThread.title}
         </h2>
-      </div>
+        <ol className={threadList}>
+          {marketingThread.steps.map((step, index) => (
+            <li key={step} className={threadStep}>
+              <span className={threadStepNumber}>{index + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      <div className={showcaseList}>
-        {marketingShowcases.map((showcase, index) => {
-          const reversed = index % 2 === 1
-          return (
-            <article
-              key={showcase.id}
-              className={clsx(showcaseRow, reversed && showcaseRowReversed)}
-            >
-              <div className={clsx(showcaseText, reversed && showcaseTextReversed)}>
-                <h3 className={showcaseTitle}>{showcase.title}</h3>
-                <p className={showcaseCopy}>{showcase.copy}</p>
-                <ul className={showcasePoints}>
-                  {showcase.points.map((point) => (
-                    <li key={point} className={showcasePoint}>
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <ProductImage image={showcase.image} />
-            </article>
-          )
-        })}
-      </div>
-
-      <dl className={extrasList}>
-        {marketingExtras.map((extra) => (
-          <div key={extra.title} className={extraItem}>
-            <dt className={extraTitle}>{extra.title}</dt>
-            <dd className={extraCopy}>{extra.copy}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+      <section className={section} aria-label='Who it is for'>
+        <dl className={audienceList}>
+          {marketingAudiences.map((audience) => (
+            <div key={audience.title} className={audienceItem}>
+              <dt className={audienceTitle}>{audience.title}</dt>
+              <dd className={audienceCopy}>{audience.copy}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
   )
 }

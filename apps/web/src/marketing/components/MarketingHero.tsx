@@ -1,4 +1,5 @@
-import { marketingHeroImage } from '../data/marketingContent'
+import clsx from 'clsx'
+import { marketingHeroVariants, type MarketingHeroVariant } from '../data/marketingContent'
 import {
   ctaRow,
   heroContent,
@@ -6,6 +7,7 @@ import {
   heroFrame,
   heroSection,
   heroTitle,
+  heroTitleLong,
   primaryLink,
   secondaryLink
 } from '../marketing.css'
@@ -15,28 +17,34 @@ import { ProductImage } from './ProductImage'
 interface MarketingHeroProps {
   publicSignUpEnabled?: boolean
   showPricingLink?: boolean
+  variant?: MarketingHeroVariant
 }
 
 export function MarketingHero({
   publicSignUpEnabled = false,
-  showPricingLink = true
+  showPricingLink = false,
+  variant = 'homebrew'
 }: MarketingHeroProps) {
+  const hero = marketingHeroVariants[variant]
   return (
     <section className={heroSection} aria-labelledby='marketing-hero-title'>
       <div className={heroContent}>
-        <h1 id='marketing-hero-title' className={heroTitle}>
-          Build the character. Run the table.
+        <h1
+          id='marketing-hero-title'
+          className={clsx(heroTitle, variant === 'spells' && heroTitleLong)}
+        >
+          {hero.title}
         </h1>
-        <p className={heroCopy}>
-          Artificer Toolkit is where you build characters, write homebrew and prepare Encounters.
-          What you make is what you play with, with nothing to copy between tools.
-        </p>
+        <p className={heroCopy}>{hero.copy}</p>
         <div className={ctaRow}>
           {publicSignUpEnabled ? (
             <MarketingRouteLink className={primaryLink} to='/sign-up'>
-              Create free account
+              Start building free
             </MarketingRouteLink>
           ) : null}
+          <MarketingHashLink className={secondaryLink} href='#find'>
+            Browse open tables
+          </MarketingHashLink>
           {showPricingLink ? (
             <MarketingHashLink className={secondaryLink} href='#pricing'>
               View pricing
@@ -44,7 +52,7 @@ export function MarketingHero({
           ) : null}
         </div>
       </div>
-      <ProductImage className={heroFrame} image={marketingHeroImage} priority />
+      <ProductImage className={heroFrame} image={hero.image} priority />
     </section>
   )
 }
