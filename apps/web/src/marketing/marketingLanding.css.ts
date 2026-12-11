@@ -283,24 +283,47 @@ export const benefitList = layered({
 
 export const benefitItem = layered({ display: 'grid', gap: foundationVars.space[2] })
 
-export const proofGrid = layered({
+export const importPanel = layered({
   display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  justifyItems: 'center',
+  gap: foundationVars.space[4],
+  width: '100%',
+  maxWidth: '680px',
+  textAlign: 'center'
+})
+
+export const importDetails = layered({
+  display: 'grid',
+  gap: foundationVars.space[3],
+  margin: 0,
+  padding: 0,
+  listStyle: 'none'
+})
+
+export const phoneRow = layered({
+  display: 'flex',
+  justifyContent: 'center',
   gap: foundationVars.space[6],
   width: '100%',
-  maxWidth: '1080px',
-  '@media': { [phone]: { gridTemplateColumns: '1fr' } }
+  '@media': {
+    [phone]: {
+      justifyContent: 'flex-start',
+      gap: foundationVars.space[4],
+      overflowX: 'auto',
+      scrollSnapType: 'x proximity'
+    }
+  }
 })
 
-export const proofCard = layered({
-  margin: 0,
-  padding: foundationVars.space[8],
+export const phoneImage = layered({
+  width: '280px',
+  height: 'auto',
+  flexShrink: 0,
   border: `1px solid ${foundationVars.color.border.subtle}`,
-  borderRadius: foundationVars.radius.xl,
-  backgroundColor: foundationVars.color.surface.panel,
-  color: foundationVars.color.text.secondary
+  borderRadius: foundationVars.radius.xxl,
+  scrollSnapAlign: 'center',
+  '@media': { [phone]: { width: '240px' } }
 })
-
 export const faqList = layered({
   display: 'grid',
   width: '100%',

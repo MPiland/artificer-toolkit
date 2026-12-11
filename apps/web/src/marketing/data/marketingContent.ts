@@ -29,8 +29,8 @@ export function isMarketingSectionEnabled(hash: MarketingSectionHash) {
 
 export const marketingHeroVariants = {
   homebrew: {
-    title: 'Bring your homebrew to any table.',
-    copy: 'Artificer Toolkit is where players and GMs build characters and homebrew, find a group on the Social Hub, and play together on a live table.',
+    title: 'Build your own subclasses, spells and monsters, then play them with any group.',
+    copy: 'Artificer Toolkit is a homebrew builder, character sheet, group finder and virtual tabletop in one app.',
     image: {
       src: '/marketing/live-table.webp',
       alt: 'The live table in the Artificer Toolkit app: a forest clearing with a stream and bridge, a party of two and goblins and a wolf as tokens, and the GM controls above the map.',
@@ -59,7 +59,7 @@ export const marketingPillars = [
   {
     id: 'build',
     title: 'Write your own spells, classes, races and creatures.',
-    copy: "Homebrew sits next to the SRD in your library. Start a draft, edit it until it plays the way you want, and activate it when it's ready. Your characters are built here too.",
+    copy: "Homebrew sits next to the core rules in your library. Start a draft, edit it until it plays the way you want, and activate it when it's ready. Your characters are built here too.",
     image: {
       src: '/marketing/spell-builder.webp',
       alt: 'The spell editor open on a homebrew draft of Emberburst, with the finished spell shown beside the form.',

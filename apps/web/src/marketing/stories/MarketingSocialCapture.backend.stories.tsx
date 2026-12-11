@@ -50,3 +50,11 @@ export const ListingDetail: StoryObj = {
     await saveMarketingCapture('social-listing', { width: 1100, height: 760 })
   }
 }
+
+export const DiscoveryPhone: StoryObj = {
+  ...Discovery,
+  play: async ({ canvas }) => {
+    await canvas.findByText(MARKETING_SCENARIO.campaign, {}, { timeout: socialStoryLoadTimeout })
+    await saveMarketingCapture('social-hub-phone', { width: 390, height: 844 })
+  }
+}

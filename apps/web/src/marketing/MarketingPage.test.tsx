@@ -20,7 +20,8 @@ import {
   landingBenefits,
   landingFaq,
   landingHero,
-  landingProof,
+  landingImport,
+  landingPhone,
   landingSteps,
   landingTagline
 } from './data/marketingLandingContent'
@@ -190,7 +191,8 @@ describe('MarketingLandingPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: landingHero.titleLines.join(' ') })
     ).toBeInTheDocument()
-    expect(screen.getByText(landingHero.proofLine)).toBeInTheDocument()
+    expect(screen.getAllByText(landingHero.riskReversal)).toHaveLength(2)
+    expect(landingHero.titleLines.join(' ')).toBe(marketingHeroVariants.homebrew.title)
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute(
       'href',
       '#main-content'
@@ -206,11 +208,18 @@ describe('MarketingLandingPage', () => {
       expect(screen.getByText(benefit.lead)).toBeInTheDocument()
       expect(screen.getByText(benefit.detail)).toBeInTheDocument()
     }
-    expect(screen.getAllByText('{{testimonial}}')).toHaveLength(landingProof.testimonials.length)
+    expect(screen.getByRole('heading', { name: landingImport.title })).toBeInTheDocument()
+    for (const detail of landingImport.details) {
+      expect(screen.getByText(detail)).toBeInTheDocument()
+    }
+    expect(screen.getByRole('heading', { name: landingPhone.title })).toBeInTheDocument()
+    expect(screen.queryByText(/SRD|testimonial/)).not.toBeInTheDocument()
     for (const item of landingFaq) {
       expect(screen.getByText(item.question)).toBeInTheDocument()
     }
-    expect(screen.getByRole('main').querySelectorAll('img')).toHaveLength(1)
+    expect(screen.getByRole('main').querySelectorAll('img')).toHaveLength(
+      1 + landingPhone.images.length
+    )
   })
 
   it('splits the tagline into words that the reveal can activate one at a time', () => {

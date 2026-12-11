@@ -11,7 +11,8 @@ import {
   landingFaq,
   landingFinal,
   landingHero as hero,
-  landingProof,
+  landingImport,
+  landingPhone,
   landingSteps,
   landingTagline
 } from '../data/marketingLandingContent'
@@ -36,15 +37,17 @@ import {
   heroProofIcon,
   heroSub,
   heroTitleLine,
+  importDetails,
+  importPanel,
   landingHero,
   landingHeroFrame,
   landingHeroText,
   landingSection,
   landingSectionRaised,
   mutedCopy,
+  phoneImage,
+  phoneRow,
   primaryButton,
-  proofCard,
-  proofGrid,
   secondaryButton,
   stepIcon,
   stepItem,
@@ -81,7 +84,7 @@ export function LandingHero({ publicSignUpEnabled }: { publicSignUpEnabled: bool
         ) : null}
         <p className={clsx(caption2, heroProof)}>
           <IconCircleCheck className={heroProofIcon} size={16} aria-hidden='true' />
-          {hero.proofLine}
+          {hero.riskReversal}
         </p>
       </div>
       <ProductImage className={landingHeroFrame} image={hero.image} priority />
@@ -148,18 +151,50 @@ export function LandingBenefits() {
   )
 }
 
-export function LandingProof() {
+export function LandingImport() {
   return (
-    <section className={landingSectionRaised} aria-labelledby='proof-title'>
+    <section className={landingSection} aria-labelledby='import-title'>
       <LandingReveal>
-        <h2 id='proof-title' className={heading3}>
-          {landingProof.title}
-        </h2>
-        <div className={proofGrid}>
-          {landingProof.testimonials.map((testimonial, index) => (
-            <figure key={index} className={proofCard}>
-              <blockquote className={body3}>{testimonial}</blockquote>
-            </figure>
+        <div className={importPanel}>
+          <h2 id='import-title' className={heading3}>
+            {landingImport.title}
+          </h2>
+          <p className={clsx(title2, mutedCopy)}>{landingImport.copy}</p>
+          <ul className={importDetails}>
+            {landingImport.details.map((detail) => (
+              <li key={detail} className={clsx(body3, mutedCopy)}>
+                {detail}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </LandingReveal>
+    </section>
+  )
+}
+
+export function LandingPhone() {
+  return (
+    <section className={landingSectionRaised} aria-labelledby='phone-title'>
+      <LandingReveal>
+        <div className={importPanel}>
+          <h2 id='phone-title' className={heading3}>
+            {landingPhone.title}
+          </h2>
+          <p className={clsx(title2, mutedCopy)}>{landingPhone.copy}</p>
+        </div>
+        <div className={phoneRow}>
+          {landingPhone.images.map((image) => (
+            <img
+              key={image.src}
+              className={phoneImage}
+              src={image.src}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              loading='lazy'
+              decoding='async'
+            />
           ))}
         </div>
       </LandingReveal>
@@ -209,7 +244,7 @@ export function LandingFinalCta({ publicSignUpEnabled }: { publicSignUpEnabled: 
               {landingFinal.secondaryCta}
             </MarketingRouteLink>
           </div>
-          <p className={clsx(caption2, mutedCopy)}>{landingFinal.riskReversal}</p>
+          <p className={clsx(caption2, mutedCopy)}>{hero.riskReversal}</p>
         </div>
       </LandingReveal>
     </section>

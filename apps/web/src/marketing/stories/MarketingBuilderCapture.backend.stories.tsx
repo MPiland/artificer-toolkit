@@ -39,3 +39,11 @@ export const SpellDraft: StoryObj<typeof Route> = {
     await saveMarketingCapture('spell-builder')
   }
 }
+
+export const SpellDraftPhone: StoryObj<typeof Route> = {
+  play: async ({ canvasElement }) => {
+    await findSeededAuthoringRecord(canvasElement, ownedDraft.label)
+    await expectOwnedDraftAuthoringRoute(canvasElement, ownedDraft.label)
+    await saveMarketingCapture('spell-builder-phone', { width: 390, height: 844 })
+  }
+}
