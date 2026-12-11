@@ -61,7 +61,7 @@ const spellDetail: StoryObj<typeof DetailRoute> = {
     tanstack: {
       router: {
         route: DetailRoute,
-        path: '/spells/$spellPublicId/$spellSlug' as const,
+        path: '/spells/$spellPublicId/$spellSlug/' as const,
         params: buildSpellRouteParams(ownedDraft.subjectId, ownedDraft.label)
       }
     }
