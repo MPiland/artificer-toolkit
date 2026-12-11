@@ -6,6 +6,7 @@ import {
   IconMap2
 } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { Fragment } from 'react'
 import {
   landingBenefits,
   landingFaq,
@@ -68,10 +69,11 @@ export function LandingHero({ publicSignUpEnabled }: { publicSignUpEnabled: bool
     <section className={landingHero} aria-labelledby='landing-hero-title'>
       <div className={landingHeroText}>
         <h1 id='landing-hero-title' className={heading1}>
-          {hero.titleLines.map((line) => (
-            <span key={line} className={heroTitleLine}>
-              {line}{' '}
-            </span>
+          {hero.titleLines.map((line, index) => (
+            <Fragment key={line}>
+              {index > 0 && ' '}
+              <span className={heroTitleLine}>{line}</span>
+            </Fragment>
           ))}
         </h1>
         <p className={clsx(title2, heroSub)}>{hero.copy}</p>
