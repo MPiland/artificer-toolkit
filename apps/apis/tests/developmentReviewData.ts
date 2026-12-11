@@ -149,6 +149,8 @@ export type ReviewContext = {
   checkpoint: (campaignId: string) => Promise<void>
   /** Builds the Campaign's content snapshots where nothing schedules them (convex-test); a live backend builds its own. */
   buildSnapshots?: (campaignId: string) => Promise<void>
+  /** Runs once the Campaign has its players and before its Run: chat is a Convex command only until the live table holds authority. */
+  beforeRun?: (campaignId: string) => Promise<void>
   log: (message: string) => void
 }
 
@@ -269,6 +271,7 @@ export async function seedMarketingData(
       checkpoint: room.checkpoint,
       buildSnapshots: room.buildSnapshots,
       releaseRoom: room.releaseRoom,
+      beforeRun: (campaignId) => seedMarketingChat(gm, players, campaignId),
       log: () => {}
     },
     MARKETING_SCENARIO
@@ -280,11 +283,11 @@ export async function seedMarketingData(
     MARKETING_HOMEBREW_SPELL.masterId,
     MARKETING_HOMEBREW_SPELL
   )
-  await seedMarketingTableTalk(gm, players)
+  await seedMarketingNotes(gm)
 }
 
-/** The table's chat and shared notes the marketing captures show beside the Encounter (RELEASE-9). */
-async function seedMarketingTableTalk(gm: ReviewAccount, players: readonly ReviewAccount[]) {
+/** The shared notes the marketing captures show on the Campaign page (RELEASE-9). */
+async function seedMarketingNotes(gm: ReviewAccount) {
   const campaignId = await findCampaign(gm.client, MARKETING_SCENARIO.campaign)
   assert.ok(campaignId, `Marketing Campaign "${MARKETING_SCENARIO.campaign}" was not built.`)
   for (const note of MARKETING_NOTES)
@@ -293,6 +296,14 @@ async function seedMarketingTableTalk(gm: ReviewAccount, players: readonly Revie
       visibility: 'SHARED',
       ...note
     })
+}
+
+/** The table chat the marketing captures show (RELEASE-9). */
+async function seedMarketingChat(
+  gm: ReviewAccount,
+  players: readonly ReviewAccount[],
+  campaignId: string
+) {
   for (const { author, body } of MARKETING_CHAT) {
     const speaker = author === 'gm' ? gm : players[author]
     assert.ok(speaker, 'A marketing chat line names a missing account.')
@@ -1603,6 +1614,7 @@ async function buildScenario(context: ReviewContext, scenario: ReviewScenario) {
   await context.buildSnapshots?.(campaignId)
   await awaitSnapshotHeads(accounts[0]!.client, campaign.gameSystemId, heroRecords[0]!.characterId)
 
+  await context.beforeRun?.(campaignId)
   const blueprint = await gm.client.mutation(api.encounters.blueprints.create, {
     gameSystemId: campaign.gameSystemId,
     name: `${scenario.campaign} encounter`,
