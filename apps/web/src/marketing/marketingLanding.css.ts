@@ -394,13 +394,6 @@ export const finalPanel = layered({
   textAlign: 'center'
 })
 
-export const finalActions = layered({
-  display: 'flex',
-  flexWrap: 'wrap',
-  justifyContent: 'center',
-  gap: foundationVars.space[4]
-})
-
 export const reveal = layered({
   width: '100%',
   display: 'grid',

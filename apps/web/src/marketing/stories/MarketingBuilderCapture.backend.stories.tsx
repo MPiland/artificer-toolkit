@@ -56,7 +56,7 @@ export const SpellDraftDesktop: StoryObj<typeof Route> = {
   }
 }
 
-const spellDetail: StoryObj<typeof Route> = {
+const spellDetail: StoryObj<typeof DetailRoute> = {
   parameters: {
     tanstack: {
       router: {
@@ -70,7 +70,7 @@ const spellDetail: StoryObj<typeof Route> = {
 }
 
 /** The same spell's detail page on a desktop, inside the app shell. */
-export const SpellDetailDesktop: StoryObj<typeof Route> = {
+export const SpellDetailDesktop: StoryObj<typeof DetailRoute> = {
   ...spellDetail,
   play: async ({ canvas }) => {
     await canvas.findByRole('heading', { name: ownedDraft.label }, { timeout: 15_000 })
@@ -79,7 +79,7 @@ export const SpellDetailDesktop: StoryObj<typeof Route> = {
 }
 
 /** The same page on a phone, inside the app shell. */
-export const SpellDetailPhone: StoryObj<typeof Route> = {
+export const SpellDetailPhone: StoryObj<typeof DetailRoute> = {
   ...spellDetail,
   play: async ({ canvas }) => {
     await canvas.findByRole('heading', { name: ownedDraft.label }, { timeout: 15_000 })
