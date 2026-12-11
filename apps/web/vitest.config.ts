@@ -101,8 +101,22 @@ const storyBrowser: BrowserConfigOptions = {
         // The Stage renderer follows its host only on a window resize, which resizing the frame does
         // not fire; the map's own fit control then refits it (dispatched, since an open drawer covers
         // the button).
-        await body.evaluate(() => window.dispatchEvent(new Event('resize')))
-        await body.evaluate(() => new Promise((done) => setTimeout(done, 400)))
+        // Pixi sizes its canvas to the host on the next animation frame after a resize, and a frame
+        // the runner has scaled may be slow to give one; resize until the canvas matches its host.
+        await body.evaluate(async () => {
+          const canvas = document.querySelector<HTMLCanvasElement>('canvas[role="img"]')
+          const host = canvas?.parentElement
+          for (let attempt = 0; attempt < 50; attempt += 1) {
+            window.dispatchEvent(new Event('resize'))
+            await new Promise((done) => setTimeout(done, 200))
+            if (!canvas || !host) return
+            if (
+              Math.abs(Number.parseFloat(canvas.style.width) - host.clientWidth) < 2 &&
+              Math.abs(Number.parseFloat(canvas.style.height) - host.clientHeight) < 2
+            )
+              return
+          }
+        })
         const fit = body.getByRole('button', { name: 'Fit map to view' })
         if ((await fit.count()) > 0) await fit.dispatchEvent('click')
         await body.evaluate(() => new Promise((done) => setTimeout(done, 800)))

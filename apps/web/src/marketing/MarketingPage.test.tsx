@@ -1,5 +1,5 @@
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { resolver, theme } from '#css/theme'
@@ -140,7 +140,12 @@ describe('MarketingLandingPage', () => {
     const { container } = renderMarketing(<MarketingLandingPage />)
 
     expect(container.querySelectorAll('a[href="/sign-up"]')).toHaveLength(0)
-    expect(screen.getAllByRole('link', { name: 'Sign in' })).not.toHaveLength(0)
+    expect(screen.queryByText(landingHero.riskReversal)).not.toBeInTheDocument()
+    // The header holds two (navigation and phone); the hero, the final section and the footer add one each.
+    expect(screen.getAllByRole('link', { name: 'Sign in' })).toHaveLength(5)
+    expect(
+      within(screen.getByTestId('marketing-footer')).getByRole('link', { name: 'Sign in' })
+    ).toHaveAttribute('href', '/sign-in')
     expect(getMarketingNavigation().map((item) => item.href)).toEqual(['#features', '/sign-in'])
   })
 

@@ -250,6 +250,8 @@ export const marketingFooter = style({
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'flex-end',
+      flexWrap: 'wrap',
+      columnGap: foundationVars.space[6],
       minHeight: '64px',
       padding: `0 ${foundationVars.space[12]}`,
       borderTop: `1px solid ${foundationVars.color.border.subtle}`,
@@ -263,6 +265,28 @@ export const marketingFooter = style({
           textAlign: 'center'
         }
       }
+    }
+  }
+})
+
+export const footerLink = style({
+  '@layer': {
+    [app]: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      minHeight: '44px',
+      color: foundationVars.color.text.accent,
+      fontWeight: 700,
+      textDecoration: 'none',
+      transition: `color ${foundationVars.motion.fast} ease`
+    }
+  },
+  selectors: {
+    '&:hover': { color: foundationVars.color.icon.hover },
+    '&:focus-visible': {
+      borderRadius: foundationVars.radius.sm,
+      outline: `2px solid ${foundationVars.color.accent.solid}`,
+      outlineOffset: '2px'
     }
   }
 })

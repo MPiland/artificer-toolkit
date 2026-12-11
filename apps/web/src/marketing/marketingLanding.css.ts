@@ -106,6 +106,27 @@ export const primaryButton = style({
   }
 })
 
+// Stands in for the primary button while public sign-up is off, so the page still offers a way in.
+export const secondaryButton = style({
+  '@layer': {
+    [app]: {
+      ...buttonLg,
+      border: `1px solid ${foundationVars.color.border.strong}`,
+      backgroundColor: 'transparent',
+      color: foundationVars.color.text.primary
+    }
+  },
+  selectors: {
+    '&:hover': {
+      borderColor: foundationVars.color.accent.solid,
+      color: foundationVars.color.text.accent,
+      transform: 'translateY(-1px)'
+    },
+    '&:active': { transform: 'scale(0.98)' },
+    '&:focus-visible': { outline: 'none', boxShadow: foundationVars.shadow.focus }
+  }
+})
+
 export const skipLink = style({
   '@layer': {
     [app]: {
@@ -312,7 +333,7 @@ export const devicePairPhone = layered({
   height: 'auto',
   border: `1px solid ${foundationVars.color.border.subtle}`,
   borderRadius: foundationVars.radius.xl,
-  boxShadow: foundationVars.shadow.floatingControl,
+  boxShadow: foundationVars.shadow.card,
   backgroundColor: foundationVars.color.surface.recessed,
   '@media': {
     'screen and (min-width: 1024px)': {

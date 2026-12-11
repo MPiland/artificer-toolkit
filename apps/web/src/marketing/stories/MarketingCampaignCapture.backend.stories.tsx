@@ -81,7 +81,7 @@ export const ChatDesktop: Story = {
     await saveMarketingCapture(
       'chat-desktop',
       { width: 1280, height: 800 },
-      { hide: ['.mantine-Drawer-overlay'] }
+      { hide: ['.mantine-Drawer-overlay', '.mantine-Tooltip-tooltip'] }
     )
   }
 }

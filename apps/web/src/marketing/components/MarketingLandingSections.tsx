@@ -51,6 +51,7 @@ import {
   landingSectionRaised,
   mutedCopy,
   primaryButton,
+  secondaryButton,
   sectionIntro,
   title2
 } from '../marketingLanding.css'
@@ -100,7 +101,11 @@ function SignUpButton({
     <MarketingRouteLink className={primaryButton} to='/sign-up'>
       {label}
     </MarketingRouteLink>
-  ) : null
+  ) : (
+    <MarketingRouteLink className={secondaryButton} to='/sign-in'>
+      Sign in
+    </MarketingRouteLink>
+  )
 }
 
 export function LandingHero({ publicSignUpEnabled }: { publicSignUpEnabled: boolean }) {
@@ -116,7 +121,9 @@ export function LandingHero({ publicSignUpEnabled }: { publicSignUpEnabled: bool
           ))}
         </h1>
         <SignUpButton publicSignUpEnabled={publicSignUpEnabled} label={hero.primaryCta} />
-        <p className={clsx(caption2, heroProof)}>{hero.riskReversal}</p>
+        {publicSignUpEnabled ? (
+          <p className={clsx(caption2, heroProof)}>{hero.riskReversal}</p>
+        ) : null}
       </div>
       <ProductImage className={landingHeroFrame} image={hero.image} priority />
     </section>
@@ -175,9 +182,11 @@ export function LandingFeatures({ publicSignUpEnabled }: { publicSignUpEnabled: 
             )
           })}
         </ul>
-        <div className={featureCta}>
-          <SignUpButton publicSignUpEnabled={publicSignUpEnabled} label={hero.primaryCta} />
-        </div>
+        {publicSignUpEnabled ? (
+          <div className={featureCta}>
+            <SignUpButton publicSignUpEnabled label={hero.primaryCta} />
+          </div>
+        ) : null}
       </LandingReveal>
     </section>
   )
@@ -244,7 +253,9 @@ export function LandingFinalCta({ publicSignUpEnabled }: { publicSignUpEnabled: 
             {landingFinal.title}
           </h2>
           <SignUpButton publicSignUpEnabled={publicSignUpEnabled} label={landingFinal.primaryCta} />
-          <p className={clsx(caption2, heroProof)}>{landingFinal.riskReversal}</p>
+          {publicSignUpEnabled ? (
+            <p className={clsx(caption2, heroProof)}>{landingFinal.riskReversal}</p>
+          ) : null}
         </div>
       </LandingReveal>
     </section>
