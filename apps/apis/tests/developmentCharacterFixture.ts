@@ -58,12 +58,6 @@ export async function prepareDevelopmentCharacter(
   assert.equal(classDocument.category, 'BASE')
   if (classDocument.category !== 'BASE') throw new Error('Expected a base Class')
   const backgroundDocument = backgroundAuthoredDtoSchema.parse(background.payload)
-  const grantedOnly = <T extends { selectionKind: string }>(
-    proficiencies: readonly T[]
-  ): NoInfer<T>[] =>
-    keepGrantedProficiencies
-      ? proficiencies.filter(({ selectionKind }) => selectionKind === 'GRANTED')
-      : []
   const groupId = crypto.randomUUID()
   const optionId = crypto.randomUUID()
   async function publish(draft: AuthoredDraftResult, payload = draft.payload) {
@@ -95,7 +89,9 @@ export async function prepareDevelopmentCharacter(
   await publish(background, {
     ...background.payload,
     features: [],
-    proficiencies: grantedOnly(backgroundDocument.proficiencies),
+    proficiencies: keepGrantedProficiencies
+      ? backgroundDocument.proficiencies.filter(({ selectionKind }) => selectionKind === 'GRANTED')
+      : [],
     startingEquipment: {
       id: crypto.randomUUID(),
       sets: [
@@ -133,7 +129,11 @@ export async function prepareDevelopmentCharacter(
     ...baseClass.payload,
     features: [],
     ...options,
-    proficiencies: options.proficiencies ?? grantedOnly(classDocument.proficiencies),
+    proficiencies:
+      options.proficiencies ??
+      (keepGrantedProficiencies
+        ? classDocument.proficiencies.filter(({ selectionKind }) => selectionKind === 'GRANTED')
+        : []),
     startingEquipment: { id: crypto.randomUUID(), sets: [] }
   })
   const draft = await owner.mutation(api.characters.drafts.create, {
