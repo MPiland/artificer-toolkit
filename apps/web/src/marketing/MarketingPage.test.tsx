@@ -20,7 +20,6 @@ import {
   landingBenefits,
   landingFaq,
   landingHero,
-  landingImport,
   landingPhone,
   landingSteps,
   landingTagline
@@ -208,12 +207,14 @@ describe('MarketingLandingPage', () => {
       expect(screen.getByText(benefit.lead)).toBeInTheDocument()
       expect(screen.getByText(benefit.detail)).toBeInTheDocument()
     }
-    expect(screen.getByRole('heading', { name: landingImport.title })).toBeInTheDocument()
-    for (const detail of landingImport.details) {
-      expect(screen.getByText(detail)).toBeInTheDocument()
-    }
     expect(screen.getByRole('heading', { name: landingPhone.title })).toBeInTheDocument()
-    expect(screen.queryByText(/SRD|testimonial/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/SRD|testimonial|import|D&D Beyond|Foundry|Roll20/i)
+    ).not.toBeInTheDocument()
+    expect(landingFaq.map((item) => item.question)).toEqual([
+      'Is it free?',
+      'Can I use it on my phone?'
+    ])
     for (const item of landingFaq) {
       expect(screen.getByText(item.question)).toBeInTheDocument()
     }

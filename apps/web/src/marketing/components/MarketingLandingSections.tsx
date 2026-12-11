@@ -11,7 +11,6 @@ import {
   landingFaq,
   landingFinal,
   landingHero as hero,
-  landingImport,
   landingPhone,
   landingSteps,
   landingTagline
@@ -37,8 +36,6 @@ import {
   heroProofIcon,
   heroSub,
   heroTitleLine,
-  importDetails,
-  importPanel,
   landingHero,
   landingHeroFrame,
   landingHeroText,
@@ -49,6 +46,7 @@ import {
   phoneRow,
   primaryButton,
   secondaryButton,
+  sectionIntro,
   stepIcon,
   stepItem,
   stepList,
@@ -151,33 +149,11 @@ export function LandingBenefits() {
   )
 }
 
-export function LandingImport() {
-  return (
-    <section className={landingSection} aria-labelledby='import-title'>
-      <LandingReveal>
-        <div className={importPanel}>
-          <h2 id='import-title' className={heading3}>
-            {landingImport.title}
-          </h2>
-          <p className={clsx(title2, mutedCopy)}>{landingImport.copy}</p>
-          <ul className={importDetails}>
-            {landingImport.details.map((detail) => (
-              <li key={detail} className={clsx(body3, mutedCopy)}>
-                {detail}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </LandingReveal>
-    </section>
-  )
-}
-
 export function LandingPhone() {
   return (
     <section className={landingSectionRaised} aria-labelledby='phone-title'>
       <LandingReveal>
-        <div className={importPanel}>
+        <div className={sectionIntro}>
           <h2 id='phone-title' className={heading3}>
             {landingPhone.title}
           </h2>

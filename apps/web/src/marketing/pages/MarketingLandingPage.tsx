@@ -4,7 +4,6 @@ import {
   LandingFinalCta,
   LandingHero,
   LandingHowItWorks,
-  LandingImport,
   LandingPhone,
   LandingTagline,
   MarketingFooter,
@@ -34,7 +33,6 @@ export function MarketingLandingPage({
         <LandingHero publicSignUpEnabled={publicSignUpEnabled} />
         <LandingTagline />
         <LandingHowItWorks />
-        <LandingImport />
         <LandingPhone />
         <LandingBenefits />
         <LandingFaq />

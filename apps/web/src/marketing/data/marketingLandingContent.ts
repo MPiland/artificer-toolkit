@@ -39,16 +39,6 @@ export const landingBenefits = [
   { lead: 'One library.', detail: 'What you build in the builder shows up at the table.' }
 ] as const
 
-export const landingImport = {
-  title: 'Bring what you already made',
-  copy: 'Import your characters from D&D Beyond with a character sheet link, or from Foundry with an actor export file, then keep building here.',
-  details: [
-    'A D&D Beyond import also brings the homebrew spells, feats and equipment attached to that character, and you choose whether each arrives ready to use or as a draft.',
-    'A Foundry import brings the character only.',
-    'Features and automation from either tool are not carried over, so review each character after you import it.'
-  ]
-} as const
-
 export const landingPhone = {
   title: 'Build and find from your phone',
   copy: 'Character building, homebrew authoring and the Social Hub work on a phone. The live table needs a large tablet or a computer.',
@@ -70,43 +60,13 @@ export const landingPhone = {
 
 export const landingFaq = [
   {
-    question: 'What is Artificer Toolkit?',
-    answer:
-      'A character builder, homebrew editor, group finder and live virtual table for tabletop RPGs, in one app.'
-  },
-  {
-    question: 'Can I bring my existing characters and homebrew?',
-    answer:
-      'Characters, yes. Import from D&D Beyond with a character sheet link, or from Foundry with an actor export file. A D&D Beyond import also brings the homebrew spells, feats and equipment attached to that character. A Foundry import brings the character only.'
-  },
-  {
-    question: "Can I use my homebrew in someone else's campaign?",
-    answer: 'Yes. When you join a campaign, you can share your homebrew with it.'
-  },
-  {
-    question: 'Who can see my homebrew?',
-    answer: 'Only you, until you share it into a campaign.'
-  },
-  {
-    question: 'Do I need to install anything?',
-    answer: 'No. It runs in your browser.'
-  },
-  {
-    question: 'What device should I use?',
-    answer: 'The live table works best on a large tablet or a computer.'
-  },
-  {
-    question: 'How do I find a group?',
-    answer: 'Browse Social Hub listings and apply, or list your own table.'
+    question: 'Is it free?',
+    answer: "There's a free plan, and you don't need a credit card to sign up."
   },
   {
     question: 'Can I use it on my phone?',
     answer:
       'Yes, for building characters and homebrew and for the Social Hub. The live table works best on a large tablet or a computer.'
-  },
-  {
-    question: 'How much does it cost?',
-    answer: "There's a free plan, and you don't need a credit card to sign up."
   }
 ] as const
 

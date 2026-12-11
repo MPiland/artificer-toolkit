@@ -283,21 +283,13 @@ export const benefitList = layered({
 
 export const benefitItem = layered({ display: 'grid', gap: foundationVars.space[2] })
 
-export const importPanel = layered({
+export const sectionIntro = layered({
   display: 'grid',
   justifyItems: 'center',
   gap: foundationVars.space[4],
   width: '100%',
   maxWidth: '680px',
   textAlign: 'center'
-})
-
-export const importDetails = layered({
-  display: 'grid',
-  gap: foundationVars.space[3],
-  margin: 0,
-  padding: 0,
-  listStyle: 'none'
 })
 
 export const phoneRow = layered({
