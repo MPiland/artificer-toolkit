@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { landingSeo } from '#app/marketing/data/marketingLandingContent'
-import { MarketingPage } from '#app/marketing/pages'
+import { MarketingLandingPage } from '#app/marketing/pages'
 import { shouldRedirectRootToHome } from './-guestRouteGuards'
 
 export const Route = createFileRoute('/_guest/')({
@@ -25,5 +25,5 @@ export const Route = createFileRoute('/_guest/')({
 function MarketingRoute() {
   const { featureFlags } = Route.useRouteContext()
 
-  return <MarketingPage publicSignUpEnabled={featureFlags?.publicSignUpEnabled} />
+  return <MarketingLandingPage publicSignUpEnabled={featureFlags?.publicSignUpEnabled} />
 }

@@ -36,7 +36,8 @@ const storyBrowser: BrowserConfigOptions = {
     async saveMarketingCapture(
       { iframe },
       name: string,
-      size: { width: number; height: number | 'page' }
+      size: { width: number; height: number | 'page' },
+      crop: { collapse?: string[]; hide?: string[]; element?: string } = {}
     ) {
       const output = process.env.CONVEX_E2E_OUTPUT
       if (!output) return
@@ -75,14 +76,37 @@ const storyBrowser: BrowserConfigOptions = {
           )
           await resize(`${size.width}px`, `${pageHeight}px`, true)
         }
+        // A crop removes what the shot leaves out (a toolbar) before the map is fitted, so the map
+        // fills the space; it may also hide overlays and shoot one element instead of the page.
+        const injectCrop = (selectors: string[] | undefined, rule: string) =>
+          selectors?.length
+            ? body.evaluate(
+                (_, to) => {
+                  const style = document.createElement('style')
+                  style.dataset.marketingCrop = ''
+                  style.textContent = `${to.selectors.join(',')}{${to.rule}}`
+                  document.head.append(style)
+                },
+                { selectors, rule }
+              )
+            : undefined
+        await injectCrop(crop.collapse, 'display:none !important')
         // The Stage renderer resizes to its host on the next frame; the map's own fit control then
         // refits it (dispatched, since an open drawer covers the button).
         await body.evaluate(() => new Promise((done) => setTimeout(done, 400)))
         const fit = body.getByRole('button', { name: 'Fit map to view' })
         if ((await fit.count()) > 0) await fit.dispatchEvent('click')
         await body.evaluate(() => new Promise((done) => setTimeout(done, 800)))
-        await body.screenshot({ path: join(directory, `${name}.png`) })
+        // Hidden, not removed, so the layout the map was fitted to does not move.
+        await injectCrop(crop.hide, 'visibility:hidden !important')
+        const shot = crop.element ? iframe.locator(crop.element).first() : body
+        await shot.screenshot({ path: join(directory, `${name}.png`) })
       } finally {
+        await body.evaluate(() =>
+          document.head
+            .querySelectorAll('style[data-marketing-crop]')
+            .forEach((rule) => rule.remove())
+        )
         await resize('', '', false)
       }
     }

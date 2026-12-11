@@ -1,9 +1,9 @@
 import {
-  LandingBenefits,
   LandingFaq,
+  LandingFeatureSections,
+  LandingFeatures,
   LandingFinalCta,
   LandingHero,
-  LandingHowItWorks,
   LandingPhone,
   LandingTagline,
   MarketingFooter,
@@ -12,7 +12,7 @@ import {
 import { marketingRoot } from '../marketing.css'
 import { landingPage, skipLink } from '../marketingLanding.css'
 
-/** Comp F: the landing page layout, with one primary action and the sections in conversion order. */
+/** The landing page: one primary action, with the sections in conversion order. */
 export function MarketingLandingPage({
   publicSignUpEnabled = false
 }: {
@@ -31,10 +31,10 @@ export function MarketingLandingPage({
       <MarketingHeader publicSignUpEnabled={publicSignUpEnabled} showSignUpLink={false} />
       <main id='main-content'>
         <LandingHero publicSignUpEnabled={publicSignUpEnabled} />
-        <LandingTagline />
-        <LandingHowItWorks />
         <LandingPhone />
-        <LandingBenefits />
+        <LandingTagline />
+        <LandingFeatures publicSignUpEnabled={publicSignUpEnabled} />
+        <LandingFeatureSections />
         <LandingFaq />
         <LandingFinalCta publicSignUpEnabled={publicSignUpEnabled} />
       </main>

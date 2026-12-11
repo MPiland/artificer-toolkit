@@ -4,10 +4,17 @@ declare module 'vitest/browser' {
   interface BrowserCommands {
     saveMarketingCapture: (
       name: string,
-      size: { width: number; height: number | 'page' }
+      size: { width: number; height: number | 'page' },
+      crop: MarketingCrop
     ) => Promise<void>
   }
 }
+
+/**
+ * What a capture leaves out: selectors removed from the layout before the map is fitted
+ * (`collapse`), selectors hidden in place (`hide`), and one element to shoot instead of the page.
+ */
+type MarketingCrop = { collapse?: string[]; hide?: string[]; element?: string }
 
 /**
  * Saves the story's rendered page as `<name>.png` in the browser proof's evidence folder, once
@@ -17,7 +24,8 @@ declare module 'vitest/browser' {
  */
 export async function saveMarketingCapture(
   name: string,
-  size: { width: number; height: number | 'page' } = { width: 1440, height: 900 }
+  size: { width: number; height: number | 'page' } = { width: 1440, height: 900 },
+  crop: MarketingCrop = {}
 ) {
   const browser = await import('vitest/browser').catch(() => null)
   if (!browser) return
@@ -31,5 +39,5 @@ export async function saveMarketingCapture(
     { timeout: 20_000 }
   )
   await document.fonts.ready
-  await browser.commands.saveMarketingCapture(name, size)
+  await browser.commands.saveMarketingCapture(name, size, crop)
 }

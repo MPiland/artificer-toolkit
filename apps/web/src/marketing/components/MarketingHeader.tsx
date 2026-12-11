@@ -21,7 +21,7 @@ export function MarketingHeader({
   publicSignUpEnabled?: boolean
   showSignUpLink?: boolean
 }) {
-  const navigation = getMarketingNavigation(publicSignUpEnabled)
+  const navigation = getMarketingNavigation()
 
   return (
     <header className={marketingHeader} data-testid='marketing-header'>

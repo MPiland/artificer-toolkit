@@ -62,7 +62,9 @@ import {
   STORY_PLAYER_CAMPAIGN,
   STORY_DRAFT_ONLY,
   STORY_HELD_EQUIPMENT,
+  MARKETING_CHAT,
   MARKETING_HOMEBREW_SPELL,
+  MARKETING_NOTES,
   STORY_RECORDS,
   STORY_PREPARED_SPELLS,
   STORY_SPELL_NOTE,
@@ -278,6 +280,30 @@ export async function seedMarketingData(
     MARKETING_HOMEBREW_SPELL.masterId,
     MARKETING_HOMEBREW_SPELL
   )
+  await seedMarketingTableTalk(gm, players)
+}
+
+/** The table's chat and shared notes the marketing captures show beside the Encounter (RELEASE-9). */
+async function seedMarketingTableTalk(gm: ReviewAccount, players: readonly ReviewAccount[]) {
+  const campaignId = await findCampaign(gm.client, MARKETING_SCENARIO.campaign)
+  assert.ok(campaignId, `Marketing Campaign "${MARKETING_SCENARIO.campaign}" was not built.`)
+  for (const note of MARKETING_NOTES)
+    await gm.client.mutation(api.campaigns.notebooks.create, {
+      campaignId,
+      visibility: 'SHARED',
+      ...note
+    })
+  for (const { author, body } of MARKETING_CHAT) {
+    const speaker = author === 'gm' ? gm : players[author]
+    assert.ok(speaker, 'A marketing chat line names a missing account.')
+    await speaker.client.mutation(api.campaigns.chat.send, {
+      campaignId,
+      room: 'TABLE',
+      mode: 'OOC',
+      body,
+      clientNonce: crypto.randomUUID()
+    })
+  }
 }
 
 /**

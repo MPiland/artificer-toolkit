@@ -69,10 +69,30 @@ async function settledTable(canvasElement: HTMLElement) {
   return page
 }
 
+const stage = 'section[aria-label^="Live scene"]'
+const toolbar = '[role="toolbar"]'
+
+/** The hero: the map and its tokens alone, without the toolbar, the header or the overlay pills. */
+export const HeroTable: Story = {
+  play: async ({ canvasElement }) => {
+    await settledTable(canvasElement)
+    await saveMarketingCapture(
+      'hero-table',
+      { width: 1440, height: 900 },
+      { collapse: [toolbar], hide: [`${stage} canvas ~ *`], element: `${stage} canvas` }
+    )
+  }
+}
+
+/** The table's own section: the whole stage with the toolbar cropped away. */
 export const LiveTable: Story = {
   play: async ({ canvasElement }) => {
     await settledTable(canvasElement)
-    await saveMarketingCapture('live-table', { width: 1100, height: 700 })
+    await saveMarketingCapture(
+      'live-table',
+      { width: 1280, height: 800 },
+      { collapse: [toolbar], element: stage }
+    )
   }
 }
 
@@ -86,6 +106,10 @@ export const TurnOrder: Story = {
     await waitFor(() => expect(drawer.getByText(`Round ${round}`)).toBeVisible())
     for (const { label } of actors)
       await expect(drawer.getAllByText(label).length).toBeGreaterThan(0)
-    await saveMarketingCapture('encounter-turn-order', { width: 1280, height: 720 })
+    await saveMarketingCapture(
+      'encounter-turn-order',
+      { width: 1280, height: 800 },
+      { collapse: [toolbar] }
+    )
   }
 }

@@ -1,41 +1,48 @@
 import {
   IconChevronDown,
-  IconCircleCheck,
-  IconTools,
+  IconMap2,
+  IconMessages,
+  IconNotebook,
+  IconSwords,
   IconUsersGroup,
-  IconMap2
+  IconWand
 } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { Fragment } from 'react'
 import {
-  landingBenefits,
   landingFaq,
+  landingFeatures,
   landingFinal,
   landingHero as hero,
   landingPhone,
-  landingSteps,
   landingTagline
 } from '../data/marketingLandingContent'
 import {
-  benefitItem,
-  benefitList,
-  body1,
   body3,
   caption2,
+  devicePair,
+  devicePairDesktop,
+  devicePairPhone,
   faqAnswer,
   faqChevron,
   faqItem,
   faqList,
   faqQuestion,
-  finalActions,
+  featureCta,
+  featureGrid,
+  featureIcon,
+  featureItem,
+  featureMedia,
+  featureRow,
+  featureRowFlipped,
+  featureText,
+  featureTextFlipped,
   finalPanel,
   heading1,
   heading2,
   heading3,
   heading5,
   heroProof,
-  heroProofIcon,
-  heroSub,
   heroTitleLine,
   landingHero,
   landingHeroFrame,
@@ -43,14 +50,8 @@ import {
   landingSection,
   landingSectionRaised,
   mutedCopy,
-  phoneImage,
-  phoneRow,
   primaryButton,
-  secondaryButton,
   sectionIntro,
-  stepIcon,
-  stepItem,
-  stepList,
   title2
 } from '../marketingLanding.css'
 import { LandingReveal } from './LandingReveal'
@@ -58,11 +59,49 @@ import { LandingTaglineReveal } from './LandingTaglineReveal'
 import { MarketingRouteLink } from './MarketingLinks'
 import { ProductImage } from './ProductImage'
 
-const stepIcons = {
-  build: IconTools,
-  find: IconUsersGroup,
-  play: IconMap2
+const featureIcons = {
+  homebrew: IconWand,
+  'social-hub': IconUsersGroup,
+  'virtual-tabletop': IconMap2,
+  encounters: IconSwords,
+  chat: IconMessages,
+  campaigns: IconNotebook
 } as const
+
+type LandingImage = { src: string; alt: string; width: number; height: number }
+
+/** A phone capture over the corner of a desktop capture, or the desktop capture alone. */
+function DeviceImages({ desktop, phone }: { desktop: LandingImage; phone?: LandingImage }) {
+  if (!phone) return <ProductImage image={desktop} />
+  return (
+    <div className={devicePair}>
+      <ProductImage className={devicePairDesktop} image={desktop} />
+      <img
+        className={devicePairPhone}
+        src={phone.src}
+        alt={phone.alt}
+        width={phone.width}
+        height={phone.height}
+        loading='lazy'
+        decoding='async'
+      />
+    </div>
+  )
+}
+
+function SignUpButton({
+  publicSignUpEnabled,
+  label
+}: {
+  publicSignUpEnabled: boolean
+  label: string
+}) {
+  return publicSignUpEnabled ? (
+    <MarketingRouteLink className={primaryButton} to='/sign-up'>
+      {label}
+    </MarketingRouteLink>
+  ) : null
+}
 
 export function LandingHero({ publicSignUpEnabled }: { publicSignUpEnabled: boolean }) {
   return (
@@ -76,77 +115,10 @@ export function LandingHero({ publicSignUpEnabled }: { publicSignUpEnabled: bool
             </Fragment>
           ))}
         </h1>
-        <p className={clsx(title2, heroSub)}>{hero.copy}</p>
-        {publicSignUpEnabled ? (
-          <MarketingRouteLink className={primaryButton} to='/sign-up'>
-            {hero.primaryCta}
-          </MarketingRouteLink>
-        ) : null}
-        <p className={clsx(caption2, heroProof)}>
-          <IconCircleCheck className={heroProofIcon} size={16} aria-hidden='true' />
-          {hero.riskReversal}
-        </p>
+        <SignUpButton publicSignUpEnabled={publicSignUpEnabled} label={hero.primaryCta} />
+        <p className={clsx(caption2, heroProof)}>{hero.riskReversal}</p>
       </div>
       <ProductImage className={landingHeroFrame} image={hero.image} priority />
-    </section>
-  )
-}
-
-export function LandingTagline() {
-  return (
-    <section className={landingSection} aria-label='What it is'>
-      <LandingTaglineReveal text={landingTagline} />
-    </section>
-  )
-}
-
-export function LandingHowItWorks() {
-  return (
-    <section
-      id='features'
-      className={landingSectionRaised}
-      aria-labelledby='how-it-works-title'
-      data-marketing-scroll-target='features'
-    >
-      <LandingReveal>
-        <h2 id='how-it-works-title' className={heading2}>
-          How it works
-        </h2>
-        <ol className={stepList}>
-          {landingSteps.map((step) => {
-            const Icon = stepIcons[step.id]
-            return (
-              <li key={step.id} className={stepItem}>
-                <span className={stepIcon}>
-                  <Icon size={24} aria-hidden='true' />
-                </span>
-                <h3 className={heading5}>{step.title}</h3>
-                <p className={clsx(body3, mutedCopy)}>{step.copy}</p>
-              </li>
-            )
-          })}
-        </ol>
-      </LandingReveal>
-    </section>
-  )
-}
-
-export function LandingBenefits() {
-  return (
-    <section className={landingSection} aria-labelledby='benefits-title'>
-      <LandingReveal>
-        <h2 id='benefits-title' className={heading2}>
-          What you get
-        </h2>
-        <ul className={benefitList}>
-          {landingBenefits.map((benefit) => (
-            <li key={benefit.lead} className={benefitItem}>
-              <strong className={body1}>{benefit.lead}</strong>
-              <span className={clsx(body3, mutedCopy)}>{benefit.detail}</span>
-            </li>
-          ))}
-        </ul>
-      </LandingReveal>
     </section>
   )
 }
@@ -161,23 +133,83 @@ export function LandingPhone() {
           </h2>
           <p className={clsx(title2, mutedCopy)}>{landingPhone.copy}</p>
         </div>
-        <div className={phoneRow}>
-          {landingPhone.images.map((image) => (
-            <img
-              key={image.src}
-              className={phoneImage}
-              src={image.src}
-              alt={image.alt}
-              width={image.width}
-              height={image.height}
-              loading='lazy'
-              decoding='async'
-            />
-          ))}
+        <div className={featureMedia}>
+          <DeviceImages desktop={landingPhone.desktop} phone={landingPhone.phone} />
         </div>
       </LandingReveal>
     </section>
   )
+}
+
+export function LandingTagline() {
+  return (
+    <section className={landingSection} aria-label='What it is'>
+      <LandingTaglineReveal text={landingTagline} />
+    </section>
+  )
+}
+
+export function LandingFeatures({ publicSignUpEnabled }: { publicSignUpEnabled: boolean }) {
+  return (
+    <section
+      id='features'
+      className={landingSectionRaised}
+      aria-labelledby='features-title'
+      data-marketing-scroll-target='features'
+    >
+      <LandingReveal>
+        <h2 id='features-title' className={heading2}>
+          Everything in one kit
+        </h2>
+        <ul className={featureGrid}>
+          {landingFeatures.map((feature) => {
+            const Icon = featureIcons[feature.id]
+            return (
+              <li key={feature.id} className={featureItem}>
+                <span className={featureIcon}>
+                  <Icon size={24} aria-hidden='true' />
+                </span>
+                <h3 className={heading5}>{feature.title}</h3>
+                <p className={clsx(body3, mutedCopy)}>{feature.blurb}</p>
+              </li>
+            )
+          })}
+        </ul>
+        <div className={featureCta}>
+          <SignUpButton publicSignUpEnabled={publicSignUpEnabled} label={hero.primaryCta} />
+        </div>
+      </LandingReveal>
+    </section>
+  )
+}
+
+export function LandingFeatureSections() {
+  return landingFeatures.map((feature, index) => {
+    const flipped = index % 2 === 1
+    return (
+      <section
+        key={feature.id}
+        id={`feature-${feature.id}`}
+        className={index % 2 === 0 ? landingSection : landingSectionRaised}
+        aria-labelledby={`feature-${feature.id}-title`}
+      >
+        <LandingReveal>
+          <div className={clsx(featureRow, flipped && featureRowFlipped)}>
+            <div className={clsx(featureText, flipped && featureTextFlipped)}>
+              <h2 id={`feature-${feature.id}-title`} className={heading3}>
+                {feature.heading}
+              </h2>
+              <p className={clsx(title2, mutedCopy)}>{feature.body}</p>
+            </div>
+            <DeviceImages
+              desktop={feature.desktop}
+              phone={'phone' in feature ? feature.phone : undefined}
+            />
+          </div>
+        </LandingReveal>
+      </section>
+    )
+  })
 }
 
 export function LandingFaq() {
@@ -209,20 +241,10 @@ export function LandingFinalCta({ publicSignUpEnabled }: { publicSignUpEnabled: 
       <LandingReveal>
         <div className={finalPanel}>
           <h2 id='landing-final-title' className={heading2}>
-            {hero.titleLines.join(' ')}
+            {landingFinal.title}
           </h2>
-          <p className={clsx(title2, heroSub)}>{hero.copy}</p>
-          <div className={finalActions}>
-            {publicSignUpEnabled ? (
-              <MarketingRouteLink className={primaryButton} to='/sign-up'>
-                {hero.primaryCta}
-              </MarketingRouteLink>
-            ) : null}
-            <MarketingRouteLink className={secondaryButton} to='/sign-in'>
-              {landingFinal.secondaryCta}
-            </MarketingRouteLink>
-          </div>
-          <p className={clsx(caption2, mutedCopy)}>{hero.riskReversal}</p>
+          <SignUpButton publicSignUpEnabled={publicSignUpEnabled} label={landingFinal.primaryCta} />
+          <p className={clsx(caption2, heroProof)}>{landingFinal.riskReversal}</p>
         </div>
       </LandingReveal>
     </section>

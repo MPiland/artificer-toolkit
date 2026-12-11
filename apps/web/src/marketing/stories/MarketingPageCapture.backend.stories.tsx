@@ -1,22 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { within } from 'storybook/test'
-import { MarketingLandingPage, MarketingPage } from '../pages'
+import { MarketingLandingPage } from '../pages'
 import { saveMarketingCapture } from './saveMarketingCapture'
 
-// Review screenshots of the marketing page itself, at desktop and phone widths (RELEASE-9). The
+// Review screenshots of the landing page itself at its four reviewed widths (RELEASE-9). The
 // browser proof keeps them with the product captures; nothing is asserted beyond the page loading.
 const meta = {
   title: 'Guest/Marketing/Page captures',
   parameters: { layout: 'fullscreen' },
-  render: (_args, { name }) =>
-    name.startsWith('Landing') ? (
-      <MarketingLandingPage publicSignUpEnabled />
-    ) : (
-      <MarketingPage
-        publicSignUpEnabled
-        heroVariant={name.startsWith('Spells') ? 'spells' : 'homebrew'}
-      />
-    )
+  render: () => <MarketingLandingPage publicSignUpEnabled />
 } satisfies Meta
 
 export default meta
@@ -30,8 +22,8 @@ const pageLoaded = async (canvasElement: HTMLElement) => {
   )
 }
 
-// The landing page reveals sections as they enter the viewport, so a full page capture first
-// scrolls through the page the way a reader does.
+// The page reveals sections as they enter the viewport, so a full page capture first scrolls
+// through the page the way a reader does.
 const scrollThroughPage = async (canvasElement: HTMLElement) => {
   for (const node of canvasElement.querySelectorAll('main section, main section *')) {
     node.scrollIntoView({ block: 'center' })
@@ -40,46 +32,18 @@ const scrollThroughPage = async (canvasElement: HTMLElement) => {
   await new Promise((resolve) => setTimeout(resolve, 600))
 }
 
-export const Desktop: Story = {
-  play: async ({ canvasElement }) => {
-    await pageLoaded(canvasElement)
-    await saveMarketingCapture('comp-d-1440', { width: 1440, height: 'page' })
-  }
-}
-
-export const Phone: Story = {
-  play: async ({ canvasElement }) => {
-    await pageLoaded(canvasElement)
-    await saveMarketingCapture('comp-d-375', { width: 375, height: 'page' })
-  }
-}
-
-export const SpellsDesktop: Story = {
-  play: async ({ canvasElement }) => {
-    await pageLoaded(canvasElement)
-    await saveMarketingCapture('comp-e-1440', { width: 1440, height: 'page' })
-  }
-}
-
-export const SpellsPhone: Story = {
-  play: async ({ canvasElement }) => {
-    await pageLoaded(canvasElement)
-    await saveMarketingCapture('comp-e-375', { width: 375, height: 'page' })
-  }
-}
-
-export const LandingDesktop: Story = {
-  play: async ({ canvasElement }) => {
+const capturesAt =
+  (name: string, width: number): Story['play'] =>
+  async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
     await scrollThroughPage(canvasElement)
-    await saveMarketingCapture('comp-f-1440', { width: 1440, height: 'page' })
+    await saveMarketingCapture(name, { width, height: 'page' })
   }
-}
 
-export const LandingPhone: Story = {
-  play: async ({ canvasElement }) => {
-    await pageLoaded(canvasElement)
-    await scrollThroughPage(canvasElement)
-    await saveMarketingCapture('comp-f-375', { width: 375, height: 'page' })
-  }
-}
+export const Desktop: Story = { play: capturesAt('landing-1440', 1440) }
+
+export const TabletLandscape: Story = { play: capturesAt('landing-1024', 1024) }
+
+export const TabletPortrait: Story = { play: capturesAt('landing-768', 768) }
+
+export const Phone: Story = { play: capturesAt('landing-375', 375) }
