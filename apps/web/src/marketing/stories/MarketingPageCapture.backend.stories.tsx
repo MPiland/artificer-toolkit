@@ -30,6 +30,16 @@ const pageLoaded = async (canvasElement: HTMLElement) => {
   )
 }
 
+// The landing page reveals sections as they enter the viewport, so a full page capture first
+// scrolls through the page the way a reader does.
+const scrollThroughPage = async () => {
+  const step = Math.max(window.innerHeight / 2, 200)
+  for (let top = 0; top <= document.documentElement.scrollHeight; top += step) {
+    window.scrollTo({ top })
+    await new Promise((resolve) => setTimeout(resolve, 150))
+  }
+}
+
 export const Desktop: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
@@ -61,6 +71,7 @@ export const SpellsPhone: Story = {
 export const LandingDesktop: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
+    await scrollThroughPage()
     await saveMarketingCapture('comp-f-1440', { width: 1440, height: 'page' })
   }
 }
@@ -68,6 +79,7 @@ export const LandingDesktop: Story = {
 export const LandingPhone: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
+    await scrollThroughPage()
     await saveMarketingCapture('comp-f-375', { width: 375, height: 'page' })
   }
 }
