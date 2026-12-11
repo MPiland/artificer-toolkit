@@ -18,7 +18,9 @@ export function LandingTaglineReveal({ text }: { text: string }) {
             (entry) =>
               entry.isIntersecting || entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0)
           )
-          .map((entry) => Number((entry.target as HTMLElement).dataset.index))
+          .flatMap((entry) =>
+            entry.target instanceof HTMLElement ? [Number(entry.target.dataset.index)] : []
+          )
         if (reached.length === 0) return
         setActive((current) => new Set([...current, ...reached]))
         for (const index of reached) {

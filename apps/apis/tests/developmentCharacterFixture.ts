@@ -58,7 +58,9 @@ export async function prepareDevelopmentCharacter(
   assert.equal(classDocument.category, 'BASE')
   if (classDocument.category !== 'BASE') throw new Error('Expected a base Class')
   const backgroundDocument = backgroundAuthoredDtoSchema.parse(background.payload)
-  const grantedOnly = <T extends { selectionKind: string }>(proficiencies: readonly T[]) =>
+  const grantedOnly = <T extends { selectionKind: string }>(
+    proficiencies: readonly T[]
+  ): NoInfer<T>[] =>
     keepGrantedProficiencies
       ? proficiencies.filter(({ selectionKind }) => selectionKind === 'GRANTED')
       : []

@@ -53,14 +53,15 @@ export async function createDevelopmentSpellCharacter(
       ...(keepGrantedProficiencies && {
         // The Wizard's saving throws, and the Class's simple weapon grant, which the Sheet lists by name.
         proficiencies: [
-          ...wizard.proficiencies.filter(
+          ...(wizard.proficiencies ?? []).filter(
             ({ selectionKind, proficiencyKind }) =>
               selectionKind === 'GRANTED' && proficiencyKind === 'SAVE_ABILITY'
           ),
-          ...fighter.proficiencies.filter(
+          ...(fighter.proficiencies ?? []).filter(
             (proficiency) =>
               proficiency.proficiencyKind === 'EQUIPMENT_PROPERTY' &&
               proficiency.category === 'WEAPON' &&
+              'properties' in proficiency &&
               proficiency.properties.includes('SIMPLE')
           )
         ]
