@@ -74,6 +74,7 @@ async function settledTable(canvasElement: HTMLElement) {
 
 const stage = 'section[aria-label^="Live scene"]'
 const toolbar = '[role="toolbar"]'
+const header = `${stage} > div:first-child`
 
 /** The hero: the map and its tokens alone, without the toolbar, the header or the overlay pills. */
 export const HeroTable: Story = {
@@ -82,7 +83,7 @@ export const HeroTable: Story = {
     await saveMarketingCapture(
       'hero-table',
       { width: 1440, height: 900 },
-      { collapse: [toolbar], hide: [`${stage} canvas ~ *`], element: `${stage} canvas` }
+      { collapse: [toolbar, header], hide: [`${stage} canvas ~ *`], element: `${stage} canvas` }
     )
   }
 }
@@ -94,7 +95,7 @@ export const LiveTable: Story = {
     await saveMarketingCapture(
       'live-table',
       { width: 1280, height: 800 },
-      { collapse: [toolbar], element: stage }
+      { collapse: [toolbar, header], element: stage }
     )
   }
 }
@@ -112,7 +113,7 @@ export const TurnOrder: Story = {
     await saveMarketingCapture(
       'encounter-turn-order',
       { width: 1280, height: 800 },
-      { collapse: [toolbar], hide: ['.mantine-Drawer-overlay'] }
+      { collapse: [toolbar, header], hide: ['.mantine-Drawer-overlay'] }
     )
   }
 }

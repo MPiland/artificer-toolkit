@@ -91,8 +91,10 @@ const storyBrowser: BrowserConfigOptions = {
               )
             : undefined
         await injectCrop(crop.collapse, 'display:none !important')
-        // The Stage renderer resizes to its host on the next frame; the map's own fit control then
-        // refits it (dispatched, since an open drawer covers the button).
+        // The Stage renderer follows its host only on a window resize, which resizing the frame does
+        // not fire; the map's own fit control then refits it (dispatched, since an open drawer covers
+        // the button).
+        await body.evaluate(() => window.dispatchEvent(new Event('resize')))
         await body.evaluate(() => new Promise((done) => setTimeout(done, 400)))
         const fit = body.getByRole('button', { name: 'Fit map to view' })
         if ((await fit.count()) > 0) await fit.dispatchEvent('click')
