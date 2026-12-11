@@ -2,12 +2,11 @@
 type LandingImage = { src: string; alt: string; width: number; height: number }
 
 // The marketing captures are shot at twice the pixel density (see saveMarketingCapture).
-const desktopImage = (name: string, alt: string): LandingImage => ({
-  src: `/marketing/${name}.webp`,
-  alt,
-  width: 2560,
-  height: 1600
-})
+const desktopImage = (
+  name: string,
+  alt: string,
+  size = { width: 2560, height: 1600 }
+): LandingImage => ({ src: `/marketing/${name}.webp`, alt, ...size })
 const phoneImage = (name: string, alt: string): LandingImage => ({
   src: `/marketing/${name}.webp`,
   alt,
@@ -25,8 +24,8 @@ export const landingHero = {
   image: {
     src: '/marketing/hero-table.webp',
     alt: 'A forest clearing on the live table with a stream and a bridge. Two heroes face a wolf and three goblins, each shown as a token on the map.',
-    width: 2880,
-    height: 1620
+    width: 2844,
+    height: 1644
   }
 } as const
 
@@ -86,7 +85,8 @@ export const landingFeatures = [
     body: 'Maps, tokens, fog and lighting on one table. Everyone sees the scene change as you play.',
     desktop: desktopImage(
       'live-table',
-      'The live table showing the Ashen Road scene: a forest map with party and enemy tokens.'
+      'The live table showing the Ashen Road scene: a forest map with party and enemy tokens.',
+      { width: 2528, height: 1448 }
     )
   },
   {
@@ -97,7 +97,7 @@ export const landingFeatures = [
     body: 'The turn order tracks whose go it is. Attacks, saves and conditions resolve by the rules while you play.',
     desktop: desktopImage(
       'encounter-turn-order',
-      'The turn order panel open over the live table, listing the goblins, Jules, the wolf whose turn it is, and Tavi.'
+      'The turn order panel open over the live table, listing the goblins, Bryn, the wolf and Ember with their hit points, and the goblin whose turn it is.'
     )
   },
   {
