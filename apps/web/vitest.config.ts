@@ -37,7 +37,7 @@ const storyBrowser: BrowserConfigOptions = {
       { iframe },
       name: string,
       size: { width: number; height: number | 'page' },
-      crop: { collapse?: string[]; hide?: string[]; element?: string } = {}
+      crop: { collapse?: string[]; layout?: string; hide?: string[]; element?: string } = {}
     ) {
       const output = process.env.CONVEX_E2E_OUTPUT
       if (!output) return
@@ -91,6 +91,13 @@ const storyBrowser: BrowserConfigOptions = {
               )
             : undefined
         await injectCrop(crop.collapse, 'display:none !important')
+        if (crop.layout)
+          await body.evaluate((_, css) => {
+            const style = document.createElement('style')
+            style.dataset.marketingCrop = ''
+            style.textContent = css
+            document.head.append(style)
+          }, crop.layout)
         // The Stage renderer follows its host only on a window resize, which resizing the frame does
         // not fire; the map's own fit control then refits it (dispatched, since an open drawer covers
         // the button).

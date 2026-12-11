@@ -75,6 +75,10 @@ async function settledTable(canvasElement: HTMLElement) {
 const stage = 'section[aria-label^="Live scene"]'
 const toolbar = '[role="toolbar"]'
 const header = `${stage} > div:first-child`
+// With the header and the tool rail gone, the map takes the stage's whole row and column; left in
+// their grid tracks it would shrink into the rail's 3.25rem column.
+const layout = `${stage}{grid-template-rows:minmax(0,1fr) !important}${stage} > div:last-child{grid-template-columns:minmax(0,1fr) !important}`
+const toolbarless = { collapse: [toolbar, header], layout }
 
 /** The hero: the map and its tokens alone, without the toolbar, the header or the overlay pills. */
 export const HeroTable: Story = {
@@ -83,7 +87,7 @@ export const HeroTable: Story = {
     await saveMarketingCapture(
       'hero-table',
       { width: 1440, height: 900 },
-      { collapse: [toolbar, header], hide: [`${stage} canvas ~ *`], element: `${stage} canvas` }
+      { ...toolbarless, hide: [`${stage} canvas ~ *`], element: `${stage} canvas` }
     )
   }
 }
@@ -95,7 +99,7 @@ export const LiveTable: Story = {
     await saveMarketingCapture(
       'live-table',
       { width: 1280, height: 800 },
-      { collapse: [toolbar, header], element: stage }
+      { ...toolbarless, element: stage }
     )
   }
 }
@@ -113,7 +117,7 @@ export const TurnOrder: Story = {
     await saveMarketingCapture(
       'encounter-turn-order',
       { width: 1280, height: 800 },
-      { collapse: [toolbar, header], hide: ['.mantine-Drawer-overlay'] }
+      { ...toolbarless, hide: ['.mantine-Drawer-overlay'] }
     )
   }
 }

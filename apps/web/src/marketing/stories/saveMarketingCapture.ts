@@ -12,9 +12,10 @@ declare module 'vitest/browser' {
 
 /**
  * What a capture leaves out: selectors removed from the layout before the map is fitted
- * (`collapse`), selectors hidden in place (`hide`), and one element to shoot instead of the page.
+ * (`collapse`), the layout rules that give the freed space back (`layout`), selectors hidden in
+ * place (`hide`), and one element to shoot instead of the page.
  */
-type MarketingCrop = { collapse?: string[]; hide?: string[]; element?: string }
+type MarketingCrop = { collapse?: string[]; layout?: string; hide?: string[]; element?: string }
 
 /**
  * Saves the story's rendered page as `<name>.png` in the browser proof's evidence folder, once
