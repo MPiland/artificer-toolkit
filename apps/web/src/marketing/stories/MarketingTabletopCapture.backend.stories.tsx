@@ -79,6 +79,7 @@ const header = `${stage} > div:first-child`
 // their grid tracks it would shrink into the rail's 3.25rem column.
 const layout = `${stage}{grid-template-rows:minmax(0,1fr) !important}${stage} > div:last-child{grid-template-columns:minmax(0,1fr) !important}`
 const diceButton = '[aria-label="Open manual dice roller"]'
+const overlayPills = `${stage} div:has(> canvas) > :not(canvas)`
 const toolbarless = { collapse: [toolbar, header], layout }
 
 /** The hero: the map and its tokens alone, without the toolbar, the header or the overlay pills. */
@@ -90,7 +91,7 @@ export const HeroTable: Story = {
       { width: 1440, height: 900 },
       {
         ...toolbarless,
-        hide: [`${stage} div:has(> canvas) > :not(canvas)`, diceButton],
+        hide: [overlayPills, diceButton],
         element: `${stage} canvas`
       }
     )
@@ -104,7 +105,7 @@ export const LiveTable: Story = {
     await saveMarketingCapture(
       'live-table',
       { width: 1280, height: 800 },
-      { ...toolbarless, hide: [diceButton], element: stage }
+      { ...toolbarless, hide: [overlayPills, diceButton], element: stage }
     )
   }
 }

@@ -117,7 +117,8 @@ const storyBrowser: BrowserConfigOptions = {
               return
           }
         })
-        const fit = body.getByRole('button', { name: 'Fit map to view' })
+        // By label, not role: a collapsed toolbar leaves the button out of the accessibility tree.
+        const fit = body.locator('[aria-label="Fit map to view"]')
         if ((await fit.count()) > 0) await fit.dispatchEvent('click')
         await body.evaluate(() => new Promise((done) => setTimeout(done, 800)))
         // Hidden, not removed, so the layout the map was fitted to does not move.
