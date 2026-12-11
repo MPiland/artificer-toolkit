@@ -90,7 +90,9 @@ export async function prepareDevelopmentCharacter(
     ...background.payload,
     features: [],
     proficiencies: keepGrantedProficiencies
-      ? backgroundDocument.proficiencies.filter(({ selectionKind }) => selectionKind === 'GRANTED')
+      ? (backgroundDocument.proficiencies ?? []).filter(
+          ({ selectionKind }) => selectionKind === 'GRANTED'
+        )
       : [],
     startingEquipment: {
       id: crypto.randomUUID(),
@@ -132,7 +134,9 @@ export async function prepareDevelopmentCharacter(
     proficiencies:
       options.proficiencies ??
       (keepGrantedProficiencies
-        ? classDocument.proficiencies.filter(({ selectionKind }) => selectionKind === 'GRANTED')
+        ? (classDocument.proficiencies ?? []).filter(
+            ({ selectionKind }) => selectionKind === 'GRANTED'
+          )
         : []),
     startingEquipment: { id: crypto.randomUUID(), sets: [] }
   })
