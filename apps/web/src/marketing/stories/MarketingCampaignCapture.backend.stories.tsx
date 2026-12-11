@@ -10,15 +10,15 @@ import {
   type StoryAccountKey
 } from '../../../../apis/tests/developmentReviewDataScenarios'
 import { MarketingAppFrame } from './MarketingAppFrame'
-import { marketingGmEmail } from './marketingAccounts'
+import { marketingGmEmail, marketingPlayerEmail } from './marketingAccounts'
 import { saveMarketingCapture } from './saveMarketingCapture'
 
 const loadTimeout = 30_000
 
-function MarketingCampaign() {
+function MarketingCampaign({ email }: { email: string }) {
   const session = useQuery(api.account.session, {})
   return (
-    <MarketingAppFrame email={marketingGmEmail}>
+    <MarketingAppFrame email={email}>
       <SeededCampaign campaign={{ name: MARKETING_SCENARIO.campaign }}>
         {(detail) =>
           session?.user ? (
@@ -31,11 +31,12 @@ function MarketingCampaign() {
 }
 
 // The marketing captures of the Campaign page: its shared notes on a phone and a desktop, and the
-// table chat on a desktop. The Campaign is the seeded Ashen Road, as its GM sees it (RELEASE-9).
+// table chat on a desktop. The Campaign is the seeded Ashen Road. Notes show as a player reads them,\n// since the author of a note sees an editor instead (RELEASE-9).
 const meta = {
   title: 'Guest/Marketing/Product captures/Campaign',
   component: MarketingCampaign,
-  parameters: { layout: 'fullscreen', storyAccount: 'marketingGm' satisfies StoryAccountKey }
+  parameters: { layout: 'fullscreen', storyAccount: 'marketingGm' satisfies StoryAccountKey },
+  args: { email: marketingGmEmail }
 } satisfies Meta<typeof MarketingCampaign>
 
 export default meta
@@ -50,6 +51,8 @@ async function openNotes(canvasElement: HTMLElement) {
 }
 
 export const NotesDesktop: Story = {
+  parameters: { storyAccount: 'marketingCaster' satisfies StoryAccountKey },
+  args: { email: marketingPlayerEmail },
   play: async ({ canvasElement }) => {
     await openNotes(canvasElement)
     await saveMarketingCapture('notes-desktop', { width: 1280, height: 800 })
@@ -57,6 +60,7 @@ export const NotesDesktop: Story = {
 }
 
 export const NotesPhone: Story = {
+  ...NotesDesktop,
   play: async ({ canvasElement }) => {
     await openNotes(canvasElement)
     await saveMarketingCapture('notes-phone', { width: 390, height: 844 })
@@ -70,7 +74,14 @@ export const ChatDesktop: Story = {
       await page.findByRole('button', { name: 'Open Campaign chat' }, { timeout: loadTimeout })
     )
     const chat = within(await page.findByRole('dialog', undefined, { timeout: loadTimeout }))
-    await chat.findByText(/Emberburst scorched/, undefined, { timeout: loadTimeout })
-    await saveMarketingCapture('chat-desktop', { width: 1280, height: 800 })
+    const message = await chat.findByText(/Emberburst scorched/, undefined, {
+      timeout: loadTimeout
+    })
+    message.scrollIntoView({ block: 'center' })
+    await saveMarketingCapture(
+      'chat-desktop',
+      { width: 1280, height: 800 },
+      { hide: ['.mantine-Drawer-overlay'] }
+    )
   }
 }

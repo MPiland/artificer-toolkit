@@ -17,9 +17,10 @@ type Story = StoryObj<typeof meta>
 
 const pageLoaded = async (canvasElement: HTMLElement) => {
   await within(canvasElement).findByRole('heading', { level: 1 })
-  await Promise.all(
-    [...canvasElement.querySelectorAll('img')].map((image) => image.decode().catch(() => null))
-  )
+  // A lazy image below the fold never decodes until it is near the viewport, so all of them load now.
+  const images = [...canvasElement.querySelectorAll('img')]
+  for (const image of images) image.loading = 'eager'
+  await Promise.all(images.map((image) => image.decode().catch(() => null)))
 }
 
 // The page reveals sections as they enter the viewport, so a full page capture first scrolls

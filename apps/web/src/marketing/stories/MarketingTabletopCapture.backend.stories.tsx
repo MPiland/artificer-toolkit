@@ -66,6 +66,9 @@ async function settledTable(canvasElement: HTMLElement) {
   await waitFor(() => expect(tabletop.querySelector('[data-connected]')).not.toBeNull(), {
     timeout: roomJoinTimeoutMs
   })
+  // The camera opens far out on a large map, so fit it to the view the way a GM would.
+  await userEvent.click(page.getByRole('button', { name: 'Fit map to view' }))
+  await new Promise((resolve) => setTimeout(resolve, 800))
   return page
 }
 
@@ -109,7 +112,7 @@ export const TurnOrder: Story = {
     await saveMarketingCapture(
       'encounter-turn-order',
       { width: 1280, height: 800 },
-      { collapse: [toolbar] }
+      { collapse: [toolbar], hide: ['.mantine-Drawer-overlay'] }
     )
   }
 }
