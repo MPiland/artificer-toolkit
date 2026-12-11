@@ -2,7 +2,7 @@ import { MantineProvider } from '@mantine/core'
 import { fireEvent, screen } from '@testing-library/react'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { vi } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 import { resolver, theme } from '#css/theme'
 import { MarketingHeader } from './components'
 import {
@@ -184,6 +184,33 @@ describe('MarketingPage', () => {
 })
 
 describe('MarketingLandingPage', () => {
+  // The platform: jsdom has no scroll observer or motion preference, so the page's reveals get
+  // inert stand-ins and render in their resting state.
+  beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn()
+        unobserve = vi.fn()
+        disconnect = vi.fn()
+      }
+    )
+    vi.stubGlobal(
+      'matchMedia',
+      vi
+        .fn()
+        .mockReturnValue({
+          matches: false,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn()
+        })
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('offers one primary action above the fold and every section in order', () => {
     renderMarketing(<MarketingLandingPage publicSignUpEnabled />)
 
