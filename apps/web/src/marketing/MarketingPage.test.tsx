@@ -15,7 +15,15 @@ import {
   marketingPillars,
   marketingThread
 } from './data/marketingContent'
-import { MarketingPage } from './pages'
+import { MarketingLandingPage, MarketingPage } from './pages'
+import {
+  landingBenefits,
+  landingFaq,
+  landingHero,
+  landingProof,
+  landingSteps,
+  landingTagline
+} from './data/marketingLandingContent'
 
 function renderMarketing(ui: ReactElement) {
   return render(
@@ -172,5 +180,45 @@ describe('MarketingPage', () => {
       top: 992,
       behavior: 'smooth'
     })
+  })
+})
+
+describe('MarketingLandingPage', () => {
+  it('offers one primary action above the fold and every section in order', () => {
+    renderMarketing(<MarketingLandingPage publicSignUpEnabled />)
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: landingHero.titleLines.join(' ') })
+    ).toBeInTheDocument()
+    expect(screen.getByText(landingHero.proofLine)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute(
+      'href',
+      '#main-content'
+    )
+    // The hero and the final call to action carry the one primary action; the header adds none.
+    expect(screen.getAllByRole('link', { name: landingHero.primaryCta })).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: 'Create free account' })).not.toBeInTheDocument()
+
+    for (const step of landingSteps) {
+      expect(screen.getByRole('heading', { level: 3, name: step.title })).toBeInTheDocument()
+    }
+    for (const benefit of landingBenefits) {
+      expect(screen.getByText(benefit.lead)).toBeInTheDocument()
+      expect(screen.getByText(benefit.detail)).toBeInTheDocument()
+    }
+    expect(screen.getAllByText('{{testimonial}}')).toHaveLength(landingProof.testimonials.length)
+    for (const item of landingFaq) {
+      expect(screen.getByText(item.question)).toBeInTheDocument()
+    }
+    expect(screen.getByRole('main').querySelectorAll('img')).toHaveLength(1)
+  })
+
+  it('splits the tagline into words that the reveal can activate one at a time', () => {
+    renderMarketing(<MarketingLandingPage publicSignUpEnabled />)
+
+    const words = landingTagline.split(' ')
+    for (const word of new Set(words)) {
+      expect(screen.getAllByText(word, { exact: true }).length).toBeGreaterThan(0)
+    }
   })
 })

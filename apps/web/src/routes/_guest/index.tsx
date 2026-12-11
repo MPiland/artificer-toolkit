@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { landingSeo } from '#app/marketing/data/marketingLandingContent'
 import { MarketingPage } from '#app/marketing/pages'
 import { shouldRedirectRootToHome } from './-guestRouteGuards'
 
@@ -9,6 +10,15 @@ export const Route = createFileRoute('/_guest/')({
       throw redirect({ to: '/home' })
     }
   },
+  head: () => ({
+    meta: [
+      { title: landingSeo.title },
+      { name: 'description', content: landingSeo.description },
+      { property: 'og:title', content: landingSeo.title },
+      { property: 'og:description', content: landingSeo.description },
+      { property: 'og:type', content: 'website' }
+    ]
+  }),
   component: MarketingRoute
 })
 

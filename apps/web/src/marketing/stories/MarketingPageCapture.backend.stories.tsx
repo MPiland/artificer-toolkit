@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { within } from 'storybook/test'
-import { MarketingPage } from '../pages'
+import { MarketingLandingPage, MarketingPage } from '../pages'
 import { saveMarketingCapture } from './saveMarketingCapture'
 
 // Review screenshots of the marketing page itself, at desktop and phone widths (RELEASE-9). The
@@ -8,12 +8,15 @@ import { saveMarketingCapture } from './saveMarketingCapture'
 const meta = {
   title: 'Guest/Marketing/Page captures',
   parameters: { layout: 'fullscreen' },
-  render: (_args, { name }) => (
-    <MarketingPage
-      publicSignUpEnabled
-      heroVariant={name.startsWith('Spells') ? 'spells' : 'homebrew'}
-    />
-  )
+  render: (_args, { name }) =>
+    name.startsWith('Landing') ? (
+      <MarketingLandingPage publicSignUpEnabled />
+    ) : (
+      <MarketingPage
+        publicSignUpEnabled
+        heroVariant={name.startsWith('Spells') ? 'spells' : 'homebrew'}
+      />
+    )
 } satisfies Meta
 
 export default meta
@@ -52,5 +55,19 @@ export const SpellsPhone: Story = {
   play: async ({ canvasElement }) => {
     await pageLoaded(canvasElement)
     await saveMarketingCapture('comp-e-375', { width: 375, height: 'page' })
+  }
+}
+
+export const LandingDesktop: Story = {
+  play: async ({ canvasElement }) => {
+    await pageLoaded(canvasElement)
+    await saveMarketingCapture('comp-f-1440', { width: 1440, height: 'page' })
+  }
+}
+
+export const LandingPhone: Story = {
+  play: async ({ canvasElement }) => {
+    await pageLoaded(canvasElement)
+    await saveMarketingCapture('comp-f-375', { width: 375, height: 'page' })
   }
 }
