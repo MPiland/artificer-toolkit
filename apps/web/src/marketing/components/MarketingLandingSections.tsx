@@ -220,7 +220,7 @@ export function LandingFinalCta({ publicSignUpEnabled }: { publicSignUpEnabled: 
       <LandingReveal>
         <div className={finalPanel}>
           <h2 id='landing-final-title' className={heading2}>
-            {landingFinal.title}
+            {publicSignUpEnabled ? landingFinal.title : landingFinal.signInTitle}
           </h2>
           <SignUpButton publicSignUpEnabled={publicSignUpEnabled} label={landingFinal.primaryCta} />
           {publicSignUpEnabled ? (

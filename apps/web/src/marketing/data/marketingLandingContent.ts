@@ -130,6 +130,7 @@ export const landingFeatures = [
 
 export const landingFinal = {
   title: 'Join now for free and start forging',
+  signInTitle: 'Pick up where you left off',
   primaryCta,
   riskReversal
 } as const

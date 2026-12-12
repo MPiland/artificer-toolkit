@@ -131,6 +131,10 @@ describe('MarketingLandingPage', () => {
 
     expect(container.querySelectorAll('a[href="/sign-up"]')).toHaveLength(0)
     expect(screen.queryByText(landingHero.riskReversal)).not.toBeInTheDocument()
+    expect(screen.queryByText(landingFinal.title)).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 2, name: landingFinal.signInTitle })
+    ).toBeInTheDocument()
     // The header holds two (navigation and phone); the hero, the final section and the footer add one each.
     expect(screen.getAllByRole('link', { name: 'Sign in' })).toHaveLength(5)
     expect(

@@ -19,7 +19,7 @@ export function ProductImage({
   priority?: boolean
 }) {
   return (
-    <div className={clsx(productFrame, className)} tabIndex={0}>
+    <div className={clsx(productFrame, className)}>
       <img
         className={productImage}
         src={image.src}
