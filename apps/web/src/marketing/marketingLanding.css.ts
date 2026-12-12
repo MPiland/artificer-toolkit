@@ -345,67 +345,6 @@ export const devicePairPhone = layered({
   }
 })
 
-export const faqList = layered({
-  display: 'grid',
-  width: '100%',
-  maxWidth: '760px'
-})
-
-export const faqItem = style({
-  '@layer': {
-    [app]: {
-      borderTop: `1px solid ${foundationVars.color.border.subtle}`
-    }
-  },
-  selectors: { '&:last-child': { borderBottom: `1px solid ${foundationVars.color.border.subtle}` } }
-})
-
-export const faqQuestion = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: foundationVars.space[4],
-      minHeight: '44px',
-      padding: `${foundationVars.space[4]} 0`,
-      cursor: 'pointer',
-      listStyle: 'none',
-      fontSize: '1.125rem',
-      lineHeight: '28px',
-      fontWeight: 500,
-      transition: `color 300ms ${baseCurve}`
-    }
-  },
-  selectors: {
-    '&::-webkit-details-marker': { display: 'none' },
-    '&:hover': { color: foundationVars.color.text.accent },
-    '&:active': { transform: 'translateY(1px)' },
-    '&:focus-visible': {
-      outline: 'none',
-      boxShadow: foundationVars.shadow.focus,
-      borderRadius: foundationVars.radius.md
-    }
-  }
-})
-
-export const faqChevron = style({
-  '@layer': {
-    [app]: {
-      flexShrink: 0,
-      transition: `transform 500ms ${baseCurve}`,
-      '@media': { [reducedMotion]: { transition: 'none' } }
-    }
-  },
-  selectors: { [`${faqItem}[open] &`]: { transform: 'rotate(180deg)' } }
-})
-
-export const faqAnswer = layered({
-  margin: 0,
-  paddingBottom: foundationVars.space[4],
-  color: foundationVars.color.text.secondary
-})
-
 export const finalPanel = layered({
   display: 'grid',
   justifyItems: 'center',

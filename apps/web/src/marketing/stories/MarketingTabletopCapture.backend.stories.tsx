@@ -81,6 +81,10 @@ const layout = `${stage}{grid-template-rows:minmax(0,1fr) !important}${stage} > 
 const diceButton = '[aria-label="Open manual dice roller"]'
 const overlayPills = `${stage} div:has(> canvas) > :not(canvas)`
 const toolbarless = { collapse: [toolbar, header], layout }
+// The tool rail stays; only the stage header goes, so the map takes the stage's whole row.
+const railLayout = `${stage}{grid-template-rows:minmax(0,1fr) !important}`
+// The window's own header (campaign name, GM badge, Show control), kept in place so the stage keeps its row.
+const windowHeader = '[data-testid="seeded-campaign"] > div > header'
 
 /** The hero: the map and its tokens alone, without the toolbar, the header or the overlay pills. */
 export const HeroTable: Story = {
@@ -98,14 +102,14 @@ export const HeroTable: Story = {
   }
 }
 
-/** The table's own section: the whole stage with the toolbar cropped away. */
+/** The table's own section: the stage with its left tool rail, so it differs from the hero's bare map. */
 export const LiveTable: Story = {
   play: async ({ canvasElement }) => {
     await settledTable(canvasElement)
     await saveMarketingCapture(
       'live-table',
       { width: 1280, height: 800 },
-      { ...toolbarless, hide: [overlayPills, diceButton], element: stage }
+      { collapse: [header], layout: railLayout, hide: [overlayPills, diceButton], element: stage }
     )
   }
 }
@@ -123,7 +127,10 @@ export const TurnOrder: Story = {
     await saveMarketingCapture(
       'encounter-turn-order',
       { width: 1280, height: 800 },
-      { ...toolbarless, hide: ['.mantine-Drawer-overlay', '.mantine-Tooltip-tooltip', diceButton] }
+      {
+        ...toolbarless,
+        hide: ['.mantine-Drawer-overlay', '.mantine-Tooltip-tooltip', diceButton, windowHeader]
+      }
     )
   }
 }

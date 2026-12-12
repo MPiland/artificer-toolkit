@@ -1,5 +1,4 @@
 import {
-  LandingFaq,
   LandingFeatureSections,
   LandingFeatures,
   LandingFinalCta,
@@ -35,7 +34,6 @@ export function MarketingLandingPage({
         <LandingTagline />
         <LandingFeatures publicSignUpEnabled={publicSignUpEnabled} />
         <LandingFeatureSections />
-        <LandingFaq />
         <LandingFinalCta publicSignUpEnabled={publicSignUpEnabled} />
       </main>
       <MarketingFooter />

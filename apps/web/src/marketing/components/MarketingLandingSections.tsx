@@ -1,5 +1,4 @@
 import {
-  IconChevronDown,
   IconMap2,
   IconMessages,
   IconNotebook,
@@ -10,7 +9,6 @@ import {
 import clsx from 'clsx'
 import { Fragment } from 'react'
 import {
-  landingFaq,
   landingFeatures,
   landingFinal,
   landingHero as hero,
@@ -23,11 +21,6 @@ import {
   devicePair,
   devicePairDesktop,
   devicePairPhone,
-  faqAnswer,
-  faqChevron,
-  faqItem,
-  faqList,
-  faqQuestion,
   featureCta,
   featureGrid,
   featureIcon,
@@ -219,29 +212,6 @@ export function LandingFeatureSections() {
       </section>
     )
   })
-}
-
-export function LandingFaq() {
-  return (
-    <section className={landingSection} aria-labelledby='faq-title'>
-      <LandingReveal>
-        <h2 id='faq-title' className={heading3}>
-          Questions
-        </h2>
-        <div className={faqList}>
-          {landingFaq.map((item) => (
-            <details key={item.question} className={faqItem}>
-              <summary className={faqQuestion}>
-                {item.question}
-                <IconChevronDown className={faqChevron} size={20} aria-hidden='true' />
-              </summary>
-              <p className={clsx(body3, faqAnswer)}>{item.answer}</p>
-            </details>
-          ))}
-        </div>
-      </LandingReveal>
-    </section>
-  )
 }
 
 export function LandingFinalCta({ publicSignUpEnabled }: { publicSignUpEnabled: boolean }) {

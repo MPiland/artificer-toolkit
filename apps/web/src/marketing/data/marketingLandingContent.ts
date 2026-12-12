@@ -50,8 +50,8 @@ export const landingFeatures = [
   {
     id: 'homebrew',
     title: 'Homebrew',
-    blurb: 'Write your own spells, subclasses, races, items and creatures, and use them in play.',
-    heading: 'Write the spell, the subclass or the monster',
+    blurb: 'Forge your own spells, subclasses, races, items and creatures, and use them in play.',
+    heading: 'Forge the spell, the subclass or the monster',
     body: 'Build it once in the editor, then drop it into a campaign and use it at the table. It sits beside your characters, ready to play.',
     phone: phoneImage(
       'spell-detail-phone',
@@ -85,7 +85,7 @@ export const landingFeatures = [
     body: 'Maps, tokens, fog and lighting on one table. Everyone sees the scene change as you play.',
     desktop: desktopImage(
       'live-table',
-      'The live table showing the Ashen Road scene: a forest map with party and enemy tokens.',
+      'The live table with its tool rail beside the Ashen Road scene: a forest map with party and enemy tokens.',
       { width: 2528, height: 1448 }
     )
   },
@@ -125,18 +125,6 @@ export const landingFeatures = [
       'notes-desktop',
       'The campaign notes on a desktop, listing shared notes for the Ashen Road campaign.'
     )
-  }
-] as const
-
-export const landingFaq = [
-  {
-    question: 'Is it free?',
-    answer: 'There is a free plan, and you do not need a credit card to sign up.'
-  },
-  {
-    question: 'Can I use it on my phone?',
-    answer:
-      'Yes, for building characters and homebrew, for the Social Hub and for campaign notes. The live table works best on a large tablet or a computer.'
   }
 ] as const
 

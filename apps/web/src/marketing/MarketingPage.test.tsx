@@ -6,7 +6,6 @@ import { resolver, theme } from '#css/theme'
 import { MarketingHeader } from './components'
 import { getMarketingNavigation } from './data/marketingContent'
 import {
-  landingFaq,
   landingFeatures,
   landingFinal,
   landingHero,
@@ -78,7 +77,6 @@ describe('MarketingLandingPage', () => {
       landingPhone.title,
       'Everything in one kit',
       ...landingFeatures.map((feature) => feature.heading),
-      'Questions',
       landingFinal.title
     ])
 
@@ -89,14 +87,6 @@ describe('MarketingLandingPage', () => {
       expect(screen.getByText(feature.body)).toBeInTheDocument()
     }
     expect(screen.getByText(landingPhone.copy)).toBeInTheDocument()
-    expect(landingFaq.map((item) => item.question)).toEqual([
-      'Is it free?',
-      'Can I use it on my phone?'
-    ])
-    for (const item of landingFaq) {
-      expect(screen.getByText(item.question)).toBeInTheDocument()
-      expect(screen.getByText(item.answer)).toBeInTheDocument()
-    }
     expect(
       screen.queryByText(/SRD|testimonial|import|D&D Beyond|Foundry|Roll20/i)
     ).not.toBeInTheDocument()
