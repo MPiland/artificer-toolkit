@@ -328,7 +328,12 @@ export const devicePair = layered({
   }
 })
 
-export const devicePairDesktop = layered({ width: '100%' })
+// On a phone only the phone capture shows. display: none also keeps the lazy image from loading
+// and takes it out of the accessibility tree.
+export const devicePairDesktop = layered({
+  width: '100%',
+  '@media': { [phone]: { display: 'none' } }
+})
 
 export const devicePairPhone = layered({
   order: -1,
@@ -339,6 +344,7 @@ export const devicePairPhone = layered({
   boxShadow: foundationVars.shadow.card,
   backgroundColor: foundationVars.color.surface.recessed,
   '@media': {
+    [phone]: { width: 'min(100%, 320px)' },
     'screen and (min-width: 1024px)': {
       position: 'absolute',
       right: '3%',
