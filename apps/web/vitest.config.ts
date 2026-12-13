@@ -81,8 +81,11 @@ const storyBrowser: BrowserConfigOptions = {
         await body.evaluate(async () => {
           const painted = () =>
             [...document.images].every((image) => image.complete && image.naturalWidth > 0)
+          // The browser picks the new source on the frame after the resize, so let that frame pass first.
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
           for (let attempt = 0; attempt < 100 && !painted(); attempt += 1)
             await new Promise((done) => setTimeout(done, 100))
+          await Promise.all([...document.images].map((image) => image.decode().catch(() => null)))
         })
         // A crop removes what the shot leaves out (a toolbar) before the map is fitted, so the map
         // fills the space; it may also hide overlays and shoot one element instead of the page.

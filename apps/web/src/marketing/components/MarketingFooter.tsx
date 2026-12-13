@@ -1,7 +1,6 @@
+import { copyrightYear } from '../data/marketingContent'
 import { footerLink, marketingFooter } from '../marketing.css'
 import { MarketingRouteLink } from './MarketingLinks'
-
-const currentYear = new Date().getFullYear()
 
 export function MarketingFooter() {
   return (
@@ -9,7 +8,7 @@ export function MarketingFooter() {
       <MarketingRouteLink className={footerLink} to='/sign-in'>
         Sign in
       </MarketingRouteLink>
-      <p>Copyright {currentYear} Artificer Toolkit. All rights reserved.</p>
+      <p>Copyright {copyrightYear} Artificer Toolkit. All rights reserved.</p>
     </footer>
   )
 }
