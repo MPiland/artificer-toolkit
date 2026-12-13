@@ -9,6 +9,7 @@ import {
 import clsx from 'clsx'
 import { Fragment } from 'react'
 import {
+  type LandingImage,
   landingFeatures,
   landingFinal,
   landingHero as hero,
@@ -44,6 +45,7 @@ import {
   landingSectionRaised,
   mutedCopy,
   primaryButton,
+  readableMeasure,
   secondaryButton,
   sectionIntro,
   title2
@@ -61,8 +63,6 @@ const featureIcons = {
   chat: IconMessages,
   campaigns: IconNotebook
 } as const
-
-type LandingImage = { src: string; alt: string; width: number; height: number }
 
 /** A phone capture over the corner of a desktop capture, or the desktop capture alone. */
 function DeviceImages({ desktop, phone }: { desktop: LandingImage; phone?: LandingImage }) {
@@ -131,7 +131,7 @@ export function LandingPhone() {
           <h2 id='phone-title' className={heading3}>
             {landingPhone.title}
           </h2>
-          <p className={clsx(title2, mutedCopy)}>{landingPhone.copy}</p>
+          <p className={clsx(title2, mutedCopy, readableMeasure)}>{landingPhone.copy}</p>
         </div>
         <div className={featureMedia}>
           <DeviceImages desktop={landingPhone.desktop} phone={landingPhone.phone} />

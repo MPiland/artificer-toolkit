@@ -67,7 +67,11 @@ describe('MarketingLandingPage', () => {
     // The hero, the feature grid and the final section carry the one primary action; the header adds none.
     expect(screen.getAllByRole('link', { name: landingHero.primaryCta })).toHaveLength(3)
     expect(screen.queryByRole('link', { name: 'Create free account' })).not.toBeInTheDocument()
-    expect(screen.getAllByText(landingHero.riskReversal)).toHaveLength(2)
+    // The hero and the final section each carry the line under their button.
+    expect(screen.getAllByText('Join for free with no payment information required.')).toHaveLength(
+      2
+    )
+    expect(landingHero.riskReversal).toBe(landingFinal.riskReversal)
     expect(screen.queryByText(/browse open tables/i)).not.toBeInTheDocument()
 
     const headings = screen

@@ -1,12 +1,25 @@
 /** A real capture of the app. The sizes are the capture's own pixels, so the page reserves its space. */
-type LandingImage = { src: string; alt: string; width: number; height: number }
+export type LandingImage = {
+  src: string
+  alt: string
+  width: number
+  height: number
+  /** A tighter crop of the same capture that stays legible on a phone. */
+  mobile?: Pick<LandingImage, 'src' | 'width' | 'height'>
+}
 
 // The marketing captures are shot at twice the pixel density (see saveMarketingCapture).
 const desktopImage = (
   name: string,
   alt: string,
-  size = { width: 2560, height: 1600 }
-): LandingImage => ({ src: `/marketing/${name}.webp`, alt, ...size })
+  size = { width: 2560, height: 1600 },
+  mobile?: LandingImage['mobile']
+): LandingImage => ({ src: `/marketing/${name}.webp`, alt, ...size, mobile })
+const mobileCrop = (name: string, width: number, height: number) => ({
+  src: `/marketing/${name}-mobile.webp`,
+  width,
+  height
+})
 const phoneImage = (name: string, alt: string): LandingImage => ({
   src: `/marketing/${name}.webp`,
   alt,
@@ -14,19 +27,19 @@ const phoneImage = (name: string, alt: string): LandingImage => ({
   height: 1688
 })
 
-const riskReversal = 'Free plan. No credit card. Cancel anytime.'
+const riskReversal = 'Join for free with no payment information required.'
 const primaryCta = 'Start forging free'
 
 export const landingHero = {
   titleLines: ['Build what you imagine,', 'then bring it to the table.'],
   riskReversal,
   primaryCta,
-  image: {
-    src: '/marketing/hero-table.webp',
-    alt: 'A forest clearing on the live table with a stream and a bridge. Two heroes face a wolf and three goblins, each shown as a token on the map.',
-    width: 2844,
-    height: 1644
-  }
+  image: desktopImage(
+    'hero-table',
+    'A forest clearing on the live table with a stream and a bridge. Two heroes face a wolf and three goblins, each shown as a token on the map.',
+    { width: 2844, height: 1644 },
+    mobileCrop('hero-table', 900, 520)
+  )
 } as const
 
 export const landingPhone = {
@@ -86,7 +99,8 @@ export const landingFeatures = [
     desktop: desktopImage(
       'live-table',
       'The live table with its tool rail beside the Ashen Road scene: a forest map with party and enemy tokens.',
-      { width: 2528, height: 1448 }
+      { width: 2528, height: 1448 },
+      mobileCrop('live-table', 900, 579)
     )
   },
   {
@@ -97,7 +111,9 @@ export const landingFeatures = [
     body: 'The turn order tracks whose go it is. Attacks, saves and conditions resolve by the rules while you play.',
     desktop: desktopImage(
       'encounter-turn-order',
-      'The turn order panel open over the live table, listing the goblins, Bryn, the wolf and Ember with their hit points, and the goblin whose turn it is.'
+      'The turn order panel open over the live table, listing the goblins, Bryn, the wolf and Ember with their hit points, and the goblin whose turn it is.',
+      undefined,
+      mobileCrop('encounter-turn-order', 800, 1342)
     )
   },
   {
@@ -108,7 +124,9 @@ export const landingFeatures = [
     body: 'Table chat and dice rolls live inside the campaign.',
     desktop: desktopImage(
       'chat-desktop',
-      'The campaign chat drawer open over the Ashen Road campaign page, with a few messages from the GM and two players.'
+      'The campaign chat drawer open over the Ashen Road campaign page, with a few messages from the GM and two players.',
+      undefined,
+      mobileCrop('chat-desktop', 900, 1008)
     )
   },
   {

@@ -214,7 +214,7 @@ export const heroProof = layered({
 export const landingHeroFrame = layered({ width: '100%' })
 
 export const taglineText = layered({
-  maxWidth: '680px',
+  maxWidth: '960px',
   margin: 0,
   textAlign: 'center'
 })
@@ -234,9 +234,12 @@ export const sectionIntro = layered({
   justifyItems: 'center',
   gap: foundationVars.space[4],
   width: '100%',
-  maxWidth: '680px',
+  maxWidth: '1180px',
   textAlign: 'center'
 })
+
+// Supporting copy keeps a readable measure while its heading uses the whole row.
+export const readableMeasure = layered({ maxWidth: '65ch' })
 
 export const featureGrid = layered({
   display: 'grid',
@@ -284,7 +287,7 @@ export const featureRow = layered({
   alignItems: 'center',
   gap: foundationVars.space[10],
   width: '100%',
-  maxWidth: '1180px',
+  maxWidth: '1280px',
   '@media': {
     'screen and (max-width: 1023px)': {
       gridTemplateColumns: 'minmax(0, 1fr)',
@@ -350,7 +353,7 @@ export const finalPanel = layered({
   justifyItems: 'center',
   gap: foundationVars.space[6],
   width: '100%',
-  maxWidth: '680px',
+  maxWidth: '1080px',
   textAlign: 'center'
 })
 
