@@ -76,6 +76,14 @@ const storyBrowser: BrowserConfigOptions = {
           )
           await resize(`${size.width}px`, `${pageHeight}px`, true)
         }
+        // Resizing can switch a picture to its phone crop, which then loads; wait until every image
+        // on the page has painted before shooting.
+        await body.evaluate(async () => {
+          const painted = () =>
+            [...document.images].every((image) => image.complete && image.naturalWidth > 0)
+          for (let attempt = 0; attempt < 100 && !painted(); attempt += 1)
+            await new Promise((done) => setTimeout(done, 100))
+        })
         // A crop removes what the shot leaves out (a toolbar) before the map is fitted, so the map
         // fills the space; it may also hide overlays and shoot one element instead of the page.
         const injectCrop = (selectors: string[] | undefined, rule: string) =>
