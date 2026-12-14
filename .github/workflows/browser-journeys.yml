@@ -198,6 +198,9 @@ jobs:
             for path in "local-validation/browser-proof/$proof-ci" local-validation/local-convex-proofs/"$proof"-ci* local-validation/local-convex-proofs/phase82-"$proof"/playwright*.log; do
               [ -e "$path" ] && cp -R "$path" "browser-journey-logs/$proof/"
             done
+            # The marketing page's product captures and page screenshots (RELEASE-9) are images, kept on success too.
+            marketing="local-validation/local-convex-proofs/phase82-$proof/playwright/marketing"
+            [ -d "$marketing" ] && cp -R "$marketing" "browser-journey-logs/$proof/"
           done
           # A failed shard also keeps its proofs' screenshots and diagnostics. Proof folders are not named
           # by proof, so the shard's whole tree is kept; trace zips and private fixtures stay out because

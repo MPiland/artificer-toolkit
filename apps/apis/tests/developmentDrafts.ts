@@ -1516,27 +1516,28 @@ try {
       spec: 'authConfirmation.spec.ts'
     })
   } else if (process.argv.includes('--storybook-backend-browser')) {
-    const { seedStoryData } = await import('./developmentReviewData')
+    const { seedMarketingData, seedStoryData } = await import('./developmentReviewData')
     const { reviewAccountSession } = await import('./developmentReviewAccounts')
     const { awaitCampaignCheckpoint } = await import('./developmentCheckpoint')
     const roomClient = new DevelopmentHttpClient(deploymentUrl.origin, { logger: false })
-    await seedStoryData(
-      async (spec) => {
-        const session = await reviewAccountSession(spec, auth, (data) =>
-          cli('adapter:create', { input: { model: 'verification', data } })
-        )
-        const client = new DevelopmentHttpClient(deploymentUrl.origin, { logger: false })
-        client.setAuth(await authToken(session), () => authToken(session))
-        return client
-      },
-      async (userId, tier) => {
-        await cli('accountEntitlements:setTier', { userId, tier }, false)
-      },
-      { checkpoint: (campaignId) => awaitCampaignCheckpoint(roomClient, campaignId) },
-      async (userId) => {
-        await cli('authAdmin:setRole', { userId, role: 'superadmin' }, false)
-      }
-    )
+    const connect = async (spec: Parameters<typeof reviewAccountSession>[0]) => {
+      const session = await reviewAccountSession(spec, auth, (data) =>
+        cli('adapter:create', { input: { model: 'verification', data } })
+      )
+      const client = new DevelopmentHttpClient(deploymentUrl.origin, { logger: false })
+      client.setAuth(await authToken(session), () => authToken(session))
+      return client
+    }
+    const setTier = async (userId: string, tier: 'GM' | 'FREE') => {
+      await cli('accountEntitlements:setTier', { userId, tier }, false)
+    }
+    const room = {
+      checkpoint: (campaignId: string) => awaitCampaignCheckpoint(roomClient, campaignId)
+    }
+    await seedStoryData(connect, setTier, room, async (userId) => {
+      await cli('authAdmin:setRole', { userId, role: 'superadmin' }, false)
+    })
+    await seedMarketingData(connect, setTier, room)
     const { appBrowserEvidenceDirectory, runWebBrowserProof } =
       await import('./developmentAppBrowser')
     await runWebBrowserProof({

@@ -1,9 +1,14 @@
-import { marketingFooter } from '../marketing.css'
+import { copyrightYear } from '../data/marketingContent'
+import { footerLink, marketingFooter } from '../marketing.css'
+import { MarketingRouteLink } from './MarketingLinks'
 
 export function MarketingFooter() {
   return (
     <footer className={marketingFooter} data-testid='marketing-footer'>
-      <p>Copyright 2026 Artificer Toolkit. All rights reserved.</p>
+      <MarketingRouteLink className={footerLink} to='/sign-in'>
+        Sign in
+      </MarketingRouteLink>
+      <p>Copyright {copyrightYear} Artificer Toolkit. All rights reserved.</p>
     </footer>
   )
 }

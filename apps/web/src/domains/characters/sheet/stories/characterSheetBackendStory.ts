@@ -19,7 +19,7 @@ import { STORY_CHARACTERS } from '../../../../../../apis/tests/developmentReview
 export type StoryCharacter = (typeof STORY_CHARACTERS)[keyof typeof STORY_CHARACTERS]
 
 /** The Sheet route opened at a story Character's id, which the loader redirects to its canonical handle. */
-export function sheetRouter({ characterId, label }: StoryCharacter) {
+export function sheetRouter({ characterId, label }: { characterId: string; label: string }) {
   return {
     route: Route,
     path: '/characters/$characterPublicId/$characterSlug/' as const,
@@ -30,7 +30,7 @@ export function sheetRouter({ characterId, label }: StoryCharacter) {
 /** Waits for a backend story's first Sheet read, which crosses the network to the seeded deployment. */
 export async function findSeededSheetCharacter(
   canvasElement: HTMLElement,
-  { label }: StoryCharacter
+  { label }: { label: string }
 ) {
   expect(
     (await within(canvasElement).findAllByText(label, {}, { timeout: 15_000 })).length

@@ -10,7 +10,12 @@ import { awaitCampaignCheckpoint } from './developmentCheckpoint'
 import { developmentCli as cli } from './developmentCli'
 import { DevelopmentHttpClient } from './developmentHttpClient'
 import { tokenOf } from './developmentReviewAccounts'
-import { seedReviewData, seedStoryData, type ReviewAccount } from './developmentReviewData'
+import {
+  seedMarketingData,
+  seedReviewData,
+  seedStoryData,
+  type ReviewAccount
+} from './developmentReviewData'
 import { reviewScenariosForSet, type ReviewAccountSpec } from './developmentReviewDataScenarios'
 import {
   managedAdminCall,
@@ -97,13 +102,18 @@ const result = await seedReviewData(
   reviewScenariosForSet(target.set)
 )
 // Storybook backend stories run against the local deployment only.
-if (target.mode === 'local')
+if (target.mode === 'local') {
+  const room = {
+    checkpoint: (campaignId: string) => awaitCampaignCheckpoint(gm.client, campaignId)
+  }
   await seedStoryData(
     async (spec) => (await connect(spec)).client,
     steps.setTier,
-    { checkpoint: (campaignId) => awaitCampaignCheckpoint(gm.client, campaignId) },
+    room,
     steps.grantSuperadmin
   )
+  await seedMarketingData(async (spec) => (await connect(spec)).client, steps.setTier, room)
+}
 console.log(
   `Review data: ${result.created.length} Campaign(s) created, ${result.skipped.length} already finished.`
 )

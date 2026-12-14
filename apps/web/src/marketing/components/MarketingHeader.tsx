@@ -15,11 +15,13 @@ import {
 import { MarketingHashLink, MarketingNavLink, MarketingRouteLink } from './MarketingLinks'
 
 export function MarketingHeader({
-  publicSignUpEnabled = false
+  publicSignUpEnabled = false,
+  showSignUpLink = publicSignUpEnabled
 }: {
   publicSignUpEnabled?: boolean
+  showSignUpLink?: boolean
 }) {
-  const navigation = getMarketingNavigation(publicSignUpEnabled)
+  const navigation = getMarketingNavigation()
 
   return (
     <header className={marketingHeader} data-testid='marketing-header'>
@@ -34,7 +36,7 @@ export function MarketingHeader({
             {item.label}
           </MarketingNavLink>
         ))}
-        {publicSignUpEnabled ? (
+        {showSignUpLink ? (
           <MarketingRouteLink className={primaryLink} to='/sign-up'>
             Create free account
           </MarketingRouteLink>
