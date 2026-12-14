@@ -108,6 +108,14 @@ Candidate, not yet registered. From the first real users on, every stored-shape 
   - **Brief preview:** casting time, range, components, duration and a short description, shown without leaving the picker. Desktop shows it on hover or focus. Phones and tablets open it in a modal: long press is the shortcut (user idea), and an info control in the row is the visible way in, since a long press is hidden and conflicts with the browser's own long-press menu.
   - **Constraint:** the preview reuses the spell reader mapping (`SpellDetail.model.ts`), not a second summary of spell fields. Builder and Character edit share the one picker.
 
+- **Import depth from other platforms (user direction, 2026-12-11, RELEASE-9):**
+  - **Today:** `apps/web/src/imports` takes D&D Beyond character-sheet links and Foundry dnd5e files.
+  - **Investigate:** how much more each platform exposes, including homebrew, campaign content and Roll20 exports.
+  - **Landing page:** import stays off the marketing page until this is known. When it ships, the page should say "import your existing content" without naming any platform.
+- **Marketing site pages (user direction, 2026-12-12, RELEASE-9):**
+  - **Today:** the landing page has no FAQ section. A two-question FAQ was cut because it was too thin to earn a place.
+  - **Later:** add a dedicated FAQ page once there are enough questions, plus About, Contact and Privacy (and Terms) pages, all linked from the footer.
+
 - **Player-driven zone state changes (user ruling 2026-11-16, "GM now, player later"):** today the GM ignites Oil (IGNITE_ZONE) and destroys Prismatic Wall layers by command. Enhancement: the acting player lights Oil (spends an action, needs a fire source) and attacks or casts at a Prismatic Wall layer with the engine checking its destruction criterion. Needs zone targeting and action-economy rules. Estimate 5-8 over the GM commands.
 
 ### Deferred edge cases (watch for in real use)

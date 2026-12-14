@@ -26400,6 +26400,46 @@
             }
           ],
           "mergedAt": "2026-11-25T17:56:20Z"
+        },
+        {
+          "id": "VTT_UI-7",
+          "title": "The live-table toolbar is organized and uncluttered",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User request (2026-12-11, RELEASE-9 review): \"The VTT header looks cluttered and cramped. Very busy. This should be cleaned up and organized way better first then do the screenshot.\" Approved as its own task 2026-12-11."
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 3,
+            "rr": 2,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-7.T1",
+              "status": "TODO",
+              "closes": ["VTT_UI-7.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 2,
+                "size": 5
+              },
+              "text": "Run impeccable (critique, then shape and build) on the live-table header and toolbar (scene picker, view mode, daylight, fog, play/edit, movement, scene controls, zoom, show to players, full screen, auto-roll): group controls by task, move rarely used ones into menus, keep GM and player views consistent, at large tablet and desktop widths. Real-code tests for any moved control, Storybook screenshots before and after. Then re-capture the RELEASE-9 live-table marketing image."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-7.1",
+              "text": "The live-table header groups its controls by task, shows the common ones directly and the rest in menus, and reads as uncluttered at large tablet and desktop widths.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-11, RELEASE-9 review): \"The VTT header looks cluttered and cramped. Very busy. This should be cleaned up and organized way better first then do the screenshot.\" Approved as its own task 2026-12-11."
+              ]
+            }
+          ]
         }
       ]
     },
@@ -31951,9 +31991,11 @@
         {
           "id": "RELEASE-9",
           "title": "The marketing page shows the real product in a human voice",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/web/src/marketing/stories/MarketingPageCapture.backend.stories.tsx"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
           ],
@@ -31966,7 +32008,7 @@
           "tasks": [
             {
               "id": "RELEASE-9.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RELEASE-9.1", "RELEASE-9.2", "RELEASE-9.3"],
               "wsjf": {
                 "bv": 5,
@@ -31974,32 +32016,44 @@
                 "rr": 2,
                 "size": 3
               },
-              "text": "Redesign apps/web/src/marketing with impeccable (critique first, then shape and build) against PRODUCT.md and DESIGN.md: replace the hand-built AppMockup with real captures of the current app taken from backend stories on seeded review data (extend MarketingProductCapture.backend.stories.tsx), rewrite marketingContent.ts so every claim matches shipped behavior (live table, Scenes, Encounters, Campaigns, Social Hub, Builder, Sheet, homebrew) in a plain, specific voice, and keep pricing hidden while marketingPricingEnabled is false. Real-code tests and screenshots at desktop and 375 px."
+              "text": "Redesign apps/web/src/marketing with impeccable (critique first, then shape and build) against PRODUCT.md and DESIGN.md: replace the hand-built AppMockup with real captures of the current app taken from backend stories on seeded review data (extend MarketingProductCapture.backend.stories.tsx), rewrite marketingContent.ts so every claim matches shipped behavior (live table, Scenes, Encounters, Campaigns, Social Hub, Builder, Sheet, homebrew) in a plain, specific voice, and keep pricing hidden while marketingPricingEnabled is false. Real-code tests and screenshots at desktop and 375 px.",
+              "mergedAt": "2026-12-13"
             }
           ],
           "acs": [
             {
               "id": "RELEASE-9.1",
               "text": "Every image of the app on the marketing page is a real capture of the current product, not a drawn mockup, and matches what a signed-in user sees.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
+              ],
+              "proof": [
+                "apps/web/src/marketing/stories/MarketingBuilderCapture.backend.stories.tsx, MarketingSocialCapture.backend.stories.tsx, MarketingTabletopCapture.backend.stories.tsx, MarketingCampaignCapture.backend.stories.tsx (real captures on seeded review data; storybook-backend-browser proof run 49180151909 green at 5d2e33b9f)",
+                "apps/web/src/marketing/MarketingPage.test.tsx (every landing image is a committed capture with real dimensions)"
               ]
             },
             {
               "id": "RELEASE-9.2",
               "text": "The marketing page reads and looks like a person made it for this product: specific, plain copy and a layout that avoids generic AI landing-page patterns.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
+              ],
+              "proof": [
+                "User approved the 1440/1024/768/375 landing screenshots on 2026-12-13 after avoid-ai-writing and impeccable finish review passes",
+                "apps/web/src/marketing/MarketingPage.test.tsx (copy, CTA and sign-up-off states)"
               ]
             },
             {
               "id": "RELEASE-9.3",
               "text": "Every feature the marketing page claims is shipped and works as described.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User request (2026-12-10, during UAT round 1): \"work on the marketing page. It's VERY AI feeling, the image of the app isn't even accurate, etc.\""
+              ],
+              "proof": [
+                "Claims verified against code: homebrew sharing (apps/apis/convex/campaigns/contentShareCommands.ts shareOwnedContent), Social Hub schedule and open seats (SocialListingRow), saves resolve (CampaignTabletopDecisionDrawer), conditions as token status badges; import claims removed per user 2026-12-11"
               ]
             }
           ]
