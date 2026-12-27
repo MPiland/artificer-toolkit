@@ -229,7 +229,11 @@ describe('settings pages', () => {
 
   it('shows a fixed failure status instead of the neutral email confirmation status', () => {
     renderWithAppProviders(
-      <AccountSettingsPage email='player@example.com' emailChanged emailConfirmationFailed />
+      <AccountSettingsPage
+        email='player@example.com'
+        emailChanged
+        emailConfirmationError='TOKEN_EXPIRED'
+      />
     )
 
     expect(screen.getByText('Email confirmation failed')).toBeInTheDocument()
