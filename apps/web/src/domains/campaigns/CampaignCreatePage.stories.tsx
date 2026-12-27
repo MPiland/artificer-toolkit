@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useMutation } from 'convex/react'
-import { mocked } from 'storybook/test'
+import { expect, mocked, userEvent, within } from 'storybook/test'
 import { getSystemListPage } from '#app/data/systems/queries'
 import { Shell } from '#app/shell'
 import { buildPlatformNavigation, contentKindOrder } from '#app/shell/navigation'
@@ -64,3 +64,11 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const InAppShell: Story = {}
+
+export const PublicChosen: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('radio', { name: /Public/ }))
+    await expect(canvas.getByRole('button', { name: 'Create and set up listing' })).toBeVisible()
+  }
+}

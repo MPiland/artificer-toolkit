@@ -1,6 +1,15 @@
-import { screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { skipToken } from '@tanstack/react-query'
+import { QueryClient, skipToken } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter
+} from '@tanstack/react-router'
+import { AppProviders } from '#app/providers/AppProviders'
+import { Route as newListingRoute } from '../../routes/_authed/social/hosting/new'
 import { getFunctionName } from 'convex/server'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '@artificer-toolkit/apis/convex/api'
@@ -248,6 +257,59 @@ describe('SocialListingFormPage', () => {
     } finally {
       campaignPages.results = []
     }
+  })
+
+  describe('new listing opened from Campaign create', () => {
+    function renderNewListingRoute(search: { campaignId: string; audience?: 'PUBLIC' }) {
+      const root = createRootRoute()
+      const route = createRoute({
+        getParentRoute: () => root,
+        path: '/social/hosting/new',
+        validateSearch: newListingRoute.options.validateSearch,
+        component: newListingRoute.options.component
+      })
+      const createRouterAt = (entry: string) =>
+        createRouter({
+          routeTree: root.addChildren([route]),
+          history: createMemoryHistory({ initialEntries: [entry] })
+        })
+      const { href } = createRouterAt('/').buildLocation({ to: '/social/hosting/new', search })
+      return render(
+        <AppProviders queryClient={new QueryClient()} env='test'>
+          <RouterProvider router={createRouterAt(href)} />
+        </AppProviders>
+      )
+    }
+
+    it('starts public with the new Campaign chosen when Public was picked', async () => {
+      campaignPages.results = [laterCampaign]
+      try {
+        renderNewListingRoute({ campaignId: laterCampaign.id, audience: 'PUBLIC' })
+        expect(await screen.findByRole('combobox', { name: 'Campaign' })).toHaveValue(
+          laterCampaign.name
+        )
+        expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue(
+          'Public — discovery and applications'
+        )
+      } finally {
+        campaignPages.results = []
+      }
+    })
+
+    it('keeps the private default when no audience is passed', async () => {
+      campaignPages.results = [laterCampaign]
+      try {
+        renderNewListingRoute({ campaignId: laterCampaign.id })
+        expect(await screen.findByRole('combobox', { name: 'Campaign' })).toHaveValue(
+          laterCampaign.name
+        )
+        expect(screen.getByRole('combobox', { name: 'Audience' })).toHaveValue(
+          'Private — invitations only'
+        )
+      } finally {
+        campaignPages.results = []
+      }
+    })
   })
 
   describe('status and primary action', () => {

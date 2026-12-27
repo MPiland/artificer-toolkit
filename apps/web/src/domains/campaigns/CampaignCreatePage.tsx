@@ -60,7 +60,10 @@ export function CampaignCreatePage() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.campaigns.list() })
       // The Campaign stays private; a Social Hub listing is its own record, so Public hands off to it.
       if (visibility === 'PUBLIC') {
-        await navigate({ to: '/social/hosting/new', search: { campaignId: campaign.id } })
+        await navigate({
+          to: '/social/hosting/new',
+          search: { campaignId: campaign.id, audience: 'PUBLIC' }
+        })
         return
       }
       await navigate({

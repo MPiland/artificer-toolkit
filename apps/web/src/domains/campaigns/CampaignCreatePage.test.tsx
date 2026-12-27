@@ -73,7 +73,7 @@ describe('CampaignCreatePage', () => {
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({
         to: '/social/hosting/new',
-        search: { campaignId: created.id }
+        search: { campaignId: created.id, audience: 'PUBLIC' }
       })
     )
     expect(mocks.create).toHaveBeenCalledOnce()

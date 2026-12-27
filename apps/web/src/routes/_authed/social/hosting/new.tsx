@@ -8,6 +8,6 @@ export const Route = createFileRoute('/_authed/social/hosting/new')({
 })
 
 function SocialNewListingRoute() {
-  const { campaignId } = Route.useSearch()
-  return <SocialListingFormPage initialCampaignId={campaignId} />
+  const { audience, campaignId } = Route.useSearch()
+  return <SocialListingFormPage initialAudience={audience} initialCampaignId={campaignId} />
 }
