@@ -1,5 +1,7 @@
 import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
+import { publicProfileInputSchema } from '@artificer-toolkit/schema/api/account'
 import {
   socialProfileDtoSchema,
   socialProfilePublicIdInputSchema,
@@ -15,7 +17,7 @@ import {
 import { query } from '../lib/queries'
 import { readProfile } from './profiles'
 import { presentListing, requireOwnedCampaign } from './listingDocuments'
-import { readProfileVisibility } from '../lib/identity'
+import { readProfileVisibility, readViewableProfileByUsername } from '../lib/identity'
 import { presentSocialProfile, readDiscoverableAccount, requireSocialViewer } from './visibility'
 import { resolveListingSuspension } from './profileInvalidation'
 
@@ -40,6 +42,30 @@ export const getProfile = query({
     )
       rejectDomain('SOCIAL_REFUSED', 'Social profile not found.')
     return presentSocialProfile(ctx, profile)
+  }
+})
+
+/**
+ * The Social profile behind a profile page address, for reporting it. Follows that page's own
+ * visibility, so a block does not hide it. Null for the viewer's own profile.
+ */
+export const getProfileByUsername = query({
+  args: () => zodToConvexFields(publicProfileInputSchema.shape),
+  returns: () => v.union(v.null(), zodToConvex(socialProfileDtoSchema)),
+  handler: async (ctx, args): Promise<SocialProfileDto | null> => {
+    const viewer = await requireSocialViewer(ctx)
+    const viewable = await readViewableProfileByUsername(
+      ctx,
+      publicProfileInputSchema.parse(args).username
+    )
+    if (!viewable || viewable.profile.userId === viewer.userId) return null
+    const social = await readProfile(ctx, viewable.profile.userId)
+    return social
+      ? socialProfileDtoSchema.parse({
+          profilePublicId: social.profile.id,
+          username: viewable.username
+        })
+      : null
   }
 })
 
