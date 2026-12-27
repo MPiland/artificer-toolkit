@@ -225,7 +225,19 @@ A correctness failure returns to local implementation and the complete affected 
 another promotion attempt. A managed integration/configuration failure may be corrected in the owning
 managed configuration, with the correction and rerun recorded.
 
-## Staging reference
+## Run an admin function
+
+Operator functions are internal: the dashboard's Functions page lists them, a browser client cannot
+call them. In the Convex dashboard of the target deployment, open **Functions**, pick the function,
+click **Run function**, paste the arguments as JSON and run. The same works from the CLI with
+`npx convex run <module>:<function> '<json>'`. Accounts are addressed by sign-in email (any case,
+spaces are trimmed); an unknown email fails with `No account has the email "…"`.
+
+| Function                      | Arguments                                                | Use                                                                                               |
+| ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `authAdmin:setRole`           | `{ "email": "owner@example.com", "role": "superadmin" }` | Grant or remove superadmin (`user`). Promotion needs a verified, active account.                  |
+| `accountEntitlements:setTier` | `{ "email": "tester@example.com", "tier": "GM" }`        | Set an account's tier: `FREE`, `PLAYER`, `GM` or `PRO_GM`.                                        |
+| `authInvitationsCli:invite`   | `{ "emails": ["new@example.com"] }`                      | Invite people to register while public sign-up is closed; returns who was invited and who failed. |
 
 Names only; values stay in the operator's shell, GitHub environments and Cloudflare/Convex dashboards.
 

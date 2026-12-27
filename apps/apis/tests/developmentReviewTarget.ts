@@ -198,12 +198,12 @@ export function reviewTargetSteps(
         (data) => adminCall('adapter:create', { input: { model: 'verification', data } }, true),
         target.mode === 'local' ? undefined : password
       ),
-    setTier: async (userId: string, tier: 'GM' | 'FREE') => {
-      await adminCall('accountEntitlements:setTier', { userId, tier })
+    setTier: async (email: string, tier: 'GM' | 'FREE') => {
+      await adminCall('accountEntitlements:setTier', { email, tier })
     },
-    grantSuperadmin: async (userId: string) => {
+    grantSuperadmin: async (email: string) => {
       assert.equal(target.mode, 'local', 'Superadmin is granted only to the local review admin.')
-      await adminCall('authAdmin:setRole', { userId, role: 'superadmin' })
+      await adminCall('authAdmin:setRole', { email, role: 'superadmin' })
     }
   }
 }

@@ -1,7 +1,6 @@
 import { v } from 'convex/values'
 import { zodToConvex } from 'convex-helpers/server/zod4'
 import { entitlementTierDtoSchema } from '@artificer-toolkit/schema/api/accountEntitlements'
-import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
 import {
   entitlementProjectionDtoSchema,
   type EntitlementProjectionDto
@@ -14,6 +13,7 @@ import {
 import { query } from './lib/queries'
 import { internalMutation } from './lib/mutations'
 import { getAuthenticatedProfile } from './lib/identity'
+import { readAccountByEmail } from './lib/operatorAccountLookup'
 
 export const get = query({
   args: () => ({}),
@@ -41,22 +41,16 @@ export const get = query({
 
 // Deployment operator only; Billing owns customer-facing tier changes in Phase 09.
 export const setTier = internalMutation({
-  args: () => ({ userId: v.string(), tier: zodToConvex(entitlementTierDtoSchema) }),
+  args: () => ({ email: v.string(), tier: zodToConvex(entitlementTierDtoSchema) }),
   returns: () => v.null(),
   handler: async (ctx, args) => {
-    const userId = postgresUuidSchema.parse(args.userId).toLowerCase()
     const tier = entitlementTierDtoSchema.parse(args.tier)
-    const [profile, entitlement] = await Promise.all([
-      ctx.db
-        .query('userProfiles')
-        .withIndex('by_userId', (q) => q.eq('userId', userId))
-        .unique(),
-      ctx.db
-        .query('accountEntitlements')
-        .withIndex('by_userId', (q) => q.eq('userId', userId))
-        .unique()
-    ])
-    if (!profile) throw new Error('Account not found.')
+    const { profile } = await readAccountByEmail(ctx, args.email)
+    const { userId } = profile
+    const entitlement = await ctx.db
+      .query('accountEntitlements')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .unique()
     if (!entitlement) await ctx.db.insert('accountEntitlements', { userId, tier })
     else if (entitlement.tier !== tier) await ctx.db.patch(entitlement._id, { tier })
     return null

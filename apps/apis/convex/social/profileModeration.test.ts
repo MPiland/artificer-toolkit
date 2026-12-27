@@ -19,6 +19,7 @@ import type {
   socialProfileModerationInputSchema,
   SocialModerationEvidenceDto
 } from '@artificer-toolkit/schema/api/socialModeration'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { fixture } from '../../tests/fixtures/socialWriters'
 import * as documents from './moderationDocuments'
 
@@ -34,7 +35,7 @@ const moderate = makeFunctionReference<
 >('social/profileModeration:action')
 const setRole = makeFunctionReference<
   'mutation',
-  { userId: string; role: 'user' | 'superadmin' },
+  { email: string; role: 'user' | 'superadmin' },
   null
 >('authAdmin:setRole')
 const submit = makeFunctionReference<
@@ -99,7 +100,10 @@ async function setup(target: 'HOST' | 'PARTICIPANT') {
     }
   })
   const moderator = target === 'HOST' ? await base.addActor('ProfileModerator') : base.owner
-  await base.t.mutation(setRole, { userId: moderator.userId, role: 'superadmin' })
+  await base.t.mutation(setRole, {
+    email: await accountEmail(base.t, moderator.userId),
+    role: 'superadmin'
+  })
   return { base, report, targetProfile, moderator }
 }
 

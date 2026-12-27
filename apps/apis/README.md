@@ -624,7 +624,8 @@ Focused backend/component tests alone do not accept `F10` without deployed local
 
 `F11` source now uses the supported locally defined `betterAuth` component and admin plugin. Better
 Auth's user row owns the role; `userProfiles` still owns only app identity/profile data. The internal
-`authAdmin.setRole` mutation takes the public UUID and closed `user | superadmin` role. Promotion
+`authAdmin.setRole` mutation takes the account's sign-in `email` (trimmed and lower-cased like
+Better Auth stores it) and the closed `user | superadmin` role. Promotion
 requires a verified, active account; demotion is allowed for disabled accounts too. Product role
 checks read the current auth user/session, not a role claim cached in a JWT. Active bans reject access.
 Every admin-plugin HTTP route is disabled, including impersonation, password changes, account lists,
@@ -899,7 +900,7 @@ Campaigns, OPEN/PUBLIC listings and saved Blueprints follow their existing quota
 `accountUsageBackfill.run` serially backfills source entries before enabling existing profile totals.
 The query rejects incomplete backfills. New accounts start ready at zero. Per-Campaign entry and
 Scene counters (`campaignContentUsage`) are maintained by triggers only. Deployment operators can
-use internal `accountEntitlements.setTier` with a profile UUID and shared tier enum; ordinary clients
+use internal `accountEntitlements.setTier` with the account's sign-in `email` and the shared tier enum; ordinary clients
 cannot grant their own tier. Customer-facing billing belongs to Phase 09.
 
 Compact URLs use indexed `authoredRouteIds`, separate from public UUID identity. Existing

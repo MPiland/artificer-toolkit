@@ -19,6 +19,7 @@ import type {
   socialReportReviewInputSchema
 } from '@artificer-toolkit/schema/api/socialModeration'
 import { socialStoredModerationActionSchema } from '@artificer-toolkit/schema/projections/socialModerationPersistence'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { fixture } from '../../tests/fixtures/socialWriters'
 import { api } from '../_generated/api'
 import type { Id, TableNames } from '../_generated/dataModel'
@@ -60,7 +61,7 @@ const review = makeFunctionReference<
 >('social/moderation:review')
 const setRole = makeFunctionReference<
   'mutation',
-  { userId: string; role: 'user' | 'superadmin' },
+  { email: string; role: 'user' | 'superadmin' },
   null
 >('authAdmin:setRole')
 const tableNames = Object.keys(schema.tables) as TableNames[]
@@ -107,7 +108,10 @@ async function terminalApplicationReport(base: Awaited<ReturnType<typeof fixture
     applicationPublicId: application.applicationPublicId,
     expectedVersion: application.version
   })
-  await base.t.mutation(setRole, { userId: base.owner.userId, role: 'superadmin' })
+  await base.t.mutation(setRole, {
+    email: await accountEmail(base.t, base.owner.userId),
+    role: 'superadmin'
+  })
   await base.owner.caller.mutation(review, {
     reportPublicId: report.reportPublicId,
     action: 'START_REVIEW',

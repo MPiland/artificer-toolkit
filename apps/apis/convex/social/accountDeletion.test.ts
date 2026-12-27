@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import {
   deleteAccountCompletely,
   runAccountDeletionStep
@@ -34,7 +35,7 @@ describe('account deletion retains Social application and report history', () =>
       }
     })
     await base.t.mutation(internal.authAdmin.setRole, {
-      userId: base.owner.userId,
+      email: await accountEmail(base.t, base.owner.userId),
       role: 'superadmin'
     })
     const account = await applicantAccount(base)

@@ -43,7 +43,8 @@ export async function fixture(testSchema: typeof schema = schema) {
           model: 'user',
           data: {
             name,
-            email: `${name}@example.invalid`,
+            // Better Auth stores sign-in emails lower-cased; operator functions match them so.
+            email: `${name.toLowerCase()}@example.invalid`,
             // Registered accounts always have a username; shared Campaign authorship requires one.
             username: name.toLowerCase(),
             displayUsername: name,
