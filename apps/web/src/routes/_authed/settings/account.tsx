@@ -18,8 +18,8 @@ function AccountSettingsRoute() {
   return (
     <AccountSettingsPage
       email={user?.email ?? ''}
-      emailChanged={emailChanged === '1'}
-      emailConfirmationFailed={error !== undefined}
+      emailChanged={emailChanged === 1}
+      emailConfirmationError={error}
       entitlements={entitlements}
     />
   )

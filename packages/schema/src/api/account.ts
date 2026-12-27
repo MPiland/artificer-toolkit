@@ -6,11 +6,14 @@ import {
 } from './auth.js'
 import { rollVisibilityDtoSchema } from './rolls.js'
 
-/** Account Settings arrival state: an email-change confirmation. */
+/**
+ * Account Settings arrival state: an email-change confirmation. The router reads the link's
+ * `?emailChanged=1` as a number.
+ */
 export const accountSettingsSearchSchema = lazySchema(() =>
   z.object({
     ...authEmailConfirmationSearchSchema.shape,
-    emailChanged: z.optional(z.literal('1'))
+    emailChanged: z.optional(z.literal(1))
   })
 )
 

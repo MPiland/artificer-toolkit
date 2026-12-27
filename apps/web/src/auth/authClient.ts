@@ -164,7 +164,9 @@ export const browserAuthClient: AuthClient = {
       return result.error
         ? {
             ok: false,
-            message: "We couldn't send a verification code. Try again."
+            message: isRateLimited(result.error)
+              ? 'Too many codes requested. Wait a minute, then try again.'
+              : "We couldn't send a verification code. Try again."
           }
         : { ok: true }
     } catch {
