@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterOptions, findOption, isRecord } from './valueGuards'
+import { findOption, isRecord } from './valueGuards'
 
 describe('findOption', () => {
   const options = ['NORMAL', 'ADVANTAGE'] as const
@@ -18,16 +18,6 @@ describe('findOption', () => {
   it('matches numeric options by identity, not by coercion', () => {
     expect(findOption([1, 2], 2)).toBe(2)
     expect(findOption([1, 2], '2')).toBeUndefined()
-  })
-})
-
-describe('filterOptions', () => {
-  it('keeps only the options present in the untrusted values, in option order', () => {
-    expect(filterOptions(['A', 'B', 'C'], ['C', 'x', 'A', 3])).toEqual(['A', 'C'])
-  })
-
-  it('returns nothing when no value is an option', () => {
-    expect(filterOptions(['A'], ['x'])).toEqual([])
   })
 })
 

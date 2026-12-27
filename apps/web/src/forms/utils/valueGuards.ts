@@ -10,14 +10,6 @@ export function findOption<const TOption extends string | number>(
   return options.find((option) => option === value)
 }
 
-/** The options contained in a list of untrusted values (multi-select values). */
-export function filterOptions<const TOption extends string | number>(
-  options: readonly TOption[],
-  values: readonly unknown[]
-): TOption[] {
-  return options.filter((option) => values.includes(option))
-}
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return isObjectValue(value) && !Array.isArray(value)
 }
