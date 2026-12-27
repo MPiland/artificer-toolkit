@@ -342,15 +342,10 @@ export function CampaignVttStage({
   const actionChoicesLoading = roomActionChoices.routed
     ? !currentActionChoices && !roomActionChoices.error
     : actionChoices.isPending || (actionChoices.isFetching && !currentActionChoices)
-  const actionChoicesError = roomActionChoices.routed
+  const actionChoicesFailure = roomActionChoices.routed
     ? roomActionChoices.error
-      ? errorMessage(roomActionChoices.error)
-      : null
-    : actionChoices.isError
-      ? actionChoices.error instanceof Error
-        ? errorMessage(actionChoices.error)
-        : 'Available actions could not be loaded.'
-      : null
+    : actionChoices.error
+  const actionChoicesError = actionChoicesFailure ? errorMessage(actionChoicesFailure) : null
   const loadOptionalActionChoices = useCallback(
     ({ expectedVersion, ...roomInput }: GetEncounterOptionalActionChoicesInputDto) =>
       readFromRoomOrFallback({

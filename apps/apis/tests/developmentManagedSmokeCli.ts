@@ -36,7 +36,7 @@ const runId = Date.now().toString(36)
 const [mailboxName, mailboxDomain] = process.env.REVIEW_MAILBOX!.split('@')
 const email = `${mailboxName}+smoke-${runId}@${mailboxDomain}`
 const username = `smoke_${runId}`
-const password = randomBytes(18).toString('base64url')
+const password = `Smoke_8${randomBytes(18).toString('base64url')}!`
 
 const authAt = (origin: string) =>
   retryRateLimitedAuth((path, body, session) =>

@@ -347,7 +347,7 @@ describe('native Social listing management', () => {
         listingPublicId: first.listingPublicId,
         expectedVersion: 3
       })
-    ).rejects.toThrow('publicListings')
+    ).rejects.toThrow('Your plan allows 1 open public listing.')
     expect(await base.t.run((ctx) => ctx.db.query('socialListings').collect())).toEqual(before)
     await base.owner.caller.mutation(closeListing, {
       listingPublicId: competing.listingPublicId,
@@ -454,7 +454,7 @@ describe('native Social listing management', () => {
           expectedVersion: 1
         }
       })
-    ).rejects.toThrow('publicListings')
+    ).rejects.toThrow('Your plan allows 1 open public listing.')
     expect(await base.t.run((ctx) => ctx.db.query('socialListings').collect())).toEqual(before)
     await expect(
       base.owner.caller.mutation(updateListing, {
