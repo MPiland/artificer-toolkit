@@ -259,6 +259,16 @@ describe('browserAuthClient', () => {
     })
   })
 
+  it.each([
+    [429, 'Too many codes requested. Wait a minute, then try again.'],
+    [500, "We couldn't send a verification code. Try again."]
+  ])('says why a reset code was not sent on status %i', async (status, message) => {
+    mocks.requestPasswordReset.mockResolvedValue({ data: null, error: { status } })
+
+    await expect(
+      browserAuthClient.requestPasswordReset({ email: 'player@example.com' })
+    ).resolves.toEqual({ ok: false, message })
+  })
   it('rejects invalid new passwords before calling Better Auth', async () => {
     await expect(
       browserAuthClient.resetPassword({

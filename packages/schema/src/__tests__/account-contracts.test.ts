@@ -29,18 +29,18 @@ describe('account contracts', () => {
     ).toEqual({ error: 'TOKEN_EXPIRED' })
     expect(
       accountSettingsSearchSchema.parse({
-        emailChanged: '1',
+        emailChanged: 1,
         error: 'TOKEN_EXPIRED',
         redirect: '/home'
       })
-    ).toEqual({ emailChanged: '1', error: 'TOKEN_EXPIRED' })
+    ).toEqual({ emailChanged: 1, error: 'TOKEN_EXPIRED' })
     expect(accountSettingsSearchSchema.safeParse({ emailChanged: 'true' }).success).toBe(false)
     for (const error of ['x'.repeat(129), { message: 'private' }, false]) {
       expect(authEmailConfirmationSearchSchema.parse({ error })).toEqual({
         error: 'INVALID_CALLBACK'
       })
-      expect(accountSettingsSearchSchema.parse({ emailChanged: '1', error })).toEqual({
-        emailChanged: '1',
+      expect(accountSettingsSearchSchema.parse({ emailChanged: 1, error })).toEqual({
+        emailChanged: 1,
         error: 'INVALID_CALLBACK'
       })
     }

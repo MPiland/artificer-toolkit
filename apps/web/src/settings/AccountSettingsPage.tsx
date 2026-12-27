@@ -14,12 +14,12 @@ import * as styles from './settings.css'
 export function AccountSettingsPage({
   email,
   emailChanged = false,
-  emailConfirmationFailed = false,
+  emailConfirmationError,
   entitlements
 }: {
   email: string
   emailChanged?: boolean
-  emailConfirmationFailed?: boolean
+  emailConfirmationError?: string
   entitlements?: EntitlementProjectionDto
 }) {
   const [deleteOpened, { close: closeDelete, open: openDelete }] = useDisclosure(false)
@@ -125,7 +125,11 @@ export function AccountSettingsPage({
         </p>
       </header>
 
-      {emailConfirmationFailed ? (
+      {emailConfirmationError === 'INVALID_USER' ? (
+        <Alert color='red' mt='lg' title='Signed in to a different account'>
+          This confirmation link is for another account. Sign out, then open the link again.
+        </Alert>
+      ) : emailConfirmationError !== undefined ? (
         <Alert color='red' mt='lg' title='Email confirmation failed'>
           This confirmation link could not be used. Request another email change from your account
           settings.
