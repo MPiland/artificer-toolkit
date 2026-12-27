@@ -6,13 +6,14 @@ import { useState } from 'react'
 import { usePaginatedQuery } from 'convex/react'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import type { AuthoredSubjectKindDto } from '@artificer-toolkit/schema/api/content'
-import { expect, mocked, userEvent, within } from 'storybook/test'
-import { useContentCatalogue } from '#app/data/contentSnapshots/useContentCatalogue'
+import { expect, mocked, userEvent, waitFor, within } from 'storybook/test'
 import { createCampaignDetail } from '../campaignDetail.fixtures'
+import { useOwnedCampaignContent } from './useOwnedCampaignContent'
 import { CampaignContent } from './CampaignContent'
 
 const me = '22222222-2222-4222-8222-222222222222'
 const them = '77777777-7777-4777-8777-777777777777'
+const featId = '55555555-5555-4555-8555-555555555501'
 const owned: Partial<Record<AuthoredSubjectKindDto, Array<{ id: string; label: string }>>> = {
   SPELL: [
     { id: '33333333-3333-4333-8333-333333333301', label: 'Ashen Spark' },
@@ -23,7 +24,7 @@ const owned: Partial<Record<AuthoredSubjectKindDto, Array<{ id: string; label: s
     { id: '44444444-4444-4444-8444-444444444401', label: 'Ward Lantern' },
     { id: '44444444-4444-4444-8444-444444444402', label: 'Soot Cloak' }
   ],
-  FEAT: [{ id: '55555555-5555-4555-8555-555555555501', label: 'Cinder Guard' }]
+  FEAT: [{ id: featId, label: 'Cinder Guard' }]
 }
 const timestamps = { createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' }
 const campaign = createCampaignDetail({
@@ -69,15 +70,11 @@ const meta = {
   component: ContentStory,
   parameters: { layout: 'fullscreen' },
   beforeEach() {
-    mocked(useContentCatalogue).mockImplementation(
-      (kind) =>
-        // The fixture supplies only the fields the sharing list reads.
-        ({
-          items: owned[kind as AuthoredSubjectKindDto] ?? [],
-          isPending: false,
-          isError: false
-        }) as unknown as ReturnType<typeof useContentCatalogue>
-    )
+    mocked(useOwnedCampaignContent).mockReturnValue({
+      isPending: false,
+      isError: false,
+      itemsOf: (kind) => owned[kind] ?? []
+    })
     mocked(usePaginatedQuery).mockReturnValue({
       isLoading: false,
       loadMore: () => undefined,
@@ -85,13 +82,13 @@ const meta = {
       results: [
         {
           subjectKind: 'FEAT',
-          subjectId: owned.FEAT?.[0]?.id,
+          subjectId: featId,
           document: { label: 'Wren’s Ember Oath' },
           sharedBy: them,
           ...timestamps
         }
       ]
-    } as unknown as ReturnType<typeof usePaginatedQuery>)
+    })
   }
 } satisfies Meta<typeof ContentStory>
 export default meta
@@ -119,8 +116,9 @@ export const StopSharingDialog: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('checkbox', { name: 'Ashen Spark' }))
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByText('Stop sharing Ashen Spark?')
-    ).toBeVisible()
+    const title = await within(canvasElement.ownerDocument.body).findByText(
+      'Stop sharing Ashen Spark?'
+    )
+    await waitFor(() => expect(title).toBeVisible())
   }
 }
