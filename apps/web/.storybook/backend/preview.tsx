@@ -13,7 +13,6 @@ import {
   unoverriddenReads
 } from '../../src/test/storybook/storyQueryOverride'
 import {
-  bindStoryQueryClient,
   bindStoryReads,
   storyMutation,
   storyMutationHook
@@ -142,8 +141,7 @@ const preview: Preview = {
         context.parameters.queryOverride
       )
   ],
-  beforeEach(context) {
-    bindStoryQueryClient(getStoryBackend(context.id).queryClient)
+  beforeEach() {
     storyMutation.mockClear()
     mocked(useMutation).mockImplementation(storyMutationHook)
     // The room connection is real; its write frames (COMMAND and fog staging) are recorded and never sent (D218).

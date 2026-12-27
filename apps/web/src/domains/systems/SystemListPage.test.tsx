@@ -8,13 +8,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SystemListPage } from './SystemListPage'
 
 const mocks = vi.hoisted(() => ({
-  convexQuery: vi.fn(),
-  navigate: vi.fn()
+  convexQuery: vi.fn()
 }))
 
 vi.mock('@convex-dev/react-query', () => ({ convexQuery: mocks.convexQuery }))
-
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }))
 
 const system = (id: string, label: string): SystemListItemDto => ({
   id,
@@ -79,7 +76,7 @@ describe('SystemListPage', () => {
     }))
   })
 
-  it('uses exact cursors for next and previous pages, disables the final page, and opens cards', async () => {
+  it('uses exact cursors for next and previous pages, disables the final page, and offers no page behind a System', async () => {
     const user = userEvent.setup()
     const requestedCursors: (string | null)[] = []
     renderSystemList(
@@ -93,11 +90,11 @@ describe('SystemListPage', () => {
     await screen.findByText('Alpha')
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: 'Open System' }))
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/systems/$systemId',
-      params: { systemId: 'system-1' }
-    })
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Previous page',
+      'Next page'
+    ])
 
     await user.click(screen.getByRole('button', { name: 'Next page' }))
     await screen.findByText('Beta')

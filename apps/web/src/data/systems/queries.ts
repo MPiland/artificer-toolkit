@@ -5,7 +5,6 @@ import type {
 } from '@artificer-toolkit/schema/api/systems'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
-import { definitionReferences } from '@artificer-toolkit/apis/convex/definition-references'
 
 export function getSystemListPage(cursor: string | null = null) {
   return convexQuery(convexApi.content.systems.list, { cursor, limit: 10 })
@@ -31,18 +30,6 @@ export function getSystem(id: string) {
   return convexQuery(convexApi.content.systems.get, { id })
 }
 
-export function getSystemSummary(id: string) {
-  return convexQuery(convexApi.content.systems.summary, { id })
-}
-
 export function getSystemRuleCapability(id: string) {
   return convexQuery(convexApi.content.systems.capability, { id })
-}
-
-export function getSystemDefinitions(gameSystemId: string, cursor: string | null = null) {
-  return convexQuery(convexApi.content.definitions.list, { gameSystemId, cursor, limit: 10 })
-}
-
-export function getSystemDefinition(definitionId: string) {
-  return convexQuery(definitionReferences.get, { definitionId })
 }

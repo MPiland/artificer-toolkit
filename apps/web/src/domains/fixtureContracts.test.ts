@@ -38,7 +38,6 @@ import {
   nodeRuntimeNodeDtoSchema,
   nodeRuntimeResolveResponseDtoSchema
 } from '@artificer-toolkit/schema/api/nodeRuntime'
-import { reusableDefinitionWorkspaceDtoSchema } from '@artificer-toolkit/schema/api/reusableDefinitions'
 import {
   systemListResponseDtoSchema,
   systemResponseDtoSchema
@@ -122,11 +121,6 @@ import {
   draftRaceDetailLoaderData
 } from './races/stories/raceRouteStoryData'
 import { spellFixture } from './spells/spellAuthoring.fixtures'
-import {
-  createDefinitionWorkspace,
-  withDefinitionDraft,
-  withDefinitionPublication
-} from './systems/SystemDefinitionWorkspace.fixtures'
 import {
   masterVehicleResponseFixture,
   ownedVehicleResponseFixture,
@@ -283,12 +277,6 @@ describe('web fixture contracts', () => {
 
   it('parses the Sheet inspector panel fixtures', () => {
     for (const panel of inspectorPanels) characterSheetPanelDtoSchema.parse(panel)
-  })
-
-  it('parses the reusable definition workspace fixtures', () => {
-    const drafted = withDefinitionDraft(createDefinitionWorkspace())
-    for (const fixture of [drafted, withDefinitionPublication(drafted)])
-      reusableDefinitionWorkspaceDtoSchema.parse(fixture)
   })
 
   it('parses the tabletop fixtures', () => {
