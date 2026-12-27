@@ -68,11 +68,11 @@ export async function verifyCampaignContentBrowser(
     })
 
     await shared.first().click()
-    await expect(shared).toHaveCount(1)
+    await expect(equipmentGroup).toContainText('1 of 2 shared')
     await input.verifyRemoved(1)
     await shared.first().click()
-    await expect(shared).toHaveCount(0)
     await expect(equipmentGroup).toContainText('0 of 2 shared')
+    await expect(shared).toHaveCount(0)
     await input.verifyRemoved(2)
     await page.screenshot({
       path: `${input.evidenceDirectory}/campaign-content-final.png`,
