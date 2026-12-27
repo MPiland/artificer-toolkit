@@ -190,6 +190,34 @@ describe('profile visibility', () => {
     ).toEqual({ username: 'RiverScout', bio: 'Ranger of the north', avatarRevision: null })
   })
 
+  it('lets another account report a profile it can see, even after blocking it', async () => {
+    const owner = await account('RiverScout', 'Ranger of the north')
+    const viewer = await account('ForestScout', 'Someone else')
+    const read = (client: typeof viewer.client) =>
+      client.query(api.social.discovery.getProfileByUsername, { username: 'riverscout' })
+
+    expect(await read(viewer.client)).toBeNull()
+    await owner.client.mutation(api.account.setProfileVisibility, { visibility: 'PUBLIC' })
+    expect(await read(owner.client)).toBeNull()
+
+    const { profilePublicId } = await owner.client.query(api.social.profiles.getEligibility, {})
+    if (!profilePublicId) throw new Error('Missing Social profile.')
+    expect(await read(viewer.client)).toEqual({ profilePublicId, username: 'RiverScout' })
+    await viewer.client.mutation(api.social.blocks.create, { profilePublicId })
+    expect(await read(viewer.client)).toEqual({ profilePublicId, username: 'RiverScout' })
+
+    await viewer.client.mutation(api.social.reports.create, {
+      input: {
+        targetKind: 'PROFILE',
+        targetPublicId: profilePublicId,
+        reason: 'HARASSMENT',
+        details: 'Reported from the profile page'
+      }
+    })
+    const reports = await t.run((ctx) => ctx.db.query('socialReports').take(2))
+    expect(reports.map((report) => report.targetProfileId)).toEqual([profilePublicId])
+  })
+
   it('rejects an unknown visibility and extra fields', async () => {
     const owner = await account('RiverScout', 'Ranger of the north')
 

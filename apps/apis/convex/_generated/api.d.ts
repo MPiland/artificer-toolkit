@@ -305352,6 +305352,12 @@ export declare const api: {
         { profilePublicId: string },
         { profilePublicId: string; username: string }
       >;
+      getProfileByUsername: FunctionReference<
+        "query",
+        "public",
+        { username: string },
+        null | { profilePublicId: string; username: string }
+      >;
     };
     discoveryLists: {
       browse: FunctionReference<

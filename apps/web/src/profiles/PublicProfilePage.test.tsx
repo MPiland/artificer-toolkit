@@ -1,4 +1,6 @@
-import { screen } from '@testing-library/react'
+import { notifications } from '@mantine/notifications'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { getFunctionName } from 'convex/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@artificer-toolkit/apis/convex/api'
@@ -13,6 +15,8 @@ import { PublicProfilePage } from './PublicProfilePage'
 const mocks = vi.hoisted(() => ({
   result: { data: undefined as unknown, isPending: false, isError: false },
   queries: vi.fn(),
+  reportable: null as { profilePublicId: string; username: string } | null,
+  report: vi.fn(),
   avatar: vi.fn()
 }))
 
@@ -25,7 +29,14 @@ vi.mock('@convex-dev/react-query', async (original) => ({
 }))
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<typeof import('@tanstack/react-query')>()),
-  useQuery: () => mocks.result
+  useQuery: ({ queryKey }: { queryKey: unknown[] }) =>
+    queryKey[1] === getFunctionName(api.social.discovery.getProfileByUsername)
+      ? { data: mocks.reportable, isPending: false, isError: false }
+      : mocks.result
+}))
+vi.mock('convex/react', async (original) => ({
+  ...(await original<typeof import('convex/react')>()),
+  useMutation: () => mocks.report
 }))
 vi.mock('#app/data/media', () => ({ useProfileAvatarImage: mocks.avatar }))
 
@@ -42,7 +53,40 @@ describe('PublicProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.result = { data: publicProfile(), isPending: false, isError: false }
+    notifications.clean()
+    mocks.reportable = null
+    mocks.report.mockResolvedValue({})
     mocks.avatar.mockReturnValue({ data: null })
+  })
+
+  it('reports the shown player to moderators', async () => {
+    const user = userEvent.setup()
+    const profilePublicId = crypto.randomUUID()
+    mocks.reportable = { profilePublicId, username: 'RiverScout' }
+    renderWithAppProviders(<PublicProfilePage username='RiverScout' />)
+
+    await user.click(screen.getByRole('button', { name: 'Report' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Report to moderators' })
+    await user.type(within(dialog).getByLabelText(/What happened/), 'Abusive bio')
+    await user.click(within(dialog).getByRole('button', { name: /report/i }))
+
+    await waitFor(() =>
+      expect(mocks.report).toHaveBeenCalledWith({
+        input: {
+          targetKind: 'PROFILE',
+          targetPublicId: profilePublicId,
+          reason: 'OTHER',
+          details: 'Abusive bio'
+        }
+      })
+    )
+  })
+
+  it('offers no report on a profile the viewer cannot report, such as their own', () => {
+    renderWithAppProviders(<PublicProfilePage username='RiverScout' />)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'RiverScout' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Report' })).not.toBeInTheDocument()
   })
 
   it('shows the username, bio and avatar of a public profile', () => {

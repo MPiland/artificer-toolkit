@@ -1,4 +1,4 @@
-import { Alert, Avatar, Text, Title } from '@mantine/core'
+import { Alert, Avatar, Group, Text, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
@@ -9,6 +9,7 @@ import {
 } from '@artificer-toolkit/schema/api/account'
 import { usernameInputSchema } from '@artificer-toolkit/schema/api/auth'
 import { useProfileAvatarImage } from '#app/data/media'
+import { SocialReportDialog } from '#domains/social/components/SocialReportDialog'
 import * as styles from './PublicProfilePage.css'
 
 export function PublicProfilePage({ username }: { username: string }) {
@@ -41,6 +42,9 @@ function ProfileUnavailable() {
 
 function PublicProfile({ profile }: { profile: PublicProfileDto }) {
   const avatar = useProfileAvatarImage(profile.username, profile.avatarRevision)
+  const reportable = useQuery(
+    convexQuery(api.social.discovery.getProfileByUsername, { username: profile.username })
+  ).data
   return (
     <section className={styles.narrowPage} aria-labelledby='public-profile-title'>
       <div className={styles.panel}>
@@ -51,6 +55,13 @@ function PublicProfile({ profile }: { profile: PublicProfileDto }) {
           </Title>
         </div>
         {profile.bio ? <Text className={styles.bio}>{profile.bio}</Text> : null}
+        {reportable ? (
+          <Group>
+            <SocialReportDialog
+              target={{ targetKind: 'PROFILE', targetPublicId: reportable.profilePublicId }}
+            />
+          </Group>
+        ) : null}
       </div>
     </section>
   )

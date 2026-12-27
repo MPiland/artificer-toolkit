@@ -296,7 +296,11 @@ const ACCESS: Record<string, Record<string, Access>> = {
   },
   'social/blockLists': { list: 'self' },
   'social/blocks': { create: 'self', getStatus: 'self', remove: 'self' },
-  'social/discovery': { getListing: 'signedIn', getProfile: 'signedIn' },
+  'social/discovery': {
+    getListing: 'signedIn',
+    getProfile: 'signedIn',
+    getProfileByUsername: 'signedIn'
+  },
   'social/discoveryLists': { browse: 'signedIn', search: 'signedIn' },
   'social/invitationReads': { getForListing: 'owner', getReceived: 'self' },
   'social/invitations': {
