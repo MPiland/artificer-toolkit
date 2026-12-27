@@ -54,9 +54,11 @@ Agents never run these steps; each cloud step needs the user's explicit approval
    deployment's value; `CONVEX_SITE_URL` is its `https://<deployment>.convex.site` origin.
 4. **Hostnames and DNS.** Choose the staging and production web hostnames and commit them to
    `apps/web/wrangler.jsonc` as `routes` with `"custom_domain": true` (as the session Worker does), so
-   deploys stay reproducible. Before the production cutover, record the Netlify deploy ID, then delete
-   the DNS record that points the production hostname at Netlify: a Custom Domain cannot be created
-   over an existing CNAME. The first deploy then creates the record and certificate. `www` and the
+   deploys stay reproducible. Until the production deploy, the apex and `www` are proxied placeholder
+   A records (`192.0.2.1`) behind the Redirect Rule "Apex and www to staging" (302 to
+   `staging.artificertoolkit.app`). Before the production cutover, delete both placeholder records and
+   that rule: a Custom Domain cannot be created over an existing record. The first deploy then creates
+   the record and certificate. `www` and the
    apex are separate hostnames; redirect the non-canonical one with a redirect rule.
 5. **Origins that name the web app.** Set the Convex deployment's `SITE_URL` to the web hostname
    (Better Auth trusts only that origin; agents never touch cloud Convex, ADR 0035). Set the session
@@ -85,6 +87,6 @@ configuration, tagging the version with the commit SHA. It never runs on push.
 
 ## Rollback
 
-Within Cloudflare: `wrangler rollback` (or the dashboard) to any of the last 100 versions. Back to
-Netlify during the first release cycle: detach the custom domain and restore the recorded DNS
-record; keep the Netlify site and its environment until then, and delete them only with approval.
+Within Cloudflare only: `wrangler rollback` (or the dashboard) to any of the last 100 versions. The
+Netlify site was deleted on 2026-12-27 with the owner's approval (ADR 0037 amendment), so there is no
+Netlify fallback.

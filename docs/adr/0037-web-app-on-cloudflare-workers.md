@@ -53,8 +53,15 @@ small, with conditions C1–C6 on CPU, headers, Sentry and the client IP.
    are not used, because Better Auth trusts exactly one origin (`SITE_URL`).
 7. **Retire the Netlify application runtime.** The product is pre-launch, so the Netlify plugin,
    functions, tests, patches, configuration and CLI are removed, and the native boundary audit bans
-   them. The existing hosted Netlify site and environment are retained only for first-release-cycle
-   DNS rollback, then retired with approval, as the hosting runbook specifies.
+   them. The hosted Netlify site was retired on 2026-12-27 with the owner's approval, before the
+   production launch, so there is no Netlify rollback (amendment below).
+
+## Amendment (2026-12-27): Netlify retired before production
+
+The owner deleted the Netlify team and site, giving up the first-release-cycle DNS rollback, because
+the product is not live. Until the production web deploy, `artificertoolkit.app` and
+`www.artificertoolkit.app` are proxied placeholder records (`192.0.2.1`) with a Cloudflare 302
+redirect rule to `staging.artificertoolkit.app`. Rollback is within Cloudflare only.
 
 ## Consequences
 
