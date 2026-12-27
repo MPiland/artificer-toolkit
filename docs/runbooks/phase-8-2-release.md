@@ -239,6 +239,8 @@ spaces are trimmed); an unknown email fails with `No account has the email "…"
 | `accountEntitlements:setTier` | `{ "email": "tester@example.com", "tier": "GM" }`        | Set an account's tier: `FREE`, `PLAYER`, `GM` or `PRO_GM`.                                        |
 | `authInvitationsCli:invite`   | `{ "emails": ["new@example.com"] }`                      | Invite people to register while public sign-up is closed; returns who was invited and who failed. |
 
+## Staging reference
+
 Names only; values stay in the operator's shell, GitHub environments and Cloudflare/Convex dashboards.
 
 - **Targets.** Convex deployment `beaming-pig-820`; web Worker `artificer-web-staging` at
