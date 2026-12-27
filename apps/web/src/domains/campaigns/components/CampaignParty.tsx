@@ -9,6 +9,7 @@ import {
   Title,
   UnstyledButton
 } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
@@ -196,9 +197,11 @@ export function CampaignParty({
           </Group>
         </Group>
 
-        {unassign.error ? <Alert color='red'>{unassign.error.message}</Alert> : null}
-        {markActive.error ? <Alert color='red'>{markActive.error.message}</Alert> : null}
-        {cancelRequest.error ? <Alert color='red'>{cancelRequest.error.message}</Alert> : null}
+        {unassign.error ? <Alert color='red'>{errorMessage(unassign.error)}</Alert> : null}
+        {markActive.error ? <Alert color='red'>{errorMessage(markActive.error)}</Alert> : null}
+        {cancelRequest.error ? (
+          <Alert color='red'>{errorMessage(cancelRequest.error)}</Alert>
+        ) : null}
 
         {rosterMembers.length ? (
           <SimpleGrid className={partyStyles.partyGrid} cols={{ base: 1, sm: 2, lg: 3 }}>
@@ -420,7 +423,9 @@ export function CampaignParty({
             : 'You will lose Campaign access and your assigned Character will leave the roster. You must be invited again to return.'}
         </Text>
         {removeMemberAction.error || membershipError ? (
-          <Alert color='red'>{removeMemberAction.error?.message ?? membershipError}</Alert>
+          <Alert color='red'>
+            {removeMemberAction.error ? errorMessage(removeMemberAction.error) : membershipError}
+          </Alert>
         ) : null}
         <Group justify='flex-end' mt='lg'>
           <Button variant='default' onClick={() => setMembershipConfirm(null)}>
@@ -490,7 +495,7 @@ export function CampaignParty({
         title='Add Character'
         onClose={characterPicker.close}
       >
-        {assign.error ? <Alert color='red'>{assign.error.message}</Alert> : null}
+        {assign.error ? <Alert color='red'>{errorMessage(assign.error)}</Alert> : null}
         {characters.isLoading || campaigns.isLoading ? (
           <LoadingState label='Loading eligible Characters' />
         ) : eligibleCharacters.length ? (

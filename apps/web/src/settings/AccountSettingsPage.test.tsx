@@ -1,9 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  PASSWORD_UNCHANGED_CODE,
-  PASSWORD_UNCHANGED_MESSAGE
-} from '@artificer-toolkit/schema/api/auth'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
 
 // Only the Better Auth HTTP transport is faked; the page and accountClient run for real.
@@ -53,9 +49,8 @@ describe('AccountSettingsPage credential changes', () => {
     expect(screen.queryByText('Password updated.')).not.toBeInTheDocument()
   })
 
-  it('reloads this window under its replacement session after the password changes', async () => {
-    // Regression (ACCOUNTS-15): the change rotates this window's session, so staying on the page
-    // kept a backend token for a deleted session and the next read signed the person out.
+  it('confirms the password change in place, without reloading the page', async () => {
+    // Regression (UAT-ACCOUNTS-14): the change used to replace this window's session and reload.
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign })
     mocks.fetch.mockResolvedValue({ data: null, error: null })
@@ -63,29 +58,25 @@ describe('AccountSettingsPage credential changes', () => {
 
     fillPasswordForm(container, 'Current-account-password-1!', 'New-account-password-2!')
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/settings/account?passwordChanged=1'))
-    vi.unstubAllGlobals()
-  })
-
-  it('confirms the change and that other devices were signed out on arrival', () => {
-    renderWithAppProviders(<AccountSettingsPage email='player@example.com' passwordChanged />)
-
-    expect(screen.getByText('Password updated')).toBeInTheDocument()
+    expect(await screen.findByText('Password updated')).toBeInTheDocument()
     expect(
       screen.getByText('You are still signed in here. Every other device was signed out.')
     ).toBeInTheDocument()
+    expect(container.querySelector('input[name="password"]')).not.toBeInTheDocument()
+    expect(assign).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 
-  it('names the reason when the new password matches the current one', async () => {
-    mocks.fetch.mockResolvedValue({
-      data: null,
-      error: { code: PASSWORD_UNCHANGED_CODE, message: PASSWORD_UNCHANGED_MESSAGE }
-    })
+  it('stops at the new password when it matches the current one', () => {
     const { container } = renderWithAppProviders(<AccountSettingsPage email='player@example.com' />)
 
     fillPasswordForm(container, 'Same-account-password-1!', 'Same-account-password-1!')
 
-    expect(await screen.findByText(PASSWORD_UNCHANGED_MESSAGE)).toBeInTheDocument()
+    expect(
+      screen.getByText('Different from your current password').closest('li')
+    ).toHaveTextContent('(not met yet)')
+    expect(container.querySelector('input[name="password"]')).toHaveFocus()
+    expect(mocks.fetch).not.toHaveBeenCalled()
     expect(container.querySelector('input[name="currentPassword"]')).toHaveValue(
       'Same-account-password-1!'
     )

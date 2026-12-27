@@ -9,7 +9,10 @@ import {
 } from '@artificer-toolkit/schema/api/campaignCore'
 import { campaignPlaySettingsDtoSchema } from '@artificer-toolkit/schema/api/campaignSettings'
 import { campaignStoredRecordSchema } from '@artificer-toolkit/schema/projections/campaignPersistence'
-import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
+import {
+  ENTITLEMENT_LIMITS,
+  accountLimitMessage
+} from '@artificer-toolkit/shared/account/entitlements'
 import { type MutationCtx } from '../_generated/server'
 import { mutation } from '../lib/mutations'
 import { requireIdentity } from '../lib/identity'
@@ -37,7 +40,7 @@ export async function createCampaignForOwner(
       .withIndex('by_ownerUserId_status', (q) => q.eq('ownerUserId', userId).eq('status', 'ACTIVE'))
       .take(limit)
     if (owned.length >= limit)
-      rejectDomain('LIMIT_REACHED', 'Your account has reached its activeHostedCampaigns limit.')
+      rejectDomain('LIMIT_REACHED', accountLimitMessage('activeHostedCampaigns', limit))
   }
   await requireRulesCatalogueBinding(ctx, {
     systemId: input.gameSystemId,

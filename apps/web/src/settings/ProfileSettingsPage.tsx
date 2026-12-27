@@ -185,9 +185,13 @@ function ProfileForm({ initialProfile }: { initialProfile: AccountProfileDto }) 
         <TextInput
           autoComplete='username'
           description={
-            usernameAvailability === 'checking'
-              ? 'Checking availability…'
-              : 'Your username is used for sign-in and account attribution.'
+            usernameAvailability === 'checking' ? (
+              'Checking availability…'
+            ) : usernameToCheck && usernameAvailability === 'available' ? (
+              <span className={styles.usernameAvailable}>Username is available</span>
+            ) : (
+              'Your username is used for sign-in and account attribution.'
+            )
           }
           error={usernameError ?? availabilityError}
           label='Username'

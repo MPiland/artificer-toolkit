@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, Loader, Text, Title } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -224,7 +225,7 @@ function CampaignDeletionProgress({ campaignId }: { campaignId: string }) {
         </>
       ) : null}
       {status.isError ? <Alert color='red'>Campaign deletion status is unavailable.</Alert> : null}
-      {retry.error ? <Alert color='red'>{retry.error.message}</Alert> : null}
+      {retry.error ? <Alert color='red'>{errorMessage(retry.error)}</Alert> : null}
     </section>
   )
 }

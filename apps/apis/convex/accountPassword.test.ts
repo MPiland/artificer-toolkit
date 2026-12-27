@@ -86,15 +86,6 @@ async function fixture() {
   const other = users[1]!
   const update = (input: AccountPasswordUpdateInput, headers = owner.headers) =>
     t.run((ctx) => createAuth(ctx).api.updateAccountPassword({ body: input, headers }))
-  const updateReturningHeaders = (input: AccountPasswordUpdateInput) =>
-    t.run(async (ctx) => {
-      const { headers } = await createAuth(ctx).api.updateAccountPassword({
-        body: input,
-        headers: owner.headers,
-        returnHeaders: true
-      })
-      return headers.getSetCookie()
-    })
   const signInSecondSession = () =>
     t
       .run(async (ctx) => {
@@ -138,7 +129,6 @@ async function fixture() {
     other,
     password,
     update,
-    updateReturningHeaders,
     signInSecondSession,
     getSession,
     signIn,
@@ -161,12 +151,7 @@ describe('native account password update', () => {
     await expect(base.getSession(secondSession)).resolves.toMatchObject({
       user: { id: base.owner.user._id }
     })
-    // The Convex-auth endpoint returns null; the replacement session arrives only as cookies.
-    const changedHeaders = await base.updateReturningHeaders({
-      ...base.input,
-      email: base.input.email.toUpperCase()
-    })
-    const changingSession = toCookieHeaders(changedHeaders)
+    await base.update({ ...base.input, email: base.input.email.toUpperCase() })
     const after = await base.snapshot()
     const afterAccounts: AuthDoc<'account'>[] = after.accounts.page
     const beforeAccounts: AuthDoc<'account'>[] = before.accounts.page
@@ -192,19 +177,21 @@ describe('native account password update', () => {
     })
     const afterSessions: AuthDoc<'session'>[] = after.sessions.page
     const beforeSessions: AuthDoc<'session'>[] = before.sessions.page
-    expect(afterSessions.filter((entry) => entry.userId === base.owner.user._id)).toHaveLength(1)
+    // The same session row survives: the open page's backend token names it.
+    expect(afterSessions.filter((entry) => entry.userId === base.owner.user._id)).toEqual(
+      beforeSessions.filter((entry) => entry._id === base.owner.session._id)
+    )
     expect(afterSessions.filter((entry) => entry.userId === base.other.user._id)).toEqual(
       beforeSessions.filter((entry) => entry.userId === base.other.user._id)
     )
-    await expect(base.getSession(changingSession)).resolves.toMatchObject({
+    await expect(base.getSession(base.owner.headers)).resolves.toMatchObject({
       user: { id: base.owner.user._id }
     })
-    await expect(base.getSession(base.owner.headers)).resolves.toBeNull()
     await expect(base.getSession(secondSession)).resolves.toBeNull()
     await expect(
       base.getSession(new Headers({ origin: 'http://localhost:3000', cookie: base.other.cookie }))
     ).resolves.toMatchObject({ user: { id: base.other.user._id } })
-    await expect(base.update(base.input, changingSession)).rejects.toThrow('Invalid password')
+    await expect(base.update(base.input)).rejects.toThrow('Invalid password')
     expect(await base.snapshot()).toEqual(after)
     await expect(base.signIn(base.password)).rejects.toThrow('Invalid email or password')
     await expect(base.signIn(base.input.password)).resolves.toMatchObject({

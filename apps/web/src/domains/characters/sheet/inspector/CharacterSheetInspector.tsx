@@ -9,6 +9,7 @@ import {
 } from '#app/data/characters/queries'
 import type { CharacterSheetResponseDto } from '@artificer-toolkit/schema/api/characterSheetData'
 import type { CharacterSheetPanelTargetDto } from '@artificer-toolkit/schema/api/characterSheetPanel'
+import { errorMessage } from '#app/lib/errorMessage'
 import type { CharacterSheet, SubmitSheetCommand } from '../core/CharacterSheet.types'
 import * as sheetOverlayStyles from '../shared/sheetOverlay.css'
 import { CharacterSheetInspectorContent } from './CharacterSheetInspectorContent'
@@ -96,7 +97,7 @@ export function CharacterSheetInspector({
       ) : panelQuery.error ? (
         <div className={inspectorShellStyles.section}>
           <Alert color='red' title='Character details unavailable'>
-            {panelQuery.error.message}
+            {errorMessage(panelQuery.error)}
           </Alert>
         </div>
       ) : panelQuery.data ? (
@@ -116,7 +117,9 @@ export function CharacterSheetInspector({
               inventoryQuery.data?.meta.streamVersion !== expectedVersion)
           }
           preparationOptions={preparationOptionsQuery.data ?? undefined}
-          preparationOptionsError={preparationOptionsQuery.error?.message}
+          preparationOptionsError={
+            preparationOptionsQuery.error ? errorMessage(preparationOptionsQuery.error) : undefined
+          }
           preparationOptionsPending={target.kind === 'SPELLS' && preparationOptionsQuery.isPending}
           submitCommand={submitCommand}
           onClose={onClose}

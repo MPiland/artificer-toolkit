@@ -24,6 +24,7 @@ import {
   supportedSessionTimeZones,
   toSessionLocalDateTime
 } from '../campaignSessionSchedule'
+import { errorMessage } from '#app/lib/errorMessage'
 import * as sharedStyles from '../campaigns.css'
 import * as sessionsStyles from '../campaignSessions.css'
 
@@ -166,7 +167,7 @@ export function CampaignSessionSchedulePanel({
       {incomplete ? (
         <Alert color='orange'>Add both a start and end, or leave both blank.</Alert>
       ) : updateSchedule.error ? (
-        <Alert color='red'>{updateSchedule.error.message}</Alert>
+        <Alert color='red'>{errorMessage(updateSchedule.error)}</Alert>
       ) : null}
       {session.status === 'OPEN' ? (
         <Group align='center' justify='space-between' wrap='wrap'>

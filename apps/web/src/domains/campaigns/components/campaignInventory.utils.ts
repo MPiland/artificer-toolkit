@@ -12,6 +12,7 @@ import type {
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import { characterCurrencyIdentity } from '@artificer-toolkit/schema/shared/characterCurrency'
 import { presentCampaignPlainText } from '@artificer-toolkit/shared/campaign/textPolicy'
+import { errorMessage } from '#app/lib/errorMessage'
 import { attachedCharacters } from '../campaignCharacters'
 
 type VehicleOption = { id: string; label: string | null }
@@ -168,7 +169,7 @@ export function getCharacterInventoryCurrencies(
     return {
       error:
         error instanceof Error
-          ? error.message
+          ? errorMessage(error)
           : 'Character inventory currency could not be resolved.'
     }
   }

@@ -9,6 +9,7 @@ import type {
   CampaignToneTagDto
 } from '@artificer-toolkit/schema/api/campaigns'
 import { useMutation as useConvexMutation } from 'convex/react'
+import { errorMessage } from '#app/lib/errorMessage'
 import { useSystemList } from '#app/data/systems/useSystemList'
 import { queryKeys } from '#app/lib/queryKeys'
 import { buildCampaignRouteParams } from '#app/routing/authoredRouteParams'
@@ -83,7 +84,7 @@ export function CampaignCreatePage() {
       <form className={sharedStyles.createForm} noValidate onSubmit={handleSubmit}>
         {createCampaign.error ? (
           <Alert color='red' title='Campaign not created'>
-            {createCampaign.error.message}
+            {errorMessage(createCampaign.error)}
           </Alert>
         ) : null}
         {systems.isError ? (

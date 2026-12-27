@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import type { RollRecordDto } from '@artificer-toolkit/schema/api/rolls'
 import type { OfferedRollModeDto } from '@artificer-toolkit/schema/shared/systemCoreCode'
+import { errorMessage } from '#app/lib/errorMessage'
 import { useDicePresentationPreferences } from '#app/settings/dicePreferences'
 import { useGmRollVisibilityPreference } from '#app/settings/useGmRollVisibilityPreference'
 import { CharacterSheetManualRoll } from '#domains/characters/sheet/dice/CharacterSheetManualRoll'
@@ -90,7 +91,7 @@ export function CampaignGmRoller({
         } catch (error) {
           notifications.show({
             color: 'red',
-            message: error instanceof Error ? error.message : 'The dice could not be rolled.'
+            message: error instanceof Error ? errorMessage(error) : 'The dice could not be rolled.'
           })
           return undefined
         }

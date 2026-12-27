@@ -1410,7 +1410,7 @@ try {
     assert.equal(race.filter((result) => result.status === 'fulfilled').length, 1)
     const rejected = race.find((result) => result.status === 'rejected')
     assert.ok(rejected?.status === 'rejected' && rejected.reason instanceof Error)
-    assert.match(rejected.reason.message, /personalCharacters limit/)
+    assert.match(rejected.reason.message, /Your plan allows \d+ Characters/)
     assert.equal(
       (await owner.client.query(api.accountEntitlements.get, {})).usage.personalCharacters,
       limit
@@ -1456,7 +1456,7 @@ try {
         id: blockedId,
         systemId: srdSystemRecord.id
       }),
-      /personalCharacters limit/
+      /Your plan allows \d+ Characters/
     )
     console.log(
       'Native Account authorization, operator tier change, reactive browser usage, reload and final-slot Character race passed.'

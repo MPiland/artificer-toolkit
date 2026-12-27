@@ -9,7 +9,7 @@ const input = {
   email: 'unissued-invitation@example.invalid',
   token: '0'.repeat(64),
   username: 'UnissuedInvite',
-  password: 'unissued-invitation-password'
+  password: 'Unissued-invitation-password-1'
 }
 await assert.rejects(
   client.action(makeFunctionReference<'action'>('authInvitationsCli:invite'), {

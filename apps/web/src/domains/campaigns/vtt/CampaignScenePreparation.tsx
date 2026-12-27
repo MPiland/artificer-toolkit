@@ -30,6 +30,7 @@ import {
   feetInSceneUnit,
   SYSTEM_BASE_SQUARE_FEET
 } from '@artificer-toolkit/shared/vtt'
+import { errorMessage } from '#app/lib/errorMessage'
 import { loadSceneDefinition, saveSceneDefinition } from '#app/data/campaigns/scenes'
 import { queryKeys } from '#app/lib/queryKeys'
 import {
@@ -292,7 +293,7 @@ export function CampaignScenePreparation({
           Loading scene…
         </Text>
       ) : null}
-      {definition.error ? <Alert color='red'>{definition.error.message}</Alert> : null}
+      {definition.error ? <Alert color='red'>{errorMessage(definition.error)}</Alert> : null}
       {editorDirty ? (
         <Text c='dimmed' size='xs'>
           Save or reset the current scene before switching maps.
@@ -362,7 +363,7 @@ export function CampaignScenePreparation({
         ) : null}
         {upload.error ? (
           <Alert color='red'>
-            {upload.error.message}
+            {errorMessage(upload.error)}
             <Text size='sm'>To start over, clear the map file and select it again.</Text>
           </Alert>
         ) : null}
@@ -508,7 +509,7 @@ export function CampaignScenePreparation({
                 </Text>
               ) : null}
             </div>
-            {save.error ? <Alert color='red'>{save.error.message}</Alert> : null}
+            {save.error ? <Alert color='red'>{errorMessage(save.error)}</Alert> : null}
             <Group>
               <Button loading={save.isPending} onClick={() => save.mutate()}>
                 Save scene

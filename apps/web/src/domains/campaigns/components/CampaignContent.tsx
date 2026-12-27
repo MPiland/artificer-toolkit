@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, Select, Stack, Text, Title } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import type { AuthoredSubjectKindDto } from '@artificer-toolkit/schema/api/content'
@@ -72,6 +73,7 @@ export function CampaignContent({
         commandId: crypto.randomUUID()
       })
   })
+  const shareError = share.error ?? unshare.error
 
   return (
     <section className={sharedStyles.panel} aria-labelledby='campaign-content-title'>
@@ -94,9 +96,7 @@ export function CampaignContent({
               Sharing grants current read and use access while you remain an active member.
             </Text>
           </div>
-          {share.error || unshare.error ? (
-            <Alert color='red'>{share.error?.message ?? unshare.error?.message}</Alert>
-          ) : null}
+          {shareError ? <Alert color='red'>{errorMessage(shareError)}</Alert> : null}
           <Group align='end' wrap='wrap'>
             <Select
               classNames={{ input: sharedStyles.input }}

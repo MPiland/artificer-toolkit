@@ -1,5 +1,6 @@
 import { Alert, SegmentedControl, Stack, Switch, useMantineColorScheme } from '@mantine/core'
 import { useAuthoringExperience } from '#forms/layout/useAuthoringExperience'
+import { errorMessage } from '#app/lib/errorMessage'
 import { NotificationPreferences } from '#app/notifications/NotificationPreferences'
 import { DiceSettingsControls } from './DiceSettingsControls'
 import { MatureContentPreference } from './MatureContentPreference'
@@ -79,7 +80,9 @@ export function PreferencesSettingsPage() {
           {autoRoll.loadFailed ? (
             <Alert color='red'>Dice rolling preference is unavailable. Reload to try again.</Alert>
           ) : null}
-          {autoRoll.updateError ? <Alert color='red'>{autoRoll.updateError.message}</Alert> : null}
+          {autoRoll.updateError ? (
+            <Alert color='red'>{errorMessage(autoRoll.updateError)}</Alert>
+          ) : null}
         </Stack>
       </div>
       <DiceSettingsControls value={dicePreferences} onChange={setDicePreferences} />

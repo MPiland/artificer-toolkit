@@ -414,6 +414,14 @@ export const passwordRuleMet = style({
   }
 })
 
+export const passwordRuleUnmet = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.status.danger
+    }
+  }
+})
+
 export const passwordRuleIcon = style({
   '@layer': {
     [app]: {
@@ -465,6 +473,9 @@ export const textInput = style({
     }
   },
   selectors: {
+    '&[data-error]': {
+      borderColor: foundationVars.color.status.danger
+    },
     '&:focus': {
       borderColor: foundationVars.color.input.border.focus,
       boxShadow: foundationVars.shadow.focus

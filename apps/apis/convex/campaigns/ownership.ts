@@ -7,7 +7,10 @@ import {
   campaignDetailDtoSchema
 } from '@artificer-toolkit/schema/api/campaignCore'
 import { campaignStoredOwnershipTransferSchema } from '@artificer-toolkit/schema/projections/campaignPersistence'
-import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
+import {
+  ENTITLEMENT_LIMITS,
+  accountLimitMessage
+} from '@artificer-toolkit/shared/account/entitlements'
 import { mutation } from '../lib/mutations'
 import { requireIdentity } from '../lib/identity'
 import { syncAccountUsage } from '../lib/accountUsage'
@@ -94,7 +97,7 @@ export const accept = mutation({
         )
         .take(limit)
       if (owned.length >= limit)
-        rejectDomain('LIMIT_REACHED', 'Your account has reached its activeHostedCampaigns limit.')
+        rejectDomain('LIMIT_REACHED', accountLimitMessage('activeHostedCampaigns', limit))
     }
     // Strictly advance past all prior same-millisecond traffic; subsequent senders use this clock.
     const now = new Date((await readCampaignAccessTime(ctx, campaign)) + 1).toISOString()

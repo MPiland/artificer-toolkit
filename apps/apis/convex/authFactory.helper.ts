@@ -10,6 +10,7 @@ import {
   PASSWORD_UNCHANGED_MESSAGE,
   type AuthInvitationStatusDto,
   type AuthRecoveryResult,
+  passwordInputSchema,
   usernameInputSchema
 } from '@artificer-toolkit/schema/api/auth'
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal'
@@ -29,7 +30,7 @@ import {
 } from '@artificer-toolkit/schema/api/account'
 import { USERNAME_NOT_ALLOWED_MESSAGE } from '@artificer-toolkit/shared/account/username'
 import { validateUsernameOnServer } from '@artificer-toolkit/shared/account/usernameServer'
-import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies'
+import { deleteSessionCookie } from 'better-auth/cookies'
 import { JWT_COOKIE_NAME } from '@convex-dev/better-auth/plugins'
 import { makeFunctionReference } from 'convex/server'
 import { internal } from './_generated/api'
@@ -119,6 +120,12 @@ export function createAuthOptions(ctx: GenericCtx<DataModel>) {
           throw new APIError('BAD_REQUEST', {
             message: 'A valid username is required.'
           })
+        }
+        if (context.path === '/sign-up/email') {
+          const password = passwordInputSchema.safeParse(context.body?.password)
+          if (!password.success) {
+            throw new APIError('BAD_REQUEST', { message: password.error.issues[0]?.message })
+          }
         }
         // Moderation applies when a name is chosen (sign-up, rename) or checked before it is chosen,
         // never when it is typed to sign in.
@@ -220,25 +227,22 @@ export function createAuthOptions(ctx: GenericCtx<DataModel>) {
                   code: PASSWORD_UNCHANGED_CODE,
                   message: PASSWORD_UNCHANGED_MESSAGE
                 })
-              // Revoking other sessions deletes every session, including this one, and issues a
-              // replacement; its cookies must reach the caller or the changing session signs out.
-              const changed = await changePassword({
+              await changePassword({
                 context: context.context,
                 headers: context.headers,
                 body: {
                   currentPassword: context.body.currentPassword,
                   newPassword: context.body.password,
-                  revokeOtherSessions: true
+                  revokeOtherSessions: false
                 }
               })
-              const replacement = changed.token
-                ? await context.context.internalAdapter.findSession(changed.token)
-                : null
-              if (!replacement)
-                throw new APIError('INTERNAL_SERVER_ERROR', {
-                  message: 'Your password changed but your session could not be renewed.'
-                })
-              await setSessionCookie(context, replacement)
+              // Better Auth's own `revokeOtherSessions` option also replaces the calling session, which
+              // invalidates the backend token the open page is subscribed with. Keep this session.
+              const { session, user } = context.context.session
+              const sessions = await context.context.internalAdapter.listSessions(user.id)
+              for (const { token } of sessions)
+                if (token !== session.token)
+                  await context.context.internalAdapter.deleteSession(token)
               return context.json(null)
             }
           )

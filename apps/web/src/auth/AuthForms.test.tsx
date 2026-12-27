@@ -10,6 +10,7 @@ import {
   UpdatePasswordForm,
   VerifyPasswordResetForm
 } from './components'
+import { passwordRuleUnmet } from './auth.css'
 import type { AuthClient, AuthResult } from './authClient'
 
 function renderAuthForm(ui: ReactElement) {
@@ -79,20 +80,20 @@ describe('AuthForms', () => {
     expect(container.querySelector('button[type="submit"]')).toBeDisabled()
     // Native DOM edits before React has attached any event handlers.
     username.value = 'early_player'
-    password.value = 'early-password-123'
-    confirmation.value = 'early-password-123'
+    password.value = 'Early-password-123'
+    confirmation.value = 'Early-password-123'
     const { rerender } = render(form(), { container, hydrate: true })
     expect(completeInvitation).not.toHaveBeenCalled()
     rerender(form(true))
     expect(username).toHaveValue('early_player')
-    expect(password).toHaveValue('early-password-123')
-    expect(confirmation).toHaveValue('early-password-123')
+    expect(password).toHaveValue('Early-password-123')
+    expect(confirmation).toHaveValue('Early-password-123')
     fireEvent.click(screen.getByRole('button', { name: 'Complete registration' }))
     await waitFor(() =>
       expect(completeInvitation).toHaveBeenCalledWith({
         ...credentials,
         username: 'early_player',
-        password: 'early-password-123'
+        password: 'Early-password-123'
       })
     )
   })
@@ -130,14 +131,14 @@ describe('AuthForms', () => {
       target: { value: 'player@example.com' }
     })
     fireEvent.change(screen.getByLabelText(/password/i, { selector: 'input' }), {
-      target: { value: 'password123' }
+      target: { value: 'Password-123' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
     await waitFor(() =>
       expect(signIn).toHaveBeenCalledWith({
         identifier: 'player@example.com',
-        password: 'password123'
+        password: 'Password-123'
       })
     )
     expect(onSuccess).toHaveBeenCalled()
@@ -158,7 +159,7 @@ describe('AuthForms', () => {
       target: { value: 'player@example.com' }
     })
     fireEvent.change(screen.getByLabelText(/password/i, { selector: 'input' }), {
-      target: { value: 'password123' }
+      target: { value: 'Password-123' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
@@ -188,7 +189,8 @@ describe('AuthForms', () => {
     )
     expect(emailInput).toHaveAttribute('autocomplete', 'email')
     expect(passwordInput).toHaveAttribute('autocomplete', 'new-password')
-    expect(passwordInput).toHaveAttribute('minlength', '12')
+    // The checklist reports a short password; a native minlength popup would repeat it.
+    expect(passwordInput).not.toHaveAttribute('minlength')
     expect(passwordInput).toHaveAttribute('maxlength', '128')
     expect(confirmPasswordInput).toHaveAttribute('autocomplete', 'new-password')
     // The minimum-length rule moved from a static description into the live rules checklist.
@@ -215,17 +217,17 @@ describe('AuthForms', () => {
       target: { value: 'morgan' }
     })
     fireEvent.change(screen.getByLabelText(/^password/i, { selector: 'input' }), {
-      target: { value: 'password1234' }
+      target: { value: 'Password-1234' }
     })
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'password1234' }
+      target: { value: 'Password-1234' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
     await waitFor(() =>
       expect(signUp).toHaveBeenCalledWith({
         email: 'morgan@example.com',
-        password: 'password1234',
+        password: 'Password-1234',
         username: 'morgan'
       })
     )
@@ -255,10 +257,10 @@ describe('AuthForms', () => {
       target: { value: 'morgan' }
     })
     fireEvent.change(screen.getByLabelText(/^password/i, { selector: 'input' }), {
-      target: { value: 'password1234' }
+      target: { value: 'Password-1234' }
     })
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'password1234' }
+      target: { value: 'Password-1234' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
@@ -399,15 +401,15 @@ describe('AuthForms', () => {
     renderAuthForm(<SignUpForm authClient={createAuthClient()} />)
 
     fireEvent.change(screen.getByLabelText(/^password/i, { selector: 'input' }), {
-      target: { value: 'password1234' }
+      target: { value: 'Password-1234' }
     })
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'password123' }
+      target: { value: 'Password-123' }
     })
     expect(screen.getByRole('status')).toHaveTextContent('Passwords do not match.')
 
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'password1234' }
+      target: { value: 'Password-1234' }
     })
     expect(screen.getByRole('status')).toHaveTextContent('Passwords match.')
   })
@@ -435,7 +437,7 @@ describe('AuthForms', () => {
       // These forms have no current password to compare; the server refuses reuse on reset.
       expect(screen.queryByText('Different from your current password')).not.toBeInTheDocument()
 
-      fireEvent.change(password, { target: { value: 'long-enough-password' } })
+      fireEvent.change(password, { target: { value: 'Long-enough-password-1' } })
       expect(screen.getByText('Password meets every rule')).toBeInTheDocument()
       expect(screen.getByText('At least 12 characters').closest('li')).toHaveTextContent('(met)')
       unmount()
@@ -450,10 +452,10 @@ describe('AuthForms', () => {
 
     expect(newPasswordInput.closest('form')).toHaveAttribute('method', 'post')
     expect(newPasswordInput).toHaveAttribute('autocomplete', 'new-password')
-    expect(newPasswordInput).toHaveAttribute('minlength', '12')
+    expect(newPasswordInput).not.toHaveAttribute('minlength')
     expect(newPasswordInput).toHaveAttribute('maxlength', '128')
     expect(confirmPasswordInput).toHaveAttribute('autocomplete', 'new-password')
-    expect(confirmPasswordInput).toHaveAttribute('minlength', '12')
+    expect(confirmPasswordInput).not.toHaveAttribute('minlength')
     expect(confirmPasswordInput).toHaveAttribute('maxlength', '128')
     expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute(
       'href',
@@ -486,43 +488,106 @@ describe('AuthForms', () => {
 
   it('resets the password only with a verified recovery code', async () => {
     const resetPassword = vi.fn(async () => ({ ok: true }))
+    const signIn = vi.fn(async () => ({ ok: true }))
     const onSuccess = vi.fn()
 
     renderAuthForm(
       <UpdatePasswordForm
-        authClient={createAuthClient({ resetPassword })}
+        authClient={createAuthClient({ resetPassword, signIn })}
         recovery={{ email: 'reset@example.com', token: '123456' }}
         onSuccess={onSuccess}
       />
     )
 
     fireEvent.change(screen.getByLabelText(/new password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Update password' }))
 
     await waitFor(() =>
       expect(resetPassword).toHaveBeenCalledWith({
         email: 'reset@example.com',
-        password: 'new-password-123',
+        password: 'New-password-123',
         token: '123456'
       })
     )
     expect(onSuccess).toHaveBeenCalled()
+    expect(signIn).toHaveBeenCalledExactlyOnceWith({
+      identifier: 'reset@example.com',
+      password: 'New-password-123'
+    })
   })
+
+  it('highlights the unmet rules on leaving the password field, and not while typing', () => {
+    renderAuthForm(<UpdatePasswordForm authClient={createAuthClient()} />)
+    const password = screen.getByLabelText(/new password/i, { selector: 'input' })
+
+    fireEvent.change(password, { target: { value: 'all lowercase words' } })
+    expect(password).not.toHaveAttribute('aria-invalid', 'true')
+    fireEvent.blur(password)
+    expect(password).toHaveAttribute('aria-invalid', 'true')
+    const unmet = screen
+      .getAllByRole('listitem')
+      .filter((item) => item.classList.contains(passwordRuleUnmet))
+      .map((item) => item.firstChild?.nextSibling?.textContent)
+    expect(unmet).toEqual(['One uppercase letter', 'One number', 'One special symbol'])
+
+    fireEvent.change(password, { target: { value: 'New-password-123' } })
+    expect(password).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('highlights a mismatched confirmation on leaving it', () => {
+    renderAuthForm(<UpdatePasswordForm authClient={createAuthClient()} />)
+    const confirmation = screen.getByLabelText(/confirm password/i, { selector: 'input' })
+    fireEvent.change(screen.getByLabelText(/new password/i, { selector: 'input' }), {
+      target: { value: 'New-password-123' }
+    })
+
+    fireEvent.change(confirmation, { target: { value: 'New-password-12' } })
+    expect(confirmation).not.toHaveAttribute('aria-invalid', 'true')
+    fireEvent.blur(confirmation)
+    expect(confirmation).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it.each([
+    { password: 'New-password', confirmation: 'New-password', field: /new password/i },
+    { password: 'New-password-123', confirmation: 'New-password-12', field: /confirm password/i }
+  ])(
+    'moves to the field that blocks submitting, without a second message: $password',
+    async ({ password, confirmation, field }) => {
+      const resetPassword = vi.fn(async () => ({ ok: true }))
+      renderAuthForm(
+        <UpdatePasswordForm
+          authClient={createAuthClient({ resetPassword })}
+          recovery={{ email: 'reset@example.com', token: '123456' }}
+        />
+      )
+      fireEvent.change(screen.getByLabelText(/new password/i, { selector: 'input' }), {
+        target: { value: password }
+      })
+      fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
+        target: { value: confirmation }
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Update password' }))
+
+      await waitFor(() => expect(screen.getByLabelText(field, { selector: 'input' })).toHaveFocus())
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(resetPassword).not.toHaveBeenCalled()
+    }
+  )
 
   it('does not reset a password without a verified recovery code', async () => {
     const resetPassword = vi.fn(async () => ({ ok: true }))
     renderAuthForm(<UpdatePasswordForm authClient={createAuthClient({ resetPassword })} />)
 
     fireEvent.change(screen.getByLabelText(/new password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Update password' }))
 
@@ -534,15 +599,15 @@ describe('AuthForms', () => {
     renderAuthForm(<UpdatePasswordForm authClient={createAuthClient()} />)
 
     fireEvent.change(screen.getByLabelText(/new password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'new-password-12' }
+      target: { value: 'New-password-12' }
     })
     expect(screen.getByRole('status')).toHaveTextContent('Passwords do not match.')
 
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     expect(screen.getByRole('status')).toHaveTextContent('Passwords match.')
   })
@@ -567,17 +632,17 @@ describe('AuthForms', () => {
       target: { value: 'player_one' }
     })
     fireEvent.change(screen.getByLabelText(/new password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-      target: { value: 'new-password-123' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Complete registration' }))
 
     await waitFor(() =>
       expect(completeInvitation).toHaveBeenCalledWith({
         email: 'player@example.com',
-        password: 'new-password-123',
+        password: 'New-password-123',
         token: 'a'.repeat(64),
         username: 'player_one'
       })
@@ -617,10 +682,10 @@ describe('AuthForms', () => {
         target: { value: 'player_one' }
       })
       fireEvent.change(screen.getByLabelText(/new password/i, { selector: 'input' }), {
-        target: { value: 'new-password-123' }
+        target: { value: 'New-password-123' }
       })
       fireEvent.change(screen.getByLabelText(/confirm password/i, { selector: 'input' }), {
-        target: { value: 'new-password-123' }
+        target: { value: 'New-password-123' }
       })
       fireEvent.click(screen.getByRole('button', { name: 'Complete registration' }))
 
@@ -628,7 +693,7 @@ describe('AuthForms', () => {
       expect(calls).toEqual(['redeem', 'sign-in'])
       expect(signIn).toHaveBeenCalledWith({
         identifier: 'player@example.com',
-        password: 'new-password-123'
+        password: 'New-password-123'
       })
       expect(screen.getByText(message)).toBeInTheDocument()
     }

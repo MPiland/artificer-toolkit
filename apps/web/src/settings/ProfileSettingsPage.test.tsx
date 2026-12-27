@@ -125,6 +125,7 @@ describe('ProfileSettingsPage', () => {
       })
     )
     expect(mocks.usernameStatus).not.toHaveBeenCalled()
+    expect(screen.queryByText('Username is available')).not.toBeInTheDocument()
     const [queries] = mocks.useQueries.mock.lastCall ?? []
     expect(queries.profile.args).toEqual({})
     expect(getFunctionName(queries.profile.query)).toBe(getFunctionName(api.account.profile))
@@ -161,6 +162,7 @@ describe('ProfileSettingsPage', () => {
       { timeout: 1000 }
     )
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save profile' })).toBeEnabled())
+    expect(screen.getByText('Username is available')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
 
     await waitFor(() =>

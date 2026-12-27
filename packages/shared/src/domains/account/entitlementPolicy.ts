@@ -56,6 +56,24 @@ export const ENTITLEMENT_LIMITS = {
   }
 } as const
 
+const ACCOUNT_LIMIT_WORDING = {
+  personalCharacters: ['Character', 'Characters', 'Delete one'],
+  homebrewRoots: ['homebrew entry', 'homebrew entries', 'Delete one'],
+  activeHostedCampaigns: [
+    'active hosted Campaign',
+    'active hosted Campaigns',
+    'Archive or delete one'
+  ],
+  publicListings: ['open public listing', 'open public listings', 'Close one'],
+  savedEncounters: ['saved Encounter', 'saved Encounters', 'Delete one']
+} as const
+
+/** What a user reads when a create is refused because their account is at a plan limit. */
+export function accountLimitMessage(resource: keyof typeof ACCOUNT_LIMIT_WORDING, limit: number) {
+  const [singular, plural, remedy] = ACCOUNT_LIMIT_WORDING[resource]
+  return `Your plan allows ${limit} ${limit === 1 ? singular : plural}. ${remedy} to make room.`
+}
+
 /**
  * Invisible abuse guards for the per-Campaign limits that plans present as unlimited (`null`).
  * Enforced server-side only; never part of the entitlement DTO or any plan copy.

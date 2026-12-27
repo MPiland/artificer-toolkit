@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { ActionIcon, Alert, Button, Drawer, Group, Stack, Text, Tooltip } from '@mantine/core'
 import { useSelector } from '@tanstack/react-form'
 import { CircleDashed } from 'lucide-react'
@@ -78,7 +79,7 @@ export function CampaignTabletopZoneTool({
     try {
       return await onSend(next)
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'The zone command failed.')
+      setError(nextError instanceof Error ? errorMessage(nextError) : 'The zone command failed.')
       return null
     } finally {
       setSubmitting(false)

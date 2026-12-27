@@ -19,7 +19,10 @@ import {
   encounterBlueprintPageSchema,
   type EncounterBlueprintPage
 } from '@artificer-toolkit/schema/api/encounterBlueprintPages'
-import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
+import {
+  ENTITLEMENT_LIMITS,
+  accountLimitMessage
+} from '@artificer-toolkit/shared/account/entitlements'
 import { internal } from '../_generated/api'
 import { query } from '../lib/queries'
 import { mutation } from '../lib/mutations'
@@ -106,7 +109,7 @@ export const create = mutation({
         .withIndex('by_ownerUserId_gameSystemId_createdAt_id', (q) => q.eq('ownerUserId', userId))
         .take(limit)
       if (owned.length >= limit)
-        rejectDomain('LIMIT_REACHED', 'Your account has reached its savedEncounters limit.')
+        rejectDomain('LIMIT_REACHED', accountLimitMessage('savedEncounters', limit))
     }
     const setup = await snapshotBlueprintEnemies(ctx, userId, input)
     const now = new Date().toISOString()

@@ -1,12 +1,11 @@
 import { Alert, Button, PasswordInput, TextInput } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
-import { useQueryClient } from '@tanstack/react-query'
 import { type SubmitEvent, useState } from 'react'
 import type { EntitlementProjectionDto } from '@artificer-toolkit/schema/api/campaignCore'
 import { browserAuthClient } from '#app/auth/authClient'
 import { NewPasswordFields } from '#app/auth/components/NewPasswordFields'
-import { openSignedInDocument } from '#app/auth/openSignedInDocument'
+import { focusInvalidNewPassword } from '#app/auth/passwordRules'
 import { accountClient } from './accountClient'
 import { DeleteAccountModal } from './DeleteAccountModal'
 import { EntitlementSummary } from './EntitlementSummary'
@@ -16,16 +15,13 @@ export function AccountSettingsPage({
   email,
   emailChanged = false,
   emailConfirmationFailed = false,
-  entitlements,
-  passwordChanged = false
+  entitlements
 }: {
   email: string
   emailChanged?: boolean
   emailConfirmationFailed?: boolean
   entitlements?: EntitlementProjectionDto
-  passwordChanged?: boolean
 }) {
-  const queryClient = useQueryClient()
   const [deleteOpened, { close: closeDelete, open: openDelete }] = useDisclosure(false)
   const [activeEditor, setActiveEditor] = useState<'email' | 'password' | null>(null)
   const [newEmail, setNewEmail] = useState('')
@@ -34,6 +30,7 @@ export function AccountSettingsPage({
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isUpdatingEmail, setIsUpdatingEmail] = useState(false)
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false)
+  const [passwordChanged, setPasswordChanged] = useState(false)
   const [isResettingPassword, setIsResettingPassword] = useState(false)
 
   function closeEmailEditor() {
@@ -69,19 +66,25 @@ export function AccountSettingsPage({
     })
   }
 
-  async function handlePasswordSubmit(event: SubmitEvent) {
+  async function handlePasswordSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (password !== confirmPassword) {
-      notifications.show({ color: 'red', message: 'The new passwords do not match.' })
+    if (
+      focusInvalidNewPassword(event.currentTarget, {
+        password,
+        confirmation: confirmPassword,
+        currentPassword
+      })
+    ) {
       return
     }
 
+    setPasswordChanged(false)
     setIsUpdatingPassword(true)
     const result = await accountClient.updatePassword({ email, currentPassword, password })
+    setIsUpdatingPassword(false)
 
     if (!result.ok) {
-      setIsUpdatingPassword(false)
       notifications.show({
         color: 'red',
         message: result.message ?? 'Could not update your password. Try again.'
@@ -89,9 +92,8 @@ export function AccountSettingsPage({
       return
     }
 
-    // The change replaced this window's session (every other one was revoked), so the cached
-    // backend token names a deleted session. Reload under the replacement session cookie.
-    await openSignedInDocument(queryClient, '/settings/account?passwordChanged=1')
+    closePasswordEditor()
+    setPasswordChanged(true)
   }
 
   async function handlePasswordReset() {

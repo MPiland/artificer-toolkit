@@ -62,7 +62,7 @@ describe('browserAuthClient', () => {
     await expect(
       browserAuthClient.completeInvitation({
         email: 'PLAYER@example.com',
-        password: 'new-password-123',
+        password: 'New-password-123',
         token: 'a'.repeat(64),
         username: 'player_one'
       })
@@ -71,7 +71,7 @@ describe('browserAuthClient', () => {
     expect(mocks.fetch).toHaveBeenCalledWith('/invitation/redeem', {
       body: {
         email: 'player@example.com',
-        password: 'new-password-123',
+        password: 'New-password-123',
         token: 'a'.repeat(64),
         username: 'player_one'
       },
@@ -84,7 +84,7 @@ describe('browserAuthClient', () => {
     await expect(
       browserAuthClient.completeInvitation({
         email: 'player@example.com',
-        password: 'new-password-123',
+        password: 'New-password-123',
         token: 'invalid',
         username: 'player_one'
       })
@@ -190,7 +190,7 @@ describe('browserAuthClient', () => {
     await expect(
       browserAuthClient.signUp({
         email: 'player@example.com',
-        password: 'password1234',
+        password: 'Password-1234',
         username: 'player_one'
       })
     ).resolves.toEqual({
@@ -231,7 +231,7 @@ describe('browserAuthClient', () => {
   it('uses Better Auth for signup and password reset commands', async () => {
     await browserAuthClient.signUp({
       email: 'player@example.com',
-      password: 'password1234',
+      password: 'Password-1234',
       username: 'player_one'
     })
     await browserAuthClient.requestPasswordReset({
@@ -240,13 +240,13 @@ describe('browserAuthClient', () => {
     await browserAuthClient.resetPassword({
       email: 'player@example.com',
       token: '123456',
-      password: 'new-password-123'
+      password: 'New-password-123'
     })
 
     expect(mocks.signUpEmail).toHaveBeenCalledWith({
       email: 'player@example.com',
       name: 'player_one',
-      password: 'password1234',
+      password: 'Password-1234',
       username: 'player_one'
     })
     expect(mocks.requestPasswordReset).toHaveBeenCalledWith({
@@ -255,7 +255,7 @@ describe('browserAuthClient', () => {
     expect(mocks.resetPassword).toHaveBeenCalledWith({
       email: 'player@example.com',
       otp: '123456',
-      password: 'new-password-123'
+      password: 'New-password-123'
     })
   })
 
@@ -290,7 +290,7 @@ describe('browserAuthClient', () => {
     await expect(
       browserAuthClient.completeInvitation({
         email: 'player@example.com',
-        password: 'new-password-123',
+        password: 'New-password-123',
         token: 'a'.repeat(64),
         username: 'player_one'
       })
@@ -325,7 +325,7 @@ describe('browserAuthClient', () => {
     await expect(
       browserAuthClient.resetPassword({
         email: 'reset@example.com',
-        password: 'same-password-123',
+        password: 'Same-password-123',
         token: '123456'
       })
     ).resolves.toEqual({ ok: false, message: PASSWORD_UNCHANGED_MESSAGE })

@@ -126,7 +126,9 @@ describe('native Blueprint commands', () => {
     ).rejects.toThrow('unavailable')
     for (let saved = 1; saved < ENTITLEMENT_LIMITS.FREE.savedEncounters; saved++)
       await first.caller.mutation(create, input())
-    await expect(first.caller.mutation(create, input())).rejects.toThrow('savedEncounters limit')
+    await expect(first.caller.mutation(create, input())).rejects.toThrow(
+      'Your plan allows 10 saved Encounters.'
+    )
     expect(await first.caller.mutation(create, original)).toEqual(created)
     await t.run(async (ctx) => {
       const entitlement = await ctx.db

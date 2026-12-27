@@ -5,6 +5,7 @@ import { Crosshair, Eye, RotateCcw, Save, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SceneDefinitionDto } from '@artificer-toolkit/schema/api/vttScenes'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
+import { errorMessage } from '#app/lib/errorMessage'
 import { saveSceneDefinition } from '#app/data/campaigns/scenes'
 import { useVttMapDelivery } from '#app/data/media'
 import { queryKeys } from '#app/lib/queryKeys'
@@ -104,7 +105,7 @@ export function CampaignSceneEditor({
   )
   const mapFailure =
     mapDelivery.error instanceof Error
-      ? mapDelivery.error.message
+      ? errorMessage(mapDelivery.error)
       : mapLoadStatus === 'ERROR'
         ? 'Map artwork could not be loaded.'
         : null
@@ -315,7 +316,7 @@ export function CampaignSceneEditor({
           </Button>
         </Group>
       </div>
-      {save.error ? <Alert color='red'>{save.error.message}</Alert> : null}
+      {save.error ? <Alert color='red'>{errorMessage(save.error)}</Alert> : null}
       {mapFailure ? (
         <Alert color='red'>
           {mapFailure}

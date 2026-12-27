@@ -7,7 +7,10 @@ import {
   socialStoredListingSchema,
   type SocialStoredListing
 } from '@artificer-toolkit/schema/projections/socialPersistence'
-import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
+import {
+  ENTITLEMENT_LIMITS,
+  accountLimitMessage
+} from '@artificer-toolkit/shared/account/entitlements'
 import { presentCampaignPlainText } from '@artificer-toolkit/shared/campaign/textPolicy'
 import type { QueryCtx } from '../_generated/server'
 import type { Doc } from '../_generated/dataModel'
@@ -170,5 +173,5 @@ export async function assertPublicListingCapacity(
           .take(limit - active.length)
       : []
   if (active.length + legacy.length >= limit)
-    rejectDomain('SOCIAL_REFUSED', 'Your account has reached its publicListings limit.')
+    rejectDomain('SOCIAL_REFUSED', accountLimitMessage('publicListings', limit))
 }

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { errorMessage } from '#app/lib/errorMessage'
 import { AuthoredDeleteConfirmModal } from './AuthoredDeleteConfirmModal'
 import type { AuthoredDeleteTarget } from './AuthoredDelete.types'
 
@@ -116,7 +117,7 @@ export function useAuthoredDeleteAction({
 function getDeleteErrorMessage(domainLabel: string, error: unknown) {
   const lowerLabel = domainLabel.toLowerCase()
 
-  if (error instanceof Error && error.message.toLowerCase().includes('dependent content')) {
+  if (error instanceof Error && errorMessage(error).toLowerCase().includes('dependent content')) {
     return `Delete the dependent ${lowerLabel} records first.`
   }
 

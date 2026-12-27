@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
@@ -25,7 +26,7 @@ export function CampaignLeave({
     retry: 1,
     mutationFn: () => leave(input),
     onSuccess: () => window.location.assign('/campaigns'),
-    onError: (error) => onFailed(error.message)
+    onError: (error) => onFailed(errorMessage(error))
   })
 
   const started = useRef(false)

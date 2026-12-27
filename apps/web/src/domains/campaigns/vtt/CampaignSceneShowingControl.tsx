@@ -2,6 +2,7 @@ import { Button, Group, Menu, Text, Tooltip } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Presentation } from 'lucide-react'
 import { useConvex } from 'convex/react'
+import { errorMessage } from '#app/lib/errorMessage'
 import { getCampaignLiveScenes } from '#app/data/campaigns/scenes'
 import {
   useCampaignSceneShowing,
@@ -62,7 +63,7 @@ export function CampaignSceneShowingControl({ campaignId }: { campaignId: string
       ) : null}
       {actions.error ? (
         <Text c='red' role='alert' size='xs'>
-          {actions.error.message}
+          {errorMessage(actions.error)}
         </Text>
       ) : null}
     </Group>

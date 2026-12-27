@@ -67,7 +67,8 @@ async function backend() {
         status: response.status,
         location: response.headers.get('location'),
         setCookies: response.headers.getSetCookie(),
-        body: text ? (JSON.parse(text) as Record<string, unknown>) : null
+        // The auth router answers an unknown or disabled path with plain text.
+        body: text && response.status !== 404 ? (JSON.parse(text) as Record<string, unknown>) : null
       }
     })
   const deliveries = (recipient: string) =>
@@ -113,6 +114,21 @@ describe('account journeys through the Better Auth HTTP handler', () => {
     expect(await findUser(signup.email)).toBeNull()
     expect(await deliveries(signup.email)).toEqual([])
     expect((await request('sign-in/email', { body: signup })).status).toBe(401)
+  })
+
+  it('applies the shared password rules to a direct sign-up and offers no unchecked change route', async () => {
+    vi.stubEnv('PUBLIC_SIGN_UP_ENABLED', 'true')
+    const { request, findUser } = await backend()
+    const signup = { ...signupInput(), password: 'all-lowercase-words' }
+
+    expect(await request('sign-up/email', { body: signup })).toMatchObject({
+      status: 400,
+      body: { message: 'Use at least one uppercase letter in your password.' }
+    })
+    expect(await findUser(signup.email)).toBeNull()
+    // Better Auth's own route checks length only; /account/password is the one password change.
+    const change = { currentPassword: 'any', newPassword: 'all-lowercase-words' }
+    expect((await request('change-password', { body: change })).status).toBe(404)
   })
 
   // ACCOUNTS-18.1: the check made before a name is chosen gives the same verdict as saving it.
@@ -326,7 +342,7 @@ describe('account journeys through the Better Auth HTTP handler', () => {
     expect(login.status).toBe(200)
     const originalBearer = login.body?.token
     if (typeof originalBearer !== 'string') throw new Error('Login returned no session.')
-    let bearer: string = originalBearer
+    const bearer = originalBearer
     const otherLogin = await request('sign-in/email', { body: signup })
     const otherBearer = otherLogin.body?.token
     if (typeof otherBearer !== 'string') throw new Error('Second login returned no session.')
@@ -360,14 +376,8 @@ describe('account journeys through the Better Auth HTTP handler', () => {
     // The refused attempts changed nothing: the original password is still the current one.
     const changed = await request('account/password', { body: passwordChange, bearer })
     expect(changed).toMatchObject({ status: 200, body: null })
-    // Ruling ACCOUNTS-11.3: every other session is signed out; the changing session continues
-    // on the replacement session the response carries.
+    // Ruling ACCOUNTS-11.3: every other session is signed out; the changing session continues.
     expect((await request('convex/token', { bearer: otherBearer })).status).toBe(401)
-    expect((await request('convex/token', { bearer: originalBearer })).status).toBe(401)
-    // The replacement session arrives as a signed session cookie; a bearer carries the same value.
-    const sessionCookie = changed.setCookies.find((cookie) => cookie.includes('session_token='))
-    if (!sessionCookie) throw new Error('Password change returned no replacement session.')
-    bearer = decodeURIComponent(sessionCookie.split(';')[0]!.split('=')[1]!)
     expect((await request('convex/token', { bearer })).status).toBe(200)
     nextSignInWindow()
     expect((await request('sign-in/email', { body: signup })).status).toBe(401)

@@ -146,10 +146,16 @@ export async function verifyPasswordRecoveryBrowser(input: {
     )
     await page.reload({ waitUntil: 'domcontentloaded' })
     await ready(page)
-    await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveValue('')
+    await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveCount(0)
+    await expect(page.getByText(input.unknownEmail, { exact: false })).toBeVisible()
+    await expect(page).toHaveURL(`${origin}/verify-password-reset`)
 
     stage = 'invalid code then valid code'
-    await page.getByRole('textbox', { name: 'Email address' }).fill(input.email)
+    await page.goto(`${origin}/verify-password-reset?email=${encodeURIComponent(input.email)}`, {
+      waitUntil: 'domcontentloaded'
+    })
+    await ready(page)
+    await expect(page.getByText(input.email, { exact: false })).toBeVisible()
     await enterCode('000000')
     await expect(page.getByRole('alert')).toBeVisible()
     await enterCode(input.code)
@@ -160,9 +166,9 @@ export async function verifyPasswordRecoveryBrowser(input: {
     stage = 'reload safely clears in-memory recovery proof'
     await page.reload({ waitUntil: 'domcontentloaded' })
     await ready(page)
-    await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveValue('')
     await expect(page.getByLabel(/^New password/)).toHaveCount(0)
-    await page.getByRole('textbox', { name: 'Email address' }).fill(input.email)
+    // The email survives the reload; the verified code does not.
+    await expect(page.getByText(input.email, { exact: false })).toBeVisible()
     await enterCode(input.code)
     await expect(page.getByLabel(/^New password/)).toBeVisible()
     stage = 'reset to the current password is refused with its reason'
@@ -173,11 +179,14 @@ export async function verifyPasswordRecoveryBrowser(input: {
     await page.getByLabel(/^New password/).fill(input.replacementPassword)
     await page.getByLabel(/^Confirm password/).fill(`${input.replacementPassword}x`)
     await page.getByRole('button', { name: 'Update password', exact: true }).click()
-    await expect(page.getByRole('alert')).toHaveText('Enter the same password in both fields.')
+    await expect(page.getByLabel(/^Confirm password/)).toBeFocused()
+    await expect(page.getByLabel(/^Confirm password/)).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByText('Passwords do not match.')).toBeVisible()
     await page.getByLabel(/^Confirm password/).fill(input.replacementPassword)
     stage = 'password reset and live session revocation'
     await page.getByRole('button', { name: 'Update password', exact: true }).click()
-    await expect(page).toHaveURL(`${origin}/sign-in`, { timeout: 30000 })
+    // The reset signs in with the new password, so there is no sign-in form to fill.
+    await expect(page).toHaveURL(`${origin}/home`, { timeout: 60000 })
     await ready(page)
 
     stage = 'old sessions revoked and other account preserved'
@@ -187,8 +196,7 @@ export async function verifyPasswordRecoveryBrowser(input: {
     await ready(existing)
     await expect(existing.getByRole('textbox', { name: 'Email or username' })).toBeVisible()
 
-    stage = 'new password login and authenticated SSR reload'
-    await signIn(page, input.replacementPassword)
+    stage = 'authenticated SSR reload after the reset'
     await page.goto(`${origin}/systems`, {
       waitUntil: 'domcontentloaded',
       timeout: 90000
@@ -207,6 +215,8 @@ export async function verifyPasswordRecoveryBrowser(input: {
     await page.screenshot({
       path: join(input.screenshotDirectory, 'recovered-signout-mobile.png')
     })
+    stage = 'new password login'
+    await signIn(page, input.replacementPassword)
     assert.deepEqual(legacy, [], 'Recovery must not use legacy transports.')
     assert.deepEqual(errors, [], 'No unexpected browser errors or warnings.')
     assert.equal(
@@ -236,7 +246,7 @@ export async function verifyPasswordRecoveryBrowser(input: {
       'No unexpected failed responses.'
     )
     console.log(
-      'Recovery browser: request, in-place resend, invalid code, same-password refusal, reload, reset, revoked session, new login/SSR and logout passed; zero legacy requests.'
+      'Recovery browser: request, in-place resend, invalid code, same-password refusal, reload, reset with sign-in, revoked session, SSR reload, logout and new login passed; zero legacy requests.'
     )
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Browser check failed.'

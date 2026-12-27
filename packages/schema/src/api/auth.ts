@@ -44,6 +44,15 @@ export type AuthEmailDeliveryInput = z.infer<typeof authEmailDeliveryInputSchema
 export const PASSWORD_MIN_LENGTH = 12
 export const PASSWORD_MAX_LENGTH = 128
 
+/** What a new password must contain besides its length; the web checklist shows the same list. */
+export const PASSWORD_CHARACTER_RULES = [
+  { label: 'One uppercase letter', pattern: /\p{Lu}/u },
+  { label: 'One lowercase letter', pattern: /\p{Ll}/u },
+  { label: 'One number', pattern: /\d/ },
+  { label: 'One special symbol', pattern: /[^\p{L}\p{N}\s]/u }
+] as const
+
+/** For choosing a password only: sign-in accepts any existing password, whatever its rules were. */
 export const passwordInputSchema = lazySchema(() =>
   z
     .string()
@@ -57,6 +66,11 @@ export const passwordInputSchema = lazySchema(() =>
       z.maxLength(
         PASSWORD_MAX_LENGTH,
         `Use no more than ${PASSWORD_MAX_LENGTH} characters for your password.`
+      )
+    )
+    .check(
+      ...PASSWORD_CHARACTER_RULES.map(({ label, pattern }) =>
+        z.regex(pattern, `Use at least ${label.toLowerCase()} in your password.`)
       )
     )
 )

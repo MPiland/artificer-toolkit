@@ -343,10 +343,12 @@ export function CampaignVttStage({
     ? !currentActionChoices && !roomActionChoices.error
     : actionChoices.isPending || (actionChoices.isFetching && !currentActionChoices)
   const actionChoicesError = roomActionChoices.routed
-    ? (roomActionChoices.error?.message ?? null)
+    ? roomActionChoices.error
+      ? errorMessage(roomActionChoices.error)
+      : null
     : actionChoices.isError
       ? actionChoices.error instanceof Error
-        ? actionChoices.error.message
+        ? errorMessage(actionChoices.error)
         : 'Available actions could not be loaded.'
       : null
   const loadOptionalActionChoices = useCallback(
@@ -569,7 +571,7 @@ export function CampaignVttStage({
   )
   const mapFailure =
     mapDelivery.error instanceof Error
-      ? mapDelivery.error.message
+      ? errorMessage(mapDelivery.error)
       : mapLoadStatus === 'ERROR'
         ? 'Map artwork could not be loaded.'
         : null
@@ -1310,7 +1312,7 @@ export function CampaignVttStage({
   }
 
   if (presented.error) {
-    return <VttEmpty title='Scene could not be loaded' body={presented.error.message} />
+    return <VttEmpty title='Scene could not be loaded' body={errorMessage(presented.error)} />
   }
   if (
     (!room && storedSessionState.isPending) ||
@@ -1341,7 +1343,7 @@ export function CampaignVttStage({
         />
         {presented.presentationError ? (
           <Alert className={styles.error} color='red'>
-            {presented.presentationError.message}
+            {errorMessage(presented.presentationError)}
           </Alert>
         ) : null}
       </section>

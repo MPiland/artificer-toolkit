@@ -5,6 +5,7 @@ import { useMutation as useConvexMutation } from 'convex/react'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type { UpdateSocialContentPreferenceInput } from '@artificer-toolkit/schema/api/socialHub'
 import { type SubmitEvent, useState } from 'react'
+import { errorMessage } from '#app/lib/errorMessage'
 import { latestAdultBirthDate } from '#app/domains/social/socialAge'
 import * as styles from './settings.css'
 
@@ -64,7 +65,7 @@ export function MatureContentPreference() {
             <Alert color='red'>Content visibility is unavailable. Reload to try again.</Alert>
           ) : null}
           {updatePreference.isError && !attestationOpened ? (
-            <Alert color='red'>{updatePreference.error.message}</Alert>
+            <Alert color='red'>{errorMessage(updatePreference.error)}</Alert>
           ) : null}
         </Stack>
       </div>
@@ -96,7 +97,7 @@ export function MatureContentPreference() {
               onChange={(event) => setBirthDate(event.currentTarget.value)}
             />
             {updatePreference.isError ? (
-              <Alert color='red'>{updatePreference.error.message}</Alert>
+              <Alert color='red'>{errorMessage(updatePreference.error)}</Alert>
             ) : null}
             <Group justify='flex-end'>
               <Button

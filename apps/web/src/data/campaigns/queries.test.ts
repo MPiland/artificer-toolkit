@@ -1,11 +1,37 @@
+import { createElement, type PropsWithChildren } from 'react'
+import { renderHook } from '@testing-library/react'
+import { ConvexError } from 'convex/values'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ConvexQueryClient } from '@convex-dev/react-query'
-import { QueryObserver } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { ConvexReactClient } from 'convex/react'
 import { createAppQueryClient } from '#app/query/createAppQueryClient'
-import { getCampaignDetail, removeCampaignQueries } from './queries'
+import { getCampaignDetail, removeCampaignQueries, useCampaignDetailOrNull } from './queries'
 
 afterEach(() => vi.restoreAllMocks())
+
+describe('useCampaignDetailOrNull', () => {
+  it('reads a Campaign the server no longer finds as gone when Convex redacts the message', () => {
+    const gone = new ConvexError({
+      code: 'DOMAIN_REJECTED',
+      reason: 'CAMPAIGN_NOT_FOUND',
+      message: 'Campaign not found.'
+    })
+    gone.message = '[CONVEX Q(campaigns/queries:get)] Server Error Called by client'
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retryOnMount: false, staleTime: Infinity } }
+    })
+    const { queryKey } = getCampaignDetail('campaign-a')
+    queryClient.setQueryData<unknown>(queryKey, { id: 'campaign-a' })
+    queryClient.getQueryCache().find({ queryKey })?.setState({ status: 'error', error: gone })
+
+    const { result } = renderHook(() => useCampaignDetailOrNull('campaign-a'), {
+      wrapper: ({ children }: PropsWithChildren) =>
+        createElement(QueryClientProvider, { client: queryClient }, children)
+    })
+    expect(result.current).toBeNull()
+  })
+})
 
 describe('removeCampaignQueries', () => {
   it('ends the Convex subscription of each unobserved query of the Campaign and no other', async () => {

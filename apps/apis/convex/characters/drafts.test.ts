@@ -304,7 +304,9 @@ describe('native Character working drafts', () => {
     const edit = await owner.caller.mutation(create, request)
     expect(edit.draftState).toBe('ACTIVE_WITH_DRAFT')
     for (let index = 1; index < 6; index++) await owner.caller.mutation(create, input())
-    await expect(owner.caller.mutation(create, input())).rejects.toThrow('personalCharacters limit')
+    await expect(owner.caller.mutation(create, input())).rejects.toThrow(
+      'Your plan allows 6 Characters.'
+    )
     expect(
       (
         await owner.caller.mutation(save, {

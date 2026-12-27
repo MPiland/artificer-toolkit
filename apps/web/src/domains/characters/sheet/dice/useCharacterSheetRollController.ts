@@ -11,6 +11,7 @@ import {
   useDiscardRollMutation,
   useExecuteRollMutation
 } from '#app/data/rolls'
+import { errorMessage } from '#app/lib/errorMessage'
 import { useDicePresentationPreferences } from '#app/settings/dicePreferences'
 import { useGmRollVisibilityPreference } from '#app/settings/useGmRollVisibilityPreference'
 import { useCampaignChatRoom } from '#domains/campaigns/vtt/useCampaignChatRoom'
@@ -283,7 +284,8 @@ export function useCharacterSheetRollController(
             if (pendingPresentation.current !== pending) return
             notifications.show({
               color: 'red',
-              message: error instanceof Error ? error.message : 'The dice could not be rolled.'
+              message:
+                error instanceof Error ? errorMessage(error) : 'The dice could not be rolled.'
             })
             settlePendingPresentation()
           }

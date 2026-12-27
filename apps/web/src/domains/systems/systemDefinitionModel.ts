@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import type { ReusableDefinitionWorkspaceDto } from '@artificer-toolkit/schema/api/reusableDefinitions'
 import { senseReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/combatPerception'
 import { BASIC_ACTION_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
@@ -72,5 +73,5 @@ export function formatDefinitionFamily(value: string) {
 }
 
 export function definitionErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'The definition could not be saved.'
+  return error instanceof Error ? errorMessage(error) : 'The definition could not be saved.'
 }

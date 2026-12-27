@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, Modal, Select, Stack, Text, Title } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -120,12 +121,13 @@ export function CampaignVehicles({ campaign }: { campaign: CampaignDetailDto }) 
       lifecycle.mutate(input)
     } catch (error) {
       setRequestError(
-        error instanceof Error ? error.message : 'Vehicle change couldn’t be prepared.'
+        error instanceof Error ? errorMessage(error) : 'Vehicle change couldn’t be prepared.'
       )
     } finally {
       setPreparingLifecycle(false)
     }
   }
+  const commandError = create.error ?? lifecycle.error
 
   return (
     <section className={styles.panel} aria-labelledby='campaign-vehicles-title'>
@@ -233,9 +235,9 @@ export function CampaignVehicles({ campaign }: { campaign: CampaignDetailDto }) 
           </Button>
         </div>
       ) : null}
-      {create.error || lifecycle.error || requestError ? (
+      {commandError || requestError ? (
         <Alert color='red'>
-          {requestError ?? create.error?.message ?? lifecycle.error?.message}
+          {requestError ?? (commandError ? errorMessage(commandError) : null)}
           {lifecycleRequest && !preparingLifecycle && !lifecycle.isPending ? (
             <Button
               ml='sm'

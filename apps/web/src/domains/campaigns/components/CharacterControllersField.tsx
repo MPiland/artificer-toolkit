@@ -6,6 +6,7 @@ import {
   CAMPAIGN_CHARACTER_CONTROLLER_LIMIT,
   type CampaignDetailDto
 } from '@artificer-toolkit/schema/api/campaignCore'
+import { errorMessage } from '#app/lib/errorMessage'
 import { AppMultiSelect } from '#app/ui/primitives/Select'
 
 /** GM-only: lend control of one assigned Character to other players, or take it back at any time. */
@@ -46,7 +47,7 @@ export function CharacterControllersField({
         value={controllerUserIds}
         onChange={(userIds) => save.mutate([...new Set(userIds)].sort())}
       />
-      {save.error ? <Alert color='red'>{save.error.message}</Alert> : null}
+      {save.error ? <Alert color='red'>{errorMessage(save.error)}</Alert> : null}
     </>
   )
 }
