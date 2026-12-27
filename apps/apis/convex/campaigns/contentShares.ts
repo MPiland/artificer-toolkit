@@ -8,10 +8,15 @@ import {
   type CampaignContentRemovalReceiptDto,
   type CampaignContentShareDto
 } from '@artificer-toolkit/schema/api/campaignCore'
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
+  CAMPAIGN_CONTENT_SHARE_KEYS_LIMIT,
   campaignContentListInputSchema,
   campaignContentListPageSchema,
-  type CampaignContentListPage
+  campaignContentShareKeysInputSchema,
+  campaignContentShareKeysSchema,
+  type CampaignContentListPage,
+  type CampaignContentShareKeys
 } from '@artificer-toolkit/schema/api/campaignContentList'
 import { presentAuthoredSnapshotText } from '@artificer-toolkit/shared/campaign/textPolicy'
 import {
@@ -79,6 +84,26 @@ export const list = query({
       )
     }
     return campaignContentListPageSchema.parse({ ...result, page })
+  }
+})
+
+/** Every share key of one Campaign, so a checklist never shows a share on an unloaded page as unchecked. */
+export const keys = query({
+  args: () => zodToConvexFields(campaignContentShareKeysInputSchema.shape),
+  returns: () => zodToConvex(campaignContentShareKeysSchema),
+  handler: async (ctx, args): Promise<CampaignContentShareKeys> => {
+    const input = campaignContentShareKeysInputSchema.parse(args)
+    const { userId } = await requireIdentity(ctx)
+    const { campaign } = await requireCampaignAuthority(ctx, input.campaignId, userId)
+    const shares = await ctx.db
+      .query('campaignContentShares')
+      .withIndex('by_campaignId_subjectKind_subjectId', (q) => q.eq('campaignId', campaign.id))
+      .take(CAMPAIGN_CONTENT_SHARE_KEYS_LIMIT + 1)
+    if (shares.length > CAMPAIGN_CONTENT_SHARE_KEYS_LIMIT)
+      rejectDomain('LIMIT_REACHED', 'This Campaign has more shared content than can be listed.')
+    return campaignContentShareKeysSchema.parse(
+      shares.map(({ subjectKind, subjectId, sharedBy }) => ({ subjectKind, subjectId, sharedBy }))
+    )
   }
 })
 

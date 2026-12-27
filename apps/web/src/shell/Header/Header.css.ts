@@ -92,7 +92,14 @@ export const brand = style({
       display: 'inline-flex',
       alignItems: 'center',
       gap: foundationVars.space[2],
-      flexShrink: 0
+      flexShrink: 0,
+      color: 'inherit',
+      textDecoration: 'none',
+      borderRadius: foundationVars.radius.sm,
+      ':focus-visible': {
+        outline: 'none',
+        boxShadow: foundationVars.shadow.focus
+      }
     }
   }
 })

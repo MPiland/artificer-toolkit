@@ -94,7 +94,12 @@ const ACCESS: Record<string, Record<string, Access>> = {
     rewind: 'gm',
     start: 'gm'
   },
-  'campaigns/contentShares': { list: 'member', share: 'member', unshare: 'member' },
+  'campaigns/contentShares': {
+    keys: 'member',
+    list: 'member',
+    share: 'member',
+    unshare: 'member'
+  },
   'campaigns/conversations': { list: 'member', markRead: 'member', open: 'member' },
   'campaigns/copy': { copy: 'gm' },
   'campaigns/copyJobs': { begin: 'gm', cancel: 'owner', list: 'self', progress: 'owner' },

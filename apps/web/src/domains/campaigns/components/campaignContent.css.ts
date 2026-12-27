@@ -1,10 +1,39 @@
 import { style } from '@vanilla-extract/css'
+import { foundationVars } from '#app/css/foundations.css'
 import { app } from '#app/css/layers.css'
 
-export const inputRowButton = style({
+const compact = 'screen and (max-width: 48rem)'
+
+export const groupHeader = style({
   '@layer': {
     [app]: {
-      minBlockSize: '40px'
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      columnGap: foundationVars.space[3]
+    }
+  }
+})
+
+export const shareRow = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: foundationVars.space[2],
+      minBlockSize: '2.25rem',
+      '@media': { [compact]: { minBlockSize: '2.75rem' } }
+    }
+  }
+})
+
+export const createLinks = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: foundationVars.space[3]
     }
   }
 })

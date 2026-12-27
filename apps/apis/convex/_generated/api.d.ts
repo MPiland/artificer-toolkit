@@ -7331,6 +7331,24 @@ export declare const api: {
       >;
     };
     contentShares: {
+      keys: FunctionReference<
+        "query",
+        "public",
+        { campaignId: string },
+        Array<{
+          sharedBy: string;
+          subjectId: string;
+          subjectKind:
+            | "BACKGROUND"
+            | "CLASS"
+            | "CREATURE"
+            | "EQUIPMENT"
+            | "FEAT"
+            | "RACE"
+            | "SPELL"
+            | "VEHICLE";
+        }>
+      >;
       list: FunctionReference<
         "query",
         "public",

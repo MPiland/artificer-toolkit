@@ -58,21 +58,21 @@ export async function verifyCampaignContentBrowser(
     await selectContentTab(page)
     await assertHealthyPage(page)
     await expect(page.getByRole('heading', { name: 'Campaign content', exact: true })).toBeVisible()
-    const removeShares = page.getByRole('button', { name: 'Remove share', exact: true })
-    await expect(removeShares).toHaveCount(2)
+    const equipmentGroup = page.getByRole('button', { name: /Equipment.*shared/ })
+    await expect(equipmentGroup).toContainText('2 of 2 shared')
+    const shared = page.getByRole('checkbox', { checked: true })
+    await expect(shared).toHaveCount(2)
     await page.screenshot({
       path: `${input.evidenceDirectory}/campaign-content-initial.png`,
       fullPage: true
     })
 
-    await removeShares.first().click()
-    await expect(removeShares).toHaveCount(1)
+    await shared.first().click()
+    await expect(shared).toHaveCount(1)
     await input.verifyRemoved(1)
-    await removeShares.first().click()
-    await expect(removeShares).toHaveCount(0)
-    await expect(
-      page.getByText('No homebrew is shared with this Campaign.', { exact: true })
-    ).toBeVisible()
+    await shared.first().click()
+    await expect(shared).toHaveCount(0)
+    await expect(equipmentGroup).toContainText('0 of 2 shared')
     await input.verifyRemoved(2)
     await page.screenshot({
       path: `${input.evidenceDirectory}/campaign-content-final.png`,
@@ -84,10 +84,10 @@ export async function verifyCampaignContentBrowser(
     await expect.poll(() => authenticatedSessionObserved, { timeout: 30_000 }).toBe(true)
     await selectContentTab(page)
     await expect(page.getByRole('heading', { name: 'Campaign content', exact: true })).toBeVisible()
-    await expect(removeShares).toHaveCount(0)
-    await expect(
-      page.getByText('No homebrew is shared with this Campaign.', { exact: true })
-    ).toBeVisible()
+    await expect(equipmentGroup).toContainText('0 of 2 shared')
+    await equipmentGroup.click()
+    await expect(page.getByRole('checkbox')).toHaveCount(2)
+    await expect(shared).toHaveCount(0)
     await assertHealthyPage(page)
     await input.verifyRemoved(2)
 
