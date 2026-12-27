@@ -51,8 +51,12 @@ export function VerifyPasswordResetPage({ initialEmail }: { initialEmail?: strin
 
   return (
     <AuthPageShell
-      title='Verify your reset code'
-      description='Confirm the code from your email before choosing a new password.'
+      title={recovery ? 'Set a new password' : 'Verify your reset code'}
+      description={
+        recovery
+          ? 'Choose a new password for your account.'
+          : 'Confirm the code from your email before choosing a new password.'
+      }
     >
       {recovery ? (
         <UpdatePasswordForm recovery={recovery} onSuccess={handleSuccess} />

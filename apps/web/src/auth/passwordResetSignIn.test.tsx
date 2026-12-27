@@ -42,6 +42,15 @@ describe('resetting a forgotten password', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Update password' }))
   }
 
+  it('names the step the reader is on', async () => {
+    renderWithAppProviders(<VerifyPasswordResetPage initialEmail={email} />)
+    expect(screen.getByRole('heading', { name: 'Verify your reset code' })).toBeVisible()
+    fireEvent.paste(await screen.findByRole('textbox', { name: 'Verification code digit 1' }), {
+      clipboardData: { getData: () => '123456' }
+    })
+    expect(await screen.findByRole('heading', { name: 'Set a new password' })).toBeVisible()
+  })
+
   it('signs in with the new password and opens the signed-in home', async () => {
     signInStatus = 200
     await resetPassword()
