@@ -43,6 +43,7 @@ import {
   timedReactionOffer,
   type InitiativeDeclarationAdjudicationValues
 } from './CampaignTabletopDecisionDrawer.model'
+import { errorMessage } from '#app/lib/errorMessage'
 import { AREA_AIM_COPY } from './campaignTabletopAimCopy'
 import { useAimedArea } from './useAimedArea'
 import { GmRollVisibilityToggle } from '#app/components/dice/GmRollVisibilityToggle'
@@ -167,7 +168,9 @@ export function CampaignTabletopDecisionDrawer({
         ...(canVoid ? { visibility: gmRollVisibility } : {})
       })
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'The dice could not be rolled.')
+      setError(
+        nextError instanceof Error ? errorMessage(nextError) : 'The dice could not be rolled.'
+      )
       return null
     } finally {
       setLocalPending(false)
@@ -199,7 +202,7 @@ export function CampaignTabletopDecisionDrawer({
       )
     } catch (nextError) {
       setError(
-        nextError instanceof Error ? nextError.message : 'The decision could not be resolved.'
+        nextError instanceof Error ? errorMessage(nextError) : 'The decision could not be resolved.'
       )
     } finally {
       setLocalPending(false)
@@ -221,7 +224,7 @@ export function CampaignTabletopDecisionDrawer({
       })
     } catch (nextError) {
       setError(
-        nextError instanceof Error ? nextError.message : 'The creature could not be removed.'
+        nextError instanceof Error ? errorMessage(nextError) : 'The creature could not be removed.'
       )
     } finally {
       setLocalPending(false)

@@ -70,6 +70,14 @@ async function stored(t: Awaited<ReturnType<typeof fixture>>['t']) {
 }
 
 describe('native Campaign creation and member reads', () => {
+  it('creates a Campaign whose name holds a blocked word, masked on its page and as typed in its settings', async () => {
+    const { owner } = await fixture()
+    const name = "Cassandra's Classic Table ass_muncher"
+    const campaign = await owner.caller.mutation(create, { ...input, name })
+    expect(campaign.name).toBe("Cassandra's Classic Table ****_muncher")
+    await expect(owner.caller.query(settings, { id: campaign.id })).resolves.toMatchObject({ name })
+  })
+
   it('atomically creates the root, owner membership, default settings and stable route', async () => {
     const { t, owner, other } = await fixture()
     const campaign = await owner.caller.mutation(create, input)

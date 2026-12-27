@@ -6,12 +6,11 @@ import {
 } from './auth.js'
 import { rollVisibilityDtoSchema } from './rolls.js'
 
-/** Account Settings arrival states: an email-change confirmation, or a just-changed password. */
+/** Account Settings arrival state: an email-change confirmation. */
 export const accountSettingsSearchSchema = lazySchema(() =>
   z.object({
     ...authEmailConfirmationSearchSchema.shape,
-    emailChanged: z.optional(z.literal('1')),
-    passwordChanged: z.optional(z.literal('1'))
+    emailChanged: z.optional(z.literal('1'))
   })
 )
 

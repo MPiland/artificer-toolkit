@@ -5,6 +5,7 @@ import { useCallback, useRef, useState, type MouseEvent } from 'react'
 import type { RollRecordDto } from '@artificer-toolkit/schema/api/rolls'
 import type { CharacterSheetCommandInputDto } from '@artificer-toolkit/schema/api/characterSheetCommandInputs'
 import { useQueryClient } from '@tanstack/react-query'
+import { errorMessage } from '#app/lib/errorMessage'
 import { useCharacterSheetCommandMutation } from '#app/data/characters/mutations'
 import {
   holdsWholeSheet,
@@ -307,7 +308,7 @@ export function CharacterSheetView({
               </Alert>
             ) : null}
             {commandMutation.error ? (
-              <Alert color='red'>{commandMutation.error.message}</Alert>
+              <Alert color='red'>{errorMessage(commandMutation.error)}</Alert>
             ) : null}
 
             <CharacterSheetMobilePager
@@ -454,7 +455,7 @@ export function CharacterSheetView({
             <CharacterSheetInspector
               campaignId={sheet.meta.campaignId}
               characterId={sheet.meta.characterId}
-              commandError={commandMutation.error?.message}
+              commandError={commandMutation.error ? errorMessage(commandMutation.error) : undefined}
               expectedVersion={sheet.meta.streamVersion}
               liveSheet={live?.sheet ?? undefined}
               pending={pending}

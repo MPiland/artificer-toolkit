@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { CharacterSheetResponseDto } from '@artificer-toolkit/schema/api/characterSheetData'
 import { projectCharacterSheetSlice } from '@artificer-toolkit/rules-runtime/character/sheetSlices'
 import type { CharacterSheetCommonDto } from '@artificer-toolkit/schema/api/characterSheetSlices'
+import { errorMessage } from '#app/lib/errorMessage'
 import { getCharacterSheetSlice } from '#app/data/characters/queries'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { CharacterSheetActions } from '../actions/CharacterSheetActions'
@@ -55,7 +56,7 @@ export function CharacterSheetFeaturePanel({
   })
   const data =
     liveSheet && slice !== 'NOTES' ? projectCharacterSheetSlice(liveSheet, slice) : query.data
-  if (query.error) return <Alert color='red'>{query.error.message}</Alert>
+  if (query.error) return <Alert color='red'>{errorMessage(query.error)}</Alert>
   if (!data && query.isPending) return <LoadingState label='Loading character collection' />
   if (!data || data.slice === 'REPAIR_REQUIRED')
     return <Alert color='yellow'>Character collection unavailable.</Alert>

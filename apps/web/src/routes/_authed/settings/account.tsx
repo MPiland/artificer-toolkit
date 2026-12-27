@@ -12,7 +12,7 @@ export const Route = createFileRoute('/_authed/settings/account')({
 
 function AccountSettingsRoute() {
   const { user } = Route.useRouteContext()
-  const { emailChanged, error, passwordChanged } = Route.useSearch()
+  const { emailChanged, error } = Route.useSearch()
   const { data: entitlements } = useSuspenseQuery(getAccountEntitlementsQuery())
 
   return (
@@ -21,7 +21,6 @@ function AccountSettingsRoute() {
       emailChanged={emailChanged === '1'}
       emailConfirmationFailed={error !== undefined}
       entitlements={entitlements}
-      passwordChanged={passwordChanged === '1'}
     />
   )
 }

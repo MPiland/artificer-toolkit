@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Checkbox, Group, Modal, Stack, Text, Title } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import type {
   BeginCampaignCopyInput,
@@ -110,7 +111,7 @@ export function CampaignCopy({ campaigns, source, onClose, onOpen }: CampaignCop
             Saved encounters remain in your DM Library. Session and player history, direct shares,
             and inventory are not copied.
           </Text>
-          {beginCopy.error ? <Alert color='red'>{beginCopy.error.message}</Alert> : null}
+          {beginCopy.error ? <Alert color='red'>{errorMessage(beginCopy.error)}</Alert> : null}
           {beginCopy.isSuccess && source ? (
             <Alert color='blue'>
               Copying {source.name} in the background. You can close this window.
@@ -195,7 +196,7 @@ export function CampaignCopy({ campaigns, source, onClose, onOpen }: CampaignCop
                     ) : null}
                     {actionError ? (
                       <Alert color='red' mt='xs'>
-                        {actionError.message}
+                        {errorMessage(actionError)}
                       </Alert>
                     ) : null}
                   </div>

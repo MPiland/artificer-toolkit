@@ -307,14 +307,14 @@ describe('Convex owned working drafts', () => {
     for (const command of commands) await first.caller.mutation(api.content.drafts.save, command)
     const before = await t.run((ctx) => ctx.db.query('authoredRouteSequence').take(1))
     await expect(first.caller.mutation(api.content.drafts.save, input())).rejects.toThrow(
-      'homebrewRoots limit'
+      'Your plan allows 20 homebrew entries.'
     )
     await expect(
       first.caller.mutation(api.content.drafts.duplicate, {
         subjectKind: 'BACKGROUND',
         subjectId: acolyte.id
       })
-    ).rejects.toThrow('homebrewRoots limit')
+    ).rejects.toThrow('Your plan allows 20 homebrew entries.')
     expect(await t.run((ctx) => ctx.db.query('authoredRouteSequence').take(1))).toEqual(before)
     const updated = await first.caller.mutation(api.content.drafts.save, commands[19])
     await first.caller.mutation(api.content.drafts.discard, {
@@ -492,7 +492,7 @@ describe('Convex owned working drafts', () => {
     for (let index = 0; index < 19; index++)
       await first.caller.mutation(api.content.drafts.save, input())
     await expect(first.caller.mutation(api.content.drafts.save, input())).rejects.toThrow(
-      'homebrewRoots limit'
+      'Your plan allows 20 homebrew entries.'
     )
     const updated = await first.caller.mutation(api.content.drafts.save, {
       ...input(copy.subjectId),
@@ -519,7 +519,7 @@ describe('Convex owned working drafts', () => {
       subjectId: copy.subjectId
     })
     await expect(first.caller.mutation(api.content.drafts.save, input())).rejects.toThrow(
-      'homebrewRoots limit'
+      'Your plan allows 20 homebrew entries.'
     )
     expect(
       await t.run((ctx) =>

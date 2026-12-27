@@ -17,6 +17,7 @@ import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { useMutation as useConvexMutation } from 'convex/react'
 import { ServerDraftConflicts } from '#components/ServerDraft/ServerDraftConflicts'
 import { useServerDraft } from '#components/ServerDraft/useServerDraft'
+import { errorMessage } from '#app/lib/errorMessage'
 import { formatTime, hasCorrectionReason, parseTime } from './campaignClockTime'
 import * as styles from './CampaignClock.css'
 
@@ -197,7 +198,7 @@ export function CampaignClockEditor({
               </Group>
             </>
           ) : null}
-          {mutation.error ? <Alert color='red'>{mutation.error.message}</Alert> : null}
+          {mutation.error ? <Alert color='red'>{errorMessage(mutation.error)}</Alert> : null}
         </Stack>
       </Popover.Dropdown>
     </Popover>

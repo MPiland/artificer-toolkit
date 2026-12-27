@@ -12,6 +12,7 @@ import {
   Text,
   Tooltip
 } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { Swords } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -638,7 +639,9 @@ export function CampaignTabletopActionDrawer({
         setOptionalChoicesError({
           requestIdentity: choiceRequestIdentity,
           value:
-            nextError instanceof Error ? nextError.message : 'Optional choices could not be loaded.'
+            nextError instanceof Error
+              ? errorMessage(nextError)
+              : 'Optional choices could not be loaded.'
         })
       })
     return () => {
@@ -679,7 +682,8 @@ export function CampaignTabletopActionDrawer({
         if (current)
           setItemChoices({
             requestIdentity,
-            value: nextError instanceof Error ? nextError.message : 'Items could not be loaded.'
+            value:
+              nextError instanceof Error ? errorMessage(nextError) : 'Items could not be loaded.'
           })
       })
     return () => {
@@ -787,7 +791,7 @@ export function CampaignTabletopActionDrawer({
       await resolveAction(stow, [], released.projection.version)
     } catch (nextError) {
       setError(
-        nextError instanceof Error ? nextError.message : 'The creature could not be released.'
+        nextError instanceof Error ? errorMessage(nextError) : 'The creature could not be released.'
       )
     }
   }
@@ -862,7 +866,7 @@ export function CampaignTabletopActionDrawer({
         })
       else
         setError(
-          nextError instanceof Error ? nextError.message : 'The action could not be resolved.'
+          nextError instanceof Error ? errorMessage(nextError) : 'The action could not be resolved.'
         )
     } finally {
       setSubmitting(false)

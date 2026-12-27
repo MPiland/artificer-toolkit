@@ -3,6 +3,7 @@ import { usePaginatedQuery } from 'convex/react'
 import { convexQuery } from '@convex-dev/react-query'
 import { useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
+import { errorMessage } from '#app/lib/errorMessage'
 import { useLoadAllPages } from '#app/data/useLoadAllPages'
 
 export function useGetCampaignList(enabled = true) {
@@ -40,15 +41,18 @@ export function removeCampaignQueries(queryClient: QueryClient, campaignId: stri
   })
 }
 
+const isCampaignNotFound = (error: Error | null) =>
+  error !== null && errorMessage(error).includes('Campaign not found.')
+
 export function useCampaignDetail(campaignId: string) {
   const result = useSuspenseQuery(getCampaignDetail(campaignId))
-  if (result.error?.message.includes('Campaign not found.')) throw result.error
+  if (isCampaignNotFound(result.error)) throw result.error
   return result.data
 }
 
 export function useCampaignDetailOrNull(campaignId: string) {
   const result = useSuspenseQuery(getCampaignDetail(campaignId))
-  return result.error?.message.includes('Campaign not found.') ? null : result.data
+  return isCampaignNotFound(result.error) ? null : result.data
 }
 
 export function getCampaignConversations(campaignId: string) {

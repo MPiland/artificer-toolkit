@@ -21,7 +21,7 @@ const response = await fetch(new URL('/api/auth/sign-up/email', siteUrl), {
     name: 'Closed signup probe',
     username: 'Closed_signup_probe',
     email: 'closed-signup-probe@example.invalid',
-    password: 'Local-only-closed-signup-probe'
+    password: 'Local-only-closed-signup-probe-1'
   })
 })
 assert.equal(response.status, 400)

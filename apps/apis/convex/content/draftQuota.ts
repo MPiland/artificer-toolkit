@@ -1,4 +1,8 @@
-import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
+import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import {
+  ENTITLEMENT_LIMITS,
+  accountLimitMessage
+} from '@artificer-toolkit/shared/account/entitlements'
 import type { MutationCtx } from '../_generated/server'
 
 export async function assertNewHomebrewRootAllowed(ctx: MutationCtx, userId: string) {
@@ -22,5 +26,6 @@ export async function assertNewHomebrewRootAllowed(ctx: MutationCtx, userId: str
     ...active.map((root) => `${root.subjectKind}:${root.id}`),
     ...drafts.map((draft) => `${draft.subjectKind}:${draft.subjectId}`)
   ])
-  if (roots.size >= limit) throw new Error('Your account has reached its homebrewRoots limit.')
+  if (roots.size >= limit)
+    rejectDomain('LIMIT_REACHED', accountLimitMessage('homebrewRoots', limit))
 }

@@ -27,7 +27,7 @@ function fixture() {
     email: `${crypto.randomUUID()}@example.invalid`,
     token: 'a'.repeat(64),
     username: 'InvitedReader',
-    password: 'invited-password-123'
+    password: 'Invited-password-123'
   }
   const identifier = `account-invitation:${input.email}`
   return {

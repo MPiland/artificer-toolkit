@@ -30,6 +30,23 @@ describe('RELIABILITY-9.2: one all-pages contract', () => {
   })
 })
 
+describe('PLATFORM-30.1: a refusal shows its reason', () => {
+  it('reads request errors through errorMessage, because deployed Convex redacts error.message', () => {
+    expect(
+      violations(/[eE]rror\??\.message\b/, [
+        'lib/errorMessage.ts',
+        'test/storybook/storyWarmup.ts',
+        'test/storybook/missingQueryFnReports.ts',
+        // Better Auth responses, a local dice parse, a Worker rejection and a lost connection.
+        'settings/accountClient.ts',
+        'steps/abilities/CharacterAbilitiesStep.tsx',
+        'components/CampaignEncounterWorkspace.tsx',
+        'vtt/CampaignVttStage.tsx'
+      ])
+    ).toEqual([])
+  })
+})
+
 describe('RELIABILITY-9.7: rendering is pure and SSR-stable', () => {
   it('reads the clock in a component file only to seed or refresh state, never to render', () => {
     expect(

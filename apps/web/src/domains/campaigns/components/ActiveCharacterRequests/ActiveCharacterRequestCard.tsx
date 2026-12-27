@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Button, Group, Paper, Stack, Text } from '@mantine/core'
 import { useMutation } from '@tanstack/react-query'
 import { useMutation as useConvexMutation } from 'convex/react'
@@ -28,7 +29,7 @@ export function ActiveCharacterRequestCard({
         </Text>
         {error ? (
           <Text c='red' role='alert' size='xs'>
-            {error.message}
+            {errorMessage(error)}
           </Text>
         ) : null}
         <Group justify='flex-end' gap='xs'>

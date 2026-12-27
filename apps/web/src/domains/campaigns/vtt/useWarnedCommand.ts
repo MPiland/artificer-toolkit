@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { EncounterRuleWarningDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LiveSessionCommandRejectedError } from './liveSessionClient'
 
 /**
@@ -36,7 +37,7 @@ export function useWarnedCommand(resetKey: string) {
     } catch (nextError) {
       if (nextError instanceof LiveSessionCommandRejectedError && nextError.rejection.warnings)
         setConfirming({ id, warnings: nextError.rejection.warnings })
-      else setError(nextError instanceof Error ? nextError.message : messages.failed)
+      else setError(nextError instanceof Error ? errorMessage(nextError) : messages.failed)
     } finally {
       setSubmittingId(null)
     }

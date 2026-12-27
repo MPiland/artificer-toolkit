@@ -239,7 +239,9 @@ describe('native Campaign copy', () => {
         expectedVersion: source.version,
         commandId: crypto.randomUUID()
       })
-    ).rejects.toThrow('activeHostedCampaigns limit')
+    ).rejects.toThrow(
+      'Your plan allows 1 active hosted Campaign. Archive or delete one to make room.'
+    )
 
     const malformed = await setup()
     await malformed.t.run((ctx) =>

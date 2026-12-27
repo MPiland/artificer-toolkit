@@ -46,6 +46,8 @@ export function createAuthAdapterOptions(
       '/email-otp/request-email-change',
       '/email-otp/change-email',
       '/forget-password/email-otp',
+      // Password changes go through /account/password, which applies the shared password rules.
+      '/change-password',
       // Account administration is internal-only; enabling roles must not expose these routes.
       ...Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path)
     ],

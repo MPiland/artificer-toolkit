@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -101,7 +102,7 @@ export function CampaignNotebook({
           }}
         >
           <Title order={3}>New section</Title>
-          {create.error ? <Alert color='red'>{create.error.message}</Alert> : null}
+          {create.error ? <Alert color='red'>{errorMessage(create.error)}</Alert> : null}
           <TextInput
             label='Section title'
             classNames={{ input: sharedStyles.input }}
@@ -211,7 +212,7 @@ function NotebookEditor({
             </Button>
           </Group>
         ) : null}
-        {remove.error ? <Alert color='red'>{remove.error.message}</Alert> : null}
+        {remove.error ? <Alert color='red'>{errorMessage(remove.error)}</Alert> : null}
       </Stack>
     )
   }
@@ -220,10 +221,10 @@ function NotebookEditor({
     <Stack gap='xs'>
       {save.error ? (
         <Alert color='orange' title='Save conflict or failure'>
-          {save.error.message} Your local text was not overwritten.
+          {errorMessage(save.error)} Your local text was not overwritten.
         </Alert>
       ) : null}
-      {remove.error ? <Alert color='red'>{remove.error.message}</Alert> : null}
+      {remove.error ? <Alert color='red'>{errorMessage(remove.error)}</Alert> : null}
       <TextInput
         classNames={{ input: sharedStyles.input }}
         label='Section title'

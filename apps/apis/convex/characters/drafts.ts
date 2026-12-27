@@ -20,7 +20,10 @@ import {
   type CharacterBuilderDraftDto
 } from '@artificer-toolkit/schema/api/characterBuilder'
 import { createEmptyCharacterAuthored } from '@artificer-toolkit/shared/character'
-import { ENTITLEMENT_LIMITS } from '@artificer-toolkit/shared/account/entitlements'
+import {
+  ENTITLEMENT_LIMITS,
+  accountLimitMessage
+} from '@artificer-toolkit/shared/account/entitlements'
 import type { MutationCtx } from '../_generated/server'
 import { query } from '../lib/queries'
 import { mutation } from '../lib/mutations'
@@ -92,7 +95,7 @@ async function openDraft(
           ...drafts.map((record) => record.characterId)
         ]).size >= limit
       ) {
-        rejectDomain('LIMIT_REACHED', 'Your account has reached its personalCharacters limit.')
+        rejectDomain('LIMIT_REACHED', accountLimitMessage('personalCharacters', limit))
       }
     }
   }

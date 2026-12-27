@@ -5,6 +5,7 @@ import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
 import type { CampaignSessionNoteSectionDto } from '@artificer-toolkit/schema/api/campaignSessions'
 import { useConvex, usePaginatedQuery } from 'convex/react'
+import { errorMessage } from '#app/lib/errorMessage'
 import RichTextEditor from '#app/ui/primitives/RichTextEditor/RichTextEditor'
 import { CampaignNoteByline, CampaignNoteVisibilitySelect } from './CampaignNoteVisibility'
 import * as sharedStyles from '../campaigns.css'
@@ -244,7 +245,7 @@ export function SessionSectionEditor({
     <Stack gap='xs'>
       {save.error ? (
         <Alert color='orange' title='Save conflict or failure'>
-          {save.error.message} Your local text was not overwritten.
+          {errorMessage(save.error)} Your local text was not overwritten.
         </Alert>
       ) : null}
       {section.kind === 'NOTE' && !editable ? (

@@ -1,7 +1,7 @@
 import { type MouseEvent, type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { Anchor, Button, TextInput } from '@mantine/core'
 import { useHydrated } from '@tanstack/react-router'
-import { passwordInputSchema, usernameInputSchema } from '@artificer-toolkit/schema/api/auth'
+import { usernameInputSchema } from '@artificer-toolkit/schema/api/auth'
 import type {
   AuthInvitationCredentialsInput,
   AuthPasswordResetInput
@@ -16,6 +16,7 @@ import {
   inlineLinkIconGlyph,
   textInput
 } from '../auth.css'
+import { focusInvalidNewPassword } from '../passwordRules'
 import { usernameFormatMessage, usernameRuleDescription } from '../usernameMessages'
 import { AuthDivider } from './AuthDivider'
 import { AuthFormFeedback } from './AuthFormFeedback'
@@ -83,18 +84,7 @@ export function UpdatePasswordForm({
       return
     }
 
-    const parsedPassword = passwordInputSchema.safeParse(password)
-    if (!parsedPassword.success) {
-      setFeedback({
-        tone: 'error',
-        message: parsedPassword.error.issues[0]?.message ?? 'Enter a valid password.'
-      })
-      return
-    }
-
-    if (password !== confirmPassword) {
-      const message = 'Enter the same password in both fields.'
-      setFeedback({ tone: 'error', message })
+    if (focusInvalidNewPassword(event.currentTarget, { password, confirmation: confirmPassword })) {
       return
     }
 
@@ -105,11 +95,11 @@ export function UpdatePasswordForm({
         invitation && parsedUsername?.success && invitationCredentials
           ? await authClient.completeInvitation({
               ...invitationCredentials,
-              password: parsedPassword.data,
+              password,
               username: parsedUsername.data
             })
           : recovery
-            ? await authClient.resetPassword({ ...recovery, password: parsedPassword.data })
+            ? await authClient.resetPassword({ ...recovery, password })
             : {
                 ok: false,
                 message: 'Request a new verification code before resetting your password.'
@@ -125,21 +115,12 @@ export function UpdatePasswordForm({
         return
       }
 
-      // Redemption issues no session (authInvitations.redeem); the new account signs in through
-      // the ordinary sign-in path with the credentials just set.
-      const outcome =
-        invitation && invitationCredentials
-          ? await authClient.signIn({
-              identifier: invitationCredentials.email,
-              password: parsedPassword.data
-            })
-          : result
-      const message = !invitation
-        ? 'Use your new password the next time you sign in.'
-        : outcome.ok
-          ? 'Your account is ready.'
-          : 'Your account is ready. Sign in to continue.'
-      setFeedback({ tone: 'success', message })
+      // Neither redemption (authInvitations.redeem) nor a reset issues a session, so both sign in
+      // through the ordinary sign-in path with the credentials just set.
+      const email = invitationCredentials?.email ?? recovery?.email
+      const outcome = email ? await authClient.signIn({ identifier: email, password }) : result
+      const done = invitation ? 'Your account is ready.' : 'Your password is updated.'
+      setFeedback({ tone: 'success', message: outcome.ok ? done : `${done} Sign in to continue.` })
       await onSuccess?.(outcome)
     } finally {
       setIsSubmitting(false)

@@ -5,7 +5,7 @@ import { UpdatePasswordPage } from './pages/UpdatePasswordPage'
 
 // Real page, form and Better Auth client; only the network and the document load are faked.
 const invite = { email: 'player@example.com', token: 'a'.repeat(64) }
-const chosen = { username: 'player_one', password: 'invited-password-123' }
+const chosen = { username: 'player_one', password: 'Invited-password-123' }
 const redeemable = { status: 200, body: { redeemable: true } }
 
 function authServer(responses: Record<string, { status: number; body: object }>) {

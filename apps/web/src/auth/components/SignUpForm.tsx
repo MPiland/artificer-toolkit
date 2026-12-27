@@ -1,8 +1,9 @@
 import { type SubmitEvent, useState } from 'react'
 import { Anchor, Button, TextInput } from '@mantine/core'
-import { passwordInputSchema, usernameInputSchema } from '@artificer-toolkit/schema/api/auth'
+import { usernameInputSchema } from '@artificer-toolkit/schema/api/auth'
 import type { AccountUsernameStatusDto } from '@artificer-toolkit/schema/api/account'
 import IArrowRight from '#assets/icons/IArrowRight'
+import { focusInvalidNewPassword } from '../passwordRules'
 import { getUsernameStatus as readUsernameStatus } from '../usernameStatus'
 import { browserAuthClient } from '../authClient'
 import {
@@ -40,7 +41,7 @@ export function SignUpForm({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<AuthFeedback | null>(null)
 
-  async function handleSubmit(event: SubmitEvent) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const parsedUsername = usernameInputSchema.safeParse(username)
@@ -49,17 +50,7 @@ export function SignUpForm({
       return
     }
 
-    const parsedPassword = passwordInputSchema.safeParse(password)
-    if (!parsedPassword.success) {
-      setFeedback({
-        tone: 'error',
-        message: parsedPassword.error.issues[0]?.message ?? 'Enter a valid password.'
-      })
-      return
-    }
-
-    if (password !== confirmPassword) {
-      setFeedback({ tone: 'error', message: 'Enter the same password in both fields.' })
+    if (focusInvalidNewPassword(event.currentTarget, { password, confirmation: confirmPassword })) {
       return
     }
 
@@ -78,7 +69,7 @@ export function SignUpForm({
 
       const result = await authClient.signUp({
         email,
-        password: parsedPassword.data,
+        password,
         username: parsedUsername.data
       })
 

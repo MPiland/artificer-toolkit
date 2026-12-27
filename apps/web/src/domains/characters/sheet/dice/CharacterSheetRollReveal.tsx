@@ -1,3 +1,4 @@
+import { errorMessage } from '#app/lib/errorMessage'
 import { Button, Group, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useMutation } from '@tanstack/react-query'
@@ -30,7 +31,7 @@ export function CharacterSheetRollReveal({
     onError: (error) =>
       notifications.show({
         color: 'red',
-        message: error instanceof Error ? error.message : 'The roll could not be revealed.'
+        message: error instanceof Error ? errorMessage(error) : 'The roll could not be revealed.'
       })
   })
   const gmCampaignRoll = roll.gmCampaignRoll

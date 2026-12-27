@@ -1,4 +1,4 @@
-import { PASSWORD_MIN_LENGTH } from '@artificer-toolkit/schema/api/auth'
+import { PASSWORD_CHARACTER_RULES, PASSWORD_MIN_LENGTH } from '@artificer-toolkit/schema/api/auth'
 
 /**
  * The rules a new password is checked against as it is typed. `currentPassword` is the value the
@@ -14,6 +14,10 @@ export function passwordRuleChecks(
       label: `At least ${PASSWORD_MIN_LENGTH} characters`,
       met: password.length >= PASSWORD_MIN_LENGTH
     },
+    ...PASSWORD_CHARACTER_RULES.map(({ label, pattern }) => ({
+      label,
+      met: pattern.test(password)
+    })),
     ...(currentPassword === undefined
       ? []
       : [
@@ -23,4 +27,27 @@ export function passwordRuleChecks(
           }
         ])
   ]
+}
+
+/**
+ * Moves focus to the field that stops a new password from being submitted. The field already shows
+ * what is wrong, so the form adds no message of its own. Returns whether there was such a field.
+ */
+export function focusInvalidNewPassword(
+  form: HTMLFormElement,
+  {
+    password,
+    confirmation,
+    currentPassword
+  }: { password: string; confirmation: string; currentPassword?: string }
+): boolean {
+  const name = passwordRuleChecks(password, currentPassword).some(({ met }) => !met)
+    ? 'password'
+    : password === confirmation
+      ? null
+      : 'confirmPassword'
+  if (!name) return false
+
+  form.querySelector<HTMLInputElement>(`input[name='${name}']`)?.focus()
+  return true
 }

@@ -318,7 +318,9 @@ describe('native Campaign ownership transfer', () => {
     const before = await state(base)
     await expect(
       base.other.caller.mutation(acceptTransfer, { campaignId: base.campaign.id })
-    ).rejects.toThrow('activeHostedCampaigns limit')
+    ).rejects.toThrow(
+      'Your plan allows 1 active hosted Campaign. Archive or delete one to make room.'
+    )
     expect(await state(base)).toEqual(before)
     await base.other.caller.mutation(api.campaigns.archive.archive, {
       campaignId: existing.id,

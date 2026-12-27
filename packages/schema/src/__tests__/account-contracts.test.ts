@@ -35,10 +35,6 @@ describe('account contracts', () => {
       })
     ).toEqual({ emailChanged: '1', error: 'TOKEN_EXPIRED' })
     expect(accountSettingsSearchSchema.safeParse({ emailChanged: 'true' }).success).toBe(false)
-    expect(accountSettingsSearchSchema.parse({ passwordChanged: '1' })).toEqual({
-      passwordChanged: '1'
-    })
-    expect(accountSettingsSearchSchema.safeParse({ passwordChanged: 'yes' }).success).toBe(false)
     for (const error of ['x'.repeat(129), { message: 'private' }, false]) {
       expect(authEmailConfirmationSearchSchema.parse({ error })).toEqual({
         error: 'INVALID_CALLBACK'
@@ -96,23 +92,23 @@ describe('account contracts', () => {
     expect(
       authSignUpInputSchema.parse({
         email: 'player@example.com',
-        password: 'password1234',
+        password: 'Password-1234',
         username: 'player_one'
       })
     ).toEqual({
       email: 'player@example.com',
-      password: 'password1234',
+      password: 'Password-1234',
       username: 'player_one'
     })
     expect(
       authInvitationCompletionInputSchema.parse({
-        password: 'password1234',
+        password: 'Password-1234',
         username: 'player_one'
       })
-    ).toEqual({ password: 'password1234', username: 'player_one' })
+    ).toEqual({ password: 'Password-1234', username: 'player_one' })
     expect(
       authInvitationCompletionInputSchema.safeParse({
-        password: 'password1234'
+        password: 'Password-1234'
       }).success
     ).toBe(false)
   })
@@ -127,10 +123,22 @@ describe('account contracts', () => {
   })
 
   it('accepts only passwords between the shared 12 and 128 character bounds', () => {
-    expect(passwordInputSchema.safeParse('p'.repeat(PASSWORD_MIN_LENGTH - 1)).success).toBe(false)
-    expect(passwordInputSchema.safeParse('p'.repeat(PASSWORD_MIN_LENGTH)).success).toBe(true)
-    expect(passwordInputSchema.safeParse('p'.repeat(PASSWORD_MAX_LENGTH)).success).toBe(true)
-    expect(passwordInputSchema.safeParse('p'.repeat(PASSWORD_MAX_LENGTH + 1)).success).toBe(false)
+    const ofLength = (length: number) => 'Aa1!'.padEnd(length, 'p')
+    expect(passwordInputSchema.safeParse(ofLength(PASSWORD_MIN_LENGTH - 1)).success).toBe(false)
+    expect(passwordInputSchema.safeParse(ofLength(PASSWORD_MIN_LENGTH)).success).toBe(true)
+    expect(passwordInputSchema.safeParse(ofLength(PASSWORD_MAX_LENGTH)).success).toBe(true)
+    expect(passwordInputSchema.safeParse(ofLength(PASSWORD_MAX_LENGTH + 1)).success).toBe(false)
+  })
+
+  it.each([
+    ['no-uppercase-123', 'one uppercase letter'],
+    ['NO-LOWERCASE-123', 'one lowercase letter'],
+    ['No-number-here', 'one number'],
+    ['NoSymbolHere 123', 'one special symbol']
+  ])('refuses the new password %s and names what it lacks', (password, missing) => {
+    expect(
+      passwordInputSchema.safeParse(password).error?.issues.map(({ message }) => message)
+    ).toEqual([`Use at least ${missing} in your password.`])
   })
 
   it('requires both email and current password to delete an account', () => {

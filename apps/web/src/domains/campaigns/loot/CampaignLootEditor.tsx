@@ -4,6 +4,7 @@ import { useConvex, useQuery as useConvexQuery } from 'convex/react'
 import { useMemo, useState } from 'react'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import type { LootOwner, LootTable } from '@artificer-toolkit/schema/api/lootTables'
+import { errorMessage } from '#app/lib/errorMessage'
 import { getLoot, saveLoot } from '#app/data/campaigns/loot'
 import { useContentCatalogue } from '#app/data/contentSnapshots/useContentCatalogue'
 import { queryKeys } from '#app/lib/queryKeys'
@@ -110,13 +111,13 @@ export function CampaignLootEditor({
             </Button>
           </Group>
         </Group>
-        {loot.error ? <Alert color='red'>{loot.error.message}</Alert> : null}
+        {loot.error ? <Alert color='red'>{errorMessage(loot.error)}</Alert> : null}
         {refusal ? (
           <Alert color='red' role='alert'>
             {refusal}
           </Alert>
         ) : null}
-        {save.error ? <Alert color='red'>{save.error.message}</Alert> : null}
+        {save.error ? <Alert color='red'>{errorMessage(save.error)}</Alert> : null}
         {tables.length === 0 && loot.data ? (
           <Text c='dimmed' size='sm'>
             No loot tables on this {subject.toLowerCase()} yet.

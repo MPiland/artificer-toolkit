@@ -387,6 +387,14 @@ export const settingDescription = style({
   }
 })
 
+export const usernameAvailable = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.status.success
+    }
+  }
+})
+
 export const appearanceControl = style({
   '@layer': {
     [app]: {

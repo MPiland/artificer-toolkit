@@ -16,6 +16,7 @@ import type {
   CurrencySystemDto,
   SaveCampaignCurrencySystemInput
 } from '@artificer-toolkit/schema/api/campaignInventory'
+import { errorMessage } from '#app/lib/errorMessage'
 import * as sharedStyles from '../campaigns.css'
 import * as settingsStyles from './campaignSettings.css'
 
@@ -55,7 +56,7 @@ export function CurrencySystemEditor({
       setSelectedId(system.id)
       setValidationError(null)
     },
-    onError: (error) => setValidationError(error.message)
+    onError: (error) => setValidationError(errorMessage(error))
   })
   const remove = useMutation({
     mutationFn: () => {
@@ -63,7 +64,7 @@ export function CurrencySystemEditor({
       return removeSystem({ campaignId, systemId: selected.id, expectedVersion: selected.version })
     },
     onSuccess: reset,
-    onError: (error) => setValidationError(error.message)
+    onError: (error) => setValidationError(errorMessage(error))
   })
 
   const pending = save.isPending || remove.isPending

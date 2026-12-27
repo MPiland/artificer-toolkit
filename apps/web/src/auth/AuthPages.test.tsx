@@ -57,6 +57,24 @@ describe('VerifyPasswordResetPage', () => {
     expect(screen.getByText(/sent to player@example\.com/)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument()
   })
+
+  it('still knows the email after a reload, without it in the address', async () => {
+    window.history.replaceState(null, '', '/verify-password-reset?email=player%40example.com')
+    const firstLoad = renderWithAppProviders(
+      <VerifyPasswordResetPage initialEmail='player@example.com' />
+    )
+    await screen.findByText(/sent to player@example\.com/)
+    expect(window.location.href).not.toContain('player')
+
+    // A reload builds the page again from the cleaned address; only the history entry survives.
+    firstLoad.unmount()
+    renderWithAppProviders(<VerifyPasswordResetPage />)
+
+    expect(await screen.findByText(/sent to player@example\.com/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send another code' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Email address' })).not.toBeInTheDocument()
+    window.history.replaceState(null, '', '/')
+  })
 })
 
 describe('AuthConfirmedPage', () => {

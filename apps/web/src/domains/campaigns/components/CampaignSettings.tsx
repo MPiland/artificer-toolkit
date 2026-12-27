@@ -9,6 +9,7 @@ import {
   TextInput,
   Title
 } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { convexQuery } from '@convex-dev/react-query'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -227,7 +228,7 @@ function CampaignSettingsForm({
           </Button>
         </Group>
       ) : null}
-      {error ? <Alert color='red'>{error.message}</Alert> : null}
+      {error ? <Alert color='red'>{errorMessage(error)}</Alert> : null}
       <CampaignContentUsage campaignId={campaign.id} />
       <section className={sharedStyles.panel} aria-labelledby='campaign-lifecycle-title'>
         <Title order={2} id='campaign-lifecycle-title'>

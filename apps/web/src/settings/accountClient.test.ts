@@ -24,7 +24,7 @@ describe('account client', () => {
     const result = await accountClient.updatePassword({
       email: 'not-an-email',
       currentPassword: 'current-password',
-      password: 'new-password'
+      password: 'New-password-123'
     })
 
     expect(result.ok).toBe(false)
@@ -37,7 +37,7 @@ describe('account client', () => {
     const result = await accountClient.updatePassword({
       email: 'player@example.com',
       currentPassword: 'current-password',
-      password: 'new-password'
+      password: 'New-password-123'
     })
 
     expect(result).toEqual({ ok: true })
@@ -46,7 +46,7 @@ describe('account client', () => {
       body: {
         email: 'player@example.com',
         currentPassword: 'current-password',
-        password: 'new-password'
+        password: 'New-password-123'
       }
     })
   })
@@ -60,7 +60,7 @@ describe('account client', () => {
     const result = await accountClient.updatePassword({
       email: 'player@example.com',
       currentPassword: 'wrong-password',
-      password: 'new-password'
+      password: 'New-password-123'
     })
 
     expect(result).toEqual({ ok: false, message: 'Your current password is incorrect.' })
@@ -77,7 +77,7 @@ describe('account client', () => {
       accountClient.updatePassword({
         email: 'player@example.com',
         currentPassword: 'current-password',
-        password: 'new-password'
+        password: 'New-password-123'
       })
     ).resolves.toEqual({ ok: false, message: 'Password update failed.' })
   })
@@ -89,7 +89,7 @@ describe('account client', () => {
       accountClient.updatePassword({
         email: 'player@example.com',
         currentPassword: 'current-password',
-        password: 'new-password'
+        password: 'New-password-123'
       })
     ).resolves.toEqual({ ok: false, message: 'Could not update your password. Try again.' })
   })

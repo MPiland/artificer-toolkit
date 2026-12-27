@@ -9,6 +9,7 @@ import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { usePaginatedQuery as useCandidatePaginatedQuery } from 'convex-helpers/react'
 import { useMutation as useConvexMutation } from 'convex/react'
 import { useMemo, useState } from 'react'
+import { errorMessage } from '#app/lib/errorMessage'
 import { useLoadAllPages } from '#app/data/useLoadAllPages'
 import { Trash2 } from 'lucide-react'
 import * as sharedStyles from '../campaigns.css'
@@ -128,7 +129,7 @@ export function CampaignPartyInventoryActions({
     <Stack gap='sm'>
       {mutation.error ? (
         <Alert color='red'>
-          {mutation.error.message}
+          {errorMessage(mutation.error)}
           {mutation.variables ? (
             <Button
               ml='sm'

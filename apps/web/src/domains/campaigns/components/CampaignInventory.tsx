@@ -10,6 +10,7 @@ import {
   Text,
   Title
 } from '@mantine/core'
+import { errorMessage } from '#app/lib/errorMessage'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useMutation } from '@tanstack/react-query'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
@@ -270,7 +271,9 @@ export function CampaignInventory({
             }
       transfer.mutate(input)
     } catch (error) {
-      setTransferError(error instanceof Error ? error.message : 'Transfer could not be prepared.')
+      setTransferError(
+        error instanceof Error ? errorMessage(error) : 'Transfer could not be prepared.'
+      )
     } finally {
       setPreparingTransfer(false)
     }
@@ -390,7 +393,7 @@ export function CampaignInventory({
             <Title order={3}>Transfer</Title>
             {transfer.error || transferError ? (
               <Alert color='red'>
-                {transferError ?? transfer.error?.message}
+                {transferError ?? (transfer.error ? errorMessage(transfer.error) : null)}
                 {transfer.variables && !transferPending ? (
                   <Button
                     ml='sm'

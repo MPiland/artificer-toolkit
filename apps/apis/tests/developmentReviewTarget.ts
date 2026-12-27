@@ -187,7 +187,7 @@ export function reviewTargetSteps(
         )
       if (exists) password = target.suppliedPassword
       else {
-        password = randomBytes(18).toString('base64url')
+        password = `Set_8${randomBytes(18).toString('base64url')}!`
         deps.announcePassword(password)
       }
     },

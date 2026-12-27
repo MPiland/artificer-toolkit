@@ -230,7 +230,7 @@ describe('Social invitations by email', () => {
       email,
       token,
       username: 'NewPlayer',
-      password: 'invited-password-123'
+      password: 'Invited-password-123'
     })
     expect(await emailInvites(base)).toEqual([])
     const player = await signIn(base, email)
@@ -294,7 +294,7 @@ describe('Social invitations by email', () => {
       email,
       token,
       username: 'LateReader',
-      password: 'invited-password-123'
+      password: 'Invited-password-123'
     })
     expect(await emailInvites(base)).toEqual([])
     expect(await received(await signIn(base, email))).toEqual([

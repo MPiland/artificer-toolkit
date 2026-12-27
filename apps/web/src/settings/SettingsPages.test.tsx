@@ -261,7 +261,7 @@ describe('settings pages', () => {
       target: { value: 'current-password' }
     })
     fireEvent.change(newPasswordInput!, {
-      target: { value: 'new-password' }
+      target: { value: 'New-password-123' }
     })
     fireEvent.change(confirmPasswordInput!, {
       target: { value: 'different-password' }
@@ -269,7 +269,8 @@ describe('settings pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Update password' }))
 
     expect(mocks.updatePassword).not.toHaveBeenCalled()
-    expect(await screen.findByText('The new passwords do not match.')).toBeInTheDocument()
+    expect(screen.getByText('Passwords do not match.')).toBeInTheDocument()
+    expect(confirmPasswordInput).toHaveFocus()
   })
 
   it('sends the existing recovery email from account settings', async () => {
