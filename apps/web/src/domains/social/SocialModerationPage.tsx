@@ -1,5 +1,5 @@
 import { errorMessage } from '#app/lib/errorMessage'
-import { Alert, Badge, Button, Group, Select, Stack, Text, Textarea, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Stack, Text, Textarea, Title } from '@mantine/core'
 import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { notifications } from '@mantine/notifications'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
@@ -9,9 +9,10 @@ import { useMutation } from '@tanstack/react-query'
 import { CatchBoundary } from '@tanstack/react-router'
 import { useMutation as useConvexMutation, usePaginatedQuery } from 'convex/react'
 import { useState } from 'react'
+import { SocialModerationEvidence } from './components/SocialModerationEvidence'
 import { SocialModerationQueueRow } from './components/SocialModerationQueueRow'
 import { formatEnumLabel } from '#components/AuthoredDetail'
-import { socialModerationActions } from './socialModels'
+import { socialModerationTargetActions, formatSocialTimestamp } from './socialModels'
 import * as styles from './SocialModerationPage.css'
 
 export function SocialModerationPage() {
@@ -32,7 +33,6 @@ export function SocialModerationPage() {
 
 function SocialModerationWorkspace() {
   const [openedReport, setOpenedReport] = useState<SocialModerationEvidenceDto>()
-  const [action, setAction] = useState<TakeSocialModerationActionInput['action']>('START_REVIEW')
   const [reason, setReason] = useState('')
   const queue = usePaginatedQuery(convexApi.social.moderation.list, {}, { initialNumItems: 8 })
   const open = useConvexMutation(convexApi.social.moderation.open)
@@ -48,7 +48,10 @@ function SocialModerationWorkspace() {
     }
   })
   const takeAction = useMutation({
-    mutationFn: () => {
+    mutationFn: ({
+      action,
+      reason
+    }: Pick<TakeSocialModerationActionInput, 'action' | 'reason'>) => {
       if (!openedReport) throw new Error('Open a report first.')
       const input = {
         reportPublicId: openedReport.reportPublicId,
@@ -73,6 +76,17 @@ function SocialModerationWorkspace() {
     }
   })
 
+  const targetAction = openedReport?.targetState
+    ? socialModerationTargetActions[openedReport.targetState]
+    : null
+  const isUnderReview = openedReport?.status === 'UNDER_REVIEW'
+  const busy = openReport.isPending || takeAction.isPending
+  const actionProps = (action: TakeSocialModerationActionInput['action']) => ({
+    disabled: busy || !reason.trim(),
+    loading: takeAction.isPending && takeAction.variables.action === action,
+    onClick: () => takeAction.mutate({ action, reason })
+  })
+
   return (
     <>
       {queue.status === 'LoadingFirstPage' ? (
@@ -88,8 +102,9 @@ function SocialModerationWorkspace() {
             {queue.results.map((item) => (
               <SocialModerationQueueRow
                 item={item}
+                isOpen={openedReport?.reportPublicId === item.reportPublicId}
                 isOpening={openReport.isPending && openReport.variables === item.reportPublicId}
-                disabled={openReport.isPending || takeAction.isPending}
+                disabled={busy}
                 key={item.reportPublicId}
                 onOpen={() => openReport.mutate(item.reportPublicId)}
               />
@@ -106,54 +121,94 @@ function SocialModerationWorkspace() {
           <aside className={styles.panel} aria-label='Opened report evidence'>
             {openedReport ? (
               <>
-                <Group gap='xs'>
-                  <Title order={2} size='h3'>
-                    Opened report
-                  </Title>
-                  <Badge>{formatEnumLabel(openedReport.status)}</Badge>
-                </Group>
-                <Text>
-                  <strong>Reporter:</strong> @{openedReport.reporter.username}
-                </Text>
-                <Text className={styles.prose}>{openedReport.details}</Text>
-                <div>
-                  <Text fw={600}>Captured evidence</Text>
-                  <pre className={styles.evidence}>
-                    {JSON.stringify(openedReport.evidence, null, 2)}
-                  </pre>
-                </div>
-                <Stack>
-                  <Select
-                    data={socialModerationActions.map((option) => ({ ...option }))}
-                    label='Action'
-                    disabled={openReport.isPending || takeAction.isPending}
-                    value={action}
-                    onChange={(value) => {
-                      const next = socialModerationActions.find((option) => option.value === value)
-                      if (next) setAction(next.value)
-                    }}
-                  />
-                  <Textarea
-                    autosize
-                    label='Audit reason'
-                    disabled={openReport.isPending || takeAction.isPending}
-                    maxLength={4000}
-                    minRows={3}
-                    required
-                    value={reason}
-                    onChange={(event) => setReason(event.currentTarget.value)}
-                  />
-                  {takeAction.error ? (
-                    <Alert color='red'>{errorMessage(takeAction.error)}</Alert>
-                  ) : null}
-                  <Button
-                    disabled={openReport.isPending || !reason.trim()}
-                    loading={takeAction.isPending}
-                    onClick={() => takeAction.mutate()}
+                <Stack gap='xs'>
+                  <Group gap='xs'>
+                    <Badge variant='light'>{formatEnumLabel(openedReport.targetKind)}</Badge>
+                    <Badge variant='outline'>{formatEnumLabel(openedReport.status)}</Badge>
+                  </Group>
+                  <Title
+                    key={openedReport.reportPublicId}
+                    order={2}
+                    ref={focusOpenedReport}
+                    size='h3'
+                    tabIndex={-1}
                   >
-                    Record action
-                  </Button>
+                    {formatEnumLabel(openedReport.reason)}
+                  </Title>
+                  <Text c='dimmed' size='sm'>
+                    Reported by @{openedReport.reporter.username} on{' '}
+                    {formatSocialTimestamp(openedReport.createdAt)}
+                  </Text>
+                  <Text className={styles.prose}>{openedReport.details}</Text>
                 </Stack>
+                <Stack gap='xs'>
+                  <Title order={3} size='h4'>
+                    What was reported
+                  </Title>
+                  <Text c='dimmed' size='sm'>
+                    Shown as it was when the report was filed.
+                  </Text>
+                  <SocialModerationEvidence
+                    evidence={openedReport.evidence}
+                    key={openedReport.reportPublicId}
+                  />
+                </Stack>
+                {openedReport.status === 'SUBMITTED' ? (
+                  <Button
+                    disabled={busy}
+                    loading={takeAction.isPending}
+                    onClick={() =>
+                      takeAction.mutate({ action: 'START_REVIEW', reason: 'Review started.' })
+                    }
+                  >
+                    Start review
+                  </Button>
+                ) : (
+                  <Stack gap='sm'>
+                    <Title order={3} size='h4'>
+                      {isUnderReview ? 'Decision' : 'This report is closed'}
+                    </Title>
+                    {openedReport.targetState ? (
+                      <Text>
+                        <strong>
+                          {openedReport.targetKind === 'PROFILE' ? 'Profile' : 'Listing'} is now:
+                        </strong>{' '}
+                        {formatEnumLabel(openedReport.targetState)}
+                      </Text>
+                    ) : null}
+                    {isUnderReview || targetAction ? (
+                      <Textarea
+                        autosize
+                        description='Saved in the audit log with the action you take.'
+                        disabled={busy}
+                        label='Audit reason'
+                        maxLength={4000}
+                        minRows={3}
+                        required
+                        value={reason}
+                        onChange={(event) => setReason(event.currentTarget.value)}
+                      />
+                    ) : null}
+                    <Group gap='xs'>
+                      {isUnderReview ? (
+                        <>
+                          <Button {...actionProps('RESOLVE')}>Resolve report</Button>
+                          <Button variant='default' {...actionProps('DISMISS')}>
+                            Dismiss report
+                          </Button>
+                        </>
+                      ) : null}
+                      {targetAction ? (
+                        <Button variant='default' {...actionProps(targetAction.value)}>
+                          {targetAction.label}
+                        </Button>
+                      ) : null}
+                    </Group>
+                  </Stack>
+                )}
+                {takeAction.error ? (
+                  <Alert color='red'>{errorMessage(takeAction.error)}</Alert>
+                ) : null}
               </>
             ) : (
               <Text c='dimmed'>Select a report to view its evidence.</Text>
@@ -163,6 +218,11 @@ function SocialModerationWorkspace() {
       ) : null}
     </>
   )
+}
+
+/** On a phone the report opens below the queue, so focus brings it into view. */
+function focusOpenedReport(heading: HTMLHeadingElement | null) {
+  heading?.focus()
 }
 
 function SocialModerationError({ reset }: { reset: () => void }) {

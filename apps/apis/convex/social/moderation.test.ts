@@ -7,6 +7,7 @@ import type {
   SocialModerationQueueItemDto
 } from '@artificer-toolkit/schema/api/socialHub'
 import type {
+  socialListingModerationInputSchema,
   socialModerationQueueInputSchema,
   socialReportReviewInputSchema,
   SocialModerationQueuePage,
@@ -51,6 +52,11 @@ const review = makeFunctionReference<
   z.input<typeof socialReportReviewInputSchema>,
   SocialModerationEvidenceDto
 >('social/moderation:review')
+const moderateListing = makeFunctionReference<
+  'mutation',
+  z.input<typeof socialListingModerationInputSchema>,
+  SocialModerationEvidenceDto
+>('social/listingModeration:action')
 const setRole = makeFunctionReference<
   'mutation',
   { email: string; role: 'user' | 'superadmin' },
@@ -123,6 +129,33 @@ describe('native Social moderation report review', () => {
     expect(reviewed.evidence).toEqual(original.evidenceSnapshot)
     expect(reviewed.details).toBe(original.details)
     expect((await base.moderationSnapshot()).reports[0]).toMatchObject(original)
+  })
+
+  it('reports what the reported listing is now, not what it was when reported', async () => {
+    const base = await setup()
+    const { reportPublicId } = base.report
+    const opened = await base.owner.caller.mutation(open, { reportPublicId })
+    expect(opened.targetState).toBe('VISIBLE')
+    const hidden = await base.owner.caller.mutation(moderateListing, {
+      reportPublicId,
+      action: 'HIDE_LISTING',
+      expectedVersion: 0,
+      reason: 'Hide it'
+    })
+    expect(hidden).toMatchObject({
+      targetState: 'HIDDEN',
+      evidence: { moderationStatus: 'VISIBLE' }
+    })
+    await base.t.run(async (ctx) => {
+      const listing = await ctx.db
+        .query('socialListings')
+        .withIndex('by_publicId', (q) => q.eq('id', base.listing.listingPublicId))
+        .unique()
+      if (!listing) throw new Error('Missing listing.')
+      await ctx.db.delete(listing._id)
+    })
+    const gone = await base.owner.caller.mutation(open, { reportPublicId })
+    expect(gone.targetState).toBeNull()
   })
 
   it('requires current verified superadmin authority and an active Social profile for every operation', async () => {

@@ -6,17 +6,23 @@ import * as styles from './SocialModerationQueueRow.css'
 
 export function SocialModerationQueueRow({
   item,
+  isOpen,
   isOpening,
   disabled,
   onOpen
 }: {
   item: SocialModerationQueueItemDto
+  isOpen: boolean
   isOpening: boolean
   disabled?: boolean
   onOpen: () => void
 }) {
   return (
-    <article className={styles.row} data-report-id={item.reportPublicId}>
+    <article
+      aria-current={isOpen || undefined}
+      className={styles.row}
+      data-report-id={item.reportPublicId}
+    >
       <div className={styles.rowBody}>
         <Group gap='xs'>
           <Badge variant='light'>{formatEnumLabel(item.targetKind)}</Badge>
@@ -30,7 +36,13 @@ export function SocialModerationQueueRow({
         </Text>
       </div>
       <div className={styles.rowActions}>
-        <Button disabled={disabled} loading={isOpening} size='xs' onClick={onOpen}>
+        <Button
+          disabled={disabled}
+          loading={isOpening}
+          size='xs'
+          variant='default'
+          onClick={onOpen}
+        >
           Open report
         </Button>
       </div>

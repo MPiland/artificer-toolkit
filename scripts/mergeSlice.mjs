@@ -31,7 +31,7 @@ export const SLICE_WORKFLOWS = ['Tests', 'Live backend']
 // Gates a slice tip only when it ran there, and then every run counts: a push runs the journeys its
 // change reaches and a dispatch the proofs it names, so a newer run does not supersede an older one.
 export const WHEN_RAN = ['Browser journeys']
-const TRAILER = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+const TRAILER = 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
 export const POLL_MS = 60_000
 // Overall wait for one set of runs; the workflow's own timeout is 150 minutes.
 const WAIT_MS = 90 * 60_000

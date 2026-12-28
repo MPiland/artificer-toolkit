@@ -2,6 +2,7 @@ import type {
   SocialListingDto,
   SocialListingScheduleDto
 } from '@artificer-toolkit/schema/api/socialHub'
+import type { SocialModerationEvidenceDto } from '@artificer-toolkit/schema/api/socialModeration'
 import { buildAuthoredRouteHandle } from '#app/routing/authoredRouteHandles'
 
 export const socialViews = ['discover', 'applications', 'invitations', 'hosting'] as const
@@ -67,15 +68,13 @@ export const reportReasonOptions = [
   { value: 'OTHER', label: 'Other' }
 ] as const
 
-export const socialModerationActions = [
-  { value: 'START_REVIEW', label: 'Start review' },
-  { value: 'DISMISS', label: 'Dismiss report' },
-  { value: 'RESOLVE', label: 'Resolve report' },
-  { value: 'HIDE_LISTING', label: 'Hide listing' },
-  { value: 'RESTORE_LISTING', label: 'Restore listing' },
-  { value: 'SUSPEND_PROFILE', label: 'Suspend profile' },
-  { value: 'RESTORE_PROFILE', label: 'Restore profile' }
-] as const
+/** The one action that changes a reported profile or listing from the state it is in now. */
+export const socialModerationTargetActions = {
+  ACTIVE: { value: 'SUSPEND_PROFILE', label: 'Suspend profile' },
+  SUSPENDED: { value: 'RESTORE_PROFILE', label: 'Restore profile' },
+  VISIBLE: { value: 'HIDE_LISTING', label: 'Hide listing' },
+  HIDDEN: { value: 'RESTORE_LISTING', label: 'Restore listing' }
+} as const
 
 export const socialListingPolicyFields = [
   ['Content guidance', 'contentGuidance'],
@@ -117,7 +116,22 @@ export function formatSocialSchedule(schedule: SocialListingScheduleDto) {
   return `${weekday} at ${schedule.localStartTime} (${schedule.recurrence === 'WEEKLY' ? 'weekly' : 'every other week'}) — ${schedule.summary}`
 }
 
-export function formatListingLocation(listing: SocialListingDto) {
+type CapturedSchedule = Extract<
+  SocialModerationEvidenceDto['evidence'],
+  { schedule: unknown }
+>['schedule']
+
+/** A report stores its schedule flat, with the fields its kind doesn't use set to null. */
+export function formatCapturedSchedule(schedule: CapturedSchedule) {
+  const { kind, timeZone, summary, startsAt, weekday, localStartTime, recurrence } = schedule
+  if (kind === 'ONE_TIME' && startsAt !== null)
+    return formatSocialSchedule({ kind, timeZone, summary, startsAt })
+  if (kind === 'RECURRING' && weekday !== null && localStartTime !== null && recurrence !== null)
+    return formatSocialSchedule({ kind, timeZone, summary, weekday, localStartTime, recurrence })
+  return summary
+}
+
+export function formatListingLocation(listing: Pick<SocialListingDto, 'playMode' | 'location'>) {
   if (listing.playMode === 'ONLINE') return 'Online'
   if (!listing.location) return listing.playMode === 'HYBRID' ? 'Hybrid' : 'In person'
   return `${listing.location.city}, ${listing.location.stateCode}`

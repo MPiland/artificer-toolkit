@@ -351,7 +351,7 @@ export async function verifySocialBrowser(input: SocialBrowserInput): Promise<vo
     })
     await openReport(moderator, profileReportId)
     await captureMobile(moderator, `${input.evidenceDirectory}/social-mobile-moderation.png`)
-    await recordModerationAction(moderator, 'Start review', 'P17 profile review')
+    await recordModerationAction(moderator, 'Start review')
     await input.verifyState('profile-review')
     await recordModerationAction(moderator, 'Suspend profile', 'P17 profile suspend')
     await input.verifyState('profile-suspended')
@@ -380,7 +380,7 @@ export async function verifySocialBrowser(input: SocialBrowserInput): Promise<vo
 
     stage = 'moderate listing'
     await openReport(moderator, listingReportId)
-    await recordModerationAction(moderator, 'Start review', 'P17 listing review')
+    await recordModerationAction(moderator, 'Start review')
     await input.verifyState('listing-review')
     await recordModerationAction(moderator, 'Hide listing', 'P17 listing hide')
     // The player's page learns of the moderator's action through its own live subscription.
@@ -530,14 +530,15 @@ async function openReport(page: Page, reportId: string): Promise<void> {
   await expect(report).toHaveCount(1)
   await expect(report).toBeVisible()
   await report.getByRole('button', { name: 'Open report', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Opened report', exact: true })).toBeVisible()
+  await expect(report).toHaveAttribute('aria-current', 'true')
 }
 
-async function recordModerationAction(page: Page, action: string, reason: string): Promise<void> {
-  await selectOption(page, 'Action', action)
-  await getField(page, 'Audit reason').fill(reason)
-  await page.getByRole('button', { name: 'Record action', exact: true }).click()
-  await expect(getField(page, 'Audit reason')).toHaveValue('')
+async function recordModerationAction(page: Page, action: string, reason?: string): Promise<void> {
+  const button = page.getByRole('button', { name: action, exact: true })
+  if (reason) await getField(page, 'Audit reason').fill(reason)
+  await button.click()
+  // Each action changes the report or its target, so the page stops offering it once recorded.
+  await expect(button).toHaveCount(0)
 }
 
 async function safeScreenshot(page: Page, path: string): Promise<void> {
