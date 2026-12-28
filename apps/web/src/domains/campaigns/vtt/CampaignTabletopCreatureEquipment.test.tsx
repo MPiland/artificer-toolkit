@@ -194,8 +194,7 @@ describe('CampaignTabletopCreatureEquipment', () => {
             currentSequence: 3,
             message,
             reason: 'SOURCE_REQUIREMENTS_NOT_MET',
-            warnings: null,
-            maintainedEffects: null
+            warnings: null
           })
         }}
       />
