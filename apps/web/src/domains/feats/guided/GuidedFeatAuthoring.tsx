@@ -123,7 +123,12 @@ export const GuidedFeatAuthoring = withForm({
           />
         ) : null}
         {screen === 2 ? (
-          <GuidedFeatureAccordion features={features} system={system} onChange={setFeatures} />
+          <GuidedFeatureAccordion
+            features={features}
+            system={system}
+            onAdvanced={onAdvanced}
+            onChange={setFeatures}
+          />
         ) : null}
         {screen === 3 ? (
           <Stack gap='md'>

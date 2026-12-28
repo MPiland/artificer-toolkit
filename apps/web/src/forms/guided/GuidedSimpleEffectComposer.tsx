@@ -29,6 +29,8 @@ type GuidedSimpleEffectComposerProps = {
   effects: readonly unknown[]
   onChange: (effects: EffectDto[]) => void
   system: NonNullable<SystemResponseDto>
+  /** Outcome cards for a whole step, or one dropdown inside a feature. */
+  presentation?: 'cards' | 'select'
 }
 
 type OutcomeChoice = 'DESCRIPTION' | GuidedSpellIntent
@@ -36,7 +38,8 @@ type OutcomeChoice = 'DESCRIPTION' | GuidedSpellIntent
 export function GuidedSimpleEffectComposer({
   effects,
   onChange,
-  system
+  system,
+  presentation = 'cards'
 }: GuidedSimpleEffectComposerProps) {
   const [fallbackIds] = useState(createGuidedEffectIds)
   const rehydrated = rehydrateGuidedSpell(effects, fallbackIds)
@@ -94,27 +97,29 @@ export function GuidedSimpleEffectComposer({
           fully represent. They remain unchanged unless you choose a simple replacement below.
         </Alert>
       ) : null}
-      <div className={styles.outcomeGrid} role='group' aria-label='Core outcome'>
-        {OUTCOMES.map((outcome) => (
-          <Button
-            key={outcome.value}
-            aria-pressed={
-              outcome.value === 'DESCRIPTION'
-                ? effects.length === 0
-                : draft?.intent === outcome.value
-            }
-            className={styles.outcomeButton}
-            type='button'
-            variant='default'
-            onClick={() => choose(outcome.value)}
-          >
-            <span className={styles.choiceCopy}>
-              <span className={styles.choiceTitle}>{outcome.label}</span>
-              <span className={styles.choiceDescription}>{outcome.description}</span>
-            </span>
-          </Button>
-        ))}
-      </div>
+      {presentation === 'cards' ? (
+        <div className={styles.outcomeGrid} role='group' aria-label='Core outcome'>
+          {OUTCOMES.map((outcome) => (
+            <Button
+              key={outcome.value}
+              aria-pressed={
+                outcome.value === 'DESCRIPTION'
+                  ? effects.length === 0
+                  : draft?.intent === outcome.value
+              }
+              className={styles.outcomeButton}
+              type='button'
+              variant='default'
+              onClick={() => choose(outcome.value)}
+            >
+              <span className={styles.choiceCopy}>
+                <span className={styles.choiceTitle}>{outcome.label}</span>
+                <span className={styles.choiceDescription}>{outcome.description}</span>
+              </span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
       {pendingChoice ? (
         <Alert color='red' title='Replace the existing mechanics?'>
           <Stack gap='sm'>
@@ -132,13 +137,28 @@ export function GuidedSimpleEffectComposer({
           </Stack>
         </Alert>
       ) : null}
-      {draft ? (
+      {presentation === 'select' || draft ? (
         <div className={styles.fields}>
-          {draft.intent === 'DAMAGE' ? (
+          {presentation === 'select' ? (
+            <Select
+              label='What happens?'
+              data={OUTCOMES.map(({ value, label }) => ({
+                value,
+                label: value === 'DESCRIPTION' ? 'Only what the description says' : label
+              }))}
+              allowDeselect={false}
+              value={draft?.intent ?? 'DESCRIPTION'}
+              onChange={(value) => {
+                const outcome = OUTCOMES.find((item) => item.value === value)
+                if (outcome) choose(outcome.value)
+              }}
+            />
+          ) : null}
+          {draft?.intent === 'DAMAGE' ? (
             <>
               <TextInput
                 error={isValidDice(draft.damageDice) ? undefined : 'Enter dice such as 1d6.'}
-                label='Damage dice'
+                label={presentation === 'select' ? 'How much?' : 'Damage dice'}
                 value={draft.damageDice}
                 onChange={(event) => updateDraft('damageDice', event.currentTarget.value)}
               />
@@ -150,7 +170,7 @@ export function GuidedSimpleEffectComposer({
               />
             </>
           ) : null}
-          {draft.intent === 'CONDITION' ? (
+          {draft?.intent === 'CONDITION' ? (
             <>
               <Select
                 data={system.conditionTypes.map((item) => ({ label: item.label, value: item.id }))}
@@ -172,11 +192,11 @@ export function GuidedSimpleEffectComposer({
               />
             </>
           ) : null}
-          {draft.intent === 'HEALING' ? (
+          {draft?.intent === 'HEALING' ? (
             <>
               <TextInput
                 error={isValidDice(draft.healingDice) ? undefined : 'Enter dice such as 1d6.'}
-                label='Healing dice'
+                label={presentation === 'select' ? 'How much?' : 'Healing dice'}
                 value={draft.healingDice}
                 onChange={(event) => updateDraft('healingDice', event.currentTarget.value)}
               />
@@ -187,7 +207,7 @@ export function GuidedSimpleEffectComposer({
               />
             </>
           ) : null}
-          {draft.intent === 'MOVEMENT' ? (
+          {draft?.intent === 'MOVEMENT' ? (
             <>
               <Select
                 data={[

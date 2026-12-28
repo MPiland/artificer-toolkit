@@ -168,7 +168,12 @@ export const GuidedEquipmentAuthoring = withForm({
           </Stack>
         ) : null}
         {step === 3 ? (
-          <GuidedFeatureAccordion features={features} system={system} onChange={setFeatures} />
+          <GuidedFeatureAccordion
+            features={features}
+            system={system}
+            onAdvanced={onAdvanced}
+            onChange={setFeatures}
+          />
         ) : null}
         {step === 4 ? (
           <Stack gap='md'>

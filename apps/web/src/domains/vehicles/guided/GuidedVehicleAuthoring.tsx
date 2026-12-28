@@ -180,7 +180,13 @@ export const GuidedVehicleAuthoring = withForm({
         ) : null}
 
         {screen === 3 ? (
-          <GuidedFeatureAccordion features={features} system={system} onChange={setFeatures} />
+          <GuidedFeatureAccordion
+            features={features}
+            holder='vehicle'
+            system={system}
+            onAdvanced={onAdvanced}
+            onChange={setFeatures}
+          />
         ) : null}
 
         {screen === 4 ? (

@@ -299,6 +299,74 @@ export const fields = style({
   }
 })
 
+export const cardFields = style({
+  '@layer': {
+    [app]: {
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
+      display: 'grid',
+      gap: foundationVars.space[4],
+      paddingBlockStart: foundationVars.space[4]
+    }
+  }
+})
+
+export const benefitRow = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'end',
+      display: 'grid',
+      gap: foundationVars.space[3],
+      gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.8fr) 44px',
+      '@media': { '(max-width: 760px)': { gridTemplateColumns: '1fr' } }
+    }
+  }
+})
+
+/** A detail that is the only one its benefit has takes both detail columns. */
+export const benefitWide = style({
+  '@layer': {
+    [app]: {
+      '@media': { '(min-width: 761px)': { gridColumn: 'span 2' } }
+    }
+  }
+})
+
+export const benefitRemove = style({
+  '@layer': {
+    [app]: {
+      gridColumn: '4',
+      '@media': { '(max-width: 760px)': { gridColumn: '1', justifySelf: 'end' } }
+    }
+  }
+})
+
+export const textAction = style({
+  '@layer': {
+    [app]: {
+      justifySelf: 'start',
+      alignSelf: 'flex-start',
+      minBlockSize: 44,
+      paddingInline: 0
+    }
+  }
+})
+
+export const featureFooter = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'center',
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
+      color: foundationVars.color.text.secondary,
+      display: 'flex',
+      flexWrap: 'wrap',
+      fontSize: '0.875rem',
+      gap: foundationVars.space[3],
+      justifyContent: 'space-between',
+      paddingBlockStart: foundationVars.space[3]
+    }
+  }
+})
+
 export const identityRow = style({
   '@layer': {
     [app]: {

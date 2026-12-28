@@ -198,7 +198,9 @@ export const GuidedCreatureAuthoring = withForm({
             <GuidedFeatureAccordion
               features={features}
               label='Features and actions'
+              holder='creature'
               system={system}
+              onAdvanced={onAdvanced}
               onChange={setFeatures}
             />
           </Stack>

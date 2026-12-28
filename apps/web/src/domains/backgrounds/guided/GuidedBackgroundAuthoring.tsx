@@ -137,7 +137,12 @@ export const GuidedBackgroundAuthoring = withForm({
         ) : null}
 
         {screen === 3 ? (
-          <GuidedFeatureAccordion features={features} system={system} onChange={setFeatures} />
+          <GuidedFeatureAccordion
+            features={features}
+            system={system}
+            onAdvanced={onAdvanced}
+            onChange={setFeatures}
+          />
         ) : null}
 
         {screen === 4 ? (
