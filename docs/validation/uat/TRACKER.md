@@ -22,11 +22,11 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 | 7  | [UAT-ACCOUNTS-14](ACCOUNTS/UAT-ACCOUNTS-14.md)    | Change your password in Account Settings                               | ACCOUNTS  | Solo  | OWN                | PASSED  |
 | 8  | [UAT-ACCOUNTS-15](ACCOUNTS/UAT-ACCOUNTS-15.md)    | Change your email in Account Settings                                  | ACCOUNTS  | Solo  | OWN                | PASSED  |
 | 9  | [UAT-ACCOUNTS-7](ACCOUNTS/UAT-ACCOUNTS-7.md)      | Choose, change and protect a username                                  | ACCOUNTS  | Solo  | OWN                | PASSED  |
-| 10 | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text masks blocked words for standard viewers                 | ACCOUNTS  | Solo  | GM                 | FAILED  |
+| 10 | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text masks blocked words for standard viewers                 | ACCOUNTS  | Solo  | GM                 | PASSED  |
 | 11 | [UAT-ACCOUNTS-8](ACCOUNTS/UAT-ACCOUNTS-8.md)      | Private profiles stay private; Public profiles show only public fields | ACCOUNTS  | Group | GM, P1, P2         | PASSED  |
 | 12 | [UAT-ACCOUNTS-3](ACCOUNTS/UAT-ACCOUNTS-3.md)      | Sign-out ends every tab of your account and nobody else's              | ACCOUNTS  | Group | P1, GM             | PASSED  |
 | 13 | [UAT-ACCOUNTS-9](ACCOUNTS/UAT-ACCOUNTS-9.md)      | Ordinary users cannot use superadmin tools                             | ACCOUNTS  | Group | GM, P1             | PASSED  |
-| 14 | [UAT-ACCOUNTS-10](ACCOUNTS/UAT-ACCOUNTS-10.md)    | Superadmin moderation                                                  | ACCOUNTS  | Group | GM, P1, SUPERADMIN | NOT RUN |
+| 14 | [UAT-ACCOUNTS-10](ACCOUNTS/UAT-ACCOUNTS-10.md)    | Superadmin moderation                                                  | ACCOUNTS  | Group | GM, P1, SUPERADMIN | PASSED  |
 | 15 | [UAT-PLATFORM-1](PLATFORM/UAT-PLATFORM-1.md)      | SRD content is present and browsable                                   | PLATFORM  | Solo  | GM                 | PASSED  |
 | 16 | [UAT-PLATFORM-2](PLATFORM/UAT-PLATFORM-2.md)      | Upload, replace and remove an avatar                                   | PLATFORM  | Group | P3, P1             | NOT RUN |
 | 17 | [UAT-PLATFORM-3](PLATFORM/UAT-PLATFORM-3.md)      | Artwork is private to its owner until shared                           | PLATFORM  | Group | P1, P2             | NOT RUN |

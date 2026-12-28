@@ -45,6 +45,9 @@ snapshot builds and leaves the library lists empty (staging was down 10 days thi
 now fails when it cannot publish its snapshot, so a bad credential or mode surfaces at seed time.
 
 Set `VITE_MEDIA_STORAGE_ORIGIN` on the web deployment to the exact origin used by signed R2 URLs.
+That is the bucket's own origin, `https://<bucket>.<account-id>.r2.cloudflarestorage.com`, not the bare
+account host in `R2_ENDPOINT`. With the account host, CSP blocks every upload and image in the browser.
+The local substitute puts the bucket in the path instead, so local runs cannot catch this mistake.
 Keep the bucket private and do not attach a public custom domain. Never expose any credential through
 a `VITE_` variable.
 
