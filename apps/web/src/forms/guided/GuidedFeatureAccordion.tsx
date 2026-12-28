@@ -13,7 +13,7 @@ type GuidedFeatureAccordionProps = {
   label?: string
   holder?: GuidedFeatureHolder
   /** Switches to Advanced with the same draft. */
-  onAdvanced: () => void
+  onAdvanced: (() => void) | undefined
   system: NonNullable<SystemResponseDto>
 }
 
@@ -116,12 +116,14 @@ export function GuidedFeatureAccordion({
         </Accordion>
       )}
 
-      <div className={styles.featureFooter}>
-        <span>Need something this doesn't cover? Your work comes with you.</span>
-        <Button type='button' variant='subtle' className={styles.textAction} onClick={onAdvanced}>
-          Open in Advanced
-        </Button>
-      </div>
+      {onAdvanced ? (
+        <div className={styles.featureFooter}>
+          <span>Need something this doesn't cover? Your work comes with you.</span>
+          <Button type='button' variant='subtle' className={styles.textAction} onClick={onAdvanced}>
+            Open in Advanced
+          </Button>
+        </div>
+      ) : null}
     </Stack>
   )
 }
