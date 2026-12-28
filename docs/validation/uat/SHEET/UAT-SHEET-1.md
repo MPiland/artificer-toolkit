@@ -35,7 +35,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 - Step 3: current hit points drop by exactly 3 from step 2 (it cannot drop below 0).
 - After step 8 the damage, Inspiration, the condition and its note, the inventory change, the currency change and the note are all still there, with no duplicates.
 - Step 10: both edits land one after the other or one is refused with a visible message; no edit is silently lost. After step 11 both tabs show the same hit points.
-- The Sheet shows only content from sources the Character is allowed to use (nothing from content disabled for the Campaign).
+- The Sheet shows only content from sources the Character is allowed to use. (Content disabled for a Campaign is not exercised here, because Aria is in no Campaign yet.)
 
 ## Other users see
 

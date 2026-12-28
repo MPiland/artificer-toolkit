@@ -21,16 +21,16 @@ Level 1 (Single-user basics) · Feature PLATFORM · Mode: Group (P3, P1) · Path
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **P3:** Open `<STAGING_URL>/settings/profile`.
-2. [ ] **P3:** Choose **Change avatar** and pick the first image, [avatar-a.png](../assets/avatar-a.png).
-3. [ ] **P3:** Wait for the upload to finish, then choose **Save profile** if the page asks for it.
-4. [ ] **P3:** Reload the page.
-5. [ ] **P3:** Choose **Change avatar** again and pick the second image, [avatar-b.png](../assets/avatar-b.png). Confirm it replaces the first.
-6. [ ] **P1:** Open **Social**, open P3's profile and look at P3's avatar.
-7. [ ] **P3:** Choose **Change avatar** and pick the text file [not-an-image.txt](../assets/not-an-image.txt).
-8. [ ] **P3:** Choose **Change avatar** and pick [oversize-9000x100.png](../assets/oversize-9000x100.png). If the page states a size limit that this file does not exceed, note the limit in the Notes and skip the oversized line in Expected.
-9. [ ] **P3:** Remove the avatar using the remove control next to it, then reload.
-10. [ ] **P1:** Reload P3's profile and look at P3's avatar again.
+1. [x] **P3:** Open `<STAGING_URL>/settings/profile`.
+2. [x] **P3:** Choose **Change avatar** and pick the first image, [avatar-a.png](../assets/avatar-a.png).
+3. [x] **P3:** Wait for the upload to finish, then choose **Save profile** if the page asks for it.
+4. [x] **P3:** Reload the page.
+5. [x] **P3:** Choose **Change avatar** again and pick the second image, [avatar-b.png](../assets/avatar-b.png). Confirm it replaces the first.
+6. [x] **P1:** Open **Social**, open P3's profile and look at P3's avatar.
+7. [x] **P3:** Choose **Change avatar** and pick the text file [not-an-image.txt](../assets/not-an-image.txt).
+8. [x] **P3:** Choose **Change avatar** and pick [oversize-9000x100.png](../assets/oversize-9000x100.png). If the page states a size limit that this file does not exceed, note the limit in the Notes and skip the oversized line in Expected.
+9. [x] **P3:** Remove the avatar using the remove control next to it, then reload.
+10. [x] **P1:** Reload P3's profile and look at P3's avatar again.
 
 ## Expected
 
@@ -52,10 +52,10 @@ PLATFORM-4.1, PLATFORM-4.2, PLATFORM-4.4
 
 Fill this in after the run. Leave the other scenarios' blocks alone.
 
-- **Status:** NOT RUN (change to PASSED, FAILED, BLOCKED or SKIPPED)
-- **Date:**
-- **Build:**
+- **Status:** PASSED
+- **Date: 12/27/26**
+- **Build: 0.1.0**
 - **Device:** (desktop, tablet or phone; browser; real device or emulated width)
-- **Tester:**
+- **Tester: Mark**
 - **Failure details:** (which step, expected vs actual, exact message text, does it repeat)
 - **Notes:**

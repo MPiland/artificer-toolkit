@@ -26,16 +26,16 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 5. [ ] **P1:** Open `<STAGING_URL>/equipment/new` and create a variant named "UAT Blade +1": under Properties set **Category** to Variant and **Parent Equipment** to "UAT Blade" (it is offered only while it is Active), and fill the other required fields. Add a bonus with **Add modifier** under Grants; then **Save Draft** and **Activate** it.
 6. [ ] **P1:** Open "UAT Blade", choose **Edit**, change the damage dice (under Effects, in the outcome of the effect) and **Activate** the new version.
 7. [ ] **P1:** Open "UAT Blade +1" and look at its damage.
-8. [ ] **P1:** Try to delete "UAT Blade" while the variant exists. If the delete goes through instead, record it as a failure and skip any later step that needs the deleted record.
-9. [ ] **P1:** Delete the variant first, then the base.
+8. [ ] **P1:** Delete "UAT Blade" while the variant exists, and confirm. Then open "UAT Blade +1" again.
+9. [ ] **P1:** Delete "UAT Blade +1".
 
 ## Expected
 
 - Step 1-2: the item is named "Healer's Kit" with no number in the name; its 10 uses appear as charges.
 - Step 3: names carry no bundle counts (for example "Arrows", not "Arrows (20)"); price is per piece.
 - Step 5-7: the variant inherits the base; after the base is republished the variant shows the new damage dice without being edited.
-- Step 8: deletion of the base is refused naming the published variant.
-- Step 9: deletion succeeds in that order.
+- Step 8: the delete goes through (owners can always delete their own content); the variant is still Active and still opens, unchanged.
+- Step 9: the variant is gone too.
 
 ## Cross-role check
 

@@ -35,7 +35,7 @@ S1. **P1:** In `<STAGING_URL>/equipment` open the SRD Longsword, choose **Duplic
 
 - Equipping adds the item's action or bonus; unequipping removes it. Attunement uses a slot and is refused beyond the limit.
 - Currency totals stay consistent (the amount moved leaves one place and arrives in the other; the type does not change).
-- After step 6 the item is gone from the inventory and its action, bonus and charges are gone from the Sheet; unrelated items and bonuses remain.
+- After step 6 the "UAT Blade" rows Aria already holds stay in the inventory and keep working, with their action and bonus. The deleted item is no longer offered under **Equipment** in **Manage Equipment**.
 - Step 7: P2 cannot open Aria's Sheet (it is in no Campaign); P2 sees a refusal or not-found page, not P1's data.
 
 ## Other users see

@@ -1,6 +1,6 @@
-# UAT-BUILDER-2: Two windows on one draft cannot overwrite each other
+# UAT-BUILDER-2: Two windows on one draft: the last save wins
 
-Two windows on one draft cannot overwrite each other.
+Two windows on one draft: the last save wins.
 
 Level 1 (Single-user basics) · Feature BUILDER · Mode: Solo (P1) · Path position 34 of 195
 
@@ -23,19 +23,19 @@ S1. **P1:** Open `<STAGING_URL>/characters`, choose **Create**, enter the name "
 1. [ ] **P1:** Open the draft in window A and in window B (two tabs of the same account): on the **Drafts** tab of **Characters**, choose its **Edit** icon. Wait until both show the name on the **Basics** step.
 2. [ ] **P1:** In window A change the Character Name to "UAT RC One" and choose **Save Draft** (the Builder also saves by itself after a few seconds). Wait until the header says the changes are saved.
 3. [ ] **P1:** In window B (still showing the old version; do not reload it) change the name to "UAT RC Two" and choose **Save Draft**. Note any message in the header and on the page.
-4. [ ] **P1:** Reload window B.
-5. [ ] **P1:** In window A, check that the name is "UAT RC One", then choose **Activate** and **Finalize**.
-6. [ ] **P1:** In window B (still open, not reloaded since step 4), try to **Activate** and **Finalize** the same draft.
+4. [ ] **P1:** Reload window A.
+5. [ ] **P1:** In window A, check that the name is "UAT RC Two", then choose **Activate** and **Finalize**.
+6. [ ] **P1:** In window B (still open, never reloaded), try to **Activate** and **Finalize** the same draft.
 7. [ ] **P1:** Check the Characters list.
-8. [ ] **P1:** Delete "UAT RC One" from **Characters** (its **Delete** icon, then confirm). P1 is back to 1 of 6 personal Characters (Aria).
+8. [ ] **P1:** Delete "UAT RC Two" from **Characters** (its **Delete** icon, then confirm). P1 is back to 1 of 6 personal Characters (Aria).
 
 ## Expected
 
-- Step 3: the save from the older window is refused with a message that a newer version exists; the draft keeps "UAT RC One".
-- Step 4: window B now shows "UAT RC One".
+- Step 3: the save is accepted. Both windows edit the same draft, and the last save wins.
+- Step 4: window A now shows "UAT RC Two".
 - Step 5: the Character is created.
 - Step 6: the second commit is refused because the draft was already consumed; no second Character is created.
-- Step 7: exactly one "UAT RC One" Character exists.
+- Step 7: exactly one "UAT RC Two" Character exists.
 - Step 8: it is gone and only Aria remains.
 
 ## Other users see

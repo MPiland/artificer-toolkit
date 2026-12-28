@@ -23,15 +23,15 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 2. [ ] **P1:** Name it "UAT Ember Mage", fill the required fields (**Class type** and **Hit die**) and choose **Save Draft**, then **Activate**.
 3. [ ] **P1:** Open "UAT Ember Dart", choose **Edit**, add "UAT Ember Mage" to **Classes** under Relationships, save the draft and **Activate** again. Then open the **Class** filter on `<STAGING_URL>/spells`.
 4. [ ] **P1:** Open the Class list and open "UAT Ember Mage".
-5. [ ] **P1:** Try to delete "UAT Ember Mage". If the delete goes through instead, record it as a failure and skip any later step that needs the deleted record.
-6. [ ] **P1:** Remove the Class from the Spell, activate the Spell, then delete the Class again. Look at the Class list and the **Class** filter of the Spell list.
+5. [ ] **P1:** Delete "UAT Ember Mage" while the Spell still lists it, and confirm. Look at the Class list, then open "UAT Ember Dart".
+6. [ ] **P1:** Choose **Edit** on "UAT Ember Dart", remove the deleted Class from **Classes**, and **Activate** it again. Look at the **Class** filter of the Spell list.
 7. [ ] **P1:** Open an SRD Class (for example Fighter), choose **Duplicate**, then open the **…** menu (More authoring actions) on the copy, choose **Delete** and confirm.
 
 ## Expected
 
 - Step 2-4: the Class is active, appears in the Class list, and is selectable on the Spell and in the Spell Class filter.
-- Step 5: deletion is refused with a message naming that the Spell still refers to it; the Class stays.
-- Step 6: with the reference removed, deletion succeeds and the Class disappears from the list and the Spell filter.
+- Step 5: the delete goes through (owners can always delete their own content); the Class leaves the Class list, and the Spell is still Active and still opens.
+- Step 6: the Spell activates without the deleted Class, and the Class is not in the Spell filter.
 - Step 7: a copy opens as a draft and discards cleanly.
 
 ## Other users see

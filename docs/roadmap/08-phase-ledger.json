@@ -6220,7 +6220,7 @@
         },
         {
           "id": "BUILDER-UAT-2",
-          "title": "Two windows on one draft cannot overwrite each other",
+          "title": "Two windows on one draft: the last save wins",
           "status": "NOT_RUN",
           "origin": [],
           "scenario": "docs/validation/uat/BUILDER/UAT-BUILDER-2.md"

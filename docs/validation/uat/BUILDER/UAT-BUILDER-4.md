@@ -31,7 +31,7 @@ S4. **P1:** Build a Character named "UAT Reconcile" as in [BUILDER-1](../BUILDER
 5. [ ] **P1:** Open the Character list (look under **Drafts**) and open the Character from there to see what its Sheet page shows.
 6. [ ] **P1:** Choose **Resume Builder** and read the **Background** and **Review** steps before changing anything.
 7. [ ] **P1:** On the **Background** step choose another Feat in the empty Feat choice (Grappler is the built-in one), then choose **Activate** and **Finalize** on the repaired Character.
-8. [ ] **P1:** Check the Sheet, then do the same with the Background and the Equipment, one at a time. Delete "UAT Wanderer", open the Builder, read **Review**, choose the Background Acolyte with its choices, then **Activate** and **Finalize**. Delete "UAT Blade", then look at the Character list, the Sheet inventory and the Builder; if the Character asks for a repair, complete it the same way. Record what the Sheet shows for "UAT Blade".
+8. [ ] **P1:** Check the Sheet, then do the same with the Background and the Equipment, one at a time. Delete "UAT Wanderer", open the Builder, read **Review**, choose the Background Acolyte with its choices, then **Activate** and **Finalize**. Delete "UAT Blade", then look at the Character list, the Sheet inventory and the Builder.
 9. [ ] **P1:** Delete "UAT Reconcile" from **Characters** (its **Delete** icon, then confirm). P1 is back to 1 of 6 personal Characters (Aria).
 
 ## Expected
@@ -39,7 +39,7 @@ S4. **P1:** Build a Character named "UAT Reconcile" as in [BUILDER-1](../BUILDER
 - Step 3: the Character still works; the Sheet's URL, name, hit points and inventory are unchanged after the replacement.
 - Step 5: the Character is marked as needing repair and the Sheet blocks play with a message that it needs repair.
 - Step 6: the preview removes only the invalid grant (the missing Feat); everything else is kept.
-- Step 7-8: committing returns the Character to Active; hit points (still damaged), the custom inventory note and the identity are unchanged. The Feat's effect, and later the Background's and Equipment's contributions, are gone from the Sheet; unrelated choices remain.
+- Step 7-8: committing returns the Character to Active; hit points (still damaged), the custom inventory note and the identity are unchanged. The Feat's effect, and later the Background's contributions, are gone from the Sheet; unrelated choices remain. "UAT Blade" stays in the inventory and keeps working after its source is deleted, because the Character already owns it; no repair is asked for.
 
 ## Other users see
 

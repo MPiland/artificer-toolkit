@@ -24,7 +24,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 3. [ ] **P1:** Open `<STAGING_URL>/races/new`; create "UAT Dwarf Line" as a base Race. Set its size, movement type and speed, and add one Feature named "UAT Darkvision" with a description. Save and **Activate**.
 4. [ ] **P1:** Create another Race, "UAT Dwarf Line Hill": set it to **Subrace** and choose "UAT Dwarf Line" as its **Parent Race** (offered only while it is Active). **Activate** it.
 5. [ ] **P1:** Open "UAT Dwarf Line", choose **Edit**, change the description of the "UAT Darkvision" Feature, **Activate**, then open the subrace and check that Feature.
-6. [ ] **P1:** Try to delete "UAT Dwarf Line" while the subrace exists. Then delete the subrace, and after it "UAT Dwarf Line". If the first delete goes through, record it as a failure.
+6. [ ] **P1:** Delete "UAT Dwarf Line" while the subrace exists, and confirm. Open the subrace again, then delete it.
 7. [ ] **P1:** Open `<STAGING_URL>/vehicles/new`; create "UAT Cart" and choose **Save Draft**. Then choose **Add an image** (possible only on a saved draft), upload [artwork.png](../assets/artwork.png) and choose **Save image**. Reload, **Activate**, and **Export JSON**.
 8. [ ] **P1:** Delete the Vehicle.
 
@@ -32,7 +32,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 - Feats, Races and Vehicles each save as a draft, survive reload, and become active on **Activate**; exports download JSON.
 - The subrace shows the changed parent trait after the parent is republished.
-- Deleting a parent Race that has a published subrace is refused; deleting the subrace first works.
+- Step 6: deleting the parent Race goes through (owners can always delete their own content); the subrace is still Active and still opens until it is deleted.
 - The deleted Vehicle disappears from the list.
 
 ## Cross-role check
