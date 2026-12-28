@@ -45,7 +45,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 Run by a second person after the tester finishes, signed in to their own P1 account in their own browser (not part of the tester's run):
 
-- **P1:** In the live table the instance's AC shows the changed value after step 10.
+- **P1:** At the live table, look at the UAT Goblin's row after step 10. P1 sees no Armor Class and no **Equipment** control for it.
 
 ## ACs covered
 
