@@ -290932,6 +290932,7 @@ export declare const api: {
         "query",
         "public",
         {
+          campaignId?: string;
           id: string;
           meta?: Array<string>;
           subjectKind:
