@@ -7,7 +7,7 @@ Level 1 (Single-user basics) · Feature SHEET · Mode: Solo (P1) · Path positio
 ## Prerequisites
 
 - The account **P1** exists.
-- Done in [UAT-BUILDER-1](../BUILDER/UAT-BUILDER-1.md): Aria is committed (the check can be made on her Sheet).
+- Done in [UAT-BUILDER-1](../BUILDER/UAT-BUILDER-1.md): the Builder journey is known. P1 has 1 of 6 personal Characters (Aria).
 
 ## Accounts and windows
 
@@ -18,10 +18,11 @@ Level 1 (Single-user basics) · Feature SHEET · Mode: Solo (P1) · Path positio
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **P1:** Open Characters, choose the control to create a new Character, and complete the Builder to the end, picking a class and background with starting equipment.
-2. [ ] **P1:** Finish and open the new Character's Sheet.
-3. [ ] **P1:** Open the inventory section and currency totals.
+1. [ ] **P1:** Open Characters, choose **Create**, name the Character "UAT Starter", and complete the Builder to the end, picking the Fighter class and the Acolyte background, which both have starting equipment. On **Equipment & Currency** choose **Take the starting equipment** and make its choices; note what you chose.
+2. [ ] **P1:** On **Review** choose **Activate** and **Finalize**; the new Character's Sheet opens.
+3. [ ] **P1:** Open the **Inventory** tab and read the items and currency totals.
 4. [ ] **P1:** Reload the Sheet.
+5. [ ] **P1:** Delete "UAT Starter" from **Characters** (confirm). P1 is back to 1 of 6 personal Characters (Aria).
 
 ## Expected
 

@@ -7,7 +7,7 @@ Level 1 (Single-user basics) · Feature BUILDER · Mode: Solo (P1) · Path posit
 ## Prerequisites
 
 - The account **P1** exists.
-- Done in [UAT-BUILDER-1](UAT-BUILDER-1.md): Aria exists as a committed Character, and a saved draft is needed: create a quick draft named "UAT Race Condition" in the Builder and save it before step 1.
+- Done in [UAT-BUILDER-1](UAT-BUILDER-1.md): Aria exists as a committed Character and the Builder journey is known. The draft for this scenario is made in step S1.
 
 ## Accounts and windows
 
@@ -18,16 +18,16 @@ Level 1 (Single-user basics) · Feature BUILDER · Mode: Solo (P1) · Path posit
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-S1. **P1:** Open `<STAGING_URL>/characters`, choose **Create Character**, enter the name "UAT Race Condition", and choose **Save Character Draft**. This is the saved draft the steps use.
+S1. **P1:** Open `<STAGING_URL>/characters`, choose **Create**, enter the name "UAT Race Condition", and complete every step as in [BUILDER-1](UAT-BUILDER-1.md) steps 2 and 3 until **Review** says **Ready to activate**. Choose **Save Draft** (if it is greyed out, the draft is already saved), but do not activate. This is the saved draft the steps use.
 
-1. [ ] **P1:** Open the draft in window A and in window B (two tabs of the same account).
-2. [ ] **P1:** In window A change the Character Name to "UAT RC One" and choose **Save Character Draft**.
-3. [ ] **P1:** In window B (still showing the old version) change the name to "UAT RC Two" and choose **Save Character Draft**.
+1. [ ] **P1:** Open the draft in window A and in window B (two tabs of the same account): on the **Drafts** tab of **Characters**, choose its **Edit** icon. Wait until both show the name on the **Basics** step.
+2. [ ] **P1:** In window A change the Character Name to "UAT RC One" and choose **Save Draft** (the Builder also saves by itself after a few seconds). Wait until the header says the changes are saved.
+3. [ ] **P1:** In window B (still showing the old version; do not reload it) change the name to "UAT RC Two" and choose **Save Draft**. Note any message in the header and on the page.
 4. [ ] **P1:** Reload window B.
-5. [ ] **P1:** Finish the draft in window A to **Activate** it.
-6. [ ] **P1:** In window B (still open), try to **Activate** the same draft.
+5. [ ] **P1:** In window A, check that the name is "UAT RC One", then choose **Activate** and **Finalize**.
+6. [ ] **P1:** In window B (still open, not reloaded since step 4), try to **Activate** and **Finalize** the same draft.
 7. [ ] **P1:** Check the Characters list.
-8. [ ] **P1:** Delete "UAT RC One" from **Characters** (confirm). P1 is back to 1 of 6 personal Characters (Aria).
+8. [ ] **P1:** Delete "UAT RC One" from **Characters** (its **Delete** icon, then confirm). P1 is back to 1 of 6 personal Characters (Aria).
 
 ## Expected
 

@@ -20,13 +20,14 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 1. [ ] **P1:** Open Aria's Sheet overview and read the Speed value.
 2. [ ] **P1:** Open the Movement panel from the Speed value.
-3. [ ] **P1:** If the Character has more than one movement type, use **Movement shown on the sheet** to choose another type.
+3. [ ] **P1:** Aria has only a walking speed, so give her a second one: beside another movement type listed as "not held" (for example Climb) enter 20 and press Enter. Then use **Movement shown on the sheet** to choose that type.
 4. [ ] **P1:** Close the panel and re-read the overview Speed.
 5. [ ] **P1:** Reload.
+       R1. **P1:** In the Movement panel set **Movement shown on the sheet** back to **Automatic** and choose **Clear** beside the speed you added.
 
 ## Expected
 
-- The overview shows the walking speed by default (30 ft for a standard Fighter unless the Character differs).
+- The overview shows the walking speed by default (25 ft for Aria, a Dwarf).
 - The Movement panel lists every speed the Character has.
 - After step 4 the overview shows the speed you chose; it is still chosen after reload.
 

@@ -20,11 +20,11 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 1. [ ] **P1:** Open Characters from the main menu and choose **Aria** to open the Character Sheet.
 2. [ ] **P1:** Note the current hit points shown in the vitals area.
-3. [ ] **P1:** Choose **Manage hit points**, enter 3 in **Hit point amount**, apply it as damage, and close the panel.
+3. [ ] **P1:** Choose **Manage HP**, enter 3 as the amount, choose **Damage**, and close the panel.
 4. [ ] **P1:** Turn **Inspiration** on.
-5. [ ] **P1:** Choose **Manage conditions and exhaustion**, add one condition (for example Poisoned) with a short note, and close the panel.
-6. [ ] **P1:** Open the inventory section and add or change a quantity of one item; then change a currency amount (for example add 5 copper pieces).
-7. [ ] **P1:** Open the notes section, choose **Create Note**, type a short note, and save it.
+5. [ ] **P1:** In the Conditions area choose **Add Condition** (at phone width, tap **Conditions** first), pick one condition (for example Poisoned), write a short note in **Condition notes (optional)**, and choose **Add**.
+6. [ ] **P1:** Open the **Inventory** tab, choose **Manage Equipment**, and add an item (choose it under **Equipment**, set **Quantity**, then **Add Item**). In the same panel change a currency amount (for example choose copper as the **Currency type**, enter 5 as the **Amount** and choose **Apply Currency**).
+7. [ ] **P1:** Open the **Notes** tab, choose **New Note**, enter a title and a short note, and choose **Create Note**.
 8. [ ] **P1:** Reload the browser page.
 9. [ ] **P1:** Compare every item you changed with what the Sheet now shows.
 10. [ ] **P1:** In a second browser tab of the same account, open the same Sheet and change the hit point amount by one more point of damage; then, in the first tab (not reloaded), apply one more point of healing.

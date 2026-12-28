@@ -17,16 +17,16 @@ Level 1 (Single-user basics) · Feature BUILDER · Mode: Solo (P2) · Path posit
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **P2:** In the Builder, start "UAT Multi": Fighter level 1.
-2. [ ] **P2:** Use **Change class** or the Classes step to add Rogue as a second class and give each class its levels.
-3. [ ] **P2:** Complete the remaining choices (**HP gained** and **Hit Point Method**, skills, equipment) and **Activate**.
+1. [ ] **P2:** On `<STAGING_URL>/characters` choose **Create** and start "UAT Multi": enter the name and an **Advancement**, and choose a Race. On the **Abilities & HP** step assign the scores first, with Strength and Dexterity both 13 or higher (a second class is not offered without the scores it needs). Then, on the **Classes** step, use **Add Class** to add Fighter level 1.
+2. [ ] **P2:** Use **Add Class** again to add Rogue as a second class and give each class its level (**Change class** replaces a class; it does not add one).
+3. [ ] **P2:** Complete the remaining choices (**Hit Point Method**, skills, Background, equipment), then choose **Activate** and **Finalize**.
 4. [ ] **P2:** On the Sheet check the class line, hit dice, hit points and proficiencies.
-5. [ ] **P2:** In the Builder start "UAT Cleric": Cleric with the Life domain.
-6. [ ] **P2:** Choose spells to prepare and finish and **Activate**.
-7. [ ] **P2:** On the Sheet open the spells, check the prepared list and slots, cast a leveled spell from the Sheet and watch the slot count.
-8. [ ] **P2:** In the Builder start "UAT Dragon": a Dragonborn; choose the ancestry options and finish.
+5. [ ] **P2:** In the Builder start "UAT Cleric": add the Cleric class at level 1 and choose Life under **Subclass**. Give Wisdom a high score.
+6. [ ] **P2:** Choose the cantrips and any other spells the class offers on the **Classes** step (**Spells** tab), finish, then **Activate** and **Finalize**. On the Sheet open the **Spells** tab, choose **Manage Spells** and use **Prepare** to prepare at least one level 1 spell. Note what you prepared.
+7. [ ] **P2:** On the **Spells** tab check the prepared list and slots, **Cast** a level 1 spell and watch the slot count.
+8. [ ] **P2:** In the Builder start "UAT Dragon": a Dragonborn of any class; choose the ancestry under **Draconic Ancestry option** on the **Race** step, finish, then **Activate** and **Finalize**.
 9. [ ] **P2:** On the Sheet check the breath weapon and resistance match the ancestry you chose.
-10. [ ] **P2:** Open **Characters** and delete "UAT Multi", "UAT Cleric" and "UAT Dragon" (confirm each). P2 is back to 0 of 6 personal Characters; Bryn is built in [UAT-BUILDER-7](UAT-BUILDER-7.md).
+10. [ ] **P2:** Open **Characters** and delete "UAT Multi", "UAT Cleric" and "UAT Dragon" (the **Delete** icon on each, then confirm). P2 is back to 0 of 6 personal Characters; Bryn is built in [UAT-BUILDER-7](UAT-BUILDER-7.md).
 
 ## Expected
 

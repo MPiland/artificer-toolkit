@@ -9,7 +9,7 @@ Level 1 (Single-user basics) · Feature SHEET · Mode: Group (P1, P2) · Path po
 - The account **P1** exists.
 - The account **P2** exists (only tries to open P1's Sheet).
 - Done in [UAT-BUILDER-1](../BUILDER/UAT-BUILDER-1.md): Aria is committed and in no Campaign.
-- Done in [UAT-AUTHORING-7](../AUTHORING/UAT-AUTHORING-7.md): "UAT Blade", an Active homebrew weapon with a damage action, is owned by P1.
+- Done in [UAT-AUTHORING-7](../AUTHORING/UAT-AUTHORING-7.md): duplicating an Equipment item is known. That scenario deletes its "UAT Blade", so step S1 makes a new one.
 
 ## Accounts and windows
 
@@ -20,18 +20,21 @@ Level 1 (Single-user basics) · Feature SHEET · Mode: Group (P1, P2) · Path po
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **P1:** On Aria's Sheet open the inventory section and add the homebrew item.
-2. [ ] **P1:** Equip it. Check the actions list and any bonus it grants.
-3. [ ] **P1:** Unequip it, then equip it again.
-4. [ ] **P1:** Try to attune the item if it allows attunement; note the attunement slot count.
-5. [ ] **P1:** Move some currency between types using **Amount to move** and **Currency type to move**.
-6. [ ] **P1:** Go to Equipment, delete the homebrew item (confirm any prompt), and return to Aria's Sheet.
+S1. **P1:** In `<STAGING_URL>/equipment` open the SRD Longsword, choose **Duplicate**, name the copy "UAT Blade", turn on **Requires Attunement**, and **Activate** it.
+
+1. [ ] **P1:** On Aria's Sheet open the **Inventory** tab, choose **Manage Equipment**, pick "UAT Blade" under **Equipment** and choose **Add Item** four times, so there are four separate rows (step 4 needs four). Close the panel.
+2. [ ] **P1:** Put away anything Aria holds: open each item marked Main hand or Off hand and turn off **Equipped** under **Customize**. Then open one "UAT Blade" and turn **Equipped** on. Check the **Actions** tab and any bonus it grants.
+3. [ ] **P1:** Turn **Equipped** off, check the **Actions** tab, then turn it on again.
+4. [ ] **P1:** Turn **Attuned** on (also under **Customize**) for three of the "UAT Blade" rows, one after the other, then try the fourth. Note which rows show Attuned and any message.
+5. [ ] **P1:** In **Manage Equipment**, move some currency from **Carried** to a container such as Aria's starting pack using **From**, **To**, **Currency type to move**, **Amount to move** and **Move Currency**. If Aria has no container, add a Backpack first.
+6. [ ] **P1:** Go to Equipment, delete "UAT Blade" (confirm any prompt), and return to Aria's Sheet.
 7. [ ] **P1:** Send P2 the address of Aria's Sheet. **P2:** Open it.
+       R1. **P1:** Remove any "UAT Blade" still in the inventory (**Remove** under **Customize**) and equip Aria's own weapon and shield again.
 
 ## Expected
 
 - Equipping adds the item's action or bonus; unequipping removes it. Attunement uses a slot and is refused beyond the limit.
-- Currency totals stay consistent (the amount moved leaves one type and arrives in the other).
+- Currency totals stay consistent (the amount moved leaves one place and arrives in the other; the type does not change).
 - After step 6 the item is gone from the inventory and its action, bonus and charges are gone from the Sheet; unrelated items and bonuses remain.
 - Step 7: P2 cannot open Aria's Sheet (it is in no Campaign); P2 sees a refusal or not-found page, not P1's data.
 

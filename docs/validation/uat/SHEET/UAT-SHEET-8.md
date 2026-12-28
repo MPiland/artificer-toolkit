@@ -18,19 +18,22 @@ Level 1 (Single-user basics) · Feature SHEET · Mode: Solo (P1) · Path positio
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **P1:** On Aria's Sheet open Equipment and equip the first one-handed weapon.
-2. [ ] **P1:** Equip the second one-handed weapon.
-3. [ ] **P1:** Note the Armor Class, then equip the shield.
-4. [ ] **P1:** Equip a third item and observe what happens.
-5. [ ] **P1:** Swap the main-hand and off-hand items.
-6. [ ] **P1:** Unequip the item in the main hand.
-7. [ ] **P1:** Equip the two-handed weapon.
-8. [ ] **P1:** Equip a second shield (if you have one) and compare Armor Class.
+S1. **P1:** On Aria's Sheet open the **Inventory** tab. Note what she holds, then put it away: open each item marked Main hand or Off hand and turn off **Equipped** under **Customize**. In **Manage Equipment** add a Handaxe, a Shortsword, a Greatsword and two Shields (**Add Item** once for each). In the steps, "equip" and "unequip" mean turning that **Equipped** switch on or off.
+
+1. [ ] **P1:** Equip the Handaxe (the first one-handed weapon).
+2. [ ] **P1:** Equip the Shortsword (the second one-handed weapon).
+3. [ ] **P1:** With both hands full, try to equip a Shield (a third item) and observe what happens.
+4. [ ] **P1:** Open one of the held weapons and choose **Swap hands**.
+5. [ ] **P1:** Unequip the Shortsword, which is now in the main hand.
+6. [ ] **P1:** Note the Armor Class, then equip a Shield and compare it. Then unequip the Handaxe from the main hand and see where the Shield stays.
+7. [ ] **P1:** Equip the second Shield and compare Armor Class.
+8. [ ] **P1:** Unequip both Shields and compare Armor Class. Equip the Greatsword (the two-handed weapon), then try to equip a Shield.
+       R1. **P1:** Unequip the Greatsword, remove the five items you added (**Remove** under **Customize**), and equip what Aria held before S1.
 
 ## Expected
 
 - Step 1 puts the weapon in the main hand; step 2 puts the second in the off hand.
-- Each hand holds at most one item; with both hands full the app does not silently drop one.
+- Each hand holds at most one item; with both hands full (step 3) the app refuses the third item with a message and does not silently drop one.
 - A shield counts toward Armor Class only while held in a hand, and only one shield counts even if two are held.
 - Swap exchanges the two hands. Emptying the main hand moves an off-hand weapon into the main hand; an off-hand shield stays in the off hand.
 - A two-handed weapon takes the main hand and blocks the off hand.

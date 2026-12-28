@@ -20,10 +20,10 @@ Level 1 (Single-user basics) · Feature SHEET · Mode: Solo (P1) · Path positio
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **P1:** Sign in at 375 px and open Aria's Sheet ([UAT-BUILDER-1](../BUILDER/UAT-BUILDER-1.md)).
-2. [ ] **P1:** Use the **Character sheet mobile pages** navigation to visit each page (overview, actions, spells or inventory, notes).
-3. [ ] **P1:** Open **Manage hit points** and apply 1 damage, then heal 1.
-4. [ ] **P1:** Open **Open manual dice roller** and roll a d20.
-5. [ ] **P1:** Open **Open roll history**.
+2. [ ] **P1:** Use the round **Open sheet section menu** button (or swipe left and right) to visit each page: Overview, Actions, Inventory, Features & Traits, Extras, Notes, Skills and Proficiencies. Aria is a Fighter, so she has no Spells page.
+3. [ ] **P1:** Choose **Manage HP**, enter 1 and choose **Damage**, then enter 1 and choose **Heal**.
+4. [ ] **P1:** Open **Open manual dice roller**, set **Die** to d20 and choose **Roll**.
+5. [ ] **P1:** Choose the **Open roll history** icon in the Sheet header.
 6. [ ] **P1:** Scroll each page to the bottom.
 
 ## Expected

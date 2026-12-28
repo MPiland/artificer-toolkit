@@ -19,8 +19,8 @@ Level 1 (Single-user basics) · Feature BUILDER · Mode: Group (P1, P2, P3) · P
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **P2:** Open `<STAGING_URL>/characters` and choose **Create Character**. Name it "Bryn", choose any Race, the Fighter Class and any Background, take the default ability method and equipment, and save the draft.
-2. [ ] **P2:** Go to the **Review** step, fix anything listed under **Needs attention**, and choose **Activate**.
+1. [ ] **P2:** Open `<STAGING_URL>/characters` and choose **Create**. Name it "Bryn" and choose an **Advancement**, any Race, the Fighter Class at level 1 and any Background (Acolyte is the built-in one). On **Abilities & HP** keep the offered **Ability Method** and assign all six scores; on **Equipment & Currency** choose **Take the starting equipment** and make its choices. Choose **Save Draft** (greyed out when the Builder has already saved by itself).
+2. [ ] **P2:** Go to the **Review** step, fix anything listed under **Needs attention**, then choose **Activate** and **Finalize**.
 3. [ ] **P3:** Repeat steps 1 and 2 for a Fighter named "Cade".
 4. [ ] **P2 and P3:** Open **Characters** and check the new Character is listed once.
 

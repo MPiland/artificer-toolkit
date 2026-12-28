@@ -7,7 +7,7 @@ Level 1 (Single-user basics) · Feature BUILDER · Mode: Solo (P1) · Path posit
 ## Prerequisites
 
 - The account **P1** exists.
-- Use the provided file [assets/foundry-uat-fighter.json](../assets/foundry-uat-fighter.json): a Foundry dnd5e Actor JSON with SRD Human, Soldier and Fighter plus three custom items: UAT Ironwood Greatsword (equipped, two-handed, magical), UAT Ironwood Chain Mail (equipped, medium armor, AC 14) and UAT Ironwood Shield (equipped).
+- Use the provided file [assets/foundry-uat-fighter.json](../assets/foundry-uat-fighter.json): a Foundry dnd5e Actor JSON with a Human Fighter (Background Soldier, which is not built into the app) plus three custom items: UAT Ironwood Greatsword (equipped, two-handed, magical), UAT Ironwood Chain Mail (equipped, medium armor, AC 14) and UAT Ironwood Shield (equipped).
 
 ## Accounts and windows
 
@@ -19,13 +19,13 @@ Level 1 (Single-user basics) · Feature BUILDER · Mode: Solo (P1) · Path posit
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **P1:** Open `<STAGING_URL>/library/import`.
-2. [ ] **P1:** Under **Choose a source** pick the Foundry source type and choose the JSON file [foundry-uat-fighter.json](../assets/foundry-uat-fighter.json).
-3. [ ] **P1:** Review the preview. All three custom items are listed under **Drafts required (3)** (they are imported as drafts; there is no per-item Active or Draft choice for them). Note the section each item is in and import.
-4. [ ] **P1:** Open the imported Character's Sheet.
-5. [ ] **P1:** Open the custom weapon, armor and shield in Equipment (`<STAGING_URL>/equipment`).
-6. [ ] **P1:** On the Sheet inventory check which hand holds the weapon and shield and what is worn.
-7. [ ] **P1:** Make an attack with the custom weapon from the Sheet.
-8. [ ] **P1:** Delete the imported Character from **Characters** (confirm). P1 is back to 1 of 6 personal Characters (Aria).
+2. [ ] **P1:** Under **Choose a source** pick **Foundry VTT**, choose the JSON file [foundry-uat-fighter.json](../assets/foundry-uat-fighter.json) under **Foundry Actor exports**, and choose **Preview import**.
+3. [ ] **P1:** Review the preview. All three custom items are listed under **Drafts required (3)** (they are imported as drafts; there is no per-item Active or Draft choice for them). Note the section each item is in and choose **Confirm import**.
+4. [ ] **P1:** Open the custom weapon, armor and shield in Equipment (`<STAGING_URL>/equipment`, your drafts). Check the kind, properties and damage or AC of each, fill any required field that is empty, and **Activate** each one.
+5. [ ] **P1:** Open **Characters**, **Drafts**, and open "UAT Foundry Fighter" in the Builder (its **Edit** icon). Complete what **Review** lists under **Needs attention** (the file's Soldier Background is not built in, so choose Acolyte), then **Activate** and **Finalize**. The Sheet opens.
+6. [ ] **P1:** On the Sheet's **Inventory** check which hand holds the weapon and shield and what is worn. The greatsword needs both hands, so the shield may be carried instead. If so, note it, do step 7, then open the greatsword, turn off **Equipped** under **Customize**, equip the shield the same way and check its hand and the AC.
+7. [ ] **P1:** With the greatsword held, make an attack with it from the Sheet: on the **Actions** tab choose its hit value, then its damage.
+8. [ ] **P1:** Delete the imported Character from **Characters** (confirm), then delete the three "UAT Ironwood" items from Equipment. P1 is back to 1 of 6 personal Characters (Aria).
 
 ## Expected
 
