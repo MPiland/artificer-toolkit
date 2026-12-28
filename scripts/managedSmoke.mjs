@@ -6,7 +6,7 @@
 // `evaluate` is offline: it joins the recorded requests to CPU rows exported from Workers Logs.
 //
 //   node scripts/managedSmoke.mjs run --web-origin=https://<staging web host> [--rounds=N]
-//     [--idle-minutes=M] [--system-id=<id>] [--out=local-validation/release-3/<name>/requests.json]
+//     [--idle-minutes=M] [--out=local-validation/release-3/<name>/requests.json]
 //   node scripts/managedSmoke.mjs evaluate --requests=<requests.json> --cpu=<cpu-rows.json>
 //     [--out=<verdict.json>]
 import { spawn } from 'node:child_process'
@@ -64,8 +64,7 @@ async function run() {
     SMOKE_WEB_ORIGIN: target.webOrigin,
     SMOKE_ROUNDS: String(target.rounds),
     SMOKE_IDLE_MINUTES: String(target.idleMinutes),
-    SMOKE_REQUESTS_PATH: requestsPath,
-    ...(options['system-id'] ? { SMOKE_SYSTEM_ID: options['system-id'] } : {})
+    SMOKE_REQUESTS_PATH: requestsPath
   }
   const [executable, args] = yarnSpawn(['tsx', 'apps/apis/tests/developmentManagedSmokeCli.ts'])
   const child = spawn(executable, args, {

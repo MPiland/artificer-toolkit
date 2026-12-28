@@ -10,7 +10,6 @@ import {
   Title
 } from '@mantine/core'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
 import { useState, useTransition } from 'react'
 import { getSystemListPage } from '#app/data/systems/queries'
 import { PageHeader } from '#app/shell'
@@ -20,7 +19,6 @@ export function SystemListPage() {
   const [isPending, startTransition] = useTransition()
   const cursor = cursorHistory[cursorHistory.length - 1]
   const { data } = useSuspenseQuery(getSystemListPage(cursor))
-  const navigate = useNavigate()
 
   const goToPreviousPage = () => {
     startTransition(() => {
@@ -38,9 +36,8 @@ export function SystemListPage() {
     <Container size='xl' py='xl'>
       <Stack gap='xl'>
         <PageHeader
-          eyebrow='Rules workspace'
           title='Game Systems'
-          description='Browse each System’s vocabulary, Rules Catalogues, and installed rules capabilities.'
+          description='The game rules you can build characters, content and Campaigns with.'
         />
         {data.page.length === 0 ? (
           <Card withBorder>
@@ -62,18 +59,6 @@ export function SystemListPage() {
                       {system.description ?? system.rulesetCode}
                     </Text>
                   </div>
-                  <Text size='sm'>
-                    {system.rulesCatalogues.length}{' '}
-                    {system.rulesCatalogues.length === 1 ? 'Rules Catalogue' : 'Rules Catalogues'}
-                  </Text>
-                  <Button
-                    variant='light'
-                    onClick={() =>
-                      void navigate({ to: '/systems/$systemId', params: { systemId: system.id } })
-                    }
-                  >
-                    Open System
-                  </Button>
                 </Stack>
               </Card>
             ))}

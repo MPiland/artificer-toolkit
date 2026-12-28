@@ -202,7 +202,7 @@ The System list is the first TanStack Query/Convex loader tracer. The request-lo
 both clients, and `@convex-dev/react-query` supplies query hashing, consistent public SSR reads,
 and pushed browser results. The Better Auth provider uses the same Convex client as the query
 adapter. No auth token or Convex client instance is included in serialized route context. The list
-uses bounded cursor pages. System detail/summary and authored-route System reads also use Convex;
+uses bounded cursor pages. Authored-route System reads also use Convex;
 selectors and authored-domain web adapters remain transitional. See
 [the web transition guide](../../apps/web/README.md#phase-82-transition).
 

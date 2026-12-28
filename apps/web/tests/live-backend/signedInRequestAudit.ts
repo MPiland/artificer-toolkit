@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { chromium, expect, type APIResponse, type Page } from '@playwright/test'
+import { grappler } from '@artificer-toolkit/source-data/srd/feats/grappler.js'
 import { z } from 'zod'
 
 // R05.2 request audit (D75, D80): signed-in pages render on the server without Convex data prefetch,
@@ -12,14 +13,14 @@ const evidencePath =
   'local-validation/local-convex-proofs/phase82-signed-in-request-audit/request-audit.json'
 
 // Route families behind `_authed` whose loaders call `ensureQueryData`: the signed-in landing page,
-// a list and a three-query detail page of the authored catalogue, the per-user lists, the layout's
+// the Game System list, a detail page of the seeded catalogue, the per-user lists, the layout's
 // notification feed and a settings page. Every child inherits `defaultSsr: false`; the sample covers
-// each loader shape that could regress it. Entity detail routes need fixtures and share these loaders'
+// each loader shape that could regress it. Other entity detail routes need fixtures and share these loaders'
 // mechanism, so they are covered by the static policy test (-ssrPolicy.test.ts).
-export const signedInPaths = (systemId: string) => [
+export const signedInPaths = [
   '/home',
   '/systems',
-  `/systems/${systemId}`,
+  `/feats/${grappler.id}/grappler`,
   '/characters',
   '/campaigns',
   '/notifications',
@@ -51,7 +52,6 @@ const markerIdentifier = 'account:identity'
 export async function verifySignedInRequestAudit(input: {
   email: string
   password: string
-  systemId: string
   readFunctionLog: (cursor: number) => Promise<unknown>
   callMarker: () => Promise<unknown>
 }) {
@@ -111,8 +111,7 @@ export async function verifySignedInRequestAudit(input: {
 
     // Parked on a blank document so no subscription of this tab can re-run a query in a window.
     await page.goto('about:blank')
-    const paths = signedInPaths(input.systemId)
-    for (const path of paths) {
+    for (const path of signedInPaths) {
       // A raw request executes no page script, so every Convex call during it is the server's.
       const { response, executions } = await executionsDuring(() =>
         context.request.get(`${origin}${path}`, {
@@ -145,7 +144,7 @@ export async function verifySignedInRequestAudit(input: {
       })
     }
 
-    for (const path of paths) {
+    for (const path of signedInPaths) {
       await page.goto(`${origin}${path}`, { waitUntil: 'domcontentloaded', timeout: 90000 })
       await page.waitForFunction(() => {
         const router = (

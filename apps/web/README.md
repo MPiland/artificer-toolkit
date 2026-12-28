@@ -149,14 +149,9 @@ measurements, neither substitutes for the compiled release benchmark.
 
 The `/systems` list loader and page now use the public Convex `content/systems.list` query with
 ten-record cursor pages. Previous/Next navigation does not download every page or silently truncate
-the catalogue. System detail and authored-route System lookups use the exact UUID Convex query;
-the detail page reads its catalogue summary directly rather than downloading all Systems. Its
-rule capability uses the authenticated native `content/systems:capability` query, also prefetched
-by the route without a legacy API client. Definition list/get/create/save/publish now use native
-Convex endpoints with ten-row cursor pages. The keyed editor retains local text and its original
-version preconditions when a subscription reports another edit; explicit reload discards that text.
-Publish is disabled behind unsaved edits, including invalid JSON. Guided Sense edits preserve
-additional capabilities. Only the seven supported standalone publisher families are authorable.
+the catalogue. A System has no page of its own, and Reusable definitions have no web editor: they are
+engine data, not something an author edits. Authored-route System lookups use the exact UUID Convex
+query, and the shell navigation reads `content/systems:capability` for each System's content kinds.
 System selectors in campaigns, encounter setup, social forms, and imports use `useSystemList`:
 it subscribes to each ten-row native page and exposes options only after the cursor chain is complete.
 A changed page boundary replaces the old tail; a failed page fails the complete selection. Disabled

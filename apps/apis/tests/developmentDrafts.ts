@@ -6333,7 +6333,6 @@ try {
     await verifySignedInRequestAudit({
       email: author.email,
       password: author.password,
-      systemId: srdSystemRecord.id,
       readFunctionLog: async (cursor) => {
         const response = await fetch(
           new URL(`/api/stream_function_logs?cursor=${cursor}`, deploymentUrl.origin),

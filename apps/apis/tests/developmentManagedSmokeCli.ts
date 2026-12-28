@@ -24,7 +24,6 @@ const target = resolveSmokeTarget(
   },
   process.env
 )
-const systemId = process.env.SMOKE_SYSTEM_ID
 const deploymentUrl = new URL(process.env.CONVEX_URL!)
 const siteUrl = new URL(process.env.CONVEX_SITE_URL!)
 const adminCall = managedAdminCall({
@@ -83,10 +82,9 @@ try {
     .join('; ')
   assert.ok(cookie, 'Web sign-in set no session cookie.')
 
-  const paths = signedInPaths(systemId ?? '').filter((path) => systemId || path !== '/systems/')
   for (let round = 0; round < target.rounds; round++) {
     if (round > 0) await delay(target.idleMinutes * 60_000)
-    for (const [index, path] of paths.entries()) {
+    for (const [index, path] of signedInPaths.entries()) {
       const startedAt = Date.now()
       const response = await fetch(new URL(path, target.webOrigin), {
         headers: { accept: 'text/html', cookie },

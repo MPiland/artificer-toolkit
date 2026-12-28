@@ -165,9 +165,7 @@ export function parseSmokeArguments(argv) {
     options[match[1]] = match[2]
   }
   const allowed =
-    command === 'run'
-      ? ['web-origin', 'rounds', 'idle-minutes', 'system-id', 'out']
-      : ['requests', 'cpu', 'out']
+    command === 'run' ? ['web-origin', 'rounds', 'idle-minutes', 'out'] : ['requests', 'cpu', 'out']
   for (const name of Object.keys(options))
     if (!allowed.includes(name)) throw new Error(`--${name} is not an option of ${command}.`)
   return { command, options }

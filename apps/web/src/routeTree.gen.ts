@@ -54,7 +54,6 @@ import { Route as AuthedSpellsIndexRouteImport } from './routes/_authed/spells/i
 import { Route as AuthedSpellsSpellPublicIdRouteImport } from './routes/_authed/spells/$spellPublicId'
 import { Route as AuthedSpellsNewRouteImport } from './routes/_authed/spells/new'
 import { Route as AuthedSystemsIndexRouteImport } from './routes/_authed/systems/index'
-import { Route as AuthedSystemsSystemIdRouteImport } from './routes/_authed/systems/$systemId'
 import { Route as AuthedVehiclesIndexRouteImport } from './routes/_authed/vehicles/index'
 import { Route as AuthedVehiclesVehiclePublicIdRouteImport } from './routes/_authed/vehicles/$vehiclePublicId'
 import { Route as AuthedVehiclesNewRouteImport } from './routes/_authed/vehicles/new'
@@ -333,11 +332,6 @@ const AuthedSpellsNewRoute = AuthedSpellsNewRouteImport.update({
 const AuthedSystemsIndexRoute = AuthedSystemsIndexRouteImport.update({
   id: '/systems/',
   path: '/systems/',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedSystemsSystemIdRoute = AuthedSystemsSystemIdRouteImport.update({
-  id: '/systems/$systemId',
-  path: '/systems/$systemId',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedVehiclesIndexRoute = AuthedVehiclesIndexRouteImport.update({
@@ -661,7 +655,6 @@ export interface FileRoutesByFullPath {
   '/social/moderation': typeof AuthedSocialModerationRoute
   '/spells/$spellPublicId': typeof AuthedSpellsSpellPublicIdRouteWithChildren
   '/spells/new': typeof AuthedSpellsNewRoute
-  '/systems/$systemId': typeof AuthedSystemsSystemIdRoute
   '/vehicles/$vehiclePublicId': typeof AuthedVehiclesVehiclePublicIdRouteWithChildren
   '/vehicles/new': typeof AuthedVehiclesNewRoute
   '/reset-password': typeof GuestAuthResetPasswordRoute
@@ -753,7 +746,6 @@ export interface FileRoutesByTo {
   '/social/moderation': typeof AuthedSocialModerationRoute
   '/spells/$spellPublicId': typeof AuthedSpellsSpellPublicIdRouteWithChildren
   '/spells/new': typeof AuthedSpellsNewRoute
-  '/systems/$systemId': typeof AuthedSystemsSystemIdRoute
   '/vehicles/$vehiclePublicId': typeof AuthedVehiclesVehiclePublicIdRouteWithChildren
   '/vehicles/new': typeof AuthedVehiclesNewRoute
   '/reset-password': typeof GuestAuthResetPasswordRoute
@@ -845,7 +837,6 @@ export interface FileRoutesById {
   '/_authed/social/moderation': typeof AuthedSocialModerationRoute
   '/_authed/spells/$spellPublicId': typeof AuthedSpellsSpellPublicIdRouteWithChildren
   '/_authed/spells/new': typeof AuthedSpellsNewRoute
-  '/_authed/systems/$systemId': typeof AuthedSystemsSystemIdRoute
   '/_authed/vehicles/$vehiclePublicId': typeof AuthedVehiclesVehiclePublicIdRouteWithChildren
   '/_authed/vehicles/new': typeof AuthedVehiclesNewRoute
   '/_guest/_auth/reset-password': typeof GuestAuthResetPasswordRoute
@@ -941,7 +932,6 @@ export interface FileRouteTypes {
     | '/social/moderation'
     | '/spells/$spellPublicId'
     | '/spells/new'
-    | '/systems/$systemId'
     | '/vehicles/$vehiclePublicId'
     | '/vehicles/new'
     | '/reset-password'
@@ -1033,7 +1023,6 @@ export interface FileRouteTypes {
     | '/social/moderation'
     | '/spells/$spellPublicId'
     | '/spells/new'
-    | '/systems/$systemId'
     | '/vehicles/$vehiclePublicId'
     | '/vehicles/new'
     | '/reset-password'
@@ -1124,7 +1113,6 @@ export interface FileRouteTypes {
     | '/_authed/social/moderation'
     | '/_authed/spells/$spellPublicId'
     | '/_authed/spells/new'
-    | '/_authed/systems/$systemId'
     | '/_authed/vehicles/$vehiclePublicId'
     | '/_authed/vehicles/new'
     | '/_guest/_auth/reset-password'
@@ -1510,13 +1498,6 @@ declare module '@tanstack/react-router' {
       path: '/systems'
       fullPath: '/systems/'
       preLoaderRoute: typeof AuthedSystemsIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/systems/$systemId': {
-      id: '/_authed/systems/$systemId'
-      path: '/systems/$systemId'
-      fullPath: '/systems/$systemId'
-      preLoaderRoute: typeof AuthedSystemsSystemIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/vehicles/': {
@@ -2225,7 +2206,6 @@ interface AuthedRouteChildren {
   AuthedRacesNewRoute: typeof AuthedRacesNewRoute
   AuthedSpellsSpellPublicIdRoute: typeof AuthedSpellsSpellPublicIdRouteWithChildren
   AuthedSpellsNewRoute: typeof AuthedSpellsNewRoute
-  AuthedSystemsSystemIdRoute: typeof AuthedSystemsSystemIdRoute
   AuthedVehiclesVehiclePublicIdRoute: typeof AuthedVehiclesVehiclePublicIdRouteWithChildren
   AuthedVehiclesNewRoute: typeof AuthedVehiclesNewRoute
   AuthedBackgroundsIndexRoute: typeof AuthedBackgroundsIndexRoute
@@ -2272,7 +2252,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedRacesNewRoute: AuthedRacesNewRoute,
   AuthedSpellsSpellPublicIdRoute: AuthedSpellsSpellPublicIdRouteWithChildren,
   AuthedSpellsNewRoute: AuthedSpellsNewRoute,
-  AuthedSystemsSystemIdRoute: AuthedSystemsSystemIdRoute,
   AuthedVehiclesVehiclePublicIdRoute:
     AuthedVehiclesVehiclePublicIdRouteWithChildren,
   AuthedVehiclesNewRoute: AuthedVehiclesNewRoute,
