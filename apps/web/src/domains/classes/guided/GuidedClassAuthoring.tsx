@@ -3,9 +3,7 @@ import { Alert, NumberInput, Select, Stack } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-form'
 import type { FeatureDto } from '@artificer-toolkit/schema/features/feature'
-import type { ProficiencyGrantDto } from '@artificer-toolkit/schema/grants/proficiency'
 import { CLASS_CATEGORY } from '@artificer-toolkit/shared/core'
-import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getEquipmentOptions } from '#app/data/equipment/options'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '#forms/app-form/AppForm'
@@ -16,6 +14,8 @@ import {
   createGuidedStartingEquipmentItem,
   isGuidedStartingEquipmentItem
 } from '#forms/guided/guidedStartingEquipment'
+import { selectNodeOptions } from '#forms/guided/guidedNodeOptions'
+import { isSelectedSkillGrant, replaceGuidedProficiency } from '#forms/guided/guidedProficiencies'
 import type { GuidedDomainAuthoringProps } from '#forms/guided/guidedAuthoring.types'
 import { GuidedSummaryRow } from '#forms/guided/GuidedSummaryRow'
 import {
@@ -50,8 +50,8 @@ export const GuidedClassAuthoring = withForm({
     const label = (draft.label ?? '').trim()
     const features = toFeatures(draft.features)
     const proficiencies = draft.proficiencies ?? []
-    const skillIds = proficiencies.find(isSimpleSkillGrant)?.skillIds ?? []
-    const hasAdvancedProficiencies = proficiencies.some((grant) => !isSimpleSkillGrant(grant))
+    const skillIds = proficiencies.find(isSelectedSkillGrant)?.skillIds ?? []
+    const hasAdvancedProficiencies = proficiencies.some((grant) => !isSelectedSkillGrant(grant))
     const startingItem = getStartingEquipmentItems(draft.startingEquipment).find(
       isGuidedStartingEquipmentItem
     )
@@ -70,18 +70,7 @@ export const GuidedClassAuthoring = withForm({
         },
         isSubclass && Boolean(session.systemId)
       ),
-      select: (response) =>
-        expandNodeRuntimeResponse(response)
-          .steps.flatMap((step) => step.sections)
-          .flatMap((section) => section.nodes)
-          .flatMap((node) =>
-            node.kind === 'INPUT' &&
-            'options' in node &&
-            node.path.length === 1 &&
-            node.path[0] === 'parentClassId'
-              ? node.options
-              : []
-          )
+      select: selectNodeOptions('parentClassId')
     })
     const equipment = useQuery(
       getEquipmentOptions(!isSubclass && step === 2 ? session.systemId : undefined)
@@ -101,7 +90,13 @@ export const GuidedClassAuthoring = withForm({
     const setProficiencies = (nextSkillIds: string[]) => {
       form.setFieldValue(
         guidedField('class', 'proficiencies'),
-        replaceSimpleSkillProficiency(proficiencies, nextSkillIds)
+        replaceGuidedProficiency(
+          proficiencies,
+          proficiencies.find(isSelectedSkillGrant),
+          nextSkillIds.length
+            ? { authoringModeKind: 'SELECTED', proficiencyKind: 'SKILL', skillIds: nextSkillIds }
+            : undefined
+        )
       )
     }
     const setStartingItem = (equipmentId: string, quantity: number) => {
@@ -362,33 +357,6 @@ function hasComplexSpellcasting(spellcasting: GuidedValues<'class'>['spellcastin
       spellcasting.prepareLimit ||
       spellcasting.attributes?.length)
   )
-}
-
-function replaceSimpleSkillProficiency(
-  proficiencies: ProficiencyGrantDto[],
-  skillIds: string[]
-): ProficiencyGrantDto[] {
-  const existing = proficiencies.find(isSimpleSkillGrant)
-  const remaining = proficiencies.filter((grant) => grant !== existing)
-  if (!skillIds.length) return remaining
-  const next: ProficiencyGrantDto = {
-    ...(existing ?? {
-      grantKind: 'PROFICIENCY_GRANT',
-      id: crypto.randomUUID(),
-      order: proficiencies.length + 1,
-      selectionKind: 'GRANTED',
-      scalingKind: 'NONE',
-      level: 'FULL'
-    }),
-    authoringModeKind: 'SELECTED',
-    proficiencyKind: 'SKILL',
-    skillIds
-  }
-  return [...remaining, next]
-}
-
-function isSimpleSkillGrant(grant: ProficiencyGrantDto) {
-  return grant.proficiencyKind === 'SKILL' && grant.authoringModeKind === 'SELECTED'
 }
 
 const BASE_STEPS = [

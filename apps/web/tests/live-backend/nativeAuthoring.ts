@@ -330,7 +330,7 @@ export async function verifyNativeAuthoring(input: {
       await page.getByRole('button', { name: 'Next', exact: true }).click()
       await expect(
         page.getByRole('heading', {
-          name: input.domain === 'background' ? 'Add the benefits' : 'Build the chassis',
+          name: input.domain === 'background' ? 'Choose proficiencies' : 'Build the chassis',
           exact: true
         })
       ).toBeVisible()
@@ -344,10 +344,13 @@ export async function verifyNativeAuthoring(input: {
           exact: true
         })
       ).toBeVisible()
-      const equipment = page.getByRole('combobox', {
-        name: 'Starting item',
-        exact: true
-      })
+      // A Background lists one row per item it already has.
+      const equipment = page
+        .getByRole('combobox', {
+          name: 'Starting item',
+          exact: true
+        })
+        .first()
       await expect(equipment).toBeEnabled({ timeout: 30000 })
       await expect.poll(() => nativeEquipmentObserved).toBe(true)
       assert.ok(input.equipmentOptionLabel, 'The equipment journey requires a canonical option.')

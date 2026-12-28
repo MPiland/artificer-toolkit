@@ -5,10 +5,7 @@ import type {
 import type { DetailDto } from '@artificer-toolkit/schema/shared'
 import { createEmptyStartingEquipment } from '#app/forms/rendering/startingEquipmentDefaults'
 
-export {
-  getStartingEquipmentItems,
-  type StartingEquipmentItemDto
-} from '#app/forms/rendering/startingEquipmentDefaults'
+export { getStartingEquipmentItems } from '#app/forms/rendering/startingEquipmentDefaults'
 
 interface CreateEmptyBackgroundInput {
   systemId: string
