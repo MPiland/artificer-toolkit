@@ -9,7 +9,11 @@ import {
 } from '@artificer-toolkit/schema/api/content'
 import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
 import { readVisibleAuthoredRouteId } from './routeIds'
+import type { Doc } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
+import { readCampaignAuthority } from '../campaigns/authority'
+import { hasCampaignContentParents, readCampaignSharedActiveRoot } from '../campaigns/contentAccess'
+import { presentCampaignContent } from '../campaigns/contentText'
 import { query } from '../lib/queries'
 import { getAuthenticatedProfile } from '../lib/identity'
 import {
@@ -35,6 +39,24 @@ async function readComputedArmorClass(
   return { armorClass: result?.ok ? result.armorClass : null }
 }
 
+/**
+ * The Campaign through which a member may read another member's Active homebrew, or null. It grants this
+ * detail read only: `canReadAuthoredRoot` stays owner-only for every other caller.
+ */
+async function readSharingCampaign(
+  ctx: QueryCtx,
+  root: Doc<'authoredRoots'>,
+  campaignId: string | undefined,
+  userId: string | null
+) {
+  if (!campaignId || !userId) return null
+  const authority = await readCampaignAuthority(ctx, campaignId, userId)
+  if (!authority) return null
+  const { campaign } = authority
+  const shared = await readCampaignSharedActiveRoot(ctx, campaign, root.subjectKind, root.id, root)
+  return shared && (await hasCampaignContentParents(ctx, campaign, shared)) ? campaign : null
+}
+
 export const get = query({
   args: () => zodToConvexFields(authoredDetailReadInputSchema.shape),
   returns: () => zodToConvex(authoredDetailReadEnvelopeSchema),
@@ -57,11 +79,12 @@ export async function readAuthoredDetail(
     .query('authoredRoots')
     .withIndex('by_publicId', (q) => q.eq('id', route.subjectId))
     .unique()
-  if (
-    root &&
-    (root.subjectKind !== input.subjectKind || !(await canReadAuthoredRoot(ctx, root, userId)))
-  )
-    return null
+  if (root && root.subjectKind !== input.subjectKind) return null
+  let campaign: Doc<'campaigns'> | null = null
+  if (root && !(await canReadAuthoredRoot(ctx, root, userId))) {
+    campaign = await readSharingCampaign(ctx, root, input.campaignId, userId)
+    if (!campaign) return null
+  }
   const storedDraft = userId
     ? await ctx.db
         .query('authoredDrafts')
@@ -115,17 +138,27 @@ export async function readAuthoredDetail(
   }
   if (!root || !version) return draftDetail
   const document = await readPublishedDocument(ctx, root, version)
-  const parsed = itemSchema.safeParse(document)
+  const parsed = itemSchema.safeParse(
+    campaign ? presentCampaignContent(campaign, input.subjectKind, document) : document
+  )
   const owned = root.ownerUserId === userId
   return responseSchema.parse({
     item: parsed.success ? parsed.data : null,
     publicId: route.publicId,
     activeUpdatedAt,
     hasDraft: ownedDraft !== null,
-    provenance: { kind: owned ? 'OWNED' : 'MASTER', ownerUserId: root.ownerUserId ?? null },
-    permissions: { canView: true, canEdit: owned, canCopy: userId !== null, canDelete: owned },
+    provenance: {
+      kind: owned || campaign ? 'OWNED' : 'MASTER',
+      ownerUserId: root.ownerUserId ?? null
+    },
+    permissions: {
+      canView: true,
+      canEdit: owned,
+      canCopy: userId !== null && !campaign,
+      canDelete: owned
+    },
     ...(parsed.success && parsed.data
-      ? { meta: await readDetailMeta(ctx, input, parsed.data, userId) }
+      ? { meta: await readDetailMeta(ctx, input, parsed.data, userId, campaign) }
       : {}),
     ...(parsed.success
       ? await readComputedArmorClass(ctx, input.subjectKind, parsed.data, userId)

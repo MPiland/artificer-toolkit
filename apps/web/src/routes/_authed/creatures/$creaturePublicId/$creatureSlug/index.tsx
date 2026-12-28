@@ -35,7 +35,12 @@ export const Route = createFileRoute('/_authed/creatures/$creaturePublicId/$crea
     const view = resolveAuthoredDetailView(search, location.pathname)
     const response = creatureResponseDtoSchema.parse(
       await context.queryClient.ensureQueryData(
-        getCreature({ id: params.creaturePublicId, meta: creatureDetailMeta, view })
+        getCreature({
+          id: params.creaturePublicId,
+          meta: creatureDetailMeta,
+          view,
+          campaignId: search.campaignId
+        })
       )
     )
     const draft = response?.draft ?? null
@@ -49,6 +54,7 @@ export const Route = createFileRoute('/_authed/creatures/$creaturePublicId/$crea
       throw redirect({
         to: '/creatures/$creaturePublicId/$creatureSlug',
         params: buildCreatureRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true
       })
     }
@@ -61,10 +67,12 @@ export const Route = createFileRoute('/_authed/creatures/$creaturePublicId/$crea
 function CreatureDetailRoute() {
   const { creatureId, view } = Route.useLoaderData()
   const { creaturePublicId } = Route.useParams()
+  const { campaignId } = Route.useSearch()
   const { data: response } = useGetCreature({
     id: creaturePublicId,
     meta: creatureDetailMeta,
-    view
+    view,
+    campaignId
   })
 
   return (

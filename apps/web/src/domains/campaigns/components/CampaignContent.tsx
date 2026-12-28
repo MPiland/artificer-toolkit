@@ -15,6 +15,7 @@ import { campaignContentTypeOptions } from '../campaignContentSubmission'
 import * as sharedStyles from '../campaigns.css'
 import * as contentStyles from './campaignContent.css'
 import { CampaignContentGroup } from './CampaignContentGroup'
+import { CampaignContentLink } from './CampaignContentLink'
 import { useCampaignContentSharing, shareRowKey } from './useCampaignContentSharing'
 import { useOwnedCampaignContent } from './useOwnedCampaignContent'
 
@@ -161,7 +162,7 @@ export function CampaignContent({
             <div className={sharedStyles.memberRow} key={shareRowKey(item)}>
               <div>
                 <Group gap='xs'>
-                  <Text fw={600}>{label}</Text>
+                  <CampaignContentLink campaignId={campaign.id} label={label} share={item} />
                   <Badge color='green'>Shared</Badge>
                 </Group>
                 <Text c='dimmed' size='sm'>

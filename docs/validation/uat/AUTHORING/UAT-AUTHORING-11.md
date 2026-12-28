@@ -26,7 +26,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 3. [ ] **P2:** Open the **Content** tab of the same Campaign page and look at **Campaign content**.
 4. [ ] **GM:** Do the same.
 5. [ ] **P1:** Open "UAT Ember Dart", choose **Edit**, change the description, and **Activate** the new version.
-6. [ ] **P2:** Reload **Campaign content** and open the shared Spell. If you find no way to open it from there, record that.
+6. [ ] **P2:** Reload **Campaign content** and choose the name "UAT Ember Dart" to open its page. Look for any way to change, copy or delete it.
 7. [ ] **P2:** Look for a way to remove the share (it appears under **Shared by others**, shared by P1).
 8. [ ] **GM:** Look for a way to remove the share. Do not use it: the next steps need the share.
 9. [ ] **P1:** Remove the share: untick "UAT Ember Dart" in the **Spell** group. If a Character in The Campaign could be using it, confirm **Stop sharing** in the dialog.
@@ -38,7 +38,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 - Step 2: the box saves at once; a failed change unticks the box and shows the reason.
 - Step 3-4: P2 and the GM see the shared Spell as "shared by" P1; **Your homebrew** lists only the viewer's own homebrew, and types the viewer owns nothing of are hidden.
-- Step 6: the shared entry now shows the new description after P1 republished.
+- Step 6: the Spell's page opens and shows the new description P1 activated. P2 sees no **Edit**, **Duplicate**, **Delete** or artwork controls.
 - Step 7-8: only P1 (the recorded author) and the GM (the Campaign owner, who sees **Remove share**) can remove the share; P2 and other players see no remove control or are refused.
 - Step 10: the entry is gone for P2.
 - Step 11: P5 is not a member: the Campaign page shows no Campaign content and no share panel.
@@ -50,7 +50,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 ## ACs covered
 
-AUTHORING-15.2, AUTHORING-15.3, AUTHORING-2.2
+AUTHORING-15.2, AUTHORING-15.3, AUTHORING-15.4, AUTHORING-2.2
 
 ## Result
 

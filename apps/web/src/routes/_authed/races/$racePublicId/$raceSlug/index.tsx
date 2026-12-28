@@ -22,7 +22,12 @@ export const Route = createFileRoute('/_authed/races/$racePublicId/$raceSlug/')(
     const view = resolveAuthoredDetailView(search, location.pathname)
     const response = raceResponseDtoSchema.parse(
       await context.queryClient.ensureQueryData(
-        getRace({ id: params.racePublicId, meta: raceDetailMeta, view })
+        getRace({
+          id: params.racePublicId,
+          meta: raceDetailMeta,
+          view,
+          campaignId: search.campaignId
+        })
       )
     )
     const draft = response?.draft ?? null
@@ -36,6 +41,7 @@ export const Route = createFileRoute('/_authed/races/$racePublicId/$raceSlug/')(
       throw redirect({
         to: '/races/$racePublicId/$raceSlug',
         params: buildRaceRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true
       })
     }
@@ -54,10 +60,17 @@ export const Route = createFileRoute('/_authed/races/$racePublicId/$raceSlug/')(
 function RaceDetailRoute() {
   const { raceId, view } = Route.useLoaderData()
   const { racePublicId } = Route.useParams()
-  const { data: response } = useGetRace({ id: racePublicId, meta: raceDetailMeta, view })
+  const { campaignId } = Route.useSearch()
+  const { data: response } = useGetRace({
+    id: racePublicId,
+    meta: raceDetailMeta,
+    view,
+    campaignId
+  })
 
   return (
     <RaceDetailPage
+      campaignId={campaignId}
       draft={response?.draft ?? null}
       raceId={raceId}
       response={response}

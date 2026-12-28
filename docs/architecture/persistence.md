@@ -1530,7 +1530,20 @@ detaches the incoming owner's assignment, closes the listing and expires pending
 stored. Shares require current active membership, a writable Campaign, owned USER-source Homebrew in the
 Campaign System and a current publication; Homebrew children need every Homebrew parent shared or an official
 parent in an enabled catalogue. Lists recheck author membership and the current publication, omit missing roots
-and fail closed on corrupt published data. Unshare is one active-Campaign, expected-version mutation with an
+and fail closed on corrupt published data.
+
+A member reads a shared record's own page through `content/details:get` with the optional `campaignId` of the
+Campaign that shares it. When the viewer cannot already read the root, `details.ts` requires their active
+membership of that Campaign and the same `contentAccess.ts` rule the list uses: a current share, its author's
+active membership, a current Active publication and readable parents. Each read rechecks all of it, so access ends
+with the share or either membership. The page is the Active version only, never a draft, with prose and labels
+presented under that Campaign's `contentMaturity` and with edit, copy and delete permissions false. Related
+records are named only when the viewer can read them or the same Campaign shares them. Without `campaignId` a
+share grants nothing, and `canReadAuthoredRoot` stays owner-only for every other caller (publication, imports,
+snapshots, Blueprints, exports). The caller names the Campaign because the viewer's memberships alone would not say
+whose maturity setting applies, and finding one would scan every Campaign they belong to.
+
+Unshare is one active-Campaign, expected-version mutation with an
 actor-bound command fingerprint: it removes the share and dependent children, retains held Equipment rules on assigned
 Characters (an open draft moves with that write, as at departure) and evacuates Vehicle cargo to party custody. For each Character that held or references a lost
 source it queues a step (`campaigns/characterReconcileSteps:run`), listed in the receipt's

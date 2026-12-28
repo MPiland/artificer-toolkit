@@ -2676,16 +2676,15 @@ try {
       playerUserId: other.identity.userId,
       characterId: crypto.randomUUID()
     })
-    publicationAuthors.push({
-      client: owner.client,
-      userId: owner.identity.userId,
-      systemId: srdSystemRecord.id,
-      subjectKind: 'EQUIPMENT'
-    })
-    browserDraftAuthors.push({
-      client: owner.client,
-      subjectKind: 'EQUIPMENT'
-    })
+    for (const author of [owner, other]) {
+      publicationAuthors.push({
+        client: author.client,
+        userId: author.identity.userId,
+        systemId: srdSystemRecord.id,
+        subjectKind: 'EQUIPMENT'
+      })
+      browserDraftAuthors.push({ client: author.client, subjectKind: 'EQUIPMENT' })
+    }
     const { SRD_RULES_CATALOGUE } = await import('@artificer-toolkit/source-data/srd/catalogue.js')
     const { backpack } = await import('@artificer-toolkit/source-data/srd/equipment/backpack.js')
     const { club } = await import('@artificer-toolkit/source-data/srd/equipment/club.js')
@@ -2697,24 +2696,36 @@ try {
       gameSystemId: srdSystemRecord.id,
       primaryRulesCatalogueId: SRD_RULES_CATALOGUE.id
     })
-    for (const source of [backpack, club]) {
-      const draft = await owner.client.mutation(api.content.drafts.duplicate, {
+    await cli(
+      'encounters/developmentCampaign:admitFixturePlayer',
+      {
+        ownerUserId: owner.identity.userId,
+        playerUserId: other.identity.userId,
+        campaignId: campaign.id
+      },
+      false
+    )
+    const publishAndShare = async (client: typeof owner.client, source: { id: string }) => {
+      const draft = await client.mutation(api.content.drafts.duplicate, {
         subjectKind: 'EQUIPMENT',
         subjectId: source.id
       })
       assert.ok(draft.updatedAt)
-      await owner.client.mutation(api.content.publication.publishDraft, {
+      await client.mutation(api.content.publication.publishDraft, {
         subjectKind: 'EQUIPMENT',
         subjectId: draft.subjectId,
         expectedDraftUpdatedAt: draft.updatedAt
       })
-      await owner.client.mutation(api.campaigns.contentShares.share, {
+      await client.mutation(api.campaigns.contentShares.share, {
         campaignId: campaign.id,
         subjectKind: 'EQUIPMENT',
         subjectId: draft.subjectId
       })
+      return draft
     }
-    const initial = await owner.client.query(api.campaigns.queries.get, {
+    for (const source of [backpack, club]) await publishAndShare(owner.client, source)
+    const sharedByOther = await publishAndShare(other.client, club)
+    let initial = await owner.client.query(api.campaigns.queries.get, {
       id: campaign.id
     })
     const { verifyCampaignContentBrowser } =
@@ -2729,6 +2740,20 @@ try {
           import.meta.url
         )
       ),
+      sharedByOther: {
+        label: sharedByOther.label,
+        withdraw: async () => {
+          await other.client.mutation(api.campaigns.contentShares.unshare, {
+            campaignId: campaign.id,
+            subjectKind: 'EQUIPMENT',
+            subjectId: sharedByOther.subjectId,
+            sharedBy: other.identity.userId,
+            expectedCampaignVersion: initial.version,
+            commandId: crypto.randomUUID()
+          })
+          initial = await owner.client.query(api.campaigns.queries.get, { id: campaign.id })
+        }
+      },
       verifyRemoved: async (count) => {
         const detail = await owner.client.query(api.campaigns.queries.get, {
           id: campaign.id

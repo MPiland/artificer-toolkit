@@ -198,7 +198,7 @@ const ACCESS: Record<string, Record<string, Access>> = {
   'content/details': {
     get: {
       public:
-        'Platform (SRD) detail pages are public reference; owned roots and drafts require the owner'
+        'Platform (SRD) detail pages are public reference; drafts require the owner, and owned roots require the owner or an active member of the named Campaign they are shared with'
     }
   },
   'content/drafts': {
