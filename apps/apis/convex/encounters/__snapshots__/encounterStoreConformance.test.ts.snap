@@ -616,6 +616,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -708,6 +709,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
           "defeated": false,
           "disposition": "FRIENDLY",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [],
           "gmNotes": null,
           "healthBand": "HEALTHY",
@@ -743,6 +745,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -835,6 +838,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [],
           "gmNotes": null,
           "healthBand": "HEALTHY",
@@ -1224,6 +1228,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1316,6 +1321,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
           "defeated": false,
           "disposition": "FRIENDLY",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [],
           "gmNotes": null,
           "healthBand": "HEALTHY",
@@ -1351,6 +1357,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1595,6 +1602,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1687,6 +1695,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
             "defeated": false,
             "disposition": "FRIENDLY",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -1722,6 +1731,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1814,6 +1824,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
