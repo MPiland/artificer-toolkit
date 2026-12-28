@@ -15,6 +15,7 @@ Level 3 (Core play) · Feature AUTHORING · Mode: Solo (GM) · Path position 94 
 
 - **Roles used:** GM
 - **Windows:** One browser, signed in as GM.
+- **Settings:** set **Authoring experience** to **Advanced** in Settings, Preferences (new accounts start on Guided). The Guided Creature form has no loadout field.
 
 ## Steps
 
@@ -22,11 +23,11 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 1. [ ] **GM:** Open the SRD Wolf at `<STAGING_URL>/creatures` and read its Armor Class and any natural armor line.
 2. [ ] **GM:** Open the SRD Goblin and read its Armor Class and its loadout (main hand, off hand, carried, worn).
-3. [ ] **GM:** Choose **Duplicate to edit** on the Goblin and name the copy "UAT Goblin".
-4. [ ] **GM:** In the loadout, put a two-handed weapon in the main hand and try to also place a shield in the off hand.
-5. [ ] **GM:** Replace the weapon with a one-handed weapon and keep the shield. Note the computed AC.
-6. [ ] **GM:** Remove the shield. Note the AC.
-7. [ ] **GM:** Set a +1 shield and note the AC again.
+3. [ ] **GM:** Choose **Duplicate** on the Goblin and name the copy "UAT Goblin". The loadout is in the step **Equipment / Loadout**.
+4. [ ] **GM:** In the loadout, change the **Main hand** entry from the Scimitar to a two-handed weapon (for example Greatsword), keep the Shield entry at **Off hand**, choose **Save Draft** and try to **Activate**. Record the exact message.
+5. [ ] **GM:** Change the Main hand entry back to the Scimitar, keep the shield and choose **Save Draft**. The form does not show the AC: open the copy's page (**Drafts** in the Creature list) and note the Armor Class there, then choose **Resume Draft** to continue.
+6. [ ] **GM:** Remove the shield and **Save Draft**. Note the AC on the page, in the same way.
+7. [ ] **GM:** Add an entry for "Shield +1" with **Use State** Off hand, **Save Draft**, and note the AC again.
 8. [ ] **GM:** Look for any field that sets a fixed Armor Class or an AC note.
 9. [ ] **GM:** Choose **Save Draft** and **Activate**, then add UAT Goblin to an Encounter of The Campaign (see Prerequisites).
 10. [ ] **GM:** In that Encounter, change the instance's shield and watch its AC.

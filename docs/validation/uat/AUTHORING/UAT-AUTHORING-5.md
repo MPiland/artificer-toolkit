@@ -13,18 +13,19 @@ Level 1 (Single-user basics) · Feature AUTHORING · Mode: Solo (P1) · Path pos
 
 - **Roles used:** P1
 - **Windows:** One browser, signed in as P1.
+- **Settings:** Guided and Advanced both work. In Guided, **Activate** appears only on the last step, **Review** (use **Next** to reach it). Editing an Active record always opens the Advanced form.
 
 ## Steps
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **P1:** Open `<STAGING_URL>/classes/new`.
-2. [ ] **P1:** Name it "UAT Ember Mage", fill the required fields and choose **Save Draft**, then **Activate**.
-3. [ ] **P1:** Open "UAT Ember Dart", add "UAT Ember Mage" to its Classes, save the draft and **Activate** again.
+2. [ ] **P1:** Name it "UAT Ember Mage", fill the required fields (**Class type** and **Hit die**) and choose **Save Draft**, then **Activate**.
+3. [ ] **P1:** Open "UAT Ember Dart", choose **Edit**, add "UAT Ember Mage" to **Classes** under Relationships, save the draft and **Activate** again. Then open the **Class** filter on `<STAGING_URL>/spells`.
 4. [ ] **P1:** Open the Class list and open "UAT Ember Mage".
-5. [ ] **P1:** Try to delete "UAT Ember Mage".
-6. [ ] **P1:** Remove the Class from the Spell, activate the Spell, then delete the Class again.
-7. [ ] **P1:** Make a draft copy of the Class ("Duplicate") and choose **Discard draft**.
+5. [ ] **P1:** Try to delete "UAT Ember Mage". If the delete goes through instead, record it as a failure and skip any later step that needs the deleted record.
+6. [ ] **P1:** Remove the Class from the Spell, activate the Spell, then delete the Class again. Look at the Class list and the **Class** filter of the Spell list.
+7. [ ] **P1:** Open an SRD Class (for example Fighter), choose **Duplicate**, then open the **…** menu (More authoring actions) on the copy, choose **Delete** and confirm.
 
 ## Expected
 

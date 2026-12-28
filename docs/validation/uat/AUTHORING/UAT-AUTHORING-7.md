@@ -13,19 +13,20 @@ Level 1 (Single-user basics) · Feature AUTHORING · Mode: Solo (P1) · Path pos
 
 - **Roles used:** P1
 - **Windows:** One browser, signed in as P1.
+- **Settings:** set **Authoring experience** to **Advanced** in Settings, Preferences (new accounts start on Guided). The Guided Equipment form has no field for the bonus in step 5.
 
 ## Steps
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **P1:** Open `<STAGING_URL>/equipment`, search "Healer" and open the SRD item.
-2. [ ] **P1:** Read its name and look for its uses/charges.
-3. [ ] **P1:** Search "Arrows", "Crossbow Bolts", "Sling Bullets", "Blowgun Needles", "Iron Spikes" and read each name and price.
+2. [ ] **P1:** Read its name and look for its uses/charges. To see the number, add `/edit` to the end of the page address: the locked form shows **Charges** under Basics.
+3. [ ] **P1:** Search "Arrows", "Crossbow Bolts", "Sling Bullets", "Blowgun Needles", "Iron Spikes". Read each name in the list, and open each one to read its price.
 4. [ ] **P1:** Duplicate the SRD Longsword to a draft, name it "UAT Blade", and **Activate** it.
-5. [ ] **P1:** Create a variant of "UAT Blade" named "UAT Blade +1" that inherits from it and adds a bonus; **Activate** it.
-6. [ ] **P1:** Edit "UAT Blade" (change the damage dice) and **Activate** the new version.
+5. [ ] **P1:** Open `<STAGING_URL>/equipment/new` and create a variant named "UAT Blade +1": under Properties set **Category** to Variant and **Parent Equipment** to "UAT Blade" (it is offered only while it is Active), and fill the other required fields. Add a bonus with **Add modifier** under Grants; then **Save Draft** and **Activate** it.
+6. [ ] **P1:** Open "UAT Blade", choose **Edit**, change the damage dice (under Effects, in the outcome of the effect) and **Activate** the new version.
 7. [ ] **P1:** Open "UAT Blade +1" and look at its damage.
-8. [ ] **P1:** Try to delete "UAT Blade" while the variant exists.
+8. [ ] **P1:** Try to delete "UAT Blade" while the variant exists. If the delete goes through instead, record it as a failure and skip any later step that needs the deleted record.
 9. [ ] **P1:** Delete the variant first, then the base.
 
 ## Expected

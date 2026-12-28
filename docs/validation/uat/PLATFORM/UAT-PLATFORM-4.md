@@ -18,12 +18,12 @@ Level 1 (Single-user basics) · Feature PLATFORM · Mode: Solo (P3) · Path posi
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **P3:** Open `<STAGING_URL>/sign-in` and follow the forgot-password link to the **Reset your password** page.
-2. [ ] **P3:** Enter the email address of P3 in **Email address** and submit.
+1. [ ] **P3:** Open `<STAGING_URL>/sign-in` and choose **Forgot password?** to reach the **Reset your password** page.
+2. [ ] **P3:** Enter the email address of P3 in **Email address** and choose **Send verification code**.
 3. [ ] **P3:** On the next page (**Verify your reset code**) read the message shown.
-4. [ ] **P3:** Go back and repeat with an address that has no account, `nobody-here@example.invalid`.
+4. [ ] **P3:** Choose **Use a different email** and repeat with an address that has no account, `nobody-here@example.invalid`.
 5. [ ] **P3:** Compare the messages from both attempts.
-6. [ ] **P3:** Sign in normally with the old password to confirm nothing changed.
+6. [ ] **P3:** Choose **Use a different email**, then **Back to sign in**, and sign in normally with the old password to confirm nothing changed.
 
 ## Expected
 

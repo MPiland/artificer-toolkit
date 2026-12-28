@@ -12,7 +12,7 @@ Level 1 (Single-user basics) · Feature AUTHORING · Mode: Solo (P1) · Path pos
 
 - **Roles used:** P1
 - **Windows:** One browser, signed in as P1.
-- **Settings:** **Authoring experience** is **Advanced** for step 4 (change it in Settings, Preferences).
+- **Settings:** set **Authoring experience** to **Advanced** in Settings, Preferences (new accounts start on Guided).
 
 ## Steps
 
@@ -20,10 +20,10 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 1. [ ] **P1:** Open `<STAGING_URL>/creatures/new` and find a field with System options such as speeds, senses, damage types, skills or abilities.
 2. [ ] **P1:** Hover (or focus) several options in the dropdown and read the tooltip.
-3. [ ] **P1:** Do the same for damage types and for proficiencies on a new Spell or Class.
-4. [ ] **P1:** In the Spell editor, open the mechanics/effects section and add an invocation **Check**; then add a **DC** to that Check.
+3. [ ] **P1:** Do the same for damage types on a new Spell (under Effects choose **Add effect**, open its outcome, set **Effect Kind** to Damage and open **Damage Type**) and for proficiencies on a new Class.
+4. [ ] **P1:** In the Spell editor, enter a name. Under Effects, in **How It Starts** of the effect, set **Trigger** to **Check**; if the **Check** group is empty choose **Add Check**. If the Check already holds a **DC**, choose **Remove DC**. Then choose **Add DC**.
 5. [ ] **P1:** Save the draft and reload.
-6. [ ] **P1:** Discard the draft.
+6. [ ] **P1:** Open the **…** menu (More authoring actions), choose **Delete** and confirm. Leave the Creature and Class forms without saving.
 
 ## Expected
 

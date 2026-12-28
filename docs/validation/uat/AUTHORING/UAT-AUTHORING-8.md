@@ -13,18 +13,19 @@ Level 1 (Single-user basics) · Feature AUTHORING · Mode: Solo (P1) · Path pos
 
 - **Roles used:** P1
 - **Windows:** One browser, signed in as P1.
+- **Settings:** Guided and Advanced both work. In Guided, **Activate** appears only on the last step, **Review** (use **Next** to reach it). Editing an Active record always opens the Advanced form.
 
 ## Steps
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **P1:** Open `<STAGING_URL>/feats/new`; create "UAT Sharp Eyes", save the draft, reload, then **Activate**.
-2. [ ] **P1:** Search Feats for it, **Export JSON**, then **Duplicate** it and **Discard draft** on the copy.
-3. [ ] **P1:** Open `<STAGING_URL>/races/new`; create "UAT Dwarf Line", save and **Activate**.
-4. [ ] **P1:** Create a subrace of it, "UAT Dwarf Line Hill", that inherits from "UAT Dwarf Line" and **Activate** it.
-5. [ ] **P1:** Edit "UAT Dwarf Line", change one trait, **Activate**, then open the subrace and check the trait.
-6. [ ] **P1:** Try to delete "UAT Dwarf Line" while the subrace exists.
-7. [ ] **P1:** Open `<STAGING_URL>/vehicles/new`; create "UAT Cart", save, **Activate**, upload artwork, and **Export JSON**.
+2. [ ] **P1:** Search Feats for it, open it, **Export JSON**, then **Duplicate** it. On the copy open the **…** menu (More authoring actions), choose **Delete** and confirm.
+3. [ ] **P1:** Open `<STAGING_URL>/races/new`; create "UAT Dwarf Line" as a base Race. Set its size, movement type and speed, and add one Feature named "UAT Darkvision" with a description. Save and **Activate**.
+4. [ ] **P1:** Create another Race, "UAT Dwarf Line Hill": set it to **Subrace** and choose "UAT Dwarf Line" as its **Parent Race** (offered only while it is Active). **Activate** it.
+5. [ ] **P1:** Open "UAT Dwarf Line", choose **Edit**, change the description of the "UAT Darkvision" Feature, **Activate**, then open the subrace and check that Feature.
+6. [ ] **P1:** Try to delete "UAT Dwarf Line" while the subrace exists. Then delete the subrace, and after it "UAT Dwarf Line". If the first delete goes through, record it as a failure.
+7. [ ] **P1:** Open `<STAGING_URL>/vehicles/new`; create "UAT Cart" and choose **Save Draft**. Then choose **Add an image** (possible only on a saved draft), upload [artwork.png](../assets/artwork.png) and choose **Save image**. Reload, **Activate**, and **Export JSON**.
 8. [ ] **P1:** Delete the Vehicle.
 
 ## Expected

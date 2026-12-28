@@ -14,20 +14,21 @@ Level 1 (Single-user basics) · Feature AUTHORING · Mode: Solo (P1) · Path pos
 
 - **Roles used:** P1
 - **Windows:** One browser, signed in as P1.
+- **Settings:** set **Authoring experience** to **Advanced** in Settings, Preferences (new accounts start on Guided). The Guided Spell form has no casting time or Class field.
 
 ## Steps
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **P1:** Open `<STAGING_URL>/spells/new`.
-2. [ ] **P1:** Name it "UAT Ember Dart", set a level (for example 1), a school, a casting time, and add the Wizard Class (or another SRD Class) to the Class list.
-3. [ ] **P1:** Upload [artwork.png](../assets/artwork.png) as the artwork, choose **Save Draft**, reload and confirm the artwork shows.
+2. [ ] **P1:** Name it "UAT Ember Dart" and set a level (for example 1) under Basics. Under Casting set a casting time and the **Magic School**. Under Relationships add the Wizard Class (or another SRD Class) to **Classes**.
+3. [ ] **P1:** Choose **Save Draft** (artwork can only be added to a saved draft). Then choose **Add an image** under Basics, pick [artwork.png](../assets/artwork.png) with **Choose image**, choose **Save image**, reload and confirm the artwork shows.
 4. [ ] **P1:** Publish with **Activate**.
-5. [ ] **P1:** Open the Active Spell for editing (this starts a new draft), upload [avatar-a.png](../assets/avatar-a.png) as a different image, then choose **Discard draft** and confirm. Open the Spell again.
-6. [ ] **P1:** Open `<STAGING_URL>/spells`, filter by the level, school, Class and casting time you chose and find "UAT Ember Dart".
+5. [ ] **P1:** Choose **Edit** on the Active Spell, change the description and choose **Save Draft** (this starts a new draft). Choose **Change image** and save [avatar-a.png](../assets/avatar-a.png) as a different image. Then open the **…** menu (More authoring actions), choose **Delete**, check that the dialog says it deletes the draft, and confirm. Open the Spell again.
+6. [ ] **P1:** Open `<STAGING_URL>/spells`, filter by the level, school and Class you chose and find "UAT Ember Dart". Read the casting time in its row (there is no casting time filter).
 7. [ ] **P1:** Change a filter so it should not match and confirm it disappears.
-8. [ ] **P1:** Choose **Export JSON** on it.
-9. [ ] **P1:** Choose **Duplicate**, name the copy "UAT Ember Dart Copy", and save the draft.
+8. [ ] **P1:** Open the Spell and choose **Export JSON** on it.
+9. [ ] **P1:** Choose **Duplicate**. The copy opens as a draft that is already saved and already named "UAT Ember Dart Copy".
 10. [ ] **P1:** Open the signed-out page `<STAGING_URL>/spells` in a private window (not signed in).
 
 ## Expected
