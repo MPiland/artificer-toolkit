@@ -16,6 +16,7 @@ import type {
   SocialModerationEvidenceDto
 } from '@artificer-toolkit/schema/api/socialModeration'
 import type { z } from 'zod'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { fixture } from '../../tests/fixtures/socialWriters'
 import { readSocialRateLimits } from '../../tests/fixtures/socialRateLimits'
 import { components } from '../_generated/api'
@@ -60,7 +61,7 @@ const moderateProfile = makeFunctionReference<
 >('social/profileModeration:action')
 const setRole = makeFunctionReference<
   'mutation',
-  { userId: string; role: 'user' | 'superadmin' },
+  { email: string; role: 'user' | 'superadmin' },
   null
 >('authAdmin:setRole')
 const openModeration = makeFunctionReference<
@@ -238,7 +239,10 @@ describe('development Social fixture guards', () => {
         details: 'Fixture report with a foreign moderator view.'
       }
     })
-    await base.t.mutation(setRole, { userId: foreignModerator.userId, role: 'superadmin' })
+    await base.t.mutation(setRole, {
+      email: await accountEmail(base.t, foreignModerator.userId),
+      role: 'superadmin'
+    })
     await foreignModerator.caller.mutation(openModeration, {
       reportPublicId: report.reportPublicId
     })
@@ -314,7 +318,10 @@ describe('development Social fixture guards', () => {
         details: 'Fixture audit parent cleanup interval.'
       }
     })
-    await base.t.mutation(setRole, { userId: moderator.userId, role: 'superadmin' })
+    await base.t.mutation(setRole, {
+      email: await accountEmail(base.t, moderator.userId),
+      role: 'superadmin'
+    })
     await moderator.caller.mutation(moderateProfile, {
       reportPublicId: report.reportPublicId,
       expectedVersion: 0,

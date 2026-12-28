@@ -307322,7 +307322,7 @@ export declare const internal: {
     setTier: FunctionReference<
       "mutation",
       "internal",
-      { tier: "FREE" | "PLAYER" | "GM" | "PRO_GM"; userId: string },
+      { email: string; tier: "FREE" | "PLAYER" | "GM" | "PRO_GM" },
       null
     >;
   };
@@ -307534,7 +307534,7 @@ export declare const internal: {
     setRole: FunctionReference<
       "mutation",
       "internal",
-      { role: "user" | "superadmin"; userId: string },
+      { email: string; role: "user" | "superadmin" },
       null
     >;
   };

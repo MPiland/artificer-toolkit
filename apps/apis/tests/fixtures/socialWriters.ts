@@ -66,7 +66,7 @@ export async function fixture(...schema: Parameters<typeof characters>) {
           model: 'user',
           data: {
             name: username,
-            email: `${username}@example.invalid`,
+            email: `${username.toLowerCase()}@example.invalid`,
             emailVerified: true,
             createdAt: Date.now(),
             updatedAt: Date.now()

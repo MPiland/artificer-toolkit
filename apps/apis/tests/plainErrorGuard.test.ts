@@ -15,6 +15,10 @@ const convexRoot = join(import.meta.dirname, '../convex')
 /** Whole modules whose plain errors are never a user-facing refusal. */
 const PLAIN_MODULES: readonly (readonly [RegExp, string])[] = [
   [/(^|\/)development[^/]*\.ts$/, 'Development fixtures: operator tooling, not a product surface.'],
+  [
+    /^lib\/operatorAccountLookup\.ts$/,
+    'Operator-only lookup for internal mutations: the refusal is read in the dashboard, never by a user.'
+  ],
   [/^lib\/receipt[^/]*\.ts$/, 'Receipt ledger storage invariants.'],
   [/^lib\/convexEncounterStore\.ts$/, 'Encounter store adapter invariants.'],
   [/^lib\/accountUsage\.ts$/, 'Account usage counter invariants.'],

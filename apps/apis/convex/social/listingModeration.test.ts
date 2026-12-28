@@ -16,6 +16,7 @@ import type {
   socialListingModerationInputSchema,
   SocialModerationEvidenceDto
 } from '@artificer-toolkit/schema/api/socialModeration'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { fixture } from '../../tests/fixtures/socialWriters'
 import { isNotificationSourceEligible } from '../notifications/source'
 import { readAdmissionInvalidation } from './admissionInvalidation'
@@ -53,7 +54,7 @@ const getReceivedInvitation = makeFunctionReference<
 >('social/invitationReads:getReceived')
 const setRole = makeFunctionReference<
   'mutation',
-  { userId: string; role: 'user' | 'superadmin' },
+  { email: string; role: 'user' | 'superadmin' },
   null
 >('authAdmin:setRole')
 const createBlock = makeFunctionReference<
@@ -98,7 +99,10 @@ async function setup() {
       details: 'Moderation needs to remove this listing.'
     }
   })
-  await base.t.mutation(setRole, { userId: base.owner.userId, role: 'superadmin' })
+  await base.t.mutation(setRole, {
+    email: await accountEmail(base.t, base.owner.userId),
+    role: 'superadmin'
+  })
   return { base, report }
 }
 

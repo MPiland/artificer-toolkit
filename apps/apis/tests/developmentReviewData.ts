@@ -55,6 +55,7 @@ import {
   STORY_SHOWING_CAMPAIGN,
   STORY_SOCIAL,
   REVIEW_ADMIN,
+  reviewAccountEmail,
   STORY_CAMPAIGN,
   STORY_CHARACTERS,
   STORY_DEFINITIONS,
@@ -129,7 +130,13 @@ function initiativeResolution(
 }
 
 export type ReviewClient = DevelopmentClient & Pick<ConvexHttpClient, 'action'>
-export type ReviewAccount = { client: ReviewClient; userId: string; username: string }
+export type ReviewAccount = {
+  client: ReviewClient
+  userId: string
+  username: string
+  /** The sign-in email, which the operator steps address an account by. */
+  email: string
+}
 
 export type ReviewContext = {
   gm: ReviewAccount
@@ -140,9 +147,9 @@ export type ReviewContext = {
   /** Accounts that join no Campaign. */
   spares: readonly ReviewAccount[]
   /** Operator step: sets an account's tier. The GM tier's hosted-Campaign limit fits every review Campaign. */
-  setTier: (userId: string, tier: 'GM' | 'FREE') => Promise<void>
+  setTier: (email: string, tier: 'GM' | 'FREE') => Promise<void>
   /** Operator step: promotes the admin account to superadmin (deployment-admin `authAdmin:setRole`). */
-  grantSuperadmin: (userId: string) => Promise<void>
+  grantSuperadmin: (email: string) => Promise<void>
   /** Closes a finished Campaign's room where a harness would otherwise keep every room open; a live backend closes idle rooms itself. */
   releaseRoom?: (campaignId: string) => Promise<void>
   /** Publishes what the room holds to Convex: a running table saves only at save points (D90). */
@@ -175,16 +182,16 @@ export type StoryClient = DevelopmentClient & Pick<ConvexHttpClient, 'action'>
 export async function seedStoryData(
   connect: (spec: ReviewAccountSpec) => Promise<StoryClient>,
   /** The story Characters copy more content than a free account may own, so the account is promoted while they are built. */
-  setTier: (userId: string, tier: 'GM' | 'FREE') => Promise<void>,
+  setTier: (email: string, tier: 'GM' | 'FREE') => Promise<void>,
   room: StoryRoom,
   /** Operator step: promotes the account to superadmin, as the review data does for its admin. */
-  grantSuperadmin: (userId: string) => Promise<void>,
+  grantSuperadmin: (email: string) => Promise<void>,
   /** One step toward delivering queued notifications: the backend's own dispatcher runs each minute. */
   deliverNotifications: () => Promise<void> = () =>
     new Promise((resolve) => setTimeout(resolve, 2_000))
 ): Promise<void> {
   const reader = await connect(REVIEW_STORY_READER)
-  const { userId } = await reader.query(api.account.identity, {})
+  const readerEmail = reviewAccountEmail(REVIEW_STORY_READER)
   for (const { subjectKind, masterId, ownedActive, ownedDraft } of Object.values(STORY_RECORDS)) {
     await activateStoryCopy(reader, subjectKind, masterId, ownedActive)
     await seedDraftOnActive(reader, subjectKind, masterId, ownedDraft)
@@ -207,10 +214,10 @@ export async function seedStoryData(
     STORY_SHOVE_CAMPAIGN
   )
   await seedStoryShowingCampaign(await connect(REVIEW_STORY_SHOWING_HOST), reader)
-  await setTier(userId, 'GM')
+  await setTier(readerEmail, 'GM')
   await seedStoryCharacters(reader)
   // The Campaign stories read the plan limits of a free account.
-  await setTier(userId, 'FREE')
+  await setTier(readerEmail, 'FREE')
   await seedStorySocial(
     {
       reader,
@@ -236,13 +243,13 @@ function mapImagePath(file: string): string {
  */
 export async function seedMarketingData(
   connect: (spec: ReviewAccountSpec) => Promise<StoryClient>,
-  setTier: (userId: string, tier: 'GM' | 'FREE') => Promise<void>,
+  setTier: (email: string, tier: 'GM' | 'FREE') => Promise<void>,
   room: StoryRoom
 ): Promise<void> {
   const account = async (spec: ReviewAccountSpec): Promise<ReviewAccount> => {
     const client = await connect(spec)
     const { userId } = await client.query(api.account.identity, {})
-    return { client, userId, username: spec.username }
+    return { client, userId, username: spec.username, email: reviewAccountEmail(spec) }
   }
   const gm = await account(REVIEW_MARKETING_GM)
   const players = [
@@ -257,7 +264,7 @@ export async function seedMarketingData(
     )
     return
   }
-  for (const { userId } of [gm, ...players]) await setTier(userId, 'GM')
+  for (const { email } of [gm, ...players]) await setTier(email, 'GM')
   // The scenario's steps type their dice, which the room reads from each roller's preference.
   for (const { client } of [gm, ...players])
     await client.mutation(api.account.setAutoRollDice, { autoRollDice: false })
@@ -1256,13 +1263,14 @@ async function seedStorySocial(
     blocked,
     admin
   }: { reader: StoryClient; peer: StoryClient; blocked: StoryClient; admin: StoryClient },
-  grantSuperadmin: (userId: string) => Promise<void>,
+  grantSuperadmin: (email: string) => Promise<void>,
   campaignId: string,
   deliverNotifications: () => Promise<void>
 ) {
   // The moderation queue admits a superadmin with an active Social profile, and the reader's report
   // below is what it lists.
-  await grantSuperadmin((await admin.query(api.account.identity, {})).userId)
+  await admin.query(api.account.identity, {})
+  await grantSuperadmin(reviewAccountEmail(REVIEW_ADMIN))
   // Another account's Social profile page resolves only for a public account.
   await peer.mutation(api.account.setProfileVisibility, { visibility: 'PUBLIC' })
   const firstPage = { paginationOpts: { cursor: null, numItems: 8 } }
@@ -1419,8 +1427,8 @@ export async function seedReviewData(
 ): Promise<ReviewSeedResult> {
   assert.equal(context.players.length, REVIEW_PLAYERS.length, 'One account per review player.')
   const result: ReviewSeedResult = { created: [], skipped: [] }
-  await context.setTier(context.gm.userId, 'GM')
-  if (context.admin) await context.grantSuperadmin(context.admin.userId)
+  await context.setTier(context.gm.email, 'GM')
+  if (context.admin) await context.grantSuperadmin(context.admin.email)
   // The room caches each roller's preference, so every account stays off: dice are typed.
   for (const account of [
     context.gm,

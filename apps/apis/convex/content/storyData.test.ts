@@ -6,6 +6,7 @@ import { register as registerRetrier } from '@convex-dev/action-retrier/test'
 import { detectMagic } from '@artificer-toolkit/source-data/srd/spells/detect-magic.js'
 import { magicMissile } from '@artificer-toolkit/source-data/srd/spells/magic-missile.js'
 import { shield } from '@artificer-toolkit/source-data/srd/spells/shield.js'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { publicationFixture } from '../../tests/fixtures/publication'
 import { convexDevelopmentClient } from '../../tests/fixtures/convexDevelopmentClient'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -28,6 +29,7 @@ import {
 } from '../../tests/developmentReviewData'
 import {
   REVIEW_ADMIN,
+  reviewAccountEmail,
   REVIEW_STORY_BLOCKED,
   REVIEW_STORY_HOST,
   REVIEW_STORY_OPEN_HOST,
@@ -81,6 +83,17 @@ it('gives the story account an active copy and a copy with a waiting draft per d
     username: REVIEW_STORY_HOST.username,
     bio: null
   })
+  // The operator steps address the reader by the email the review data signs it in with.
+  const fixtureEmail = await accountEmail(t, first.userId)
+  await t.run((ctx) =>
+    ctx.runMutation(components.betterAuth.adapter.updateOne, {
+      input: {
+        model: 'user',
+        where: [{ field: 'email', value: fixtureEmail }],
+        update: { email: reviewAccountEmail(REVIEW_STORY_READER) }
+      }
+    })
+  )
   await attachRoomWorker(t)
   // START and the Scene binding go through the real room, as on the local backend.
   const roomReader = roomDevelopmentClient(first.caller)
@@ -179,12 +192,12 @@ it('gives the story account an active copy and a copy with a waiting draft per d
         .sort()
     }))
 
-  const setTier = async (userId: string, tier: 'GM' | 'FREE') => {
-    await t.mutation(internal.accountEntitlements.setTier, { userId, tier })
+  const setTier = async (email: string, tier: 'GM' | 'FREE') => {
+    await t.mutation(internal.accountEntitlements.setTier, { email, tier })
   }
   // The operator step the local backend runs: the deployment-admin role change.
-  const grantSuperadmin = async (userId: string) => {
-    await t.mutation(internal.authAdmin.setRole, { userId, role: 'superadmin' })
+  const grantSuperadmin = async (email: string) => {
+    await t.mutation(internal.authAdmin.setRole, { email, role: 'superadmin' })
   }
   await seedStoryData(connect, setTier, room, grantSuperadmin, deliverNotifications)
   const seeded = await stored()
