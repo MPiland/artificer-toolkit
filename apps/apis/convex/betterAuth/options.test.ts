@@ -5,15 +5,18 @@ import { createAuthOptions } from '../authFactory.helper'
 import schema from '../schema'
 import { createAuthAdapterOptions } from './options'
 
-it('rate limits the token mint with headroom over measured CI mint peaks', async () => {
-  const t = convexTest(schema, import.meta.glob('../**/*.*s'))
-  await t.run(async (ctx) => {
-    expect(createAuthOptions(ctx).rateLimit?.customRules?.['/convex/token']).toEqual({
-      window: 10,
-      max: 600
+it.each(['/convex/token', '/get-session'])(
+  'rate limits %s, read once per page view, with headroom over measured CI peaks',
+  async (path) => {
+    const t = convexTest(schema, import.meta.glob('../**/*.*s'))
+    await t.run(async (ctx) => {
+      expect(createAuthOptions(ctx).rateLimit?.customRules?.[path]).toEqual({
+        window: 10,
+        max: 600
+      })
     })
-  })
-})
+  }
+)
 
 it('preserves complete HTTP auth table metadata in the official component adapter', async () => {
   const t = convexTest(schema, import.meta.glob('../**/*.*s'))
