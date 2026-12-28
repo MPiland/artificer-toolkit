@@ -19,11 +19,11 @@ Level 2 (GM setup) · Feature CAMPAIGN · Mode: Solo (GM) · Path position 47 of
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
 1. [ ] **GM:** Open **Campaigns** and choose **Create a Campaign** (or **Start your first table**).
-2. [ ] **GM:** Enter a **Campaign name** such as "Plot Campaign", a description, choose a **Game System** and create it.
+2. [ ] **GM:** Enter a **Campaign name** such as "Plot Campaign", a description, choose a **Game System**, leave **Who can find it** on **Private**, and create it. (Choosing **Public** instead opens the Social Hub listing form with the new Campaign selected and **Audience** set to **Public**; the Campaign itself stays private until you publish the listing.)
 3. [ ] **GM:** On the new Campaign page open **Settings**, change the description, and wait for "Saved.".
 4. [ ] **GM:** Open the notes area, add a notes section called "Plot" with one line of text.
 5. [ ] **GM:** Choose **Copy Campaign** while the original is still active. The FREE plan allows one active hosted Campaign, so expect a refusal naming that limit. Record the exact wording.
-6. [ ] **GM:** Archive the original Campaign. Open the archive list (**View archive**) and confirm it is there. Check that **Campaigns** no longer lists it as active.
+6. [ ] **GM:** Archive the original Campaign (in **Settings**, the **Archive** button sits beside **Delete**, each with a one-line note). Open the archive list (**View archive**) and confirm it is there. Check that **Campaigns** no longer lists it as active.
 7. [ ] **GM:** Try to edit the archived Campaign.
 8. [ ] **GM:** From the archive, choose **Copy Campaign** on the original. Leave the notebook content unticked, create the copy, and open it.
 9. [ ] **GM:** Delete that first copy (the one without notes) and wait for **Campaign deleted.**

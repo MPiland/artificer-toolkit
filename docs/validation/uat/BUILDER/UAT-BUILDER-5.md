@@ -26,7 +26,7 @@ S2. **P1:** Build and activate a Character named "UAT Shared" that takes the Fea
 S3. **P1:** On The Campaign's Party panel choose **Add Character** and pick "UAT Shared" (it lands on the bench beside Aria), then choose **Mark active** on it (the build with the new Feat joins the party for this arc).
 
 1. [ ] **P1:** Confirm "UAT Shared" in The Campaign has the Feat on the Sheet.
-2. [ ] **P1:** Remove the share of the Feat from The Campaign content list.
+2. [ ] **P1:** Untick the Feat in **Your homebrew** (under **Feat**) and confirm **Stop sharing** in the dialog.
 3. [ ] **P1:** Open the Character and check the Sheet and Builder preview.
 4. [ ] **P1:** Use the Builder to commit the repair, or reassign the Character's content as the page offers.
 5. [ ] **GM:** Reload The Campaign page.

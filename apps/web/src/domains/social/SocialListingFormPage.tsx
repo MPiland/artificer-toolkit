@@ -50,12 +50,15 @@ function ListingEditorError() {
 }
 
 function SocialListingEditor({
+  initialAudience,
   initialCampaignId = '',
   invitePublicId,
   listingPublicId,
   section = 'listing',
   onSectionChange
 }: {
+  /** A new listing's audience, chosen on Campaign create; omitted keeps the private default. */
+  initialAudience?: SocialListingDraft['audience']
   /** A new listing's Campaign, preselected by Post to Social Hub. */
   initialCampaignId?: string
   invitePublicId?: string
@@ -82,7 +85,10 @@ function SocialListingEditor({
   const closeListing = useConvexMutation(convexApi.social.listings.close)
   const removeListing = useConvexMutation(convexApi.social.listingDrafts.remove)
   const [campaignId, setCampaignId] = useState(initialCampaignId)
-  const [draft, setDraft] = useState<SocialListingDraft>(createEmptySocialListingDraft)
+  const [draft, setDraft] = useState<SocialListingDraft>(() => ({
+    ...createEmptySocialListingDraft(),
+    ...(initialAudience && { audience: initialAudience })
+  }))
   const [savedListing, setSavedListing] = useState<SocialListingDto>()
 
   if (listing.data && savedListing?.listingPublicId !== listing.data.listingPublicId) {

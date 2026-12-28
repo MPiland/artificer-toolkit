@@ -15,12 +15,34 @@ export const overviewStack = style({
   }
 })
 
-export const compactActions = style({
+export const lifecycleActions = style({
   '@layer': {
     [app]: {
       display: 'flex',
       flexWrap: 'wrap',
-      gap: foundationVars.space[2]
+      alignItems: 'flex-start',
+      gap: foundationVars.space[4],
+      '@media': { [compact]: { flexDirection: 'column', alignItems: 'stretch' } }
+    }
+  }
+})
+
+export const lifecycleAction = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      justifyItems: 'start',
+      gap: foundationVars.space[1],
+      maxInlineSize: '18rem',
+      '@media': { [compact]: { justifyItems: 'stretch', maxInlineSize: 'none' } }
+    }
+  }
+})
+
+export const lifecycleButton = style({
+  '@layer': {
+    [app]: {
+      '@media': { [compact]: { minBlockSize: '2.75rem' } }
     }
   }
 })

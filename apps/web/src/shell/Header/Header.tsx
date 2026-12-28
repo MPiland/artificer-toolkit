@@ -1,4 +1,5 @@
 import { TextInput, UnstyledButton } from '@mantine/core'
+import { Link } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import ILogo from '#assets/icons/ILogo'
 import IUser from '#assets/icons/IUser'
@@ -9,6 +10,7 @@ export function Header({
   accountControl,
   accountLabel = 'Account',
   actions,
+  homeTo,
   mobileActions,
   navigationActions,
   supplement
@@ -16,10 +18,10 @@ export function Header({
   return (
     <header className={styles.root}>
       <div className={styles.leftCluster}>
-        <div className={styles.brand}>
+        <Link aria-label='Artificer Toolkit home' className={styles.brand} to={homeTo}>
           <ILogo className={styles.logo} size={36} aria-hidden='true' />
           <span className={styles.brandName}>Artificer Toolkit</span>
-        </div>
+        </Link>
         {supplement ? <span className={styles.supplement}>{supplement}</span> : null}
       </div>
       {navigationActions ? (
