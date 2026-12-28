@@ -26,7 +26,7 @@ export const detailGrid = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gridTemplateColumns: 'minmax(0, 1.65fr) minmax(16rem, 0.75fr)',
+      gridTemplateColumns: 'minmax(16rem, 1fr) minmax(0, 1.4fr)',
       alignItems: 'start',
       gap: foundationVars.space[4],
       '@media': { [portrait]: { gridTemplateColumns: '1fr' } }
@@ -59,23 +59,6 @@ export const prose = style({
       whiteSpace: 'pre-wrap',
       overflowWrap: 'anywhere',
       color: foundationVars.color.text.secondary
-    }
-  }
-})
-
-export const evidence = style({
-  '@layer': {
-    [app]: {
-      maxBlockSize: '22rem',
-      overflow: 'auto',
-      padding: foundationVars.space[3],
-      borderRadius: foundationVars.radius.md,
-      background: foundationVars.color.surface.recessed,
-      color: foundationVars.color.text.primary,
-      fontFamily: foundationVars.font.mono,
-      fontSize: foundationVars.typography.caption.fontSize,
-      whiteSpace: 'pre-wrap',
-      overflowWrap: 'anywhere'
     }
   }
 })

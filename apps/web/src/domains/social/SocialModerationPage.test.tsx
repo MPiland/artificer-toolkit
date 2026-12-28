@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { notifications } from '@mantine/notifications'
 import { getFunctionName } from 'convex/server'
@@ -33,6 +33,72 @@ const evidence = socialModerationEvidenceDtoSchema.parse({
     profilePublicId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     username: 'ReportedPlayer',
     status: 'ACTIVE'
+  },
+  targetState: 'ACTIVE'
+})
+const expectations = {
+  contentGuidance: 'Spooky, never gory.',
+  attendancePolicy: 'Tell us a day ahead.',
+  allowedContentRules: 'Core rules only.',
+  tableConduct: 'Be kind.',
+  contentBoundaries: 'No harm to animals.',
+  safetyPractices: ['OPEN_DOOR'],
+  safetyDetails: 'Step away at any time.'
+}
+const listingEvidence = socialModerationEvidenceDtoSchema.parse({
+  ...evidence,
+  targetKind: 'LISTING',
+  targetState: 'VISIBLE',
+  evidence: {
+    listingPublicId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    title: 'The Sunken Keep',
+    summary: 'A weekly dungeon crawl.',
+    status: 'OPEN',
+    audience: 'PUBLIC',
+    moderationStatus: 'VISIBLE',
+    hostProfilePublicId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    hostUsername: 'ReportedHost',
+    systemId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    format: 'ONGOING',
+    toneTags: ['HEROIC'],
+    toneDetails: null,
+    contentMaturity: 'STANDARD',
+    playMode: 'IN_PERSON',
+    location: { city: 'Austin', stateCode: 'TX' },
+    schedule: {
+      kind: 'RECURRING',
+      timeZone: 'America/Chicago',
+      summary: 'Snacks provided',
+      startsAt: null,
+      weekday: 5,
+      localStartTime: '19:00',
+      recurrence: 'WEEKLY'
+    },
+    expectations,
+    version: 1,
+    capturedAt: '2026-09-01T00:00:00.000Z'
+  }
+})
+const applicationEvidence = socialModerationEvidenceDtoSchema.parse({
+  ...evidence,
+  targetKind: 'APPLICATION',
+  targetState: null,
+  evidence: {
+    applicationPublicId: '99999999-9999-4999-8999-999999999999',
+    listingPublicId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    listingTitle: 'The Sunken Keep',
+    applicantProfilePublicId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    applicantUsername: 'ReportedApplicant',
+    hostProfilePublicId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    hostUsername: 'Reporter',
+    message: 'Let me in.',
+    status: 'SUBMITTED',
+    listingVersion: 1,
+    expectations,
+    submittedAt: '2026-09-01T00:00:00.000Z',
+    respondedAt: null,
+    version: 1,
+    capturedAt: '2026-09-01T00:00:00.000Z'
   }
 })
 
@@ -148,8 +214,7 @@ describe('native Social moderation page', () => {
         resolveReview = resolve
       })
     )
-    await user.type(screen.getByRole('textbox', { name: 'Audit reason' }), 'Pending action.')
-    await user.click(screen.getByRole('button', { name: 'Record action' }))
+    await user.click(screen.getByRole('button', { name: 'Start review' }))
     expect(screen.getAllByRole('button', { name: 'Open report' })[0]).toBeDisabled()
     resolveReview({ ...evidence, version: 2, status: 'UNDER_REVIEW' })
     await waitFor(() =>
@@ -167,33 +232,50 @@ describe('native Social moderation page', () => {
     expect(await screen.findByText('No reports in the queue.')).toBeVisible()
   })
 
+  it('starts a review in one click and then asks for the decision', async () => {
+    mocks.queue.results = [queueItem]
+    const user = userEvent.setup()
+    renderWithAppProviders(<SocialModerationPage />)
+    await user.click(screen.getByRole('button', { name: 'Open report' }))
+    await user.click(await screen.findByRole('button', { name: 'Start review' }))
+    expect(mocks.review).toHaveBeenCalledWith({
+      reportPublicId,
+      expectedVersion: 1,
+      reason: 'Review started.',
+      action: 'START_REVIEW'
+    })
+    expect(await screen.findByRole('button', { name: 'Resolve report' })).toBeDisabled()
+    await user.type(screen.getByRole('textbox', { name: 'Audit reason' }), 'Done.')
+    expect(screen.getByRole('button', { name: 'Resolve report' })).toBeEnabled()
+  })
+
   it.each([
-    ['START_REVIEW', 'Start review', 'review'],
-    ['RESOLVE', 'Resolve report', 'review'],
-    ['DISMISS', 'Dismiss report', 'review'],
-    ['HIDE_LISTING', 'Hide listing', 'listing'],
-    ['RESTORE_LISTING', 'Restore listing', 'listing'],
-    ['SUSPEND_PROFILE', 'Suspend profile', 'profile'],
-    ['RESTORE_PROFILE', 'Restore profile', 'profile']
+    ['RESOLVE', 'Resolve report', 'review', evidence],
+    ['DISMISS', 'Dismiss report', 'review', evidence],
+    ['HIDE_LISTING', 'Hide listing', 'listing', listingEvidence],
+    [
+      'RESTORE_LISTING',
+      'Restore listing',
+      'listing',
+      { ...listingEvidence, targetState: 'HIDDEN' }
+    ],
+    ['SUSPEND_PROFILE', 'Suspend profile', 'profile', evidence],
+    ['RESTORE_PROFILE', 'Restore profile', 'profile', { ...evidence, targetState: 'SUSPENDED' }]
   ] as const)(
     'dispatches %s with a flat payload and latest version',
-    async (action, label, route) => {
+    async (action, label, route, report) => {
       mocks.queue.results = [queueItem]
-      mocks.open.mockResolvedValueOnce({ ...evidence, version: 4 })
-      mocks[route].mockResolvedValueOnce({ ...evidence, version: 5 })
+      mocks.open.mockResolvedValueOnce({ ...report, status: 'UNDER_REVIEW', version: 4 })
+      mocks[route].mockResolvedValueOnce({ ...report, status: 'UNDER_REVIEW', version: 5 })
       const user = userEvent.setup()
       renderWithAppProviders(<SocialModerationPage />)
       await user.click(screen.getByRole('button', { name: 'Open report' }))
       await screen.findByText('Captured report details.')
-      if (action !== 'START_REVIEW') {
-        await user.click(screen.getByRole('combobox', { name: 'Action' }))
-        await user.click(await screen.findByRole('option', { name: label }))
-      }
       await user.type(
         screen.getByRole('textbox', { name: 'Audit reason' }),
         'Reviewed by moderator.'
       )
-      await user.click(screen.getByRole('button', { name: 'Record action' }))
+      await user.click(screen.getByRole('button', { name: label }))
       await waitFor(() =>
         expect(mocks[route]).toHaveBeenCalledWith({
           reportPublicId,
@@ -202,12 +284,88 @@ describe('native Social moderation page', () => {
           action
         })
       )
-      expect(screen.getByRole('textbox', { name: 'Audit reason' })).toHaveValue('')
+      await waitFor(() =>
+        expect(screen.getByRole('textbox', { name: 'Audit reason' })).toHaveValue('')
+      )
     }
   )
 
+  it.each([
+    ['SUBMITTED', evidence, ['Start review']],
+    ['UNDER_REVIEW', evidence, ['Resolve report', 'Dismiss report', 'Suspend profile']],
+    ['UNDER_REVIEW', listingEvidence, ['Resolve report', 'Dismiss report', 'Hide listing']],
+    ['UNDER_REVIEW', applicationEvidence, ['Resolve report', 'Dismiss report']],
+    ['RESOLVED', { ...evidence, targetState: 'SUSPENDED' }, ['Restore profile']],
+    ['DISMISSED', applicationEvidence, []]
+  ] as const)('offers a %s report only the actions it accepts', async (status, report, labels) => {
+    mocks.queue.results = [queueItem]
+    mocks.open.mockResolvedValueOnce({ ...report, status })
+    const user = userEvent.setup()
+    renderWithAppProviders(<SocialModerationPage />)
+    await user.click(screen.getByRole('button', { name: 'Open report' }))
+    await screen.findByText('Captured report details.')
+    const panel = screen.getByRole('complementary', { name: 'Opened report evidence' })
+    const offered = within(panel)
+      .queryAllByRole('button')
+      .map((button) => button.textContent)
+      .filter((label) => label !== 'Table expectations')
+    expect(offered).toEqual(labels)
+  })
+
+  it('marks the open report in the queue and moves focus to it', async () => {
+    mocks.queue.results = [queueItem]
+    const user = userEvent.setup()
+    renderWithAppProviders(<SocialModerationPage />)
+    expect(screen.getByRole('article')).not.toHaveAttribute('aria-current')
+    await user.click(screen.getByRole('button', { name: 'Open report' }))
+    await screen.findByText('Captured report details.')
+    expect(screen.getByRole('article')).toHaveAttribute('aria-current', 'true')
+    const panel = screen.getByRole('complementary', { name: 'Opened report evidence' })
+    expect(within(panel).getByRole('heading', { name: 'Harassment' })).toHaveFocus()
+  })
+
+  it.each([
+    [
+      'profile',
+      evidence,
+      'ReportedPlayer',
+      ['Harassment', 'Reported by @Reporter', 'Reported player: @ReportedPlayer']
+    ],
+    [
+      'listing',
+      listingEvidence,
+      'ReportedHost',
+      [
+        'Listing: The Sunken Keep',
+        'Location: Austin, TX',
+        'Schedule: Friday at 19:00 (weekly) — Snacks provided',
+        'A weekly dungeon crawl.'
+      ]
+    ],
+    [
+      'application',
+      applicationEvidence,
+      'ReportedApplicant',
+      ['Listing: The Sunken Keep', 'Application status: Submitted', 'Let me in.']
+    ]
+  ] as const)('shows %s evidence in plain words', async (_kind, report, username, facts) => {
+    mocks.queue.results = [queueItem]
+    mocks.open.mockResolvedValueOnce(report)
+    const user = userEvent.setup()
+    renderWithAppProviders(<SocialModerationPage />)
+    await user.click(screen.getByRole('button', { name: 'Open report' }))
+    expect(await screen.findByRole('link', { name: `@${username}` })).toHaveAttribute(
+      'href',
+      '/social/profiles/cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+    )
+    const panel = screen.getByRole('complementary', { name: 'Opened report evidence' })
+    for (const fact of facts) expect(panel).toHaveTextContent(fact)
+    expect(panel).not.toHaveTextContent('PublicId')
+  })
+
   it('keeps evidence and reason visible when an action fails', async () => {
     mocks.queue.results = [queueItem]
+    mocks.open.mockResolvedValue({ ...evidence, status: 'UNDER_REVIEW' })
     mocks.review.mockRejectedValueOnce(new Error('Action failed.'))
     const user = userEvent.setup()
     renderWithAppProviders(<SocialModerationPage />)
@@ -215,7 +373,7 @@ describe('native Social moderation page', () => {
     await screen.findByText('Captured report details.')
     const reason = screen.getByRole('textbox', { name: 'Audit reason' })
     await user.type(reason, 'Keep this reason.')
-    await user.click(screen.getByRole('button', { name: 'Record action' }))
+    await user.click(screen.getByRole('button', { name: 'Resolve report' }))
     expect(await screen.findByText('Action failed.')).toBeVisible()
     expect(screen.getByText('Captured report details.')).toBeVisible()
     expect(reason).toHaveValue('Keep this reason.')
@@ -223,13 +381,14 @@ describe('native Social moderation page', () => {
 
   it('clears a failed action and its reason when the report is reopened', async () => {
     mocks.queue.results = [queueItem]
+    mocks.open.mockResolvedValue({ ...evidence, status: 'UNDER_REVIEW' })
     mocks.review.mockRejectedValueOnce(new Error('Action failed.'))
     const user = userEvent.setup()
     renderWithAppProviders(<SocialModerationPage />)
     await user.click(screen.getByRole('button', { name: 'Open report' }))
     await screen.findByText('Captured report details.')
     await user.type(screen.getByRole('textbox', { name: 'Audit reason' }), 'Keep this reason.')
-    await user.click(screen.getByRole('button', { name: 'Record action' }))
+    await user.click(screen.getByRole('button', { name: 'Resolve report' }))
     await screen.findByText('Action failed.')
     await user.click(screen.getByRole('button', { name: 'Open report' }))
     await waitFor(() => expect(screen.queryByText('Action failed.')).not.toBeInTheDocument())

@@ -240,7 +240,8 @@ describe('native Social reporting contracts', () => {
       ...summary,
       reporter: { profilePublicId: id, username: 'Reporter' },
       details: report.details,
-      evidence: report.evidenceSnapshot
+      evidence: report.evidenceSnapshot,
+      targetState: 'ACTIVE'
     }
     expect(socialModerationEvidenceDtoSchema.safeParse(detail).success).toBe(true)
     expect(

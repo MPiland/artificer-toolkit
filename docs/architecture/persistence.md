@@ -1740,7 +1740,8 @@ row's listing and deletes rows whose listing no longer exists), then deploy norm
 `social/reports:create` captures bounded server-side evidence and consumes the REPORT allowance in one mutation.
 `social/moderation` lists a metadata-only queue by derived priority, and `open` and `review` are mutations that
 append a `socialModerationActions` audit row (including a VIEWED audit on every evidence read) with optimistic
-version checks. `social/listingModeration` (hide and restore) and `social/profileModeration` (suspend and
+version checks. Each returns the evidence as captured plus `targetState`, the profile or listing's current
+moderation state, so the page offers only the action that would change it. `social/listingModeration` (hide and restore) and `social/profileModeration` (suspend and
 restore) change visibility, versions, audit and cleanup scheduling in one transaction. Account cleanup
 (`social/accountCleanup:run`) deletes blocks and invitations in bounded pages. Retention (`social/retention`,
 internal `preview` and `apply`, operator command `social:retention:convex`) scans at most eight source rows per

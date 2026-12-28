@@ -169,18 +169,20 @@ describe('native profile moderation', () => {
       },
       username: 'AdmissionPlayer'
     })
-    await moderator.caller.mutation(moderate, {
+    const suspended = await moderator.caller.mutation(moderate, {
       reportPublicId: report.reportPublicId,
       expectedVersion: 0,
       action: 'SUSPEND_PROFILE',
       reason: 'Suspend host.'
     })
-    await moderator.caller.mutation(moderate, {
+    expect(suspended).toMatchObject({ targetState: 'SUSPENDED' })
+    const restored = await moderator.caller.mutation(moderate, {
       reportPublicId: report.reportPublicId,
       expectedVersion: 1,
       action: 'RESTORE_PROFILE',
       reason: 'Restore host.'
     })
+    expect(restored).toMatchObject({ targetState: 'ACTIVE' })
     await expect(
       base.owner.caller.query(getOwnedListing, { listingPublicId: base.listing.listingPublicId })
     ).resolves.toMatchObject({ status: 'CLOSED' })

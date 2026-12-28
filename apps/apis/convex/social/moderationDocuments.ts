@@ -41,6 +41,25 @@ export function presentReportSummary(report: SocialStoredReport) {
   })
 }
 
+async function readTargetState(ctx: QueryCtx, report: SocialStoredReport) {
+  const { targetProfileId, targetListingId } = report
+  if (targetProfileId) {
+    const profile = await ctx.db
+      .query('socialProfiles')
+      .withIndex('by_publicId', (q) => q.eq('id', targetProfileId))
+      .unique()
+    return profile?.status ?? null
+  }
+  if (targetListingId) {
+    const listing = await ctx.db
+      .query('socialListings')
+      .withIndex('by_publicId', (q) => q.eq('id', targetListingId))
+      .unique()
+    return listing?.moderationStatus ?? null
+  }
+  return null
+}
+
 export async function presentModerationReport(ctx: QueryCtx, report: SocialStoredReport) {
   const row = await ctx.db
     .query('socialProfiles')
@@ -58,7 +77,8 @@ export async function presentModerationReport(ctx: QueryCtx, report: SocialStore
     ...presentReportSummary(report),
     reporter,
     details: report.details,
-    evidence: report.evidenceSnapshot
+    evidence: report.evidenceSnapshot,
+    targetState: await readTargetState(ctx, report)
   })
 }
 
