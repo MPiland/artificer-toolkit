@@ -5,10 +5,8 @@ import { QueryClient, QueryClientProvider, queryOptions } from '@tanstack/react-
 import { useMemo, type ComponentProps } from 'react'
 import { useSelector } from '@tanstack/react-form'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  compactNodeRuntimeResponse,
-  type NodeRuntimeResolveRequestDto
-} from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
+import type { NodeRuntimeResolveRequestDto } from '@artificer-toolkit/schema/api/nodeRuntime'
+import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { proficiencyGrantDtoSchema } from '@artificer-toolkit/schema/grants/proficiency'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import type { GuidedAuthoringFrame } from '#forms/guided/GuidedAuthoringFrame'
@@ -184,7 +182,7 @@ describe('GuidedBackgroundAuthoring proficiencies', () => {
       mapId: 'background',
       values: savedValues()
     })
-    expect(ingress.values.proficiencies).toEqual(proficiencies)
+    expect(ingress.values).toHaveProperty('proficiencies', proficiencies)
   })
 
   it('offers only tools in the Tools list', async () => {
