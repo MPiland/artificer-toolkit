@@ -42,6 +42,7 @@ export function Header({
       : authoredSession?.provenanceKind === 'OWNED'
         ? 'Homebrew'
         : undefined
+  const isNeverSaved = authoredSession?.mode === 'create' && draftSaveStatus !== 'saved'
   // An autosaving form reports its save; others report unsaved edits.
   const saveStateLabel =
     draftSaveStatus === 'saving'
@@ -54,12 +55,14 @@ export function Header({
             ? 'Unsaved changes'
             : draftSaveStatus === 'saved'
               ? 'Saved'
-              : 'All changes saved'
+              : isNeverSaved
+                ? 'Not saved yet'
+                : 'All changes saved'
   const isUnsaved =
     draftSaveStatus === 'retrying' ||
     draftSaveStatus === 'replaced' ||
     (draftSaveStatus !== 'saving' && hasChanges)
-  const isSaved = draftSaveStatus !== 'saving' && !isUnsaved
+  const isSaved = draftSaveStatus !== 'saving' && !isUnsaved && !isNeverSaved
   return (
     <header className={styles.header}>
       <div className={styles.contextBar}>
