@@ -4324,11 +4324,12 @@
               "id": "AUTHORING-6.1"
             },
             {
-              "text": "Descendants recompile atomically, and published children and Campaign custody block deletion.",
+              "text": "Descendants recompile atomically when their base item is republished. An owner can delete a base item that has published variants or is used by a Campaign; the dependents keep working (ADR 0030).",
               "status": "DONE",
               "proof": [".codex/validation/phase82-c06-final/acceptance.md"],
               "origin": ["C06.2"],
-              "id": "AUTHORING-6.2"
+              "id": "AUTHORING-6.2",
+              "note": "Reworded 2026-12-28 with the user's approval (D238)."
             },
             {
               "text": "Canonical import handles unordered parents, exact replay and missing-derived backfill across all 371 items and the 500-item inheritance ceiling.",
@@ -4338,11 +4339,12 @@
               "id": "AUTHORING-6.3"
             },
             {
-              "text": "Deleted Equipment contributions disappear from active and saved Characters while unrelated private state survives.",
+              "text": "Deleting owned Equipment stops new copies; Characters that already hold it keep the item and its rules, and unrelated private state survives (ADR 0013).",
               "status": "DONE",
               "proof": [".codex/validation/phase82-equipment-acceptance/character-proof.md"],
               "origin": ["C06.4"],
-              "id": "AUTHORING-6.4"
+              "id": "AUTHORING-6.4",
+              "note": "Reworded 2026-12-28 with the user's approval (D238)."
             }
           ]
         },
@@ -4628,7 +4630,7 @@
         {
           "id": "AUTHORING-15",
           "title": "Control who can edit and use content",
-          "status": "DONE",
+          "status": "TODO",
           "journeyTests": [
             "apps/apis/convex/contentSnapshots/access.test.ts",
             "apps/apis/convex/campaigns/contentShares.test.ts"
@@ -4651,11 +4653,41 @@
               "id": "AUTHORING-15.2"
             },
             {
-              "text": "Share removal enforces the recorded author, current version and actor-bound replay; anonymous, outsider, foreign, archived and corrupt cases fail closed.",
+              "text": "A share can be removed by its recorded author or the Campaign owner, at the current version and with actor-bound replay; other members, anonymous, outsider, foreign, archived and corrupt cases fail closed.",
               "status": "DONE",
               "proof": [".codex/validation/phase82-c15-final/acceptance.md"],
               "origin": ["C15.3"],
-              "id": "AUTHORING-15.3"
+              "id": "AUTHORING-15.3",
+              "note": "Reworded 2026-12-28 with the user's approval (D238)."
+            },
+            {
+              "id": "AUTHORING-15.4",
+              "text": "An active Campaign member can open homebrew shared with that Campaign from Campaign content and read its page, masked for their maturity setting, with no edit or artwork controls; access ends when the share is removed or they leave the Campaign, and outsiders are refused.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "UAT round 1 script check (2026-12-28, UAT-AUTHORING-11), user approved: Campaign members can open and read shared homebrew."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 5,
+            "rr": 2,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "AUTHORING-15.T1",
+              "status": "TODO",
+              "closes": ["AUTHORING-15.4"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 2,
+                "size": 3
+              },
+              "text": "Authorize the authored detail read through an active Campaign share (membership, active share, active version, maturity masking) without widening canReadAuthoredRoot for its other callers; link each shared row in CampaignContent to the read-only detail page. Real-code Convex tests for member, GM, former member, removed share, outsider and masked viewer, plus a journey test. Then update UAT-AUTHORING-11 step 6."
             }
           ]
         },
@@ -4697,7 +4729,7 @@
         {
           "id": "AUTHORING-17",
           "title": "Creature AC is computed from what it wears and holds",
-          "status": "DONE",
+          "status": "TODO",
           "journeyTests": ["apps/apis/convex/encounters/creatureEditArmorClass.test.ts"],
           "journeyStatus": "verified",
           "origin": [],
@@ -4705,7 +4737,7 @@
           "acs": [
             {
               "text": "A Creature's authored loadout places each item in the main hand, off hand, carried or worn, with at most one item per hand and a two-handed weapon blocking the off hand; an Encounter instance copies the loadout, and the GM can change it for that instance.",
-              "status": "DONE",
+              "status": "TODO",
               "proof": [
                 "apps/apis/convex/encounters/creatureEditArmorClass.test.ts",
                 "apps/web/src/forms/tests/AuthoredDomainAuthoringLayout.test.tsx",
@@ -4717,7 +4749,7 @@
                 "packages/rules-runtime/src/__tests__/encounterDisarmSettlement.test.ts"
               ],
               "origin": [],
-              "note": "Slice A (T1) done 2026-10-11: useState is MAIN_HAND | OFF_HAND | CARRIED | WORN; publication and the instance replacement refuse a two-handed item in or blocking the off hand (red-first proof with both checks neutralized); SRD Creatures get deterministic hands; Disarm moves an item from either hand. T4 done 2026-10-11: the editor test sets Off hand and the natural armor bonus and submits them; the journey copies the SRD Goblin, publishes, and refuses a two-handed main-hand item beside the shield.",
+              "note": "Slice A (T1) done 2026-10-11: useState is MAIN_HAND | OFF_HAND | CARRIED | WORN; publication and the instance replacement refuse a two-handed item in or blocking the off hand (red-first proof with both checks neutralized); SRD Creatures get deterministic hands; Disarm moves an item from either hand. T4 done 2026-10-11: the editor test sets Off hand and the natural armor bonus and submits them; the journey copies the SRD Goblin, publishes, and refuses a two-handed main-hand item beside the shield. Reopened 2026-12-28: the room command exists, but no screen lets the GM change an instance's equipment (UAT-AUTHORING-6 step 10).",
               "id": "AUTHORING-17.1"
             },
             {
@@ -4769,8 +4801,26 @@
               "text": "Creature editor loadout hands and natural armor fields, and the Encounter instance AC recompute; journey test from editing a Creature to its instance's AC. Also prove red the two slice B tests written after their fix: neutralize the loadout-replacement AC check in actorEquipment.ts and the effective-AC read for a replaced shield, confirm equipmentCommands.test.ts fails for the right reason, and restore.",
               "status": "DONE",
               "closes": ["AUTHORING-17.1", "AUTHORING-17.2"]
+            },
+            {
+              "id": "AUTHORING-17.T5",
+              "status": "TODO",
+              "closes": ["AUTHORING-17.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 2,
+                "size": 3
+              },
+              "text": "Give the GM a control in the Encounter creature panel to change one instance's equipment and hands through the existing REPLACE_CREATURE_EQUIPMENT command, showing the new AC and the room's refusal reason (two-handed item beside a shield). UX pass with impeccable. Real-code component and journey tests. Then restore UAT-AUTHORING-6 step 10 to the shipped control."
             }
-          ]
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 5,
+            "rr": 2,
+            "size": 3
+          }
         },
         {
           "id": "AUTHORING-18",
@@ -7293,11 +7343,12 @@
               "id": "SHEET-4.2"
             },
             {
-              "text": "Deleting owned Equipment reconciles active and saved inventory and removes that source's action, charge resource, proficiency and equipped-only modifier while keeping other sources.",
+              "text": "After owned Equipment is deleted, inventory rows a Character already holds keep their action, charge resource, proficiency and equipped-only modifier; the deleted item is no longer offered when adding Equipment.",
               "status": "DONE",
               "proof": [".codex/validation/phase82-p07-final/acceptance.md"],
               "origin": ["P07.3"],
-              "id": "SHEET-4.3"
+              "id": "SHEET-4.3",
+              "note": "Reworded 2026-12-28 with the user's approval (D238)."
             },
             {
               "text": "Anonymous and foreign calls are denied, and Campaign-custody failures roll back.",

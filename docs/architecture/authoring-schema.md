@@ -436,8 +436,9 @@ parent import. The mechanics audit index is checked but not persisted. Class pub
 requires a current, readable BASE parent in the same System for each SUBCLASS; self-parenting
 is forbidden. The root's optional `parentClassId` stores null for BASE and the parent UUID for
 SUBCLASS, indexed by `(systemId, subjectKind, parentClassId)`. Exact canonical replay backfills
-missing parent metadata and compilation without changing source documents. Deletion and conversion
-to SUBCLASS reject if published children exist or same-System Class metadata is still unbackfilled.
+missing parent metadata and compilation without changing source documents. Conversion
+to SUBCLASS rejects if published children exist or same-System Class metadata is still unbackfilled.
+An owner's delete is never blocked by dependents: they keep a deleted-parent reference and their compiled mechanics (ADR 0030).
 Parent/dependency checks and writes share the commit mutation, so concurrent child publication cannot bypass the guard.
 Race uses the same current-parent contract for BASE/SUBRACE, with `parentRaceId` null for BASE or
 the parent UUID for SUBRACE and an index on `(systemId, subjectKind, parentRaceId)`. Publication
@@ -448,8 +449,8 @@ dependent whose stored document fails the current schema is named. The seed pass
 the changed subjects a later batch replaces (`reimportedSubjectIds`); a Race or Equipment parent
 replace leaves those dependents to their own import, which compiles them against the current parent.
 The family limit is 500 records including the BASE; SUBRACE admission reads the sibling index in
-the publication transaction and excludes itself on replacement. Published children block BASE
-deletion and conversion to SUBRACE. Internal canonical `raceRelationships.syncDerived` fills only
+the publication transaction and excludes itself on replacement. Published children block
+conversion to SUBRACE but not deletion of the BASE; they keep their compiled mechanics (ADR 0030). Internal canonical `raceRelationships.syncDerived` fills only
 missing parent metadata/compilation and family keys and rejects conflicts. Import now records exact
 Race parent UUIDs and selection-mode metadata; seed runs the derived pass BASE before SUBRACE,
 and audit checks current-parent compilation and family keys. This local wiring has not been deployed.
@@ -468,8 +469,8 @@ within the existing bounded import batches. Replay only backfills
 missing evidence and rejects conflicting metadata or compilation. Publication fails closed while parent
 metadata is incomplete. Parent publication and descendant recompilation share one mutation: cycles,
 unreadable parents or invalid descendants roll back the entire change. Derived compilation updates do
-not replace descendant source documents, checksums, timestamps or working drafts. Parent deletion
-rejects published variants. Chains and descendant traversal use the existing 500-item inline authoring
+not replace descendant source documents, checksums, timestamps or working drafts. Deleting a
+parent keeps its published variants with their compiled mechanics (ADR 0030). Chains and descendant traversal use the existing 500-item inline authoring
 ceiling and fail rather than truncate. This is current-source behavior, not source history or consumer pins.
 Equipment detail/edit reads resolve UUIDs and public aliases directly through native detail queries;
 active and draft views remain distinct. The detail response can request referenced classes,

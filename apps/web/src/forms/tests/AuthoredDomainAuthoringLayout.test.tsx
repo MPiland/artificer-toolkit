@@ -180,7 +180,7 @@ describe('non-character authored domain layout coverage', () => {
     useFixtureNodeRuntimeResolver()
     render(<TestRouterProvider>{renderCreateLayout('race')}</TestRouterProvider>)
 
-    expect(await screen.findByText('All changes saved')).toBeInTheDocument()
+    expect(await screen.findByText('Not saved yet')).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: /Use an existing race/i }))
 
     const picker = await screen.findByRole('combobox', { name: /Search races/i })
@@ -197,7 +197,7 @@ describe('non-character authored domain layout coverage', () => {
     expect(screen.getAllByText('Elf').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('SRD')).toBeInTheDocument()
     expect(screen.getByText(/Elves are magical people/i)).toBeInTheDocument()
-    expect(screen.getByText('All changes saved')).toBeInTheDocument()
+    expect(screen.getByText('Not saved yet')).toBeInTheDocument()
     expect(convexMocks.mutation).not.toHaveBeenCalled()
 
     const createCopy = screen.getByRole('button', { name: /Create copy/i })

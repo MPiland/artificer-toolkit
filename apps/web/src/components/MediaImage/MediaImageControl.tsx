@@ -19,6 +19,9 @@ export function MediaImageControl({
   const imageQuery = useMediaImage(target, 'THUMBNAIL')
   const image = imageQuery.data ?? null
   const actionLabel = image && variant === 'artwork' ? 'Change image' : label
+  const disabledLabel = target
+    ? `${label} is read-only.`
+    : 'Enter a name and save the draft to add an image.'
 
   return (
     <div className={styles.control}>
@@ -43,11 +46,7 @@ export function MediaImageControl({
           </span>
         </Tooltip>
       ) : variant === 'artwork' ? (
-        <Tooltip
-          label={
-            disabled ? (target ? `${label} is read-only.` : 'Save the draft first.') : actionLabel
-          }
-        >
+        <Tooltip label={disabled ? disabledLabel : actionLabel}>
           <span>
             <UnstyledButton
               aria-label={actionLabel}
@@ -70,9 +69,7 @@ export function MediaImageControl({
           </span>
         </Tooltip>
       ) : (
-        <Tooltip
-          label={disabled ? (target ? `${label} is read-only.` : 'Save the draft first.') : label}
-        >
+        <Tooltip label={disabled ? disabledLabel : label}>
           <span>
             <Button
               disabled={disabled}
