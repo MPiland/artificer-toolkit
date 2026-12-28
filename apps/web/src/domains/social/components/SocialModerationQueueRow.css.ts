@@ -12,7 +12,7 @@ export const row = style({
       border: `1px solid ${foundationVars.color.border.subtle}`,
       borderRadius: foundationVars.radius.lg,
       background: foundationVars.color.surface.panel,
-      selectors: { '&[aria-current]': { borderColor: foundationVars.color.border.strong } },
+      selectors: { '&[aria-current]': { borderColor: foundationVars.color.accent.border } },
       '@media': { [media.mobile]: { gridTemplateColumns: '1fr', padding: foundationVars.space[4] } }
     }
   }
