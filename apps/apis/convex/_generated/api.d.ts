@@ -306330,6 +306330,7 @@ export declare const api: {
           reporter: { profilePublicId: string; username: string };
           status: "SUBMITTED" | "UNDER_REVIEW" | "RESOLVED" | "DISMISSED";
           targetKind: "PROFILE" | "LISTING" | "APPLICATION";
+          targetState: "ACTIVE" | "SUSPENDED" | "VISIBLE" | "HIDDEN" | null;
           updatedAt: string;
           version: number;
         }
@@ -306915,6 +306916,7 @@ export declare const api: {
           reporter: { profilePublicId: string; username: string };
           status: "SUBMITTED" | "UNDER_REVIEW" | "RESOLVED" | "DISMISSED";
           targetKind: "PROFILE" | "LISTING" | "APPLICATION";
+          targetState: "ACTIVE" | "SUSPENDED" | "VISIBLE" | "HIDDEN" | null;
           updatedAt: string;
           version: number;
         }
@@ -307040,6 +307042,7 @@ export declare const api: {
           reporter: { profilePublicId: string; username: string };
           status: "SUBMITTED" | "UNDER_REVIEW" | "RESOLVED" | "DISMISSED";
           targetKind: "PROFILE" | "LISTING" | "APPLICATION";
+          targetState: "ACTIVE" | "SUSPENDED" | "VISIBLE" | "HIDDEN" | null;
           updatedAt: string;
           version: number;
         }
@@ -307167,6 +307170,7 @@ export declare const api: {
           reporter: { profilePublicId: string; username: string };
           status: "SUBMITTED" | "UNDER_REVIEW" | "RESOLVED" | "DISMISSED";
           targetKind: "PROFILE" | "LISTING" | "APPLICATION";
+          targetState: "ACTIVE" | "SUSPENDED" | "VISIBLE" | "HIDDEN" | null;
           updatedAt: string;
           version: number;
         }
