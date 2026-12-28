@@ -2,13 +2,13 @@ const MAX_RETRIES = 4
 const BASE_DELAY_MS = 500
 const MAX_DELAY_MS = 15_000
 
-function isTokenRequest(input: RequestInfo | URL, init?: RequestInit) {
+const RETRIED_READS = ['/convex/token', '/get-session']
+
+function isAuthRead(input: RequestInfo | URL, init?: RequestInit) {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
-  return (
-    method.toUpperCase() === 'GET' &&
-    new URL(url, 'http://localhost').pathname.endsWith('/convex/token')
-  )
+  const { pathname } = new URL(url, 'http://localhost')
+  return method.toUpperCase() === 'GET' && RETRIED_READS.some((path) => pathname.endsWith(path))
 }
 
 function retryDelayMs(response: Response | undefined, attempt: number) {
@@ -25,13 +25,13 @@ function retryDelayMs(response: Response | undefined, attempt: number) {
 }
 
 /**
- * Fetch for the Better Auth client. The Convex provider reads any failed token fetch as "signed
- * out", so a transient failure (429, 5xx, network) of the idempotent token request is retried with
+ * Fetch for the Better Auth client. The Convex provider reads any failed session or token fetch
+ * as "signed out", so a transient failure (429, 5xx, network) of either idempotent read is retried with
  * bounded backoff, honoring Retry-After, instead of surfacing as a guest. Only a definitive response
  * (200, 401, ...) or exhausted retries reach the caller. All other requests pass through untouched.
  */
-export async function fetchWithTokenRetry(input: RequestInfo | URL, init?: RequestInit) {
-  if (!isTokenRequest(input, init)) return fetch(input, init)
+export async function fetchWithAuthReadRetry(input: RequestInfo | URL, init?: RequestInit) {
+  if (!isAuthRead(input, init)) return fetch(input, init)
 
   for (let attempt = 0; ; attempt++) {
     let response: Response | undefined
