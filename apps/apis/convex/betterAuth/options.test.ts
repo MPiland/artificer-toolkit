@@ -5,7 +5,7 @@ import { createAuthOptions } from '../authFactory.helper'
 import schema from '../schema'
 import { createAuthAdapterOptions } from './options'
 
-it.each(['/convex/token', '/get-session'])(
+it.each(['/convex/token', '/get-session'] as const)(
   'rate limits %s, read once per page view, with headroom over measured CI peaks',
   async (path) => {
     const t = convexTest(schema, import.meta.glob('../**/*.*s'))
