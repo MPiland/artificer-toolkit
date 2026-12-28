@@ -189,7 +189,7 @@ const collaborationAuthors: Array<{
 const sessionControlOwners = new Set<string>()
 const inventoryOwners = new Set<string>()
 const sceneOwners = new Set<string>()
-const workloadCampaignOwners = new Set<string>()
+const deletedCampaignOwners = new Set<string>()
 const vttCampaigns: Array<{ owner: ConvexHttpClient; campaignId: string }> = []
 const characterBrowserAuthors: Array<{
   client: ConvexHttpClient
@@ -761,7 +761,7 @@ async function cleanup() {
     assert.equal(campaigns.isDone, true, 'Fresh Encounter fixture exceeds one Campaign page.')
     for (const campaign of campaigns.page) {
       assert.equal(campaign.name, 'Encounter execution fixture')
-      if (workloadCampaignOwners.has(fixture.ownerUserId)) {
+      if (deletedCampaignOwners.has(fixture.ownerUserId)) {
         assert.deepEqual(
           await client.mutation(api.campaigns.deletion.remove, {
             campaignId: campaign.id,
@@ -778,7 +778,7 @@ async function cleanup() {
           remaining.page.some((item) => item.id === campaign.id),
           false
         )
-        await waitForCampaignDeletion(client, campaign.id, 'Workload')
+        await waitForCampaignDeletion(client, campaign.id, 'Fixture')
         continue
       }
       if (sceneOwners.has(fixture.ownerUserId)) {
@@ -2670,6 +2670,8 @@ try {
   } else if (process.argv.includes('--campaign-content-browser')) {
     const owner = await createAuthor()
     const other = await createAuthor()
+    // The Player withdraws a share here, which removeFixtureCampaign refuses to clean up.
+    deletedCampaignOwners.add(owner.identity.userId)
     encounterCampaignAuthors.push({
       client: owner.client,
       ownerUserId: owner.identity.userId,
@@ -2962,7 +2964,7 @@ try {
       zoneMoveBrowser ||
       workload
     if (lifecycle) sceneOwners.add(owner.identity.userId)
-    if (workload) workloadCampaignOwners.add(owner.identity.userId)
+    if (workload) deletedCampaignOwners.add(owner.identity.userId)
     characterFixtures.push({ userId: player.identity.userId, characterId })
     encounterCampaignAuthors.push({
       client: owner.client,
