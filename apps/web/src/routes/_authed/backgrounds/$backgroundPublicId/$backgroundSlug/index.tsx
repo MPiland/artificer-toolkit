@@ -30,7 +30,8 @@ export const Route = createFileRoute('/_authed/backgrounds/$backgroundPublicId/$
         getBackground({
           id: params.backgroundPublicId,
           meta: backgroundDetailMeta,
-          view
+          view,
+          campaignId: search.campaignId
         })
       )
     )
@@ -55,6 +56,7 @@ export const Route = createFileRoute('/_authed/backgrounds/$backgroundPublicId/$
       throw redirect({
         to: '/backgrounds/$backgroundPublicId/$backgroundSlug',
         params: buildBackgroundRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true
       })
     }
@@ -67,10 +69,12 @@ export const Route = createFileRoute('/_authed/backgrounds/$backgroundPublicId/$
 function BackgroundDetailRoute() {
   const { backgroundId, view } = Route.useLoaderData()
   const { backgroundPublicId } = Route.useParams()
+  const { campaignId } = Route.useSearch()
   const { data: response } = useGetBackground({
     id: backgroundPublicId,
     meta: backgroundDetailMeta,
-    view
+    view,
+    campaignId
   })
 
   return (

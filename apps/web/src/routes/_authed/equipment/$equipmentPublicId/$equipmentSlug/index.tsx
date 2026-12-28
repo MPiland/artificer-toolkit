@@ -27,7 +27,12 @@ export const Route = createFileRoute('/_authed/equipment/$equipmentPublicId/$equ
     const view = resolveAuthoredDetailView(search, location.pathname)
     const response = equipmentResponseDtoSchema.parse(
       await context.queryClient.ensureQueryData(
-        getEquipment({ id: params.equipmentPublicId, meta: equipmentDetailMeta, view })
+        getEquipment({
+          id: params.equipmentPublicId,
+          meta: equipmentDetailMeta,
+          view,
+          campaignId: search.campaignId
+        })
       )
     )
     const draft = response?.draft ?? null
@@ -46,6 +51,7 @@ export const Route = createFileRoute('/_authed/equipment/$equipmentPublicId/$equ
     ) {
       throw redirect({
         params: buildEquipmentRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true,
         to: '/equipment/$equipmentPublicId/$equipmentSlug'
       })
@@ -59,10 +65,12 @@ export const Route = createFileRoute('/_authed/equipment/$equipmentPublicId/$equ
 function EquipmentDetailRoute() {
   const { equipmentId, view } = Route.useLoaderData()
   const { equipmentPublicId } = Route.useParams()
+  const { campaignId } = Route.useSearch()
   const { data: response } = useGetEquipment({
     id: equipmentPublicId,
     meta: equipmentDetailMeta,
-    view
+    view,
+    campaignId
   })
 
   return (

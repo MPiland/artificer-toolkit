@@ -509,6 +509,28 @@ describe('authored domain detail pages', () => {
     expect(screen.queryByText('00000000-0000-0000-0007-000200000000')).not.toBeInTheDocument()
   })
 
+  it('offers no way to change, copy or export a spell read through a Campaign share', () => {
+    renderWithAppProviders(
+      <SpellDetailPage
+        draft={null}
+        response={{
+          ...spellResponse,
+          meta: spellReferences,
+          permissions: { canView: true, canEdit: false, canCopy: false, canDelete: false }
+        }}
+        spellId='spell-sea-step'
+        view='active'
+      />
+    )
+
+    expect(screen.getByRole('heading', { name: /sea step/i })).toBeInTheDocument()
+    expect(screen.getByText('Move like water.')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /edit|duplicate|delete|draft|export|artwork|image/i })
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('input[type="file"]')).toBeNull()
+  })
+
   it('infers spell damage labels when detail references came from list metadata', () => {
     renderWithAppProviders(
       <SpellDetailPage
@@ -799,6 +821,41 @@ describe('authored domain detail pages', () => {
     expect(screen.queryByRole('heading', { name: /base race/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /speeds/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/parent race content is inherited/i)).not.toBeInTheDocument()
+  })
+
+  it('reads the parent of a shared subrace through the same Campaign', () => {
+    const campaignId = '33333333-3333-4333-8333-333333333333'
+    nativeQueries.parent.mockReturnValue(null)
+    renderWithAppProviders(
+      <RaceDetailPage
+        campaignId={campaignId}
+        draft={null}
+        raceId='wood-elf'
+        response={{
+          ...dragonbornResponse,
+          publicId: 'wood-elf',
+          item: {
+            id: 'wood-elf',
+            label: 'Wood Elf',
+            description: 'Wood elves move quietly through the wild.',
+            status: 'ACTIVE',
+            category: 'SUBRACE',
+            parentRaceId: 'elf',
+            features: [],
+            userId: 'user-1',
+            systemId: SRD_SYSTEM_ID
+          }
+        }}
+        view='active'
+      />
+    )
+
+    expect(nativeQueries.parent).toHaveBeenCalledWith({
+      id: 'elf',
+      subjectKind: 'RACE',
+      view: 'active',
+      campaignId
+    })
   })
 
   it('renders feat prerequisites from structured data and hides empty mechanics', () => {

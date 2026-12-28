@@ -212,6 +212,7 @@ The [DEVICES](DEVICES/README.md) device pass (9 scenarios, run on a phone and a 
 | AUTHORING-15.1 | [UAT-AUTHORING-2](AUTHORING/UAT-AUTHORING-2.md), [UAT-AUTHORING-10](AUTHORING/UAT-AUTHORING-10.md) |
 | AUTHORING-15.2 | [UAT-AUTHORING-11](AUTHORING/UAT-AUTHORING-11.md)                                                  |
 | AUTHORING-15.3 | [UAT-AUTHORING-11](AUTHORING/UAT-AUTHORING-11.md)                                                  |
+| AUTHORING-15.4 | [UAT-AUTHORING-11](AUTHORING/UAT-AUTHORING-11.md)                                                  |
 | AUTHORING-16.1 | [UAT-AUTHORING-7](AUTHORING/UAT-AUTHORING-7.md)                                                    |
 | AUTHORING-16.2 | [UAT-AUTHORING-7](AUTHORING/UAT-AUTHORING-7.md)                                                    |
 | AUTHORING-17.1 | [UAT-AUTHORING-6](AUTHORING/UAT-AUTHORING-6.md)                                                    |
