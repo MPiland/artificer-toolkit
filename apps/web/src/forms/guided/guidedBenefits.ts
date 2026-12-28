@@ -45,7 +45,10 @@ export function hasAdvancedGrants(
   grants: FeatureGrantsDto | undefined,
   kinds: readonly BenefitKind[]
 ): boolean {
-  const total = Object.values(grants ?? {}).reduce((count, list) => count + (list?.length ?? 0), 0)
+  const total = Object.values(grants ?? {}).reduce(
+    (count, value) => count + (Array.isArray(value) ? value.length : value ? 1 : 0),
+    0
+  )
   return total > readBenefitRows(grants, kinds).length
 }
 
@@ -73,7 +76,10 @@ export function writeBenefitRows(
     spells: replaceOwned(grants?.spells, rows, owned(readSpell), buildSpell),
     modifiers: replaceOwned(grants?.modifiers, rows, owned(readBonus), buildBonus)
   }
-  const entries = Object.entries(next).filter(([, list]) => list?.length)
+  // Spell slots are one table rather than a list.
+  const entries = Object.entries(next).filter(([, value]) =>
+    Array.isArray(value) ? value.length : value
+  )
   return entries.length ? Object.fromEntries(entries) : undefined
 }
 
@@ -217,6 +223,7 @@ function buildSpell(row: BenefitRow, order: number): SpellGrant | null {
 }
 
 function readBonus(grant: ModifierGrant): BenefitRow | null {
+  const { payload } = grant
   if (
     grant.selectionKind !== 'GRANTED' ||
     grant.scope !== 'GLOBAL' ||
@@ -229,12 +236,13 @@ function readBonus(grant: ModifierGrant): BenefitRow | null {
       'domain',
       'payload'
     ]) ||
-    grant.payload.valueKind !== 'FIXED' ||
-    !hasOnlyKeys(grant.payload, ['valueKind', 'amount'])
+    !('valueKind' in payload) ||
+    payload.valueKind !== 'FIXED' ||
+    !hasOnlyKeys(payload, ['valueKind', 'amount'])
   ) {
     return null
   }
-  const row = { id: grant.id, kind: 'BONUS', amount: grant.payload.amount } as const
+  const row = { id: grant.id, kind: 'BONUS', amount: payload.amount } as const
 
   if (grant.valueDomainCode === 'ARMOR_CLASS' || grant.valueDomainCode === 'HIT_POINTS_MAX') {
     return hasOnlyKeys(grant.domain, []) ? { ...row, target: grant.valueDomainCode } : null

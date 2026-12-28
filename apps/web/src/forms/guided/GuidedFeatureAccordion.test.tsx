@@ -19,7 +19,9 @@ vi.mock('#app/data/nodeRuntime/queries', () => ({
 
 const system = {
   ...authoredRouteStorySystem,
-  skills: [{ id: 'stealth-id', code: 'STEALTH', label: 'Stealth' }],
+  skills: [
+    { id: 'stealth-id', code: 'STEALTH', label: 'Stealth', governingAbilityDefinitionId: null }
+  ],
   languages: [{ id: 'elvish-id', code: 'ELVISH', label: 'Elvish' }]
 }
 
@@ -123,7 +125,9 @@ function savedFeature() {
   return featureDtoSchema.parse(saved[0])
 }
 
-const senseGrant = {
+type Grants = NonNullable<FeatureDto['grants']>
+
+const senseGrant: NonNullable<Grants['senses']>[number] = {
   grantKind: 'SENSE_GRANT',
   id: 'sense-1',
   order: 1,
@@ -132,9 +136,9 @@ const senseGrant = {
   authoringModeKind: 'SELECTED',
   senseIds: [darkvisionId],
   range: { id: 'sense-1-range', rangeKind: 'DISTANCE', amount: 60, unit: 'FEET' }
-} as const
+}
 
-const anySkillGrant = {
+const anySkillGrant: NonNullable<Grants['proficiencies']>[number] = {
   grantKind: 'PROFICIENCY_GRANT',
   id: 'any-skill',
   order: 1,
@@ -145,7 +149,7 @@ const anySkillGrant = {
   level: 'FULL',
   authoringModeKind: 'ALL',
   proficiencyKind: 'SKILL'
-} as const
+}
 
 describe('GuidedFeatureAccordion', () => {
   beforeEach(() => {
@@ -305,6 +309,21 @@ describe('GuidedFeatureAccordion', () => {
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(savedFeature().grants?.proficiencies).toEqual([anySkillGrant])
+  })
+
+  it('keeps a spell slot table while editing benefits', async () => {
+    const spellSlots: Grants['spellSlots'] = { id: 'slots', resetKind: 'LONG_REST', levels: [] }
+    const user = renderStep({ grants: { spellSlots } })
+
+    expect(screen.getByText('Some of this feature is edited in Advanced')).toBeInTheDocument()
+    await user.click(givesCard())
+    await pick(user, 'What do they get?', /^Special sense/)
+    await pick(user, 'Which sense?', 'Darkvision')
+    expect(saved[0].grants?.spellSlots).toEqual(spellSlots)
+
+    await user.click(screen.getByRole('button', { name: 'Remove benefit 1' }))
+
+    expect(saved[0].grants).toEqual({ spellSlots })
   })
 
   it('keeps an action type and charge it does not edit', async () => {
