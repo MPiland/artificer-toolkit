@@ -18,7 +18,7 @@ afterEach(() => {
 
 const setRoleReference = makeFunctionReference<
   'mutation',
-  { userId: string; role: 'user' | 'superadmin' },
+  { email: string; role: 'user' | 'superadmin' },
   null
 >('authAdmin:setRole')
 
@@ -62,26 +62,32 @@ async function fixture() {
 
 describe('Better Auth superadmin boundary', () => {
   it('uses an internal-only mutation and the current stored role, never token role claims', async () => {
-    const { t, caller, identity } = await fixture()
+    const { t, caller, user, identity } = await fixture()
     expect(setRole.isInternal).toBe(true)
     expect(identity.role).toBe('user')
     await expect(t.run(requireSuperadmin)).rejects.toThrow('Unauthenticated')
     await expect(caller.run(requireSuperadmin)).rejects.toThrow('Forbidden')
-    await t.mutation(setRoleReference, { userId: identity.userId, role: 'superadmin' })
+    // The operator types the email as they know it: padded and in any case.
+    await t.mutation(setRoleReference, {
+      email: `  ${user.email.toUpperCase()}  `,
+      role: 'superadmin'
+    })
     await expect(caller.run(requireSuperadmin)).resolves.toEqual({
       ...identity,
       role: 'superadmin'
     })
     expect((await caller.query(api.account.session, {})).isSuperAdmin).toBe(true)
-    await t.mutation(setRoleReference, { userId: identity.userId, role: 'user' })
+    await t.mutation(setRoleReference, { email: user.email, role: 'user' })
     await expect(caller.run(requireSuperadmin)).rejects.toThrow('Forbidden')
     expect((await caller.query(api.account.session, {})).isSuperAdmin).toBe(false)
   })
 
   it('rejects unknown, unverified, banned, or invalid promotion targets', async () => {
-    const { t, user, identity } = await fixture()
-    for (const userId of ['invalid', crypto.randomUUID()]) {
-      await expect(t.mutation(setRoleReference, { userId, role: 'superadmin' })).rejects.toThrow()
+    const { t, user } = await fixture()
+    for (const email of ['invalid', 'nobody@example.invalid']) {
+      await expect(t.mutation(setRoleReference, { email, role: 'superadmin' })).rejects.toThrow(
+        `No account has the email "${email}"`
+      )
     }
     for (const update of [{ emailVerified: false }, { emailVerified: true, banned: true }]) {
       await t.run((ctx) =>
@@ -91,7 +97,7 @@ describe('Better Auth superadmin boundary', () => {
       )
       await expect(
         t.mutation(setRoleReference, {
-          userId: identity.userId,
+          email: user.email,
           role: 'superadmin'
         })
       ).rejects.toThrow('verified, active')
@@ -99,15 +105,15 @@ describe('Better Auth superadmin boundary', () => {
     // Demotion remains available even when an account is disabled.
     await expect(
       t.mutation(setRoleReference, {
-        userId: identity.userId,
+        email: user.email,
         role: 'user'
       })
     ).resolves.toBeNull()
   })
 
   it('rejects a banned account or revoked session even when its stored role is superadmin', async () => {
-    const { t, caller, user, session, identity } = await fixture()
-    await t.mutation(setRoleReference, { userId: identity.userId, role: 'superadmin' })
+    const { t, caller, user, session } = await fixture()
+    await t.mutation(setRoleReference, { email: user.email, role: 'superadmin' })
     await t.run((ctx) =>
       ctx.runMutation(components.betterAuth.adapter.updateOne, {
         input: {
@@ -136,10 +142,10 @@ describe('Better Auth superadmin boundary', () => {
   })
 
   it('rolls back a role change if the surrounding mutation fails', async () => {
-    const { t, caller, identity } = await fixture()
+    const { t, caller, user, identity } = await fixture()
     await expect(
       t.run(async (ctx) => {
-        await ctx.runMutation(setRoleReference, { userId: identity.userId, role: 'superadmin' })
+        await ctx.runMutation(setRoleReference, { email: user.email, role: 'superadmin' })
         throw new Error('Injected abort')
       })
     ).rejects.toThrow('Injected abort')

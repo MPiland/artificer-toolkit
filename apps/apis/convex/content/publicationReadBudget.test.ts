@@ -2,6 +2,7 @@ import { getFunctionName, makeFunctionReference, type FunctionReference } from '
 import { describe, expect, it } from 'vitest'
 import type { AuthoredPublishDraftInput } from '@artificer-toolkit/schema/api/authoredPublication'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { countDatabaseIo, createDatabaseIoTotals } from '../../tests/fixtures/databaseIo'
 import { publicationFixture } from '../../tests/fixtures/publication'
 import { api, internal } from '../_generated/api'
@@ -14,7 +15,7 @@ import { publishDraft } from './publication'
 // not grow with unrelated Homebrew. Before, every publish read each referenced kind's whole
 // catalogue (743 to 1,487 documents and 0.8 to 2.2 MB under the SRD).
 const HOMEBREW_PER_KIND = 3
-const setTier = makeFunctionReference<'mutation', { userId: string; tier: 'GM' }, null>(
+const setTier = makeFunctionReference<'mutation', { email: string; tier: 'GM' }, null>(
   'accountEntitlements:setTier'
 )
 const { subjects } = srdBaselineContent
@@ -37,7 +38,10 @@ async function seed() {
   )
   await fixture.t.action(internal.content.seed.seed, {})
   // The measured and unrelated drafts exceed the Free Homebrew allowance.
-  await fixture.t.mutation(setTier, { userId: fixture.first.userId, tier: 'GM' })
+  await fixture.t.mutation(setTier, {
+    email: await accountEmail(fixture.t, fixture.first.userId),
+    tier: 'GM'
+  })
   return fixture
 }
 

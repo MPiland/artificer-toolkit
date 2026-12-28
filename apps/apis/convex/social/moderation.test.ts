@@ -18,6 +18,7 @@ import {
   drainScheduledWork,
   scheduledSince
 } from '../../tests/fixtures/accountDeletion'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { fixture } from '../../tests/fixtures/socialWriters'
 import { api, components, internal } from '../_generated/api'
 import * as documents from './moderationDocuments'
@@ -52,7 +53,7 @@ const review = makeFunctionReference<
 >('social/moderation:review')
 const setRole = makeFunctionReference<
   'mutation',
-  { userId: string; role: 'user' | 'superadmin' },
+  { email: string; role: 'user' | 'superadmin' },
   null
 >('authAdmin:setRole')
 
@@ -66,7 +67,10 @@ async function setup() {
       details: 'Private reporter account of events'
     }
   })
-  await base.t.mutation(setRole, { userId: base.owner.userId, role: 'superadmin' })
+  await base.t.mutation(setRole, {
+    email: await accountEmail(base.t, base.owner.userId),
+    role: 'superadmin'
+  })
   const snapshot = () =>
     base.t.run(async (ctx) => ({
       reports: await ctx.db.query('socialReports').take(40),
@@ -377,7 +381,10 @@ describe('native Social moderation report review', () => {
   it('serializes conflicting reviewers into one transition and one audit', async () => {
     const base = await setup()
     const second = await base.addActor('SecondModerator')
-    await base.t.mutation(setRole, { userId: second.userId, role: 'superadmin' })
+    await base.t.mutation(setRole, {
+      email: await accountEmail(base.t, second.userId),
+      role: 'superadmin'
+    })
     const command = {
       reportPublicId: base.report.reportPublicId,
       action: 'START_REVIEW',
@@ -490,7 +497,10 @@ describe('native Social moderation report review', () => {
         reportPublicId = report.reportPublicId
       }
       if (reference === 'MODERATOR') {
-        await base.t.mutation(setRole, { userId: actor.userId, role: 'superadmin' })
+        await base.t.mutation(setRole, {
+          email: await accountEmail(base.t, actor.userId),
+          role: 'superadmin'
+        })
         await actor.caller.mutation(open, { reportPublicId })
       }
       const account = await base.t.run(async (ctx) => {

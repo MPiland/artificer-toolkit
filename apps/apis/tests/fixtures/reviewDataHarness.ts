@@ -78,13 +78,11 @@ export async function reviewSetContext(
     ...roster.spares
   ]
   for (const [index, spec] of specs.entries()) {
-    const user = await createPartyUser(t, {
-      username: spec.username,
-      email: `draft_review${set}0000${index}@example.invalid`
-    })
+    const email = `draft_review${set}0000${index}@example.invalid`
+    const user = await createPartyUser(t, { username: spec.username, email })
     const client = roomDevelopmentClient(user.caller)
     roomClients.push(client)
-    accounts.push({ client, userId: user.userId, username: spec.username })
+    accounts.push({ client, userId: user.userId, username: spec.username, email })
   }
   const [gm] = accounts as [ReviewAccount]
   const players = accounts.slice(1, 1 + roster.players.length)
@@ -101,10 +99,10 @@ export async function reviewSetContext(
     players,
     admin,
     spares,
-    setTier: (userId, tier) =>
-      t.mutation(internal.accountEntitlements.setTier, { userId, tier }).then(() => {}),
-    grantSuperadmin: (userId) =>
-      t.mutation(internal.authAdmin.setRole, { userId, role: 'superadmin' }).then(() => {}),
+    setTier: (email, tier) =>
+      t.mutation(internal.accountEntitlements.setTier, { email, tier }).then(() => {}),
+    grantSuperadmin: (email) =>
+      t.mutation(internal.authAdmin.setRole, { email, role: 'superadmin' }).then(() => {}),
     // Each finished Campaign's room is closed from both ends, so the next one activates on a quiet Worker.
     releaseRoom: async (campaignId) => {
       for (const client of roomClients) client.closeRooms()

@@ -5,6 +5,7 @@ import {
   ENTITLEMENT_PRICING
 } from '@artificer-toolkit/shared/account/entitlements'
 import { zeroAccountUsage } from '@artificer-toolkit/schema/projections/accountUsage'
+import { accountEmail } from '../tests/fixtures/accountEmail'
 import { deleteAccountCompletely } from '../tests/fixtures/accountDeletion'
 import { fixture, input } from '../tests/fixtures/characters'
 import { api, internal } from './_generated/api'
@@ -12,7 +13,7 @@ import { setTier } from './accountEntitlements'
 
 const setTierReference = makeFunctionReference<
   'mutation',
-  { userId: string; tier: 'FREE' | 'PLAYER' | 'GM' | 'PRO_GM' },
+  { email: string; tier: 'FREE' | 'PLAYER' | 'GM' | 'PRO_GM' },
   null
 >('accountEntitlements:setTier')
 
@@ -27,7 +28,7 @@ describe('manual account entitlement assignment', () => {
       usage: { ...zeroAccountUsage, storageBytes: 0 }
     })
     const draft = await owner.caller.mutation(api.characters.drafts.create, input())
-    await t.mutation(setTierReference, { userId: owner.userId, tier: 'GM' })
+    await t.mutation(setTierReference, { email: await accountEmail(t, owner.userId), tier: 'GM' })
     await t.run(async (ctx) => {
       const profile = await ctx.db
         .query('userProfiles')
@@ -79,7 +80,8 @@ describe('manual account entitlement assignment', () => {
   it('upserts canonical tiers without changing the same-tier record identity', async () => {
     const { t, owner } = await fixture()
     expect(setTier.isInternal).toBe(true)
-    await t.mutation(setTierReference, { userId: owner.userId.toUpperCase(), tier: 'GM' })
+    const email = await accountEmail(t, owner.userId)
+    await t.mutation(setTierReference, { email: `  ${email.toUpperCase()} `, tier: 'GM' })
     const assigned = await t.run((ctx) =>
       ctx.db
         .query('accountEntitlements')
@@ -88,19 +90,21 @@ describe('manual account entitlement assignment', () => {
     )
     expect(assigned).toMatchObject({ userId: owner.userId, tier: 'GM' })
     if (!assigned) throw new Error('Missing assigned entitlement.')
-    await t.mutation(setTierReference, { userId: owner.userId, tier: 'GM' })
+    await t.mutation(setTierReference, { email, tier: 'GM' })
     expect(await t.run((ctx) => ctx.db.get(assigned._id))).toEqual(assigned)
-    await t.mutation(setTierReference, { userId: owner.userId, tier: 'FREE' })
+    await t.mutation(setTierReference, { email, tier: 'FREE' })
     expect(await t.run((ctx) => ctx.db.get(assigned._id))).toMatchObject({ tier: 'FREE' })
   })
 
   it('rejects missing and invalid targets without writing an entitlement', async () => {
     const { t } = await fixture()
-    for (const userId of ['invalid', crypto.randomUUID()])
-      await expect(t.mutation(setTierReference, { userId, tier: 'GM' })).rejects.toThrow()
+    for (const email of ['invalid', 'nobody@example.invalid'])
+      await expect(t.mutation(setTierReference, { email, tier: 'GM' })).rejects.toThrow(
+        `No account has the email "${email}"`
+      )
     await expect(
       // @ts-expect-error Publicly invalid tier must also fail runtime validation.
-      t.mutation(setTierReference, { userId: crypto.randomUUID(), tier: 'ADMIN' })
+      t.mutation(setTierReference, { email: 'nobody@example.invalid', tier: 'ADMIN' })
     ).rejects.toThrow()
     expect(await t.run((ctx) => ctx.db.query('accountEntitlements').collect())).toEqual([])
   })
@@ -113,8 +117,11 @@ describe('manual account entitlement assignment', () => {
       vi.useRealTimers()
     })
     const { t, owner, other } = await fixture()
-    await t.mutation(setTierReference, { userId: owner.userId, tier: 'GM' })
-    await t.mutation(setTierReference, { userId: other.userId, tier: 'PRO_GM' })
+    await t.mutation(setTierReference, { email: await accountEmail(t, owner.userId), tier: 'GM' })
+    await t.mutation(setTierReference, {
+      email: await accountEmail(t, other.userId),
+      tier: 'PRO_GM'
+    })
     const profile = await t.run((ctx) =>
       ctx.db
         .query('userProfiles')

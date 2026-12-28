@@ -16,7 +16,11 @@ import {
   seedStoryData,
   type ReviewAccount
 } from './developmentReviewData'
-import { reviewScenariosForSet, type ReviewAccountSpec } from './developmentReviewDataScenarios'
+import {
+  reviewAccountEmail,
+  reviewScenariosForSet,
+  type ReviewAccountSpec
+} from './developmentReviewDataScenarios'
 import {
   managedAdminCall,
   reviewRoster,
@@ -68,7 +72,12 @@ async function connect(
   const client = new DevelopmentHttpClient(target.deploymentUrl.origin, { logger: false })
   client.setAuth(await mintToken(), mintToken)
   const identity = await client.query(api.account.identity, {})
-  return { client, userId: identity.userId, username: spec.username }
+  return {
+    client,
+    userId: identity.userId,
+    username: spec.username,
+    email: reviewAccountEmail(spec)
+  }
 }
 
 await steps.prepare([

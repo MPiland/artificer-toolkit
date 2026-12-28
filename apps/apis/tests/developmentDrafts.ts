@@ -177,6 +177,7 @@ const playerTierFixtures: string[] = []
 const campaignLifecycleAuthors: Array<{
   client: ConvexHttpClient
   ownerUserId: string
+  ownerEmail: string
   userIds: string[]
   deletions: Map<string, DevelopmentCampaignInspection>
 }> = []
@@ -964,7 +965,7 @@ async function cleanup() {
   for (const userId of playerTierFixtures)
     await cli('content/development:setFixturePlayerTier', { userId, enabled: false }, false)
   for (const author of campaignLifecycleAuthors)
-    await cli('accountEntitlements:setTier', { userId: author.ownerUserId, tier: 'FREE' }, false)
+    await cli('accountEntitlements:setTier', { email: author.ownerEmail, tier: 'FREE' }, false)
   for (const fixture of accounts) {
     let cleanupStep = 'wait for Social account cascade'
     try {
@@ -1317,13 +1318,13 @@ try {
   } else if (process.argv.includes('--account-entitlements')) {
     const owner = await createAuthor()
     const other = await createAuthor()
-    const setTier = makeFunctionReference<'mutation', { userId: string; tier: 'GM' }, null>(
+    const setTier = makeFunctionReference<'mutation', { email: string; tier: 'GM' }, null>(
       'accountEntitlements:setTier'
     )
     await assert.rejects(publicClient.query(api.accountEntitlements.get, {}), /Unauthenticated/)
     await assert.rejects(
       owner.client.mutation(setTier, {
-        userId: owner.identity.userId,
+        email: owner.email,
         tier: 'GM'
       }),
       /Could not find public function|internal function/
@@ -1349,11 +1350,7 @@ try {
         )
       ),
       upgrade: async () => {
-        await cli(
-          'accountEntitlements:setTier',
-          { userId: owner.identity.userId, tier: 'GM' },
-          false
-        )
+        await cli('accountEntitlements:setTier', { email: owner.email, tier: 'GM' }, false)
         assert.equal((await owner.client.query(api.accountEntitlements.get, {})).tier, 'GM')
         assert.equal((await other.client.query(api.accountEntitlements.get, {})).tier, 'FREE')
       },
@@ -1383,7 +1380,7 @@ try {
       }
     })
     const { ENTITLEMENT_LIMITS } = await import('@artificer-toolkit/shared/account/entitlements')
-    await cli('accountEntitlements:setTier', { userId: owner.identity.userId, tier: 'FREE' }, false)
+    await cli('accountEntitlements:setTier', { email: owner.email, tier: 'FREE' }, false)
     const limit = ENTITLEMENT_LIMITS.FREE.personalCharacters
     const ids = Array.from({ length: limit + 1 }, () => crypto.randomUUID())
     for (const id of ids)
@@ -1419,7 +1416,7 @@ try {
       (await other.client.query(api.accountEntitlements.get, {})).usage.personalCharacters,
       0
     )
-    await cli('accountEntitlements:setTier', { userId: owner.identity.userId, tier: 'GM' }, false)
+    await cli('accountEntitlements:setTier', { email: owner.email, tier: 'GM' }, false)
     const unusedId = ids.find(
       (id, index) => index >= limit - 1 && race[index - (limit - 1)]?.status === 'rejected'
     )
@@ -1428,7 +1425,7 @@ try {
       id: unusedId,
       systemId: srdSystemRecord.id
     })
-    await cli('accountEntitlements:setTier', { userId: owner.identity.userId, tier: 'FREE' }, false)
+    await cli('accountEntitlements:setTier', { email: owner.email, tier: 'FREE' }, false)
     assert.equal(
       (await owner.client.query(api.accountEntitlements.get, {})).usage.personalCharacters,
       limit + 1
@@ -1528,14 +1525,14 @@ try {
       client.setAuth(await authToken(session), () => authToken(session))
       return client
     }
-    const setTier = async (userId: string, tier: 'GM' | 'FREE') => {
-      await cli('accountEntitlements:setTier', { userId, tier }, false)
+    const setTier = async (email: string, tier: 'GM' | 'FREE') => {
+      await cli('accountEntitlements:setTier', { email, tier }, false)
     }
     const room = {
       checkpoint: (campaignId: string) => awaitCampaignCheckpoint(roomClient, campaignId)
     }
-    await seedStoryData(connect, setTier, room, async (userId) => {
-      await cli('authAdmin:setRole', { userId, role: 'superadmin' }, false)
+    await seedStoryData(connect, setTier, room, async (email) => {
+      await cli('authAdmin:setRole', { email, role: 'superadmin' }, false)
     })
     await seedMarketingData(connect, setTier, room)
     const { appBrowserEvidenceDirectory, runWebBrowserProof } =
@@ -1881,6 +1878,7 @@ try {
     const lifecycleAuthor = {
       client: owner.client,
       ownerUserId: owner.identity.userId,
+      ownerEmail: owner.email,
       userIds: [owner.identity.userId],
       deletions: new Map<string, DevelopmentCampaignInspection>()
     }
@@ -1896,11 +1894,7 @@ try {
       userId: owner.identity.userId,
       gameSystemId: srdSystemRecord.id
     })
-    await cli(
-      'accountEntitlements:setTier',
-      { userId: owner.identity.userId, tier: 'PRO_GM' },
-      false
-    )
+    await cli('accountEntitlements:setTier', { email: owner.email, tier: 'PRO_GM' }, false)
     for (const author of [owner, player]) {
       const subjects =
         author === player
@@ -3081,7 +3075,7 @@ try {
       )
     let independentCampaignId: string | undefined
     if (workload) {
-      await cli('accountEntitlements:setTier', { userId: owner.identity.userId, tier: 'GM' }, false)
+      await cli('accountEntitlements:setTier', { email: owner.email, tier: 'GM' }, false)
       const independentCampaign = await owner.client.mutation(
         api.campaigns.create.create,
         campaignInput
@@ -4599,11 +4593,7 @@ try {
         }
       }
       if (process.argv.includes('--encounter-cutover') || actionContention) {
-        await cli(
-          'accountEntitlements:setTier',
-          { userId: owner.identity.userId, tier: 'GM' },
-          false
-        )
+        await cli('accountEntitlements:setTier', { email: owner.email, tier: 'GM' }, false)
         const duplicateCampaign = await owner.client.mutation(
           api.campaigns.create.create,
           campaignInput
@@ -5121,6 +5111,7 @@ try {
     campaignLifecycleAuthors.push({
       client: owner.client,
       ownerUserId: owner.userId,
+      ownerEmail: owner.email,
       userIds: restored.map((fixture) => fixture.userId),
       deletions: new Map<string, DevelopmentCampaignInspection>()
     })

@@ -16,6 +16,7 @@ import {
   automaticChargedCreatureId
 } from '../../tests/fixtures/encounterAction'
 import { createEncounterLifecyclePolicyFixture } from '../../tests/fixtures/encounterInitiative'
+import { accountEmail } from '../../tests/fixtures/accountEmail'
 import { fixture } from '../../tests/fixtures/characters'
 import { api, internal } from '../_generated/api'
 import {
@@ -35,7 +36,7 @@ afterEach(() => {
 it('proves V14 native RESOLVE_ACTION contention through public commands', async () => {
   const base = await fixture()
   await base.t.mutation(internal.accountEntitlements.setTier, {
-    userId: base.owner.userId,
+    email: await accountEmail(base.t, base.owner.userId),
     tier: 'GM'
   })
   const policies = createEncounterLifecyclePolicyFixture(base.owner.userId)
