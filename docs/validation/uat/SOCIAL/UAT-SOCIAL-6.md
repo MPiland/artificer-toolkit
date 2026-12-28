@@ -7,7 +7,7 @@ Level 5 (Reliability, performance and release) · Feature SOCIAL · Mode: Group 
 ## Prerequisites
 
 - **The Campaign** exists, hosted by GM, with P1, P2, P3 and P4 seated as players ([UAT-CAMPAIGN-9](../CAMPAIGN/UAT-CAMPAIGN-9.md)).
-- **SUPERADMIN** is a superadmin account and a member of no Campaign.
+- **SUPERADMIN** is a superadmin account and a member of no Campaign. To make an account a superadmin: in the Convex staging dashboard, open **Functions**, choose `authAdmin:setRole`, click **Run function** and enter `{ "email": "<sign-in email>", "role": "superadmin" }`. The account needs a verified email. Use `"role": "user"` to undo it.
 - All accounts are on the FREE plan: 1 active hosted Campaign per account, 5 player seats per Campaign, 5 Scenes per Campaign and 6 personal Characters per account.
 
 ## Accounts and windows

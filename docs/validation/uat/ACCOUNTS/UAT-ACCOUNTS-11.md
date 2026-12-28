@@ -22,7 +22,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 2. [ ] **GM:** Choose **Delete account** (the dialog opens).
 3. [ ] **GM:** Read the dialog, type the account email as asked ("Type ... to confirm"), and enter a deliberately wrong password; confirm. Do not enter the real password.
 4. [ ] **GM:** Close the dialog, reload the page and open `<STAGING_URL>/campaigns`.
-5. [ ] **P5:** Create the Campaign "P5's Campaign" at `<STAGING_URL>/campaigns/new`, then open `<STAGING_URL>/settings/account` and choose **Delete account**.
+5. [ ] **P5:** Create the Campaign "P5's Campaign" at `<STAGING_URL>/campaigns/new` (leave **Who can find it** on **Private**), then open `<STAGING_URL>/settings/account` and choose **Delete account**.
 6. [ ] **P5:** Type the account email, enter the correct password and confirm. P5 owns an active Campaign.
 7. [ ] **P5:** Reload the page and open `<STAGING_URL>/campaigns`.
 8. [ ] **P5:** Archive "P5's Campaign", then repeat steps 5-6 (without creating a Campaign).

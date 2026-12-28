@@ -17,17 +17,17 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 | 2  | [UAT-ACCOUNTS-1](ACCOUNTS/UAT-ACCOUNTS-1.md)      | Sign in, reload, sign out, sign back in by username                    | ACCOUNTS  | Solo  | P1                 | PASSED  |
 | 3  | [UAT-ACCOUNTS-2](ACCOUNTS/UAT-ACCOUNTS-2.md)      | Wrong password and unknown account are refused                         | ACCOUNTS  | Solo  | P1                 | PASSED  |
 | 4  | [UAT-ACCOUNTS-4](ACCOUNTS/UAT-ACCOUNTS-4.md)      | Public sign-up is closed                                               | ACCOUNTS  | Solo  | none               | PASSED  |
-| 5  | [UAT-ACCOUNTS-6](ACCOUNTS/UAT-ACCOUNTS-6.md)      | Create an account from an invitation                                   | ACCOUNTS  | Solo  | OWN                | RETEST  |
-| 6  | [UAT-ACCOUNTS-5](ACCOUNTS/UAT-ACCOUNTS-5.md)      | Reset a forgotten password (wrong code, mismatch, then success)        | ACCOUNTS  | Solo  | OWN                | RETEST  |
-| 7  | [UAT-ACCOUNTS-14](ACCOUNTS/UAT-ACCOUNTS-14.md)    | Change your password in Account Settings                               | ACCOUNTS  | Solo  | OWN                | RETEST  |
+| 5  | [UAT-ACCOUNTS-6](ACCOUNTS/UAT-ACCOUNTS-6.md)      | Create an account from an invitation                                   | ACCOUNTS  | Solo  | OWN                | PASSED  |
+| 6  | [UAT-ACCOUNTS-5](ACCOUNTS/UAT-ACCOUNTS-5.md)      | Reset a forgotten password (wrong code, mismatch, then success)        | ACCOUNTS  | Solo  | OWN                | PASSED  |
+| 7  | [UAT-ACCOUNTS-14](ACCOUNTS/UAT-ACCOUNTS-14.md)    | Change your password in Account Settings                               | ACCOUNTS  | Solo  | OWN                | PASSED  |
 | 8  | [UAT-ACCOUNTS-15](ACCOUNTS/UAT-ACCOUNTS-15.md)    | Change your email in Account Settings                                  | ACCOUNTS  | Solo  | OWN                | PASSED  |
-| 9  | [UAT-ACCOUNTS-7](ACCOUNTS/UAT-ACCOUNTS-7.md)      | Choose, change and protect a username                                  | ACCOUNTS  | Solo  | OWN                | RETEST  |
-| 10 | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text masks blocked words for standard viewers                 | ACCOUNTS  | Solo  | GM                 | RETEST  |
-| 11 | [UAT-ACCOUNTS-8](ACCOUNTS/UAT-ACCOUNTS-8.md)      | Private profiles stay private; Public profiles show only public fields | ACCOUNTS  | Group | GM, P1, P2         | NOT RUN |
-| 12 | [UAT-ACCOUNTS-3](ACCOUNTS/UAT-ACCOUNTS-3.md)      | Sign-out ends every tab of your account and nobody else's              | ACCOUNTS  | Group | P1, GM             | NOT RUN |
-| 13 | [UAT-ACCOUNTS-9](ACCOUNTS/UAT-ACCOUNTS-9.md)      | Ordinary users cannot use superadmin tools                             | ACCOUNTS  | Group | GM, P1             | NOT RUN |
+| 9  | [UAT-ACCOUNTS-7](ACCOUNTS/UAT-ACCOUNTS-7.md)      | Choose, change and protect a username                                  | ACCOUNTS  | Solo  | OWN                | PASSED  |
+| 10 | [UAT-ACCOUNTS-13](ACCOUNTS/UAT-ACCOUNTS-13.md)    | Campaign text masks blocked words for standard viewers                 | ACCOUNTS  | Solo  | GM                 | FAILED  |
+| 11 | [UAT-ACCOUNTS-8](ACCOUNTS/UAT-ACCOUNTS-8.md)      | Private profiles stay private; Public profiles show only public fields | ACCOUNTS  | Group | GM, P1, P2         | PASSED  |
+| 12 | [UAT-ACCOUNTS-3](ACCOUNTS/UAT-ACCOUNTS-3.md)      | Sign-out ends every tab of your account and nobody else's              | ACCOUNTS  | Group | P1, GM             | PASSED  |
+| 13 | [UAT-ACCOUNTS-9](ACCOUNTS/UAT-ACCOUNTS-9.md)      | Ordinary users cannot use superadmin tools                             | ACCOUNTS  | Group | GM, P1             | PASSED  |
 | 14 | [UAT-ACCOUNTS-10](ACCOUNTS/UAT-ACCOUNTS-10.md)    | Superadmin moderation                                                  | ACCOUNTS  | Group | GM, P1, SUPERADMIN | NOT RUN |
-| 15 | [UAT-PLATFORM-1](PLATFORM/UAT-PLATFORM-1.md)      | SRD content is present and browsable                                   | PLATFORM  | Solo  | GM                 | NOT RUN |
+| 15 | [UAT-PLATFORM-1](PLATFORM/UAT-PLATFORM-1.md)      | SRD content is present and browsable                                   | PLATFORM  | Solo  | GM                 | PASSED  |
 | 16 | [UAT-PLATFORM-2](PLATFORM/UAT-PLATFORM-2.md)      | Upload, replace and remove an avatar                                   | PLATFORM  | Group | P3, P1             | NOT RUN |
 | 17 | [UAT-PLATFORM-3](PLATFORM/UAT-PLATFORM-3.md)      | Artwork is private to its owner until shared                           | PLATFORM  | Group | P1, P2             | NOT RUN |
 | 18 | [UAT-PLATFORM-4](PLATFORM/UAT-PLATFORM-4.md)      | Password reset email is requested from the app                         | PLATFORM  | Solo  | P3                 | NOT RUN |
@@ -39,7 +39,7 @@ When you finish a scenario, whatever the outcome, change its Status from NOT RUN
 | 24 | [UAT-AUTHORING-5](AUTHORING/UAT-AUTHORING-5.md)   | Author a Class and see the Spell guard                                 | AUTHORING | Solo  | P1                 | NOT RUN |
 | 25 | [UAT-AUTHORING-7](AUTHORING/UAT-AUTHORING-7.md)   | Equipment variants, inheritance and item names                         | AUTHORING | Solo  | P1                 | NOT RUN |
 | 26 | [UAT-AUTHORING-8](AUTHORING/UAT-AUTHORING-8.md)   | Author a Feat, a Race and a Vehicle                                    | AUTHORING | Solo  | P1                 | NOT RUN |
-| 27 | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)   | Reusable effects, grants and modifiers on a System                     | AUTHORING | Solo  | GM                 | NOT RUN |
+| 27 | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)   | Reusable effects, grants and modifiers on a System                     | AUTHORING | Solo  | GM                 | SKIPPED |
 | 28 | [UAT-AUTHORING-12](AUTHORING/UAT-AUTHORING-12.md) | Option descriptions and adding a Check and a DC                        | AUTHORING | Solo  | P1                 | NOT RUN |
 | 29 | [UAT-AUTHORING-13](AUTHORING/UAT-AUTHORING-13.md) | Author a Fire Bolt-like cantrip from scratch                           | AUTHORING | Solo  | P1                 | NOT RUN |
 | 30 | [UAT-AUTHORING-14](AUTHORING/UAT-AUTHORING-14.md) | Author a Fireball-like spell from scratch                              | AUTHORING | Solo  | P1                 | NOT RUN |
@@ -255,7 +255,7 @@ The tester's Solo run does not cover what the other roles see. After the tester 
 | [UAT-AUTHORING-4](AUTHORING/UAT-AUTHORING-4.md#cross-role-check)   | Author, publish and filter a homebrew Spell with artwork              | P2       | NOT RUN |
 | [UAT-AUTHORING-7](AUTHORING/UAT-AUTHORING-7.md#cross-role-check)   | Equipment variants, inheritance and item names                        | P2       | NOT RUN |
 | [UAT-AUTHORING-8](AUTHORING/UAT-AUTHORING-8.md#cross-role-check)   | Author a Feat, a Race and a Vehicle                                   | P2       | NOT RUN |
-| [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md#cross-role-check)   | Reusable effects, grants and modifiers on a System                    | P1       | NOT RUN |
+| [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md#cross-role-check)   | Reusable effects, grants and modifiers on a System                    | P1       | SKIPPED |
 | [UAT-AUTHORING-13](AUTHORING/UAT-AUTHORING-13.md#cross-role-check) | Author a Fire Bolt-like cantrip from scratch                          | P2       | NOT RUN |
 | [UAT-AUTHORING-14](AUTHORING/UAT-AUTHORING-14.md#cross-role-check) | Author a Fireball-like spell from scratch                             | P2       | NOT RUN |
 | [UAT-AUTHORING-15](AUTHORING/UAT-AUTHORING-15.md#cross-role-check) | Author an Empowered Spell-like feature that spends a resource pool    | P2       | NOT RUN |

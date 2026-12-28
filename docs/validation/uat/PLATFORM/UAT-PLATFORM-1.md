@@ -6,37 +6,37 @@ Level 1 (Single-user basics) · Feature PLATFORM · Mode: Solo (GM) · Path posi
 
 ## Prerequisites
 
-- **GM** has an account and can sign in.
+* **GM** has an account and can sign in.
 
 ## Accounts and windows
 
-- **Roles used:** GM
-- **Windows:** One browser, signed in as GM.
+* **Roles used:** GM
+* **Windows:** One browser, signed in as GM.
 
 ## Steps
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **GM:** Sign in and open `<STAGING_URL>/systems`.
-2. [ ] **GM:** Note how many Game Systems are listed, then open the SRD System.
-3. [ ] **GM:** On the System page, look through the catalogues it shows (for example Rules Catalogues and reusable definitions) and open one entry.
-4. [ ] **GM:** Open `<STAGING_URL>/spells`. In **Search spells**, type "Fireball" and open the result.
-5. [ ] **GM:** Open `<STAGING_URL>/creatures`, search "Wolf", open it, go back, search "Goblin", open it.
-6. [ ] **GM:** Open `<STAGING_URL>/classes` and find Fighter. Open `<STAGING_URL>/races` and find the Dragonborn. Open `<STAGING_URL>/backgrounds`, `<STAGING_URL>/feats`, `<STAGING_URL>/vehicles` and confirm each list has entries.
-7. [ ] **GM:** Open `<STAGING_URL>/equipment`, search "Healer" and open "Healer's Kit".
-8. [ ] **GM:** Reload the Fireball page and the Wolf page.
+1. [x] **GM:** Sign in and open `<STAGING_URL>/systems`.
+2. [x] **GM:** Note how many Game Systems are listed, then open the SRD System.
+3. [x] **GM:** On the System page, look through the catalogues it shows (for example Rules Catalogues and reusable definitions) and open one entry.
+4. [x] **GM:** Open `<STAGING_URL>/spells`. In **Search spells**, type "Fireball" and open the result.
+5. [x] **GM:** Open `<STAGING_URL>/creatures`, search "Wolf", open it, go back, search "Goblin", open it.
+6. [x] **GM:** Open `<STAGING_URL>/classes` and find Fighter. Open `<STAGING_URL>/races` and find the Dragonborn. Open `<STAGING_URL>/backgrounds`, `<STAGING_URL>/feats`, `<STAGING_URL>/vehicles` and confirm each list has entries.
+7. [x] **GM:** Open `<STAGING_URL>/equipment`, search "Healer" and open "Healer's Kit".
+8. [x] **GM:** Reload the Fireball page and the Wolf page.
 
 ## Expected
 
-- The Systems list shows the SRD System, and its page opens without an error.
-- Every catalogue above lists SRD entries and each entry opens a read-only detail page with its full text (no empty or "not found" page).
-- Searching narrows the list to matching names; clearing the search restores the list.
-- Reloading a detail page shows the same content.
-- The SRD entries are marked as SRD content (not Homebrew) and show no edit controls other than the copy action ("Duplicate to edit"); see [AUTHORING](../AUTHORING/README.md) for the lock and copy checks.
+* The Systems list shows the SRD System, and its page opens without an error.
+* Every catalogue above lists SRD entries and each entry opens a read-only detail page with its full text (no empty or "not found" page).
+* Searching narrows the list to matching names; clearing the search restores the list.
+* Reloading a detail page shows the same content.
+* The SRD entries are marked as SRD content (not Homebrew) and show no edit controls other than the copy action ("Duplicate to edit"); see [AUTHORING](../AUTHORING/README.md) for the lock and copy checks.
 
 ## Other users see
 
-- Not applicable: one person acts in this scenario.
+* Not applicable: one person acts in this scenario.
 
 ## ACs covered
 
@@ -46,10 +46,10 @@ PLATFORM-2.3, PLATFORM-5.2
 
 Fill this in after the run. Leave the other scenarios' blocks alone.
 
-- **Status:** NOT RUN (change to PASSED, FAILED, BLOCKED or SKIPPED)
-- **Date:**
-- **Build:**
-- **Device:** (desktop, tablet or phone; browser; real device or emulated width)
-- **Tester:**
-- **Failure details:** (which step, expected vs actual, exact message text, does it repeat)
-- **Notes:**
+* **Status:** PASSED
+* **Date: 12/27/26**
+* **Build: 0.1.0**
+* **Device:** (desktop, tablet or phone; browser; real device or emulated width)
+* **Tester: Mark**
+* **Failure details:** (which step, expected vs actual, exact message text, does it repeat)
+* **Notes:**

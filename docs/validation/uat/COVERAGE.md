@@ -159,16 +159,16 @@ The [DEVICES](DEVICES/README.md) device pass (9 scenarios, run on a phone and a 
 </details>
 
 <details>
-<summary>AUTHORING: 52 of 59 ACs in scenarios</summary>
+<summary>AUTHORING: 45 of 59 ACs in scenarios</summary>
 
 | AC             | Scenarios                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------- |
-| AUTHORING-1.1  | [UAT-AUTHORING-1](AUTHORING/UAT-AUTHORING-1.md)                                                    |
+| AUTHORING-1.1  | Covered elsewhere                                                                                  |
 | AUTHORING-1.2  | Covered elsewhere                                                                                  |
-| AUTHORING-1.3  | [UAT-AUTHORING-1](AUTHORING/UAT-AUTHORING-1.md)                                                    |
+| AUTHORING-1.3  | Covered elsewhere                                                                                  |
 | AUTHORING-1.4  | [UAT-AUTHORING-1](AUTHORING/UAT-AUTHORING-1.md)                                                    |
 | AUTHORING-1.5  | Covered elsewhere                                                                                  |
-| AUTHORING-2.1  | [UAT-AUTHORING-1](AUTHORING/UAT-AUTHORING-1.md)                                                    |
+| AUTHORING-2.1  | Covered elsewhere                                                                                  |
 | AUTHORING-2.2  | [UAT-AUTHORING-2](AUTHORING/UAT-AUTHORING-2.md), [UAT-AUTHORING-11](AUTHORING/UAT-AUTHORING-11.md) |
 | AUTHORING-2.3  | [UAT-AUTHORING-3](AUTHORING/UAT-AUTHORING-3.md)                                                    |
 | AUTHORING-3.1  | [UAT-AUTHORING-3](AUTHORING/UAT-AUTHORING-3.md)                                                    |
@@ -195,10 +195,10 @@ The [DEVICES](DEVICES/README.md) device pass (9 scenarios, run on a phone and a 
 | AUTHORING-9.4  | [UAT-AUTHORING-1](AUTHORING/UAT-AUTHORING-1.md)                                                    |
 | AUTHORING-10.1 | [UAT-AUTHORING-8](AUTHORING/UAT-AUTHORING-8.md)                                                    |
 | AUTHORING-10.2 | Covered elsewhere                                                                                  |
-| AUTHORING-11.1 | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)                                                    |
-| AUTHORING-11.2 | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)                                                    |
-| AUTHORING-11.3 | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)                                                    |
-| AUTHORING-11.4 | [UAT-AUTHORING-9](AUTHORING/UAT-AUTHORING-9.md)                                                    |
+| AUTHORING-11.1 | Covered elsewhere                                                                                  |
+| AUTHORING-11.2 | Covered elsewhere                                                                                  |
+| AUTHORING-11.3 | Covered elsewhere                                                                                  |
+| AUTHORING-11.4 | Covered elsewhere                                                                                  |
 | AUTHORING-12.1 | [UAT-AUTHORING-2](AUTHORING/UAT-AUTHORING-2.md), [UAT-AUTHORING-10](AUTHORING/UAT-AUTHORING-10.md) |
 | AUTHORING-12.2 | [UAT-AUTHORING-3](AUTHORING/UAT-AUTHORING-3.md)                                                    |
 | AUTHORING-12.3 | [UAT-AUTHORING-4](AUTHORING/UAT-AUTHORING-4.md)                                                    |
@@ -597,7 +597,7 @@ The [DEVICES](DEVICES/README.md) device pass (9 scenarios, run on a phone and a 
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | SPELLS-1.1  | [UAT-SPELLS-3](SPELLS/UAT-SPELLS-3.md), [UAT-SPELLS-24](SPELLS/UAT-SPELLS-24.md)                                                                                   |
 | SPELLS-1.2  | [UAT-SPELLS-3](SPELLS/UAT-SPELLS-3.md), [UAT-SPELLS-7](SPELLS/UAT-SPELLS-7.md), [UAT-SPELLS-23](SPELLS/UAT-SPELLS-23.md), [UAT-SPELLS-24](SPELLS/UAT-SPELLS-24.md) |
-| SPELLS-2.1  | [UAT-SPELLS-7](SPELLS/UAT-SPELLS-7.md), [UAT-SPELLS-8](SPELLS/UAT-SPELLS-8.md)                                                                                     |
+| SPELLS-2.1  | [UAT-SPELLS-7](SPELLS/UAT-SPELLS-7.md)                                                                                                                             |
 | SPELLS-2.2  | [UAT-SPELLS-7](SPELLS/UAT-SPELLS-7.md), [UAT-SPELLS-8](SPELLS/UAT-SPELLS-8.md)                                                                                     |
 | SPELLS-2.3  | [UAT-SPELLS-7](SPELLS/UAT-SPELLS-7.md)                                                                                                                             |
 | SPELLS-2.4  | [UAT-SPELLS-7](SPELLS/UAT-SPELLS-7.md), [UAT-SPELLS-9](SPELLS/UAT-SPELLS-9.md)                                                                                     |

@@ -4503,6 +4503,7 @@
               "status": "DONE",
               "proof": [".codex/validation/phase82-c11-final/acceptance.md"],
               "origin": ["C11.4"],
+              "note": "Retired 2026-12-27 by user decision in UAT round 1: the System page and its definition editor were removed (m930). Game Systems is a plain list; authoring custom System vocabulary is in future-enhancements.",
               "id": "AUTHORING-11.4"
             }
           ]

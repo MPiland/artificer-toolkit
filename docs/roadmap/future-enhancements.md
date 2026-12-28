@@ -63,6 +63,13 @@ This replaces the long Advanced authoring form with a mind-map editor. Selecting
   - mobile behavior;
   - usage analytics before the form is retired.
 
+## Custom System vocabulary (user direction, 2026-12-27)
+
+Authors can't add their own conditions, senses, skills or damage types. The old System page exposed them as raw definition documents beside Facts and Operations, so it was removed.
+
+- **Design it around the author's goal:** "Make a condition" or "Make a sense" in the same guided forms as Spells and Feats, never a list of engine definitions or a JSON editor.
+- **Reuse:** definition storage, drafts, publishing and the rules engine already support homebrew definitions.
+
 ## Help: definitions and how-to guides (user direction, 2026-10-13)
 
 Scheduling: **during beta, last**. Testers start without help text, so their feedback shows where the app isn't intuitive; that feedback shapes what the help says.
@@ -331,6 +338,8 @@ Enlarge/Reduce's damage die, Strength checks and Strength saves ship in SPELLS-4
 - **Aura bonus pinned at placement (D155).** An occupant save bonus such as Aura of Protection pins the source's ability modifier when the zone is placed. A mid-Run Charisma change updates it only when the token is rebound.
 
 - **A reactor dropped by melee retaliation keeps its Concentration until the next check (SPELLS-20.T6d2b, D153, D95).** When a Fire Shield or similar zone drops an opportunity attacker to 0 hit points, the movement's D95 end pass still looks only at the mover, so the reactor's Concentration is not ended in that settlement. Needs a holder that is both shielded and the target of a concentrating reactor; fix by running the D95 end over every damaged actor of the settlement.
+- **Flaky custody test (2026-12-27).** `developmentCustody.test.ts` ("executes the actual currency lifecycle...") once failed with `Unauthenticated` and passed on rerun; cause unknown.
+- **`IsolateNotClean` came back (2026-12-27).** `campaign-membership-custody` failed once on an inventory page read (run 52187836605, attempt 2) and passed on rerun. QUALITY-19.T2 fixed one cause (the username word list), so look for a second function that retains module memory if it recurs.
 - **Flaky lease-renewal test.** `apps/session-worker/test/nativeRoomAdmission.test.ts` ("renews the authorization lease with one read per half-lease...") once made 4 authorization reads instead of 3 (Tests 39111148417, attempt 1) and passed on rerun. Likely a timer-boundary race in the test clock. Fix if it recurs.
 
 - **Fire Shield past 100 rounds or recast (D153):** the zone lasts the Run while its resistance expires after 100 turns, and recasting while it is up stacks a second zone; dismissing it early is not offered. A timed zone lifetime would close all three.

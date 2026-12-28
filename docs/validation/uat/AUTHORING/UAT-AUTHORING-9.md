@@ -48,10 +48,10 @@ AUTHORING-11.1, AUTHORING-11.2, AUTHORING-11.3, AUTHORING-11.4
 
 Fill this in after the run. Leave the other scenarios' blocks alone.
 
-- **Status:** NOT RUN (change to PASSED, FAILED, BLOCKED or SKIPPED)
+- **Status:** SKIPPED
 - **Date:**
 - **Build:**
 - **Device:** (desktop, tablet or phone; browser; real device or emulated width)
 - **Tester:**
 - **Failure details:** (which step, expected vs actual, exact message text, does it repeat)
-- **Notes:**
+- **Notes:** Not needed (user decision, 2026-12-27). The System page and its definition editor were removed because authors don't need them. Automated tests still cover AUTHORING-11.1 to 11.3.

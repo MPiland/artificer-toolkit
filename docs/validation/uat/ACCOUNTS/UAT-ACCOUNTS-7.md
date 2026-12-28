@@ -18,16 +18,16 @@ Level 1 (Single-user basics) · Feature ACCOUNTS · Mode: Solo (OWN) · Path pos
 
 Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until run.
 
-1. [ ] **OWN:** Open `<STAGING_URL>/settings/profile`.
-2. [ ] **OWN:** In **Username** type the GM's username (the owner gives it to you). Note the availability message and try to save with **Save profile**.
-3. [ ] **OWN:** Type the GM's username in different capitalisation and try again.
-4. [ ] **OWN:** Type `ass_muncher`, then `AssMuncher`, then `Ass1Muncher`, then `assmuncher`; pause after each and click outside the field, then try to save.
-5. [ ] **OWN:** Type `Cassandra`, then `Classic`, then `Glasshouse`; check the availability message for each without saving.
-6. [ ] **OWN:** Type your username with `_Two` added and choose **Save profile**.
-7. [ ] **OWN:** Reload the page. Sign out and sign in using your username with `_Two` added.
-8. [ ] **OWN:** Change the username to your original username in different capitalisation and save; then change it back to your original capitalisation and save.
-9. [ ] **OWN:** Reload and check the exact capitalisation shown.
-10. [ ] **OWN:** Open the account menu (your account icon) on desktop and at phone width (375 px).
+1. [x] **OWN:** Open `<STAGING_URL>/settings/profile`.
+2. [x] **OWN:** In **Username** type the GM's username (the owner gives it to you). Note the availability message and try to save with **Save profile**.
+3. [x] **OWN:** Type the GM's username in different capitalisation and try again.
+4. [x] **OWN:** Type `ass_muncher`, then `AssMuncher`, then `Ass1Muncher`, then `assmuncher`; pause after each and click outside the field, then try to save.
+5. [x] **OWN:** Type `Cassandra`, then `Classic`, then `Glasshouse`; check the availability message for each without saving.
+6. [x] **OWN:** Type your username with `_Two` added and choose **Save profile**.
+7. [x] **OWN:** Reload the page. Sign out and sign in using your username with `_Two` added.
+8. [x] **OWN:** Change the username to your original username in different capitalisation and save; then change it back to your original capitalisation and save.
+9. [x] **OWN:** Reload and check the exact capitalisation shown.
+10. [x] **OWN:** Open the account menu (your account icon) on desktop and at phone width (375 px).
 
 ## Expected
 
@@ -51,10 +51,10 @@ ACCOUNTS-7.1, ACCOUNTS-7.2, ACCOUNTS-7.4, ACCOUNTS-13.1, ACCOUNTS-18.1
 
 Fill this in after the run. Leave the other scenarios' blocks alone.
 
-* **Status:** MIXED
-* **Date:** 12/10/26
+* **Status:** PASSED
+* **Date:** 12/27/26
 * **Build:** 0.1.0
 * **Device:** desktop
 * **Tester:** Mark
 * **Failure details:** (which step, expected vs actual, exact message text, does it repeat)
-* **Notes:** assmuncher didn't tell me it wasn't allowed, but it didn't save the profile. So that's a mixed pass/fail.
+* **Notes:** Just add a note that the username is available in green text.

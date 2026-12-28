@@ -27,10 +27,17 @@ ACs with no tester-visible behaviour (internal refactors, measurements, CI or co
 
 | AC             | Why not a UAT step                                                                                                                                                                       |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AUTHORING-1.1  | System identity and checksum reads; a System has no page of its own, so nothing shows them.                                                                                              |
 | AUTHORING-1.2  | Fail-closed handling of malformed, corrupt or unavailable Systems; needs deliberately corrupted stored data that a tester cannot create.                                                 |
+| AUTHORING-1.3  | Rules Catalogue browsing has no screen; backend tests cover its paging, filters and counts.                                                                                              |
 | AUTHORING-1.5  | Neutral second-System tracers and documentation; no second System exists to browse.                                                                                                      |
+| AUTHORING-2.1  | System read round-trip and corruption checks; backend tests.                                                                                                                             |
 | AUTHORING-4.2  | Canonical replay, index repair and managed backfill of all 1,057 roots; a seed and repair audit.                                                                                         |
 | AUTHORING-5.2  | Canonical Creature import audit across the corpus (compilation, identity, rollback); a seed audit. SRD Creatures are browsed in [UAT-PLATFORM-1](../PLATFORM/UAT-PLATFORM-1.md).         |
 | AUTHORING-6.3  | Canonical Equipment import including the 500-item inheritance ceiling and unordered parents; a seed audit.                                                                               |
 | AUTHORING-10.2 | Canonical Vehicle import audit (compilation, checksums, rollback of conflicts) across the corpus; a seed audit. Vehicles are browsed in [UAT-PLATFORM-1](../PLATFORM/UAT-PLATFORM-1.md). |
+| AUTHORING-11.1 | Reusable definitions are engine data with no editor; backend tests cover the publisher.                                                                                                  |
+| AUTHORING-11.2 | Same: backend tests cover definition drafts and publications.                                                                                                                            |
+| AUTHORING-11.3 | Same: backend tests cover stale draft rejection.                                                                                                                                         |
+| AUTHORING-11.4 | Retired: the System page and its definition editor were removed (user decision, 2026-12-27).                                                                                             |
 | AUTHORING-14.1 | Clone conformance over all 1,057 canonical records; a corpus-scale test. One copy per domain is exercised by hand in [UAT-AUTHORING-2](UAT-AUTHORING-2.md) and 3.                        |
