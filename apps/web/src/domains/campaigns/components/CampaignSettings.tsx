@@ -5,7 +5,7 @@ import {
   MultiSelect,
   NumberInput,
   Select,
-  Stack,
+  Text,
   TextInput,
   Title
 } from '@mantine/core'
@@ -234,34 +234,45 @@ function CampaignSettingsForm({
         <Title order={2} id='campaign-lifecycle-title'>
           Campaign lifecycle
         </Title>
-        <Stack className={settingsStyles.compactActions} gap='xs'>
+        <div className={settingsStyles.lifecycleActions}>
           {campaign.capabilities.archive && campaign.status === 'ACTIVE' ? (
-            <Button
-              color='orange'
-              variant='outline'
-              onClick={() => {
-                if (window.confirm('Archive this Campaign? It will become read-only.'))
-                  lifecycle.mutate('ARCHIVE')
-              }}
-            >
-              Archive
-            </Button>
+            <div className={settingsStyles.lifecycleAction}>
+              <Button
+                className={settingsStyles.lifecycleButton}
+                color='orange'
+                variant='outline'
+                onClick={() => {
+                  if (window.confirm('Archive this Campaign? It will become read-only.'))
+                    lifecycle.mutate('ARCHIVE')
+                }}
+              >
+                Archive
+              </Button>
+              <Text c='dimmed' size='sm'>
+                Makes the Campaign read-only.
+              </Text>
+            </div>
           ) : null}
           {campaign.capabilities.delete ? (
-            <Button
-              color='red'
-              variant='outline'
-              onClick={() => {
-                if (window.confirm('Permanently delete this Campaign?')) {
-                  onDeleteConfirmed?.()
-                  lifecycle.mutate('DELETE')
-                }
-              }}
-            >
-              Delete
-            </Button>
+            <div className={settingsStyles.lifecycleAction}>
+              <Button
+                className={settingsStyles.lifecycleButton}
+                color='red'
+                onClick={() => {
+                  if (window.confirm('Permanently delete this Campaign?')) {
+                    onDeleteConfirmed?.()
+                    lifecycle.mutate('DELETE')
+                  }
+                }}
+              >
+                Delete
+              </Button>
+              <Text c='dimmed' size='sm'>
+                Permanent. This cannot be undone.
+              </Text>
+            </div>
           ) : null}
-        </Stack>
+        </div>
       </section>
     </div>
   )

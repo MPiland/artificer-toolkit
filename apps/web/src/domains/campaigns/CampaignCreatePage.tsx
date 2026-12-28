@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Select, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, Radio, Select, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { type SubmitEvent, useRef, useState } from 'react'
@@ -29,6 +29,7 @@ export function CampaignCreatePage() {
   const [contentMaturity, setContentMaturity] = useState<CampaignContentMaturityDto>('STANDARD')
   const [gameSystemId, setGameSystemId] = useState('')
   const [primaryRulesCatalogueId, setPrimaryRulesCatalogueId] = useState('')
+  const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC'>('PRIVATE')
   const [showErrors, setShowErrors] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
   const systemInput = useRef<HTMLInputElement>(null)
@@ -57,6 +58,14 @@ export function CampaignCreatePage() {
       }),
     onSuccess: async (campaign) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.campaigns.list() })
+      // The Campaign stays private; a Social Hub listing is its own record, so Public hands off to it.
+      if (visibility === 'PUBLIC') {
+        await navigate({
+          to: '/social/hosting/new',
+          search: { campaignId: campaign.id, audience: 'PUBLIC' }
+        })
+        return
+      }
       await navigate({
         to: '/campaigns/$campaignPublicId/$campaignSlug',
         params: buildCampaignRouteParams(campaign.publicId, campaign.name)
@@ -147,9 +156,27 @@ export function CampaignCreatePage() {
           required
           value={primaryRulesCatalogueId || null}
         />
+        <Radio.Group
+          label='Who can find it'
+          onChange={(value) => setVisibility(value === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE')}
+          value={visibility}
+        >
+          <Stack gap='xs' mt='xs'>
+            <Radio
+              description='Only people you invite can find and join it.'
+              label='Private'
+              value='PRIVATE'
+            />
+            <Radio
+              description='List it on the Social Hub so players can find it and apply. You add the listing details next, and nothing is public until you publish.'
+              label='Public'
+              value='PUBLIC'
+            />
+          </Stack>
+        </Radio.Group>
         <Group className={sharedStyles.createActions}>
           <Button disabled={systems.isError} loading={createCampaign.isPending} type='submit'>
-            Create Campaign
+            {visibility === 'PUBLIC' ? 'Create and set up listing' : 'Create Campaign'}
           </Button>
           <Button component={Link} to='/campaigns' variant='default'>
             Cancel

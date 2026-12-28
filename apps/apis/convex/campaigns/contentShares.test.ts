@@ -8,9 +8,11 @@ import type {
   ShareCampaignContentInput,
   UnshareCampaignContentInput
 } from '@artificer-toolkit/schema/api/campaignCore'
-import type {
-  CampaignContentListInput,
-  CampaignContentListPage
+import {
+  CAMPAIGN_CONTENT_SHARE_KEYS_LIMIT,
+  type CampaignContentListInput,
+  type CampaignContentListPage,
+  type CampaignContentShareKeys
 } from '@artificer-toolkit/schema/api/campaignContentList'
 import {
   SRD_CONTENT_SOURCE,
@@ -46,6 +48,10 @@ const unshare = makeFunctionReference<
 >('campaigns/contentShares:unshare')
 const list = makeFunctionReference<'query', CampaignContentListInput, CampaignContentListPage>(
   'campaigns/contentShares:list'
+)
+
+const keys = makeFunctionReference<'query', { campaignId: string }, CampaignContentShareKeys>(
+  'campaigns/contentShares:keys'
 )
 
 async function setup(contentMaturity: 'STANDARD' | 'MATURE' = 'STANDARD') {
@@ -456,6 +462,59 @@ describe('native Campaign content sharing', () => {
     }
     expect(result.isDone).toBe(true)
     expect(found).toEqual(contents.slice(1).map((content) => content.id))
+  })
+
+  it('lists every share key beyond the per-query read bound, for members only', async () => {
+    const { t, owner, other, campaign, membershipId } = await setup()
+    const sharedIds: string[] = []
+    for (let i = 1; i <= 7; i++) {
+      const id = `20000000-0000-4000-8000-${String(i).padStart(12, '0')}`
+      await ownedContent(t, owner.userId, id)
+      await owner.caller.mutation(share, shareInput(campaign.id, id))
+      sharedIds.push(id)
+    }
+    const firstPage = await owner.caller.query(list, pageInput(campaign.id, null, 48))
+    expect(firstPage.isDone).toBe(false)
+
+    const fromMember = await other.caller.query(keys, { campaignId: campaign.id })
+    expect(fromMember.map((key) => key.subjectId).sort()).toEqual(sharedIds)
+    expect(fromMember).toContainEqual({
+      subjectKind: 'BACKGROUND',
+      subjectId: sharedIds[0],
+      sharedBy: owner.userId
+    })
+    expect(Object.keys(fromMember[0]!).sort()).toEqual(['sharedBy', 'subjectId', 'subjectKind'])
+
+    await expect(t.query(keys, { campaignId: campaign.id })).rejects.toThrow('Unauthenticated')
+    await t.run((ctx) => ctx.db.delete(membershipId))
+    await expect(other.caller.query(keys, { campaignId: campaign.id })).rejects.toThrow(
+      'Campaign not found'
+    )
+  })
+
+  it('refuses a Campaign with more share keys than the bound instead of returning a partial set', async () => {
+    const { t, owner, campaign } = await setup()
+    const insertShares = (count: number, offset: number) =>
+      t.run(async (ctx) => {
+        for (let i = 0; i < count; i++) {
+          await ctx.db.insert('campaignContentShares', {
+            campaignId: campaign.id,
+            subjectKind: 'BACKGROUND',
+            subjectId: `30000000-0000-4000-8000-${String(offset + i).padStart(12, '0')}`,
+            sharedBy: owner.userId,
+            createdAt: campaign.createdAt,
+            updatedAt: campaign.createdAt
+          })
+        }
+      })
+    await insertShares(CAMPAIGN_CONTENT_SHARE_KEYS_LIMIT, 0)
+    expect(await owner.caller.query(keys, { campaignId: campaign.id })).toHaveLength(
+      CAMPAIGN_CONTENT_SHARE_KEYS_LIMIT
+    )
+    await insertShares(1, CAMPAIGN_CONTENT_SHARE_KEYS_LIMIT)
+    await expect(owner.caller.query(keys, { campaignId: campaign.id })).rejects.toThrow(
+      'more shared content than can be listed'
+    )
   })
 
   it('fails closed for corrupt published data and refuses to replace a different recorded sharer', async () => {

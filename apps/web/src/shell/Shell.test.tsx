@@ -167,6 +167,28 @@ describe('Shell', () => {
     )
   })
 
+  it('links the brand to the signed-in home', () => {
+    renderShell('/campaigns')
+
+    expect(screen.getByRole('link', { name: 'Artificer Toolkit home' })).toHaveAttribute(
+      'href',
+      '/home'
+    )
+  })
+
+  it('links the brand to the landing page when signed out', () => {
+    renderWithAppProviders(
+      <Shell currentPath='/sign-in' isAuthenticated={false} navigation={[]}>
+        <div>Page content</div>
+      </Shell>
+    )
+
+    expect(screen.getByRole('link', { name: 'Artificer Toolkit home' })).toHaveAttribute(
+      'href',
+      '/'
+    )
+  })
+
   it('does not offer a script-only account menu before hydration', () => {
     const shell = (
       <Shell currentPath='/home' isAuthenticated navigation={[]}>

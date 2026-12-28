@@ -25,7 +25,7 @@ S2. **GM:** Open `<STAGING_URL>/races/new`, create a homebrew Race named "UAT GM
 2. [ ] **GM:** Add the homebrew Spell's parent source (if the Spell is built on an official Spell, share the parent first) so the homebrew Spell is available in this Campaign.
 3. [ ] **GM:** Reload the Settings page and check that the share persisted.
 4. [ ] **P1:** Open the Builder for a new Character in this Campaign and check which content is offered.
-5. [ ] **GM:** Open Campaign **Content** and try to share the homebrew Spell without its parent source being shared, if you skipped that in step 2. (A share from a different Game System cannot be tried: only one Game System exists locally.)
+5. [ ] **GM:** Open Campaign **Content** and try to share the homebrew Spell (tick it under **Your homebrew**) without its parent source being shared, if you skipped that in step 2. (A share from a different Game System cannot be tried: only one Game System exists locally.)
 6. [ ] **P1:** Build a Character that uses the homebrew Spell (the party's new caster) and, on the Campaign Party panel, choose **Add Character** and pick it (it lands on the bench beside Aria), then choose **Mark active**.
 7. [ ] **GM:** Try to remove the homebrew Spell from the Campaign.
 8. [ ] **P1:** Choose **Mark active** on Aria (she has stayed on the bench), use **Remove Character** on the Character you built in step 6, then delete it from **Characters** (P1 is back to 1 of 6). **GM:** Then remove the Spell from the Campaign.

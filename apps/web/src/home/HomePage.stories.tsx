@@ -8,13 +8,11 @@ const meta = {
   parameters: {
     layout: 'fullscreen'
   },
-  decorators: [
-    (Story) => (
-      <Shell navigation={[]} currentPath='/home' isAuthenticated userEmail='creator@example.test'>
-        <Story />
-      </Shell>
-    )
-  ]
+  render: () => (
+    <Shell navigation={[]} currentPath='/home' isAuthenticated userEmail='creator@example.test'>
+      <HomePage />
+    </Shell>
+  )
 } satisfies Meta<typeof HomePage>
 
 export default meta

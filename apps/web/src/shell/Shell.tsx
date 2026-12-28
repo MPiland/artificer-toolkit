@@ -187,6 +187,7 @@ export function Shell({
             }
             accountLabel={isSignedIn ? (userEmail ?? 'Account') : 'Sign in'}
             actions={headerActions}
+            homeTo={isSignedIn ? '/home' : '/'}
             mobileActions={mobileActions}
             navigationActions={appNavigationActions}
             supplement={headerSupplement?.content}

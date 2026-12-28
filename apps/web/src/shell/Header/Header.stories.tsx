@@ -3,7 +3,7 @@ import { Box } from '@mantine/core'
 import { Header } from './Header'
 
 function HeaderStory() {
-  return <Header accountLabel='Account' />
+  return <Header accountLabel='Account' homeTo='/home' />
 }
 
 const meta = {
@@ -27,7 +27,8 @@ type Story = StoryObj<typeof meta>
 
 export const HeaderInContext: Story = {
   args: {
-    accountLabel: 'Account'
+    accountLabel: 'Account',
+    homeTo: '/home'
   },
   render: () => <HeaderStory />
 }
