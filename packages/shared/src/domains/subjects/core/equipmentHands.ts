@@ -5,6 +5,13 @@ export const EQUIPMENT_SLOT_CODES = ['MAIN_HAND', 'OFF_HAND', 'CARRIED', 'WORN']
 
 export type EquipmentSlotCode = (typeof EQUIPMENT_SLOT_CODES)[number]
 
+export const EQUIPMENT_SLOT_LABELS: Readonly<Record<EquipmentSlotCode, string>> = {
+  MAIN_HAND: 'Main hand',
+  OFF_HAND: 'Off hand',
+  CARRIED: 'Carried',
+  WORN: 'Worn'
+}
+
 /** Where a Character's equipped item sits; an inventory item that is not equipped is carried. */
 export const EQUIPPED_SLOT_CODES = ['MAIN_HAND', 'OFF_HAND', 'WORN'] as const
 

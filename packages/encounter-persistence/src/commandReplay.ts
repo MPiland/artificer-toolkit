@@ -18,6 +18,24 @@ import { rejectDomain } from './domainRejections.js'
 import type { EncounterDocument } from './store.js'
 import type { EncounterReadTransaction } from './ports.js'
 
+/** The actor, entries and Equipment an Equipment replacement names, in its order. */
+function namedEquipment(replacement: {
+  actorId: string
+  changed: readonly { loadoutEntryId: string; equipmentId: string }[]
+  added: readonly { equipmentId: string }[]
+  droppedLoadoutEntryIds: readonly string[]
+}) {
+  return {
+    actorId: replacement.actorId,
+    changed: replacement.changed.map(({ loadoutEntryId, equipmentId }) => ({
+      loadoutEntryId,
+      equipmentId
+    })),
+    added: replacement.added.map(({ equipmentId }) => equipmentId),
+    dropped: replacement.droppedLoadoutEntryIds
+  }
+}
+
 export function requireInitiativeTransition(
   commandType: 'START' | 'ADVANCE_TURN',
   settlement: EncounterInitiativeSettlementDto | null,
@@ -104,9 +122,8 @@ export async function readNativeEncounterCommandReplay(
       )
       if (
         input.type !== 'REPLACE_CREATURE_EQUIPMENT' ||
-        provenance.actorId !== input.actorId ||
-        provenance.loadoutEntryId !== input.loadoutEntryId ||
-        provenance.equipmentId !== input.equipmentId
+        checksumCanonicalJson(namedEquipment(provenance)) !==
+          checksumCanonicalJson(namedEquipment(input))
       )
         throw new Error('Stored Encounter Equipment replacement receipt mismatch.')
     }

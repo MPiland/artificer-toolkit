@@ -23,6 +23,7 @@ import type {
   DisarmZoneInputDto,
   IgniteZoneInputDto,
   ReleaseRelationshipInputDto,
+  ReplaceCreatureEquipmentInputDto,
   RevealZoneInputDto
 } from '@artificer-toolkit/schema/api/encounters'
 import type {
@@ -32,6 +33,7 @@ import type {
 import { ActiveGrantList } from '../../../components/activeGrants/ActiveGrantList'
 import { CampaignTabletopConcealmentObservers } from './CampaignTabletopConcealmentObservers'
 import { CampaignTabletopConsequenceRolls } from './CampaignTabletopConsequenceRolls'
+import { CampaignTabletopCreatureEquipment } from './CampaignTabletopCreatureEquipment'
 import { CampaignTabletopMorale } from './CampaignTabletopMorale'
 import { CampaignTabletopReleases } from './CampaignTabletopReleases'
 import { CampaignTabletopZoneControls } from './CampaignTabletopZoneControls'
@@ -68,7 +70,7 @@ export function CampaignTabletopEncounterDrawer({
   targeting = null,
   onCommand,
   onEndCharacterConcentration,
-  onRelease
+  onSendCommand
 }: {
   actorIdByTokenId: ReadonlyMap<string, string>
   connected: boolean
@@ -96,7 +98,10 @@ export function CampaignTabletopEncounterDrawer({
   onCommand: (command: LiveEncounterCommand) => void
   /** A Character ends its Concentration with its Sheet command, not an Encounter command. */
   onEndCharacterConcentration: (characterId: string) => void
-  onRelease: (command: ReleaseRelationshipInputDto) => Promise<EncounterCommandResultDto>
+  /** Sends a command whose control waits for the room's answer and shows its refusal. */
+  onSendCommand: (
+    command: ReleaseRelationshipInputDto | ReplaceCreatureEquipmentInputDto
+  ) => Promise<EncounterCommandResultDto>
 }) {
   const [opened, { close, open }] = useDisclosure(false)
   // Escape ends targeting only once every drawer's capture-phase Escape listener has seen the key:
@@ -201,7 +206,7 @@ export function CampaignTabletopEncounterDrawer({
               encounterId={encounter.id}
               encounterVersion={encounter.version}
               releases={holds}
-              onRelease={onRelease}
+              onRelease={onSendCommand}
             />
           ) : null}
 
@@ -411,6 +416,20 @@ export function CampaignTabletopEncounterDrawer({
                       label={actor.label}
                     />
                   )}
+                  {/* Only the GM's projection carries a loadout, and a custom actor has no stat block. */}
+                  {!targeting &&
+                  role === 'OWNER' &&
+                  actor.kind === 'CREATURE' &&
+                  'equipment' in actor &&
+                  actor.statBlock ? (
+                    <CampaignTabletopCreatureEquipment
+                      actor={actor}
+                      disabled={controlsDisabled}
+                      encounterId={encounter.id}
+                      encounterVersion={encounter.version}
+                      onReplace={onSendCommand}
+                    />
+                  ) : null}
                 </div>
               )
             })}

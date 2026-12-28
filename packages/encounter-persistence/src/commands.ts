@@ -232,8 +232,18 @@ async function recordEncounterToolCommand(
                     actorId: command.actorId.toLowerCase(),
                     ...(command.type === 'REPLACE_CREATURE_EQUIPMENT'
                       ? {
-                          loadoutEntryId: command.loadoutEntryId.toLowerCase(),
-                          equipmentId: command.equipmentId.toLowerCase()
+                          changed: command.changed.map((entry) => ({
+                            ...entry,
+                            loadoutEntryId: entry.loadoutEntryId.toLowerCase(),
+                            equipmentId: entry.equipmentId.toLowerCase()
+                          })),
+                          added: command.added.map((entry) => ({
+                            ...entry,
+                            equipmentId: entry.equipmentId.toLowerCase()
+                          })),
+                          droppedLoadoutEntryIds: command.droppedLoadoutEntryIds.map((id) =>
+                            id.toLowerCase()
+                          )
                         }
                       : {}),
                     ...(!('sideId' in command) || command.sideId === undefined

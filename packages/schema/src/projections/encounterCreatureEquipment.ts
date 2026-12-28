@@ -1,5 +1,6 @@
 import { z, lazySchema } from '../zod.js'
 import { authoredStoredCompilationSchema } from '../api/authoredPublication.js'
+import { authoredNestedCollectionSchema } from '../shared/authoredLimits.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { projectionChecksumSchema } from './identity.js'
 
@@ -22,9 +23,20 @@ export type EncounterCreatureEquipmentSourceDto = z.infer<
   typeof encounterCreatureEquipmentSourceSchema
 >
 
-/** Server-only provenance for an Encounter-owned Creature equipment overlay. */
+/** A pin's identity without its compilation, as a command receipt records it. */
+const encounterCreatureEquipmentPinSchema = lazySchema(() =>
+  z.omit(encounterCreatureEquipmentSourceSchema, { compilation: true })
+)
+
+/**
+ * Server-only provenance for an Encounter-owned Creature equipment overlay: the pin of each entry
+ * the command changed or added, in its order, and the entries it dropped.
+ */
 export const encounterCreatureEquipmentReplacementSchema = lazySchema(() =>
-  z.extend(z.omit(encounterCreatureEquipmentSourceSchema, { compilation: true }), {
-    actorId: postgresUuidSchema
+  z.strictObject({
+    actorId: postgresUuidSchema,
+    changed: authoredNestedCollectionSchema(encounterCreatureEquipmentPinSchema),
+    added: authoredNestedCollectionSchema(encounterCreatureEquipmentPinSchema),
+    droppedLoadoutEntryIds: authoredNestedCollectionSchema(postgresUuidSchema)
   })
 )

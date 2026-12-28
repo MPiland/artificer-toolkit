@@ -567,8 +567,9 @@ const PARITY: Record<CommandType, Entry> = {
       ...base(probe),
       type: 'REPLACE_CREATURE_EQUIPMENT',
       actorId: probe.actorId,
-      loadoutEntryId: SOME_ID,
-      equipmentId: SOME_ID
+      changed: [{ loadoutEntryId: SOME_ID, equipmentId: SOME_ID, useState: 'CARRIED' }],
+      added: [],
+      droppedLoadoutEntryIds: []
     })
   },
   ADJUST_FEATURE_RESOURCE: {

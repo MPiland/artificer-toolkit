@@ -1,14 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, mocked, userEvent, waitFor, within } from 'storybook/test'
 import { encounterHeldRelationshipDtoSchema } from '@artificer-toolkit/schema/api/encounterActionChoices'
 import type {
   EncounterCommandResultDto,
-  ReleaseRelationshipInputDto
+  ReleaseRelationshipInputDto,
+  ReplaceCreatureEquipmentInputDto
 } from '@artificer-toolkit/schema/api/encounters'
+import { useContentCatalogue } from '#app/data/contentSnapshots/useContentCatalogue'
 import { validated } from '../../../test/validatedFixture'
 import { CampaignTabletopEncounterDrawer } from './CampaignTabletopEncounterDrawer'
 import {
   createTabletopCampaign,
+  tabletopArmedCreature,
+  tabletopArmedGmEncounter,
+  tabletopCatalogueItem,
   tabletopGmEncounter,
   tabletopLiveScene,
   tabletopPlayerEncounter
@@ -29,7 +34,9 @@ type Story = StoryObj<typeof meta>
 const onGmCommand = fn()
 const releaseSent = fn()
 
-async function sendReleaseCommand(command: ReleaseRelationshipInputDto) {
+async function sendCommand(
+  command: ReleaseRelationshipInputDto | ReplaceCreatureEquipmentInputDto
+) {
   releaseSent(command)
   return {
     projection: { ...tabletopPlayerEncounter, version: tabletopPlayerEncounter.version + 1 },
@@ -53,7 +60,7 @@ export const Gm: Story = {
     holds: [],
     onCommand: onGmCommand,
     onEndCharacterConcentration: () => undefined,
-    onRelease: sendReleaseCommand
+    onSendCommand: sendCommand
   }
 }
 
@@ -77,6 +84,42 @@ export const GmOpen: Story = {
   }
 }
 
+/** The GM changes one Creature instance's items; a refusal comes back in the room's own words. */
+export const GmCreatureEquipment: Story = {
+  args: {
+    ...Gm.args,
+    encounter: tabletopArmedGmEncounter,
+    onSendCommand: async () => {
+      throw new Error('A two-handed main-hand item blocks the off hand.')
+    }
+  },
+  beforeEach() {
+    mocked(useContentCatalogue).mockReturnValue({
+      items: [tabletopCatalogueItem],
+      summary: undefined,
+      updating: false,
+      publishFailed: false,
+      isPending: false,
+      isError: false
+    })
+  },
+  play: async ({ canvasElement }) => {
+    const { label, statBlock } = tabletopArmedCreature
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await page.findByRole('button', { name: 'Open turn order' }))
+    await userEvent.click(
+      await page.findByRole('button', {
+        name: `Equipment of ${label}, Armor Class ${statBlock.armorClass}`
+      })
+    )
+    const panel = within(page.getByRole('region', { name: `Equipment of ${label}` }))
+    await userEvent.click(panel.getByRole('combobox', { name: `Add an item to ${label}` }))
+    await userEvent.click(await panel.findByRole('option', { name: tabletopCatalogueItem.label }))
+    await userEvent.click(panel.getByRole('button', { name: 'Apply' }))
+    await expect(await panel.findByRole('alert')).toHaveTextContent('blocks the off hand')
+  }
+}
+
 export const Player: Story = {
   args: {
     actorIdByTokenId: new Map(),
@@ -91,7 +134,7 @@ export const Player: Story = {
     holds: [],
     onCommand: () => undefined,
     onEndCharacterConcentration: () => undefined,
-    onRelease: sendReleaseCommand
+    onSendCommand: sendCommand
   }
 }
 
