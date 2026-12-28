@@ -9,8 +9,9 @@ const missingBuildFile =
  * opened before it cannot load routes it has not visited yet. The same file failing again after a
  * reload is a real outage, so each error reloads the tab only once.
  */
-export function canReloadStaleBuild(error: Error): boolean {
-  if (typeof window === 'undefined' || !missingBuildFile.test(error.message)) return false
+export function canReloadStaleBuild(error: unknown): error is Error {
+  if (typeof window === 'undefined' || !(error instanceof Error)) return false
+  if (!missingBuildFile.test(error.message)) return false
   try {
     return sessionStorage.getItem(reloadedErrorKey) !== error.message
   } catch {

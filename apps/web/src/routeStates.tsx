@@ -39,14 +39,14 @@ export function RouteErrorState({ error, reset }: ErrorComponentProps) {
   const homeRoute = useHomeRoute()
   const queryClient = useQueryClient()
 
-  const [reloading] = useState(() => canReloadStaleBuild(error))
+  const [staleBuildError] = useState(() => (canReloadStaleBuild(error) ? error : null))
 
   useEffect(() => {
-    if (reloading) reloadStaleBuild(error)
+    if (staleBuildError) reloadStaleBuild(staleBuildError)
     else captureRouteError(error)
-  }, [error, reloading])
+  }, [error, staleBuildError])
 
-  if (reloading) return <RouteLoadingState />
+  if (staleBuildError) return <RouteLoadingState />
 
   return (
     <Stack align='center' justify='center' mih='100dvh' p='xl'>
