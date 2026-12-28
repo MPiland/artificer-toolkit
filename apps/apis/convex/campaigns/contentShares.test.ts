@@ -551,6 +551,19 @@ describe('native Campaign content sharing', () => {
   })
 })
 
+async function publishDraft(
+  { caller }: Awaited<ReturnType<typeof fixture>>['owner'],
+  subjectKind: 'BACKGROUND' | 'EQUIPMENT',
+  draft: { subjectId: string; updatedAt?: string }
+) {
+  if (!draft.updatedAt) throw new Error('Missing draft timestamp.')
+  await caller.mutation(api.content.publication.publishDraft, {
+    subjectKind,
+    subjectId: draft.subjectId,
+    expectedDraftUpdatedAt: draft.updatedAt
+  })
+}
+
 describe('reading homebrew through a Campaign share', () => {
   const detailInput = (id: string, campaignId?: string, view: 'active' | 'draft' = 'active') => ({
     subjectKind: 'BACKGROUND' as const,
@@ -649,11 +662,7 @@ describe('reading homebrew through a Campaign share', () => {
     expect(await other.caller.query(api.content.details.get, input)).toBeNull()
     await t.run((ctx) => ctx.db.delete(strayId))
 
-    await owner.caller.mutation(api.content.publication.publishDraft, {
-      subjectKind: 'BACKGROUND',
-      subjectId: copy.subjectId,
-      expectedDraftUpdatedAt: copy.updatedAt
-    })
+    await publishDraft(owner, 'BACKGROUND', copy)
     await owner.caller.mutation(share, shareInput(campaign.id, copy.subjectId))
     await owner.caller.mutation(api.content.drafts.save, {
       subjectKind: 'BACKGROUND',
@@ -674,27 +683,20 @@ describe('reading homebrew through a Campaign share', () => {
 
   it('follows a member from the shared list to the page, through a new version, until the share is removed or they leave', async () => {
     const { owner, other, campaign } = await setup()
-    const publish = async (draft: { subjectId: string; updatedAt: string }) =>
-      owner.caller.mutation(api.content.publication.publishDraft, {
-        subjectKind: 'BACKGROUND',
-        subjectId: draft.subjectId,
-        expectedDraftUpdatedAt: draft.updatedAt
-      })
     const copy = await owner.caller.mutation(api.content.drafts.duplicate, {
       subjectKind: 'BACKGROUND',
       subjectId: acolyte.id
     })
-    await publish(copy)
+    await publishDraft(owner, 'BACKGROUND', copy)
     await owner.caller.mutation(share, shareInput(campaign.id, copy.subjectId))
     const [listed] = (await other.caller.query(list, pageInput(campaign.id))).page
     const open = () =>
-      other.caller.query(
-        api.content.details.get,
-        detailInput(listed!.subjectId, listed!.campaignId)
-      )
+      other.caller.query(api.content.details.get, detailInput(listed!.subjectId, campaign.id))
     expect(await open()).toMatchObject({ item: listed!.document, permissions: readOnly })
 
-    await publish(
+    await publishDraft(
+      owner,
+      'BACKGROUND',
       await owner.caller.mutation(api.content.drafts.save, {
         subjectKind: 'BACKGROUND',
         subjectId: copy.subjectId,
@@ -746,11 +748,7 @@ describe('reading homebrew through a Campaign share', () => {
         label,
         payload: copy.payload
       })
-      await owner.caller.mutation(api.content.publication.publishDraft, {
-        subjectKind: 'EQUIPMENT',
-        subjectId: draft.subjectId,
-        expectedDraftUpdatedAt: draft.updatedAt
-      })
+      await publishDraft(owner, 'EQUIPMENT', draft)
       return draft.subjectId
     }
     const shared = await publishedClub('Shared shitstorm')
