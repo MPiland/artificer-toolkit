@@ -50,6 +50,10 @@ jobs:
           for name in VITE_CONVEX_URL VITE_LIVE_SESSION_WEBSOCKET_URL VITE_MEDIA_STORAGE_ORIGIN; do
             if [ -z "${!name}" ]; then echo "::error::$name is not set for web-${{ inputs.environment }}"; exit 1; fi
           done
+          # Signed R2 URLs put the bucket name before the account host, and CSP must allow that origin.
+          if [[ "$VITE_MEDIA_STORAGE_ORIGIN" =~ ^https://[^./]+(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com/?$ ]]; then
+            echo "::error::VITE_MEDIA_STORAGE_ORIGIN must be the bucket origin, https://<bucket>.<account-id>.r2.cloudflarestorage.com"; exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
