@@ -1,3 +1,5 @@
+import { errorMessage } from '#app/lib/errorMessage'
+
 const reloadedErrorKey = 'stale-build-reload'
 
 // Chromium, Firefox and Safari wordings, then Vite's error for a route's missing stylesheet.
@@ -11,9 +13,9 @@ const missingBuildFile =
  */
 export function canReloadStaleBuild(error: unknown): error is Error {
   if (typeof window === 'undefined' || !(error instanceof Error)) return false
-  if (!missingBuildFile.test(error.message)) return false
+  if (!missingBuildFile.test(errorMessage(error))) return false
   try {
-    return sessionStorage.getItem(reloadedErrorKey) !== error.message
+    return sessionStorage.getItem(reloadedErrorKey) !== errorMessage(error)
   } catch {
     // Without storage a reload cannot be remembered, and could repeat forever.
     return false
@@ -21,6 +23,6 @@ export function canReloadStaleBuild(error: unknown): error is Error {
 }
 
 export function reloadStaleBuild(error: Error) {
-  sessionStorage.setItem(reloadedErrorKey, error.message)
+  sessionStorage.setItem(reloadedErrorKey, errorMessage(error))
   window.location.reload()
 }
