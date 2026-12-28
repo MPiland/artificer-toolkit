@@ -3,10 +3,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { createClientOnlyFn } from '@tanstack/react-start'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import IAlertCircle from '#assets/icons/IAlertCircle'
 import IArrowLeft from '#assets/icons/IArrowLeft'
 import IMapOff from '#assets/icons/IMapOff'
+import { canReloadStaleBuild, reloadStaleBuild } from '#app/lib/staleBuild'
 import { routeLoadingMessage } from './routeLoadingMessages'
 
 // Imported lazily so the browser Sentry SDK, whose Worker export pulls in @sentry/node, stays out of
@@ -38,9 +39,14 @@ export function RouteErrorState({ error, reset }: ErrorComponentProps) {
   const homeRoute = useHomeRoute()
   const queryClient = useQueryClient()
 
+  const [reloading] = useState(() => canReloadStaleBuild(error))
+
   useEffect(() => {
-    captureRouteError(error)
-  }, [error])
+    if (reloading) reloadStaleBuild(error)
+    else captureRouteError(error)
+  }, [error, reloading])
+
+  if (reloading) return <RouteLoadingState />
 
   return (
     <Stack align='center' justify='center' mih='100dvh' p='xl'>
