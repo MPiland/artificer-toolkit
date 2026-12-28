@@ -300,6 +300,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:2>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -392,6 +393,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
             "defeated": false,
             "disposition": "FRIENDLY",
             "encounterId": "<uuid:2>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -427,6 +429,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:2>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -519,6 +522,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:2>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -817,6 +821,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -909,6 +914,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
           "defeated": false,
           "disposition": "FRIENDLY",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [],
           "gmNotes": null,
           "healthBand": "HEALTHY",
@@ -944,6 +950,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1036,6 +1043,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [],
           "gmNotes": null,
           "healthBand": "HEALTHY",
@@ -1105,6 +1113,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1197,6 +1206,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
             "defeated": false,
             "disposition": "FRIENDLY",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -1232,6 +1242,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1324,6 +1335,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -1623,6 +1635,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1715,6 +1728,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
             "defeated": false,
             "disposition": "FRIENDLY",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -1750,6 +1764,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -1842,6 +1857,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -2140,6 +2156,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -2232,6 +2249,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
           "defeated": false,
           "disposition": "FRIENDLY",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [],
           "gmNotes": null,
           "healthBand": "HEALTHY",
@@ -2267,6 +2285,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
           "defeated": false,
           "disposition": "HOSTILE",
           "encounterId": "<uuid:0>",
+          "equipment": [],
           "features": [
             {
               "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -2393,6 +2412,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -2485,6 +2505,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
             "defeated": false,
             "disposition": "FRIENDLY",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -2520,6 +2541,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:0>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -2840,6 +2862,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -2932,6 +2955,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "FRIENDLY",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -2967,6 +2991,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -3059,6 +3084,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -3129,6 +3155,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -3221,6 +3248,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "FRIENDLY",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",
@@ -3256,6 +3284,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [
               {
                 "description": "Keen Hearing and Smell. The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell.",
@@ -3348,6 +3377,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
             "defeated": false,
             "disposition": "HOSTILE",
             "encounterId": "<uuid:1>",
+            "equipment": [],
             "features": [],
             "gmNotes": null,
             "healthBand": "HEALTHY",

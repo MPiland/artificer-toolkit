@@ -1,3 +1,4 @@
+import { EQUIPMENT_SLOT_CODES } from '@artificer-toolkit/shared/core'
 import { z, lazySchema } from '../zod.js'
 
 import {
@@ -44,6 +45,7 @@ import {
   MAX_ENCOUNTER_ACTORS,
   MAX_GROUP_COUNT,
   authoredIdentifierSchema,
+  authoredNestedCollectionSchema,
   authoredShortTextSchema
 } from '../shared/authoredLimits.js'
 import {
@@ -260,6 +262,17 @@ export const encounterFeatureReferenceDtoSchema = lazySchema(() =>
   )
 )
 
+/** One item of an Encounter Creature's own loadout, as the GM sees it. */
+const encounterActorEquipmentDtoSchema = lazySchema(() =>
+  z.strictObject({
+    loadoutEntryId: postgresUuidSchema,
+    equipmentId: postgresUuidSchema,
+    label: z.string().check(z.minLength(1)),
+    quantity: z.number().check(z.int()).check(z.positive()),
+    useState: z.enum(EQUIPMENT_SLOT_CODES)
+  })
+)
+
 export const encounterGmActorDtoSchema = lazySchema(() =>
   z.extend(encounterActorBaseDtoSchema, {
     healthBand: encounterHealthBandDtoSchema,
@@ -289,6 +302,8 @@ export const encounterGmActorDtoSchema = lazySchema(() =>
       })
     ),
     features: z._default(z.array(encounterFeatureReferenceDtoSchema), []),
+    /** The instance's current loadout (D107); GM-only. Empty for a Character or a custom actor. */
+    equipment: z._default(authoredNestedCollectionSchema(encounterActorEquipmentDtoSchema), []),
     /**
      * The concealment this actor holds and who it is hidden from (D116); GM-only, so the player
      * actor contract has no such field. Null when the actor is not hidden.

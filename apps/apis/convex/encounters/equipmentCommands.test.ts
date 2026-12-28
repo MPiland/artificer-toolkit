@@ -14,11 +14,14 @@ import type {
   CreateEncounterInputDto,
   EncounterBlueprintDto,
   EncounterExecuteInput,
-  EncounterGmProjectionDto
+  EncounterGmProjectionDto,
+  EncounterPlayerProjectionDto
 } from '@artificer-toolkit/schema/api/encounters'
+import type { CreatureEquipmentLoadoutEntryDto } from '@artificer-toolkit/schema/subjects/creature'
 import { snapshotStatBlock } from '@artificer-toolkit/rules-runtime/encounterProjection'
 import { shieldWood } from '@artificer-toolkit/source-data/srd/equipment/shield-wood.js'
 import { shieldWoodPlus1 } from '@artificer-toolkit/source-data/srd/equipment/shield-wood-plus-1.js'
+import { HAND_CONFLICT_MESSAGE } from '@artificer-toolkit/shared/core'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { SUBJECT_COMPILER_VERSION } from '@artificer-toolkit/schema/api/authoredPublication'
 import { srdPrintedArmorClass, srdWolf as wolf } from '../../tests/fixtures/srdCreatures'
@@ -119,6 +122,10 @@ const shieldedCreature = {
   ]
 }
 
+type LoadoutCreature = Omit<typeof creature, 'equipmentLoadout'> & {
+  equipmentLoadout: CreatureEquipmentLoadoutEntryDto[]
+}
+
 function replace(input: {
   encounterId: string
   actorId: string
@@ -126,6 +133,7 @@ function replace(input: {
   commandId?: string
   expectedVersion?: number
   loadoutId?: string
+  useState?: 'MAIN_HAND' | 'OFF_HAND'
 }): { command: Extract<EncounterExecuteInput['command'], { type: 'REPLACE_CREATURE_EQUIPMENT' }> } {
   return {
     command: {
@@ -134,8 +142,15 @@ function replace(input: {
       commandId: input.commandId ?? crypto.randomUUID(),
       expectedVersion: input.expectedVersion ?? 0,
       actorId: input.actorId,
-      loadoutEntryId: input.loadoutId ?? loadoutEntryId,
-      equipmentId: input.equipmentId
+      changed: [
+        {
+          loadoutEntryId: input.loadoutId ?? loadoutEntryId,
+          equipmentId: input.equipmentId,
+          useState: input.useState ?? 'MAIN_HAND'
+        }
+      ],
+      added: [],
+      droppedLoadoutEntryIds: []
     }
   }
 }
@@ -151,7 +166,7 @@ const unrestrictedShield = {
   )
 }
 
-async function seedCampaign(authored: typeof creature = creature) {
+async function seedCampaign(authored: LoadoutCreature = creature) {
   const base = await fixture()
   await importSeededSubjects(base.t, {
     contentSourceId: SRD_CONTENT_SOURCE.id,
@@ -205,26 +220,30 @@ async function seedCampaign(authored: typeof creature = creature) {
 }
 
 function blueprintInput(
-  authored: typeof creature,
-  campaign: Awaited<ReturnType<typeof seedCampaign>>['campaign']
+  authored: LoadoutCreature,
+  campaign: Awaited<ReturnType<typeof seedCampaign>>['campaign'],
+  instances = 1
 ) {
   return {
     gameSystemId: campaign.gameSystemId,
     name: 'Creature equipment fixture',
     commandId: crypto.randomUUID(),
     enemies: [
-      { kind: 'CREATURE' as const, sourceId: authored.id },
+      ...Array.from({ length: instances }, () => ({
+        kind: 'CREATURE' as const,
+        sourceId: authored.id
+      })),
       { kind: 'CUSTOM' as const, label: 'Unchanged dummy', maxHitPoints: 4 }
     ]
   }
 }
 
-async function setup(authored: typeof creature = creature) {
+async function setup(authored: LoadoutCreature = creature, instances = 1) {
   const base = await seedCampaign(authored)
   const { campaign } = base
   const blueprint = await base.owner.caller.mutation(
     createBlueprint,
-    blueprintInput(authored, campaign)
+    blueprintInput(authored, campaign, instances)
   )
   const run = await base.owner.caller.mutation(createRun, {
     campaignId: campaign.id,
@@ -350,7 +369,10 @@ describe('native Encounter REPLACE_CREATURE_EQUIPMENT commands', () => {
     })
     await expectRedactedRoomRefusal(
       executeInRoom(owner.caller, {
-        command: { ...command.command, equipmentId: dagger.id }
+        command: {
+          ...command.command,
+          changed: [{ loadoutEntryId, equipmentId: dagger.id, useState: 'MAIN_HAND' }]
+        }
       }),
       'already used for different input',
       'INVALID_COMMAND'
@@ -406,7 +428,7 @@ describe('native Encounter REPLACE_CREATURE_EQUIPMENT commands', () => {
           ...command.command,
           encounterId: run.id,
           actorId: creatureActor.id,
-          equipmentId: compatibleClub.id,
+          changed: [{ loadoutEntryId, equipmentId: compatibleClub.id, useState: 'MAIN_HAND' }],
           commandId: command.command.commandId.toLowerCase()
         }
       })
@@ -442,7 +464,7 @@ describe('native Encounter REPLACE_CREATURE_EQUIPMENT commands', () => {
       ],
       [
         replace({ encounterId: run.id, actorId: creatureActor.id, equipmentId: dagger.id }),
-        RoomCommandRefusal
+        'Replacement Equipment is incompatible with the Creature Feature actions.'
       ],
       [
         replace({
@@ -480,10 +502,11 @@ describe('native Encounter REPLACE_CREATURE_EQUIPMENT commands', () => {
           encounterId: run.id,
           actorId: creatureActor.id,
           equipmentId: greatclub.id,
-          loadoutId: unchangedLoadoutEntryId
+          loadoutId: unchangedLoadoutEntryId,
+          useState: 'OFF_HAND'
         })
       )
-    ).rejects.toThrow(RoomCommandRefusal)
+    ).rejects.toThrow(HAND_CONFLICT_MESSAGE.TWO_HANDED_IN_OFF_HAND)
     expect(await stored(t, campaign.id, run.id)).toEqual(before)
     // A one-handed replacement keeps the instance's hand.
     await executeInRoom(
@@ -492,7 +515,8 @@ describe('native Encounter REPLACE_CREATURE_EQUIPMENT commands', () => {
         encounterId: run.id,
         actorId: creatureActor.id,
         equipmentId: club.id,
-        loadoutId: unchangedLoadoutEntryId
+        loadoutId: unchangedLoadoutEntryId,
+        useState: 'OFF_HAND'
       })
     )
     const after = await stored(t, campaign.id, run.id)
@@ -524,13 +548,152 @@ describe('native Encounter REPLACE_CREATURE_EQUIPMENT commands', () => {
           encounterId: run.id,
           actorId: creatureActor.id,
           equipmentId: plusOneShield.id,
-          loadoutId: shieldEntryId
+          loadoutId: shieldEntryId,
+          useState: 'OFF_HAND'
         })
       )
       expect(await armorClassOf()).toBe(shieldedArmorClass + 1)
     },
     30000
   )
+
+  it('lets the GM drop, add and move an instance’s items, and shows the armor class they leave', async () => {
+    const { t, campaign, owner, run, creatureActor } = await setup(shieldedCreature, 2)
+    const twin = run.actors.find(({ id, kind }) => kind === 'CREATURE' && id !== creatureActor.id)
+    if (!twin) throw new Error('Missing the second instance.')
+    let expectedVersion = 0
+    const change = async (
+      changes: Partial<
+        Pick<ReturnType<typeof replace>['command'], 'changed' | 'added' | 'droppedLoadoutEntryIds'>
+      >
+    ) => {
+      const { projection } = await executeInRoom(owner.caller, {
+        command: {
+          type: 'REPLACE_CREATURE_EQUIPMENT',
+          encounterId: run.id,
+          commandId: crypto.randomUUID(),
+          expectedVersion,
+          actorId: creatureActor.id,
+          changed: [],
+          added: [],
+          droppedLoadoutEntryIds: [],
+          ...changes
+        }
+      })
+      expectedVersion = projection.version
+      // Only the named instance changes: its twin keeps the authored loadout and armor class.
+      expect(gmCreature(projection, twin.id)).toEqual(gmCreature(run, twin.id))
+      return gmCreature(projection)
+    }
+    /** An instance as the GM's live table shows it. */
+    const gmCreature = (
+      projection: EncounterGmProjectionDto | EncounterPlayerProjectionDto,
+      actorId = creatureActor.id
+    ) => {
+      const actor = projection.actors.find(({ id }) => id === actorId)
+      if (!actor || !('equipment' in actor)) throw new Error('Expected the GM’s Creature.')
+      return { equipment: actor.equipment, armorClass: actor.statBlock?.armorClass }
+    }
+    const heldClub = {
+      loadoutEntryId,
+      equipmentId: club.id,
+      label: club.label,
+      quantity: 1,
+      useState: 'MAIN_HAND'
+    }
+    const bare = srdPrintedArmorClass(wolf)
+    const wood = { equipmentId: shieldWood.id, label: shieldWood.label, quantity: 1 }
+    const plusOne = { equipmentId: shieldWoodPlus1.id, label: shieldWoodPlus1.label, quantity: 1 }
+
+    // The instance starts with the authored loadout.
+    expect(gmCreature(run)).toEqual({
+      armorClass: bare + 2,
+      equipment: [heldClub, { ...wood, loadoutEntryId: shieldEntryId, useState: 'OFF_HAND' }]
+    })
+    expect(await change({ droppedLoadoutEntryIds: [shieldEntryId] })).toEqual({
+      armorClass: bare,
+      equipment: [heldClub]
+    })
+    const withPlusOne = await change({
+      added: [{ equipmentId: shieldWoodPlus1.id, useState: 'OFF_HAND' }]
+    })
+    expect(withPlusOne).toEqual({
+      armorClass: bare + 3,
+      equipment: [
+        heldClub,
+        { ...plusOne, loadoutEntryId: expect.any(String), useState: 'OFF_HAND' }
+      ]
+    })
+    const plusOneEntryId = withPlusOne.equipment[1]!.loadoutEntryId
+
+    // Each refusal reaches the GM in the rules' own words, and none changes the instance.
+    const before = await stored(t, campaign.id, run.id)
+    await expect(
+      change({ added: [{ equipmentId: shieldWood.id, useState: 'OFF_HAND' }] })
+    ).rejects.toThrow(HAND_CONFLICT_MESSAGE.HAND_OCCUPIED_TWICE)
+    await expect(
+      change({
+        changed: [{ loadoutEntryId, equipmentId: club.id, useState: 'CARRIED' }],
+        added: [{ equipmentId: greatclub.id, useState: 'MAIN_HAND' }]
+      })
+    ).rejects.toThrow(HAND_CONFLICT_MESSAGE.OFF_HAND_BLOCKED)
+    await expect(change({ droppedLoadoutEntryIds: [loadoutEntryId] })).rejects.toThrow(
+      'Set it to Carried instead.'
+    )
+    expect(await stored(t, campaign.id, run.id)).toEqual(before)
+
+    // The same swap with the shield put away is one legal command.
+    expect(
+      await change({
+        changed: [
+          { loadoutEntryId, equipmentId: club.id, useState: 'CARRIED' },
+          { loadoutEntryId: plusOneEntryId, equipmentId: shieldWoodPlus1.id, useState: 'CARRIED' }
+        ],
+        added: [{ equipmentId: greatclub.id, useState: 'MAIN_HAND' }]
+      })
+    ).toEqual({
+      armorClass: bare,
+      equipment: [
+        { ...heldClub, useState: 'CARRIED' },
+        { ...plusOne, loadoutEntryId: plusOneEntryId, useState: 'CARRIED' },
+        {
+          loadoutEntryId: expect.any(String),
+          equipmentId: greatclub.id,
+          label: greatclub.label,
+          quantity: 1,
+          useState: 'MAIN_HAND'
+        }
+      ]
+    })
+  }, 30000)
+
+  it('refuses to hold a stack of items', async () => {
+    const stackEntryId = '10000000-0000-4000-8000-000000000106'
+    const { owner, run, creatureActor } = await setup({
+      ...creature,
+      equipmentLoadout: [
+        creature.equipmentLoadout[0],
+        {
+          ...creature.equipmentLoadout[1],
+          id: stackEntryId,
+          quantity: 5,
+          useState: 'CARRIED'
+        }
+      ]
+    })
+    await expect(
+      executeInRoom(
+        owner.caller,
+        replace({
+          encounterId: run.id,
+          actorId: creatureActor.id,
+          equipmentId: dagger.id,
+          loadoutId: stackEntryId,
+          useState: 'OFF_HAND'
+        })
+      )
+    ).rejects.toThrow('A stack of items can only be carried, not held or worn.')
+  }, 30000)
 
   it('admits a Creature whose held shield modifier carries no restriction', async () => {
     const authored = {

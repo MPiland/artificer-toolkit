@@ -1500,7 +1500,7 @@ export function CampaignVttStage({
               session={encounterSessionState}
               onCommand={(command) => encounterCommand.mutate(command)}
               onEndCharacterConcentration={setEndingConcentrationOf}
-              onRelease={(command) => encounterCommand.mutateAsync(command)}
+              onSendCommand={(command) => encounterCommand.mutateAsync(command)}
             />
           ) : null}
           {summonTurn ? <CampaignTabletopSummonTurnPrompt {...summonTurn} /> : null}

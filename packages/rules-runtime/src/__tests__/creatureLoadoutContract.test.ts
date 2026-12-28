@@ -98,13 +98,20 @@ describe('Creature loadout contract shared by authoring and Encounters', () => {
   it('records replacement provenance as the pin without its compilation', () => {
     const [source] = pinGoblinLoadout()
     const { compilation: _compilation, ...pin } = source!
-    expect(
-      encounterCreatureEquipmentReplacementSchema.parse({ ...pin, actorId: ACTOR_ID })
-    ).toEqual({ ...pin, actorId: ACTOR_ID })
-    expect(
-      encounterCreatureEquipmentReplacementSchema.safeParse({ ...source, actorId: ACTOR_ID })
-        .success
-    ).toBe(false)
+    const replacement = {
+      actorId: ACTOR_ID,
+      changed: [pin],
+      added: [pin],
+      droppedLoadoutEntryIds: [second!.id]
+    }
+    expect(encounterCreatureEquipmentReplacementSchema.parse(replacement)).toEqual(replacement)
+    for (const withCompilation of [{ changed: [source] }, { added: [source] }])
+      expect(
+        encounterCreatureEquipmentReplacementSchema.safeParse({
+          ...replacement,
+          ...withCompilation
+        }).success
+      ).toBe(false)
   })
 
   it('keeps the authored domain loadout entry identical to the contract entry', () => {

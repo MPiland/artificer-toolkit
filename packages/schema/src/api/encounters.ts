@@ -1,6 +1,11 @@
 import { z, lazySchema } from '../zod.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
-import { MAX_ENCOUNTER_ACTORS, MAX_GROUP_COUNT } from '../shared/authoredLimits.js'
+import { EQUIPMENT_SLOT_CODES } from '@artificer-toolkit/shared/core'
+import {
+  MAX_ENCOUNTER_ACTORS,
+  MAX_GROUP_COUNT,
+  authoredNestedCollectionSchema
+} from '../shared/authoredLimits.js'
 import {
   encounterActorControllerUserIdsDtoSchema,
   encounterActorDispositionDtoSchema,
@@ -199,13 +204,50 @@ export const reinforceEncounterInputDtoSchema = lazySchema(() =>
     public: z._default(z.boolean(), true)
   })
 )
-export const replaceCreatureEquipmentInputDtoSchema = lazySchema(() =>
-  z.extend(commandBaseDtoSchema, {
-    type: z.literal('REPLACE_CREATURE_EQUIPMENT'),
-    actorId: uuidSchema,
-    loadoutEntryId: postgresUuidSchema,
-    equipmentId: postgresUuidSchema
+/** The Equipment of one Creature loadout entry and the hand or place it sits in. */
+const creatureEquipmentPlacementDtoSchema = lazySchema(() =>
+  z.strictObject({
+    equipmentId: postgresUuidSchema,
+    useState: z.enum(EQUIPMENT_SLOT_CODES)
   })
+)
+
+/**
+ * The GM's changes to one Creature instance's loadout, applied together: the room checks the hands
+ * and armor class of the loadout they leave. Entries the command does not name stay as they are.
+ */
+export const replaceCreatureEquipmentInputDtoSchema = lazySchema(() =>
+  z
+    .extend(commandBaseDtoSchema, {
+      type: z.literal('REPLACE_CREATURE_EQUIPMENT'),
+      actorId: uuidSchema,
+      /** Existing entries with the Equipment and place they end up with. */
+      changed: authoredNestedCollectionSchema(
+        z.extend(creatureEquipmentPlacementDtoSchema, { loadoutEntryId: postgresUuidSchema })
+      ),
+      added: authoredNestedCollectionSchema(creatureEquipmentPlacementDtoSchema),
+      droppedLoadoutEntryIds: authoredNestedCollectionSchema(postgresUuidSchema)
+    })
+    .check(
+      z.superRefine((command, context) => {
+        const namedEntryIds = [
+          ...command.changed.map((entry) => entry.loadoutEntryId),
+          ...command.droppedLoadoutEntryIds
+        ].map((id) => id.toLowerCase())
+        if (new Set(namedEntryIds).size !== namedEntryIds.length)
+          context.addIssue({
+            code: 'custom',
+            path: ['changed'],
+            message: 'Each loadout entry can be changed or dropped only once.'
+          })
+        if (namedEntryIds.length + command.added.length === 0)
+          context.addIssue({
+            code: 'custom',
+            path: ['changed'],
+            message: 'Change, add or drop at least one item.'
+          })
+      })
+    )
 )
 
 export const setEncounterInitiativeInputDtoSchema = lazySchema(() =>

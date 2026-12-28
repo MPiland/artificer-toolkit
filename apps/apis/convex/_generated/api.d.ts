@@ -295909,6 +295909,13 @@ export declare const api: {
                   defeated: boolean;
                   disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
                   encounterId: string;
+                  equipment?: Array<{
+                    equipmentId: string;
+                    label: string;
+                    loadoutEntryId: string;
+                    quantity: number;
+                    useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+                  }>;
                   features?: Array<{
                     description: string;
                     id: string;
@@ -298276,6 +298283,13 @@ export declare const api: {
                   defeated: boolean;
                   disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
                   encounterId: string;
+                  equipment?: Array<{
+                    equipmentId: string;
+                    label: string;
+                    loadoutEntryId: string;
+                    quantity: number;
+                    useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+                  }>;
                   features?: Array<{
                     description: string;
                     id: string;
@@ -299878,6 +299892,13 @@ export declare const api: {
               defeated: boolean;
               disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
               encounterId: string;
+              equipment?: Array<{
+                equipmentId: string;
+                label: string;
+                loadoutEntryId: string;
+                quantity: number;
+                useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+              }>;
               features?: Array<{
                 description: string;
                 id: string;
@@ -300313,6 +300334,13 @@ export declare const api: {
                   defeated: boolean;
                   disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
                   encounterId: string;
+                  equipment?: Array<{
+                    equipmentId: string;
+                    label: string;
+                    loadoutEntryId: string;
+                    quantity: number;
+                    useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+                  }>;
                   features?: Array<{
                     description: string;
                     id: string;
@@ -301627,6 +301655,13 @@ export declare const api: {
             defeated: boolean;
             disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
             encounterId: string;
+            equipment?: Array<{
+              equipmentId: string;
+              label: string;
+              loadoutEntryId: string;
+              quantity: number;
+              useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+            }>;
             features?: Array<{
               description: string;
               id: string;

@@ -24,6 +24,7 @@ const encounterRunActorStateBaseSchema = lazySchema(() =>
     z.omit(encounterGmActorDtoSchema, {
       statBlock: true,
       features: true,
+      equipment: true,
       healthBand: true,
       kind: true,
       sourceId: true,
@@ -270,9 +271,9 @@ export const encounterStoredRunActorStateSchema = lazySchema(() =>
   ])
 )
 
-/** A Creature source's stat block and Feature references (without resources), as projected. */
+/** A Creature source's stat block, Feature references (without resources) and loadout, as projected. */
 export const encounterSourceProjectionFactsSchema = lazySchema(() =>
-  z.pick(encounterGmActorDtoSchema, { statBlock: true, features: true })
+  z.pick(encounterGmActorDtoSchema, { statBlock: true, features: true, equipment: true })
 )
 
 export type EncounterActorForm = NonNullable<z.infer<typeof encounterRunActorFormSchema>>

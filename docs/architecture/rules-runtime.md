@@ -3625,6 +3625,17 @@ without a consumer are rejected at grant validation (see [authoring schema](auth
 
 **Creature loadout replacement and the printed attack.** A Creature Feature action binds to its loadout Equipment by attack kind (`triggerCode`) alone: the Feature's own print governs the bound attack's damage and damage type, so a Creature printed with a different damage type than its Equipment's default (the Ogre Zombie's bludgeoning Morningstar) still runs. `replaceActorEquipment` keeps that binding honest: the replacement must keep the attack kind the Feature acts through and, for an entry a Feature action is bound to, the damage types of the Equipment it replaces (`equipmentReplacementKeepsDamageTypes`), so a piercing weapon swaps for another piercing one and a bludgeoning weapon is refused.
 
+**The GM's loadout command (AUTHORING-17).** `REPLACE_CREATURE_EQUIPMENT` changes one instance's loadout in
+one step: `changed` gives existing entries an item and a place, `added` gives new items a place, and
+`droppedLoadoutEntryIds` removes entries. The room applies all of it, then checks the resulting loadout as a
+whole (`creatureLoadoutRefusal`), so moving a shield away and taking a two-handed weapon is one legal command.
+An entry that keeps its item keeps its pin; a new or replaced item is pinned at its current published version.
+The room gives an added entry its id, quantity 1 and no attunement. An entry a Feature action is bound to can
+be carried but not dropped, and a stack can only be carried. These refusals are domain rejections, so the GM
+reads their words; every other failure stays redacted. The GM's actor projection lists the loadout
+(`equipment`, from the actor's source facts) beside `statBlock.armorClass`; the player projection carries
+neither. The turn-order drawer edits that list and never checks hands or computes an armor class itself.
+
 **Creature equipment hands (D107).** A Creature's authored `equipmentLoadout` places each item in
 `MAIN_HAND`, `OFF_HAND`, `CARRIED` or `WORN` (`EQUIPMENT_SLOT_CODES`, `packages/shared` core). One
 function, `resolveHandOccupancy`, decides hand legality for the schema (two items in one hand), the

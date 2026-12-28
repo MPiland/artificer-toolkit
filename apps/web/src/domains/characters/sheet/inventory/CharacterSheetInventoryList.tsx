@@ -1,10 +1,9 @@
 import type { CharacterSheetInventoryDto } from '@artificer-toolkit/schema/api/characterSheetSlices'
+import { EQUIPMENT_SLOT_LABELS } from '@artificer-toolkit/shared/core'
 import { Text } from '@mantine/core'
 import type { OpenSheetPanel } from '../core/CharacterSheet.types'
 import * as panelStyles from '../shared/panel.css'
 import * as inventoryStyles from './inventory.css'
-
-const EQUIPPED_SLOT_LABEL = { MAIN_HAND: 'Main hand', OFF_HAND: 'Off hand', WORN: 'Worn' } as const
 
 function CharacterSheetInventoryItemRow({
   item,
@@ -23,7 +22,7 @@ function CharacterSheetInventoryItemRow({
     .map((resource) => `${resource.remaining} / ${resource.max}`)
     .join(' · ')
   const state = [
-    item.equippedSlot ? EQUIPPED_SLOT_LABEL[item.equippedSlot] : undefined,
+    item.equippedSlot ? EQUIPMENT_SLOT_LABELS[item.equippedSlot] : undefined,
     item.attuned ? 'Attuned' : undefined
   ]
     .filter(Boolean)

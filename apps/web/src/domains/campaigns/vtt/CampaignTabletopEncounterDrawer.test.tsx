@@ -32,7 +32,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={() => undefined}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -74,7 +74,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={() => undefined}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
     await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -93,7 +93,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
   it("lets a player release a creature their Character holds on another creature's turn", async () => {
     const user = userEvent.setup()
     const [character, warden] = tabletopPlayerEncounter.actors
-    const onRelease = vi.fn()
+    const onSendCommand = vi.fn()
     const hold = {
       sourceActorId: character!.id,
       heldActorId: warden!.id,
@@ -115,7 +115,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={() => undefined}
         onEndCharacterConcentration={() => undefined}
-        onRelease={onRelease}
+        onSendCommand={onSendCommand}
       />
     )
 
@@ -123,7 +123,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
     const section = within(screen.getByRole('region', { name: 'Holding' }))
     await user.click(section.getByRole('button', { name: 'Release Vault Warden' }))
 
-    expect(onRelease).toHaveBeenCalledWith({
+    expect(onSendCommand).toHaveBeenCalledWith({
       type: 'RELEASE_RELATIONSHIP',
       encounterId: tabletopPlayerEncounter.id,
       commandId: expect.any(String),
@@ -157,7 +157,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={() => undefined}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
     await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -185,7 +185,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={() => undefined}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
     await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -210,7 +210,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -242,7 +242,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -279,7 +279,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={() => undefined}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -306,7 +306,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -339,7 +339,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         session={undefined}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -403,7 +403,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={onCommand}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
 
@@ -462,7 +462,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={onCommand}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
 
@@ -525,7 +525,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={vi.fn()}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -579,7 +579,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={() => undefined}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -619,7 +619,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={onCommand}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -663,7 +663,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={vi.fn()}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -709,7 +709,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={onCommand}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -756,7 +756,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={onCommand}
           onEndCharacterConcentration={onEndCharacterConcentration}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -786,7 +786,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={() => undefined}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -819,7 +819,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={onCommand}
           onEndCharacterConcentration={onEndCharacterConcentration}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -861,7 +861,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={() => undefined}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       await user.click(screen.getByRole('button', { name: 'Open turn order' }))
@@ -908,7 +908,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         targeting={targeting}
         onCommand={() => undefined}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
     const rowLabels = () =>
@@ -1013,7 +1013,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
           session={undefined}
           onCommand={onCommand}
           onEndCharacterConcentration={() => undefined}
-          onRelease={vi.fn()}
+          onSendCommand={vi.fn()}
         />
       )
       return onCommand
@@ -1118,7 +1118,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         }}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -1173,7 +1173,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         }}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -1244,7 +1244,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         }}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
 
@@ -1295,7 +1295,7 @@ describe('CampaignTabletopEncounterDrawer', () => {
         }}
         onCommand={onCommand}
         onEndCharacterConcentration={() => undefined}
-        onRelease={vi.fn()}
+        onSendCommand={vi.fn()}
       />
     )
     const { rerender } = renderWithAppProviders(drawer(true))
