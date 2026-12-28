@@ -23,6 +23,47 @@ const signedInUser = {
 } satisfies AuthSessionUserDto
 
 describe('route states', () => {
+  afterEach(() => {
+    sessionStorage.clear()
+    vi.unstubAllGlobals()
+    sentryMocks.captureClientException.mockClear()
+  })
+
+  it.each([
+    'Failed to fetch dynamically imported module: https://app.example/assets/new-old.js',
+    'error loading dynamically imported module: https://app.example/assets/new-old.js',
+    'Importing a module script failed.',
+    'Unable to preload CSS for /assets/new-old.css'
+  ])('reloads once when a deploy removed a file this tab needs: %s', async (message) => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const error = new TypeError(message)
+    const firstLoad = renderWithRouter(
+      <RouteErrorState error={error} reset={() => undefined} />,
+      signedInUser
+    )
+
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    expect(screen.getByRole('status', { name: 'Loading...' })).toBeInTheDocument()
+    expect(screen.queryByText("This page couldn't load")).not.toBeInTheDocument()
+    expect(sentryMocks.captureClientException).not.toHaveBeenCalled()
+
+    firstLoad.unmount()
+    renderWithRouter(<RouteErrorState error={error} reset={() => undefined} />, signedInUser)
+
+    expect(await screen.findByText("This page couldn't load")).toBeInTheDocument()
+    await waitFor(() => expect(sentryMocks.captureClientException).toHaveBeenCalledWith(error))
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('does not reload for other route errors', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    renderRouteError({ user: signedInUser })
+
+    expect(await screen.findByText("This page couldn't load")).toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
+  })
   it('routes authenticated error recovery to the workspace home', () => {
     renderRouteError({ user: signedInUser })
 

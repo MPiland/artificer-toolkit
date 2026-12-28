@@ -278,6 +278,20 @@ describe('MediaImage', () => {
     )
   })
 
+  it('says how to unlock artwork on a page that has never been saved', async () => {
+    renderWithAppProviders(
+      <MediaImageControl disabled label='Add an image' mode='decorative' profile='AUTHORED_IMAGE' />
+    )
+
+    const trigger = screen.getByRole('button', { name: 'Add an image' })
+    expect(trigger).toBeDisabled()
+    fireEvent.mouseEnter(trigger.parentElement!)
+
+    expect(
+      await screen.findByText('Enter a name and save the draft to add an image.')
+    ).toBeInTheDocument()
+  })
+
   it('does not request artwork delivery without a bound asset', async () => {
     renderWithAppProviders(
       <MediaImageControl
