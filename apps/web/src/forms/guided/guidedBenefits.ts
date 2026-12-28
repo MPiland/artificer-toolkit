@@ -236,6 +236,7 @@ function readBonus(grant: ModifierGrant): BenefitRow | null {
       'domain',
       'payload'
     ]) ||
+    !payload ||
     !('valueKind' in payload) ||
     payload.valueKind !== 'FIXED' ||
     !hasOnlyKeys(payload, ['valueKind', 'amount'])
