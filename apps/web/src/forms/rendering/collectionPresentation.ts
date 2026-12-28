@@ -86,6 +86,18 @@ export function getObjectGroupPresentation(node: NodeRuntimeObjectGroupNodeDto) 
   }
 }
 
+/** A required object, or a root form's own top-level object, stays once it exists. */
+export function canRemoveObjectGroup(
+  node: NodeRuntimeObjectGroupNodeDto,
+  fieldPathPrefix: string | undefined
+) {
+  return (
+    !node.required &&
+    getObjectGroupPresentation(node).removeAction !== undefined &&
+    !(node.path.length === 1 && !fieldPathPrefix)
+  )
+}
+
 /** `rowScope` is the row's resolved child scope; it supplies the System option labels a row summary names. */
 export function getCollectionRowLabel(
   node: NodeRuntimeArrayGroupNodeDto,

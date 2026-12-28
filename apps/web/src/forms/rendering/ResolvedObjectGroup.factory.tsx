@@ -11,7 +11,7 @@ import {
   createDefaultAuthoringObjectItem,
   type AuthoringGroupValues
 } from './authoringNodeDefaults'
-import { getObjectGroupPresentation } from './collectionPresentation'
+import { canRemoveObjectGroup, getObjectGroupPresentation } from './collectionPresentation'
 import { useAuthoringRendererInteractions, useAuthoringRendererScope } from './FormRenderer.context'
 import * as styles from './FormRenderer.css'
 import { ResolvedLeafFieldGroup } from './ResolvedLeafFieldGroup'
@@ -54,11 +54,7 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
           {(field) => {
             const hasValue = isGroupObjectValue(field.state.value)
             const canRemoveValue =
-              hasValue &&
-              !node.required &&
-              !hideHeading &&
-              groupPresentation.removeAction !== undefined &&
-              !(node.path.length === 1 && !fieldPathPrefix)
+              hasValue && !hideHeading && canRemoveObjectGroup(node, fieldPathPrefix)
 
             return (
               <div

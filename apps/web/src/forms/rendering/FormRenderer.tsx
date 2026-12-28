@@ -36,9 +36,10 @@ import { createResolvedObjectGroup } from './ResolvedObjectGroup.factory'
 import { createResolvedCollectionOverview } from './ResolvedCollectionOverview.factory'
 import { captureGroupEditorSnapshot } from './groupEditorTransaction'
 import { AuthoringValidationAlert } from './AuthoringValidationAlert'
+import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmationModal'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import * as styles from './FormRenderer.css'
-import { Alert, Button, Group, Loader, Modal, Stack, Text } from '@mantine/core'
+import { Alert, Button, Loader, Stack, Text } from '@mantine/core'
 import { CircleHelp } from 'lucide-react'
 import { AuthoringArtworkControl } from '../AuthoringArtworkControl'
 
@@ -287,25 +288,7 @@ export function FormRenderer<TValues extends object>({
       }, [registersStagedEditorState, stagedEditor.setGroupEditor])
 
       const structuralChangeConfirmationModal = ownsStructuralChangeGuard ? (
-        <Modal
-          centered
-          closeOnClickOutside={false}
-          opened={Boolean(structuralChangeGuard.confirmation)}
-          onClose={structuralChangeGuard.cancel}
-          title='Clear hidden values?'
-        >
-          <Text size='sm'>
-            {`Changing ${structuralChangeGuard.confirmation?.label ?? 'this field'} will remove configured values from fields that become hidden.`}
-          </Text>
-          <Group justify='flex-end' mt='md'>
-            <Button type='button' variant='default' onClick={structuralChangeGuard.cancel}>
-              Cancel
-            </Button>
-            <Button type='button' color='red' onClick={structuralChangeGuard.confirm}>
-              Clear and continue
-            </Button>
-          </Group>
-        </Modal>
+        <StructuralChangeConfirmationModal guard={structuralChangeGuard} />
       ) : null
 
       const resolutionAlert = resolutionError ? (
