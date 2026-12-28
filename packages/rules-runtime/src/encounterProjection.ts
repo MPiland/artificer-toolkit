@@ -220,7 +220,7 @@ export function storedActorForm(form: EncounterActorForm | null) {
 
 /**
  * One actor's projection facts, from its state and its evaluated actor rules, and for a Creature the
- * stat block and Feature references its source shares with identical Creatures (ADR 0035
+ * stat block, Feature references and loadout its source shares with identical Creatures (ADR 0035
  * Amendment 12).
  */
 export function projectEncounterActorFacts(
@@ -263,10 +263,20 @@ export function projectEncounterActorFacts(
   const features = snapshotFeatureDefinitions(actor).map((feature) =>
     encounterFeatureReferenceDtoSchema.parse({ ...feature, resource: null })
   )
+  const equipment =
+    statBlock === null
+      ? []
+      : snapshotCreatureEquipmentItems(actor).map(({ entry, source: { compiled } }) => ({
+          loadoutEntryId: entry.id,
+          equipmentId: entry.equipmentId,
+          label: compiled.label,
+          quantity: entry.quantity,
+          useState: entry.useState
+        }))
   const source =
     statBlock === null && features.length === 0
       ? null
-      : encounterSourceProjectionFactsSchema.parse({ statBlock, features })
+      : encounterSourceProjectionFactsSchema.parse({ statBlock, features, equipment })
   const resources = new Map(
     requireEncounterActorRuleResult(actorRules, actor.id).featureResources.map((resource) => [
       resource.featureId,
@@ -495,6 +505,7 @@ function projectGmFacts(
           ...feature,
           resource: resources.get(feature.id) ?? null
         })),
+        equipment: source?.equipment ?? [],
         initiative: actor.initiative,
         manualOrder: actor.manualOrder,
         healthBand: healthBand(current.current, current.maximum),

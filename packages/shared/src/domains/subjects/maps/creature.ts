@@ -4,6 +4,8 @@ import {
   CREATURE_COMPANION_BOND_TYPE_CODE,
   CREATURE_INITIATIVE_MODE_CODE,
   DAMAGE_DEFENSE_BYPASS_OPTIONS,
+  EQUIPMENT_SLOT_CODES,
+  EQUIPMENT_SLOT_LABELS,
   MEASUREMENT_UNIT_OPTIONS,
   type DiceExpression
 } from '#core'
@@ -216,12 +218,10 @@ export const CREATURE_EQUIPMENT_LOADOUT_NODE_MAP = creatureEquipmentLoadoutNode.
         'useState',
         nodes.selectSingle(['useState'], 'Use State', {
           kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'MAIN_HAND', label: 'Main hand' },
-            { code: 'OFF_HAND', label: 'Off hand' },
-            { code: 'CARRIED', label: 'Carried' },
-            { code: 'WORN', label: 'Worn' }
-          ]
+          options: EQUIPMENT_SLOT_CODES.map((code) => ({
+            code,
+            label: EQUIPMENT_SLOT_LABELS[code]
+          }))
         })
       )
       .set('attuned', nodes.toggle(['attuned'], 'Attuned'))

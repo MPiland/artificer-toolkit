@@ -22,7 +22,12 @@ export const Route = createFileRoute('/_authed/spells/$spellPublicId/$spellSlug/
     const view = resolveAuthoredDetailView(search, location.pathname)
     const response = spellResponseDtoSchema.parse(
       await context.queryClient.ensureQueryData(
-        getSpell({ id: params.spellPublicId, meta: spellDetailMeta, view })
+        getSpell({
+          id: params.spellPublicId,
+          meta: spellDetailMeta,
+          view,
+          campaignId: search.campaignId
+        })
       )
     )
     const draft = response?.draft ?? null
@@ -36,6 +41,7 @@ export const Route = createFileRoute('/_authed/spells/$spellPublicId/$spellSlug/
       throw redirect({
         to: '/spells/$spellPublicId/$spellSlug',
         params: buildSpellRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true
       })
     }
@@ -48,7 +54,13 @@ export const Route = createFileRoute('/_authed/spells/$spellPublicId/$spellSlug/
 function SpellDetailRoute() {
   const { spellId, view } = Route.useLoaderData()
   const { spellPublicId } = Route.useParams()
-  const { data: response } = useGetSpell({ id: spellPublicId, meta: spellDetailMeta, view })
+  const { campaignId } = Route.useSearch()
+  const { data: response } = useGetSpell({
+    id: spellPublicId,
+    meta: spellDetailMeta,
+    view,
+    campaignId
+  })
 
   return (
     <SpellDetailPage

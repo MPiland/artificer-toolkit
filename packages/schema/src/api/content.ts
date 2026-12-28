@@ -19,6 +19,7 @@ import {
 } from './common.js'
 import { authoredRecordStatusSchema } from '../shared/enums.js'
 import { unknownObjectSchema } from '../shared/authoredLimits.js'
+import { uuidSchema } from './campaignContractSchemas.js'
 import {
   authoredDraftStateDtoSchema,
   authoredDraftSummaryDtoSchema,
@@ -138,7 +139,9 @@ export const authoredDetailRequestDtoSchema = lazySchema(() =>
   z.object({
     id: z.string().check(z.minLength(1)),
     view: z.optional(authoredDetailViewDtoSchema),
-    meta: z.optional(z.array(z.string().check(z.minLength(1))))
+    meta: z.optional(z.array(z.string().check(z.minLength(1)))),
+    /** The Campaign whose share lets a member who is not the owner read the Active version. */
+    campaignId: z.optional(uuidSchema)
   })
 )
 

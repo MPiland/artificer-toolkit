@@ -242,6 +242,33 @@ describe('CampaignContent', () => {
     )
   })
 
+  it.each([
+    ['BACKGROUND', 'backgrounds'],
+    ['CLASS', 'classes'],
+    ['CREATURE', 'creatures'],
+    ['EQUIPMENT', 'equipment'],
+    ['FEAT', 'feats'],
+    ['RACE', 'races'],
+    ['SPELL', 'spells'],
+    ['VEHICLE', 'vehicles']
+  ])('opens the page of a shared %s through this Campaign', async (subjectKind, path) => {
+    mocks.content.results = [
+      {
+        subjectKind,
+        subjectId: cinderGuard,
+        document: { label: 'Cinder Guard' },
+        sharedBy: them,
+        ...timestamps
+      }
+    ]
+    renderContent()
+
+    expect(await screen.findByRole('link', { name: 'Cinder Guard' })).toHaveAttribute(
+      'href',
+      `/${path}/${cinderGuard}/cinder-guard?campaignId=${campaign.id}`
+    )
+  })
+
   it('shows what is shared without checkboxes when the member cannot share', async () => {
     mocks.content.results = [
       {

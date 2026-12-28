@@ -128,13 +128,13 @@ export function snapshotCreatureEquipmentItems(actor: CreatureSnapshotActor): re
 }
 
 /**
- * Refuses a loadout whose hands conflict once its pinned Equipment is known: a two-handed item
+ * Why a loadout's hands conflict once its pinned Equipment is known, or null: a two-handed item
  * belongs in the main hand, where it blocks the off hand (D107).
  */
-export function assertCreatureLoadoutHands(
+function creatureLoadoutHandConflict(
   loadout: readonly { id: string; useState: EquipmentSlotCode }[],
   sources: readonly EncounterCreatureEquipmentSourceDto[]
-): void {
+): string | null {
   const twoHandedEntryIds = new Set(
     sources
       .filter((source) =>
@@ -149,7 +149,7 @@ export function assertCreatureLoadoutHands(
       twoHanded: twoHandedEntryIds.has(entry.id)
     }))
   ).conflicts
-  if (conflict) throw new Error(HAND_CONFLICT_MESSAGE[conflict.code])
+  return conflict ? HAND_CONFLICT_MESSAGE[conflict.code] : null
 }
 
 const creatureArmorClassInputsSchema = z.object({
@@ -165,15 +165,18 @@ export function parseCreatureArmorClassInputs(payload: unknown) {
 }
 
 /**
- * Refuses a loadout whose pinned Equipment has no armor class a Creature can evaluate, so the
- * Encounter projection (which computes it strictly) can never throw.
+ * Why a Creature cannot hold a loadout, in words for its GM, or null: its hands conflict, or its
+ * pinned Equipment has no armor class a Creature can evaluate. Refusing the second keeps the
+ * Encounter projection (which computes it strictly) from ever throwing.
  */
-export function assertCreatureLoadoutArmorClass(
+export function creatureLoadoutRefusal(
   gameSystemId: string,
   inputs: z.infer<typeof creatureArmorClassInputsSchema>,
   loadout: readonly { id: string; useState: EquipmentSlotCode }[],
   sources: readonly EncounterCreatureEquipmentSourceDto[]
-): void {
+): string | null {
+  const handConflict = creatureLoadoutHandConflict(loadout, sources)
+  if (handConflict) return handConflict
   const sourceByEntryId = new Map(sources.map((source) => [source.loadoutEntryId, source]))
   const result = armorClassCapabilityRegistry.require(gameSystemId).creatureArmorClass({
     abilityScores: inputs.abilityScores,
@@ -189,7 +192,36 @@ export function assertCreatureLoadoutArmorClass(
     })
   })
   if (!result) throw new Error('Creature armor class inputs are invalid.')
-  if (!result.ok) throw new Error(result.reason)
+  return result.ok ? null : result.reason
+}
+
+type AuthorizedEquipmentRecords = ReadonlyMap<
+  string,
+  {
+    checksum: string
+    version: number
+    versionId: string
+    compilation: AuthoredStoredCompilation
+  }
+>
+
+/** The pin of one loadout entry to the authorized version of its Equipment. */
+export function pinCreatureEquipmentSource(
+  entry: { id: string; equipmentId: string },
+  equipment: AuthorizedEquipmentRecords
+): EncounterCreatureEquipmentSourceDto {
+  requireCanonicalUuid(entry.id, 'Creature Equipment loadout identity')
+  requireCanonicalUuid(entry.equipmentId, 'Creature Equipment identity')
+  const record = equipment.get(entry.equipmentId)
+  if (!record) throw new Error('Creature Equipment source is unavailable.')
+  return encounterCreatureEquipmentSourceSchema.parse({
+    loadoutEntryId: entry.id,
+    equipmentId: entry.equipmentId,
+    sourceRevision: record.version,
+    sourceVersionId: record.versionId,
+    sourceChecksum: record.checksum,
+    compilation: record.compilation
+  })
 }
 
 /**
@@ -209,39 +241,18 @@ export function pinCreatureEquipmentSources(input: {
     abilityScores: Readonly<Record<string, number>>
     naturalArmorBonus: number
   }
-  equipment: ReadonlyMap<
-    string,
-    {
-      checksum: string
-      version: number
-      versionId: string
-      compilation: AuthoredStoredCompilation
-    }
-  >
+  equipment: AuthorizedEquipmentRecords
 }): readonly EncounterCreatureEquipmentSourceDto[] {
   const loadout = input.creature.equipmentLoadout ?? []
   const seenLoadoutIds = new Set<string>()
-  const sources: EncounterCreatureEquipmentSourceDto[] = []
-  for (const entry of loadout) {
-    requireCanonicalUuid(entry.id, 'Creature Equipment loadout identity')
-    requireCanonicalUuid(entry.equipmentId, 'Creature Equipment identity')
+  const sources = loadout.map((entry) => {
     if (seenLoadoutIds.has(entry.id)) {
       throw new Error('Creature Equipment loadout contains duplicate bindings.')
     }
     seenLoadoutIds.add(entry.id)
-    const record = input.equipment.get(entry.equipmentId)
-    if (!record) throw new Error('Creature Equipment source is unavailable.')
-    const source = encounterCreatureEquipmentSourceSchema.parse({
-      loadoutEntryId: entry.id,
-      equipmentId: entry.equipmentId,
-      sourceRevision: record.version,
-      sourceVersionId: record.versionId,
-      sourceChecksum: record.checksum,
-      compilation: record.compilation
-    })
-    sources.push(source)
-  }
-  assertCreatureLoadoutHands(loadout, sources)
-  assertCreatureLoadoutArmorClass(input.creature.systemId, input.creature, loadout, sources)
+    return pinCreatureEquipmentSource(entry, input.equipment)
+  })
+  const refusal = creatureLoadoutRefusal(input.creature.systemId, input.creature, loadout, sources)
+  if (refusal) throw new Error(refusal)
   return sources
 }

@@ -106,6 +106,8 @@ export async function verifyEncounterShoveAsideBrowser(
         stage = `enter the contest faces ${faces.join(', ')}`
         await pendingDecision.click()
         const check = owner.getByRole('combobox', { name: 'Check', exact: true })
+        // The drawer opens on either a choice of check or the dice themselves.
+        await expect(check.or(owner.getByLabel('Die 1', { exact: true })).first()).toBeVisible()
         if (await check.count()) {
           await check.click()
           await owner.getByRole('option').first().click()

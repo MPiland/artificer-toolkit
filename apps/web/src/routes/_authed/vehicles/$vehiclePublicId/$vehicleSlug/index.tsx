@@ -25,7 +25,8 @@ export const Route = createFileRoute('/_authed/vehicles/$vehiclePublicId/$vehicl
         getVehicle({
           id: params.vehiclePublicId,
           meta: vehicleDetailMeta,
-          view
+          view,
+          campaignId: search.campaignId
         })
       )
     )
@@ -38,6 +39,7 @@ export const Route = createFileRoute('/_authed/vehicles/$vehiclePublicId/$vehicl
     ) {
       throw redirect({
         params: buildVehicleRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true,
         to: '/vehicles/$vehiclePublicId/$vehicleSlug'
       })
@@ -57,10 +59,12 @@ export const Route = createFileRoute('/_authed/vehicles/$vehiclePublicId/$vehicl
 function VehicleDetailRoute() {
   const { vehicleId, view } = Route.useLoaderData()
   const { vehiclePublicId } = Route.useParams()
+  const { campaignId } = Route.useSearch()
   const { data: response } = useGetVehicle({
     id: vehiclePublicId,
     meta: vehicleDetailMeta,
-    view
+    view,
+    campaignId
   })
 
   return (

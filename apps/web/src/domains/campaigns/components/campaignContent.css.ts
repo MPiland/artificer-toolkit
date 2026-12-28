@@ -37,3 +37,19 @@ export const createLinks = style({
     }
   }
 })
+
+export const contentLink = style({
+  '@layer': {
+    [app]: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      minInlineSize: 0,
+      borderRadius: foundationVars.radius.sm,
+      color: foundationVars.color.text.accent,
+      fontWeight: foundationVars.fontWeight.semibold,
+      overflowWrap: 'anywhere',
+      ':focus-visible': { outline: 'none', boxShadow: foundationVars.shadow.focus },
+      '@media': { [compact]: { minBlockSize: '2.75rem' } }
+    }
+  }
+})
