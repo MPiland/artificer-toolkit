@@ -66,37 +66,35 @@ export const submit = mutation({
       rejectDomain('SOCIAL_REFUSED', 'You are already a member of this Campaign.')
     if (members.filter((member) => member.role === 'PLAYER').length >= listing.capacity)
       rejectDomain('SOCIAL_REFUSED', 'This table no longer has an available seat.')
-    for (const status of ['SUBMITTED', 'ACCEPTED'] as const) {
-      const existing = await ctx.db
-        .query('socialApplications')
-        .withIndex('by_listingId_applicantProfileId_status', (q) =>
-          q.eq('listingId', listing.id).eq('applicantProfileId', applicant.id).eq('status', status)
-        )
-        .unique()
-      if (existing) {
-        const event =
-          status === 'SUBMITTED'
-            ? await readAdmissionInvalidation(
-                ctx,
-                host.userId,
-                { profileId: applicant.id },
-                existing.blockGeneration ?? 0,
-                { id: listing.id, generation: existing.listingGeneration ?? 0 },
-                existing
-              )
-            : null
-        if (event) {
-          const staleAt = event.invalidatedAt
-          await ctx.db.patch(existing._id, applicationInvalidationPatch(existing.version, event))
-          await cancelNotification(ctx, {
-            recipientUserId: host.userId,
-            sourcePublicId: existing.id,
-            workflowKey: 'social-application-submitted',
-            occurredAt: staleAt
-          })
-        } else
-          rejectDomain('SOCIAL_REFUSED', 'You already have an active application for this listing.')
-      }
+    // An accepted application never blocks another: a current member was refused above, and a former
+    // player may apply again.
+    const pending = await ctx.db
+      .query('socialApplications')
+      .withIndex('by_listingId_applicantProfileId_status', (q) =>
+        q
+          .eq('listingId', listing.id)
+          .eq('applicantProfileId', applicant.id)
+          .eq('status', 'SUBMITTED')
+      )
+      .unique()
+    if (pending) {
+      const event = await readAdmissionInvalidation(
+        ctx,
+        host.userId,
+        { profileId: applicant.id },
+        pending.blockGeneration ?? 0,
+        { id: listing.id, generation: pending.listingGeneration ?? 0 },
+        pending
+      )
+      if (!event)
+        rejectDomain('SOCIAL_REFUSED', 'You already have an active application for this listing.')
+      await ctx.db.patch(pending._id, applicationInvalidationPatch(pending.version, event))
+      await cancelNotification(ctx, {
+        recipientUserId: host.userId,
+        sourcePublicId: pending.id,
+        workflowKey: 'social-application-submitted',
+        occurredAt: event.invalidatedAt
+      })
     }
     await consumeSocialRateLimit(ctx, applicant.userId, 'APPLICATION')
     const now = new Date().toISOString()
