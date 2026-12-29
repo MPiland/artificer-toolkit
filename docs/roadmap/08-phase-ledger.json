@@ -26548,6 +26548,46 @@
               ]
             }
           ]
+        },
+        {
+          "id": "VTT_UI-9",
+          "title": "The GM's view-as-player mode shows that player's real Encounter",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User request (2026-12-28), on the GM's view-as-player mode: \"Why not just have it get that as a player and not as a GM so you're not having to fake it.\""
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 5,
+            "rr": 5,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-9.T1",
+              "status": "TODO",
+              "closes": ["VTT_UI-9.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "After VTT_UI-8. Serve the previewed member's own Encounter session state to the GM through the existing presentEncounterRun and readEncounterSessionState (packages/encounter-persistence/src/sessionReads.ts), in the live room feed and the Convex read. Only the Campaign's GM may ask, and only for a current player of that Campaign. The web app then draws tokens and the quick card from it instead of from the GM projection."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-9.1",
+              "text": "When the GM views the live map as a player, the server sends the Encounter exactly as that player receives it, so tokens and the quick card show the same as on the player's own screen; only the Campaign's GM can do this.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-28), on the GM's view-as-player mode: \"Why not just have it get that as a player and not as a GM so you're not having to fake it.\""
+              ]
+            }
+          ]
         }
       ]
     },
