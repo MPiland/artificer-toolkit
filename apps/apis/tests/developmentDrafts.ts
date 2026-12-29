@@ -2968,7 +2968,8 @@ try {
       zoneMoveBrowser ||
       workload
     if (lifecycle) sceneOwners.add(owner.identity.userId)
-    if (workload) deletedCampaignOwners.add(owner.identity.userId)
+    // The player journey adds an onlooker, which only the product's own Campaign deletion removes.
+    if (workload || playerBrowser) deletedCampaignOwners.add(owner.identity.userId)
     characterFixtures.push({ userId: player.identity.userId, characterId })
     encounterCampaignAuthors.push({
       client: owner.client,
@@ -3347,12 +3348,32 @@ try {
           label: wolf.label,
           payload: wolf
         })
-        assert.ok(draft.updatedAt)
+        const { HERO_PICTURE_COLOR, WOLF_PICTURE_COLOR, ...tokenArt } =
+          await import('./developmentTokenArt')
+        await tokenArt.uploadCreatureDraftArt(owner.client, draft.subjectId)
+        await tokenArt.uploadCharacterPortrait(player.client, characterId)
+        const pictured = await owner.client.query(api.content.drafts.get, {
+          subjectKind: 'CREATURE',
+          subjectId: draft.subjectId
+        })
+        assert.ok(pictured?.updatedAt)
         await owner.client.mutation(api.content.publication.publishDraft, {
           subjectKind: 'CREATURE',
           subjectId: draft.subjectId,
-          expectedDraftUpdatedAt: draft.updatedAt
+          expectedDraftUpdatedAt: pictured.updatedAt
         })
+        // A second member with no Character, to whom the player's token is another player's.
+        const onlooker = await createAuthor()
+        sceneOwners.add(player.identity.userId)
+        await cli(
+          'encounters/developmentCampaign:admitFixturePlayer',
+          {
+            ownerUserId: owner.identity.userId,
+            playerUserId: onlooker.identity.userId,
+            campaignId: campaign.id
+          },
+          false
+        )
         const { verifyEncounterPlayer } = await import('./developmentEncounterPlayer')
         await verifyEncounterPlayer({
           owner: owner.client,
@@ -3380,6 +3401,8 @@ try {
                 ...fixture,
                 owner,
                 player,
+                onlooker,
+                pictureColors: { hero: HERO_PICTURE_COLOR, wolf: WOLF_PICTURE_COLOR },
                 campaign,
                 evidenceDirectory: fileURLToPath(
                   new URL(
