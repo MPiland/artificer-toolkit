@@ -13,6 +13,7 @@ import {
   type SceneDefinition,
   type SceneEvent
 } from '../domains/vtt/index.js'
+import { sightOf } from './sightFixture.js'
 
 const ids = {
   campaign: '00000000-0000-4000-8000-000000000001',
@@ -79,7 +80,7 @@ describe('VTT scene properties', () => {
             role: 'PLAYER',
             userId: ids.player
           },
-          new Map()
+          sightOf()
         )
 
         expect(projection.tokens.length).toBeLessThanOrEqual(state.tokens.length)
@@ -184,7 +185,6 @@ function definition(): SceneDefinition {
         position: { x: 0, y: 0 },
         rotationDegrees: 0,
         senses: [],
-        vision: null,
         width: 1
       }
     ],

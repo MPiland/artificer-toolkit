@@ -240,7 +240,6 @@ describe('VTT scene contracts', () => {
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     const upper = crypto.randomUUID().toUpperCase()
@@ -269,7 +268,6 @@ describe('VTT scene contracts', () => {
       locked: false,
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
-      vision: null,
       width: 1
     }
     const sense = {
@@ -324,7 +322,6 @@ describe('VTT scene contracts', () => {
       locked: false,
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
-      vision: null,
       width: 1
     }
     const sense = {
@@ -360,7 +357,6 @@ describe('VTT scene contracts', () => {
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     const light = { brightRadius: 10, dimRadius: 20 }
@@ -395,7 +391,6 @@ describe('VTT scene contracts', () => {
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     const barrier = {
@@ -482,7 +477,6 @@ describe('VTT scene contracts', () => {
       position: { x: 0, y: 0 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     expect(

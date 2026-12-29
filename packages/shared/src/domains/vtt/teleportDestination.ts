@@ -1,8 +1,8 @@
-import { isScenePointExplored, type SceneExplorationState } from './exploration.js'
+import { isScenePointExplored, type SceneFogState } from './exploration.js'
 import { measureSceneDistance } from './geometry.js'
-import type { ScenePoint } from './scene.js'
+import type { CampaignSceneState, ScenePoint } from './scene.js'
 import { sceneTokenFootprintsOverlap } from './sceneCombatPerception.js'
-import { sceneLengthInFeet } from './sceneReducer.js'
+import { sceneLengthInFeet } from './sceneMeasurement.js'
 import type { TeleportAllowanceDestinationKind } from './teleportAllowanceDestinationKind.js'
 
 /** A teleport a cast granted: its range, its destination rule and the move that spent it, if any. */
@@ -24,7 +24,7 @@ export type TeleportAllowanceSelection =
  * included; a mover that does not occupy its space may arrive on any.
  */
 export function selectTeleportAllowance(input: {
-  scene: SceneExplorationState
+  scene: SceneFogState & Pick<CampaignSceneState, 'grid' | 'tokens'>
   moverTokenId: string
   viewerUserId: string
   destination: ScenePoint

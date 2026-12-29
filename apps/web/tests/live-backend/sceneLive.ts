@@ -46,6 +46,8 @@ type SceneLiveVerificationInput = {
   onlinePublicTokenName: string
   evidenceDirectory: string
   liveSessionEndpoint?: string
+  /** Places a creature nobody but the GM controls and returns its token. */
+  placeCreature: () => Promise<{ id: string; label: string }>
   updateWhileDisconnected: () => Promise<string>
   revokePlayer?: () => Promise<void>
   verifyState: (stage: 'hydrated' | 'live-updated' | 'reconnected') => Promise<void>
@@ -273,6 +275,41 @@ export async function verifySceneLiveBrowser(
     }
     await input.verifyState('reconnected')
     if (nativePlayerSockets) expectPlayerWirePrivacy(nativePlayerSockets, playerConvexSocket, input)
+    if (nativePlayerSockets) {
+      stage = 'follow the scene light'
+      const creature = await input.placeCreature()
+      await expectSceneMenuToken(player, creature.label, 1)
+      await setSceneLight(owner, input.sceneName, 'Ordinary darkness')
+      await expectSceneMenuToken(player, creature.label, 0)
+      await expectSceneMenuToken(player, updatedPublicTokenName, 1)
+      await expectSceneMenuToken(owner, creature.label, 1)
+      const framesInDarkness = nativePlayerSockets.framesReceived.length
+      const convexFramesInDarkness = playerConvexSocket.framesReceived.length
+      await reloadTabletop(player, playerSession)
+      await assertPlayerScene(
+        player,
+        input.sceneName,
+        updatedPublicTokenName,
+        input.privateTokenName
+      )
+      await expectSceneMenuToken(player, creature.label, 0)
+      await expect
+        .poll(() => nativePlayerSockets.framesReceived.length)
+        .toBeGreaterThan(framesInDarkness)
+      for (const frame of [
+        ...nativePlayerSockets.framesReceived.slice(framesInDarkness),
+        ...playerConvexSocket.framesReceived.slice(convexFramesInDarkness)
+      ])
+        for (const unseen of [creature.id, creature.label])
+          expect(frame.includes(unseen)).toBe(false)
+      await player.screenshot({
+        caret: 'initial',
+        path: `/scene-live-player-darkness.png`,
+        fullPage: true
+      })
+      await setSceneLight(owner, input.sceneName, 'Bright light')
+      await expectSceneMenuToken(player, creature.label, 1)
+    }
     if (input.revokePlayer && nativePlayerSockets) {
       stage = 'verify departed player refusal'
       const closedBeforeDeparture = nativePlayerSockets.closed
@@ -446,6 +483,24 @@ async function assertPrivateTokenAbsent(
   await expect(
     controls.getByRole('menuitem', { name: `Focus ${privateTokenName}`, exact: true })
   ).toHaveCount(0)
+}
+
+async function setSceneLight(page: Page, sceneName: string, label: string): Promise<void> {
+  await page.keyboard.press('Escape')
+  await page
+    .getByRole('region', { name: `Live scene: ${sceneName}` })
+    .getByText('Edit', { exact: true })
+    .click()
+  const light = page.getByRole('combobox', { name: 'Scene light', exact: true })
+  await light.click()
+  await page.getByRole('option', { name: label, exact: true }).click()
+  await expect(light).toHaveValue(label)
+}
+
+async function expectSceneMenuToken(page: Page, label: string, count: 0 | 1): Promise<void> {
+  await expect(
+    (await sceneControls(page)).getByRole('menuitem', { name: `Focus ${label}`, exact: true })
+  ).toHaveCount(count)
 }
 
 async function sceneControls(page: Page): Promise<Locator> {

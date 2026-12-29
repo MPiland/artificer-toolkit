@@ -2,100 +2,88 @@ import {
   canonicalizeSceneFogLayer,
   deriveSceneExplorationPatch,
   deriveSceneTokenPathExplorationPatch,
-  sceneTokenIdsAffectedByBarriers,
   type SceneExplorationState
 } from './exploration.js'
-import { resolveSceneActorVision } from './sceneReducer.js'
 import type {
-  SceneActorVision,
   SceneAtomicDelta,
   SceneFogLayer,
   SceneFogMode,
   ScenePoint,
   SceneToken
 } from './scene.js'
+import type { SceneIlluminationLevel } from './sceneCombatPerception.js'
 
 /**
- * Whether token moves and door changes on this Scene derive fog exploration: fog is on and a fog
- * layer or a seeing token exists. Fog OFF derives none, so kept layers and token vision do not apply.
+ * Whether changes on this Scene derive fog exploration: fog is on and a fog layer or a player's
+ * token exists. Fog OFF derives none, so kept layers do not apply.
  */
 export function sceneDerivesExploration(scene: {
   fogMode: SceneFogMode
   fogLayerCount: number
-  tokens: readonly Pick<SceneToken, 'vision'>[]
+  tokens: readonly Pick<SceneToken, 'controlledByUserIds' | 'hidden'>[]
 }): boolean {
   return (
     scene.fogMode !== 'OFF' &&
-    (scene.fogLayerCount > 0 || scene.tokens.some((token) => token.vision?.enabled === true))
+    (scene.fogLayerCount > 0 ||
+      scene.tokens.some((token) => !token.hidden && token.controlledByUserIds.length > 0))
   )
 }
 
-/** Select recipients before loading their fog; preserve supplied geometry and Character vision. */
+/** The tokens that can see more after this change, or null when it changes nothing anyone sees. */
+function tokenIdsSeeingMore(
+  tokens: readonly SceneToken[],
+  delta: SceneAtomicDelta
+): string[] | null {
+  const movedId =
+    delta.kind === 'TOKEN_MOVED'
+      ? delta.tokenId
+      : delta.kind === 'TOKEN_UPSERTED'
+        ? delta.token.id
+        : null
+  // A token that sheds light shows every other token what it lights.
+  if (movedId !== null && !tokens.find((token) => token.id === movedId)?.light) return [movedId]
+  switch (delta.kind) {
+    case 'TOKEN_MOVED':
+    case 'TOKEN_UPSERTED':
+    case 'DOOR_STATE_SET':
+    case 'BARRIER_UPSERTED':
+    case 'BARRIER_REMOVED':
+    case 'AMBIENT_ILLUMINATION_SET':
+    case 'LIGHT_UPSERTED':
+    case 'DARKNESS_UPSERTED':
+    case 'DARKNESS_REMOVED':
+    case 'FOG_MODE_SET':
+      return tokens.map((token) => token.id)
+    default:
+      return null
+  }
+}
+
+/** Selects whose fog a change can clear, so only their layers are loaded. */
 export function planSceneCommandExploration(
-  priorState: Pick<SceneExplorationState, 'barriers'>,
   state: Omit<SceneExplorationState, 'fogLayers'>,
   delta: SceneAtomicDelta,
-  sceneVisionContext?: {
-    encounterActorBindings: readonly { actorId: string; tokenId: string }[]
-    actorVisions: readonly SceneActorVision[]
-  }
+  illuminationLevels: readonly SceneIlluminationLevel[]
 ): {
+  illuminationLevels: readonly SceneIlluminationLevel[]
   state: Omit<SceneExplorationState, 'fogLayers'>
   tokenIds: string[]
   owners: (string | null)[]
 } {
-  const geometry = {
-    map: state.map,
-    grid: state.grid,
-    tokens: state.tokens,
-    barriers: state.barriers,
-    doorStates: state.doorStates,
-    fogMode: state.fogMode
-  }
-  const resolvedState = sceneVisionContext
-    ? resolveSceneActorVision(
-        geometry,
-        sceneVisionContext.encounterActorBindings,
-        sceneVisionContext.actorVisions
-      )
-    : geometry
-  const affectedBarriers =
-    delta.kind === 'DOOR_STATE_SET'
-      ? state.barriers.filter((barrier) => barrier.id === delta.barrierId)
-      : delta.kind === 'BARRIER_UPSERTED'
-        ? [
-            ...priorState.barriers.filter((barrier) => barrier.id === delta.barrier.id),
-            delta.barrier
-          ]
-        : delta.kind === 'BARRIER_REMOVED'
-          ? priorState.barriers.filter((barrier) => barrier.id === delta.barrierId)
-          : []
-  const tokenIds =
-    delta.kind === 'TOKEN_MOVED'
-      ? [delta.tokenId]
-      : delta.kind === 'TOKEN_UPSERTED'
-        ? [delta.token.id]
-        : delta.kind === 'DOOR_STATE_SET' ||
-            delta.kind === 'BARRIER_UPSERTED' ||
-            delta.kind === 'BARRIER_REMOVED'
-          ? sceneTokenIdsAffectedByBarriers(resolvedState, affectedBarriers)
-          : null
   // Fog OFF records no exploration; layers kept from an earlier fog mode stay unchanged.
-  if (resolvedState.fogMode === 'OFF' || tokenIds === null || tokenIds.length === 0)
-    return { state: resolvedState, tokenIds: [], owners: [] }
+  const candidates = state.fogMode === 'OFF' ? null : tokenIdsSeeingMore(state.tokens, delta)
+  const explorers = state.tokens.filter(
+    (token) =>
+      candidates?.includes(token.id) && !token.hidden && token.controlledByUserIds.length > 0
+  )
   const owners =
-    resolvedState.fogMode === 'SHARED_PARTY'
-      ? [null]
-      : [
-          ...new Set(
-            resolvedState.tokens
-              .filter((token) => tokenIds.includes(token.id))
-              .flatMap((token) => token.controlledByUserIds)
-          )
-        ]
-  return { state: resolvedState, tokenIds, owners }
+    explorers.length === 0
+      ? []
+      : state.fogMode === 'SHARED_PARTY'
+        ? [null]
+        : [...new Set(explorers.flatMap((token) => token.controlledByUserIds))]
+  return { illuminationLevels, state, tokenIds: explorers.map((token) => token.id), owners }
 }
-
 type ExplorationPlan = ReturnType<typeof planSceneCommandExploration>
 
 /** The newly explored chunks of one fog owner's layer; a token move explores along its path. */
@@ -110,11 +98,13 @@ function deriveOwnerExplorationPatch(
   const recipientState = { ...plan.state, fogLayers: input.existing ? [input.existing] : [] }
   return input.movement
     ? deriveSceneTokenPathExplorationPatch(recipientState, {
+        illuminationLevels: plan.illuminationLevels,
         ownerUserId: input.ownerUserId,
         path: input.movement.path,
         tokenId: input.movement.tokenId
       })
     : deriveSceneExplorationPatch(recipientState, {
+        illuminationLevels: plan.illuminationLevels,
         ownerUserId: input.ownerUserId,
         tokenIds: plan.tokenIds
       })
@@ -137,15 +127,14 @@ export function deriveSceneCommandFogLayer(
     : null
 }
 
-/** Derive command-owned fog changes using the existing geometry and supplied Character vision. */
+/** The fog every affected owner gains from one change, as deltas of the same command. */
 export function deriveSceneCommandExplorationDeltas(
-  priorState: Pick<SceneExplorationState, 'barriers'>,
   state: SceneExplorationState,
   delta: SceneAtomicDelta,
-  sceneVisionContext?: Parameters<typeof planSceneCommandExploration>[3],
+  illuminationLevels: readonly SceneIlluminationLevel[],
   movementPath?: readonly ScenePoint[]
-): SceneAtomicDelta[] {
-  const plan = planSceneCommandExploration(priorState, state, delta, sceneVisionContext)
+): Extract<SceneAtomicDelta, { kind: 'FOG_CHUNKS_PATCHED' }>[] {
+  const plan = planSceneCommandExploration(state, delta, illuminationLevels)
   return plan.owners.flatMap((ownerUserId) => {
     const layer = deriveOwnerExplorationPatch(plan, {
       ownerUserId,

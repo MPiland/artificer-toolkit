@@ -25,8 +25,7 @@ export function zoneToken(id: string, label: string, x: number): SceneToken {
     label,
     rotationDegrees: 0,
     position: { x, y: 50 },
-    senses: [],
-    vision: null
+    senses: []
   }
 }
 

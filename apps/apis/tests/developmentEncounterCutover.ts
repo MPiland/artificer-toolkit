@@ -509,7 +509,6 @@ function workloadToken(
     locked: false,
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 100
   }
 }

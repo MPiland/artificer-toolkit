@@ -2,7 +2,7 @@ import type { ZoneMoveDto } from '@artificer-toolkit/schema/effects/effectOffer'
 import type { EncounterSpatialRuleEffectRecord } from '@artificer-toolkit/schema/projections/spatialRuleEffectPersistence'
 import { measureSceneDistance } from '@artificer-toolkit/shared/vtt/geometry'
 import type { SceneGrid, ScenePoint } from '@artificer-toolkit/shared/vtt/scene'
-import { lengthMeasurementInSceneUnits } from '@artificer-toolkit/shared/vtt/sceneReducer'
+import { lengthMeasurementInSceneUnits } from '@artificer-toolkit/shared/vtt/sceneMeasurement'
 import { spatialGeometryCenter } from '@artificer-toolkit/shared/vtt/spatialGeometryCenter'
 
 type MovableZone = Pick<

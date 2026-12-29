@@ -29,7 +29,6 @@ import {
   sceneDeltaConflictKeys,
   sceneDerivesExploration,
   sceneLengthInFeet,
-  sceneTokenIdsAffectedByBarriers,
   SceneBarrierIndex,
   segmentsIntersect,
   unionScenePolygons,
@@ -40,6 +39,7 @@ import {
   type SceneExplorationState,
   type SceneEvent
 } from '../domains/vtt/index.js'
+import { darkvision, levels, sightOf } from './sightFixture.js'
 
 const ids = {
   annotation: '00000000-0000-4000-8000-000000000001',
@@ -116,17 +116,12 @@ function definition(): SceneDefinition {
         position: { x: 0, y: 0 },
         rotationDegrees: 0,
         senses: [],
-        vision: null,
         width: 1
       }
     ],
     version: 3,
     visionRevealMode: 'ON_DRAG'
   }
-}
-
-function visionOff() {
-  return { enabled: false, brightRange: 0, dimRange: 0, angleDegrees: 360, directionDegrees: 0 }
 }
 
 /** A Character's pinned darkvision, ranged in feet until a Scene grid converts it. */
@@ -138,86 +133,48 @@ const pinnedDarkvision = {
   senseId: ids.command2
 }
 
-/** Fog exploration follows authored token vision only; presented senses never reveal fog. */
-function seeingTokens<T extends { vision: unknown }>(tokens: T[]) {
-  return tokens.map((token) => ({
-    ...token,
-    vision: { ...visionOff(), enabled: true, dimRange: 30 }
-  }))
-}
-
-it('derives command fog from geometry alone while preserving explicit token vision', () => {
-  const scene = materializeCampaignScene(definition(), ids.scene)
-  const full = { ...scene, tokens: seeingTokens(scene.tokens) }
-  const state: SceneExplorationState = {
-    map: full.map,
-    grid: full.grid,
-    tokens: full.tokens,
-    barriers: full.barriers,
-    doorStates: full.doorStates,
-    fogMode: full.fogMode,
-    fogLayers: full.fogLayers
-  }
+it('derives command fog from what the Scene and its tokens show', () => {
+  const full = materializeCampaignScene(definition(), ids.scene)
+  const { annotations: _annotations, measurements: _measurements, ...state } = full
   const before = structuredClone(state)
-  const context = {
-    encounterActorBindings: [{ actorId: ids.encounter, tokenId: ids.token }],
-    actorVisions: [{ actorId: ids.encounter, senses: [pinnedDarkvision] }]
-  }
   const after = { ...state, barriers: state.barriers.filter((barrier) => barrier.id !== ids.door) }
-  const deltas = deriveSceneCommandExplorationDeltas(
-    state,
-    after,
-    { kind: 'BARRIER_REMOVED', barrierId: ids.door },
-    context
-  )
+  const removed = { kind: 'BARRIER_REMOVED' as const, barrierId: ids.door }
+  const deltas = deriveSceneCommandExplorationDeltas(after, removed, levels)
   expect(deltas).toHaveLength(1)
   expect(deltas[0]).toMatchObject({
     kind: 'FOG_CHUNKS_PATCHED',
     layer: { ownerUserId: ids.player }
   })
   expect(deltas).toEqual(
-    deriveSceneCommandExplorationDeltas(
-      full,
-      { ...full, barriers: after.barriers },
-      { kind: 'BARRIER_REMOVED', barrierId: ids.door },
-      context
-    )
+    deriveSceneCommandExplorationDeltas({ ...full, barriers: after.barriers }, removed, levels)
   )
   expect(state).toEqual(before)
-  const disabled = {
+  const uncontrolled = {
     ...after,
-    tokens: after.tokens.map((token) => ({
-      ...token,
-      vision: {
-        enabled: false,
-        brightRange: 0,
-        dimRange: 0,
-        angleDegrees: 360,
-        directionDegrees: 0
-      }
-    }))
+    tokens: after.tokens.map((token) => ({ ...token, controlledByUserIds: [] }))
   }
   expect(
     deriveSceneCommandExplorationDeltas(
-      state,
-      disabled,
-      { kind: 'TOKEN_UPSERTED', token: disabled.tokens[0]! },
-      context
+      uncontrolled,
+      { kind: 'TOKEN_UPSERTED', token: uncontrolled.tokens[0]! },
+      levels
     )
   ).toEqual([])
   expect(
     deriveSceneCommandExplorationDeltas(
-      state,
       after,
       { kind: 'TOKEN_REMOVED', tokenId: ids.token },
-      context
+      levels
     )
   ).toEqual([])
 })
 
-it('derives exploration only with fog on and a stored layer or a seeing token', () => {
-  const seeing = [{ vision: { ...visionOff(), enabled: true } }]
-  const blind = [{ vision: null }, { vision: visionOff() }]
+it("derives exploration only with fog on and a stored layer or a player's token (D239)", () => {
+  const seeing = [{ controlledByUserIds: [ids.player], hidden: false }]
+  const blind = [
+    { controlledByUserIds: [], hidden: false },
+    { controlledByUserIds: [ids.player], hidden: true }
+  ]
   expect(sceneDerivesExploration({ fogMode: 'OFF', fogLayerCount: 3, tokens: seeing })).toBe(false)
   expect(sceneDerivesExploration({ fogMode: 'PER_PLAYER', fogLayerCount: 0, tokens: blind })).toBe(
     false
@@ -232,20 +189,9 @@ it('derives exploration only with fog on and a stored layer or a seeing token', 
 
 it('stages a complete canonical layer that keeps earlier exploration and adds the command patch', () => {
   const full = materializeCampaignScene(definition(), ids.scene)
-  const state: SceneExplorationState = {
-    map: full.map,
-    grid: full.grid,
-    tokens: full.tokens.map((token) => ({
-      ...token,
-      vision: { ...visionOff(), enabled: true, dimRange: 30 }
-    })),
-    barriers: [],
-    doorStates: {},
-    fogMode: 'PER_PLAYER',
-    fogLayers: []
-  }
+  const state: SceneExplorationState = { ...full, barriers: [], doorStates: {}, fogLayers: [] }
   const delta = { kind: 'TOKEN_MOVED' as const, tokenId: ids.token, position: { x: 600, y: 0 } }
-  const plan = planSceneCommandExploration(state, state, delta)
+  const plan = planSceneCommandExploration(state, delta, levels)
   const earlier = createUniformSceneFogLayer(state, { explored: false, ownerUserId: ids.player })
   const movement = {
     tokenId: ids.token,
@@ -261,7 +207,12 @@ it('stages a complete canonical layer that keeps earlier exploration and adds th
   })
   const patch = deriveSceneTokenPathExplorationPatch(
     { ...plan.state, fogLayers: [earlier] },
-    { ownerUserId: ids.player, path: movement.path, tokenId: ids.token }
+    {
+      illuminationLevels: levels,
+      ownerUserId: ids.player,
+      path: movement.path,
+      tokenId: ids.token
+    }
   )
   if (!layer || !patch) throw new Error('Expected newly explored cells.')
   expect(layer).toMatchObject({ ownerUserId: ids.player, width: earlier.width })
@@ -277,94 +228,68 @@ it('stages a complete canonical layer that keeps earlier exploration and adds th
 })
 
 it('plans recipients without fog and matches command exploration one recipient at a time', () => {
-  const scene = materializeCampaignScene(definition(), ids.scene)
-  const full = { ...scene, tokens: seeingTokens(scene.tokens) }
+  const {
+    annotations: _annotations,
+    fogLayers: _fogLayers,
+    measurements: _measurements,
+    ...full
+  } = materializeCampaignScene(definition(), ids.scene)
   const geometry = {
-    map: full.map,
-    grid: full.grid,
+    ...full,
     tokens: full.tokens.map((token) => ({
       ...token,
       controlledByUserIds: [ids.player, ids.user, ids.player]
-    })),
-    barriers: full.barriers,
-    doorStates: full.doorStates,
-    fogMode: full.fogMode
+    }))
   }
   const before = structuredClone(geometry)
-  const context = {
-    encounterActorBindings: [{ actorId: ids.encounter, tokenId: ids.token }],
-    actorVisions: [{ actorId: ids.encounter, senses: [pinnedDarkvision] }]
-  }
   const delta = { kind: 'DOOR_STATE_SET' as const, barrierId: ids.door, state: 'OPEN' as const }
   const opened = { ...geometry, doorStates: { ...geometry.doorStates, [ids.door]: delta.state } }
-  const plan = planSceneCommandExploration(geometry, opened, delta, context)
+  const plan = planSceneCommandExploration(opened, delta, levels)
   expect(plan.owners).toEqual([ids.player, ids.user])
   expect(plan.tokenIds).toEqual([ids.token])
-  expect(plan.state).not.toHaveProperty('fogLayers')
   const explored = deriveSceneExplorationPatch(
     { ...plan.state, fogLayers: [] },
-    { ownerUserId: ids.player, tokenIds: plan.tokenIds }
+    { illuminationLevels: levels, ownerUserId: ids.player, tokenIds: plan.tokenIds }
   )!
   expect(explored.chunks.length).toBeGreaterThan(0)
   const fogLayers = [explored]
-  const withFog = { ...full, ...opened, fogLayers }
-  const fromFullState = planSceneCommandExploration(geometry, withFog, delta, context)
-  expect(fromFullState.state).not.toHaveProperty('fogLayers')
-  expect(fromFullState.state).not.toHaveProperty('annotations')
-  expect(fromFullState).toEqual(plan)
   const separatelyDerived = plan.owners.flatMap((ownerUserId) => {
     const layer = deriveSceneExplorationPatch(
       { ...plan.state, fogLayers: fogLayers.filter((layer) => layer.ownerUserId === ownerUserId) },
-      { ownerUserId, tokenIds: plan.tokenIds }
+      { illuminationLevels: levels, ownerUserId, tokenIds: plan.tokenIds }
     )
     return layer ? [{ kind: 'FOG_CHUNKS_PATCHED', layer }] : []
   })
   expect(separatelyDerived).toHaveLength(1)
   expect(separatelyDerived[0]?.layer.ownerUserId).toBe(ids.user)
   expect(separatelyDerived).toEqual(
-    deriveSceneCommandExplorationDeltas(geometry, { ...opened, fogLayers }, delta, context)
+    deriveSceneCommandExplorationDeltas({ ...opened, fogLayers }, delta, levels)
   )
   expect(
-    planSceneCommandExploration(geometry, { ...opened, fogMode: 'SHARED_PARTY' }, delta, context)
-      .owners
+    planSceneCommandExploration({ ...opened, fogMode: 'SHARED_PARTY' }, delta, levels).owners
   ).toEqual([null])
   expect(
-    planSceneCommandExploration(
-      geometry,
-      opened,
-      { kind: 'TOKEN_REMOVED', tokenId: ids.token },
-      context
-    ).owners
+    planSceneCommandExploration(opened, { kind: 'TOKEN_REMOVED', tokenId: ids.token }, levels)
+      .owners
   ).toEqual([])
   expect(geometry).toEqual(before)
 })
 
-it('selects tokens near both the previous and replacement barrier', () => {
+it('lets a changed barrier show more to every token a player controls, however far (D239)', () => {
   const state = materializeCampaignScene(definition(), ids.scene)
   state.grid = { kind: 'GRIDLESS', pixelsPerUnit: 1, unit: 'FEET' }
   const wall = state.barriers.find((barrier) => barrier.id === ids.wall)!
-  const priorBarrier = { ...wall, a: { x: 35, y: 20 }, b: { x: 35, y: 40 } }
   const replacement = { ...wall, a: { x: 305, y: 20 }, b: { x: 305, y: 40 } }
-  state.barriers = [priorBarrier]
+  state.barriers = [replacement]
   state.tokens = [
-    { id: ids.token, x: 30 },
-    { id: ids.user, x: 300 }
-  ].map(({ id, x }) => ({
-    ...state.tokens[0]!,
-    id,
-    position: { x, y: 30 },
-    vision: {
-      enabled: true,
-      brightRange: 0,
-      dimRange: 10,
-      angleDegrees: 360,
-      directionDegrees: 0
-    }
-  }))
+    { controlledByUserIds: [ids.player], id: ids.token, x: 30 },
+    { controlledByUserIds: [ids.player], id: ids.user, x: 900 },
+    { controlledByUserIds: [], id: ids.encounter, x: 300 }
+  ].map(({ x, ...token }) => ({ ...state.tokens[0]!, ...token, position: { x, y: 30 } }))
   const plan = planSceneCommandExploration(
     state,
-    { ...state, barriers: [replacement] },
-    { kind: 'BARRIER_UPSERTED', barrier: replacement }
+    { kind: 'BARRIER_UPSERTED', barrier: replacement },
+    levels
   )
   expect(plan.tokenIds).toEqual([ids.token, ids.user])
   expect(plan.owners).toEqual([ids.player])
@@ -399,7 +324,7 @@ describe('VTT scene conflict keys', () => {
 })
 
 describe('VTT scene replay and projection', () => {
-  it('presents the bound actor senses on the token and leaves its vision alone', () => {
+  it('presents the bound actor senses on the token', () => {
     const state = materializeCampaignScene(definition(), ids.scene)
     const bindings = [{ actorId: ids.user, tokenId: ids.token }]
     const actorVisions = [
@@ -424,19 +349,6 @@ describe('VTT scene replay and projection', () => {
         senseId: pinnedDarkvision.senseId
       }
     ])
-    expect(resolved.tokens[0]?.vision).toBeNull()
-
-    const explicitVision = {
-      angleDegrees: 90,
-      brightRange: 10,
-      dimRange: 20,
-      directionDegrees: 45,
-      enabled: true
-    }
-    state.tokens[0] = { ...state.tokens[0]!, vision: explicitVision }
-    const overridden = resolveSceneActorVision(state, bindings, actorVisions).tokens[0]
-    expect(overridden?.vision).toEqual(explicitVision)
-    expect(overridden?.senses).toHaveLength(1)
   })
 
   it('marks a bound token that passes blocking barriers and leaves other tokens unmarked (SPELLS-33.T6k1)', () => {
@@ -620,7 +532,7 @@ describe('VTT scene replay and projection', () => {
     expect(replayed.ambientIllumination).toBe('DIM')
     expect(replayed.daylight).toBe(true)
     expect(
-      projectSceneForViewer(replayed, { role: 'PLAYER', userId: ids.player }, new Map())
+      projectSceneForViewer(replayed, { role: 'PLAYER', userId: ids.player }, sightOf())
         .ambientIllumination
     ).toBe('DIM')
   })
@@ -640,13 +552,13 @@ describe('VTT scene replay and projection', () => {
       { chunks: [], height: 8, ownerUserId: ids.user, width: 8 }
     ]
 
-    const player = projectSceneForViewer(state, { role: 'PLAYER', userId: ids.player }, new Map())
+    const player = projectSceneForViewer(state, { role: 'PLAYER', userId: ids.player }, sightOf())
     expect(player.tokens.map((token) => token.id)).toEqual([ids.token])
     expect(player.annotations).toEqual([])
     expect(player.barriers).toEqual([])
     expect(player.doorStates).toEqual({})
     expect(player.fogLayers.map((layer) => layer.ownerUserId)).toEqual([null, ids.player])
-    expect(projectSceneForViewer(state, { role: 'GM', userId: ids.user }, new Map())).toEqual(state)
+    expect(projectSceneForViewer(state, { role: 'GM', userId: ids.user }, sightOf())).toEqual(state)
   })
 
   it('shows senses to the GM and to a token’s controllers, never to other players', () => {
@@ -662,14 +574,14 @@ describe('VTT scene replay and projection', () => {
       senses: presented
     })
 
-    const player = projectSceneForViewer(state, { role: 'PLAYER', userId: ids.player }, new Map())
+    const player = projectSceneForViewer(state, { role: 'PLAYER', userId: ids.player }, sightOf())
     expect(player.tokens.map(({ id, senses }) => ({ id, senses }))).toEqual([
       { id: ids.token, senses: presented },
       { id: ids.command1, senses: [] }
     ])
-    const other = projectSceneForViewer(state, { role: 'PLAYER', userId: ids.encounter }, new Map())
+    const other = projectSceneForViewer(state, { role: 'PLAYER', userId: ids.encounter }, sightOf())
     expect(other.tokens.map(({ senses }) => senses)).toEqual([[], []])
-    expect(projectSceneForViewer(state, { role: 'GM', userId: ids.user }, new Map())).toEqual(state)
+    expect(projectSceneForViewer(state, { role: 'GM', userId: ids.user }, sightOf())).toEqual(state)
     // Withholding a player's view of another token's senses never alters the stored scene.
     expect(state.tokens.map(({ senses }) => senses)).toEqual([presented, presented])
   })
@@ -687,12 +599,12 @@ describe('VTT scene replay and projection', () => {
     const controlled = new Map([[ids.token, true]])
     const notControlled = new Map([[ids.token, false]])
 
-    expect(projectSceneForViewer(state, { role: 'GM', userId: ids.user }, notControlled)).toEqual(
-      state
-    )
     expect(
-      projectSceneForViewer(state, { role: 'PLAYER', userId: ids.player }, controlled).tokens[0]
-        ?.senses
+      projectSceneForViewer(state, { role: 'GM', userId: ids.user }, sightOf(notControlled))
+    ).toEqual(state)
+    expect(
+      projectSceneForViewer(state, { role: 'PLAYER', userId: ids.player }, sightOf(controlled))
+        .tokens[0]?.senses
     ).toEqual(presented)
     // Encounter control, not the stored token control list, decides who sees a bound token's senses.
     const withStaleControl = {
@@ -700,8 +612,11 @@ describe('VTT scene replay and projection', () => {
       tokens: [{ ...state.tokens[0]!, controlledByUserIds: [ids.player] }]
     }
     expect(
-      projectSceneForViewer(withStaleControl, { role: 'PLAYER', userId: ids.player }, notControlled)
-        .tokens[0]?.senses
+      projectSceneForViewer(
+        withStaleControl,
+        { role: 'PLAYER', userId: ids.player },
+        sightOf(notControlled)
+      ).tokens[0]?.senses
     ).toEqual([])
   })
 
@@ -715,7 +630,13 @@ describe('VTT scene replay and projection', () => {
     const after = { ...before, tokens: [listed, unlisted] }
     const player = { role: 'PLAYER' as const, userId: ids.player }
     const upserted = (token: typeof listed, control: ReadonlyMap<string, boolean>) =>
-      projectSceneDeltaForViewer(before, after, player, { kind: 'TOKEN_UPSERTED', token }, control)
+      projectSceneDeltaForViewer(
+        before,
+        after,
+        player,
+        { kind: 'TOKEN_UPSERTED', token },
+        sightOf(control)
+      )
 
     expect(upserted(listed, new Map())).toEqual({ kind: 'TOKEN_UPSERTED', token: listed })
     expect(upserted(unlisted, new Map())).toEqual({
@@ -737,7 +658,7 @@ describe('VTT scene replay and projection', () => {
         after,
         { role: 'GM', userId: ids.user },
         { kind: 'TOKEN_UPSERTED', token: unlisted },
-        new Map()
+        sightOf()
       )
     ).toEqual({ kind: 'TOKEN_UPSERTED', token: unlisted })
   })
@@ -749,16 +670,19 @@ describe('VTT scene replay and projection', () => {
     ]
     const listed = { ...base.tokens[0]!, senses: presented }
     const unlisted = { ...listed, controlledByUserIds: [ids.user], id: ids.command1 }
-    const before = {
-      ...base,
-      tokens: [listed, unlisted].map((token) => ({ ...token, hidden: true }))
-    }
-    const after = { ...base, tokens: [listed, unlisted] }
     const player = { role: 'PLAYER' as const, userId: ids.player }
     const project = (
       viewer: Parameters<typeof projectSceneForViewer>[1],
-      delta: Parameters<typeof applySceneDelta>[1]
-    ) => projectSceneDeltaForViewer(before, after, viewer, delta, new Map())
+      delta: Parameters<typeof applySceneDelta>[1],
+      tokens = [listed, unlisted]
+    ) =>
+      projectSceneDeltaForViewer(
+        { ...base, tokens: tokens.map((token) => ({ ...token, hidden: true })) },
+        { ...base, tokens },
+        viewer,
+        delta,
+        sightOf()
+      )
     const revealing = (token: typeof listed) => [
       { kind: 'TOKEN_MOVED' as const, position: token.position, tokenId: token.id },
       {
@@ -771,9 +695,9 @@ describe('VTT scene replay and projection', () => {
     ]
 
     for (const delta of revealing(listed))
-      expect(project(player, delta)).toEqual({ kind: 'TOKEN_UPSERTED', token: listed })
+      expect(project(player, delta, [listed])).toEqual({ kind: 'TOKEN_UPSERTED', token: listed })
     for (const delta of revealing(unlisted))
-      expect(project(player, delta)).toEqual({
+      expect(project(player, delta, [unlisted])).toEqual({
         kind: 'TOKEN_UPSERTED',
         token: { ...unlisted, senses: [] }
       })
@@ -807,22 +731,14 @@ describe('VTT scene replay and projection', () => {
     state.tokens[0] = {
       ...state.tokens[0]!,
       controlledByUserIds: [ids.player],
-      position: { x: 20, y: 50 },
-      vision: {
-        angleDegrees: 360,
-        brightRange: 0,
-        dimRange: 40,
-        directionDegrees: 0,
-        enabled: true
-      }
+      position: { x: 40, y: 50 }
     }
     const seen = {
       ...state.tokens[0]!,
       controlledByUserIds: [ids.user],
       id: ids.command1,
       position: { x: 35, y: 50 },
-      senses: presented,
-      vision: null
+      senses: presented
     }
     state.tokens.push(seen)
     const options = {
@@ -830,6 +746,7 @@ describe('VTT scene replay and projection', () => {
         { x: 20, y: 50 },
         { x: 40, y: 50 }
       ],
+      sight: sightOf(),
       tokenId: ids.token
     }
 
@@ -854,18 +771,20 @@ describe('VTT scene replay and projection', () => {
     state.fogLayers = [{ chunks: [], height: 8, ownerUserId: ids.player, width: 8 }]
 
     const player = { role: 'PLAYER' as const, userId: ids.player }
-    expect(isSceneTokenVisibleToViewer(state, player, ids.token)).toBe(true)
-    expect(isSceneTokenVisibleToViewer(state, player, ids.command1)).toBe(false)
-    expect(isSceneTokenVisibleToViewer(state, player, ids.command2)).toBe(false)
-    expect(isSceneTokenVisibleToViewer(state, { role: 'GM', userId: ids.user }, ids.command1)).toBe(
-      true
-    )
-    expect(isSceneTokenVisibleToViewer(state, { role: 'GM', userId: ids.user }, ids.wall)).toBe(
-      false
-    )
+    expect(isSceneTokenVisibleToViewer(state, player, ids.token, sightOf())).toBe(true)
+    expect(isSceneTokenVisibleToViewer(state, player, ids.command1, sightOf())).toBe(false)
+    expect(isSceneTokenVisibleToViewer(state, player, ids.command2, sightOf())).toBe(false)
     expect(
-      state.tokens.filter((token) => isSceneTokenVisibleToViewer(state, player, token.id))
-    ).toEqual(projectSceneForViewer(state, player, new Map()).tokens)
+      isSceneTokenVisibleToViewer(state, { role: 'GM', userId: ids.user }, ids.command1, sightOf())
+    ).toBe(true)
+    expect(
+      isSceneTokenVisibleToViewer(state, { role: 'GM', userId: ids.user }, ids.wall, sightOf())
+    ).toBe(false)
+    expect(
+      state.tokens.filter((token) =>
+        isSceneTokenVisibleToViewer(state, player, token.id, sightOf())
+      )
+    ).toEqual(projectSceneForViewer(state, player, sightOf()).tokens)
   })
 
   it('converts private scene changes into visible upserts, removals, or no delta', () => {
@@ -887,7 +806,7 @@ describe('VTT scene replay and projection', () => {
           kind: 'TOKEN_UPSERTED',
           token: hiddenToken
         },
-        new Map()
+        sightOf()
       )
     ).toEqual({ kind: 'TOKEN_REMOVED', tokenId: ids.token })
     expect(
@@ -899,7 +818,7 @@ describe('VTT scene replay and projection', () => {
           kind: 'FOG_CHUNKS_PATCHED',
           layer: { chunks: [], height: 8, ownerUserId: ids.player, width: 8 }
         },
-        new Map()
+        sightOf()
       )
     ).toBeNull()
     expect(
@@ -911,7 +830,7 @@ describe('VTT scene replay and projection', () => {
           kind: 'TOKEN_UPSERTED',
           token: hiddenToken
         },
-        new Map()
+        sightOf()
       )
     ).toEqual({ kind: 'TOKEN_UPSERTED', token: hiddenToken })
 
@@ -936,7 +855,7 @@ describe('VTT scene replay and projection', () => {
         afterBatch,
         { role: 'PLAYER', userId: ids.player },
         batch,
-        new Map()
+        sightOf()
       )
     ).toEqual({ deltas: batch.deltas.slice(0, 2), kind: 'BATCH' })
   })
@@ -995,47 +914,6 @@ describe('VTT scene replay and projection', () => {
 })
 
 describe('VTT scene geometry', () => {
-  it('limits barrier exploration work to tokens whose vision reaches the changed segment', () => {
-    const state = materializeCampaignScene(definition(), ids.scene)
-    state.grid = { kind: 'GRIDLESS', pixelsPerUnit: 1, unit: 'FEET' }
-    state.tokens[0] = {
-      ...state.tokens[0]!,
-      position: { x: 20, y: 20 },
-      vision: {
-        angleDegrees: 360,
-        brightRange: 0,
-        dimRange: 10,
-        directionDegrees: 0,
-        enabled: true
-      }
-    }
-
-    expect(
-      sceneTokenIdsAffectedByBarriers(state, [
-        {
-          a: { x: 25, y: -100 },
-          b: { x: 25, y: 100 },
-          blocksLight: true,
-          blocksMovement: true,
-          id: ids.command1,
-          kind: 'WALL'
-        }
-      ])
-    ).toEqual([ids.token])
-    expect(
-      sceneTokenIdsAffectedByBarriers(state, [
-        {
-          a: { x: 80, y: 0 },
-          b: { x: 80, y: 100 },
-          blocksLight: true,
-          blocksMovement: true,
-          id: ids.command2,
-          kind: 'WALL'
-        }
-      ])
-    ).toEqual([])
-  })
-
   it('derives monotonic, occlusion-aware exploration chunks for the correct player', () => {
     const state = materializeCampaignScene(definition(), ids.scene)
     state.map = { ...state.map, height: 100, width: 100 }
@@ -1055,14 +933,7 @@ describe('VTT scene geometry', () => {
     state.tokens[0] = {
       ...state.tokens[0]!,
       controlledByUserIds: [ids.player],
-      position: { x: 25, y: 50 },
-      vision: {
-        angleDegrees: 360,
-        brightRange: 0,
-        dimRange: 60,
-        directionDegrees: 0,
-        enabled: true
-      }
+      position: { x: 25, y: 50 }
     }
     state.tokens.push(
       {
@@ -1070,20 +941,21 @@ describe('VTT scene geometry', () => {
         controlledByUserIds: [],
         id: ids.command1,
         label: 'Nearby creature',
-        position: { x: 40, y: 50 },
-        vision: null
+        position: { x: 40, y: 50 }
       },
       {
         ...state.tokens[0]!,
         controlledByUserIds: [],
         id: ids.command2,
         label: 'Hidden by fog',
-        position: { x: 75, y: 50 },
-        vision: null
+        position: { x: 75, y: 50 }
       }
     )
 
-    const patch = deriveSceneExplorationPatch(state, { ownerUserId: ids.player })
+    const patch = deriveSceneExplorationPatch(state, {
+      illuminationLevels: levels,
+      ownerUserId: ids.player
+    })
     expect(patch).not.toBeNull()
     if (!patch) throw new Error('Expected newly explored fog chunks.')
     expect({ height: patch.height, width: patch.width }).toEqual({ height: 100, width: 100 })
@@ -1095,14 +967,16 @@ describe('VTT scene geometry', () => {
     const player = projectSceneForViewer(
       explored,
       { role: 'PLAYER', userId: ids.player },
-      new Map()
+      sightOf()
     )
     expect(player.tokens.map((token) => token.id)).toEqual([ids.token, ids.command1])
     expect(player.barriers.map((barrier) => barrier.id)).toEqual([ids.wall])
-    expect(deriveSceneExplorationPatch(explored, { ownerUserId: ids.player })).toBeNull()
-    expect(() => deriveSceneExplorationPatch(state, { ownerUserId: null })).toThrow(
-      'Per-player fog requires a player-owned fog layer.'
-    )
+    expect(
+      deriveSceneExplorationPatch(explored, { illuminationLevels: levels, ownerUserId: ids.player })
+    ).toBeNull()
+    expect(() =>
+      deriveSceneExplorationPatch(state, { illuminationLevels: levels, ownerUserId: null })
+    ).toThrow('Per-player fog requires a player-owned fog layer.')
   })
 
   it('preserves visibility samples while bounding off-map segments and full-map fog reads', () => {
@@ -1213,20 +1087,14 @@ describe('VTT scene geometry', () => {
     state.tokens[0] = {
       ...state.tokens[0]!,
       controlledByUserIds: [ids.player],
-      position: { x: 20, y: 50 },
-      vision: {
-        angleDegrees: 360,
-        brightRange: 0,
-        dimRange: 40,
-        directionDegrees: 0,
-        enabled: true
-      }
+      position: { x: 20, y: 50 }
     }
     const path = [
       { x: 20, y: 50 },
       { x: 40, y: 50 }
     ]
     const patch = deriveSceneTokenPathExplorationPatch(state, {
+      illuminationLevels: levels,
       ownerUserId: ids.player,
       path,
       tokenId: ids.token
@@ -1239,23 +1107,24 @@ describe('VTT scene geometry', () => {
       { x: 20, y: 10 },
       { x: 80, y: 10 }
     ]
+    // In the dark the token sees only 8 ft around it, so what it explores follows its path.
     const moved = {
       ...state,
+      ambientIllumination: 'ORDINARY_DARKNESS' as const,
       tokens: state.tokens.map((token) => ({
         ...token,
         position: routedPath[2]!,
-        vision: { ...token.vision!, dimRange: 8 }
+        senses: [darkvision(8)]
       }))
     }
     const moveDelta = { kind: 'TOKEN_MOVED' as const, tokenId: ids.token, position: routedPath[2]! }
     const commandPatch = deriveSceneCommandExplorationDeltas(
-      state,
       moved,
       moveDelta,
-      undefined,
+      levels,
       routedPath
     )[0]
-    const endpointPatch = deriveSceneCommandExplorationDeltas(state, moved, moveDelta)[0]
+    const endpointPatch = deriveSceneCommandExplorationDeltas(moved, moveDelta, levels)[0]
     expect(commandPatch?.kind).toBe('FOG_CHUNKS_PATCHED')
     expect(endpointPatch?.kind).toBe('FOG_CHUNKS_PATCHED')
     if (commandPatch?.kind !== 'FOG_CHUNKS_PATCHED' || endpointPatch?.kind !== 'FOG_CHUNKS_PATCHED')
@@ -1265,6 +1134,7 @@ describe('VTT scene geometry', () => {
 
     const preview = projectSceneTokenPreviewForViewer(state, {
       path,
+      sight: sightOf(),
       tokenId: ids.token,
       viewer: { role: 'PLAYER', userId: ids.player }
     })
@@ -1273,12 +1143,18 @@ describe('VTT scene geometry', () => {
     expect(
       projectSceneTokenPreviewForViewer(
         { ...state, visionRevealMode: 'ON_DROP' },
-        { path, tokenId: ids.token, viewer: { role: 'PLAYER', userId: ids.player } }
+        {
+          path,
+          sight: sightOf(),
+          tokenId: ids.token,
+          viewer: { role: 'PLAYER', userId: ids.player }
+        }
       )
     ).toEqual({ reveal: { barriers: [], doorStates: {}, tokens: [] }, visionLayers: [] })
     expect(
       projectSceneTokenPreviewForViewer(state, {
         path,
+        sight: sightOf(),
         tokenId: ids.token,
         viewer: { role: 'PLAYER', userId: ids.user }
       })
@@ -1308,7 +1184,7 @@ describe('VTT scene geometry', () => {
         hidden,
         { role: 'PLAYER', userId: ids.user },
         { kind: 'FOG_LAYER_REPLACED', layer: null, ownerUserId: ids.player },
-        new Map()
+        sightOf()
       )
     ).toBeNull()
   })
@@ -1377,13 +1253,13 @@ describe('VTT scene geometry', () => {
       ]
     }
 
-    const player = projectSceneForViewer(off, viewer, new Map())
+    const player = projectSceneForViewer(off, viewer, sightOf())
     expect(player.tokens.map((token) => token.id)).toEqual([ids.token, ids.encounter])
     expect(player.barriers.map((barrier) => barrier.id)).toEqual([ids.door, ids.wall])
     expect(player.doorStates).toEqual({ [ids.door]: 'CLOSED' })
     expect(player.lights.map((light) => light.id)).toEqual([ids.command1])
     expect(player.annotations.map((annotation) => annotation.id)).toEqual([ids.command2])
-    expect(isSceneTokenVisibleToViewer(off, viewer, ids.map)).toBe(false)
+    expect(isSceneTokenVisibleToViewer(off, viewer, ids.map, sightOf())).toBe(false)
 
     const moved = applySceneDelta(
       off,
@@ -1400,13 +1276,13 @@ describe('VTT scene geometry', () => {
           position: { x: 90, y: 90 },
           tokenId: ids.encounter
         },
-        new Map()
+        sightOf()
       )
     ).toEqual({ kind: 'TOKEN_MOVED', position: { x: 90, y: 90 }, tokenId: ids.encounter })
 
     const fogged = applySceneDelta(off, { kind: 'FOG_MODE_SET', mode: 'PER_PLAYER' }, 1)
     expect(fogged.fogLayers).toEqual(off.fogLayers)
-    const foggedPlayer = projectSceneForViewer(fogged, viewer, new Map())
+    const foggedPlayer = projectSceneForViewer(fogged, viewer, sightOf())
     expect(foggedPlayer.tokens.map((token) => token.id)).toEqual([ids.token])
     expect(foggedPlayer.barriers).toEqual([])
     expect(foggedPlayer.lights).toEqual([])
@@ -1421,14 +1297,7 @@ describe('VTT scene geometry', () => {
     state.fogMode = 'OFF'
     state.tokens[0] = {
       ...state.tokens[0]!,
-      position: { x: 20, y: 50 },
-      vision: {
-        angleDegrees: 360,
-        brightRange: 0,
-        dimRange: 40,
-        directionDegrees: 0,
-        enabled: true
-      }
+      position: { x: 20, y: 50 }
     }
     for (const ownerUserId of [null, ids.player]) {
       expect(() => createUniformSceneFogLayer(state, { explored: true, ownerUserId })).toThrow(
@@ -1441,9 +1310,9 @@ describe('VTT scene geometry', () => {
           rectangle: { a: { x: 0, y: 0 }, b: { x: 20, y: 20 } }
         })
       ).toThrow('Fog of war is off for this Scene.')
-      expect(() => deriveSceneExplorationPatch(state, { ownerUserId })).toThrow(
-        'Fog of war is off for this Scene.'
-      )
+      expect(() =>
+        deriveSceneExplorationPatch(state, { illuminationLevels: levels, ownerUserId })
+      ).toThrow('Fog of war is off for this Scene.')
     }
     const path = [
       { x: 20, y: 50 },
@@ -1454,11 +1323,12 @@ describe('VTT scene geometry', () => {
       tokens: state.tokens.map((token) => ({ ...token, position: path[1]! }))
     }
     const delta = { kind: 'TOKEN_MOVED' as const, position: path[1]!, tokenId: ids.token }
-    expect(planSceneCommandExploration(state, moved, delta).owners).toEqual([])
-    expect(deriveSceneCommandExplorationDeltas(state, moved, delta, undefined, path)).toEqual([])
+    expect(planSceneCommandExploration(moved, delta, levels).owners).toEqual([])
+    expect(deriveSceneCommandExplorationDeltas(moved, delta, levels, path)).toEqual([])
     expect(
       projectSceneTokenPreviewForViewer(state, {
         path,
+        sight: sightOf(),
         tokenId: ids.token,
         viewer: { role: 'PLAYER', userId: ids.player }
       })
@@ -1498,32 +1368,6 @@ describe('VTT scene geometry', () => {
         rectangle: { a: { x: 0, y: 0 }, b: { x: 20, y: 20 } }
       })
     ).toThrow('Per-player fog requires a player-owned fog layer.')
-  })
-
-  it('respects directional token vision when deriving exploration', () => {
-    const state = materializeCampaignScene(definition(), ids.scene)
-    state.map = { ...state.map, height: 100, width: 100 }
-    state.grid = { kind: 'GRIDLESS', pixelsPerUnit: 1, unit: 'FEET' }
-    state.fogMode = 'PER_PLAYER'
-    state.barriers = []
-    state.tokens[0] = {
-      ...state.tokens[0]!,
-      controlledByUserIds: [ids.player],
-      position: { x: 25, y: 50 },
-      vision: {
-        angleDegrees: 90,
-        brightRange: 0,
-        dimRange: 30,
-        directionDegrees: 0,
-        enabled: true
-      }
-    }
-
-    const patch = deriveSceneExplorationPatch(state, { ownerUserId: ids.player })
-    expect(patch).not.toBeNull()
-    if (!patch) throw new Error('Expected directional exploration.')
-    expect(isSceneFogCellExplored(patch, 45, 50)).toBe(true)
-    expect(isSceneFogCellExplored(patch, 5, 50)).toBe(false)
   })
 
   it('uses open door state for collision while the wall remains blocking', () => {

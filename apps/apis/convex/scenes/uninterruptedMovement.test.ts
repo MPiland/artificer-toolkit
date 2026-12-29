@@ -55,14 +55,7 @@ async function setup(mode: 'MANUAL' | 'ASSISTED') {
         ...token,
         id: token.id.toLowerCase(),
         controlledByUserIds: [base.owner.userId],
-        senses: [],
-        vision: {
-          enabled: true,
-          brightRange: 1,
-          dimRange: 1,
-          angleDegrees: 360,
-          directionDegrees: 0
-        }
+        senses: []
       }
       const value = { collection: 'tokens' as const, entity }
       await ctx.db.patch(row._id, {

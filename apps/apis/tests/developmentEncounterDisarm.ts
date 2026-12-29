@@ -275,7 +275,6 @@ export async function verifyEncounterDisarm({
             position: { x: 50, y: 50 },
             rotationDegrees: 0,
             senses: [],
-            vision: null,
             width: 100
           },
           {
@@ -289,14 +288,7 @@ export async function verifyEncounterDisarm({
             position: disarmTargetPosition,
             rotationDegrees: 0,
             senses: [],
-            width: 100,
-            vision: {
-              enabled: true,
-              brightRange: 10,
-              dimRange: 0,
-              angleDegrees: 360,
-              directionDegrees: 0
-            }
+            width: 100
           }
         ]
       }

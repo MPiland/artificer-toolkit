@@ -1082,7 +1082,7 @@ export const GmPreviewsATokenView: Story = {
     await expectConnected(page)
     const { token } = seededCreature(openWarden)
     const renderer = await latestStageRenderer()
-    await expect(renderer.getDiagnostics().lighting.visionCount).toBe(0)
+    await expect(renderer.getDiagnostics().lighting.viewTokenId).toBeNull()
     await userEvent.click(await page.findByRole('button', { name: 'Scene controls' }))
     const controls = within(await page.findByRole('menu', { name: 'Scene controls' }))
     // Mantine fixes menu items to role menuitem, which cannot carry a pressed or checked state,
@@ -1093,12 +1093,12 @@ export const GmPreviewsATokenView: Story = {
     const stop = await controls.findByRole('menuitem', { name: `Stop previewing ${token.label}` })
     await expect(controls.getAllByRole('menuitem', { name: /^Stop previewing/ })).toHaveLength(1)
     // The renderer draws the previewed token's sight.
-    await waitFor(() => expect(renderer.getDiagnostics().lighting.visionCount).toBe(1))
+    await waitFor(() => expect(renderer.getDiagnostics().lighting.viewTokenId).toBe(token.id))
     await userEvent.click(stop)
     await expect(
       await controls.findByRole('menuitem', { name: `Preview view ${token.label}` })
     ).toBeVisible()
-    await waitFor(() => expect(renderer.getDiagnostics().lighting.visionCount).toBe(0))
+    await waitFor(() => expect(renderer.getDiagnostics().lighting.viewTokenId).toBeNull())
     await expect(storyLiveWrite).not.toHaveBeenCalled()
   }
 }

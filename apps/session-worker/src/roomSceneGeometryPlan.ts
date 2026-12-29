@@ -45,6 +45,7 @@ import {
 } from '@artificer-toolkit/shared/campaign/characterControl'
 import { LiveSessionRouteError } from './liveSessionRoutes.js'
 import { RoomSceneCommandRefusal } from './roomSceneEdits.js'
+import type { RoomSceneLight } from './roomSceneVision.js'
 import type { LiveCaptureReads } from './nativeEncounterReads.js'
 import { prepareNativeLiveMovement } from './nativeEncounterMovement.js'
 import { planConcealmentPrune } from './nativeConcealmentPrune.js'
@@ -64,6 +65,7 @@ export type StagedSceneCommand =
 /** The room's synchronized Scene the command is planned against, never filtered for a member. */
 export interface StagedSceneContext {
   scene: CampaignSceneStateDto
+  light: RoomSceneLight
   baseOrdinals: SceneBaseOrdinals
   characterRevisions: SceneSessionVisionComposition['characterRevisions']
   presentation: LiveSessionScenePublicationDto['presentation']
@@ -264,9 +266,12 @@ export async function prepareStagedSceneCommit(input: {
   for (const { delta, path } of explorations) {
     // Fog owners include a Character's grantees, though the stored Scene lists only the GM's controllers (D162).
     const plan = planSceneCommandExploration(
-      withCharacterControllers(scene, input.assignments),
-      withCharacterControllers(explored, input.assignments),
-      delta
+      {
+        ...withCharacterControllers(explored, input.assignments),
+        zoneLights: context.light.zoneLights
+      },
+      delta,
+      context.light.illuminationLevels
     )
     for (const ownerUserId of plan.owners) {
       const layer = deriveSceneCommandFogLayer(plan, {

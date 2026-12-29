@@ -168,10 +168,10 @@
       "types": "./dist/domains/vtt/sceneRange.d.ts",
       "default": "./dist/domains/vtt/sceneRange.js"
     },
-    "./vtt/sceneReducer": {
-      "source": "./src/domains/vtt/sceneReducer.ts",
-      "types": "./dist/domains/vtt/sceneReducer.d.ts",
-      "default": "./dist/domains/vtt/sceneReducer.js"
+    "./vtt/sceneMeasurement": {
+      "source": "./src/domains/vtt/sceneMeasurement.ts",
+      "types": "./dist/domains/vtt/sceneMeasurement.d.ts",
+      "default": "./dist/domains/vtt/sceneMeasurement.js"
     },
     "./vtt/areaHalo": {
       "source": "./src/domains/vtt/areaHalo.ts",

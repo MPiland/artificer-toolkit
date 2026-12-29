@@ -90,7 +90,6 @@ function tokens(): [SceneDefinitionDto['tokens'][number], SceneDefinitionDto['to
     position: { x: ordinal, y: 0 },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 1
   })
   return [token(0), token(1)]

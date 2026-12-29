@@ -146,13 +146,6 @@ const token = {
   position: { x: 10, y: 10 },
   rotationDegrees: 0,
   senses: [],
-  vision: {
-    angleDegrees: 360,
-    brightRange: 0,
-    dimRange: 10,
-    directionDegrees: 0,
-    enabled: true
-  },
   width: 5
 }
 
@@ -1247,7 +1240,7 @@ async function characterVisionRoom({ warlock = false } = {}) {
     // The Scene lists both players; only the assigned one controls the bound actor.
     scene: {
       ...emptyScene(),
-      tokens: [{ ...token, controlledByUserIds: [playerId, otherPlayerId], vision: null }]
+      tokens: [{ ...token, controlledByUserIds: [playerId, otherPlayerId] }]
     }
   }
   const stub = newRoom()

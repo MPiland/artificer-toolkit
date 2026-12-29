@@ -20,8 +20,8 @@ import {
 
 import { placedZoneLights } from './actorLight.js'
 import { createActorSensePinner } from './actorSenses.js'
+import { NEUTRAL_PERCEPTION_GRID, neutralPerceptionEnvironment } from './actorSight.js'
 import { characterRuleActionSystemAdapterRegistry } from './platformEncounterPolicy.js'
-import { combatPerceptionCapabilityRegistry } from './platformPolicyModules.js'
 import { resolveEncounterCombatPerception } from './encounterCombatPerception.js'
 import { deriveConditionCombatPerceptionContributions } from './encounterCombatPerceptionContributions.js'
 import { buildMovementTarget, type MovementTarget } from './encounterMovementTargets.js'
@@ -55,9 +55,6 @@ export type EncounterPerceptionActor = Pick<
   MovementTarget,
   'actor' | 'activeEffects' | 'perceptionSenses'
 >
-
-/** A gridless footing that only converts typed ranges; nothing is measured on it. */
-const NEUTRAL_PERCEPTION_GRID: SceneGrid = { kind: 'GRIDLESS', pixelsPerUnit: 1, unit: 'FEET' }
 
 /**
  * Resolves one perception requirement between two Encounter actors from already-authorized reads:
@@ -116,17 +113,7 @@ export async function resolveEncounterActorPairPerception(input: {
           suppressedChannels: []
         }
       : {
-          environment: {
-            distance: 0,
-            lineOfEffect: true,
-            sharedSurface: true,
-            // The System's brightest level: no Scene darkens a Scene-free pair.
-            illumination: combatPerceptionCapabilityRegistry.require(input.gameSystemId)
-              .illuminationLevels[0]!.code,
-            obscurement: 'NONE' as const,
-            invisibleChannels: [],
-            suppressedChannels: []
-          }
+          environment: neutralPerceptionEnvironment(input.gameSystemId)
         }),
     baselineCapabilities:
       adapter?.combatPerceptionBaselineCapabilities?.({ observerActorId }) ?? [],

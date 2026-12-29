@@ -1023,7 +1023,6 @@ export async function verifyCampaignLifecycle(input: {
     position: { x: 8 + index * 24, y: 8 },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 8
   })
   const sceneOptions: EncounterLifecycleSceneOptions = {

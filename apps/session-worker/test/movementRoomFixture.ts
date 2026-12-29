@@ -402,8 +402,7 @@ export async function movementRoom(config: MovementRoomConfig) {
       label: actor.label,
       rotationDegrees: 0,
       senses: [],
-      position: config.positions[actor.id]!,
-      vision: null
+      position: config.positions[actor.id]!
     }))
   }
   const base = await fixture(scene)

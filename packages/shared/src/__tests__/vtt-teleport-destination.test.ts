@@ -26,7 +26,6 @@ function token(input: Pick<SceneToken, 'id' | 'position'> & Partial<SceneToken>)
     locked: false,
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 50,
     ...input
   }

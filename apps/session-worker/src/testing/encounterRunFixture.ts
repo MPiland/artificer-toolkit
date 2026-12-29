@@ -43,7 +43,13 @@ export async function encounterRunFixture({
     /** Makes this the Run's current actor. */
     current?: boolean
   }[]
-  creatures?: readonly { label: string; tokenId: string; statBlock: CreatureAuthored }[]
+  creatures?: readonly {
+    label: string
+    tokenId: string
+    statBlock: CreatureAuthored
+    /** The conditions the Creature has. */
+    conditionIds?: readonly string[]
+  }[]
   scene?: { sceneId: string; tokenId?: string }
   /** A PREPARED Run has not started: round 0, no initiative round. */
   status?: 'ACTIVE' | 'PREPARED'
@@ -63,7 +69,7 @@ export async function encounterRunFixture({
     ...vocabularyIdentity,
     checksum: checksumCanonicalJson(vocabularyIdentity)
   })
-  const creatureActors = creatures.map(({ label, tokenId, statBlock }) => {
+  const creatureActors = creatures.map(({ label, tokenId, statBlock, conditionIds = [] }) => {
     const sourceId = crypto.randomUUID()
     return {
       tokenId,
@@ -90,7 +96,7 @@ export async function encounterRunFixture({
         defeated: false,
         form: null,
         absence: null,
-        conditions: [],
+        conditions: conditionIds,
         resources: {},
         createdAt: NOW,
         updatedAt: NOW,

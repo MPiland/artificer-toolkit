@@ -83,7 +83,6 @@ describe('the GM’s cover override on the target token (SPELLS-14.T3)', () => {
       position: { x, y: 5 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 10
     }) satisfies SceneToken
   // A wall the full height of the target's square, between the attacker (cell 0:0) and the target

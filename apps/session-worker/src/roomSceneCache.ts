@@ -174,6 +174,7 @@ export class RoomSceneCache {
       return {
         baseOrdinals: { tokens: [], barriers: [] },
         characterRevisions: [],
+        light: null,
         scene: null,
         uncomposedScene: null
       }
@@ -198,6 +199,7 @@ export class RoomSceneCache {
       return {
         baseOrdinals,
         characterRevisions: composition.characterRevisions,
+        light: composition.light,
         scene: composition.scene,
         uncomposedScene
       }
@@ -230,14 +232,10 @@ export class RoomSceneCache {
     const key = cacheKey(capture)
     if (this.#value?.key === key) return capture
 
-    const hydrated = await this.#hydrate(value, capture, serialized)
-    let scene = hydrated.scene
-    let uncomposedScene = hydrated.uncomposedScene
-    let revisions = hydrated.characterRevisions
-    let baseOrdinals = hydrated.baseOrdinals
+    let hydrated = await this.#hydrate(value, capture, serialized)
     let finalCapture: LiveSessionRoomSceneCapture
     try {
-      finalCapture = await this.#capture(value, revisions)
+      finalCapture = await this.#capture(value, hydrated.characterRevisions)
     } catch (error) {
       if (!(error instanceof LiveSessionRouteError) || error.status !== 409) throw error
       if (generation !== this.#generation || this.port.presentationChanging()) return null
@@ -245,12 +243,8 @@ export class RoomSceneCache {
       staleRetryUsed = true
       this.set(null)
       const retry = await this.#capture(value, [])
-      const hydratedRetry = await this.#hydrate(value, retry, serialized)
-      scene = hydratedRetry.scene
-      uncomposedScene = hydratedRetry.uncomposedScene
-      revisions = hydratedRetry.characterRevisions
-      baseOrdinals = hydratedRetry.baseOrdinals
-      finalCapture = await this.#capture(value, revisions)
+      hydrated = await this.#hydrate(value, retry, serialized)
+      finalCapture = await this.#capture(value, hydrated.characterRevisions)
       if (!equalCanonicalJson(authorityFingerprint(retry), authorityFingerprint(finalCapture)))
         return null
     }
@@ -260,12 +254,9 @@ export class RoomSceneCache {
       return null
     }
     this.set({
-      baseOrdinals,
-      characterRevisions: revisions,
+      ...hydrated,
       encounterId: finalCapture.sceneEncounterId,
       key: cacheKey(finalCapture),
-      scene,
-      uncomposedScene,
       sceneHeader: finalCapture.sceneHeader,
       presentation: finalCapture.presentation
         ? { expectedPresentationVersion: finalCapture.presentation.version }

@@ -3,8 +3,10 @@ import type { EncounterActionChoiceDto } from '@artificer-toolkit/schema/api/enc
 import type { EncounterSessionStateDto } from '@artificer-toolkit/schema/api/encounterData'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import type { SpatialGeometryDto } from '@artificer-toolkit/schema/shared/spatial'
+import type { ColorMatrix } from 'pixi.js'
 import {
   canMoveBetween,
+  controlsSceneToken,
   directedAreaOutline,
   isDirectedAreaOriginOnToken,
   isDirectedAreaShape,
@@ -14,8 +16,6 @@ import {
   pointCubeOutline,
   requireSceneIlluminationLevel,
   SceneBarrierIndex,
-  sceneDistanceAsCoordinateLength,
-  scenePointInPolygon,
   sceneZoneLight,
   sceneRangeBand,
   sceneRangeOutline,
@@ -26,7 +26,6 @@ import {
   type SceneIlluminationLevel,
   type SceneIlluminationRenderClass,
   type ScenePoint,
-  type SceneTokenSense,
   type SceneZoneLight,
   type SpatialAreaShape,
   type SpatialGeometry,
@@ -39,7 +38,8 @@ import {
   zoneMovementSegmentMultiplier
 } from '@artificer-toolkit/shared/vtt'
 
-const unexploredOpacity = 224
+/** The GM still makes out unexplored ground; a Player's is fully hidden. */
+const gmUnexploredOpacity = 224
 const maximumGridLines = 2_048
 const transientInterpolationRatePerSecond = 14
 const transientInterpolationSnapDistance = 0.25
@@ -592,12 +592,13 @@ type VttMapTilePlacement = SignedVttMapDeliveryDto['tiles'][number] & {
 
 export function buildVttFogMask(
   scene: Pick<CampaignSceneStateDto, 'fogLayers' | 'fogMode'>,
-  hideUnexploredWithoutLayer = false
+  forPlayer = false
 ): VttFogMask | null {
   // Layers kept while fog is OFF stay stored for a later fog mode but are never drawn.
   if (scene.fogMode === 'OFF') return null
+  const unexploredOpacity = forPlayer ? 255 : gmUnexploredOpacity
   if (scene.fogLayers.length === 0) {
-    return hideUnexploredWithoutLayer
+    return forPlayer
       ? { height: 1, opacity: new Uint8ClampedArray([unexploredOpacity]), width: 1 }
       : null
   }
@@ -923,8 +924,7 @@ export function canControlSceneToken(
 ): boolean {
   return (
     viewer.role === 'OWNER' ||
-    (viewer.boundTokenControl.get(token.id) ??
-      token.controlledByUserIds.includes(viewer.currentUserId))
+    controlsSceneToken(token, viewer.currentUserId, viewer.boundTokenControl)
   )
 }
 
@@ -952,89 +952,6 @@ export function resolveViewTokenId(input: {
   return has(assignedTokenId) ? assignedTokenId : null
 }
 
-/**
- * What a sense does to the picture. A sense is told apart by its channel and the System level of
- * its illumination access: sight into some darkness, or into the System's darkest level.
- */
-export type VttSenseEffect = 'BLINDSIGHT' | 'DARKVISION' | 'TREMORSENSE' | 'TRUESIGHT'
-
-/** The System level a sense's sight reaches into, when that level is a darkness. */
-export function senseAccessLevel(
-  sense: Pick<SceneTokenSense, 'channel' | 'illuminationAccess'>,
-  illuminationLevels: readonly SceneIlluminationLevel[]
-): SceneIlluminationLevel | null {
-  if (sense.channel !== 'VISUAL') return null
-  const access = illuminationLevels.find(({ code }) => code === sense.illuminationAccess)
-  return access?.renderClass === 'DARK' ? access : null
-}
-
-export function senseEffect(
-  sense: Pick<SceneTokenSense, 'channel' | 'illuminationAccess'>,
-  illuminationLevels: readonly SceneIlluminationLevel[]
-): VttSenseEffect | null {
-  if (sense.channel === 'NONVISUAL') return 'BLINDSIGHT'
-  if (sense.channel === 'VIBRATION') return 'TREMORSENSE'
-  const access = senseAccessLevel(sense, illuminationLevels)
-  if (!access) return null
-  return access === illuminationLevels.at(-1) ? 'TRUESIGHT' : 'DARKVISION'
-}
-
-/**
- * A sense range is measured from the footprint edge, so its radius from the centre adds half the
- * footprint. An unlimited sense has an infinite radius: it reaches all of its line of sight.
- */
-export function senseReachRadius(
-  grid: SceneGrid,
-  token: Pick<CampaignSceneStateDto['tokens'][number], 'height' | 'width'>,
-  sense: Pick<SceneTokenSense, 'range'>
-): number {
-  if (sense.range.rangeKind === 'UNLIMITED') return Infinity
-  return (
-    sceneDistanceAsCoordinateLength(grid, sense.range.amount) +
-    Math.max(token.height, token.width) / 2
-  )
-}
-
-/** The area one sense reaches: its radius and the line of sight clamped to it. */
-export interface VttSenseReach {
-  /** The darkest System level the sense's sight reaches into; null for a sense that is not sight. */
-  access: SceneIlluminationLevel | null
-  effect: VttSenseEffect
-  origin: ScenePoint
-  polygon: readonly ScenePoint[]
-  radius: number
-}
-
-/**
- * Whether a token at this System illumination level is seen. Lit and dim levels show it; in
- * darkness only a sense does, and sight only into darkness no darker than its access level, as the
- * rules rank it. Tremorsense feels the ground, so a token counts as on the ground and is felt at
- * any distance within range with no sight line.
- */
-export function isTokenRevealed(input: {
-  halfSize: number
-  illumination: SceneIlluminationLevel
-  illuminationLevels: readonly SceneIlluminationLevel[]
-  point: ScenePoint
-  reaches: readonly VttSenseReach[]
-}): boolean {
-  const { halfSize, illumination, illuminationLevels, point, reaches } = input
-  if (illumination.renderClass !== 'DARK') return true
-  const rank = (level: SceneIlluminationLevel) =>
-    illuminationLevels.findIndex(({ code }) => code === level.code)
-  return reaches.some((reach) => {
-    if (reach.effect === 'TREMORSENSE') {
-      // Every token is treated as standing on the ground: the Scene has no flying data.
-      return (
-        Math.hypot(point.x - reach.origin.x, point.y - reach.origin.y) - halfSize <= reach.radius
-      )
-    }
-    if (!scenePointInPolygon(point, { points: [...reach.polygon] })) return false
-    if (reach.effect === 'BLINDSIGHT') return true
-    return reach.access !== null && rank(illumination) <= rank(reach.access)
-  })
-}
-
 /** A display object as far as its place in the scene graph goes. */
 interface SceneGraphNode {
   parent: SceneGraphNode | null
@@ -1053,6 +970,26 @@ export function isWithinTokenVisual(
 
 type SceneDarknessZone = CampaignSceneStateDto['darknessZones'][number]
 type SceneLight = CampaignSceneStateDto['lights'][number]
+
+/** How strongly ground in ordinary darkness still shows to a Player (D239, strength B). */
+const nightStrength = 0.24
+/** The channel weights of a colour's brightness, as the night tint reads it. */
+const nightLuminance = [0.3, 0.59, 0.11] as const
+/** The moonlit tint of that brightness, by red, green and blue. */
+const nightTint = [0.42, 0.6, 1] as const
+/** How much of the map's own colour is left under the tint. */
+const nightColorShare = 0.25
+
+/** The colour matrix that draws the map at night: its brightness tinted, with a little colour left. */
+export const nightColorMatrix = nightTint
+  .flatMap((tint, output) => [
+    ...nightLuminance.map(
+      (weight, input) => nightStrength * (weight * tint + (input === output ? nightColorShare : 0))
+    ),
+    0,
+    0
+  ])
+  .concat(0, 0, 0, 1, 0) as ColorMatrix
 
 /** Overlay alpha that stands for the DIM render class; LIT is 0 and DARK is 1. */
 export const dimOverlayAlpha = 0.5
@@ -1315,7 +1252,6 @@ export function describeDarknessZone(
 /** The lighting sentence for the canvas description; null when nothing departs from a lit Scene. */
 export function describeSceneLighting(
   scene: Pick<CampaignSceneStateDto, 'ambientIllumination' | 'darknessZones'>,
-  visionLabels: readonly string[],
   illuminationLevels: readonly SceneIlluminationLevel[]
 ): string | null {
   const ambient = requireSceneIlluminationLevel(illuminationLevels, scene.ambientIllumination)
@@ -1325,8 +1261,7 @@ export function describeSceneLighting(
       ? `Darkness zones: ${scene.darknessZones
           .map((zone) => describeDarknessZone(zone, illuminationLevels))
           .join('; ')}`
-      : null,
-    visionLabels.length > 0 ? `Vision: ${visionLabels.join(', ')}` : null
+      : null
   ].filter((part): part is string => part !== null)
   return parts.length > 0 ? `Lighting. ${parts.join('. ')}.` : null
 }

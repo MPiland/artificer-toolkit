@@ -11,6 +11,7 @@ import { type SceneViewer } from '@artificer-toolkit/shared/vtt'
 import { z } from 'zod'
 import { meterFrame } from './roomMeter.js'
 import { type AccountBucketKind } from './roomRateLimits.js'
+import type { RoomSceneLight } from './roomSceneVision.js'
 
 /**
  * What survives hibernation about a socket. `admissionDeadline` (the admission's token expiry) and
@@ -79,7 +80,9 @@ export interface TransientCache {
   encounterId: string | null
   key: string
   scene: CampaignSceneStateDto | null
-  /** Authored token vision only; derived Character vision is never persisted as an override. */
+  /** What the presented Scene is lit with beside itself; null when no Scene is presented. */
+  light: RoomSceneLight | null
+  /** The Scene as stored; derived Character vision is never persisted as an override. */
   uncomposedScene: CampaignSceneStateDto | null
   sceneHeader: SceneLiveStateHeader | null
   presentation: LiveSessionScenePublicationDto['presentation'] | null

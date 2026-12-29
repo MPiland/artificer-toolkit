@@ -2,14 +2,24 @@ import { isDepartedCharacterActor } from '@artificer-toolkit/encounter-persisten
 import { readRunActor, readRunState } from '@artificer-toolkit/encounter-persistence/documents'
 import { listActiveRuleEffects } from '@artificer-toolkit/encounter-persistence/effectReads'
 import { readActiveSceneEncounter } from '@artificer-toolkit/encounter-persistence/sceneBindingReads'
+import { readSpatialEffect } from '@artificer-toolkit/encounter-persistence/spatialEffectStore'
 import {
   createActorSensePinner,
   deriveActorSceneVision
 } from '@artificer-toolkit/rules-runtime/actorSenses'
-import { actorEmittedLight } from '@artificer-toolkit/rules-runtime/actorLight'
-import { encounterActorMovementPassage } from '@artificer-toolkit/rules-runtime/encounterMovementPassagePolicy'
+import { resolveActorSight } from '@artificer-toolkit/rules-runtime/actorSight'
+import { actorEmittedLight, placedZoneLights } from '@artificer-toolkit/rules-runtime/actorLight'
+import { creatureInnateConditionIds } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import { readEncounterActorConditionState } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
+import { heldConditionIds } from '@artificer-toolkit/rules-runtime/encounterInnateConditions'
+import { characterConditionIds } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
+import {
+  encounterActorGrantModifiers,
+  encounterActorMovementPassage
+} from '@artificer-toolkit/rules-runtime/encounterMovementPassagePolicy'
 import { snapshotCreatureSenses } from '@artificer-toolkit/rules-runtime/encounterProjection'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
+import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import { evaluateCharacterActiveGrantRules } from '@artificer-toolkit/rules-runtime/character/characterRuleEvaluation'
 import {
   sceneSessionVisionCompositionSchema,
@@ -20,7 +30,7 @@ import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { resolveSceneActorVision } from '@artificer-toolkit/shared/vtt'
+import { resolveSceneActorVision, type SceneSightContext } from '@artificer-toolkit/shared/vtt'
 import { mergeNativeRulesRevisions } from './nativeRulesRevisions.js'
 import { prepareRoomLiveCharacterSheet } from './roomCharacterRules.js'
 import { roomEncounterReadTransaction } from './roomEncounterReadPorts.js'
@@ -39,6 +49,9 @@ function barrierPassage(
     : {}
 }
 
+/** What the room lights its Scene with beside the Scene itself: the System's levels and zone light. */
+export type RoomSceneLight = Pick<SceneSightContext, 'illuminationLevels' | 'zoneLights'>
+
 /**
  * Resolves current Character and Creature vision for the raw Scene without persisting presentation
  * overrides. Only the ACTIVE Run bound to the Scene contributes, read from the room's current
@@ -55,6 +68,7 @@ export async function composeRoomSceneVision(input: {
 }): Promise<{
   scene: CampaignSceneStateDto
   characterRevisions: SceneSessionVisionComposition['characterRevisions']
+  light: RoomSceneLight
 }> {
   const { store, transaction, inputs, authorization, campaignId, epoch, scene } = input
   if (store.epoch !== epoch || inputs.epoch !== epoch)
@@ -94,6 +108,7 @@ export async function composeRoomSceneVision(input: {
     string,
     { actor: EncounterRunActorState; activeEffects: ActiveRuleEffectRecord[] }
   >()
+  let zoneEffects: ReturnType<typeof readSpatialEffect>[] = []
   if (selectedTokens.size) {
     const held = authorization.play.encounter
     if (held?.sceneId === scene.id) await inputs.encounter(held.encounterId, transaction)
@@ -106,6 +121,14 @@ export async function composeRoomSceneVision(input: {
       if (run.gameSystemId !== campaign.gameSystemId)
         throw new Error('Scene vision Encounter identity or version is stale.')
       const state = readRunState(run)
+      zoneEffects = (
+        await ctx.db
+          .query('encounterSpatialRuleEffects')
+          .withIndex('by_encounterId_sceneId_id', (query) =>
+            query.eq('encounterId', run.id).eq('sceneId', scene.id)
+          )
+          .collect()
+      ).map(readSpatialEffect)
       const tokenBindings = await ctx.db
         .query('encounterActorTokenBindings')
         .withIndex('by_encounterId_actorId', (query) => query.eq('encounterId', run.id))
@@ -165,12 +188,47 @@ export async function composeRoomSceneVision(input: {
     loadSystem: () => ctx.ports.requireSystem(campaign.gameSystemId),
     loadDefinition: async (id) => (await inputs.definition(id, observed, transaction)).definition
   })
-  const actorSenses = async (held: Parameters<typeof pinSenses>[0]) =>
-    (await pinSenses(held)).map(({ pin, label }) => ({
-      document: pin.document,
-      label,
-      range: pin.range
-    }))
+  /** One actor's map vision: the Senses and sight its conditions and effects leave it, and its light. */
+  const actorVision = async (
+    {
+      actor,
+      activeEffects
+    }: { actor: EncounterRunActorState; activeEffects: ActiveRuleEffectRecord[] },
+    policy: CharacterRulePolicyOutput | null,
+    held: { conditions: string[]; senses: Parameters<typeof pinSenses>[0] }
+  ) => {
+    const { pinnedSenses, sightSuppressed } = await resolveActorSight({
+      gameSystemId: campaign.gameSystemId,
+      actorId: actor.id,
+      pinnedSenses: await pinSenses(held.senses),
+      activeEffects,
+      heldConditionIds: heldConditionIds({
+        state: { conditions: held.conditions },
+        innateConditionIds: creatureInnateConditionIds(activeEffects, [
+          ...encounterActorGrantModifiers(actor, policy)
+        ])
+      }),
+      definitions: {
+        requireCurrent: async (id) => {
+          const { definition } = await inputs.definition(id, observed, transaction)
+          if (!definition) throw new Error('Scene vision condition definition is unavailable.')
+          return definition
+        }
+      }
+    })
+    return {
+      ...deriveActorSceneVision(
+        actor.id,
+        pinnedSenses.map(({ pin, label }) => ({
+          document: pin.document,
+          label,
+          range: pin.range
+        })),
+        { light: actorEmittedLight(actor, activeEffects), sightSuppressed }
+      ),
+      ...barrierPassage(campaign.gameSystemId, actor, policy)
+    }
+  }
   for (const characterId of new Set(
     [...characterActors.values()].map((bound) => bound.characterId)
   )) {
@@ -227,38 +285,35 @@ export async function composeRoomSceneVision(input: {
       facts.campaignContext.campaignId !== campaignId
     )
       throw new Error('Character vision source identity does not match.')
-    const senses = await actorSenses(policy.senses)
-    for (const bound of characterActors.values())
-      if (bound.characterId === characterId)
-        actorVisions.push({
-          ...deriveActorSceneVision(
-            bound.actor.id,
-            senses,
-            actorEmittedLight(bound.actor, activeEffects)
-          ),
-          ...barrierPassage(campaign.gameSystemId, bound.actor, policy)
-        })
+    const held = { conditions: characterConditionIds(facts), senses: policy.senses }
+    for (const { actor, characterId: boundCharacterId } of characterActors.values())
+      if (boundCharacterId === characterId)
+        actorVisions.push(await actorVision({ actor, activeEffects }, policy, held))
     characterRevisions.push({ characterId, revision: revisions[0]!.revision })
   }
-  for (const { actor, activeEffects } of creatureActors.values())
-    actorVisions.push({
-      ...deriveActorSceneVision(
-        actor.id,
-        await actorSenses(snapshotCreatureSenses(actor)),
-        actorEmittedLight(actor, activeEffects)
-      ),
-      ...barrierPassage(campaign.gameSystemId, actor, null)
-    })
+  for (const creature of creatureActors.values())
+    actorVisions.push(
+      await actorVision(creature, null, {
+        conditions: readEncounterActorConditionState(creature.actor.conditions ?? []).ids,
+        senses: snapshotCreatureSenses(creature.actor)
+      })
+    )
   const composition = sceneSessionVisionCompositionSchema.parse({
     context: { actorVisions, encounterActorBindings: selectedBindings },
     characterRevisions
   })
+  const composed = resolveSceneActorVision(
+    scene,
+    composition.context.encounterActorBindings,
+    composition.context.actorVisions
+  )
   return {
-    scene: resolveSceneActorVision(
-      scene,
-      composition.context.encounterActorBindings,
-      composition.context.actorVisions
-    ),
-    characterRevisions: composition.characterRevisions
+    scene: composed,
+    characterRevisions: composition.characterRevisions,
+    light: {
+      illuminationLevels: combatPerceptionCapabilityRegistry.require(campaign.gameSystemId)
+        .illuminationLevels,
+      zoneLights: placedZoneLights(zoneEffects, composed)
+    }
   }
 }

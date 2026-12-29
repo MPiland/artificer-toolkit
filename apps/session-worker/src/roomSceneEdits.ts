@@ -10,6 +10,8 @@ import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api
 import type { LiveSessionScenePublicationDto } from '@artificer-toolkit/schema/api/liveSessionState'
 import {
   sceneFogCommandResultSchema,
+  sceneFogPatchInputSchema,
+  type SceneFogCommandResult,
   type SceneFogPatchInput,
   type SceneFogPublishCommandInput
 } from '@artificer-toolkit/schema/api/sceneFog'
@@ -25,7 +27,12 @@ import {
   type SceneLiveCommandInputDto
 } from '@artificer-toolkit/schema/api/vttScenes'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { applySceneDelta, type SceneFogChunk } from '@artificer-toolkit/shared/vtt'
+import {
+  applySceneDelta,
+  deriveSceneCommandExplorationDeltas,
+  type SceneAtomicDelta,
+  type SceneFogChunk
+} from '@artificer-toolkit/shared/vtt'
 import type { RoomTransaction } from './roomEncounterStore.js'
 import {
   readRoomScene,
@@ -33,6 +40,7 @@ import {
   readRoomSceneHeader
 } from './roomSceneRead.js'
 import { readRoomSceneRow, writeRoomSceneRow } from './roomSceneRecords.js'
+import type { RoomSceneLight } from './roomSceneVision.js'
 
 /** A Scene edit the room refuses with a user-safe code; the Scene is unchanged. */
 export class RoomSceneCommandRefusal extends Error {
@@ -52,6 +60,8 @@ export interface RoomSceneEdit {
   header: ReturnType<typeof readRoomSceneHeader>
   /** The edit changes fog visibility, so every member is resynchronized. */
   fogChanged: boolean
+  /** The edit can show a token more of the map, so what it now sees is explored. */
+  explores: boolean
 }
 
 /** One Scene edit the room commits inside its journaled transaction, on the uncomposed Scene. */
@@ -104,7 +114,8 @@ export function publishRoomSceneInline(input: {
     readDefinitionEntity: (collection, entityId) =>
       readRoomSceneDefinitionEntity(transaction, header, collection, entityId)
   })
-  if (plan.kind === 'REPLAY') return { result: plan.result, scene, header, fogChanged: false }
+  if (plan.kind === 'REPLAY')
+    return { result: plan.result, scene, header, fogChanged: false, explores: false }
   if (plan.kind !== 'COMMIT')
     throw new RoomSceneCommandRefusal(REFUSAL_CODES[plan.kind], plan.message)
   if (plan.change) writeRoomSceneRow(transaction, 'sceneLiveEntities', plan.change)
@@ -115,7 +126,8 @@ export function publishRoomSceneInline(input: {
     result: plan.result,
     scene: applySceneDelta(scene, plan.result.delta, plan.result.version),
     header: readRoomSceneHeader(transaction, header.id),
-    fogChanged: plan.result.delta.kind === 'FOG_MODE_SET'
+    fogChanged: plan.result.delta.kind === 'FOG_MODE_SET',
+    explores: true
   }
 }
 
@@ -193,7 +205,8 @@ export function publishRoomSceneFog(input: {
       ),
       scene,
       header,
-      fogChanged: false
+      fogChanged: false,
+      explores: false
     }
   }
   const upload = input.readUpload()
@@ -233,19 +246,7 @@ export function publishRoomSceneFog(input: {
       'Scene fog layer dimensions cannot change.'
     )
   const state = advanceLiveState(header, live)
-  const save = sceneStoredFogSaveSchema.parse({
-    id: upload.saveId,
-    sceneId: header.id,
-    commandId: command.commandId,
-    actorUserId,
-    input: upload.input,
-    inputChecksum: upload.inputChecksum,
-    status: 'PUBLISHED',
-    receivedChunks: upload.input.chunkManifest.length,
-    expiresAt: upload.expiresAt,
-    chunksRemoved: false
-  })
-  const { layer, patch } = planSceneFogPublication(save, header, state, existing)
+  const patch = writePublishedFog({ transaction, header, state, existing, actorUserId, upload })
   const result = sceneFogCommandResultSchema.parse({
     sceneId: header.id,
     commandId: command.commandId,
@@ -254,15 +255,6 @@ export function publishRoomSceneFog(input: {
     replayed: false,
     patch
   })
-  writeRoomSceneRow(transaction, 'sceneFogSaves', save)
-  for (const [ordinal, chunk] of upload.chunks.entries())
-    writeRoomSceneRow(transaction, 'sceneFogChunks', {
-      saveId: save.id,
-      ordinal,
-      chunk,
-      checksum: checksumCanonicalJson(chunk)
-    })
-  writeRoomSceneRow(transaction, 'sceneFogLayers', layer)
   writeRoomSceneRow(transaction, 'sceneLiveStates', state)
   writeRoomSceneRow(
     transaction,
@@ -283,8 +275,101 @@ export function publishRoomSceneFog(input: {
     result: liveFogResult(result, delta, false),
     scene: applySceneDelta(scene, delta, result.version),
     header: readRoomSceneHeader(transaction, header.id),
-    fogChanged: true
+    fogChanged: true,
+    explores: false
   }
+}
+
+/**
+ * Explores what each player's tokens now see after an edit to the Scene's light or fog mode, at the
+ * version that edit committed: one published save and merged layer for each fog owner who sees more.
+ */
+export function publishRoomSceneExploration(input: {
+  transaction: RoomTransaction
+  /** The edited Scene with the senses and controllers its tokens play with. */
+  scene: CampaignSceneStateDto
+  light: RoomSceneLight
+  delta: SceneAtomicDelta
+  actorUserId: string
+}): ReturnType<typeof deriveSceneCommandExplorationDeltas> {
+  const { transaction, scene, light, actorUserId } = input
+  const deltas = deriveSceneCommandExplorationDeltas(
+    { ...scene, zoneLights: light.zoneLights },
+    input.delta,
+    light.illuminationLevels
+  )
+  if (deltas.length === 0) return deltas
+  const { header, live } = readRoomScene(transaction, scene.id)
+  if (!live) throw new Error('Room Scene explored before its first edit.')
+  for (const { layer } of deltas) {
+    const existingRow = readRoomSceneRow(transaction, 'sceneFogLayers', [
+      header.id,
+      layer.ownerUserId
+    ])
+    const saveId = crypto.randomUUID()
+    const patchInput = sceneFogPatchInputSchema.parse({
+      type: 'PATCH_SCENE_FOG',
+      sceneId: header.id,
+      commandId: saveId,
+      expectedSceneVersion: header.version - 1,
+      layer: { ownerUserId: layer.ownerUserId, width: layer.width, height: layer.height },
+      chunkManifest: layer.chunks.map((chunk) => ({
+        index: chunk.index,
+        checksum: checksumCanonicalJson(chunk)
+      }))
+    })
+    writePublishedFog({
+      transaction,
+      header,
+      state: live,
+      existing: existingRow ? parseSceneFogLayer(existingRow, header.version) : null,
+      actorUserId,
+      upload: {
+        saveId,
+        input: patchInput,
+        inputChecksum: checksumCanonicalJson(patchInput),
+        expiresAt: Date.now(),
+        chunks: layer.chunks
+      }
+    })
+  }
+  writeRoomSceneRow(transaction, 'sceneLiveStates', live)
+  return deltas
+}
+
+/** Writes one complete fog save, its chunks and the layer they merge into, on the caller's live state. */
+function writePublishedFog(input: {
+  transaction: RoomTransaction
+  header: ReturnType<typeof readRoomSceneHeader>
+  state: ReturnType<typeof advanceLiveState>
+  existing: ReturnType<typeof parseSceneFogLayer> | null
+  actorUserId: string
+  upload: StagedSceneFogUpload
+}): SceneFogCommandResult['patch'] {
+  const { transaction, header, upload } = input
+  const save = sceneStoredFogSaveSchema.parse({
+    id: upload.saveId,
+    sceneId: header.id,
+    commandId: upload.input.commandId,
+    actorUserId: input.actorUserId,
+    input: upload.input,
+    inputChecksum: upload.inputChecksum,
+    status: 'PUBLISHED',
+    receivedChunks: upload.input.chunkManifest.length,
+    expiresAt: upload.expiresAt,
+    chunksRemoved: false
+  })
+  const { layer, patch } = planSceneFogPublication(save, header, input.state, input.existing)
+  writeRoomSceneRow(transaction, 'sceneFogSaves', save)
+  for (const [ordinal, chunk] of upload.chunks.entries())
+    writeRoomSceneRow(transaction, 'sceneFogChunks', {
+      saveId: save.id,
+      ordinal,
+      chunk,
+      checksum: checksumCanonicalJson(chunk)
+    })
+  writeRoomSceneRow(transaction, 'sceneFogLayers', layer)
+  return patch
 }
 
 /** The uploaded chunks merged by index into the owner's layer, as Convex merges a manual patch. */

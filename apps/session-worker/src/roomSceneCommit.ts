@@ -3,9 +3,13 @@ import {
   type LiveSessionWebSocketClientMessageDto,
   type LiveSessionWebSocketServerMessageDto
 } from '@artificer-toolkit/schema/api/liveSessions'
-import { sceneCommandResultDtoSchema } from '@artificer-toolkit/schema/api/vttScenes'
+import {
+  sceneCommandResultDtoSchema,
+  type CampaignSceneStateDto
+} from '@artificer-toolkit/schema/api/vttScenes'
+import { withCharacterControllers } from '@artificer-toolkit/shared/campaign/characterControl'
 import { checksumCanonicalJson, equalCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { applySceneDelta, projectSceneForViewer } from '@artificer-toolkit/shared/vtt'
+import { applySceneDelta } from '@artificer-toolkit/shared/vtt'
 import type {
   EncounterCommandResultDto,
   ResolveRuleOccurrenceInputDto,
@@ -24,14 +28,15 @@ import {
   accountBucket,
   attachment,
   send,
-  viewer,
   type Admission,
   type RoomCommandIssuer,
-  type SocketAttachment
+  type SocketAttachment,
+  type TransientCache
 } from './roomSocket.js'
 import { readRoomSceneHeader } from './roomSceneRead.js'
 import { composeRoomSceneVision } from './roomSceneVision.js'
 import {
+  publishRoomSceneExploration,
   readRoomSceneFogReceipt,
   RoomSceneCommandRefusal,
   type RoomSceneEditWork
@@ -64,8 +69,7 @@ export type RoomSceneCommitHost = Pick<
   | 'broadcastStateSync'
   | 'scheduleAlarm'
   | 'rejectCommand'
-  | 'controlledScene'
-  | 'boundTokenControl'
+  | 'projectedScene'
 >
 
 /**
@@ -132,6 +136,7 @@ export async function stageSceneFog(
     }
     const { input } = message
     const scene = host.cache()?.scene ?? null
+    const projected = host.projectedScene(admission, value.authorityEpoch)
     if (!scene || scene.id !== input.sceneId || input.expectedSceneVersion > scene.version) {
       host.rejectCommand(
         socket,
@@ -139,16 +144,7 @@ export async function stageSceneFog(
         'STALE_STATE',
         'Scene changed; the current state has been restored.',
         current.sequence,
-        scene
-          ? {
-              scope: 'SCENE',
-              state: projectSceneForViewer(
-                host.controlledScene(scene, value.authorityEpoch),
-                viewer(admission),
-                host.boundTokenControl(scene, admission, value.authorityEpoch)
-              )
-            }
-          : undefined
+        projected ? { scope: 'SCENE', state: projected } : undefined
       )
       return
     }
@@ -229,7 +225,7 @@ export async function commitRoomSceneEdit(
           scene: cache.uncomposedScene!,
           presentation: cache.presentation!
         })
-        const composition = await composeRoomSceneVision({
+        const composed = await composeRoomSceneVision({
           store: host.store,
           transaction,
           inputs: host.inputs,
@@ -238,6 +234,24 @@ export async function commitRoomSceneEdit(
           epoch: value.authorityEpoch,
           scene: edited.scene
         })
+        const explored =
+          edited.explores && edited.result.delta
+            ? publishRoomSceneExploration({
+                transaction,
+                scene: withCharacterControllers(composed.scene, prepared.campaign.assignments),
+                light: composed.light,
+                delta: edited.result.delta,
+                actorUserId: admission.userId
+              })
+            : []
+        // The exploration belongs to the version the edit just committed.
+        const withExploredFog = (scene: CampaignSceneStateDto) =>
+          applySceneDelta(
+            { ...scene, version: scene.version - 1 },
+            { kind: 'BATCH', deltas: explored },
+            scene.version
+          )
+        const composition = { ...composed, scene: withExploredFog(composed.scene) }
         nextStateJson = createNativeLiveSessionState(composition.scene).stateJson
         receipt = liveSessionWebSocketServerMessageDtoSchema.parse(
           host.sceneCommittedFor({
@@ -246,11 +260,21 @@ export async function commitRoomSceneEdit(
             committed: { commandId: command.commandId, sequence },
             before,
             after: composition.scene,
+            light: composition.light,
             result: edited.result,
             occurrence: null
           })
         )
-        return { ...edited, composition, receipt }
+        return {
+          ...edited,
+          composition,
+          fogChanged: edited.fogChanged || explored.length > 0,
+          header: explored.length
+            ? readRoomSceneHeader(transaction, edited.scene.id)
+            : edited.header,
+          receipt,
+          scene: withExploredFog(edited.scene)
+        }
       },
       (entry) => {
         const latest = host.authorization.current(value.authorityEpoch)
@@ -287,19 +311,20 @@ export async function commitRoomSceneEdit(
   )
   host.setCache({
     ...cache,
-    scene: committed.composition.scene,
+    ...committed.composition,
     uncomposedScene: committed.scene,
-    sceneHeader: committed.header,
-    characterRevisions: committed.composition.characterRevisions
+    sceneHeader: committed.header
   })
   host.broadcastSceneCommitted(
     { commandId: command.commandId, sequence },
     before,
     committed.composition.scene,
+    committed.composition.light,
     committed.result,
     { socket, message: committed.receipt }
   )
-  if (committed.fogChanged) host.broadcastStateSync()
+  if (committed.fogChanged || sceneSightChanged(cache, committed.composition))
+    host.broadcastStateSync()
   await host.scheduleAlarm()
 }
 
@@ -391,6 +416,7 @@ export async function commitRoomGeometry(
             committed: { commandId: command.commandId, sequence },
             before,
             after: composition.scene,
+            light: composition.light,
             result: scene,
             occurrence: scene.occurrence
           })
@@ -417,9 +443,8 @@ export async function commitRoomGeometry(
           ...result,
           scene,
           sent,
-          nextScene: composition.scene,
+          composition,
           uncomposedScene,
-          characterRevisions: composition.characterRevisions,
           header: readRoomSceneHeader(transaction, before.id),
           play: await readRoomEncounterPlayAuthorization(
             { db: host.store.store },
@@ -465,30 +490,45 @@ export async function commitRoomGeometry(
   if (committed.play) host.authorization.applyPlay(value.authorityEpoch, committed.play)
   host.setCache({
     ...cache,
-    scene: committed.nextScene,
+    ...committed.composition,
     uncomposedScene: committed.uncomposedScene,
-    characterRevisions: committed.characterRevisions,
     sceneHeader: committed.header
   })
   host.broadcastSceneCommitted(
     { commandId: command.commandId, sequence },
     before,
-    committed.nextScene,
+    committed.composition.scene,
+    committed.composition.light,
     committed.scene,
     issuer.socket && { socket: issuer.socket, message: committed.sent }
   )
-  if (committed.fogChanged || !equalCanonicalJson(before.tokens, committed.nextScene.tokens))
+  if (committed.fogChanged || sceneSightChanged(cache, committed.composition))
     host.broadcastStateSync()
   await host.scheduleAlarm()
   return committed
 }
 
+/**
+ * Whether a recomposed Scene differs from the cached one in what its tokens are, see or are lit by,
+ * which no Scene delta carries, so the members need a state sync.
+ */
+export function sceneSightChanged(
+  cached: Pick<TransientCache, 'light' | 'scene'>,
+  composed: Pick<TransientCache, 'light' | 'scene'>
+): boolean {
+  return (
+    !equalCanonicalJson(cached.scene?.tokens, composed.scene?.tokens) ||
+    !equalCanonicalJson(cached.light?.zoneLights, composed.light?.zoneLights)
+  )
+}
+
 /** The room's presented Scene that geometry commands plan against; null while none is presented. */
 function stagedSceneContext(host: RoomSceneCommitHost): StagedSceneContext | null {
   const cached = host.cache()
-  if (!cached?.scene || !cached.presentation) return null
+  if (!cached?.scene || !cached.light || !cached.presentation) return null
   return {
     scene: cached.scene,
+    light: cached.light,
     baseOrdinals: cached.baseOrdinals,
     characterRevisions: cached.characterRevisions,
     presentation: cached.presentation

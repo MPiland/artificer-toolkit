@@ -167,7 +167,7 @@ export function persistRoomSceneCommand(args: {
 /**
  * Stages the Scene rows that put a new token on the map for an Encounter action (a summon): the
  * token is a fresh live entity, so it takes the next token ordinal. Like a forced move it derives no
- * fog, which a token without vision needs none of; the caller owns the outer commit and recomposes
+ * fog; the caller owns the outer commit and recomposes
  * vision afterwards. The command names the action as its origin, so only the action's undo reaches it.
  */
 export function persistRoomSceneTokenCreate(args: {
@@ -184,8 +184,6 @@ export function persistRoomSceneTokenCreate(args: {
 }) {
   const { transaction, header, scene } = args
   const token = sceneStoredTokenDtoSchema.parse(args.token)
-  if (token.vision !== null)
-    throw new Error('A token a direct Scene command creates cannot carry vision.')
   const supplied = {
     type: 'UPSERT_SCENE_TOKEN' as const,
     commandId: args.commandId,

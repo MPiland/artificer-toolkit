@@ -23,7 +23,7 @@ import {
   type SpatialWallAreaShape,
   type SpatialWallSide
 } from '@artificer-toolkit/shared/vtt/spatial'
-import { lengthMeasurementInSceneUnits } from '@artificer-toolkit/shared/vtt/sceneReducer'
+import { lengthMeasurementInSceneUnits } from '@artificer-toolkit/shared/vtt/sceneMeasurement'
 import { measureSceneDistance } from '@artificer-toolkit/shared/vtt/geometry'
 import {
   sceneFootprintMeasureHalfExtent,
