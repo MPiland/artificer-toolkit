@@ -225,8 +225,10 @@ describe('an item whose attack ability is not defaulted', () => {
   })
 
   it('gives an item that is not a weapon no attack', () => {
+    const weapon = homebrew(club)
+    if (weapon.category === EQUIPMENT_CATEGORY_CODE.VARIANT) throw new Error('Expected a weapon.')
     const gear: EquipmentAuthored = {
-      ...homebrew(club),
+      ...weapon,
       category: EQUIPMENT_CATEGORY_CODE.ADVENTURING_GEAR
     }
     expect(homebrewAttack(gear, MELEE, STRONG)).toEqual({ attack: null, damage: '1d4' })

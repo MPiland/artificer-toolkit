@@ -76,9 +76,7 @@ describe('the default ability of a weapon’s attacks', () => {
     const completed = withDefaultModifiers({
       ...longsword,
       category: EQUIPMENT_CATEGORY_CODE.WEAPON,
-      features: [
-        { id: 'strike', label: 'Strike', description: '', availableAtLevel: 1, order: 0, effects }
-      ]
+      features: [{ id: 'strike', label: 'Strike', availableAtLevel: 1, order: 0, effects }]
     })
     expect(completed.modifiers).toBeUndefined()
     expect(abilityGrants(completed.features?.[0]?.modifiers)).toEqual(abilityGrants(modifiers))
