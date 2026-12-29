@@ -13,6 +13,7 @@ import {
   srdEncounterState,
   testUuid
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import type { EncounterGmActorDto } from '@artificer-toolkit/schema/api/encounterData'
 import type { HealthDisplayLevelDto } from '@artificer-toolkit/schema/api/healthDisplay'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { goblin } from '@artificer-toolkit/source-data/srd/creatures/goblin.js'
@@ -69,7 +70,7 @@ function gmProjection({
           maximum: 24,
           conditions: [],
           consequences: [],
-          deathSaves: { successes: 0, failures: 0 },
+          deathSaves: { successes: 0, failures: 0, stable: false },
           dead: false
         }
       ]
@@ -103,8 +104,7 @@ function cardFor(
       {
         ...tabletopLiveScene.tokens[0]!,
         label: actor.label,
-        controlledByUserIds: [],
-        coverTierOverride: null
+        controlledByUserIds: []
       }
     ]
   }
@@ -301,20 +301,20 @@ describe('CampaignVttTokenCard', () => {
 
   it('paints no GM-only health or morale for a GM previewing as a player', () => {
     const gm = gmProjection()
+    const fled: EncounterGmActorDto['morale'] = {
+      commandId: testUuid(0xc6),
+      definitionId: testUuid(0xc7),
+      triggerKind: 'INDIVIDUAL_REDUCED_TO_HALF',
+      scope: 'SUBJECT',
+      rollerActorId: GOBLIN,
+      groupLeaderActorId: null,
+      save: null,
+      proposed: 'FLEE',
+      disposition: 'FLEE',
+      firedTriggerKinds: ['INDIVIDUAL_REDUCED_TO_HALF']
+    }
     const actors = gm.actors.map((actor) =>
-      actor.id === GOBLIN
-        ? {
-            ...actor,
-            morale: {
-              disposition: 'FLEE' as const,
-              ability: 'WIS',
-              dc: 10,
-              total: 4,
-              round: 1,
-              confirmed: true
-            }
-          }
-        : actor
+      actor.id === GOBLIN ? { ...actor, morale: fled } : actor
     )
     const player = cardFor(playerProjection(gm), GOBLIN).presentation
     const preview = cardFor({ ...gm, actors }, GOBLIN, true).presentation
@@ -322,7 +322,10 @@ describe('CampaignVttTokenCard', () => {
     expect(preview.statuses).toEqual(player.statuses)
     expect(preview.fillColor).toBe(player.fillColor)
     expect(preview.accessibleDescription).toBe(player.accessibleDescription)
-    // Outside the preview the same token is painted by its health.
+    // Outside the preview the same token is painted by its health and morale.
+    expect(
+      cardFor({ ...gm, actors }, GOBLIN).presentation.statuses.map(({ label }) => label)
+    ).toContain('Fled')
     expect(cardFor(gm, GOBLIN).presentation.fillColor).not.toBe(player.fillColor)
   })
 
