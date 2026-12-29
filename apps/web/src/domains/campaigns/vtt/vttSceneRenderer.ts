@@ -99,6 +99,7 @@ import { createVttPingPress, isVttPingKey, vttPingRingFrame } from './vttPing'
 import { clampVttZoomScale } from './vttZoom.model'
 import { createVttFrameEntries } from './vttFrameEntries'
 import { createSharedTextures } from './vttSharedTextures'
+import { createTokenArt, tokenArtDiagnostics } from './vttTokenArt'
 import { createVttLightGlow } from './vttLightGlow'
 import { createVttSightLook } from './vttSightLook'
 
@@ -1593,10 +1594,7 @@ export async function createVttSceneRenderer(
       void tokenArt.load(presentation.artUrl).then(
         (texture) => {
           if (visual.destroyed) return
-          const art = new pixi.Sprite(texture)
-          art.anchor.set(0.5)
-          art.height = Math.max(1, 2 * insetRadiusY - 4)
-          art.width = Math.max(1, 2 * insetRadiusX - 4)
+          const art = createTokenArt(pixi, texture, { x: insetRadiusX, y: insetRadiusY })
           visual.addChildAt(art, visual.getChildIndex(fill) + 1)
           label.visible = false
           requestRender()
@@ -2474,6 +2472,7 @@ export async function createVttSceneRenderer(
           const selectionStroke = drawnStyles(selection, 'stroke')[0]
           const haloColor = drawnStyles(halo ?? null, 'stroke')[0]?.color
           return {
+            art: tokenArtDiagnostics(pixi, visual),
             bodyFillColor:
               drawnStyles(visual.getChildByLabel(tokenFillLabel), 'fill')[0]?.color ?? null,
             crosshairDrawn: visual.getChildByLabel(tokenCrosshairLabel) !== null,

@@ -52,6 +52,8 @@ export interface VttSceneRendererDiagnostics {
   tokenVisualCount: number
   /** What is drawn per Token: its body footprint, position and rotations (the body stays upright). */
   tokens: {
+    /** Where the loaded art is drawn: a round token covers its centre, never its square's corners. */
+    art: { coversCenter: boolean; coversCorner: boolean } | null
     /** The colour of the drawn body fill. */
     bodyFillColor: number | null
     /** Whether the current-turn crosshair is drawn, the shape cue that tells it from a reaction halo. */
