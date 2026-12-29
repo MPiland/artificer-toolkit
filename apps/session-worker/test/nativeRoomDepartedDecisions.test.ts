@@ -42,11 +42,12 @@ const bite = creatureFeature(plainWolf, 'Bite').id
 
 type ActionRoom = Awaited<ReturnType<typeof actionRoom>>
 type MovementRoom = Awaited<ReturnType<typeof movementRoom>>
+/** An action room's own room is a movement room. */
 type AnyRoom = ActionRoom['room'] | MovementRoom
 
 /** The Run version and the decision it waits on, as the room stores them. */
 function waiting(room: AnyRoom) {
-  return runInDurableObject(roomStub(room), async (_instance, context) => {
+  return runInDurableObject(room.base.stub, async (_instance, context) => {
     const store = new RoomEncounterStore(context.storage)
     const occurrence = store
       .documents('encounterRuleOccurrences')
@@ -63,15 +64,11 @@ function waiting(room: AnyRoom) {
   })
 }
 
-function roomStub(room: AnyRoom) {
-  return 'base' in room ? room.base.stub : room.stub
-}
-
 async function leave(room: AnyRoom) {
   await room.leaveCampaign()
   await vi.waitFor(
     () =>
-      runInDurableObject(roomStub(room), (_instance, context) => {
+      runInDurableObject(room.base.stub, (_instance, context) => {
         const actors = new RoomEncounterStore(context.storage).documents('encounterRunActors')
         expect(actors.some(({ stateJson }) => stateJson.includes('"frozenState":{'))).toBe(true)
       }),
