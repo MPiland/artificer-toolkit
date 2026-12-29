@@ -276,6 +276,7 @@ export const GuidedClassAuthoring = withForm({
             features={features}
             showAvailableLevel
             system={system}
+            onAdvanced={onAdvanced}
             onChange={setFeatures}
           />
         ) : null}

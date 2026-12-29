@@ -46,6 +46,7 @@ export async function verifyNativeAuthoring(input: {
           ? 'equipment'
           : 'backgrounds'
   const publishedRoute = new RegExp(`/${domainPlural}/[^/]+/[^/?]+/?$`)
+  const guidedFeatureName = 'Night sight'
   const origin = 'http://localhost:3000'
   const browser = await chromium.launch({ headless: true })
   const errors: string[] = []
@@ -298,6 +299,45 @@ export async function verifyNativeAuthoring(input: {
       await page.screenshot({
         path: `${input.evidenceDirectory}/feat-guided-features-desktop.png`
       })
+
+      stage = 'Guided feature benefit'
+      await page.getByRole('button', { name: 'Add feature', exact: true }).click()
+      await page
+        .getByRole('textbox', { name: 'Feature name', exact: true })
+        .last()
+        .fill(guidedFeatureName)
+      const feature = page.getByRole('region', { name: new RegExp(guidedFeatureName) })
+      await feature
+        .getByRole('textbox', { name: 'What does it do?', exact: true })
+        .fill('You can see in the dark.')
+      await feature.getByRole('button', { name: /It gives them something/ }).click()
+      await feature.getByRole('combobox', { name: 'What do they get?', exact: true }).click()
+      await page.getByRole('option', { name: /^Special sense/ }).click()
+      await feature.getByRole('combobox', { name: 'Which sense?', exact: true }).click()
+      await page.getByRole('option', { name: 'Darkvision', exact: true }).click()
+      await page.getByRole('button', { name: 'Switch to advanced', exact: true }).click()
+      await expect(save).toBeEnabled()
+      await save.click()
+      await expect(page.getByText(/all changes saved/i)).toBeVisible({ timeout: 30000 })
+      await input.verifySaved(nextLabel)
+
+      stage = 'reload Guided feature benefit'
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 })
+      await expect(name).toHaveValue(nextLabel, { timeout: 60000 })
+      await page.getByRole('button', { name: 'Use guided authoring', exact: true }).click()
+      await page.getByRole('button', { name: 'Next', exact: true }).click()
+      await page.getByRole('button', { name: 'Next', exact: true }).click()
+      const savedControl = page.getByRole('button', { name: new RegExp(guidedFeatureName) })
+      if ((await savedControl.getAttribute('aria-expanded')) !== 'true') await savedControl.click()
+      await expect(
+        feature.getByRole('button', { name: /It gives them something/ })
+      ).toHaveAttribute('aria-pressed', 'true')
+      await expect(
+        feature.getByRole('combobox', { name: 'Which sense?', exact: true })
+      ).toHaveValue('Darkvision')
+      await page.screenshot({
+        path: `${input.evidenceDirectory}/feat-guided-feature-benefit-desktop.png`
+      })
     } else if (input.domain === 'equipment') {
       await expect(page.getByRole('heading', { name: 'Name the item', exact: true })).toBeVisible()
       await page.getByRole('button', { name: 'Next', exact: true }).click()
@@ -377,6 +417,9 @@ export async function verifyNativeAuthoring(input: {
       await expect(page).toHaveURL(publishedRoute, { timeout: 30000 })
       await expect(page.getByRole('heading', { name: nextLabel, exact: true })).toBeVisible()
       await input.verifyPublished(nextLabel)
+      if (input.domain === 'feat') {
+        await expect(page.getByText(guidedFeatureName).first()).toBeVisible()
+      }
       if (input.domain === 'equipment') {
         assert.ok(input.equipmentOptionLabel)
         await expect(page.getByText(input.equipmentOptionLabel, { exact: true })).toBeVisible()

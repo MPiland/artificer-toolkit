@@ -24,10 +24,16 @@ export function GuidedChargeFields({
   return (
     <>
       <Select
-        label='Does it have limited uses?'
+        label={subject === 'feature' ? 'How often?' : 'Does it have limited uses?'}
         data={[
-          { value: 'no', label: 'No, use it whenever it applies' },
-          { value: 'yes', label: 'Yes, it has a resettable limit' }
+          {
+            value: 'no',
+            label: subject === 'feature' ? 'Any time' : 'No, use it whenever it applies'
+          },
+          {
+            value: 'yes',
+            label: subject === 'feature' ? 'Limited uses' : 'Yes, it has a resettable limit'
+          }
         ]}
         allowDeselect={false}
         value={charges ? 'yes' : 'no'}
@@ -38,7 +44,7 @@ export function GuidedChargeFields({
         }}
       />
       {charges && isSimpleCharge(charges) ? (
-        <div className={styles.fields}>
+        <div className={`${styles.fields} ${styles.full}`}>
           <NumberInput
             label='Uses'
             min={1}
@@ -61,7 +67,7 @@ export function GuidedChargeFields({
         </div>
       ) : null}
       {charges && !isSimpleCharge(charges) ? (
-        <Alert color='blue' title='Advanced charge model preserved'>
+        <Alert className={styles.full} color='blue' title='Advanced charge model preserved'>
           This {subject} uses a scaling or source-based charge model. Guided keeps it intact; switch
           to Advanced to change or remove it.
         </Alert>

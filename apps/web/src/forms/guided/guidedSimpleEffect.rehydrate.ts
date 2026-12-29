@@ -292,7 +292,7 @@ function hasActionActivation(value: unknown): value is { code: 'ACTION'; amount:
   )
 }
 
-function hasOnlyKeys(value: object, allowed: readonly string[]): boolean {
+export function hasOnlyKeys(value: object, allowed: readonly string[]): boolean {
   return Object.keys(value).every((key) => allowed.includes(key))
 }
 

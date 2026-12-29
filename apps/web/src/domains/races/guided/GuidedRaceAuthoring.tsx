@@ -155,7 +155,12 @@ export const GuidedRaceAuthoring = withForm({
           )
         ) : null}
         {step === 2 ? (
-          <GuidedFeatureAccordion features={features} system={system} onChange={setFeatures} />
+          <GuidedFeatureAccordion
+            features={features}
+            system={system}
+            onAdvanced={onAdvanced}
+            onChange={setFeatures}
+          />
         ) : null}
         {step === 3 ? (
           <Stack gap='md'>
