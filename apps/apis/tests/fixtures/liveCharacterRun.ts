@@ -99,20 +99,24 @@ function oneDamageBite(save?: { ability: 'CONSTITUTION'; poison: boolean }) {
       return {
         ...path,
         pathCode: save ? ('ON_SAVE_FAIL' as const) : ('ON_USE' as const),
+        groupType: 'SINGLE' as const,
         resultBlock: {
           ...path.resultBlock,
-          outcomes: path.resultBlock.outcomes.map((outcome) => {
-            if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
-              throw new Error('Expected Bite damage.')
-            return {
-              id: outcome.id,
-              effectKind: 'DAMAGE' as const,
-              damageTypeId: save?.poison ? poisonId! : outcome.damageTypeId,
-              valueKind: 'FIXED' as const,
-              scalingKind: 'NONE' as const,
-              amount: 1
-            }
-          })
+          resultKind: 'SINGLE' as const,
+          outcomes: path.resultBlock.outcomes
+            .filter(({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE')
+            .map((outcome) => {
+              if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
+                throw new Error('Expected Bite damage.')
+              return {
+                id: outcome.id,
+                effectKind: 'DAMAGE' as const,
+                damageTypeId: save?.poison ? poisonId! : outcome.damageTypeId,
+                valueKind: 'FIXED' as const,
+                scalingKind: 'NONE' as const,
+                amount: 1
+              }
+            })
         }
       }
     })

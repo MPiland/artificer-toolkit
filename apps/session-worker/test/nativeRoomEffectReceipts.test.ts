@@ -75,20 +75,24 @@ const chargedBite = withBite(plainWolf, (bite) => ({
       return {
         ...path,
         pathCode: 'ON_USE' as const,
+        groupType: 'SINGLE' as const,
         resultBlock: {
           ...path.resultBlock,
-          outcomes: path.resultBlock.outcomes.map((outcome) => {
-            if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
-              throw new Error('Expected Bite damage.')
-            return {
-              id: outcome.id,
-              effectKind: 'DAMAGE' as const,
-              damageTypeId: outcome.damageTypeId,
-              valueKind: 'FIXED' as const,
-              scalingKind: 'NONE' as const,
-              amount: 1
-            }
-          })
+          resultKind: 'SINGLE' as const,
+          outcomes: path.resultBlock.outcomes
+            .filter(({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE')
+            .map((outcome) => {
+              if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
+                throw new Error('Expected Bite damage.')
+              return {
+                id: outcome.id,
+                effectKind: 'DAMAGE' as const,
+                damageTypeId: outcome.damageTypeId,
+                valueKind: 'FIXED' as const,
+                scalingKind: 'NONE' as const,
+                amount: 1
+              }
+            })
         }
       }
     })
@@ -110,9 +114,11 @@ const recurringHealBite = withBite(plainWolf, (bite) => ({
       if (!('resultBlock' in path)) return path
       return {
         ...path,
+        groupType: 'SINGLE' as const,
         pathCode: 'ON_USE' as const,
         resultBlock: {
           ...path.resultBlock,
+          resultKind: 'SINGLE' as const,
           id: '00000000-0000-4000-8000-0000000007c1',
           duration: {
             id: '00000000-0000-4000-8000-0000000007c2',
@@ -200,8 +206,10 @@ const bindingBite = withBite(biteWolf('ATTACK', { reachFeet: 5 }), (bite) => ({
         ? path
         : {
             ...path,
+            groupType: 'SINGLE' as const,
             resultBlock: {
               ...path.resultBlock,
+              resultKind: 'SINGLE' as const,
               outcomes: [
                 {
                   id: '00000000-0000-4000-8000-0000000007c8',
