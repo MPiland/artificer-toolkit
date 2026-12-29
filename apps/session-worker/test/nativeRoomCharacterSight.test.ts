@@ -233,7 +233,8 @@ describe('a Character exploring outside an Encounter', () => {
 describe('a GM edit of a token that sees by its Character', () => {
   it('saves the token as the table shows it, keeps its sight and clears its fog', async () => {
     const room = await cave({ darkvision: true, fogMode: 'SHARED_PARTY' })
-    await room.showsPlayer(['Hero', 'Lurker'])
+    // Fog clears when the token moves, so nothing around it is explored yet.
+    await room.showsPlayer(['Hero'])
     const shown = playerScene(room.base.messages)!
     const hero = shown.tokens.find(({ label }) => label === 'Hero')!
     expect(hero.senses).not.toEqual([])
