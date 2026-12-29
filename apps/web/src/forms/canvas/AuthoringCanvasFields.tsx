@@ -9,7 +9,6 @@ import { FormRenderer } from '../rendering/FormRenderer'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import type { StructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import type { MissingRequiredField } from '../validation/authoringProgress'
-import { AuthoringCanvasChoiceRow } from './AuthoringCanvasChoiceRow'
 import {
   isMergedPart,
   isSameOrInside,
@@ -17,7 +16,7 @@ import {
   type CanvasField,
   type CanvasForm,
   type CanvasNode
-} from './authoringCanvasGraph'
+} from './authoringCanvasModel'
 import { summarizeAuthoringValue } from './summarizeAuthoringValue'
 import * as styles from './AuthoringCanvas.css'
 
@@ -31,6 +30,10 @@ type AuthoringCanvasFieldsProps = {
   guard: StructuralChangeGuard
   missing: readonly MissingRequiredField[]
   node: CanvasNode
+  /** Shows the settings this effect shares with others of its result. */
+  onOpenShared: (recordId: string) => void
+  /** Gives a new effect a setting of its own, which the others do not get. */
+  onSplit: (field: CanvasField) => void
   onRemove: (removal: { fieldName: string; label: string }) => void
   onToggle: (key: string) => void
   showsAll: boolean
@@ -51,7 +54,9 @@ export const AuthoringCanvasFields = withForm({
     guard,
     missing,
     node,
+    onOpenShared,
     onRemove,
+    onSplit,
     onToggle,
     onToggleAll,
     showsAll,
@@ -75,9 +80,12 @@ export const AuthoringCanvasFields = withForm({
       (field.isQuiet
         ? field.node.required && !field.hasContent
         : field.node.required || field.hasContent || isMergedPart(field.node))
-    const hiddenCount = node.blocks
-      .flatMap((block) => block.fields)
-      .filter((field) => !isOnNode(field)).length
+    const { sharedRecord } = node
+    const hiddenCount =
+      node.blocks
+        .flatMap((block) => block.fields)
+        .filter((field) => !field.opensDetail && !isOnNode(field)).length +
+      (sharedRecord ? sharedRecord.fields.length + 1 : 0)
 
     // Only these nodes, under one section of their own: the canvas draws the headings itself.
     const renderFields = (block: CanvasBlock, label: string, nodes: NodeRuntimeNodeDto[]) => {
@@ -107,31 +115,16 @@ export const AuthoringCanvasFields = withForm({
     return (
       <>
         {node.blocks.map((block) => {
-          const fields = block.fields.filter((field) => showsAll || isOnNode(field))
+          const fields = block.fields.filter(
+            (field) => !field.opensDetail && (showsAll || isOnNode(field))
+          )
           // A detail exists to edit its groups, so they are open on it rather than on demand.
           const onDemand = (field: CanvasField) => !node.isDetail && opensOnDemand(field.node)
-          const inputs = fields.filter((field) => !field.opensDetail && !onDemand(field))
+          const inputs = fields.filter((field) => !onDemand(field))
           const { removal } = block
 
           return (
             <div key={block.fieldPathPrefix ?? ''} className={styles.block}>
-              {fields
-                .filter((field) => field.opensDetail)
-                .map((field) => (
-                  <AuthoringCanvasChoiceRow
-                    key={field.fieldName}
-                    disabled={guard.blocked}
-                    field={field}
-                    onChoose={(nextValue) =>
-                      guard.request({
-                        commit: () => canvasForm.setFieldValue(field.fieldName, nextValue),
-                        fieldName: field.fieldName,
-                        label: field.node.label,
-                        nextValue
-                      })
-                    }
-                  />
-                ))}
               {inputs.length
                 ? renderFields(
                     block,
@@ -226,6 +219,37 @@ export const AuthoringCanvasFields = withForm({
             </div>
           )
         })}
+        {sharedRecord && showsAll ? (
+          <>
+            {sharedRecord.fields.length ? (
+              <div role='group' aria-label='Result settings' className={styles.settingsGroup}>
+                <span className={styles.settingsCaption} aria-hidden='true'>
+                  Result settings
+                </span>
+                {sharedRecord.fields.map((field) => (
+                  <button
+                    key={field.fieldName}
+                    type='button'
+                    className={styles.fieldRow}
+                    disabled={guard.blocked}
+                    onClick={() => onSplit(field)}
+                  >
+                    <span className={styles.fieldRowLabel}>{field.node.label}</span>
+                    <span className={styles.fieldRowValue}>Add</span>
+                    <Plus size={16} aria-hidden='true' />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <button
+              type='button'
+              className={styles.moreFields}
+              onClick={() => onOpenShared(sharedRecord.recordId)}
+            >
+              Shared settings
+            </button>
+          </>
+        ) : null}
         {hiddenCount || showsAll ? (
           <button
             type='button'

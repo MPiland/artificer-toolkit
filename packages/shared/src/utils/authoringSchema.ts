@@ -163,7 +163,24 @@ export type NodeArrayAuthoringMeta = NodeAuthoringMeta & {
  * own; `merged` maps only wrap, so their fields and parts belong to the parent.
  */
 export type AuthoringPartMeta = {
-  display: 'node' | 'merged'
+  /** A `row` part is a line on the part that holds it, not a box; what it holds connects there. */
+  display: 'node' | 'row' | 'merged'
+  /** While the `rows` list holds at most one row, `value` is the only choice `select` has. */
+  soleChoice?: Readonly<{ select: string; rows: string; value: string }>
+  /**
+   * For a `row` part: `list` holds what it applies, and its other values are settings of those.
+   * `lasting` names the settings that only govern entries whose `select` value is one of `values`,
+   * unless `repeatsWith` has a value, which makes every entry happen again while they run.
+   */
+  applies?: Readonly<{
+    list: string
+    lasting: Readonly<{
+      select: string
+      values: readonly string[]
+      settings: readonly string[]
+      repeatsWith: string
+    }>
+  }>
   /** Path, in this map's values, of the select that says which kind of part this is. */
   kindPath?: readonly string[]
   /** Ids of bookkeeping fields that stay out of the way while they hold a value. */

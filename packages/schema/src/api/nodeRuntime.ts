@@ -259,7 +259,25 @@ const nodeRuntimeInputAuthoringDtoSchema = lazySchema(() =>
 
 const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
   z.strictObject({
-    display: z.enum(['node', 'merged']),
+    display: z.enum(['node', 'row', 'merged']),
+    applies: z.optional(
+      z.strictObject({
+        list: z.string().check(z.minLength(1)),
+        lasting: z.strictObject({
+          select: z.string().check(z.minLength(1)),
+          values: z.readonly(z.array(z.string().check(z.minLength(1)))),
+          settings: z.readonly(z.array(z.string().check(z.minLength(1)))),
+          repeatsWith: z.string().check(z.minLength(1))
+        })
+      })
+    ),
+    soleChoice: z.optional(
+      z.strictObject({
+        select: z.string().check(z.minLength(1)),
+        rows: z.string().check(z.minLength(1)),
+        value: z.string().check(z.minLength(1))
+      })
+    ),
     kindPath: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     showsKind: z.optional(z.boolean()),

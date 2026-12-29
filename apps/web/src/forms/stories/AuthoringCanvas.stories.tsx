@@ -3,6 +3,11 @@ import { mocked } from 'storybook/test'
 import { useConvex } from 'convex/react'
 import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
+import { guidingBolt } from '@artificer-toolkit/source-data/srd/spells/guiding-bolt.js'
+import { holdPerson } from '@artificer-toolkit/source-data/srd/spells/hold-person.js'
+import { conditionTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
+import type { SpellAuthored } from '@artificer-toolkit/shared/authored'
+import { EFFECT_KIND, PATH_CODE } from '@artificer-toolkit/shared/core'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
 
@@ -31,4 +36,37 @@ export const NewSpell: Story = {
       systemId: srdSystemRecord.id
     }) as unknown as Record<string, unknown>
   }
+}
+
+export const GuidingBolt: Story = {
+  args: { initialValues: guidingBolt as unknown as Record<string, unknown> }
+}
+
+/** Damage and one condition that lasts a minute: the duration belongs to the condition alone. */
+export const DamageAndTimedCondition: Story = {
+  args: { initialValues: withFailedSaveCondition(fireball, holdPerson) }
+}
+
+/** Two conditions of one result: their duration covers both, so it has a box of its own. */
+export const SharedSettings: Story = {
+  args: { initialValues: withFailedSaveCondition(holdPerson, holdPerson) }
+}
+
+/** The spell with a second condition on its failed save, timed as Hold Person is. */
+function withFailedSaveCondition(spell: SpellAuthored, timed: SpellAuthored) {
+  const copy = structuredClone(spell)
+  const block = copy.effects![0]!.paths!.find(
+    (path) => 'pathCode' in path && path.pathCode === PATH_CODE.ON_SAVE_FAIL
+  )!
+  if ('resultBlock' in block) {
+    const [first] = timed.effects![0]!.paths!
+    block.resultBlock.resultKind = 'SEQUENCE'
+    block.resultBlock.duration = 'resultBlock' in first! ? first.resultBlock.duration : undefined
+    block.resultBlock.outcomes.push({
+      id: '00000000-0000-4000-8000-000000000001',
+      effectKind: EFFECT_KIND.CONDITION,
+      conditionId: conditionTypeId('PRONE')
+    })
+  }
+  return copy as unknown as Record<string, unknown>
 }

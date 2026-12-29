@@ -5,28 +5,32 @@ import { Plus } from 'lucide-react'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import * as selectStyles from '#ui/primitives/Select/Select.css'
-import { findScopeNode, type CanvasSlot } from './authoringCanvasGraph'
+import { findScopeNode, type CanvasSlot } from './authoringCanvasModel'
 import { getCanvasPartIcon } from './canvasPartIcons'
 import { createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
 
 type AuthoringCanvasAddMenuProps = {
   disabled: boolean
-  nodeTitle: string
+  /** Names what the button does, such as "Add to On Hit". */
+  label: string
   onAdd: (slot: CanvasSlot, kind?: string) => void
   onOpenedChange: (opened: boolean) => void
   opened: boolean
+  /** The row already has something on it, so another is the lesser action. */
+  quiet: boolean
   slots: readonly CanvasSlot[]
   systemId: string
 }
 
-/** The + on a node: a searchable list of only what the node map lets the node hold. */
+/** The + on a row: a searchable list of only what the node map lets the row hold. */
 export function AuthoringCanvasAddMenu({
   disabled,
-  nodeTitle,
+  label,
   onAdd,
   onOpenedChange,
   opened,
+  quiet,
   slots,
   systemId
 }: AuthoringCanvasAddMenuProps) {
@@ -51,7 +55,8 @@ export function AuthoringCanvasAddMenu({
         <button
           type='button'
           className={`${styles.addButton} nopan`}
-          aria-label={`Add to ${nodeTitle}`}
+          aria-label={label}
+          data-quiet={quiet || undefined}
           aria-haspopup='listbox'
           aria-expanded={opened}
           data-add-menu
@@ -62,17 +67,17 @@ export function AuthoringCanvasAddMenu({
         </button>
       </Combobox.Target>
       <Combobox.Dropdown>
-        {opened ? <AddMenuOptions nodeTitle={nodeTitle} slots={slots} systemId={systemId} /> : null}
+        {opened ? <AddMenuOptions label={label} slots={slots} systemId={systemId} /> : null}
       </Combobox.Dropdown>
     </Combobox>
   )
 }
 
 function AddMenuOptions({
-  nodeTitle,
+  label: menuLabel,
   slots,
   systemId
-}: Pick<AuthoringCanvasAddMenuProps, 'nodeTitle' | 'slots' | 'systemId'>) {
+}: Pick<AuthoringCanvasAddMenuProps, 'label' | 'slots' | 'systemId'>) {
   const [search, setSearch] = useState('')
   // Kept for as long as the menu is open: a default part has new ids each time it is built.
   const [requests] = useState(() =>
@@ -128,7 +133,7 @@ function AddMenuOptions({
         value={search}
         onChange={(event) => setSearch(event.currentTarget.value)}
         placeholder='Search parts'
-        aria-label={`Search parts to add to ${nodeTitle}`}
+        aria-label={`Search parts: ${menuLabel}`}
       />
       <Combobox.Options className={styles.menuOptions}>
         {groups.map(({ firstOther, parts, slot }) => (

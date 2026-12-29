@@ -6,7 +6,7 @@ import { richHtmlToPlainText } from '#app/lib/richText'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
-import { getScopeNodes } from './authoringCanvasGraph'
+import { getScopeNodes } from './authoringCanvasModel'
 
 /** Reads a field's value back as short text, using the labels its resolved node map gives it. */
 export function summarizeAuthoringValue(

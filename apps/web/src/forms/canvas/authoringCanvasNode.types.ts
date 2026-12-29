@@ -9,15 +9,17 @@ export type AuthoringCanvasNodeData = {
   isRoot: boolean
   isSelected: boolean
   isDetail?: boolean
-  /** A labelled way in, for a node that has nothing attached to it yet. */
-  emptyAdd?: {
+  /** The lines other nodes connect to, each with what adds to it. */
+  rows: readonly {
+    id: string
     label: string
-    disabled: boolean
+    fieldNames: readonly string[]
+    connected: boolean
+    unlisted?: boolean
     missing?: 'to-fill' | 'failed'
-    onOpen: () => void
-  }
+    control: ReactNode
+  }[]
   fields: ReactNode
-  addMenu: ReactNode
   /** Present when the part can be removed. */
   onRemove?: () => void
   onSelect: () => void

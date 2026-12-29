@@ -64,27 +64,30 @@ describe('Authoring canvas graph', () => {
     expect(graph.map(({ parentId, title }) => [title, parentId])).toEqual([
       ['Fireball', undefined],
       ['Saving Throw', CANVAS_ROOT_ID],
-      ['On Save Failure', 'effects[0]'],
-      ['Damage', failedSaveId],
+      ['Damage', 'effects[0]'],
       ['Scaling Kind: Per Level', `${failedSaveId}.resultBlock.outcomes[0]`],
-      ['On Save Success', 'effects[0]'],
-      ['Damage', 'effects[0].paths[1]'],
+      ['Damage', 'effects[0]'],
       ['Scaling Kind: Per Level', 'effects[0].paths[1].resultBlock.outcomes[0]']
     ])
+    // Each damage hangs from the row of its result, and the results have no nodes of their own.
+    expect(
+      graph.flatMap(({ parentRow, title }) => (title === 'Damage' ? [parentRow] : []))
+    ).toEqual(['effects[0].paths:ON_SAVE_FAIL', 'effects[0].paths:ON_SAVE_SUCCESS'])
     const fieldLabels = graph[1]!.blocks.flatMap((block) =>
       block.fields.map((field) => field.node.label)
     )
     expect(fieldLabels).toEqual(expect.arrayContaining(['Range', 'Save Ability']))
   })
 
-  it('lets a node hold only what its node map allows', async () => {
+  it('lets a row add only what its node map allows', async () => {
     const graph = await fireballGraph()
     const slots = (id: string) =>
-      graph.find((node) => node.id === id)!.slots.map((slot) => slot.fieldName)
+      graph
+        .find((node) => node.id === id)!
+        .rows.flatMap((row) => (row.slot ? [row.slot.fieldName] : []))
 
     expect(slots(CANVAS_ROOT_ID)).toEqual(['effects'])
-    expect(slots('effects[0]')).toEqual(['effects[0].paths'])
-    expect(slots(failedSaveId)).toEqual([`${failedSaveId}.resultBlock.outcomes`])
+    expect(slots('effects[0]')).toEqual([])
     expect(slots(`${failedSaveId}.resultBlock.outcomes[0]`)).toEqual([])
   })
 
@@ -97,15 +100,9 @@ describe('Authoring canvas graph', () => {
 
     for (const node of graph) {
       const { x, y } = positions.get(node.id)!
+      // Every line leaves a row on the right, so what it leads to is further right.
       if (node.parentId !== undefined) {
-        const parent = positions.get(node.parentId)!
-        if (node.isDetail) {
-          // Under what it describes, in the same column, never a step further on.
-          expect(y).toBeGreaterThan(parent.y + sizes[node.parentId]!.height)
-          expect(x - parent.x).toBeLessThan(288)
-        } else {
-          expect(x).toBeGreaterThan(parent.x + 288)
-        }
+        expect(x).toBeGreaterThan(positions.get(node.parentId)!.x + 288)
       }
       for (const other of graph.filter((entry) => entry.depth === node.depth && entry !== node)) {
         const top = positions.get(other.id)!.y
@@ -219,9 +216,12 @@ describe('Authoring canvas', () => {
   it('adds a searched part by keyboard, makes Activate lead to its empty fields, and removes it', async () => {
     const { user, pressSave, save, saved } = await renderCanvas()
 
-    node('On Save Failure, under Saving Throw')
-      .getByRole('button', { name: 'Add to On Save Failure' })
-      .focus()
+    const addToFailure = await screen.findByRole(
+      'button',
+      { name: 'Add to On Save Failure' },
+      { timeout: 20_000 }
+    )
+    addToFailure.focus()
     await user.keyboard('{Enter}')
     const search = await screen.findByRole('textbox', { name: /^search parts/i })
     const options = await screen.findAllByRole('option')
@@ -233,6 +233,8 @@ describe('Authoring canvas', () => {
       name: /^condition.*, under On Save Failure$/i
     })
     await waitFor(() => expect(added).toHaveFocus())
+
+    await select(user, /^Shared settings: /, /^outcome type/i, /^Resolve In Order/)
 
     await pressSave()
     const condition = await within(added).findByRole('combobox', { name: /^condition/i })
@@ -255,13 +257,52 @@ describe('Authoring canvas', () => {
     expect((await save()).effects).toEqual(fireball.effects)
   }, 60_000)
 
+  it('gives a new effect its own setting without moving the effects beside it', async () => {
+    const { user } = await renderCanvas()
+    const addCondition = async () => {
+      await user.click(
+        await screen.findByRole('button', { name: 'Add to On Save Failure' }, { timeout: 20_000 })
+      )
+      const [condition] = await screen.findAllByRole(
+        'option',
+        { name: /^condition/i },
+        { timeout: 20_000 }
+      )
+      await user.click(condition!)
+    }
+    const conditions = () =>
+      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+    const sharedTitle = () =>
+      screen.getByRole('group', { name: /^Shared settings: /i }).getAttribute('aria-label')!
+
+    await addCondition()
+    await waitFor(() => expect(conditions()).toHaveLength(1))
+    await addCondition()
+    await waitFor(() => expect(conditions()).toHaveLength(2))
+    expect(sharedTitle().match(/Condition/g)).toHaveLength(2)
+
+    const added = within(conditions()[1]!)
+    await user.click(added.getByRole('button', { name: /^more fields/i }))
+    const settings = within(added.getByRole('group', { name: 'Result settings' }))
+    await user.click(settings.getByRole('button', { name: /^duration/i }))
+
+    await waitFor(() => expect(sharedTitle().match(/Condition/g)).toHaveLength(1))
+    expect(conditions()).toHaveLength(2)
+    // The setting is on the added effect alone; its sibling gained nothing.
+    expect(
+      conditions().map((condition) =>
+        Boolean(within(condition).queryByRole('button', { name: /^remove duration/i }))
+      )
+    ).toEqual([false, true])
+  }, 120_000)
+
   it('walks a new spell from its start to its damage, saves it, and marks a result that stops fitting', async () => {
     const blank = authoredFormFactories.spell.createEmptyValues({
       systemId: srdSystemRecord.id
     }) as unknown as FormValues
     const { user, save } = await renderCanvas(blank, 'Spell')
-    const addTo = async (title: string) => {
-      await user.click(await screen.findByRole('button', { name: `Add to ${title}` }))
+    const addTo = async (name: string) => {
+      await user.click(await screen.findByRole('button', { name }, { timeout: 20_000 }))
       const options = await screen.findAllByRole('option', {}, { timeout: 20_000 })
       return options.map((option) => option.textContent ?? '')
     }
@@ -279,7 +320,7 @@ describe('Authoring canvas', () => {
     }
     await user.type(node('Spell').getByRole('textbox', { name: /^name/i }), 'Ember Bolt')
 
-    const starts = await addTo('Ember Bolt')
+    const starts = await addTo('Add effect')
     expect(starts.slice(0, 4)).toEqual([
       expect.stringMatching(/^Saving Throw/),
       expect.stringMatching(/^Melee Spell Attack/),
@@ -291,11 +332,12 @@ describe('Authoring canvas', () => {
     await fillSpellBasics(user, 'Ember Bolt')
     await fillEffectBasics(user, /^Ranged Spell Attack, under Ember Bolt$/)
 
-    const outcomes = await addTo('Ranged Spell Attack')
-    expect(outcomes).toHaveLength(4)
-    expect(outcomes.some((text) => text.startsWith('On Save'))).toBe(false)
-    await pickPart(/^On Hit/)
-    await addTo('On Hit')
+    // Each result of the attack has its own line from the start, and no save result has one.
+    for (const name of ['Add to On Hit', 'Add to On Miss']) {
+      await screen.findByRole('button', { name }, { timeout: 20_000 })
+    }
+    expect(screen.queryByRole('button', { name: /^Add to On Save/ })).not.toBeInTheDocument()
+    await addTo('Add to On Hit')
     await pickPart(/^Damage/)
     const damage = /^Damage, under On Hit$/
     await choose(damage, /^damage type/i, /^Fire/)
@@ -314,8 +356,8 @@ describe('Authoring canvas', () => {
       '1d10'
     )
 
-    // A result block's outcome type has two options, so the author picks it.
-    await select(user, /^On Hit, under Ranged Spell Attack$/, /^outcome type/i, /^Single/)
+    // One outcome has only one outcome type, so it is not asked for.
+    expect(screen.queryByRole('combobox', { name: /^outcome type/i })).not.toBeInTheDocument()
     const saved = await save()
     // Fireball burns too, so it says which damage type "Fire" is.
     const burn = fireball.effects![0]!.paths![0]!
@@ -329,6 +371,7 @@ describe('Authoring canvas', () => {
         {
           pathCode: 'ON_HIT',
           resultBlock: {
+            resultKind: 'SINGLE',
             outcomes: [{ effectKind: 'DAMAGE', damageTypeId: fireDamageTypeId, diceConfig: '1d10' }]
           }
         }
@@ -342,7 +385,7 @@ describe('Authoring canvas', () => {
     }
     const kept = await screen.findByRole(
       'group',
-      { name: 'On Hit, under Saving Throw' },
+      { name: 'Damage, under On Hit' },
       { timeout: 20_000 }
     )
     expect(await within(kept).findByText('Not offered here')).toBeInTheDocument()
@@ -403,15 +446,10 @@ describe('Authoring canvas', () => {
     expect(saveAbility).toBeRequired()
     expect(saveAbility).not.toHaveAttribute('aria-invalid', 'true')
 
-    await user.click(
-      await within(await group(saving)).findByRole('button', { name: /^Add outcome path/ })
-    )
-    await pickPart(/^On Save Fail/)
-    await user.click(
-      await within(await group(/^On Save Failure, under Saving Throw$/)).findByRole('button', {
-        name: /^Add outcome/
-      })
-    )
+    expect(
+      await screen.findByRole('button', { name: 'Add to On Save Success' })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add to On Save Failure' }))
     await pickPart(/^Damage/)
     const damage = /^Damage, under On Save Failure$/
     const damageType = await within(await group(damage)).findByRole(
@@ -471,7 +509,6 @@ describe('Authoring canvas', () => {
       '8d6'
     )
 
-    await select(user, /^On Save Failure, under Saving Throw$/, /^outcome type/i, /^Single/)
     const activated = await save()
     expect(activated.effects?.[0]).toMatchObject({
       invocation: { triggerCode: 'SAVING_THROW' },
@@ -479,6 +516,7 @@ describe('Authoring canvas', () => {
         {
           pathCode: 'ON_SAVE_FAIL',
           resultBlock: {
+            resultKind: 'SINGLE',
             outcomes: [{ effectKind: 'DAMAGE', scalingKind: 'NONE', diceConfig: '8d6' }]
           }
         }

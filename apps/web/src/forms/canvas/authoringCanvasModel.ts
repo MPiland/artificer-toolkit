@@ -1,0 +1,258 @@
+import type {
+  NodeRuntimeArrayGroupNodeDto,
+  NodeRuntimeNodeDto,
+  NodeRuntimeObjectGroupNodeDto,
+  NodeRuntimeResolveResponseDto
+} from '@artificer-toolkit/schema/api/nodeRuntime'
+import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
+import { isRenderableNode } from '../rendering/FormRenderer.utils'
+import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
+import { isRecord } from '../utils/valueGuards'
+
+type CanvasGroup = NodeRuntimeArrayGroupNodeDto | NodeRuntimeObjectGroupNodeDto
+type PartMeta = NonNullable<CanvasGroup['authoring']['part']>
+
+/** A group whose definition says how it is drawn; every other group is a field. */
+type CanvasPart<TGroup extends CanvasGroup, TDisplay extends PartMeta['display']> = TGroup & {
+  authoring: { part: { display: TDisplay } }
+}
+
+/** What a node map's conditions may read from the records above the one being resolved. */
+export type CanvasContext = {
+  parentValues?: Record<string, unknown>
+  ancestors?: readonly Record<string, unknown>[]
+}
+
+/** A group the node map lets the author add under one canvas node right now. */
+export type CanvasSlot = {
+  fieldName: string
+  label: string
+  group: CanvasGroup
+  /** The node map that holds the group. */
+  ownerMapId: string
+  context: CanvasContext
+  /** For a list of results: the holder's kind, which decides what results there can be. */
+  holderKind?: Record<string, unknown>
+  /** Set on the list whose length decides another field's only choice. */
+  soleChoice?: { fieldName: string; value: string }
+}
+
+export type CanvasField = {
+  fieldName: string
+  node: NodeRuntimeNodeDto
+  value: unknown
+  hasContent: boolean
+  /** Bookkeeping the author rarely reads: behind "More fields" even while it has a value. */
+  isQuiet: boolean
+  /** A select whose choice opens settings of its own, drawn as a row with its own connector. */
+  opensDetail: boolean
+}
+
+/** One resolved map's fields, as far as one node shows them. */
+export type CanvasBlock = {
+  fieldPathPrefix?: string
+  scope: NodeRuntimeResolveResponseDto
+  context: CanvasContext
+  fields: readonly CanvasField[]
+  /** Present on a merged map the author may take away again. */
+  removal?: { fieldName: string; label: string }
+}
+
+/** A line on a node that other nodes connect to. */
+export type CanvasRow = {
+  /** Unique within its node. */
+  id: string
+  label: string
+  /** Form fields this row stands for, used to show and find what is still missing. */
+  fieldNames: readonly string[]
+  connected: boolean
+  /** The node map no longer offers this result here; it is kept until the author changes it. */
+  unlisted?: boolean
+  /** Present while the node map lets something be added here. */
+  slot?: CanvasSlot
+  /** A choice that opens its own node. */
+  choice?: CanvasField
+  /** Present on the row of one result, such as a failed save. */
+  result?: {
+    code: string
+    /** Where the records of every result are kept. */
+    records: CanvasSlot
+    /** The list a new effect of this kind joins, or none when it needs a record of its own. */
+    join: (kind: string | undefined) => CanvasSlot | undefined
+  }
+}
+
+export type CanvasRemoval = {
+  fieldName: string
+  rowIndex?: number
+  alsoClears?: readonly string[]
+  /** Put back after removing, where one row left has only one choice. */
+  restores?: { fieldName: string; value: string }
+}
+
+export type CanvasNode = {
+  /** The form field path of the value this node edits, or `CANVAS_ROOT_ID`. */
+  id: string
+  parentId?: string
+  /** The row of the parent this node connects to. */
+  parentRow?: string
+  depth: number
+  title: string
+  /** Settings that describe the parent, not something that happens after it. */
+  isDetail?: boolean
+  /** Settings several effects of one result share. */
+  isShared?: boolean
+  /** The value of the part's kind field, such as a trigger or an outcome code. */
+  kind?: string
+  /** The node map no longer offers this kind here; it is kept until the author changes it. */
+  kindUnlisted: boolean
+  /** Empty until the node map resolves a value that was just added. */
+  blocks: readonly CanvasBlock[]
+  rows: readonly CanvasRow[]
+  /** Present when the Advanced form would also let the author remove this value. */
+  removal?: CanvasRemoval
+  /** Settings of this effect's record that are not its alone to change. */
+  sharedRecord?: {
+    recordId: string
+    /** The result's list of records. */
+    records: CanvasSlot
+    code: string
+    /** Where this effect is kept. */
+    list: string
+    index: number
+    soleChoice?: CanvasSlot['soleChoice']
+    /** Settings that would also change the record's other effects if set here. */
+    fields: readonly CanvasField[]
+  }
+}
+
+// Method signatures on purpose: TanStack types an open record's array field names as `never`,
+// which only a bivariant parameter accepts.
+export type CanvasForm = {
+  state: { values: Record<string, unknown> }
+  pushFieldValue(field: string, value: unknown): void
+  removeFieldValue(field: string, index: number): unknown
+  setFieldValue(field: string, value: unknown): void
+  validateField(field: string, cause: 'blur'): unknown
+}
+
+/** The visible, author-editable nodes of a resolved map, in reading order. */
+export function getScopeNodes(scope: NodeRuntimeResolveResponseDto | undefined) {
+  return (
+    scope?.steps.flatMap((step) =>
+      step.sections.flatMap((section) => section.nodes.filter(isRenderableNode))
+    ) ?? []
+  )
+}
+
+/** Finds a node by its path from a resolved map's root, through any object groups on the way. */
+export function findScopeNode(
+  model: NodeRuntimeResolveResponseDto,
+  path: readonly string[],
+  scope = model,
+  fieldPathPrefix?: string
+): NodeRuntimeNodeDto | undefined {
+  for (const node of getScopeNodes(scope)) {
+    if (node.path.some((segment, index) => segment !== path[index])) continue
+    if (node.path.length === path.length) return node
+    if (node.kind !== 'GROUP' || node.groupKind !== 'OBJECT') continue
+
+    const fieldName = toAuthoringFieldName(fieldPathPrefix, node.path)
+    const child = getResolvedAuthoringScope(model, node.childMapId, fieldName)
+    if (child) return findScopeNode(model, path.slice(node.path.length), child, fieldName)
+  }
+  return undefined
+}
+
+export function isMergedPart(
+  node: NodeRuntimeNodeDto
+): node is CanvasPart<NodeRuntimeObjectGroupNodeDto, 'merged'> {
+  return (
+    node.kind === 'GROUP' &&
+    node.groupKind === 'OBJECT' &&
+    node.authoring.part?.display === 'merged'
+  )
+}
+
+/** A group drawn apart from the node that holds it, as nodes of its own or as rows. */
+export function isNodePart(
+  node: NodeRuntimeNodeDto
+): node is CanvasPart<CanvasGroup, 'node' | 'row'> {
+  const display = node.kind === 'GROUP' ? node.authoring.part?.display : undefined
+  return display === 'node' || display === 'row'
+}
+
+/** An unset toggle reads as "not used", so it does not take room on the node. */
+export function hasContent(value: unknown): boolean {
+  if (value === undefined || value === null || value === false) return false
+  if (typeof value === 'string') return value.trim().length > 0
+  if (Array.isArray(value)) return value.length > 0
+  if (isRecord(value)) return Object.values(value).some(hasContent)
+  return true
+}
+
+export function isSameOrInside(fieldName: string, container: string) {
+  return (
+    fieldName === container ||
+    fieldName.startsWith(`${container}.`) ||
+    fieldName.startsWith(`${container}[`)
+  )
+}
+
+/** Which node holds a form field, and which of that node's fields or rows leads to it. */
+export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: string) {
+  for (const node of nodes) {
+    const field = node.blocks
+      .flatMap((block) => block.fields)
+      .find((candidate) => isSameOrInside(fieldName, candidate.fieldName))
+    if (field) return { node, field }
+    const row = node.rows.find((candidate) => candidate.fieldNames.includes(fieldName))
+    if (row) return { node, row }
+  }
+  return undefined
+}
+
+/** How a row is marked while what it requires has not been added. */
+export function markRow(
+  missing: readonly { fieldName: string }[],
+  row: CanvasRow,
+  failedNames: ReadonlySet<string>
+): 'failed' | 'to-fill' | undefined {
+  const names = missing
+    .map((entry) => entry.fieldName)
+    .filter((name) => row.fieldNames.includes(name))
+  if (!names.length) return undefined
+  return names.some((name) => failedNames.has(name)) ? 'failed' : 'to-fill'
+}
+
+/** Adds an already built part to the form, returning the id of its node. */
+export function attachCanvasPart(form: CanvasForm, slot: CanvasSlot, part: unknown): string {
+  const { fieldName, group, soleChoice } = slot
+  if (group.groupKind === 'OBJECT') {
+    form.setFieldValue(fieldName, part)
+    return fieldName
+  }
+
+  const rows = getAuthoringFieldValue(form.state.values, fieldName)
+  const count = Array.isArray(rows) ? rows.length : 0
+  if (soleChoice) {
+    const chosen = getAuthoringFieldValue(form.state.values, soleChoice.fieldName)
+    // The first row has one choice; a second makes it a real question. A sequence stays one.
+    if (count === 0 && !hasContent(chosen)) {
+      form.setFieldValue(soleChoice.fieldName, soleChoice.value)
+    } else if (count === 1 && chosen === soleChoice.value) {
+      form.setFieldValue(soleChoice.fieldName, undefined)
+    }
+  }
+  if (!Array.isArray(rows)) form.setFieldValue(fieldName, [part])
+  else form.pushFieldValue(fieldName, part)
+  return `${fieldName}[${count}]`
+}
+
+export function removeCanvasPart(form: CanvasForm, removal: CanvasRemoval) {
+  const { alsoClears = [], fieldName, restores, rowIndex } = removal
+  for (const name of alsoClears) form.setFieldValue(name, undefined)
+  if (rowIndex === undefined) form.setFieldValue(fieldName, undefined)
+  else form.removeFieldValue(fieldName, rowIndex)
+  if (restores) form.setFieldValue(restores.fieldName, restores.value)
+}

@@ -18,7 +18,7 @@ import {
   toAuthoringFieldName
 } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
-import { getScopeNodes, isMergedPart, isNodePart, type CanvasSlot } from './authoringCanvasGraph'
+import { getScopeNodes, isMergedPart, isNodePart, type CanvasSlot } from './authoringCanvasModel'
 
 type CreateCanvasPartOptions = {
   convex: Pick<ConvexReactClient, 'query'>

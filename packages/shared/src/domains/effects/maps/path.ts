@@ -57,7 +57,6 @@ import {
 } from '#core'
 import {
   AUTHORING_ACTION_PRESENTATIONS,
-  type AuthoringPartMeta,
   type ConditionIfBuilder,
   type NodeInlineSource,
   buildNodeMap,
@@ -104,6 +103,7 @@ import { registerForcedMovementOutcomeFields, type ForcedMovementCond } from './
 import { TARGETING_NODE_MAP } from './targeting.js'
 import { PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
 import { inlineOptions } from './inlineOptions.js'
+import { OUTCOME_PART, PATH_PART, RESULT_BLOCK_PART, RESULT_BRANCH_PART } from './pathParts.js'
 import { DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP } from './damage.js'
 
 type OutcomeNode = AllUnionFields<OutcomeAuthored>
@@ -1910,28 +1910,6 @@ const FOLLOW_UP_SAVE_ATTEMPTS_NODE_MAP: NodeMap<FollowUpSaveAttemptsNode> =
         })
       )
   })
-
-const OUTCOME_PART: AuthoringPartMeta = {
-  display: 'node',
-  kindPath: ['effectKind'],
-  quietFields: ['id'],
-  details: {
-    scalingKind: ['levels', 'breakpoints', 'scalingSource', 'classId', 'min', 'max']
-  }
-}
-const PATH_PART: AuthoringPartMeta = {
-  display: 'node',
-  kindPath: ['pathCode'],
-  quietFields: ['id', 'order', 'groupType', 'selectionKind', 'originKind']
-}
-const RESULT_BLOCK_PART: AuthoringPartMeta = {
-  display: 'merged',
-  quietFields: ['id', 'resultKind']
-}
-const RESULT_BRANCH_PART: AuthoringPartMeta = {
-  display: 'node',
-  quietFields: ['id', 'order', 'resultKind']
-}
 
 const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUpSaveBranch.define(
   'followUpSaveBranch',

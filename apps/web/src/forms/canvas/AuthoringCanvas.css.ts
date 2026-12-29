@@ -86,8 +86,12 @@ export const node = style({
           backgroundColor: foundationVars.color.authoring.canvas
         },
         '&[data-selected]': {
-          borderColor: foundationVars.color.accent.solid,
-          boxShadow: `inset 0 0 0 1px ${foundationVars.color.accent.solid}`
+          borderColor: foundationVars.color.accent.solid
+        },
+        // A heavier edge that moves nothing and leaves the focus ring alone.
+        '&[data-selected]:not(:focus-visible)': {
+          outline: `1px solid ${foundationVars.color.accent.solid}`,
+          outlineOffset: -2
         }
       },
       '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } }
@@ -113,12 +117,10 @@ export const nodeTitle = style({
       flex: 1,
       minInlineSize: 0,
       margin: 0,
-      overflow: 'hidden',
       fontSize: foundationVars.typography.body.fontSize,
       fontWeight: foundationVars.fontWeight.bold,
       lineHeight: 1.4,
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap'
+      overflowWrap: 'anywhere'
     }
   }
 })
@@ -303,11 +305,11 @@ export const addButton = style({
       position: 'absolute',
       zIndex: 2,
       insetBlockStart: '50%',
-      insetInlineEnd: -16,
+      insetInlineEnd: -14,
       display: 'grid',
       placeItems: 'center',
-      inlineSize: 32,
-      blockSize: 32,
+      inlineSize: 28,
+      blockSize: 28,
       padding: 0,
       transform: 'translateY(-50%)',
       border: `1px solid ${foundationVars.color.accent.solid}`,
@@ -321,7 +323,85 @@ export const addButton = style({
           backgroundColor: foundationVars.color.accent.solid,
           color: foundationVars.color.accent.contrast
         },
+        // The line leaves from the connector, so another one is offered just inside the node.
+        '&[data-quiet]': {
+          insetInlineEnd: foundationVars.space[3],
+          inlineSize: 24,
+          blockSize: 24,
+          borderColor: foundationVars.color.authoring.fieldBorder,
+          color: foundationVars.color.text.secondary
+        },
         '&:disabled': { cursor: 'default', opacity: 0.5 }
+      }
+    }
+  }
+})
+
+export const settingsGroup = style({
+  '@layer': {
+    [app]: { display: 'flex', flexDirection: 'column' }
+  }
+})
+
+export const settingsCaption = style({
+  '@layer': {
+    [app]: {
+      paddingBlockStart: foundationVars.space[2],
+      paddingInline: foundationVars.space[1],
+      fontSize: '0.75rem',
+      color: foundationVars.color.text.secondary
+    }
+  }
+})
+
+export const ports = style({
+  '@layer': {
+    [app]: {
+      margin: 0,
+      padding: 0,
+      listStyle: 'none',
+      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
+      cursor: 'default'
+    }
+  }
+})
+
+export const port = style({
+  '@layer': {
+    [app]: {
+      position: 'relative',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: foundationVars.space[2],
+      minBlockSize: '2.5rem',
+      paddingInline: `${foundationVars.space[3]} 2.75rem`,
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      selectors: {
+        '& + &': { borderBlockStart: `1px solid ${foundationVars.color.authoring.border}` }
+      }
+    }
+  }
+})
+
+export const portLabel = style({
+  '@layer': {
+    [app]: {
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap'
+    }
+  }
+})
+
+export const portStatus = style({
+  '@layer': {
+    [app]: {
+      order: -1,
+      marginInlineEnd: 'auto',
+      color: foundationVars.color.text.accent,
+      selectors: {
+        [`${port}[data-missing="failed"] &`]: { color: foundationVars.color.status.danger }
       }
     }
   }
@@ -405,36 +485,6 @@ globalStyle(`${fields} .mantine-Select-root:first-child:has(+ input[type="hidden
   '@layer': { [app]: { gridColumn: '1 / -1' } }
 })
 
-export const choiceRow = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      gridTemplateColumns: 'minmax(0, auto) minmax(0, 1fr) auto',
-      alignItems: 'center',
-      gap: foundationVars.space[2],
-      paddingInlineStart: foundationVars.space[2],
-      border: `1px solid ${foundationVars.color.authoring.fieldBorder}`,
-      borderRadius: foundationVars.radius.md,
-      backgroundColor: foundationVars.color.authoring.field,
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      selectors: {
-        '&[data-missing="to-fill"]': {
-          borderStyle: 'dashed',
-          borderColor: foundationVars.color.accent.solid
-        },
-        '&[data-missing="failed"]': { borderColor: foundationVars.color.status.danger }
-      }
-    }
-  }
-})
-
-globalStyle(`${choiceRow}[data-missing="to-fill"] > ${fieldRowValue}`, {
-  '@layer': { [app]: { color: foundationVars.color.text.accent } }
-})
-globalStyle(`${choiceRow}[data-missing="failed"] > ${fieldRowValue}`, {
-  '@layer': { [app]: { color: foundationVars.color.status.danger } }
-})
-
 export const choiceButton = style({
   '@layer': {
     [app]: {
@@ -454,41 +504,6 @@ export const choiceButton = style({
       }
     }
   }
-})
-
-export const emptyAdd = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: foundationVars.space[2],
-      inlineSize: '100%',
-      minBlockSize: '2.5rem',
-      padding: `0 ${foundationVars.space[2]}`,
-      border: `1px dashed ${foundationVars.color.authoring.fieldBorder}`,
-      borderRadius: foundationVars.radius.md,
-      background: 'transparent',
-      color: foundationVars.color.text.accent,
-      font: 'inherit',
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      cursor: 'pointer',
-      selectors: {
-        ...focusRing,
-        '&:hover': { borderColor: foundationVars.color.accent.solid },
-        '&[data-missing="to-fill"]': { borderColor: foundationVars.color.accent.solid },
-        '&[data-missing="failed"]': {
-          borderStyle: 'solid',
-          borderColor: foundationVars.color.status.danger,
-          color: foundationVars.color.status.danger
-        },
-        '&:disabled': { cursor: 'default', opacity: 0.5 }
-      }
-    }
-  }
-})
-
-export const emptyAddStatus = style({
-  '@layer': { [app]: { marginInlineStart: 'auto' } }
 })
 
 export const detailEdge = style({})

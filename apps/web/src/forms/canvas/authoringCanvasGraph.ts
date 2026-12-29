@@ -1,9 +1,4 @@
-import type {
-  NodeRuntimeArrayGroupNodeDto,
-  NodeRuntimeNodeDto,
-  NodeRuntimeObjectGroupNodeDto,
-  NodeRuntimeResolveResponseDto
-} from '@artificer-toolkit/schema/api/nodeRuntime'
+import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import {
   canRemoveObjectGroup,
@@ -11,209 +6,178 @@ import {
   getCollectionRowLabel,
   getObjectGroupPresentation
 } from '../rendering/collectionPresentation'
-import { isRenderableNode, toEditorValues } from '../rendering/FormRenderer.utils'
-import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
+import { toEditorValues } from '../rendering/FormRenderer.utils'
+import {
+  getAuthoringFieldValue,
+  setAuthoringFieldValue,
+  toAuthoringFieldName
+} from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
+import {
+  findScopeNode,
+  getScopeNodes,
+  hasContent,
+  isMergedPart,
+  isNodePart,
+  type CanvasBlock,
+  type CanvasContext,
+  type CanvasField,
+  type CanvasNode,
+  type CanvasRow,
+  type CanvasSlot
+} from './authoringCanvasModel'
+import {
+  acceptsEffect,
+  effectKinds,
+  governedEffects,
+  isShownSetting
+} from './authoringCanvasRecords'
 
 /** Not an empty path: React Flow treats an empty node id as a missing one. */
 export const CANVAS_ROOT_ID = 'root'
+/** The one row of a shared settings node, which its effects hang from. */
+const SHARED_ROW_ID = 'covers'
 
-type CanvasGroup = NodeRuntimeArrayGroupNodeDto | NodeRuntimeObjectGroupNodeDto
+type CanvasGroup = CanvasSlot['group']
+type PartMeta = NonNullable<CanvasGroup['authoring']['part']>
 
-/** A group whose definition says how it is drawn; every other group is a field. */
-type CanvasPart<TGroup extends CanvasGroup, TDisplay extends AuthoringPartDisplay> = TGroup & {
-  authoring: { part: { display: TDisplay } }
-}
-type AuthoringPartDisplay = NonNullable<CanvasGroup['authoring']['part']>['display']
-
-/** What a node map's conditions may read from the records above the one being resolved. */
-export type CanvasContext = {
-  parentValues?: Record<string, unknown>
-  ancestors?: readonly Record<string, unknown>[]
-}
-
-/** A group the node map lets the author add under one canvas node right now. */
-export type CanvasSlot = {
-  fieldName: string
-  label: string
-  group: CanvasGroup
-  /** The node map that holds the group. */
-  ownerMapId: string
+/** A node still to be read from its map, with its place in the tree. */
+type Visit = Pick<
+  CanvasNode,
+  'id' | 'parentId' | 'parentRow' | 'depth' | 'title' | 'removal' | 'isDetail' | 'sharedRecord'
+> & {
+  mapId: string
+  group?: CanvasGroup
   context: CanvasContext
+  /** Settings of the record this node's effect belongs to that are its own. */
+  recordBlocks?: readonly CanvasBlock[]
+  /** The node map no longer offers the result of that record here. */
+  recordUnlisted?: boolean
 }
+/** A node already built, or one still to be read. */
+type Pending = Visit | { node: CanvasNode; children: readonly Pending[] }
 
-export type CanvasField = {
-  fieldName: string
-  node: NodeRuntimeNodeDto
-  value: unknown
-  hasContent: boolean
-  /** Bookkeeping the author rarely reads: behind "More fields" even while it has a value. */
-  isQuiet: boolean
-  /** A select whose choice opens settings of its own, shown as a line with its own list. */
-  opensDetail: boolean
-}
-
-/** One resolved map whose fields a node shows: its own, then each map merged into it. */
-export type CanvasBlock = {
-  fieldPathPrefix?: string
-  scope: NodeRuntimeResolveResponseDto
-  context: CanvasContext
-  fields: readonly CanvasField[]
-  /** Present on a merged map the author may take away again. */
-  removal?: { fieldName: string; label: string }
-}
-
-export type CanvasNode = {
-  /** The form field path of the value this node edits, or `CANVAS_ROOT_ID`. */
-  id: string
-  parentId?: string
-  depth: number
-  title: string
-  /** Settings that describe the parent, not something that happens after it. */
-  isDetail?: boolean
-  /** The value of the part's kind field, such as a trigger or an outcome code. */
-  kind?: string
-  /** The node map no longer offers this kind here; it is kept until the author changes it. */
+/** What one read of a map found, before it is placed on a node. */
+type Draft = {
+  blocks: (CanvasBlock & { fields: CanvasField[] })[]
+  rows: { row: CanvasRow; children: Pending[] }[]
   kindUnlisted: boolean
-  /** Empty until the node map resolves a value that was just added. */
-  blocks: readonly CanvasBlock[]
-  slots: readonly CanvasSlot[]
-  /** Present when the Advanced form would also let the author remove this value. */
-  removal?: { fieldName: string; rowIndex?: number; alsoClears?: readonly string[] }
-}
-
-// Method signatures on purpose: TanStack types an open record's array field names as `never`,
-// which only a bivariant parameter accepts.
-export type CanvasForm = {
-  state: { values: Record<string, unknown> }
-  pushFieldValue(field: string, value: unknown): void
-  removeFieldValue(field: string, index: number): unknown
-  setFieldValue(field: string, value: unknown): void
-  validateField(field: string, cause: 'blur'): unknown
-}
-
-/** The visible, author-editable nodes of a resolved map, in reading order. */
-export function getScopeNodes(scope: NodeRuntimeResolveResponseDto | undefined) {
-  return (
-    scope?.steps.flatMap((step) =>
-      step.sections.flatMap((section) => section.nodes.filter(isRenderableNode))
-    ) ?? []
-  )
-}
-
-/** Finds a node by its path from a resolved map's root, through any object groups on the way. */
-export function findScopeNode(
-  model: NodeRuntimeResolveResponseDto,
-  path: readonly string[],
-  scope = model,
-  fieldPathPrefix?: string
-): NodeRuntimeNodeDto | undefined {
-  for (const node of getScopeNodes(scope)) {
-    if (node.path.some((segment, index) => segment !== path[index])) continue
-    if (node.path.length === path.length) return node
-    if (node.kind !== 'GROUP' || node.groupKind !== 'OBJECT') continue
-
-    const fieldName = toAuthoringFieldName(fieldPathPrefix, node.path)
-    const child = getResolvedAuthoringScope(model, node.childMapId, fieldName)
-    if (child) return findScopeNode(model, path.slice(node.path.length), child, fieldName)
-  }
-  return undefined
-}
-
-export function isMergedPart(
-  node: NodeRuntimeNodeDto
-): node is CanvasPart<NodeRuntimeObjectGroupNodeDto, 'merged'> {
-  return (
-    node.kind === 'GROUP' &&
-    node.groupKind === 'OBJECT' &&
-    node.authoring.part?.display === 'merged'
-  )
-}
-
-export function isNodePart(node: NodeRuntimeNodeDto): node is CanvasPart<CanvasGroup, 'node'> {
-  return node.kind === 'GROUP' && node.authoring.part?.display === 'node'
 }
 
 /**
  * Projects the resolved node map and the form's current values into a tree. Each part definition
- * says whether it is a node, merged into the node that holds it, or (the default) a field.
+ * says whether it is a node, rows on the node that holds it, merged into that node, or (the
+ * default) a field. It only reads: the stored values are never regrouped.
  */
 export function buildAuthoringCanvasGraph({
+  editedFieldNames = new Set(),
   model,
+  openedRecords = new Set(),
+  recordModels = new Map(),
   rootKindLabel,
+  savedIds = new Set(),
   values
 }: {
+  /** Settings changed in this session, which stay where the author changed them. */
+  editedFieldNames?: ReadonlySet<string>
   model: NodeRuntimeResolveResponseDto
+  /** Records whose shared settings the author asked to see. */
+  openedRecords?: ReadonlySet<string>
+  /** A resolved blank record for each list of results, giving what each result may hold. */
+  recordModels?: ReadonlyMap<string, NodeRuntimeResolveResponseDto>
   rootKindLabel: string
+  /** Ids already stored; an effect with another id is new, and may still change record. */
+  savedIds?: ReadonlySet<string>
   values: Record<string, unknown>
 }): CanvasNode[] {
   const nodes: CanvasNode[] = []
 
-  const visit = (
-    entry: Pick<CanvasNode, 'id' | 'parentId' | 'depth' | 'title' | 'removal'> & {
-      mapId: string
-      group?: CanvasGroup
-      context: CanvasContext
-    }
+  const readPart = (
+    draft: Draft,
+    nodeId: string,
+    depth: number,
+    prefix: string,
+    mapId: string,
+    context: CanvasContext,
+    part: PartMeta | undefined,
+    kindFieldName: string | undefined,
+    removal?: CanvasBlock['removal'],
+    source = model
   ) => {
-    const { context, group, mapId, ...identity } = entry
-    const part = group?.authoring.part
-    const fieldPathPrefix = entry.id === CANVAS_ROOT_ID ? '' : entry.id
-    const kindFieldName = part?.kindPath && toAuthoringFieldName(fieldPathPrefix, part.kindPath)
-    const kind = kindFieldName ? getAuthoringFieldValue(values, kindFieldName) : undefined
-    const blocks: CanvasBlock[] = []
-    const slots: CanvasSlot[] = []
-    let kindUnlisted = false
-    const details: CanvasNode[] = []
-    const children: Parameters<typeof visit>[0][] = []
+    const scope = getResolvedAuthoringScope(source, mapId, prefix || undefined)
+    if (!scope) return
 
-    const readBlock = (
-      prefix: string,
-      blockMapId: string,
-      blockContext: CanvasContext,
-      blockPart: typeof part,
-      removal?: CanvasBlock['removal']
-    ) => {
-      const scope = getResolvedAuthoringScope(model, blockMapId, prefix || undefined)
-      if (!scope) return
+    const fields: CanvasField[] = []
+    draft.blocks.push({
+      fieldPathPrefix: prefix || undefined,
+      scope,
+      context,
+      fields,
+      removal
+    })
+    const blockValues = toEditorValues(getAuthoringFieldValue(values, prefix))
+    const childContext: CanvasContext = {
+      parentValues: blockValues,
+      ancestors: [blockValues, ...(context.ancestors ?? [])]
+    }
 
-      const fields: CanvasField[] = []
-      blocks.push({
-        fieldPathPrefix: prefix || undefined,
-        scope,
-        context: blockContext,
-        fields,
-        removal
-      })
-      const blockValues = toEditorValues(getAuthoringFieldValue(values, prefix))
-      const childContext: CanvasContext = {
-        parentValues: blockValues,
-        ancestors: [blockValues, ...(blockContext.ancestors ?? [])]
+    for (const node of getScopeNodes(scope)) {
+      const fieldName = toAuthoringFieldName(prefix, node.path)
+      const value = getAuthoringFieldValue(values, fieldName)
+      const alone = part?.soleChoice
+
+      if (alone?.select === node.path.join('.')) {
+        const rows = getAuthoringFieldValue(
+          values,
+          toAuthoringFieldName(prefix, alone.rows.split('.'))
+        )
+        // Nothing to ask while it holds the only value there is to hold.
+        if (value === alone.value && (!Array.isArray(rows) || rows.length <= 1)) continue
       }
 
-      for (const node of getScopeNodes(scope)) {
-        const fieldName = toAuthoringFieldName(prefix, node.path)
-        const value = getAuthoringFieldValue(values, fieldName)
-
-        if (isNodePart(node)) {
-          if (node.groupKind === 'ARRAY') {
-            const { addAction, itemLabel, removeAction } = getCollectionPresentation(node)
-            if (addAction) {
-              slots.push({
-                fieldName,
-                label: itemLabel,
-                group: node,
-                ownerMapId: blockMapId,
-                context: childContext
-              })
-            }
-            const rows = Array.isArray(value) ? value : []
-            rows.forEach((row, rowIndex) => {
+      if (isNodePart(node)) {
+        const child = { parentId: nodeId, parentRow: fieldName, depth: depth + 1 }
+        const slot: CanvasSlot = {
+          fieldName,
+          label: node.label,
+          group: node,
+          ownerMapId: mapId,
+          context: childContext,
+          soleChoice:
+            alone?.rows === node.path.join('.')
+              ? {
+                  fieldName: toAuthoringFieldName(prefix, alone.select.split('.')),
+                  value: alone.value
+                }
+              : undefined
+        }
+        if (node.authoring.part.display === 'row' && node.groupKind === 'ARRAY') {
+          const holderKind = part?.kindPath && toAuthoringFieldName(prefix, part.kindPath)
+          const chosen = holderKind ? getAuthoringFieldValue(values, holderKind) : undefined
+          readResults(draft, nodeId, depth, {
+            ...slot,
+            holderKind: part?.kindPath
+              ? setAuthoringFieldValue({}, toAuthoringFieldName(undefined, part.kindPath), chosen)
+              : undefined
+          })
+        } else if (node.groupKind === 'ARRAY') {
+          const { addAction, itemLabel, removeAction } = getCollectionPresentation(node)
+          const rows = Array.isArray(value) ? value : []
+          if (!addAction && !rows.length) continue
+          draft.rows.push({
+            row: {
+              id: fieldName,
+              label: itemLabel,
+              fieldNames: [fieldName],
+              connected: rows.length > 0,
+              slot: addAction ? { ...slot, label: itemLabel } : undefined
+            },
+            children: rows.map((row, rowIndex) => {
               const id = `${fieldName}[${rowIndex}]`
-              children.push({
+              const restores = slot.soleChoice && rows.length === 2 ? slot.soleChoice : undefined
+              return {
+                ...child,
                 id,
-                parentId: entry.id,
-                depth: entry.depth + 1,
                 mapId: node.childMapId,
                 group: node,
                 context: childContext,
@@ -223,92 +187,405 @@ export function buildAuthoringCanvasGraph({
                   rowIndex,
                   getResolvedAuthoringScope(model, node.childMapId, id)
                 ),
-                removal: removeAction ? { fieldName, rowIndex } : undefined
-              })
+                removal: removeAction ? { fieldName, rowIndex, restores } : undefined
+              }
             })
-          } else if (isRecord(value)) {
-            children.push({
-              id: fieldName,
-              parentId: entry.id,
-              depth: entry.depth + 1,
-              mapId: node.childMapId,
-              group: node,
-              context: childContext,
-              title: node.label,
-              removal: canRemoveObjectGroup(node, prefix || undefined) ? { fieldName } : undefined
-            })
-          } else if (getObjectGroupPresentation(node).addAction) {
-            slots.push({
-              fieldName,
-              label: node.label,
-              group: node,
-              ownerMapId: blockMapId,
-              context: childContext
-            })
-          }
-        } else if (isMergedPart(node) && isRecord(value)) {
-          readBlock(
-            fieldName,
-            node.childMapId,
-            childContext,
-            node.authoring.part,
-            canRemoveObjectGroup(node, prefix || undefined)
-              ? { fieldName, label: node.label }
-              : undefined
-          )
+          })
         } else {
-          const isKind = fieldName === kindFieldName
-          if (isKind && 'options' in node) {
-            kindUnlisted = node.options.some((option) => option.disabled && option.value === value)
-          }
-          fields.push({
-            fieldName,
-            node,
-            value,
-            hasContent: hasContent(value),
-            isQuiet: isKind
-              ? !part?.showsKind && !kindUnlisted
-              : Boolean(blockPart?.quietFields?.includes(node.path.join('.'))),
-            opensDetail: false
+          const present = isRecord(value)
+          const addable = !present && Boolean(getObjectGroupPresentation(node).addAction)
+          if (!present && !addable) continue
+          draft.rows.push({
+            row: {
+              id: fieldName,
+              label: node.label,
+              fieldNames: [fieldName],
+              connected: present,
+              slot: addable ? slot : undefined
+            },
+            children: present
+              ? [
+                  {
+                    ...child,
+                    id: fieldName,
+                    mapId: node.childMapId,
+                    group: node,
+                    context: childContext,
+                    title: node.label,
+                    removal: canRemoveObjectGroup(node, prefix || undefined)
+                      ? { fieldName }
+                      : undefined
+                  }
+                ]
+              : []
           })
         }
-      }
-
-      for (const [selectPath, heldPaths] of Object.entries(blockPart?.details ?? {})) {
-        const select = fields.find((field) => field.node.path.join('.') === selectPath)
-        if (!select || !('options' in select.node)) continue
-        select.opensDetail = true
-        const held = fields.filter((field) => heldPaths.includes(field.node.path.join('.')))
-        if (!held.length || !select.hasContent) continue
-
-        for (const field of held) fields.splice(fields.indexOf(field), 1)
-        const choice = select.node.options.find((option) => option.value === select.value)
-        details.push({
-          id: select.fieldName,
-          parentId: entry.id,
-          depth: entry.depth,
-          title: `${select.node.label}: ${choice?.label ?? String(select.value)}`,
-          isDetail: true,
-          kindUnlisted: false,
-          blocks: [
-            { fieldPathPrefix: prefix || undefined, scope, context: blockContext, fields: held }
-          ],
-          slots: [],
-          removal: { fieldName: select.fieldName, alsoClears: held.map((field) => field.fieldName) }
+      } else if (isMergedPart(node) && isRecord(value)) {
+        readPart(
+          draft,
+          nodeId,
+          depth,
+          fieldName,
+          node.childMapId,
+          childContext,
+          node.authoring.part,
+          undefined,
+          canRemoveObjectGroup(node, prefix || undefined)
+            ? { fieldName, label: node.label }
+            : undefined,
+          source
+        )
+      } else {
+        const isKind = fieldName === kindFieldName
+        if (isKind && 'options' in node) {
+          draft.kindUnlisted = node.options.some(
+            (option) => option.disabled && option.value === value
+          )
+        }
+        fields.push({
+          fieldName,
+          node,
+          value,
+          hasContent: hasContent(value),
+          isQuiet: isKind
+            ? !part?.showsKind && !draft.kindUnlisted
+            : Boolean(part?.quietFields?.includes(node.path.join('.'))),
+          opensDetail: false
         })
       }
     }
 
-    readBlock(fieldPathPrefix, mapId, context, part)
+    for (const [selectPath, heldPaths] of Object.entries(part?.details ?? {})) {
+      const select = fields.find((field) => field.node.path.join('.') === selectPath)
+      if (!select || !('options' in select.node)) continue
+      select.opensDetail = true
+      const held = fields.filter((field) => heldPaths.includes(field.node.path.join('.')))
+      for (const field of held) fields.splice(fields.indexOf(field), 1)
+      const choice = select.node.options.find((option) => option.value === select.value)
+      const opens = held.length > 0 && select.hasContent
+      draft.rows.push({
+        row: {
+          id: select.fieldName,
+          label: choice ? `${select.node.label}: ${choice.label}` : select.node.label,
+          fieldNames: [select.fieldName],
+          connected: opens,
+          choice: select
+        },
+        children: opens
+          ? [
+              {
+                node: {
+                  id: select.fieldName,
+                  parentId: nodeId,
+                  parentRow: select.fieldName,
+                  depth: depth + 1,
+                  title: `${select.node.label}: ${choice?.label ?? String(select.value)}`,
+                  isDetail: true,
+                  kindUnlisted: false,
+                  blocks: [{ fieldPathPrefix: prefix || undefined, scope, context, fields: held }],
+                  rows: [],
+                  removal: {
+                    fieldName: select.fieldName,
+                    alsoClears: held.map((field) => field.fieldName)
+                  }
+                },
+                children: []
+              }
+            ]
+          : []
+      })
+    }
+  }
+
+  /** One row for each result, whichever records its effects are kept in. */
+  const readResults = (draft: Draft, nodeId: string, depth: number, slot: CanvasSlot) => {
+    const { group } = slot
+    const part = group.authoring.part
+    const applies = part?.applies
+    if (!part?.kindPath || !applies || group.groupKind !== 'ARRAY') return
+    const kindPath = part.kindPath
+    const { itemLabel } = getCollectionPresentation(group)
+    const blank = recordModels.get(slot.fieldName)
+    const records = getAuthoringFieldValue(values, slot.fieldName)
+    const rows = Array.isArray(records) ? records : []
+    const optionsOf = (node: ReturnType<typeof findScopeNode>) =>
+      node && 'options' in node ? node.options : []
+    // What a stored record says about its own result, which may no longer be offered.
+    const storedOptions = (index: number) => {
+      const name = `${slot.fieldName}[${index}]`
+      const scope = index < 0 ? undefined : getResolvedAuthoringScope(model, group.childMapId, name)
+      return optionsOf(scope && findScopeNode(model, kindPath, scope, name))
+    }
+    const blankNode = blank && findScopeNode(blank, kindPath)
+    // Until the blank record is resolved, a stored one names the results it could have been.
+    const options = blankNode ? optionsOf(blankNode) : rows.length ? storedOptions(0) : []
+    const listNode = blank && findScopeNode(blank, applies.list.split('.'))
+    const codeOf = (index: number) =>
+      getAuthoringFieldValue(values, toAuthoringFieldName(`${slot.fieldName}[${index}]`, kindPath))
+    // Without the holder's kind the node map offers every result there is.
+    const offersRows = !slot.holderKind || hasContent(slot.holderKind)
+    const codes = [
+      ...options.flatMap((option) =>
+        rows.some((_, index) => codeOf(index) === option.value) || (offersRows && !option.disabled)
+          ? [String(option.value)]
+          : []
+      ),
+      ...rows.flatMap((_, index) => {
+        const code = codeOf(index)
+        return typeof code === 'string' && !options.some((option) => option.value === code)
+          ? [code]
+          : []
+      })
+    ].filter((code, index, all) => all.indexOf(code) === index)
+
+    // Records without a result yet, and the way in while there are no results to show.
+    const uncoded = rows.flatMap((_, index) => (typeof codeOf(index) === 'string' ? [] : [index]))
+    if (!codes.length || uncoded.length) {
+      draft.rows.push({
+        row: {
+          id: slot.fieldName,
+          label: itemLabel,
+          fieldNames: [slot.fieldName],
+          connected: uncoded.length > 0,
+          slot: codes.length ? undefined : { ...slot, label: itemLabel }
+        },
+        children: uncoded.flatMap(
+          (rowIndex) =>
+            readRecord({ slot, rowIndex, nodeId, depth, rowId: slot.fieldName }).children
+        )
+      })
+    }
+
+    for (const code of codes) {
+      const rowId = `${slot.fieldName}:${code}`
+      const children: Pending[] = []
+      const fieldNames = [slot.fieldName]
+      const joinable: ((kind: string | undefined) => CanvasSlot | undefined)[] = []
+      let connected = false
+      rows.forEach((_, rowIndex) => {
+        if (codeOf(rowIndex) !== code) return
+        const found = readRecord({ slot, rowIndex, code, nodeId, depth, rowId })
+        children.push(...found.children)
+        fieldNames.push(...found.fieldNames)
+        joinable.push(found.join)
+        connected ||= found.children.length > 0
+      })
+      const list = listNode?.kind === 'GROUP' ? listNode : undefined
+      draft.rows.push({
+        row: {
+          id: rowId,
+          label:
+            [
+              ...options,
+              ...storedOptions(rows.findIndex((_, index) => codeOf(index) === code))
+            ].find((option) => option.value === code)?.label ?? code,
+          fieldNames,
+          connected,
+          unlisted:
+            blankNode !== undefined &&
+            !options.some((option) => option.value === code && !option.disabled),
+          slot: list && {
+            fieldName: `${rowId}.${applies.list}`,
+            label: list.label,
+            group: list,
+            ownerMapId: group.childMapId,
+            context: slot.context
+          },
+          result: {
+            code,
+            records: slot,
+            join: (kind) => joinable.map((join) => join(kind)).find(Boolean)
+          }
+        },
+        children
+      })
+    }
+  }
+
+  const readRecord = ({
+    code,
+    depth,
+    nodeId,
+    rowId,
+    rowIndex,
+    slot
+  }: {
+    code?: string
+    depth: number
+    nodeId: string
+    rowId: string
+    rowIndex: number
+    slot: CanvasSlot
+  }) => {
+    const group = slot.group
+    const part = group.authoring.part!
+    const applies = part.applies!
+    const recordName = `${slot.fieldName}[${rowIndex}]`
+    const listName = toAuthoringFieldName(recordName, applies.list.split('.'))
+    const kindFieldName = toAuthoringFieldName(recordName, part.kindPath!)
+    const draft: Draft = { blocks: [], rows: [], kindUnlisted: false }
+    const childMapId = group.groupKind === 'ARRAY' ? group.childMapId : ''
+    readPart(draft, nodeId, depth, recordName, childMapId, slot.context, part, kindFieldName)
+
+    const list = draft.rows.find((entry) => entry.row.id === listName)
+    const effects = (list?.children ?? []) as Visit[]
+    const removal = { fieldName: slot.fieldName, rowIndex }
+    // A record that is not a plain list of effects is a node of its own.
+    if (!list || code === undefined) {
+      const resolved = draft.blocks.length > 0
+      return {
+        children: (resolved
+          ? [
+              {
+                id: recordName,
+                parentId: nodeId,
+                parentRow: rowId,
+                depth: depth + 1,
+                mapId: childMapId,
+                group,
+                context: slot.context,
+                title: getCollectionRowLabel(
+                  group as Extract<CanvasGroup, { groupKind: 'ARRAY' }>,
+                  getAuthoringFieldValue(values, recordName),
+                  rowIndex,
+                  getResolvedAuthoringScope(model, childMapId, recordName)
+                ),
+                removal
+              } satisfies Visit
+            ]
+          : []) as Pending[],
+        fieldNames: [recordName],
+        join: () => undefined
+      }
+    }
+
+    const settings = draft.blocks.flatMap((block) => block.fields)
+    const kinds = effectKinds(applies, recordName, values)
+    const covers = new Map(
+      settings.map((setting) => [
+        setting,
+        governedEffects({ applies, kinds, recordName, setting, values })
+      ])
+    )
+    const isOwn = (setting: CanvasField, index: number) =>
+      effects.length > 0 && covers.get(setting)!.length === 1 && covers.get(setting)![0] === index
+    const shared = settings.filter((setting) =>
+      effects.length ? covers.get(setting)!.length > 1 : true
+    )
+    const sharedShown = shared.filter(isShownSetting)
+    const hasSharedNode =
+      sharedShown.length > 0 ||
+      shared.some((setting) => editedFieldNames.has(setting.fieldName)) ||
+      (openedRecords.has(recordName) && shared.length > 0)
+    const covered = new Set(
+      (sharedShown.length ? sharedShown : shared).flatMap((setting) => covers.get(setting)!)
+    )
+    const pick = (fields: (setting: CanvasField) => boolean): CanvasBlock[] =>
+      draft.blocks.flatMap((block) => {
+        const picked = block.fields.filter(fields)
+        return picked.length ? [{ ...block, fields: picked, removal: undefined }] : []
+      })
+    const keepsRecord = sharedShown.some((setting) => setting.hasContent)
+    const soleChoice = list.row.slot?.soleChoice
+
+    const placed = effects.map((effect, index): Visit => {
+      const id = getAuthoringFieldValue(values, `${effect.id}.id`)
+      const isNew = typeof id === 'string' && !savedIds.has(id)
+      const others = settings.filter((setting) => !isOwn(setting, index))
+      const underShared = hasSharedNode && covered.has(index)
+      // A record that held only this effect, and settings shown on it, goes with it.
+      const takesRecord = effects.length === 1 && !keepsRecord
+      return {
+        ...effect,
+        parentId: underShared ? recordName : nodeId,
+        parentRow: underShared ? SHARED_ROW_ID : rowId,
+        depth: depth + (underShared ? 2 : 1),
+        recordBlocks: pick((setting) => isOwn(setting, index)),
+        recordUnlisted: draft.kindUnlisted,
+        removal: takesRecord ? removal : effect.removal,
+        sharedRecord:
+          effects.length > 1 && others.length
+            ? {
+                recordId: recordName,
+                records: slot,
+                code,
+                list: listName,
+                index,
+                soleChoice,
+                fields: isNew
+                  ? others.filter((setting) => !setting.isQuiet && !setting.hasContent)
+                  : []
+              }
+            : undefined
+      }
+    })
+
+    const sharedNode: Pending | undefined = hasSharedNode
+      ? {
+          node: {
+            id: recordName,
+            parentId: nodeId,
+            parentRow: rowId,
+            depth: depth + 1,
+            title: covered.size
+              ? `Shared settings: ${placed
+                  .filter((_, index) => covered.has(index))
+                  .map((effect) => effect.title)
+                  .join(', ')}`
+              : 'Settings',
+            isShared: true,
+            kindUnlisted: draft.kindUnlisted,
+            blocks: pick((setting) => shared.includes(setting)),
+            rows: covered.size
+              ? [
+                  {
+                    id: SHARED_ROW_ID,
+                    label: 'Applies to',
+                    fieldNames: [],
+                    connected: true
+                  }
+                ]
+              : [],
+            removal
+          },
+          children: placed.filter((_, index) => covered.has(index))
+        }
+      : undefined
+    const direct = placed.filter((_, index) => !(hasSharedNode && covered.has(index)))
+
+    return {
+      children: [...(sharedNode ? [sharedNode] : []), ...direct] as Pending[],
+      fieldNames: [recordName, listName],
+      join: (kind: string | undefined) =>
+        list.row.slot && acceptsEffect({ applies, kind, recordName, settings, values })
+          ? list.row.slot
+          : undefined
+    }
+  }
+
+  const visit = (entry: Pending) => {
+    if ('node' in entry) {
+      nodes.push(entry.node)
+      entry.children.forEach(visit)
+      return
+    }
+    const { context, group, mapId, recordBlocks = [], recordUnlisted, ...identity } = entry
+    const part = group?.authoring.part
+    const fieldPathPrefix = entry.id === CANVAS_ROOT_ID ? '' : entry.id
+    const kindFieldName = part?.kindPath && toAuthoringFieldName(fieldPathPrefix, part.kindPath)
+    const kind = kindFieldName ? getAuthoringFieldValue(values, kindFieldName) : undefined
+    const draft: Draft = { blocks: [], rows: [], kindUnlisted: false }
+
+    readPart(draft, entry.id, entry.depth, fieldPathPrefix, mapId, context, part, kindFieldName)
     nodes.push({
       ...identity,
       kind: typeof kind === 'string' ? kind : undefined,
-      kindUnlisted,
-      blocks,
-      slots
+      kindUnlisted: draft.kindUnlisted || Boolean(recordUnlisted),
+      blocks: draft.blocks.length ? [...draft.blocks, ...recordBlocks] : [],
+      rows: draft.rows.map(({ row }) => row)
     })
-    nodes.push(...details)
-    children.forEach(visit)
+    // In row order, so that the lines do not cross.
+    draft.rows.forEach(({ children }) => children.forEach(visit))
   }
 
   const label = values.label
@@ -321,71 +598,4 @@ export function buildAuthoringCanvasGraph({
   })
 
   return nodes
-}
-
-/** Which node holds a form field, and which of that node's fields or slots leads to it. */
-export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: string) {
-  for (const node of nodes) {
-    const slot = node.slots.find((candidate) => candidate.fieldName === fieldName)
-    if (slot) return { node, slot }
-    const field = node.blocks
-      .flatMap((block) => block.fields)
-      .find((candidate) => isSameOrInside(fieldName, candidate.fieldName))
-    if (field) return { node, field }
-  }
-  return undefined
-}
-
-export function isSameOrInside(fieldName: string, container: string) {
-  return (
-    fieldName === container ||
-    fieldName.startsWith(`${container}.`) ||
-    fieldName.startsWith(`${container}[`)
-  )
-}
-
-/** Adds an already built part to the form, returning the id of its node. */
-export function attachCanvasPart(form: CanvasForm, slot: CanvasSlot, part: unknown): string {
-  const { fieldName, group } = slot
-  if (group.groupKind === 'OBJECT') {
-    form.setFieldValue(fieldName, part)
-    return fieldName
-  }
-
-  const rows = getAuthoringFieldValue(form.state.values, fieldName)
-  if (!Array.isArray(rows)) {
-    form.setFieldValue(fieldName, [part])
-    return `${fieldName}[0]`
-  }
-  form.pushFieldValue(fieldName, part)
-  return `${fieldName}[${rows.length}]`
-}
-
-export function removeCanvasPart(form: CanvasForm, removal: NonNullable<CanvasNode['removal']>) {
-  const { alsoClears = [], fieldName, rowIndex } = removal
-  for (const name of alsoClears) form.setFieldValue(name, undefined)
-  if (rowIndex === undefined) form.setFieldValue(fieldName, undefined)
-  else form.removeFieldValue(fieldName, rowIndex)
-}
-
-/** An unset toggle reads as "not used", so it does not take room on the node. */
-function hasContent(value: unknown): boolean {
-  if (value === undefined || value === null || value === false) return false
-  if (typeof value === 'string') return value.trim().length > 0
-  if (Array.isArray(value)) return value.length > 0
-  if (isRecord(value)) return Object.values(value).some(hasContent)
-  return true
-}
-
-/** How a node's way in is marked when a part it requires has not been added. */
-export function markSlots(
-  missing: readonly { fieldName: string }[],
-  slots: readonly CanvasSlot[],
-  failedNames: ReadonlySet<string>
-): 'failed' | 'to-fill' | undefined {
-  const names = missing
-    .map((entry) => entry.fieldName)
-    .filter((name) => slots.some((slot) => slot.fieldName === name))
-  if (!names.length) return undefined
-  return names.some((name) => failedNames.has(name)) ? 'failed' : 'to-fill'
 }

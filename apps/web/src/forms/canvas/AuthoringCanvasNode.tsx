@@ -1,13 +1,19 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { useEffect } from 'react'
+import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { ActionIcon } from '@mantine/core'
-import { Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import * as styles from './AuthoringCanvas.css'
 
 export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowNode>) {
-  const { emptyAdd, isDetail, kindUnlisted, onRemove, parentTitle, title } = data
+  const { isDetail, kindUnlisted, onRemove, parentTitle, rows, title } = data
   const { Icon, tone } = data.isRoot ? ROOT_PART_ICON : getCanvasPartIcon(data.kind)
+
+  // Lines start at the rows' connectors, which React Flow only measures again when asked.
+  const updateNodeInternals = useUpdateNodeInternals()
+  const rowIds = rows.map((row) => row.id).join(' ')
+  useEffect(() => updateNodeInternals(id), [id, rowIds, updateNodeInternals])
 
   return (
     <div
@@ -30,13 +36,6 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
         position={Position.Left}
         isConnectable={false}
       />
-      <Handle
-        className={styles.handle}
-        type='target'
-        id='detail'
-        position={Position.Top}
-        isConnectable={false}
-      />
       <div className={styles.nodeHeader}>
         <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
         <h2 className={styles.nodeTitle}>{title}</h2>
@@ -54,40 +53,35 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
           </ActionIcon>
         ) : null}
       </div>
-      <div className={`${styles.nodeBody} nopan`}>
-        {data.fields}
-        {emptyAdd ? (
-          <button
-            type='button'
-            className={styles.emptyAdd}
-            data-missing={emptyAdd.missing}
-            disabled={emptyAdd.disabled}
-            onClick={emptyAdd.onOpen}
-          >
-            <Plus size={16} aria-hidden='true' />
-            {emptyAdd.label}{' '}
-            {emptyAdd.missing ? (
-              <span className={styles.emptyAddStatus}>
-                {emptyAdd.missing === 'failed' ? 'Required' : 'To fill in'}
-              </span>
-            ) : null}
-          </button>
-        ) : null}
-      </div>
-      {data.addMenu}
-      <Handle
-        className={styles.handle}
-        type='source'
-        position={Position.Right}
-        isConnectable={false}
-      />
-      <Handle
-        className={styles.handle}
-        type='source'
-        id='detail'
-        position={Position.Bottom}
-        isConnectable={false}
-      />
+      <div className={`${styles.nodeBody} nopan`}>{data.fields}</div>
+      {rows.length ? (
+        <ul className={`${styles.ports} nopan`}>
+          {rows.map((row) => (
+            <li
+              key={row.id}
+              className={styles.port}
+              data-missing={row.missing}
+              data-row-fields={row.fieldNames.join(' ')}
+            >
+              <span className={styles.portLabel}>{row.label}</span>
+              {row.unlisted ? <span className={styles.warningBadge}>Not offered here</span> : null}
+              {row.missing ? (
+                <span className={styles.portStatus}>
+                  {row.missing === 'failed' ? 'Required' : 'To fill in'}
+                </span>
+              ) : null}
+              {row.control}
+              <Handle
+                className={styles.handle}
+                type='source'
+                id={row.id}
+                position={Position.Right}
+                isConnectable={false}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   )
 }

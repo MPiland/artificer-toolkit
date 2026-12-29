@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore } from '@tanstack/react-form'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { Button, Group, Modal, Text, useComputedColorScheme, VisuallyHidden } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
@@ -14,30 +14,37 @@ import {
 import { useConvex } from 'convex/react'
 import '@xyflow/react/style.css'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
-import { fetchNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
+import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
+import { fetchNodeRuntimeResolve, getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import { StructuralChangeConfirmationModal } from '../rendering/StructuralChangeConfirmationModal'
+import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
 import { useStructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
-import { getAuthoringFieldValue } from '../utils/pathUtils'
+import { getAuthoringFieldValue, setAuthoringFieldValue } from '../utils/pathUtils'
+import { isRecord } from '../utils/valueGuards'
 import {
   findMissingRequiredFields,
   type MissingRequiredField
 } from '../validation/authoringProgress'
 import { AuthoringCanvasAddMenu } from './AuthoringCanvasAddMenu'
+import { AuthoringCanvasChoiceMenu } from './AuthoringCanvasChoiceMenu'
 import { AuthoringCanvasFields } from './AuthoringCanvasFields'
+import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
 import {
   attachCanvasPart,
-  buildAuthoringCanvasGraph,
   isSameOrInside,
   locateCanvasField,
-  markSlots,
+  markRow,
   removeCanvasPart,
+  type CanvasField,
   type CanvasForm,
   type CanvasNode,
+  type CanvasRemoval,
+  type CanvasRow,
   type CanvasSlot
-} from './authoringCanvasGraph'
+} from './authoringCanvasModel'
 import {
   CANVAS_NODE_OPEN_WIDTH,
   CANVAS_NODE_WIDTH,
@@ -47,7 +54,7 @@ import {
 } from './authoringCanvasLayout'
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
-import { createCanvasPart } from './createCanvasPart'
+import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
 
 type FormValues = Record<string, unknown>
@@ -60,14 +67,16 @@ type AuthoringCanvasProps = {
 }
 
 type CanvasFocus = { nodeId: string; fieldName?: string }
-type CanvasRemoval = {
+type PendingRemoval = {
   title: string
-  target: NonNullable<CanvasNode['removal']>
+  target: CanvasRemoval
   nextSelectedId?: string
 }
 
 const nodeTypes = { authoring: AuthoringCanvasNode }
 const ALL_FIELDS = 'all:'
+/** Marks a record whose shared settings were asked for. */
+const SHARED = 'shared:'
 
 /** A second view of an authored form: the same node map and form state, edited as a tree. */
 export const AuthoringCanvas = withForm({
@@ -88,19 +97,61 @@ export const AuthoringCanvas = withForm({
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
     const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
     const [focus, setFocus] = useState<CanvasFocus>()
-    const [removal, setRemoval] = useState<CanvasRemoval>()
+    const [removal, setRemoval] = useState<PendingRemoval>()
     const [isBusy, setIsBusy] = useState(false)
     const [failedNames, setFailedNames] = useState<ReadonlySet<string>>(new Set())
     const handledFocus = useRef(focus)
     const hasFitted = useRef(false)
     const anchor = useRef<{ id: string; position: CanvasPosition }>(undefined)
 
-    const graph = buildAuthoringCanvasGraph({ model, rootKindLabel, values })
-    const positions = layoutAuthoringCanvas(graph, sizes)
-    const missing = listMissing(model, values)
+    const openedRecords = new Set(
+      [...expanded].flatMap((key) => (key.startsWith(SHARED) ? [key.slice(SHARED.length)] : []))
+    )
+    const savedIds = collectIds(form.options.defaultValues)
     const editedFieldNames = new Set(
       Object.entries(fieldMeta).flatMap(([name, meta]) => (meta?.isDirty ? [name] : []))
     )
+    const read = (recordModels?: ReadonlyMap<string, NodeRuntimeResolveResponseDto>) =>
+      buildAuthoringCanvasGraph({
+        editedFieldNames,
+        model,
+        openedRecords,
+        recordModels,
+        rootKindLabel,
+        savedIds,
+        values
+      })
+    // Which results a list can hold comes from resolving a blank record of its own.
+    const resultSlots = read().flatMap((node) =>
+      node.rows.flatMap((row) => {
+        const slot = row.result?.records ?? row.slot
+        return slot?.group.authoring.part?.display === 'row' ? [slot] : []
+      })
+    )
+    // Holders of the same kind share a blank record, and so one query.
+    const blankKey = (slot: CanvasSlot) => JSON.stringify([slot.group.childMapId, slot.holderKind])
+    const blankSlots = [...new Map(resultSlots.map((slot) => [blankKey(slot), slot])).values()]
+    const blankModels = useQueries({
+      queries: blankSlots.map((slot) => ({
+        ...getNodeRuntimeResolve({
+          mapId: slot.group.childMapId,
+          systemId,
+          values: withoutIds(createDefaultCanvasPart(slot, 0)),
+          parentValues: slot.holderKind
+        }),
+        select: expandNodeRuntimeResponse
+      }))
+    })
+    const recordModels = new Map(
+      resultSlots.flatMap((slot) => {
+        const index = blankSlots.findIndex((other) => blankKey(other) === blankKey(slot))
+        const data = blankModels[index]?.data
+        return data ? [[slot.fieldName, data] as const] : []
+      })
+    )
+    const graph = read(recordModels)
+    const positions = layoutAuthoringCanvas(graph, sizes)
+    const missing = listMissing(model, values)
     const isMeasured = graph.every((node) => sizes[node.id])
     const selectedPosition = selectedId === undefined ? undefined : positions.get(selectedId)
 
@@ -170,38 +221,89 @@ export const AuthoringCanvas = withForm({
         message: 'Your values are still here. Check your connection and try again.'
       })
 
-    const add = async (slot: CanvasSlot, kind?: string) => {
+    const build = (slot: CanvasSlot, kind?: string) => {
+      const rows = getAuthoringFieldValue(form.state.values, slot.fieldName)
+      return createCanvasPart({
+        convex,
+        kind,
+        queryClient,
+        rowCount: Array.isArray(rows) ? rows.length : 0,
+        slot,
+        systemId
+      })
+    }
+    const change = async (failure: string, apply: () => Promise<string>) => {
       setIsBusy(true)
       try {
-        const rows = getAuthoringFieldValue(values, slot.fieldName)
-        const part = await createCanvasPart({
-          convex,
-          kind,
-          queryClient,
-          rowCount: Array.isArray(rows) ? rows.length : 0,
-          slot,
-          systemId
-        })
-        const id = attachCanvasPart(canvasForm, slot, part)
+        const id = await apply()
         setSelectedId(id)
         setFocus({ nodeId: id })
       } catch {
-        reportFailure('The part was not added')
+        reportFailure(failure)
       } finally {
         setIsBusy(false)
       }
     }
+    const add = (row: CanvasRow, slot: CanvasSlot, kind?: string) =>
+      change('The part was not added', async () => {
+        const { result } = row
+        if (!result) return attachCanvasPart(canvasForm, slot, await build(slot, kind))
+
+        let list = result.join(kind)
+        if (!list) {
+          const record = await build(result.records, result.code)
+          attachCanvasPart(canvasForm, result.records, record)
+          list = buildAuthoringCanvasGraph({
+            model: await resolveCurrent(),
+            recordModels,
+            rootKindLabel,
+            values: form.state.values
+          })
+            .flatMap((node) => node.rows)
+            .find((candidate) => candidate.id === row.id)
+            ?.result?.join(kind)
+        }
+        if (!list) throw new Error('No record accepts the new effect.')
+        return attachCanvasPart(canvasForm, list, await build(list, kind))
+      })
+    // A new effect leaves the record it shares, so that the setting does not reach the others.
+    const split = (node: CanvasNode, field: CanvasField) =>
+      change('The setting was not added', async () => {
+        const { code, index, list, recordId, records, soleChoice } = node.sharedRecord!
+        const effects = getAuthoringFieldValue(form.state.values, list) as unknown[]
+        const relative = (fieldName: string) => fieldName.slice(recordId.length + 1)
+        let record = setAuthoringFieldValue(await build(records, code), relative(list), [
+          effects[index]
+        ])
+        if (soleChoice) {
+          record = setAuthoringFieldValue(record, relative(soleChoice.fieldName), soleChoice.value)
+        }
+        removeCanvasPart(canvasForm, {
+          fieldName: list,
+          rowIndex: index,
+          restores: effects.length === 2 ? soleChoice : undefined
+        })
+        const id = attachCanvasPart(canvasForm, records, record)
+        const fieldName = `${id}.${relative(field.fieldName)}`
+        if (field.node.kind === 'GROUP' && field.node.groupKind === 'OBJECT') {
+          canvasForm.setFieldValue(fieldName, createDefaultAuthoringObjectItem(field.node))
+        }
+        setExpanded((keys) => new Set([...keys, fieldName]))
+        return `${id}.${relative(list)}[0]`
+      })
+    const resolveCurrent = () =>
+      fetchNodeRuntimeResolve(queryClient, {
+        mapId: model.mapId,
+        systemId,
+        values: toResolvedNodeValues(form.state.values)
+      })
 
     // Fields that are not on screen have no validators, so the node map itself says what is missing.
     const activate = async () => {
       setIsBusy(true)
       try {
         const current = toResolvedNodeValues(form.state.values)
-        const currentModel = await fetchNodeRuntimeResolve(queryClient, {
-          mapId: model.mapId,
-          systemId,
-          values: current
-        })
+        const currentModel = await resolveCurrent()
         const stillMissing = listMissing(currentModel, current)
         const [first] = stillMissing
         setFailedNames(new Set(stillMissing.map((entry) => entry.fieldName)))
@@ -212,6 +314,7 @@ export const AuthoringCanvas = withForm({
 
         const currentGraph = buildAuthoringCanvasGraph({
           model: currentModel,
+          recordModels,
           rootKindLabel,
           values: current
         })
@@ -235,7 +338,15 @@ export const AuthoringCanvas = withForm({
       }
     }
 
-    const titles = new Map(graph.map((node) => [node.id, node.title]))
+    const nodesById = new Map(graph.map((node) => [node.id, node]))
+    // A node is named by the result it follows, which shared settings in between do not change.
+    const parentTitleOf = (node: CanvasNode): string | undefined => {
+      const parent = node.parentId === undefined ? undefined : nodesById.get(node.parentId)
+      if (!parent) return undefined
+      if (parent.isShared) return parentTitleOf(parent)
+      const row = parent.rows.find((candidate) => candidate.id === node.parentRow)
+      return row?.result ? row.label : parent.title
+    }
     const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => {
       const nodeRemoval = node.removal
       const nodeMissing = missing.filter(
@@ -244,20 +355,43 @@ export const AuthoringCanvas = withForm({
       const hasOpenField =
         node.isDetail ||
         node.blocks.some((block) => block.fields.some((field) => expanded.has(field.fieldName)))
-      const [slot, ...otherSlots] = node.slots
-      const hasNext = graph.some((other) => other.parentId === node.id && !other.isDetail)
-      const emptyAdd =
-        slot && !hasNext
-          ? {
-              label: otherSlots.length ? 'Add part' : `Add ${slot.label.toLocaleLowerCase()}`,
-              disabled: isBusy || guard.blocked,
-              missing: markSlots(nodeMissing, node.slots, failedNames),
-              onOpen: () => {
-                setSelectedId(node.id)
-                setMenuId(node.id)
+      const rows = node.rows.map((row) => {
+        const menuKey = `${node.id} ${row.id}`
+        const { choice, slot } = row
+        return {
+          id: row.id,
+          label: row.label,
+          fieldNames: row.fieldNames,
+          connected: row.connected,
+          unlisted: row.unlisted,
+          missing: markRow(nodeMissing, row, failedNames),
+          control: choice ? (
+            <AuthoringCanvasChoiceMenu
+              disabled={guard.blocked}
+              field={choice}
+              onChoose={(nextValue) =>
+                guard.request({
+                  commit: () => canvasForm.setFieldValue(choice.fieldName, nextValue),
+                  fieldName: choice.fieldName,
+                  label: choice.node.label,
+                  nextValue
+                })
               }
-            }
-          : undefined
+            />
+          ) : slot ? (
+            <AuthoringCanvasAddMenu
+              disabled={isBusy || guard.blocked}
+              label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
+              onAdd={(chosen, kind) => void add(row, chosen, kind)}
+              onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
+              opened={menuId === menuKey}
+              quiet={row.connected}
+              slots={[slot]}
+              systemId={systemId}
+            />
+          ) : null
+        }
+      })
 
       return {
         id: node.id,
@@ -268,13 +402,13 @@ export const AuthoringCanvas = withForm({
         zIndex: node.id === selectedId ? 1 : 0,
         data: {
           title: node.title,
-          parentTitle: node.parentId === undefined ? undefined : titles.get(node.parentId),
+          parentTitle: parentTitleOf(node),
           kind: node.kind,
           kindUnlisted: node.kindUnlisted,
           isRoot: node.parentId === undefined,
           isDetail: node.isDetail,
-          emptyAdd,
-          isSelected: node.id === selectedId || node.id === menuId,
+          rows,
+          isSelected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
           onSelect: () => setSelectedId(node.id),
           onRemove: nodeRemoval
             ? () =>
@@ -292,6 +426,14 @@ export const AuthoringCanvas = withForm({
               guard={guard}
               missing={nodeMissing}
               node={node}
+              onOpenShared={(recordId) => {
+                setExpanded(
+                  (keys) => new Set([...keys, `${SHARED}${recordId}`, `${ALL_FIELDS}${recordId}`])
+                )
+                setSelectedId(recordId)
+                setFocus({ nodeId: recordId })
+              }}
+              onSplit={(field) => void split(node, field)}
               onRemove={({ fieldName, label }) =>
                 setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
               }
@@ -300,18 +442,7 @@ export const AuthoringCanvas = withForm({
               showsAll={expanded.has(`${ALL_FIELDS}${node.id}`)}
               systemId={systemId}
             />
-          ),
-          addMenu: node.slots.length ? (
-            <AuthoringCanvasAddMenu
-              disabled={isBusy || guard.blocked}
-              nodeTitle={node.title}
-              onAdd={(slot, kind) => void add(slot, kind)}
-              onOpenedChange={(opened) => setMenuId(opened ? node.id : undefined)}
-              opened={menuId === node.id}
-              slots={node.slots}
-              systemId={systemId}
-            />
-          ) : null
+          )
         }
       }
     })
@@ -324,12 +455,8 @@ export const AuthoringCanvas = withForm({
               source: node.parentId,
               target: node.id,
               focusable: false,
-              ...(node.isDetail && {
-                sourceHandle: 'detail',
-                targetHandle: 'detail',
-                type: 'straight',
-                className: styles.detailEdge
-              })
+              sourceHandle: node.parentRow,
+              ...(node.isDetail && { className: styles.detailEdge })
             }
           ]
     )
@@ -460,12 +587,32 @@ function findFocusElement(container: HTMLElement | null, { fieldName, nodeId }: 
       .filter((control) => control.type !== 'hidden')
       .at(-1)
   }
-  const row = [...node.querySelectorAll<HTMLElement>('[data-field-name]')].find((candidate) =>
-    isSameOrInside(fieldName, candidate.dataset.fieldName ?? '')
-  )
-  return (
-    row?.querySelector<HTMLElement>('[contenteditable="true"], button') ??
-    node.querySelector<HTMLElement>('[data-add-menu]')
+  const row =
+    [...node.querySelectorAll<HTMLElement>('[data-field-name]')].find((candidate) =>
+      isSameOrInside(fieldName, candidate.dataset.fieldName ?? '')
+    ) ??
+    [...node.querySelectorAll<HTMLElement>('[data-row-fields]')].find((candidate) =>
+      candidate.dataset.rowFields?.split(' ').includes(fieldName)
+    )
+  return row?.querySelector<HTMLElement>('[contenteditable="true"], button') ?? node
+}
+
+/** Every id held anywhere in a value. */
+function collectIds(value: unknown, ids = new Set<string>()): ReadonlySet<string> {
+  if (Array.isArray(value)) value.forEach((entry) => collectIds(entry, ids))
+  else if (isRecord(value)) {
+    if (typeof value.id === 'string') ids.add(value.id)
+    Object.values(value).forEach((entry) => collectIds(entry, ids))
+  }
+  return ids
+}
+
+/** A default part has new ids each time it is built, which would make every query a new one. */
+function withoutIds(value: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, entry]) =>
+      key === 'id' ? [] : [[key, isRecord(entry) ? withoutIds(entry) : entry]]
+    )
   )
 }
 
