@@ -1,30 +1,255 @@
-import fs from 'node:fs'
-const f = process.argv[2]
-const lines = fs.readFileSync(f, 'utf8').split('\n').reverse()
-for (const l of lines) {
-  if (!l.includes('sandInTheEyes')) continue
-  let j
-  try {
-    j = JSON.parse(l)
-  } catch {
-    continue
+import {
+  currentSrdDefinition,
+  srdCreatureActor
+} from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import type { LiveSessionWebSocketServerMessageDto } from '@artificer-toolkit/schema/api/liveSessions'
+import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
+import { CONDITION_RULE_STATE_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
+import { conditionRuleStateReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/ruleState'
+import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import { applySceneDelta } from '@artificer-toolkit/shared/vtt'
+import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { testUuid } from '../src/testing/liveCaptureFixture.js'
+import { plainWolf } from '../src/testing/movementPlannerFixture.js'
+import { closeTrackedSockets, connectPlayer, ROOM_REPLY_WAIT } from './liveRoomFixture.js'
+import { movementRoom, type MovementRoomConfig } from './movementRoomFixture.js'
+import { readRoomHistory } from './roomHistoryReads.js'
+
+/** What the room sends a player follows the Scene's light and their creature's sight (D239). */
+
+const HERO_ID = testUuid(0xd390)
+const LURKER_ID = testUuid(0xd391)
+const HERO_AT = { x: 150, y: 150 }
+/** Within the torch's reach, and well outside it. */
+const LIT = { x: 350, y: 150 }
+const UNLIT = { x: 850, y: 150 }
+const torch: CampaignSceneStateDto['lights'][number] = {
+  id: testUuid(0xd392),
+  kind: 'POINT',
+  position: HERO_AT,
+  brightRadius: 150,
+  dimRadius: 300,
+  color: '#ffffff',
+  intensity: 1
+}
+
+afterEach(() => {
+  closeTrackedSockets()
+  vi.restoreAllMocks()
+})
+
+/** A homebrew condition whose authored rules take away every sense that relies on sight. */
+const sandInTheEyes = (() => {
+  const id = testUuid(0xd393)
+  const document = conditionRuleStateReusableDefinitionDocumentDtoSchema.parse({
+    schemaVersion: 1,
+    kind: 'CONDITION_RULE_STATE',
+    id,
+    gameSystemId: SRD_SYSTEM_ID,
+    capabilitySuppressions: [],
+    perceptionContributions: [
+      {
+        id: testUuid(0xd394),
+        order: 0,
+        kind: 'SENSE_SUPPRESS',
+        senseDefinitionIds: [],
+        channels: ['VISUAL']
+      }
+    ],
+    mechanics: []
+  })
+  return currentSrdDefinition({
+    id,
+    definitionFamilyKey: CONDITION_RULE_STATE_DEFINITION_FAMILY_KEY,
+    label: 'Sand in the Eyes',
+    description: null,
+    document,
+    checksum: checksumRuleDocument(document)
+  })
+})()
+
+/** The player's Hero beside its torch, and a Lurker, both plain Wolves with no special sense. */
+async function darkRoom(config: {
+  lurkerAt: { x: number; y: number }
+  light?: MovementRoomConfig['sceneOverrides']
+  heroConditionIds?: readonly string[]
+}) {
+  const room = await movementRoom({
+    actors: [
+      srdCreatureActor({
+        id: LURKER_ID,
+        creature: { ...plainWolf, label: 'Lurker' },
+        disposition: 'NEUTRAL'
+      }),
+      srdCreatureActor({
+        id: HERO_ID,
+        creature: { ...plainWolf, label: 'Hero' },
+        disposition: 'NEUTRAL',
+        conditionIds: config.heroConditionIds
+      })
+    ],
+    moverActorId: LURKER_ID,
+    positions: { [LURKER_ID]: config.lurkerAt, [HERO_ID]: HERO_AT },
+    playerControlledActorIds: [HERO_ID],
+    sceneOverrides: { ambientIllumination: 'ORDINARY_DARKNESS', lights: [torch], ...config.light },
+    definitions: [sandInTheEyes]
+  })
+  const player = await connectPlayer(room.base)
+  player.socket.send(JSON.stringify({ type: 'SUBSCRIBE_ENCOUNTER_SESSION', timeline: false }))
+  await vi.waitFor(() => {
+    expect(playerMap(player.messages)).toBeDefined()
+    expect(playerList(player.messages)).toBeDefined()
+  }, ROOM_REPLY_WAIT)
+  const lurkerTokenId = room.scene.tokens.find(({ label }) => label === 'Lurker')!.id
+
+  const sendScene = async (command: Record<string, unknown>) => {
+    const commandId = crypto.randomUUID()
+    const answer = await room.send(commandId, {
+      scope: 'SCENE',
+      command: { commandId, sceneId: room.scene.id, ...command }
+    })
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
   }
-  for (const c of j.message?.content ?? []) {
-    const cmd = c?.input?.command
-    if (
-      cmd?.includes('| Set-Content apps/session-worker/test/nativeRoomSceneLight.test.ts') &&
-      cmd.startsWith("@'")
-    ) {
-      let t = cmd.slice(3, cmd.indexOf("\n'@ | Set-Content"))
-      t = t
-        .replace("api/liveSessions'", "api/liveSessions'")
-        .replace(
-          /creature: plainWolf,\s+label: '(\w+)'/g,
-          "creature: { ...plainWolf, label: '$1' }"
-        )
-      fs.writeFileSync('apps/session-worker/test/nativeRoomSceneLight.test.ts', t + '\n')
-      console.log(t.length)
-      process.exit()
-    }
+  return {
+    ...room,
+    player,
+    lurkerTokenId,
+    setLight: (illumination: string, expectedSceneVersion: number) =>
+      sendScene({
+        type: 'SET_SCENE_AMBIENT_ILLUMINATION',
+        daylight: false,
+        expectedSceneVersion,
+        illumination
+      }),
+    async updateActor(change: Record<string, unknown>) {
+      const commandId = crypto.randomUUID()
+      const answer = await room.send(commandId, {
+        scope: 'ENCOUNTER',
+        command: {
+          type: 'UPDATE_ACTOR',
+          encounterId: room.encounterId,
+          commandId,
+          expectedVersion: (await readRoomHistory(room.base.stub)).runs[0]!.version,
+          ...change
+        }
+      })
+      expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    },
+    /** Waits until the player's map and Encounter list show exactly these creatures. */
+    showsPlayer: (map: string[], list = map) =>
+      vi.waitFor(() => {
+        expect(playerMap(player.messages)).toEqual([...map].sort())
+        expect(playerList(player.messages)).toEqual([...list].sort())
+      }, ROOM_REPLY_WAIT)
   }
 }
+
+/** The creatures on the player's map: the last snapshot with every later delta applied. */
+function playerMap(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
+  let scene: CampaignSceneStateDto | null = null
+  for (const message of messages) {
+    if (message.type === 'STATE_SYNC') scene = message.state.scene
+    if (message.type !== 'COMMAND_COMMITTED' || !scene) continue
+    if (message.delta?.scope === 'SCENE_VERSION')
+      scene = { ...scene, version: message.delta.version }
+    if (message.delta?.scope === 'SCENE' && message.delta.result.delta)
+      scene = applySceneDelta(scene, message.delta.result.delta, message.delta.result.version)
+  }
+  return scene?.tokens.map(({ label }) => label).sort()
+}
+
+/** The creatures in the player's last Encounter list. */
+function playerList(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
+  return messages
+    .flatMap((message) =>
+      message.type === 'ENCOUNTER_SESSION' && message.session.held
+        ? [message.session.state.encounter?.actors ?? []]
+        : []
+    )
+    .at(-1)
+    ?.map(({ label }) => label)
+    .sort()
+}
+
+describe('a creature the player cannot see in darkness (VTT_UI-10.5)', () => {
+  it('is in no payload the player receives until light reaches it', async () => {
+    const room = await darkRoom({ lurkerAt: UNLIT })
+    await room.showsPlayer(['Hero'])
+    const sent = JSON.stringify(room.player.messages)
+    expect(sent).not.toContain('Lurker')
+    expect(sent).not.toContain(room.lurkerTokenId)
+    expect(sent).not.toContain(LURKER_ID)
+    // The GM's browser has it all along.
+    expect(JSON.stringify(room.base.messages)).toContain(room.lurkerTokenId)
+
+    await room.setLight('BRIGHT', 0)
+    await room.showsPlayer(['Hero', 'Lurker'])
+  }, 60_000)
+
+  it('leaves the player when it walks out of the light, and returns when it walks back', async () => {
+    const room = await darkRoom({ lurkerAt: LIT })
+    await room.showsPlayer(['Hero', 'Lurker'])
+
+    const out = await room.move([LIT, UNLIT])
+    expect(out.type, JSON.stringify(out)).toBe('COMMAND_COMMITTED')
+    await room.showsPlayer(['Hero'])
+    // The player learns that it left, never where it went.
+    const after = room.player.messages.slice(-1)
+    expect(JSON.stringify(room.player.messages)).not.toContain(JSON.stringify(UNLIT))
+    expect(JSON.stringify(after)).not.toContain('Lurker')
+
+    const back = await room.teleport(
+      [UNLIT, LIT],
+      (await readRoomHistory(room.base.stub)).runs[0]!.version,
+      1
+    )
+    expect(back.type, JSON.stringify(back)).toBe('COMMAND_COMMITTED')
+    await room.showsPlayer(['Hero', 'Lurker'])
+  }, 60_000)
+
+  it('is listed by name when the GM reveals it, and still not drawn', async () => {
+    const room = await darkRoom({ lurkerAt: UNLIT })
+    await room.showsPlayer(['Hero'])
+    await room.updateActor({ actorId: LURKER_ID, reveal: 'NAMED' })
+    await room.showsPlayer(['Hero'], ['Hero', 'Lurker'])
+  }, 60_000)
+})
+
+describe("the GM's Scene light (VTT_UI-10.1)", () => {
+  it("reaches every player's map and changes who they see", async () => {
+    const room = await darkRoom({
+      lurkerAt: UNLIT,
+      light: { ambientIllumination: 'BRIGHT' }
+    })
+    await room.showsPlayer(['Hero', 'Lurker'])
+    await room.setLight('ORDINARY_DARKNESS', 0)
+    await room.showsPlayer(['Hero'])
+    await room.setLight('DIM', 1)
+    await room.showsPlayer(['Hero', 'Lurker'])
+    const lights = room.player.messages.flatMap((message) =>
+      message.type === 'COMMAND_COMMITTED' &&
+      message.delta?.scope === 'SCENE' &&
+      message.delta.result.delta
+        ? [JSON.stringify(message.delta.result.delta)]
+        : []
+    )
+    expect(lights.some((delta) => delta.includes('ORDINARY_DARKNESS'))).toBe(true)
+    expect(lights.some((delta) => delta.includes('"DIM"'))).toBe(true)
+  }, 60_000)
+})
+
+describe('a condition that blocks sight (VTT_UI-10.3)', () => {
+  it('leaves the player their own creature only, and gives the map back when it ends', async () => {
+    const room = await darkRoom({
+      lurkerAt: LIT,
+      light: { ambientIllumination: 'BRIGHT' },
+      heroConditionIds: [sandInTheEyes.id]
+    })
+    await room.showsPlayer(['Hero'])
+    expect(JSON.stringify(room.player.messages)).not.toContain(room.lurkerTokenId)
+    await room.updateActor({ actorId: HERO_ID, conditions: [] })
+    await room.showsPlayer(['Hero', 'Lurker'])
+  }, 60_000)
+})
