@@ -295,10 +295,11 @@ export async function readNativeLiveMovementInputs(input: {
     checksumCanonicalJson(command.path[0]) !== checksumCanonicalJson(token.position)
   )
     throw new Error('Movement path does not begin at the current token position.')
-  const { actors, activeEffectsByActorId } = await readNativeLiveActorsAndEffects({
+  const { actors, activeEffectsByActorId, departedActors } = await readNativeLiveActorsAndEffects({
     state,
     capture
   })
+  const departedActorIds = new Set(departedActors.map((actor) => actor.id))
   const occupiesSpace = encounterTokenOccupiesSpace(actors, actorIdByTokenId)
   const teleportCastCommandId =
     !save.movementResolution && command.movementKind === 'TELEPORT'
@@ -464,6 +465,7 @@ export async function readNativeLiveMovementInputs(input: {
       : {
           ...buildEncounterMovementReactionFacts({
             state,
+            departedActorIds,
             userId: scope.expectedUserId,
             campaignOwnerUserId: movement.campaignOwnerUserId,
             targets,
@@ -551,6 +553,7 @@ export async function readNativeLiveMovementInputs(input: {
     system,
     spells,
     actors,
+    departedActorIds,
     targets,
     actorIdByTokenId,
     token,

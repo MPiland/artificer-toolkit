@@ -574,6 +574,14 @@ an earlier freeze when the decision counts the frozen actor (`turnDecisionNeedsD
 recovers a Run already waiting on it. The Encounter revision fence compares only the Characters the lease
 observes, which are the assigned ones.
 
+Nor can anything else be answered for a departed Character: the room plans nothing for their actor, and
+movement reaction facts leave them out, so other creatures still move and react. A pending action or move
+that only they could carry on is not discarded; the GM's void closes it and applies nothing, where it would
+otherwise be refused or declined (`readRuleOccurrenceVoid`): their Concentration, repeat or massive-damage
+save (with every save queued behind it also theirs), their concealment, escape or check action, a move
+contest they are in, and any decision inside their own move. A queue that still holds another creature's
+save stays refused.
+
 **Hold ends (D152).** The same post-commit task then runs the relationship end sweep
 ([roomRelationshipEnds.ts](../../apps/session-worker/src/roomRelationshipEnds.ts)) on the journal head. For
 each ACTIVE Run, an actor relationship ends when its source can't act (DEFEATED or INCAPACITATED, as
