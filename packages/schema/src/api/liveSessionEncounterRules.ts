@@ -329,12 +329,16 @@ export const liveSessionEncounterRulesInputSchema = lazySchema(() =>
   })
 )
 
-/** An Encounter capture's Run INPUTS: its state and System. */
+/**
+ * An Encounter capture's Run INPUTS: its state, its System and its Characters who left the Campaign
+ * (D81), frozen as they left. No rule reads those, so their ACTOR captures are refused.
+ */
 const liveSessionEncounterInputsResponseSchema = lazySchema(() =>
   z.strictObject({
     kind: z.literal('INPUTS'),
     revisions: liveSessionRulesRevisionsSchema,
     state: encounterRunStateSchema,
+    departedActors: z.array(encounterRunActorStateSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS)),
     system: systemAuthoredDtoSchema
   })
 )

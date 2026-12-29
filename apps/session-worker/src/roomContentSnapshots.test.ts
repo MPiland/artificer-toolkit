@@ -10,6 +10,7 @@ import { createSnapshotReaders } from '@artificer-toolkit/rules-runtime/characte
 import { describe, expect, it, vi } from 'vitest'
 
 import { startLocalR2 } from '../../apis/tests/localR2.js'
+import { ContentSnapshotBuildPendingError, RetryableCommandError } from './nativeRulesRevisions.js'
 import { RoomContentSnapshots } from './roomContentSnapshots.js'
 import {
   contentSnapshotBucket,
@@ -189,6 +190,37 @@ describe('room content snapshots', () => {
         new RoomContentSnapshots(environment).load(manifest, campaignId)
       ).rejects.toThrow()
       expect(environment.CONTENT_SNAPSHOTS.get).not.toHaveBeenCalled()
+    }
+  })
+
+  it('reports only a head behind its scheduled build as pending', async () => {
+    const pending = fixture()
+    pending.manifest.sources[0]!.head!.revision = 2
+    await expect(
+      new RoomContentSnapshots(pending.environment).load(pending.manifest, campaignId)
+    ).rejects.toBeInstanceOf(ContentSnapshotBuildPendingError)
+
+    for (const mutate of [
+      (manifest: ContentSnapshotManifestDto) => {
+        manifest.sources[0]!.head = null
+      },
+      (manifest: ContentSnapshotManifestDto) => {
+        manifest.campaign!.head!.scopeId = sourceId
+        manifest.campaign!.head!.revision = 2
+      },
+      (manifest: ContentSnapshotManifestDto) => {
+        manifest.sources[0]!.head!.revision = 0
+      },
+      (manifest: ContentSnapshotManifestDto) => {
+        manifest.sources[0]!.head!.revision = 2
+        manifest.sources[0]!.head!.buildFailed = true
+      }
+    ]) {
+      const { manifest, environment } = fixture()
+      mutate(manifest)
+      await expect(
+        new RoomContentSnapshots(environment).load(manifest, campaignId)
+      ).rejects.not.toBeInstanceOf(RetryableCommandError)
     }
   })
 

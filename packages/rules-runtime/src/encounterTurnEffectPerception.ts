@@ -186,7 +186,8 @@ export async function resolveEncounterTurnEffectPerception(input: {
   const subjectToken = scene.tokens.find((token) => token.id === subjectTokenId)
   if (!observerToken || !subjectToken) return unavailable()
   const sourceTarget = input.targets.get(source.id) ?? (await input.loadTarget(source.id))
-  if (!sourceTarget) throw new Error('Turn effect perception source is unavailable.')
+  // The source left the Campaign, so no rule reads it (D81).
+  if (!sourceTarget) return unavailable()
   const subject = buildMovementTarget({
     actor: source,
     activeEffects: sourceTarget.activeEffects,

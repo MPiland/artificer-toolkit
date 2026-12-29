@@ -12,6 +12,12 @@ export class RetryableCommandError extends Error {}
  */
 export class RulesRevisionChangedError extends RetryableCommandError {}
 
+/**
+ * Content was edited and the snapshot build Convex scheduled for the edit has not finished. The room
+ * waits for it and prepares again (`retryPreparation`).
+ */
+export class ContentSnapshotBuildPendingError extends RetryableCommandError {}
+
 /** Keep one consistent view of the inputs read across paged and nested captures. */
 export function mergeNativeRulesRevisions(
   current: LiveSessionRulesRevisions,

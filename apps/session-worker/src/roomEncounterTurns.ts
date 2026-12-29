@@ -179,7 +179,11 @@ export async function assertRoomEncounterReadFence(
   }
 }
 
-/** The durable callback additionally refuses a lease revision change before the SQLite commit. */
+/**
+ * The durable callback additionally refuses a lease revision change before the SQLite commit. The
+ * lease observes every assigned Character, so one it does not observe left the Campaign: the Run
+ * holds its frozen state and it has no revision that could change.
+ */
 export function assertRoomEncounterRulesRevisions(
   observed: LiveSessionRulesRevisions,
   state: EncounterRunState,
@@ -190,7 +194,9 @@ export function assertRoomEncounterRulesRevisions(
     `SYSTEM:${state.gameSystemId}`,
     `CAMPAIGN:${state.campaignId}`,
     `PLAY:${state.campaignId}`,
-    ...characterIds.map((id) => `CHARACTER:${id}`)
+    ...characterIds
+      .filter((id) => observed.some((entry) => entry.scope === 'CHARACTER' && entry.id === id))
+      .map((id) => `CHARACTER:${id}`)
   ])
   if (revisions.length !== required.size) throw new Error('Room turn revision scope is incomplete.')
   for (const revision of revisions) {

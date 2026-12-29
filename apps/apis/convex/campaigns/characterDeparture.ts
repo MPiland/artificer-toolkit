@@ -14,7 +14,8 @@ import { readCampaignCharacterState } from './characterState'
 import { returnDepartingCharacterCurrency } from './currencyDeparture'
 import { endDepartedCampaignRunEffects, queueCharacterReconcile } from './characterReconcileSteps'
 import { freezeEncounterCharacterStates } from '@artificer-toolkit/encounter-persistence/characterStates'
-import { readRunState } from '@artificer-toolkit/encounter-persistence/documents'
+import { readRunActors, readRunState } from '@artificer-toolkit/encounter-persistence/documents'
+import { discardPendingTurnDecision } from '@artificer-toolkit/encounter-persistence/occurrenceVoid'
 import { isRoomHeldRun } from '../liveSessions/authorityGuard'
 import { encounterWriteTransaction } from '../encounters/encounterPorts'
 import { deleteActiveCharacterRequests } from './activeCharacterSwitch'
@@ -95,12 +96,15 @@ export async function removeCampaignCharacterAssignment(input: {
         q.eq('campaignId', campaign.id).eq('status', status)
       )
       .collect())
-      if (!(await isRoomHeldRun(ctx, run)))
-        await freezeEncounterCharacterStates(
-          encounterWriteTransaction(ctx),
-          readRunState(run),
-          character.id
+      if (!(await isRoomHeldRun(ctx, run))) {
+        const state = readRunState(run)
+        const transaction = encounterWriteTransaction(ctx)
+        await freezeEncounterCharacterStates(transaction, state, character.id)
+        if (
+          (await readRunActors(transaction, state)).some((actor) => actor.sourceId === character.id)
         )
+          await discardPendingTurnDecision(transaction, run.id, campaign.ownerUserId)
+      }
   await ctx.db.delete(assignment._id)
   if (overlay) await ctx.db.delete(overlay._id)
   for await (const prompt of ctx.db

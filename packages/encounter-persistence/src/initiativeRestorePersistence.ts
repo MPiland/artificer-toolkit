@@ -22,7 +22,8 @@ export type EncounterInitiativeRestoreCharacterRules = Pick<
  * (Perfect Self, Superior Inspiration): the passive effects a Character carries for `ROLL_INITIATIVE`
  * read its live pools after the commit's earlier writes, and each raise is one Character mechanics
  * batch under a command id fixed by the occurrence, so a replayed commit never raises twice. An
- * actor that is not a Character, or one whose rules are unavailable, restores nothing.
+ * actor that is not a Character, one who left the Campaign (D81), or one whose rules are unavailable,
+ * restores nothing.
  */
 export async function persistEncounterInitiativeRestores(
   ctx: EncounterCharacterWriteTransaction,
@@ -48,7 +49,7 @@ export async function persistEncounterInitiativeRestores(
   const { state, occurrenceId } = input
   for (const [ordinal, actorId] of input.orderedActorIds.entries()) {
     const actor = input.actors.find(({ id }) => id === actorId)
-    if (actor?.kind !== 'CHARACTER') continue
+    if (actor?.kind !== 'CHARACTER' || actor.frozenState) continue
     const rules = await callbacks.readCharacterRules(input.campaign, actor.sourceId)
     if (!rules) continue
     const restores = planCharacterInitiativeRestores({

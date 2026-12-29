@@ -69,6 +69,9 @@ export async function readHolderEndState(
   itemInstanceIdsOnActor: string[]
 }> {
   const { state, actor } = input
+  // A Character who left the Campaign holds nothing to end, and what it applied runs on (D81).
+  if (actor.kind === 'CHARACTER' && actor.frozenState)
+    return { reason: null, conditionIds: [], itemInstanceIdsOnActor: [] }
   const itemInstanceIdsOnActor = await readItemInstanceIdsOnActor(ctx, actor)
   const deadCharacterIds = await readDeadCharacterIds(ctx, [actor])
   if (isEncounterActorDefeated(actor, deadCharacterIds))

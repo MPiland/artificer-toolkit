@@ -564,6 +564,16 @@ would read a departed actor's Character (its ACTOR/EFFECTS rules capture, or mov
 the domain rejection `TARGET_UNAVAILABLE` ("That Character has left the Campaign.") rather than an
 internal error.
 
+A turn never waits on a departed Character. It is asked for no initiative roll or declaration, keeps a seat
+in each round (`seatDepartedActors`), and its turns are skipped (`skippedEncounterActorIds`). A turn's rules
+capture names such actors in the `departedActors` of its INPUTS part and reads no Character for them. A
+pending turn decision was prepared with the Character still in play and has persisted nothing else, so the
+departure discards it (`discardPendingTurnDecision`, a VOID command by the Campaign owner): the GM starts or
+ends that turn again and the others declare again. The reconcile also discards one still pending from before
+an earlier freeze when the decision counts the frozen actor (`turnDecisionNeedsDepartedCharacter`), which
+recovers a Run already waiting on it. The Encounter revision fence compares only the Characters the lease
+observes, which are the assigned ones.
+
 **Hold ends (D152).** The same post-commit task then runs the relationship end sweep
 ([roomRelationshipEnds.ts](../../apps/session-worker/src/roomRelationshipEnds.ts)) on the journal head. For
 each ACTIVE Run, an actor relationship ends when its source can't act (DEFEATED or INCAPACITATED, as
@@ -999,7 +1009,9 @@ through its R2 binding (`roomContentSnapshots.ts`, `contentSnapshotStorage.ts`; 
 browser delivery under `/content/`, `contentSnapshots.ts`) and checks current built revisions, authorized scope, byte length,
 SHA-256, headers, canonical schemas and root count and order before using them. Verified objects stay in
 memory under their complete manifest; invalidation reloads affected content before replacing stored
-inputs, and a failed load leaves prior SQLite inputs intact. Objects are content-addressed, so the one
+inputs, and a failed load leaves prior SQLite inputs intact. A head whose scheduled build has not caught up
+with its content is refused as pending (`ContentSnapshotBuildPendingError`) and a command waits for it
+(`retryPreparation`, below); a missing, out-of-scope or failed-build head is an internal error. Objects are content-addressed, so the one
 `RoomContentSnapshots` loader a room instance holds reads and verifies each object once for every
 manifest that names it (the Campaign and each Character share their sources), at most six storage reads
 at a time, and keeps only the latest object per scope, kind and part; a failed read is not kept. After
@@ -1392,12 +1404,13 @@ outside change that a reload picks up mid-command (an Encounter created in Conve
 without a notice) costs that one command a retry, and the same command ID resent is answered by the
 journal. The development room client (`developmentHttpClient.ts`) resends such an Encounter or
 Encounter-binding command up to twice.
-Both errors extend `RetryableCommandError` (`nativeRulesRevisions.ts`), which `encounterCommandRefusal` and
+These errors extend `RetryableCommandError` (`nativeRulesRevisions.ts`), which `encounterCommandRefusal` and
 the Scene-command refusal map to that try-again refusal by class. An input that changes while a command is
 being prepared (a GM edit to Campaign or System content between two reads, `RulesRevisionChangedError`) is
 not refused at once: `retryPreparation` (`roomPreparationRetry.ts`) wraps the one preparation-and-commit
 transaction of the Encounter, Sheet, Scene edit, Scene geometry and binding commands (`#prepareWithRetry`),
-rolls it back, reloads authorization (`#refreshAuthorization`, so held inputs reload against the new
+rolls it back, waits 1.5 s first when the cause is content whose snapshot build is behind
+(`ContentSnapshotBuildPendingError`), reloads authorization (`#refreshAuthorization`, so held inputs reload against the new
 revisions) and prepares again, at most `MAX_PREPARATION_RETRIES` (2) times; past that the error reaches the
 try-again refusal. Only the transaction repeats; the journal commit lives in the commit fence, so a retry
 never commits twice and idempotency and replay are untouched. Dice reach a command only through the

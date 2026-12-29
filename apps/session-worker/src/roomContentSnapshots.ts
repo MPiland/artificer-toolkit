@@ -16,6 +16,7 @@ import {
   readContentSnapshotObject,
   type ContentSnapshotStorageEnvironment
 } from './contentSnapshotStorage.js'
+import { ContentSnapshotBuildPendingError } from './nativeRulesRevisions.js'
 
 async function boundedBytes(
   body: ReadableStream<Uint8Array>,
@@ -150,9 +151,12 @@ export class RoomContentSnapshots {
         head.scope !== scope ||
         head.scopeId !== id ||
         (head.builtRevision === 0 && Object.keys(head.kinds).length > 0) ||
-        head.builtRevision !== head.revision
+        head.builtRevision > head.revision ||
+        (head.builtRevision < head.revision && head.buildFailed)
       )
         throw new Error('Content snapshot head is unavailable, stale or outside the room scope.')
+      if (head.builtRevision < head.revision)
+        throw new ContentSnapshotBuildPendingError('Content snapshot build is behind its content.')
       heads.push(head)
     }
     for (const source of checked.sources) {
