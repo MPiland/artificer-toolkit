@@ -7548,7 +7548,7 @@
         {
           "id": "SHEET-9",
           "title": "Dice look forged",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -7563,7 +7563,7 @@
           "tasks": [
             {
               "id": "SHEET-9.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["SHEET-9.1", "SHEET-9.2", "SHEET-9.3"],
               "wsjf": {
                 "bv": 5,
@@ -7571,33 +7571,37 @@
                 "rr": 2,
                 "size": 5
               },
-              "text": "Seven Forged models exported by script with separate body, edge, number and accent areas; the canvas applies the Forged materials, lights them, reads each value's resting orientation from the model and flares the numbers on landing."
+              "text": "Seven Forged models exported by script with separate body, edge, number and accent areas; the canvas applies the Forged materials, lights them, reads each value's resting orientation from the model and flares the numbers on landing.",
+              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             }
           ],
           "acs": [
             {
               "id": "SHEET-9.1",
               "text": "The d4, d6, d8, d10, d12, d20 and percentile die all appear in the Forged style (dark hammered metal, brass edges, glowing numbers, a gear on the highest face), and each comes to rest showing the rolled value upright.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
-              ]
+              ],
+              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             },
             {
               "id": "SHEET-9.2",
               "text": "Every die model has separate body, edge, number and accent areas and the app applies the material to each, so another style changes materials and not models.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
-              ]
+              ],
+              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             },
             {
               "id": "SHEET-9.3",
               "text": "The numbers flare as a die lands and then cool; reduced motion and a failed 3D load still show the static result.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
-              ]
+              ],
+              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             }
           ]
         }
