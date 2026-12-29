@@ -146,8 +146,10 @@ function PlaybackDie({
   const groupRef = useRef<Group>(null)
   const startedAtRef = useRef<number | null>(null)
   const settledRef = useRef(false)
-  const firstFrame = playback.frames[0]
-  const initialRotation = useMemo(() => new Quaternion(...firstFrame.rotation), [firstFrame])
+  // A die keeps the motion it was thrown with. A later stage simulates the table again, and that
+  // run's frames and face correction would turn a die that has already come to rest.
+  const [{ correction, frames }] = useState(playback)
+  const initialRotation = useMemo(() => new Quaternion(...frames[0].rotation), [frames])
   const material = useMemo(() => {
     const clonedMaterial = playback.asset.material.clone()
     clonedMaterial.opacity = playback.die.kept ? 1 : 0.38
@@ -162,12 +164,12 @@ function PlaybackDie({
     if (!group || settledRef.current) return
     startedAtRef.current ??= clock.elapsedTime
     const elapsed = clock.elapsedTime - startedAtRef.current
-    const frameIndex = Math.min(Math.floor(elapsed * 60), playback.frames.length - 1)
-    const frame = playback.frames[frameIndex]
+    const frameIndex = Math.min(Math.floor(elapsed * 60), frames.length - 1)
+    const frame = frames[frameIndex]
     group.position.set(...frame.position)
     group.quaternion.set(...frame.rotation)
 
-    if (frameIndex < playback.frames.length - 1) invalidate()
+    if (frameIndex < frames.length - 1) invalidate()
     else {
       settledRef.current = true
       onSettled(playback.die.id)
@@ -175,8 +177,8 @@ function PlaybackDie({
   })
 
   return (
-    <group position={firstFrame.position} quaternion={initialRotation} ref={groupRef}>
-      <group quaternion={playback.correction}>
+    <group position={frames[0].position} quaternion={initialRotation} ref={groupRef}>
+      <group quaternion={correction}>
         <mesh
           castShadow
           geometry={playback.asset.mesh.geometry}
