@@ -56,6 +56,7 @@ export function CampaignTabletopEvidenceRollRow({
     roll: RollRecordDto | null
   } | null>(null)
   const [rolling, setRolling] = useState(false)
+  const [revealedRollId, setRevealedRollId] = useState<string>()
   const [selectedMode, setSelectedMode] = useState<EncounterD20RollModeDto | null>(null)
   const [entered, setEntered] = useState<(number | string)[] | null>(null)
   const [enteredAdded, setEnteredAdded] = useState<(number | string)[] | null>(null)
@@ -65,19 +66,26 @@ export function CampaignTabletopEvidenceRollRow({
     latestRoll.requestId === request.requestId
       ? latestRoll
       : null
-  const latest =
+  // The subscription can bring the result before the command answers, so the row stays blank from
+  // the request until the dice stop.
+  const revealing = rolling || (rolled?.roll != null && rolled.roll.id !== revealedRollId)
+  const latestRolled =
     rolled && (!restored || rolled.evidence.attempt >= restored.attempt)
       ? rolled.evidence
       : restored
-  const rollMode = derivedMode === null ? null : (selectedMode ?? latest?.rollMode ?? derivedMode)
+  const latest = revealing ? null : latestRolled
+  const rollMode =
+    derivedMode === null ? null : (selectedMode ?? latestRolled?.rollMode ?? derivedMode)
   const derivedLabel = offeredModes.find((mode) => mode.code === derivedMode)?.label ?? derivedMode
   const offered = offeredModes.find((mode) => mode.code === rollMode)
   const keep = offered?.keep ?? 'FIRST'
   const faceCount = rollModeKeepFaceCount(keep)
-  const shown = entered ?? (latest ? (rollMode === null ? [latest.value] : latest.faces) : [])
+  const shown = revealing
+    ? []
+    : (entered ?? (latest ? (rollMode === null ? [latest.value] : latest.faces) : []))
   const values = Array.from({ length: faceCount }, (_, index) => shown[index] ?? '')
   const faces = values.filter((value): value is number => typeof value === 'number')
-  const shownAdded = enteredAdded ?? latest?.addedFaces ?? []
+  const shownAdded = revealing ? [] : (enteredAdded ?? latest?.addedFaces ?? [])
   const addedValues = addedEntries.map((_, index) => shownAdded[index] ?? '')
   const addedFaces = addedValues.filter((value): value is number => typeof value === 'number')
   const appRoll =
@@ -146,7 +154,7 @@ export function CampaignTabletopEvidenceRollRow({
                   label
                 )
             }))}
-            disabled={disabled}
+            disabled={disabled || revealing}
             fullWidth
             size='xs'
             value={rollMode}
@@ -168,7 +176,7 @@ export function CampaignTabletopEvidenceRollRow({
         {values.map((value, index) => (
           <NumberInput
             description={keptIndex === index ? 'Kept' : undefined}
-            disabled={disabled}
+            disabled={disabled || revealing}
             flex={1}
             key={index}
             label={heldD20 ? 'One more d20' : rollMode === null ? 'Result' : `Die ${index + 1}`}
@@ -180,7 +188,12 @@ export function CampaignTabletopEvidenceRollRow({
             }
           />
         ))}
-        <Button disabled={disabled} loading={rolling} variant='default' onClick={() => void roll()}>
+        <Button
+          disabled={disabled || revealing}
+          loading={rolling}
+          variant='default'
+          onClick={() => void roll()}
+        >
           Roll dice
         </Button>
       </Group>
@@ -188,7 +201,7 @@ export function CampaignTabletopEvidenceRollRow({
         <Group gap='xs' wrap='wrap'>
           {addedValues.map((value, index) => (
             <NumberInput
-              disabled={disabled}
+              disabled={disabled || revealing}
               key={index}
               label={addedEntries[index]!.label}
               max={addedEntries[index]!.faces}
@@ -216,12 +229,12 @@ export function CampaignTabletopEvidenceRollRow({
           <DiceRollPresentation
             pending={rolling}
             roll={rolled?.roll ?? undefined}
-            onRollRevealed={() => undefined}
+            onRollRevealed={setRevealedRollId}
           />
         </div>
       ) : null}
       <Group>
-        <Button disabled={disabled || (!appRoll && !complete)} onClick={submit}>
+        <Button disabled={disabled || revealing || (!appRoll && !complete)} onClick={submit}>
           Submit roll
         </Button>
       </Group>
