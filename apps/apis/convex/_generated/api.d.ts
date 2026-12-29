@@ -312266,6 +312266,14 @@ export declare const internal: {
         }
       >;
     };
+    authoredActions: {
+      creatureThumbnail: FunctionReference<
+        "action",
+        "internal",
+        { subjectId: string },
+        { url: string | null }
+      >;
+    };
     authoredAssets: {
       beginSave: FunctionReference<
         "mutation",
@@ -312459,6 +312467,109 @@ export declare const internal: {
             | "VEHICLE";
           type: "AUTHORED_IMAGE";
         },
+        {
+          asset: {
+            chargedBytes: number;
+            cleanupAt: number | null;
+            contentHash: string | null;
+            cropThumbnails: Array<{
+              crop: { height: number; width: number; x: number; y: number };
+              cropHash: string;
+              variant: {
+                byteSize: number;
+                height: number;
+                kind: "THUMBNAIL";
+                mimeType: "image/webp";
+                objectKey: string;
+                width: number;
+              };
+            }>;
+            id: string;
+            operation: {
+              binding:
+                | {
+                    crop: {
+                      height: number;
+                      width: number;
+                      x: number;
+                      y: number;
+                    };
+                    expectedRevision: number;
+                    type: "ACCOUNT_AVATAR";
+                  }
+                | {
+                    characterId: string;
+                    crop: {
+                      height: number;
+                      width: number;
+                      x: number;
+                      y: number;
+                    };
+                    expectedRevision: number;
+                    type: "CHARACTER_PORTRAIT";
+                  }
+                | {
+                    crop: {
+                      height: number;
+                      width: number;
+                      x: number;
+                      y: number;
+                    };
+                    draftId: string;
+                    expectedRevision: number;
+                    subjectId: string;
+                    subjectKind:
+                      | "BACKGROUND"
+                      | "CLASS"
+                      | "CREATURE"
+                      | "EQUIPMENT"
+                      | "FEAT"
+                      | "RACE"
+                      | "SPELL"
+                      | "VEHICLE";
+                    type: "AUTHORED_IMAGE";
+                  }
+                | null;
+              expiresAt: number;
+              id: string;
+              outputs: Array<{
+                kind: "SOURCE" | "DISPLAY" | "THUMBNAIL";
+                objectKey: string;
+              }>;
+            } | null;
+            ownerUserId: string;
+            profileClass: "CONTENT_ART";
+            rawObjectKey: string | null;
+            status:
+              | "PENDING_UPLOAD"
+              | "PROCESSING"
+              | "READY"
+              | "REJECTED"
+              | "DELETED";
+            storageAssetId: string;
+            upload: {
+              declaredBytes: number;
+              declaredMimeType: "image/jpeg" | "image/png" | "image/webp";
+              idempotencyKey: string;
+              originalFileName: string;
+            };
+            uploadExpiresAt: number;
+            variants: Array<{
+              byteSize: number;
+              height: number;
+              kind: "SOURCE" | "DISPLAY" | "THUMBNAIL";
+              mimeType: "image/webp";
+              objectKey: string;
+              width: number;
+            }>;
+          };
+          crop: { height: number; width: number; x: number; y: number } | null;
+        } | null
+      >;
+      readForRoom: FunctionReference<
+        "query",
+        "internal",
+        { subjectId: string },
         {
           asset: {
             chargedBytes: number;
