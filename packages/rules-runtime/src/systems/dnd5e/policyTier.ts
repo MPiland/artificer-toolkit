@@ -12,6 +12,7 @@ export {
 } from './characterActionCapabilityDiscovery.js'
 export { dnd5eCombatPerceptionCapabilityAdapter as combatPerception } from './combatPerception.js'
 export { dnd5eMaintenanceLinkCapabilityAdapter as maintenanceLink } from './concentrationPolicy.js'
+export { dnd5eEquipmentModifierCapabilityAdapter as equipmentModifier } from './weaponAbilityDefaults.js'
 export { dnd5eEventVocabularyCapabilityAdapter as eventVocabulary } from './eventVocabulary.js'
 export { dnd5eCharacterProgressionCapabilityAdapter as characterProgression } from './hitPointRules.js'
 export { dnd5eCreatureConditionCapabilityAdapter as creatureCondition } from './identity.js'

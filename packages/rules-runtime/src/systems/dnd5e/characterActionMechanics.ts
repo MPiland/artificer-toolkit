@@ -6,7 +6,12 @@ import type {
 import { formatAmount, rangeLabel } from '../../rangeLabel.js'
 import { selectScalingRow } from '../../scalingRowSelection.js'
 import { resolveSavingThrowDc } from './savingThrowDc.js'
-import { dnd5eAttackKind, dnd5eAttackModifierDomain, isDnd5eSpellAttackKind } from './attackKind.js'
+import {
+  ABILITY_MODIFIER_KINDS,
+  dnd5eAttackKind,
+  dnd5eAttackModifierDomain,
+  isDnd5eSpellAttackKind
+} from './attackKind.js'
 import {
   DND5E_CHARACTER_WIDE_TARGET,
   dnd5eAttackingItem,
@@ -14,8 +19,6 @@ import {
   dnd5eModifierApplies,
   type Dnd5eModifierTarget
 } from './modifierApplicability.js'
-
-const ABILITY_MODIFIER_KINDS = ['ABILITY_MODIFIER_BONUS', 'OPTIONAL_ABILITY_MODIFIER_BONUS']
 
 type ActionCandidate = CharacterActionModelInput['candidates'][number]
 type SpellFacts = CharacterActionModelInput['spellEffects'][number]
