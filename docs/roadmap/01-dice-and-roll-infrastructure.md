@@ -38,7 +38,9 @@ Provide one restricted, server-authoritative roll service and a convincing but n
 - Render one absolute, transparent, shell-sized orthographic canvas. The character sheet remains the visible tabletop beneath it.
 - Use a screen-aligned floor and responsive invisible boundaries so dice contact the character-sheet shell, collide with one another, and remain on screen.
 - Spawn dice within the shell with safe responsive positioning. Apply real linear impulse, angular velocity, gravity toward the screen plane, convex-hull collision shapes, friction, and restitution.
-- Map every authoritative face to a validated model face normal and target resting quaternion. Treat the percentile model as the tens die paired with a d10.
+- Each die model carries one `value_<n>` node per value, holding the resting orientation that shows that value upright to the viewer. The app reads its orientations from the model, so geometry and result mapping cannot drift apart. Treat the percentile model as the tens die paired with a d10.
+- Each die model names four separate areas: `body`, `edge`, `number` and `accent`. The app supplies the materials (`forgedDice.ts`), so one model serves every future dice style. `apps/web/scripts/buildDiceModels.py` builds the models and the shared metal grain; change the script and rebuild rather than editing a model by hand.
+- Numbers flare as their die lands, then cool to a steady glow.
 - Leave the energetic portion of the throw unconstrained. Only after a die reaches a low-energy state may subtle torque and damping guide it toward its assigned face.
 - Use a short final interpolation to guarantee the target rest orientation without a visible snap. Physics must never change the authoritative result.
 - Reveal the result when all dice settle. A bounded settle deadline uses a short final 3D interpolation; a renderer or model-load timeout before the throw starts reveals the static result.
@@ -101,7 +103,7 @@ The character-sheet shell is the table. Perspective tricks must not make the dic
 - Repeating a seeded service test produces identical ordered faces, kept advantage/disadvantage face, modifiers, subtotals, and total.
 - Production evaluation uses injected cryptographic randomness and clients cannot supply final faces.
 - Unsupported grammar, excessive dice, invalid sides, and oversized modifiers fail before evaluation.
-- Every supported model has a tested orientation map; the visible settled face matches every authoritative test face.
+- Every shipped model file has a tested resting orientation for each of its values; the visible settled face matches every authoritative test face.
 - The main throw remains visibly unconstrained, while the low-energy assist settles without a perceptible snap.
 - The normal Sheet route excludes the renderer, physics runtime, and dice models until the first animated roll.
 - Animated dice, post-processing, and shadow quality persist on the current device; reduced motion still guarantees the static path.
@@ -118,7 +120,7 @@ The character-sheet shell is the table. Perspective tricks must not make the dic
 
 ## Concerns and expansions
 
-- Lossless pruning reduced the seven current models from roughly 7.2 MB to 5.7 MB without changing geometry or the referenced textures. The models remain high-poly, especially the d20, so measured mobile performance and a visually reviewed lower-poly export remain release gates.
+- The Forged set (2026-12-28) replaced the original seven models: about 1.2 MB in total instead of 5.7 MB. Measured mobile performance remains a release gate.
 - Target assistance can look artificial if it starts too early or applies too much torque. The implementation subplan must define measurable energy and timeout thresholds and verify them visually.
 - Future grammar, model, and presentation changes require measured need and must preserve the delivered authoritative evidence and accessible fallback.
 - Persisted animation seeds or trajectories should be considered only if replay becomes a real product requirement.
