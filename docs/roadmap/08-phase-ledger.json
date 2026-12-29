@@ -7548,7 +7548,7 @@
         {
           "id": "SHEET-9",
           "title": "Dice look forged",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -7573,6 +7573,18 @@
               },
               "text": "Seven Forged models exported by script with separate body, edge, number and accent areas; the canvas applies the Forged materials, lights them, reads each value's resting orientation from the model and flares the numbers on landing.",
               "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
+            },
+            {
+              "id": "SHEET-9.T2",
+              "status": "IN_PROGRESS",
+              "closes": ["SHEET-9.1", "SHEET-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Browser journey: a player rolls from the dice roller and sees the Forged die come to rest on the rolled value; with reduced motion the static result shows."
             }
           ],
           "acs": [
@@ -7583,7 +7595,8 @@
               "origin": [
                 "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
               ],
-              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
+              "proof": ["apps/web/src/components/dice/forgedDice.test.ts"],
+              "note": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             },
             {
               "id": "SHEET-9.2",
@@ -7592,7 +7605,8 @@
               "origin": [
                 "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
               ],
-              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
+              "proof": ["apps/web/src/components/dice/forgedDice.test.ts"],
+              "note": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             },
             {
               "id": "SHEET-9.3",
@@ -7601,7 +7615,8 @@
               "origin": [
                 "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
               ],
-              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
+              "proof": ["apps/web/src/components/dice/forgedDice.test.ts"],
+              "note": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             }
           ]
         }
@@ -26564,7 +26579,7 @@
         {
           "id": "VTT_UI-8",
           "title": "Hovering a token shows its quick card",
-          "status": "DONE",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -26588,6 +26603,18 @@
                 "size": 3
               },
               "text": "Replace the live map's plain hover text with the approved card (local-validation/creature-card-mockup) for GMs and players, from the data the Encounter projections already carry. Keep the targeting distance readout. No \"Click the token\" line and no phone version."
+            },
+            {
+              "id": "VTT_UI-8.T2",
+              "status": "IN_PROGRESS",
+              "closes": ["VTT_UI-8.1", "VTT_UI-8.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Browser journey: resting the mouse on a creature token shows the GM the full card and a player only what the GM allows; leaving closes it."
             }
           ],
           "acs": [
@@ -26720,6 +26747,87 @@
               "status": "TODO",
               "origin": [
                 "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            }
+          ]
+        },
+        {
+          "id": "VTT_UI-11",
+          "title": "Players see pictures on the tokens they can see",
+          "status": "IN_PROGRESS",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 2,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-11.T1",
+              "status": "DONE",
+              "closes": ["VTT_UI-11.1", "VTT_UI-11.2", "VTT_UI-11.3"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 2,
+                "size": 5
+              },
+              "text": "The player's client asks the live room for the pictures of the tokens it draws. The room answers only for creatures that player sees and gets the published thumbnail from Convex over the Worker-secret route, so the player never learns the creature's record.",
+              "proof": "m946 1c68cfb08ffbefbadcead68e946cf14d77c81085; CI Tests 52559871606, Live 52559871678, Browser journeys 52559871713"
+            },
+            {
+              "id": "VTT_UI-11.T2",
+              "status": "IN_PROGRESS",
+              "closes": ["VTT_UI-11.1", "VTT_UI-11.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Browser journey: a player's live map shows a revealed creature's picture and another player's character picture."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-11.1",
+              "text": "A player sees a creature's picture on its token once the GM has revealed it and the player's character can see it; a token the player cannot see gives no picture.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeLiveSessionRoom.test.ts › gives a player the picture of a creature only while their map draws its public token",
+                "apps/session-worker/test/nativeLiveSessionRoom.test.ts › gives a player no creature picture for a token the fog hides"
+              ]
+            },
+            {
+              "id": "VTT_UI-11.2",
+              "text": "A player sees the other players' character pictures on their tokens.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/vtt/useVttTokenArtUrls.test.tsx › pictures a player's creature tokens from the room and another player's portrait"
+              ]
+            },
+            {
+              "id": "VTT_UI-11.3",
+              "text": "Hovering or clicking a creature token shows a player only what the GM allows, and the picture never reveals which creature record it comes from.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeLiveSessionRoom.test.ts › gives a player the picture of a creature only while their map draws its public token",
+                "apps/web/src/domains/campaigns/vtt/CampaignVttTokenCard.test.tsx",
+                "apps/apis/convex/media/authoredAssets.test.ts"
               ]
             }
           ]
