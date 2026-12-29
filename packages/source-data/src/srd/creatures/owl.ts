@@ -95,9 +95,9 @@ export const owl: CreatureAuthored = {
                     id: S.actionId(214, 3),
                     effectKind: S.EFFECT_KIND.DAMAGE,
                     damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                    valueKind: S.DAMAGE_VALUE_KIND.FIXED,
                     scalingKind: S.SCALING.NONE,
-                    diceConfig: '1'
+                    amount: 1
                   }
                 ]
               }
