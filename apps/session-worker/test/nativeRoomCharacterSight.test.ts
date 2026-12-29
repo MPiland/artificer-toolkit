@@ -183,7 +183,10 @@ async function cave(config: {
     async saveSheet(play?: CharacterPlayOverrides) {
       page = await readCharacter(play)
       // Every sheet change advances the Character's play clock.
-      page.parts[0]!.inputs.owner.play.streamVersion += ++sheetSaves
+      const part = page.parts[0]
+      if (part?.status !== 'ASSIGNED' || !part.inputs)
+        throw new Error('The Character fixture part has no inputs.')
+      part.inputs.owner.play.streamVersion += ++sheetSaves
       await notify(['CHARACTER'])
     },
     /** Convex assigns the Character to the player, or takes it away, and notifies the room. */
