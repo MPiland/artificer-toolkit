@@ -105,8 +105,14 @@ export class RoomCampaignSummaryFeed {
             .unique()
         )
       )
+      // Light, doors and Scene edits change which actor a player sees while the Run stays as it is.
+      const seen =
+        active && member.role !== 'OWNER'
+          ? await this.dependencies.sceneTokens(scope)(member)
+          : null
       const inputsKey = [
         active ? `${active.id}:${active.version}:${member.role}:${member.userId}` : 'none',
+        [...(seen?.visibleTokenIds ?? [])].join(','),
         ...visible.map(
           ({ characterId, viewer }, index) =>
             `${characterId}:${viewer}:${play[index]?.streamVersion}:${roomCharacterInputsKey(authorization, characterId)}`

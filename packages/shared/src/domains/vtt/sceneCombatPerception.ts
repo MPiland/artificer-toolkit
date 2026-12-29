@@ -395,7 +395,10 @@ export function createSceneIllumination(
       }
     }))
   ]
-  const lightIndex = new SceneBoundsIndex(lights)
+  const lightIndex = new SceneBoundsIndex<{
+    light: Pick<SceneLight, 'brightRadius' | 'dimRadius'>
+    sourceFor: (point: ScenePoint) => ScenePoint | null
+  }>(lights)
   return {
     lightBounds: lights.map(({ bounds }) => bounds),
     at: (point) => {
