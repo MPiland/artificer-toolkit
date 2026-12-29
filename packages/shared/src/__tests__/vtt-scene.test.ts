@@ -621,13 +621,15 @@ describe('VTT scene replay and projection', () => {
   })
 
   it('withholds senses from token deltas exactly as from the snapshot', () => {
-    const before = materializeCampaignScene({ ...definition(), fogMode: 'OFF' }, ids.scene)
+    const scene = materializeCampaignScene({ ...definition(), fogMode: 'OFF' }, ids.scene)
     const presented = [
       { ...pinnedDarkvision, range: { rangeKind: 'DISTANCE' as const, amount: 30 } }
     ]
-    const listed = { ...before.tokens[0]!, senses: presented }
+    const listed = { ...scene.tokens[0]!, senses: presented }
     const unlisted = { ...listed, controlledByUserIds: [ids.user], id: ids.command1 }
-    const after = { ...before, tokens: [listed, unlisted] }
+    const after = { ...scene, tokens: [listed, unlisted] }
+    // Both tokens were already on the map, so each delta carries only the token it names.
+    const before = { ...after, tokens: after.tokens.map((token) => ({ ...token, senses: [] })) }
     const player = { role: 'PLAYER' as const, userId: ids.player }
     const upserted = (token: typeof listed, control: ReadonlyMap<string, boolean>) =>
       projectSceneDeltaForViewer(

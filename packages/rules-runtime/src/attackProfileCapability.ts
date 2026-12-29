@@ -109,6 +109,15 @@ export interface AttackProfileCapabilityAdapter {
     grip: 'ONE_HANDED' | 'TWO_HANDED' | null
     activation: string | null
   }): { attack: number; damage: number }
+  /**
+   * The dice one normalized Creature damage outcome rolls, with its ability and weapon bonuses; null
+   * when the outcome is not dice the stat block can resolve.
+   */
+  creatureDamageExpression(input: {
+    outcome: Record<string, unknown>
+    sourceDerivedFacts: Record<string, unknown>
+    sourceHitPoints: { current: number; maximum: number } | null
+  }): string | null
   /** A Creature's spell attack bonus and spell save DC from the spell save DC its grant states. */
   creatureSpellcasting(input: { spellSaveDc: number }): { attackBonus: number; saveDc: number }
   /** The circumstances a compiled attack Effect's paths ask about when it rolls. */

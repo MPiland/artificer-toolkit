@@ -25,7 +25,8 @@ import {
   useLocalRoomWorker
 } from '../../tests/fixtures/localRoomWorker'
 import { readRoomPendingSnapshot } from '../../tests/fixtures/roomPendingSnapshots'
-import { readOwnerFog } from '../../tests/fixtures/sceneFog'
+import { readMemberFog } from '../../tests/fixtures/sceneFog'
+import { grantFixtureActorControl } from '../../tests/fixtures/spatialPreparation'
 
 useLocalRoomWorker()
 
@@ -38,7 +39,7 @@ const pendingReference = makeFunctionReference<'query', { encounterId: string },
   'encounters/pendingReads:pendingRuleOccurrence'
 )
 
-async function setup(ownsMover = false, returnsToOrigin = false) {
+async function setup(playerControlsMover = false, returnsToOrigin = false) {
   const base = await setupCreatureReactionRun('SEE')
   const now = new Date().toISOString()
   const sceneId = crypto.randomUUID()
@@ -55,7 +56,7 @@ async function setup(ownsMover = false, returnsToOrigin = false) {
   const tokens: SceneDefinitionDto['tokens'] = [50, 150].map((x, index) => ({
     id: crypto.randomUUID(),
     assetId: null,
-    controlledByUserIds: ownsMover && index === 1 ? [base.owner.userId] : [],
+    controlledByUserIds: [],
     width: 100,
     height: 100,
     hidden: false,
@@ -133,10 +134,13 @@ async function setup(ownsMover = false, returnsToOrigin = false) {
         expiresAt: Date.now() + 60_000
       })
     )
-    for (const [ordinal, value] of [
-      ...tokens.map((entity) => ({ collection: 'tokens' as const, entity })),
-      { collection: 'barriers' as const, entity: curtain }
-    ].entries()) {
+    for (const { ordinal, value } of [
+      ...tokens.map((entity, ordinal) => ({
+        ordinal,
+        value: { collection: 'tokens' as const, entity }
+      })),
+      { ordinal: 0, value: { collection: 'barriers' as const, entity: curtain } }
+    ]) {
       await ctx.db.insert(
         'sceneDefinitionEntities',
         sceneStoredDefinitionEntitySchema.parse({
@@ -183,6 +187,24 @@ async function setup(ownsMover = false, returnsToOrigin = false) {
     })
     version = result.projection.version
   }
+  // The Encounter actor's controlling player decides whose fog a bound token clears (ADR 0034).
+  if (playerControlsMover)
+    await base.t.run(async (ctx) => {
+      await ctx.db.insert('campaignMemberships', {
+        campaignId: base.campaign.id,
+        userId: base.other.userId,
+        role: 'PLAYER',
+        status: 'ACTIVE',
+        accessStartedAt: now,
+        joinedAt: now,
+        leftAt: null
+      })
+      await grantFixtureActorControl(ctx, {
+        encounterId: base.run.id,
+        actorId: base.mover.id,
+        controllerUserIds: [base.other.userId]
+      })
+    })
   await attachFixtureRoom(base.t, base.campaign.id)
   const input = {
     sceneId,
@@ -195,16 +217,21 @@ async function setup(ownsMover = false, returnsToOrigin = false) {
     movementKind: 'VOLUNTARY' as const,
     path: [
       { x: 150, y: 50 },
-      { x: ownsMover ? 750 : 350, y: 50 },
+      { x: playerControlsMover ? 750 : 350, y: 50 },
       ...(returnsToOrigin ? [{ x: 150, y: 50 }] : [])
     ]
   }
-  return { base, input, tokens, settings }
+  return {
+    base,
+    input,
+    tokens,
+    playerFog: () => readMemberFog(base, base.other, sceneId, settings)
+  }
 }
 
 describe('room Scene movement perception staging', () => {
   it('captures retained SEE contacts after moving and completes the response through the geometry action', async () => {
-    const { base, input, settings } = await setup(true)
+    const { base, input, playerFog } = await setup(true)
     const boundary = (
       await executeSceneInRoom(base.owner.caller, { ...input, commandId: crypto.randomUUID() })
     ).result
@@ -233,14 +260,14 @@ describe('room Scene movement perception staging', () => {
         input.tokenId
       )
     ).toEqual(input.path.at(-1))
-    const explored = await readOwnerFog(base, input.sceneId, settings)
-    expect(isScenePointExplored(explored, base.owner.userId, { x: 650, y: 75 })).toBe(true)
+    const explored = await playerFog()
+    expect(isScenePointExplored(explored, base.other.userId, { x: 650, y: 75 })).toBe(true)
   }, 30000)
 
   it.each([false, true])(
     'derives and publishes fog only through the actual pending contact when the path%s returns to origin',
     async (returnsToOrigin) => {
-      const { base, input, settings } = await setup(true, returnsToOrigin)
+      const { base, input, playerFog } = await setup(true, returnsToOrigin)
       await checkpointLiveRoom(base.campaign.id)
       const before = await reactionRecords(base.t, base.run.id)
       const command = { ...input, commandId: crypto.randomUUID() }
@@ -254,9 +281,9 @@ describe('room Scene movement perception staging', () => {
         },
         occurrence: { status: 'PENDING' }
       })
-      const explored = await readOwnerFog(base, command.sceneId, settings)
-      expect(isScenePointExplored(explored, base.owner.userId, { x: 250, y: 75 })).toBe(true)
-      expect(isScenePointExplored(explored, base.owner.userId, { x: 650, y: 75 })).toBe(false)
+      const explored = await playerFog()
+      expect(isScenePointExplored(explored, base.other.userId, { x: 250, y: 75 })).toBe(true)
+      expect(isScenePointExplored(explored, base.other.userId, { x: 650, y: 75 })).toBe(false)
       const after = await reactionRecords(base.t, base.run.id)
       expect(after.run).toEqual(before.run)
       expect(after.actors).toEqual(before.actors)

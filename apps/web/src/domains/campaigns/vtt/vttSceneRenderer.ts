@@ -74,7 +74,13 @@ import {
   type VttIlluminationArea,
   type VttScenePresentationOverlay,
   type VttSquarePick,
-  type VttTokenPresentation
+  type VttTokenPresentation,
+  destroyChildren,
+  drawnCount,
+  isBarrierTool,
+  pointsEqual,
+  positionKey,
+  sceneTokenScreenRect
 } from './vttSceneRenderer.model'
 import {
   addFacingArcWedges,
@@ -148,7 +154,7 @@ interface VttSceneRendererCallbacks {
   onTokenPick?: (tokenId: string) => void
   /** The caster pressed Escape while targeting. */
   onTargetingCancel?: () => void
-  /** The pointer entered a token, or left it (null). */
+  /** The pointer entered a token, or left it (null), which a drag, pan or zoom also reports. */
   onTokenHover?: (tokenId: string | null) => void
   /** The SELECT tool pressed a token (any token), or the empty map (null). */
   onTokenSelect?: (tokenId: string | null) => void
@@ -224,6 +230,13 @@ export interface VttSceneRenderer {
   }[]
   /** Zooms about the view centre to an absolute scale (1 = one map pixel per screen pixel), clamped to the range. */
   setZoomScale: (scale: number) => void
+  /** Where a token of the drawn scene sits in the canvas now, in CSS pixels. */
+  tokenScreenRect: (token: { height: number; position: ScenePoint; width: number }) => {
+    height: number
+    width: number
+    x: number
+    y: number
+  }
   update: (next: VttSceneRendererUpdate) => void
   zoomIn: () => void
   zoomOut: () => void
@@ -278,34 +291,6 @@ type ViewSense = SceneSenseReach & { polygon: readonly ScenePoint[] }
 
 function lightingTextureScale(map: CampaignSceneStateDto['map']): number {
   return Math.min(1, maxLightingTextureSize / Math.max(map.width, map.height))
-}
-
-function isBarrierTool(
-  tool: CampaignVttTool
-): tool is 'DOOR' | 'WALL' | 'WINDOW' | 'ONE_WAY' | 'TERRAIN' {
-  return (
-    tool === 'WALL' ||
-    tool === 'DOOR' ||
-    tool === 'WINDOW' ||
-    tool === 'ONE_WAY' ||
-    tool === 'TERRAIN'
-  )
-}
-
-function drawnCount(container: Container | null, label: string): number {
-  return container?.children.filter((child) => child.label === label).length ?? 0
-}
-
-function destroyChildren(container: Container): void {
-  for (const child of container.removeChildren()) child.destroy({ children: true })
-}
-
-function positionKey(point: ScenePoint): string {
-  return `${Math.round(point.x)}:${Math.round(point.y)}`
-}
-
-function pointsEqual(left: ScenePoint, right: ScenePoint): boolean {
-  return left.x === right.x && left.y === right.y
 }
 
 export async function createVttSceneRenderer(
@@ -650,6 +635,7 @@ export async function createVttSceneRenderer(
       (app.screen.height - height * world.scale.y) / 2
     )
     requestRender()
+    callbacks.onTokenHover?.(null)
     callbacks.onZoomChange?.(world.scale.x, origin)
   }
 
@@ -667,6 +653,7 @@ export async function createVttSceneRenderer(
       app.screen.height / 2 - point.y * world.scale.y
     )
     requestRender()
+    callbacks.onTokenHover?.(null)
   }
 
   function focusToken(token: { height: number; position: ScenePoint; width: number }): void {
@@ -683,6 +670,7 @@ export async function createVttSceneRenderer(
     world.position.x += point.x - after.x
     world.position.y += point.y - after.y
     requestRender()
+    callbacks.onTokenHover?.(null)
     callbacks.onZoomChange?.(nextScale, 'USER')
   }
 
@@ -1574,7 +1562,10 @@ export async function createVttSceneRenderer(
     const visual = new pixi.Container()
     visual.eventMode = 'static'
     visual.cursor = presentation?.targetable ? 'pointer' : tokenCanMove(token) ? 'grab' : 'default'
-    visual.on('pointerover', () => callbacks.onTokenHover?.(token.id))
+    // A token passing under a drag or a pan is not being looked at.
+    visual.on('pointerover', () => {
+      if (!drag && !panStart) callbacks.onTokenHover?.(token.id)
+    })
     visual.on('pointerout', () => callbacks.onTokenHover?.(null))
     if (presentation?.halo) {
       const halo = new pixi.Graphics()
@@ -2095,6 +2086,7 @@ export async function createVttSceneRenderer(
         panStart.world.x + event.global.x - panStart.pointer.x,
         panStart.world.y + event.global.y - panStart.pointer.y
       )
+      callbacks.onTokenHover?.(null)
       return
     }
     const point = worldPoint(event)
@@ -2117,6 +2109,7 @@ export async function createVttSceneRenderer(
           movementIndexFor(current.scene, token)
         )
         drag.last = position
+        callbacks.onTokenHover?.(null)
         callbacks.onTokenPreview(drag.tokenId, position)
       }
       drawDragRoute()
@@ -2584,6 +2577,7 @@ export async function createVttSceneRenderer(
       loadMissingMapParts(current.scene, delivery)
     },
     setZoomScale,
+    tokenScreenRect: (token) => sceneTokenScreenRect(world, token),
     update: draw,
     zoomIn: () => zoomAtCanvasCenter(zoomFactor),
     zoomOut: () => zoomAtCanvasCenter(1 / zoomFactor)

@@ -44,6 +44,7 @@ import * as styles from './CampaignTabletopEncounterDrawer.css'
 import {
   describeTargetEntry,
   orderActorsForTargeting,
+  TARGETING_DRAWER_REM,
   type VttTargetEntry
 } from './vttTargeting.model'
 
@@ -176,7 +177,7 @@ export function CampaignTabletopEncounterDrawer({
         lockScroll={!targeting}
         opened={opened || targeting !== null}
         position='right'
-        size='min(28rem, 100vw)'
+        size={`min(${TARGETING_DRAWER_REM}rem, 100vw)`}
         title={targeting ? 'Pick a target' : 'Turn order'}
         trapFocus={!targeting}
         withOverlay={!targeting}

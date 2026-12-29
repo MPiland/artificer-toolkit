@@ -36,6 +36,7 @@ import type { MoraleActorFacts } from './optionalCombatPolicyCapability.js'
 import { optionalCombatPolicyCapabilityRegistry } from './platformEncounterPolicy.js'
 import { armorClassCapabilityRegistry } from './platformPolicyModules.js'
 import { requireEncounterActorRuleResult } from './encounterActorRuleOutput.js'
+import { creatureFeatureAttacks } from './encounterFeatureActionCapabilityDiscovery.js'
 import { creatureInnateConditionRows } from './encounterInnateConditions.js'
 import { encounterFacingRule } from './encounterFacing.js'
 import { healthBand } from './encounterPlayerProjection.js'
@@ -260,8 +261,13 @@ export function projectEncounterActorFacts(
       source: null
     }
   const statBlock = snapshotStatBlock(actor)
+  const attacks = creatureFeatureAttacks(actor)
   const features = snapshotFeatureDefinitions(actor).map((feature) =>
-    encounterFeatureReferenceDtoSchema.parse({ ...feature, resource: null })
+    encounterFeatureReferenceDtoSchema.parse({
+      ...feature,
+      resource: null,
+      attacks: attacks.get(feature.id)
+    })
   )
   const equipment =
     statBlock === null

@@ -1761,6 +1761,15 @@ try {
               blocksMovementWhenClosed: true,
               initialState: 'CLOSED',
               openAngleDegrees: 90
+            },
+            // Keeps each player's token out of the other's sight; both still see part of the door.
+            {
+              id: crypto.randomUUID(),
+              kind: 'WALL',
+              a: { x: 24, y: 0 },
+              b: { x: 24, y: 64 },
+              blocksLight: true,
+              blocksMovement: true
             }
           ],
           tokens: [

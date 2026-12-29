@@ -19,6 +19,7 @@ import {
   type LiveSessionRoomSceneCaptureInput,
   type LiveSessionTransientCapture
 } from '@artificer-toolkit/schema/api/liveSessionTransient'
+import { DND5E_SYSTEM_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/identity'
 import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { SRD_SENSE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/senses.js'
@@ -164,7 +165,7 @@ function roomSceneCapture(
 ): LiveSessionRoomSceneCapture {
   return {
     campaignId,
-    systemId: '00000000-0000-4000-8000-000000000111',
+    systemId: DND5E_SYSTEM_ID,
     observedCharacterRevisions,
     presentation: { campaignId, sceneId, version: 1 },
     sceneEncounterId: null,
@@ -234,7 +235,7 @@ function installFetch(
       return Response.json(
         roomInputsResponse(inputs.scope, {
           campaignId,
-          systemId: '00000000-0000-4000-8000-000000000111',
+          systemId: DND5E_SYSTEM_ID,
           ownerUserId: ownerId,
           members,
           assignments: authorization.assignments
@@ -1227,11 +1228,13 @@ async function characterVisionRoom({ warlock = false } = {}) {
     runOpen: true
   }
   const sceneFixture: RoomSceneFixture = {
-    header: header(),
+    header: { ...header(), fogMode: 'OFF' },
     presentationVersion: 1,
-    // The Scene lists both players; only the assigned one controls the bound actor.
+    // The Scene lists both players; only the assigned one controls the bound actor. Fog is off, so
+    // the other player still sees the token without controlling it.
     scene: {
       ...emptyScene(),
+      fogMode: 'OFF',
       tokens: [{ ...token, controlledByUserIds: [playerId, otherPlayerId] }]
     }
   }
@@ -1333,6 +1336,7 @@ async function characterVisionRoom({ warlock = false } = {}) {
         }
         return Response.json({
           ...roomSceneCapture(body.observedCharacterRevisions),
+          sceneHeader: sceneFixture.header,
           systemId,
           sceneEncounterId: room.sceneEncounterId
         })

@@ -89,6 +89,7 @@ vi.mock('./vttSceneRenderer', async (importOriginal) => ({
       previewDoorState: vi.fn(),
       retryMap: vi.fn(),
       setZoomScale: vi.fn(),
+      tokenScreenRect: vi.fn(),
       update: mocks.rendererUpdate,
       zoomIn: vi.fn(),
       zoomOut: vi.fn()

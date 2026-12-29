@@ -68,6 +68,7 @@ import {
 import { CampaignLiveLootPanel } from '../loot/CampaignLiveLootPanel'
 import { useCampaignLiveLoot } from '../loot/useCampaignLiveLoot'
 import { useVttTokenArtUrls } from './useVttTokenArtUrls'
+import { CampaignVttTokenInspector } from './CampaignVttTokenInspector'
 import { CampaignTabletopEncounterDrawer } from './CampaignTabletopEncounterDrawer'
 import { CampaignTabletopActionDrawer } from './CampaignTabletopActionDrawer'
 import { selectCurrentActionChoices } from './currentActionChoices.model'
@@ -109,12 +110,7 @@ import { travelFacingDegrees } from './vttFacing.model'
 import { legendaryOwnerToken, useStageAreaAim } from './useStageAreaAim'
 import { useStageViewerScene } from './useStageViewerScene'
 import { useVttTokenPresentations } from './useVttTokenPresentations'
-import {
-  buildTargetEntries,
-  describeTargetEntry,
-  type VttTargetingRequest
-} from './vttTargeting.model'
-import { CampaignVttTokenStatusList } from './CampaignVttTokenStatusList'
+import { buildTargetEntries, type VttTargetingRequest } from './vttTargeting.model'
 import { halfSpeedFieldsEntered, unnoticedZonesOf } from './CampaignVttCarefulMove.model'
 import { CampaignVttCarefulMoveChoice } from './CampaignVttCarefulMoveChoice'
 import { CampaignVttFacingChoice } from './CampaignVttFacingChoice'
@@ -618,6 +614,7 @@ export function CampaignVttStage({
     currentUserId: viewerUserId,
     encounter: activeEncounter,
     gameSystemId: campaign.gameSystemId,
+    gmPreview: gmPreviewUserId !== null,
     lootActorIds: liveLoot.lootActorIds,
     pending: pendingOccurrence ?? null,
     scene: renderedScene,
@@ -668,10 +665,6 @@ export function CampaignVttStage({
   )
   // A selection whose token left the Scene counts as no selection.
   const selectedSceneTokenId = scene?.tokens.find(({ id }) => id === selectedTokenId)?.id ?? null
-  // Hover or focus lists a token's statuses; otherwise the selected token's are listed.
-  const listedTokenId = inspectedTokenId ?? selectedSceneTokenId
-  const listedPresentation = listedTokenId ? tokenPresentations?.[listedTokenId] : undefined
-  const listedLabel = scene?.tokens.find((token) => token.id === listedTokenId)?.label ?? ''
   const hoveredTarget = inspectedTokenId
     ? targetEntries?.find((entry) => entry.tokenId === inspectedTokenId)
     : undefined
@@ -1697,18 +1690,18 @@ export function CampaignVttStage({
               {scene.grid.kind === 'SQUARE' ? 'Square grid' : 'Gridless'}
             </span>
           </div>
-          {hoveredTarget ? (
-            <Text aria-live='polite' role='status' size='sm'>
-              {hoveredTarget.label}: {describeTargetEntry(hoveredTarget)}
-            </Text>
-          ) : null}
-          {listedPresentation?.dispositionLabel || listedPresentation?.statuses.length ? (
-            <CampaignVttTokenStatusList
-              dispositionLabel={listedPresentation.dispositionLabel}
-              label={listedLabel}
-              statuses={listedPresentation.statuses}
-            />
-          ) : null}
+          <CampaignVttTokenInspector
+            actorIdByTokenId={actorIdByTokenId}
+            actors={activeEncounter?.actors}
+            gameSystemId={campaign.gameSystemId}
+            gmPreview={gmPreviewUserId !== null}
+            inspectedTokenId={inspectedTokenId}
+            presentations={tokenPresentations}
+            renderer={renderer}
+            selectedTokenId={selectedSceneTokenId}
+            target={hoveredTarget}
+            tokens={renderedScene?.tokens}
+          />
           {turnableToken && !reactionFacingToken ? (
             <Button
               disabled={encounterCommand.isPending}
