@@ -5,7 +5,7 @@ import { formatModeChange, formatRollEvidence } from './dice.utils'
 import { getVertices, getVisualDiceStages, isDieNearlyStill } from './dice3d.utils'
 
 describe('dice presentation utilities', () => {
-  it('builds scaled collider vertices from interleaved model positions', () => {
+  it('reads vertices from interleaved model positions', () => {
     const data = new InterleavedBuffer(new Float32Array([1, 2, 3, 9, -1, -2, -3, 9]), 4)
     const position = new InterleavedBufferAttribute(data, 3, 0)
 
