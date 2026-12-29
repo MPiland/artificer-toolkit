@@ -173,6 +173,13 @@ function playerList(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
     .sort()
 }
 
+/** The current actor in each Campaign summary the player was sent. */
+function summaryTurns(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
+  return messages.flatMap((message) =>
+    message.type === 'CAMPAIGN_SUMMARY' ? [message.summary.encounter?.currentActorId] : []
+  )
+}
+
 describe('a creature the player cannot see in darkness (VTT_UI-10.5)', () => {
   it('is in no payload the player receives until light reaches it', async () => {
     const room = await darkRoom({ lurkerAt: UNLIT })
@@ -223,11 +230,21 @@ describe("the GM's Scene light (VTT_UI-10.1)", () => {
       lurkerAt: UNLIT,
       light: { ambientIllumination: 'BRIGHT' }
     })
+    room.player.socket.send(JSON.stringify({ type: 'SUBSCRIBE_CAMPAIGN_SUMMARY' }))
+    // The Campaign page names the current actor, the Lurker, only while the map shows it.
+    const showsTurn = (actorId: string | null) =>
+      vi.waitFor(
+        () => expect(summaryTurns(room.player.messages).at(-1)).toBe(actorId),
+        ROOM_REPLY_WAIT
+      )
     await room.showsPlayer(['Hero', 'Lurker'])
+    await showsTurn(LURKER_ID)
     await room.setLight('ORDINARY_DARKNESS', 0)
     await room.showsPlayer(['Hero'])
+    await showsTurn(null)
     await room.setLight('DIM', 1)
     await room.showsPlayer(['Hero', 'Lurker'])
+    await showsTurn(LURKER_ID)
     const lights = room.player.messages.flatMap((message) =>
       message.type === 'COMMAND_COMMITTED' &&
       message.delta?.scope === 'SCENE' &&
