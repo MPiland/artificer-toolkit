@@ -6,7 +6,7 @@ import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
 import { readEncounterActorConditionState } from '../encounterCharacterMechanicsBatch.js'
 import { nativeConcentrationDamageApplications } from '../encounterConcentrationDamage.js'
 import { lockedRelationshipActionFacts } from '../encounterRelationshipActionFacts.js'
-import { resolveCreatureDamageExpression } from '../systems/dnd5e/effectActionCompiler.js'
+import { resolveCreatureDamageExpression } from '../systems/dnd5e/creatureDamageExpression.js'
 import { executeTargetBoundActiveRuleEffectWithPause } from '../targetBoundActiveRuleEffectExecutor.js'
 import { SRD, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
 import {

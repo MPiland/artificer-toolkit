@@ -1,3 +1,5 @@
+import type { Container } from 'pixi.js'
+import type { CampaignVttTool } from './vttSceneRenderer'
 import type { SignedVttMapDeliveryDto } from '@artificer-toolkit/schema/api/media'
 import type { EncounterActionChoiceDto } from '@artificer-toolkit/schema/api/encounterActionChoices'
 import type { EncounterSessionStateDto } from '@artificer-toolkit/schema/api/encounterData'
@@ -1331,7 +1333,7 @@ export function describeSceneLighting(
   return parts.length > 0 ? `Lighting. ${parts.join('. ')}.` : null
 }
 
-function pointsEqual(left: ScenePoint, right: ScenePoint): boolean {
+export function pointsEqual(left: ScenePoint, right: ScenePoint): boolean {
   return left.x === right.x && left.y === right.y
 }
 
@@ -1357,4 +1359,41 @@ export function facingArcWedge(sector: FacingArcSector, radius: number): ScenePo
       return { x: Math.sin(bearing) * radius, y: -Math.cos(bearing) * radius }
     })
   ]
+}
+
+export function isBarrierTool(
+  tool: CampaignVttTool
+): tool is 'DOOR' | 'WALL' | 'WINDOW' | 'ONE_WAY' | 'TERRAIN' {
+  return (
+    tool === 'WALL' ||
+    tool === 'DOOR' ||
+    tool === 'WINDOW' ||
+    tool === 'ONE_WAY' ||
+    tool === 'TERRAIN'
+  )
+}
+
+export function drawnCount(container: Container | null, label: string): number {
+  return container?.children.filter((child) => child.label === label).length ?? 0
+}
+
+export function destroyChildren(container: Container): void {
+  for (const child of container.removeChildren()) child.destroy({ children: true })
+}
+
+export function positionKey(point: ScenePoint): string {
+  return `${Math.round(point.x)}:${Math.round(point.y)}`
+}
+
+/** Where a token sits in the canvas under the world's pan and zoom; its position is its centre. */
+export function sceneTokenScreenRect(
+  world: { scale: ScenePoint; x: number; y: number },
+  { height, position, width }: { height: number; position: ScenePoint; width: number }
+) {
+  return {
+    height: height * world.scale.y,
+    width: width * world.scale.x,
+    x: world.x + (position.x - width / 2) * world.scale.x,
+    y: world.y + (position.y - height / 2) * world.scale.y
+  }
 }

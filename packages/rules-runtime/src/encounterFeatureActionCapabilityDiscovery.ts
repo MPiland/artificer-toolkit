@@ -1,4 +1,5 @@
 import { featureDtoSchema, type FeatureDto } from '@artificer-toolkit/schema/features/feature'
+import type { EncounterFeatureAttackDto } from '@artificer-toolkit/schema/api/encounterData'
 import type { AttackKind } from '@artificer-toolkit/schema/shared/enums'
 import type { EncounterProjectionActorInput } from '@artificer-toolkit/schema/projections/encounterProjectionInput'
 import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
@@ -19,7 +20,7 @@ import {
   attackRestrictionCapabilityRegistry,
   eventVocabularyCapabilityRegistry
 } from './platformPolicyModules.js'
-import { snapshotAbilityScores } from './encounterActorState.js'
+import { snapshotAbilityScores, snapshotFeatureDefinitions } from './encounterActorState.js'
 import {
   attackProfileCapabilityRegistry,
   encounterFeatureActionCapabilityRegistry
@@ -824,6 +825,105 @@ function featureEffectEntries(
       }))
     })
   ]
+}
+
+/**
+ * Every part of an attack's hit damage, read and resolved as binding the action's facts does; empty
+ * when any part is not stated by the source, so a hit is never shown in part.
+ */
+function featureHitDamage(
+  profile: AttackProfileCapabilityAdapter,
+  actor: EncounterProjectionActorInput,
+  compiledEffect: CompiledEffectGroup,
+  weaponDamageBonus: number
+): EncounterFeatureAttackDto['damage'] {
+  const sourceDerivedFacts = { statBlock: { abilityScores: snapshotAbilityScores(actor) } }
+  const parts = normalizeCharacterActionMechanicFacts(compiledEffect).outcomes.flatMap((outcome) =>
+    outcome.kind === 'DAMAGE' && outcome.pathCode === 'ON_HIT' ? [outcome] : []
+  )
+  const damage = parts.flatMap((part, index) => {
+    if (part.scalingKind !== 'NONE' || part.amountMultiplier !== null) return []
+    // The bound weapon's bonus is rolled once, with the attack's first damage.
+    const damageBonus = index === 0 ? weaponDamageBonus : 0
+    const resolve = (current: number) =>
+      profile.creatureDamageExpression({
+        outcome: { ...part, damageBonus },
+        sourceDerivedFacts,
+        sourceHitPoints: { current, maximum: 1 }
+      })
+    const flat = part.values[0]?.amount
+    const expression =
+      resolve(1) ??
+      (typeof flat === 'number' && part.bonuses.length === 0 && damageBonus === 0
+        ? String(flat)
+        : null)
+    if (expression === null) return []
+    const reduced = resolve(0)
+    return [
+      {
+        expression,
+        ...(reduced !== null && reduced !== expression && { halfHitPointsExpression: reduced }),
+        damageTypeId: part.damageTypeId
+      }
+    ]
+  })
+  return damage.length === parts.length ? damage : []
+}
+
+/**
+ * The attacks a Creature's Features print, by Feature id, for the GM's reading: each attack Effect's
+ * to-hit bonus and hit damage, with its bound weapon's bonuses, one entry per grip it authors.
+ * Riders of other Features are conditional and are not part of the printed hit. An Effect the
+ * engine cannot resolve is left out.
+ */
+export function creatureFeatureAttacks(
+  actor: EncounterProjectionActorInput
+): ReadonlyMap<string, EncounterFeatureAttackDto[]> {
+  return new Map(
+    snapshotFeatureDefinitions(actor).flatMap((feature) => {
+      const entries = [
+        { featureOption: null, effects: feature.effects },
+        ...(feature.options ?? []).map((option) => ({
+          featureOption: option,
+          effects: option.effects
+        }))
+      ].flatMap(({ featureOption, effects }) =>
+        (effects ?? []).map((effect) => ({
+          ownerFeature: feature,
+          featureOption,
+          actionFeature: null,
+          effect
+        }))
+      )
+      const attacks = entries.flatMap((entry): EncounterFeatureAttackDto[] => {
+        try {
+          const profile = attackProfileCapabilityRegistry.require(actor.systemId!)
+          const compiledEffect = compileEffect(entry.effect)
+          const mechanic = featureAttackMechanic(
+            profile,
+            actor,
+            entry,
+            compiledEffect,
+            entryEquipmentBinding(actor, entry, compiledEffect)
+          )
+          if (!mechanic) return []
+          return [
+            {
+              attackBonus: mechanic.attackBonus,
+              ...(entry.effect.grip && { grip: entry.effect.grip }),
+              damage: featureHitDamage(profile, actor, compiledEffect, mechanic.damageBonus)
+            }
+          ]
+        } catch {
+          // An invalid authored attack is reported by action discovery; the sheet omits it.
+          return []
+        }
+      })
+      // A melee-or-thrown attack authors one Effect per use with the same printed numbers.
+      const distinct = [...new Map(attacks.map((entry) => [JSON.stringify(entry), entry])).values()]
+      return distinct.length > 0 ? [[feature.id, distinct] as const] : []
+    })
+  )
 }
 
 function assertExactSystemBindings(input: {

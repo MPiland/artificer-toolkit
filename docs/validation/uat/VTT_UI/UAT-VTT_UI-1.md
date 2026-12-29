@@ -37,6 +37,13 @@ S1. For steps 9 to 11: **GM:** In table settings enable the optional rules Facin
 10. [ ] **P1:** With Marking enabled, make a melee hit. Confirm the target shows a mark.
 11. [ ] **GM:** Trigger a lingering injury on P1's Character (a critical hit, [UAT-ATTACK-7](../ATTACK/UAT-ATTACK-7.md) step 9), a morale result on the Goblin (for example by defeating the Wolf next to it; if no morale result occurs, record that) and a used reaction ([UAT-REACTION-1](../REACTION/UAT-REACTION-1.md)). Confirm each shows on the token.
 12. [ ] **P2:** Confirm what you can see of other tokens' statuses matches what a player may know (a hidden condition on a token is not listed).
+13. [ ] **GM:** During the running Encounter, rest the mouse on the Goblin token. Confirm a card appears beside it, not over it, with its picture, name, hit points, Armor class, speed, each attack with its bonus and damage, and its conditions. Move the mouse away and confirm the card goes.
+14. [ ] **GM:** Rest the mouse on a token at the right and bottom edges of the map and confirm the card stays inside the map. Then drag a token, pan and zoom: confirm the card closes and nothing is harder to drag or click.
+15. [ ] **P1:** **GM** sets the enemy health display to Hidden, then Descriptive, then Bar, then Exact. After each change, hover the Goblin and confirm the card shows no health, only the words, only a bar, then only the numbers. Confirm it never shows Armor class, speed or attacks.
+16. [ ] **GM:** Set the Goblin's own health display to differ from the Encounter's. **P1:** Confirm the Goblin's card follows the Goblin's setting.
+17. [ ] **P1:** Hover Ember and confirm her exact hit points. Hover Bryn and confirm the card follows Bryn's **Show my health to the party** setting (**P2** changes it).
+18. [ ] **GM:** Choose a target for an attack on the map and hover it. Confirm the distance and roll note show inside the card.
+19. [ ] **GM:** Choose **Preview view** for Ember and hover the Goblin. Confirm no token card appears and no health colour or morale result is painted.
 
 ## Expected
 
@@ -44,13 +51,15 @@ S1. For steps 9 to 11: **GM:** In table settings enable the optional rules Facin
 - Status segments are coloured by category (harmful condition, Concentration, beneficial effect, other), in model order, up to eight.
 - Facing, arcs, marks, injuries, morale and reaction state are visible on the token.
 
+- The token card shows a player only what the GM has chosen to show.
+
 ## Other users see
 
 - **P2:** The same rings and halos live; no GM-only status (for example hidden conditions) appears.
 
 ## ACs covered
 
-VTT_UI-1.1, VTT_UI-1.2, VTT_UI-1.3, VTT_UI-2.1
+VTT_UI-1.1, VTT_UI-1.2, VTT_UI-1.3, VTT_UI-2.1, VTT_UI-8
 
 ## Result
 
