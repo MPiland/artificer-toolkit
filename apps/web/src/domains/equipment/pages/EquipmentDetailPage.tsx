@@ -27,7 +27,9 @@ import {
   useAuthoredDetailActions,
   useAuthoredExportAction,
   type AuthoredDetailFact,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import type { AuthoredContentReferenceData } from '#app/data/contentReferences'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
@@ -88,24 +90,26 @@ export function EquipmentDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This equipment draft cannot be previewed. Delete it to return to the equipment list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: equipmentId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'equipment draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Equipment'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: equipmentId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'equipment draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/equipment/$equipmentPublicId/$equipmentSlug/edit',
+              params: buildEquipmentRouteParams(
+                detailState.draft?.publicId ?? equipmentId,
+                detailState.draft?.label ?? 'equipment draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -147,18 +151,18 @@ export function EquipmentDetailPage({
               })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/equipment/$equipmentPublicId/$equipmentSlug',
-              params: equipmentParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/equipment/$equipmentPublicId/$equipmentSlug',
+          params: equipmentParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -209,7 +213,14 @@ export function EquipmentDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/equipment/$equipmentPublicId/$equipmentSlug/edit',
+              params: buildEquipmentRouteParams(
+                detailState.draft?.publicId ?? equipmentId,
+                item.label
+              )
+            }),
           onViewActive: () =>
             navigate({
               to: '/equipment/$equipmentPublicId/$equipmentSlug',

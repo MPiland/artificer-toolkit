@@ -6,7 +6,7 @@ export function buildAuthoredDetailNotice({
   hasInvalidDraft,
   isViewingActive,
   mode,
-  onDiscard,
+  onResumeDraft,
   onViewActive,
   onViewDraft
 }: {
@@ -15,7 +15,7 @@ export function buildAuthoredDetailNotice({
   hasInvalidDraft: boolean
   isViewingActive: boolean
   mode: string
-  onDiscard: () => void
+  onResumeDraft: () => void
   onViewActive: () => void
   onViewDraft: () => void
 }): AuthoredDetailNotice | undefined {
@@ -23,10 +23,10 @@ export function buildAuthoredDetailNotice({
 
   if (hasInvalidDraft) {
     return {
-      tone: 'warning',
-      title: 'Draft needs attention',
-      body: `This draft was saved in an older format. Your active ${lowerLabel} is unchanged. Discard the draft to continue.`,
-      action: { label: 'Discard draft', tone: 'secondary', onClick: onDiscard }
+      tone: 'draft',
+      title: 'Draft not finished',
+      body: `Your draft isn't finished, so this shows the active ${lowerLabel}. Resume the draft to complete it.`,
+      action: { label: 'Resume draft', tone: 'secondary', onClick: onResumeDraft }
     }
   }
 

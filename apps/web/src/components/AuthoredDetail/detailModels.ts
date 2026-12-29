@@ -59,6 +59,27 @@ export function buildDetailStatusLabels({
   return labels.filter((label): label is string => Boolean(label))
 }
 
+/** The draft entry beside active content: preview a finished draft, or discard an unfinished one. */
+export function buildDraftViewAction({
+  draft,
+  hasInvalidDraft,
+  mode,
+  onDiscard,
+  onView
+}: {
+  draft: AuthoredDraftDto | null
+  hasInvalidDraft: boolean
+  mode: AuthoredDetailViewMode
+  onDiscard: () => void
+  onView: () => void
+}): AuthoredDetailAction | null {
+  if (mode !== 'active' || !draft) return null
+
+  return hasInvalidDraft
+    ? { label: 'Discard Draft', tone: 'secondary', onClick: onDiscard }
+    : { label: 'View Draft', tone: 'secondary', onClick: onView }
+}
+
 export function compactAuthoredDetailActions(
   actions: (AuthoredDetailAction | null | undefined)[]
 ): AuthoredDetailAction[] {

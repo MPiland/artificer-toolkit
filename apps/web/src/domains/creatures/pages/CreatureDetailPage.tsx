@@ -18,7 +18,9 @@ import {
   resolveAuthoredDetailState,
   useAuthoredDetailActions,
   useAuthoredExportAction,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
 import { queryKeys } from '#app/lib/queryKeys'
@@ -74,24 +76,26 @@ export function CreatureDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This creature draft cannot be previewed. Delete it to return to the creature list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: creatureId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'creature draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Creature'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: creatureId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'creature draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/creatures/$creaturePublicId/$creatureSlug/edit',
+              params: buildCreatureRouteParams(
+                detailState.draft?.publicId ?? creatureId,
+                detailState.draft?.label ?? 'creature draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -146,18 +150,18 @@ export function CreatureDetailPage({
               })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/creatures/$creaturePublicId/$creatureSlug',
-              params: creatureParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/creatures/$creaturePublicId/$creatureSlug',
+          params: creatureParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -215,7 +219,14 @@ export function CreatureDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/creatures/$creaturePublicId/$creatureSlug/edit',
+              params: buildCreatureRouteParams(
+                detailState.draft?.publicId ?? creatureId,
+                item.label
+              )
+            }),
           onViewActive: () =>
             navigate({
               to: '/creatures/$creaturePublicId/$creatureSlug',

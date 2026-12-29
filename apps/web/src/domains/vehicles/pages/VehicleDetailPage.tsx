@@ -25,7 +25,9 @@ import {
   useAuthoredDetailActions,
   useAuthoredExportAction,
   type AuthoredDetailFact,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
 import { queryKeys } from '#app/lib/queryKeys'
@@ -87,24 +89,26 @@ export function VehicleDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This vehicle draft cannot be previewed. Delete it to return to the vehicle list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: vehicleId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'vehicle draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Vehicle'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: vehicleId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'vehicle draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/vehicles/$vehiclePublicId/$vehicleSlug/edit',
+              params: buildVehicleRouteParams(
+                detailState.draft?.publicId ?? vehicleId,
+                detailState.draft?.label ?? 'vehicle draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -146,18 +150,18 @@ export function VehicleDetailPage({
               })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/vehicles/$vehiclePublicId/$vehicleSlug',
-              params: vehicleParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/vehicles/$vehiclePublicId/$vehicleSlug',
+          params: vehicleParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -215,7 +219,11 @@ export function VehicleDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/vehicles/$vehiclePublicId/$vehicleSlug/edit',
+              params: buildVehicleRouteParams(detailState.draft?.publicId ?? vehicleId, item.label)
+            }),
           onViewActive: () =>
             navigate({
               to: '/vehicles/$vehiclePublicId/$vehicleSlug',

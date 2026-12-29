@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
 import type { ConvexReactClient } from 'convex/react'
-import type * as core from 'zod/v4/core'
 import type { AuthoredDraftDto } from '@artificer-toolkit/schema/api/content'
 import type { AuthoredContentProvenanceDto } from '@artificer-toolkit/schema/api/common'
 import type {
   SystemListResponseDto,
   SystemResponseDto
 } from '@artificer-toolkit/schema/api/systems'
-import { parseAuthoredDraftPayload } from '#app/data/authoredDrafts'
 import { queryKeys as globalQueryKeys } from '#app/lib/queryKeys'
 import type {
   AuthoredFormFactory,
@@ -18,7 +16,7 @@ import type {
 } from './authoredFormFactories.types'
 import { authoredFormActionFactories } from '../actions/authoredFormActionFactories'
 import { authoredPreviewFactories } from '../previews/authoredPreviewFactories'
-import { isObjectValue } from '../utils/valueGuards'
+import { isObjectValue, isRecord } from '../utils/valueGuards'
 
 type AuthoredFormValuesBase = {
   label?: string | null
@@ -100,7 +98,6 @@ type AuthoredFormConfig<
     context: AuthoredFormPreviewContext<TValues>,
     sessionContext: TContext
   ) => ReactNode
-  schema: core.$ZodType<TSubmit>
   toFormValues: (record: TValues | TSubmit | TAuthored, context: TContext) => TValues
 }
 
@@ -116,6 +113,14 @@ function isEditData<TEditData extends AuthoredFormEditData<object>>(
   data: unknown
 ): data is TEditData {
   return isObjectValue(data) && typeof data.subjectId === 'string'
+}
+
+/**
+ * The one point where a stored draft payload becomes form values. A draft is unfinished form state,
+ * so only its identity is checked here; the activation schema would reject every blank field.
+ */
+function isResumableDraft<TValues>(payload: unknown, subjectId: string): payload is TValues {
+  return isRecord(payload) && (payload.id === undefined || payload.id === subjectId)
 }
 
 export function defineAuthoredForm<
@@ -218,8 +223,11 @@ function createAuthoredEditSession<
   const context = routeEditData
     ? config.context.fromEdit(routeEditData)
     : config.context.fromCreate(EMPTY_CREATE_DATA)
-  const parsedDraft = parseAuthoredDraftPayload(editData.draft ?? null, config.schema)
-  const draftItem = parsedDraft.item
+  const draft = editData.draft ?? null
+  const draftItem = isResumableDraft<TValues>(draft?.payload, editData.subjectId)
+    ? draft.payload
+    : undefined
+  const isInvalidDraft = Boolean(draft) && !draftItem
   const activeRecord = editData.response?.item ?? undefined
   const record = draftItem ?? activeRecord ?? null
   const initialValues = record
@@ -232,9 +240,8 @@ function createAuthoredEditSession<
     requestedMode === 'view' ||
     Boolean(activeRecord && editData.response?.permissions?.canEdit === false)
   const canCopy = Boolean(editData.response?.permissions?.canCopy && editData.subjectId)
-  const canDelete =
-    !readOnly && Boolean(parsedDraft.draft || editData.response?.permissions?.canDelete)
-  const invalidDraftOnly = !editData.response && parsedDraft.isInvalid
+  const canDelete = !readOnly && Boolean(draft || editData.response?.permissions?.canDelete)
+  const invalidDraftOnly = !editData.response && isInvalidDraft
   const { subjectKindLabel } = authoredFormActionFactories[config.domain]
 
   return createAuthoredSessionBase({
@@ -245,16 +252,16 @@ function createAuthoredEditSession<
     canCopy,
     canDelete,
     canSaveDraft: !readOnly,
-    draft: parsedDraft.draft,
-    hasActiveDraft: Boolean(parsedDraft.draft && activeRecord),
-    hasInvalidDraft: Boolean(editData.draft && parsedDraft.isInvalid),
+    draft,
+    hasActiveDraft: Boolean(draft && activeRecord),
+    hasInvalidDraft: isInvalidDraft,
     initialValues,
     invalidDraftOnly,
-    isDraft: Boolean(parsedDraft.draft),
+    isDraft: Boolean(draft),
     key: `${subjectKindLabel.toLowerCase()}:edit:${editData.subjectId}:${draftItem ? 'draft' : 'active'}`,
     mode: readOnly ? 'view' : 'edit',
     notFound: !editData.response && !draftItem && !invalidDraftOnly,
-    provenanceKind: editData.response?.provenance?.kind ?? (editData.draft ? 'OWNED' : null),
+    provenanceKind: editData.response?.provenance?.kind ?? (draft ? 'OWNED' : null),
     readOnly,
     subjectId: editData.subjectId,
     subjectLabel: initialValues.label || `Untitled ${subjectKindLabel}`,
