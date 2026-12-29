@@ -114,6 +114,7 @@ export const cloaker: CreatureAuthored = {
                   durationKind: DURATION_KIND.ROUND,
                   amount: 1
                 },
+                lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
                 outcomes: [
                   {
                     id: S.actionId(65, 112),

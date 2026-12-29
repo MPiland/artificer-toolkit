@@ -68,12 +68,12 @@ export const hallow: SpellAuthored = {
           id: spellChildId(SPELL_IDS.HALLOW, 0x212, 1),
           order: 1,
           pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
           resultBlock: {
             id: spellChildId(SPELL_IDS.HALLOW, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
+            resultKind: 'SEQUENCE' as const,
             duration: {
               id: spellChildId(SPELL_IDS.HALLOW, 0x213, 1),
               durationKind: DURATION_KIND.UNTIL_DISPELLED
@@ -90,6 +90,14 @@ export const hallow: SpellAuthored = {
                   shapeKind: SHAPE_KIND.SPHERE,
                   radius: { amount: 60, unit: MEASUREMENT_UNIT_CODE.FEET }
                 }
+              },
+              {
+                id: spellChildId(SPELL_IDS.HALLOW, 0x2f0, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Warded creatures and the extra effect',
+                reasonCode: 'GM_CHOICE' as const,
+                instructions:
+                  "The game places the area and applies none of its effects. Celestials, elementals, fey, fiends and undead (less any types the caster excludes) can't enter the area or charm, frighten or possess creatures in it, and such an effect ends on a creature that enters. The caster may also bind one extra effect from the spell's list: a creature it would affect can make a Charisma saving throw against the spell save DC when it enters the area for the first time on a turn or starts its turn there, and on a success ignores the extra effect until it leaves the area."
               }
             ]
           }

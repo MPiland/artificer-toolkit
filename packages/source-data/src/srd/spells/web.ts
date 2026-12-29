@@ -66,12 +66,12 @@ export const web: SpellAuthored = {
           id: spellChildId(SPELL_IDS.WEB, 0x213, 1),
           order: 1,
           pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
           resultBlock: {
             id: spellChildId(SPELL_IDS.WEB, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
+            resultKind: 'SEQUENCE' as const,
             duration: {
               id: spellChildId(SPELL_IDS.WEB, 0x214, 1),
               durationKind: 'HOUR',
@@ -165,6 +165,14 @@ export const web: SpellAuthored = {
                     ]
                   }
                 ]
+              },
+              {
+                id: spellChildId(SPELL_IDS.WEB, 0x2f0, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Burning and unanchored webs',
+                reasonCode: 'GM_CHOICE' as const,
+                instructions:
+                  "The game does not burn the webs. Any 5-foot cube of webs exposed to fire burns away in 1 round and deals 2d4 fire damage to a creature that starts its turn in the fire. Webs that are not anchored between two solid masses or layered across a surface collapse, and the spell ends at the start of the caster's next turn: the GM ends it."
               }
             ]
           }

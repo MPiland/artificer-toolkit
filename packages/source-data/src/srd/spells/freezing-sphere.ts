@@ -41,7 +41,7 @@ export const freezingSphere: SpellAuthored = {
         savingThrow: {
           id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x211, 1),
           dcMethod: 'SOURCE_SAVE_DC',
-          abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY
+          abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
         },
         activation: {
           code: ACTIVATION_CODE.ACTION,

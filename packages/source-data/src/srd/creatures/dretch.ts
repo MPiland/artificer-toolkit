@@ -1,5 +1,6 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
+import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { conditionTypeId } from '../equipment/shared.js'
 import * as S from './shared.js'
 export const dretch: CreatureAuthored = {
@@ -209,12 +210,12 @@ export const dretch: CreatureAuthored = {
               id: S.actionId(86, 13),
               order: 1,
               pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
+              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
               resultBlock: {
                 id: S.actionId(86, 13) + '__result',
-                resultKind: 'SINGLE' as const,
+                resultKind: 'SEQUENCE' as const,
                 duration: {
                   id: S.actionId(86, 15),
                   durationKind: DURATION_KIND.ROUND,
@@ -227,6 +228,14 @@ export const dretch: CreatureAuthored = {
                     id: S.actionId(86, 13),
                     effectKind: S.EFFECT_KIND.CONDITION,
                     conditionId: conditionTypeId('POISONED')
+                  },
+                  {
+                    id: S.actionId(86, 16),
+                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                    label: 'Lingering gas',
+                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                    instructions:
+                      'The game rolls this save once, for the creatures in the gas when it appears. The gas stays for 1 minute or until a strong wind disperses it, spreads around corners and lightly obscures its area: call for the save again from each creature that starts its turn there. A creature poisoned this way can take an action or a bonus action on its turn, not both, and no reactions; the game does not enforce that.'
                   }
                 ]
               }

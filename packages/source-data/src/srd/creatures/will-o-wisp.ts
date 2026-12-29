@@ -215,7 +215,12 @@ export const willOWisp: CreatureAuthored = {
           pathId: S.actionId(294, 6),
           endTriggers: [
             { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_ATTACK_ROLL' }
-          ]
+          ],
+          actionEndRuling: {
+            id: S.actionId(294, 7),
+            instructions:
+              "The invisibility also ends when the will-o'-wisp uses Consume Life. The game ends it on an attack and when Concentration ends; end the will-o'-wisp's Concentration yourself when it uses Consume Life."
+          }
         })
       ],
       order: 7

@@ -86,6 +86,14 @@ export const cockatrice: CreatureAuthored = {
                     diceConfig: '1d4+1'
                   },
                   {
+                    id: S.actionId(67, 907),
+                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                    label: 'Petrified for 24 hours',
+                    reasonCode: 'GM_CHOICE' as const,
+                    instructions:
+                      'A creature that fails both saving throws is petrified for 24 hours. The game applies that petrified condition with no end: the GM removes it after 24 hours.'
+                  },
+                  {
                     id: S.actionId(67, 4),
                     effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
                     timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,

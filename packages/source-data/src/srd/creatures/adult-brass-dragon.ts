@@ -381,7 +381,7 @@ export const adultBrassDragon: CreatureAuthored = {
                   amount: 10
                 },
                 lifecycle: {
-                  endTriggers: [{ event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const }]
+                  endTriggers: S.WAKE_END_TRIGGERS
                 },
                 outcomes: [
                   {

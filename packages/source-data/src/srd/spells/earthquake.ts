@@ -109,6 +109,14 @@ export const earthquake: SpellAuthored = {
                     movementCostMultiplier: 2
                   }
                 ]
+              },
+              {
+                id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x2f0, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Tremors, fissures and structures',
+                reasonCode: 'GM_CHOICE' as const,
+                instructions:
+                  "The game places the area and rolls none of the spell's saving throws. When the spell is cast, each creature on the ground in the area that is concentrating makes a Constitution saving throw and loses its concentration on a failure. At the cast and at the end of each of the caster's turns spent concentrating, each creature on the ground in the area makes a Dexterity saving throw and is knocked prone on a failure. The GM also runs the fissures (1d6 of them at the start of the caster's next turn; a creature where one opens makes a Dexterity saving throw or falls in) and the structures (50 bludgeoning damage at the cast and at the start of each of the caster's turns; a creature near a collapse makes a Dexterity saving throw, taking 5d6 bludgeoning damage, falling prone and being buried on a failure, with a DC 20 Strength (Athletics) check as an action to escape, or half as much damage only on a success)."
               }
             ]
           }

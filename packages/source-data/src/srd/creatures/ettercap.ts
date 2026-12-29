@@ -243,19 +243,18 @@ export const ettercap: CreatureAuthored = {
               id: S.actionId(99, 13),
               order: 1,
               pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
+              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
               resultBlock: {
                 id: S.actionId(99, 13) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(99, 13),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('RESTRAINED')
-                  }
-                ]
+                resultKind: 'SEQUENCE' as const,
+                outcomes: S.webbingOutcomes(99, {
+                  escapeDc: 11,
+                  largestTarget: 'LARGE',
+                  destroyedRuling:
+                    'The effect also ends if the webbing is destroyed. The webbing has AC 10, 5 hit points, vulnerability to fire damage, and immunity to bludgeoning, poison, and psychic damage. When it is destroyed, the GM ends the hold.'
+                })
               }
             }
           ]

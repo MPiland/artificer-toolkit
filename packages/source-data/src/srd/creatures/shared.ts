@@ -38,9 +38,11 @@ import {
   type FeatureAuthored,
   type FollowUpSaveAuthored,
   type ManifestBehaviorAuthored,
+  type ManualAdjudicationAuthored,
   type ModifierGrantAuthored,
   type MovementPassageOption
 } from '@artificer-toolkit/shared'
+import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { v5 as uuidv5 } from 'uuid'
 import { SRD_BASIC_ACTION_IDS } from '../basicActions.js'
 import { magicConditionImmunityGrant, magicSaveAdvantageGrants } from '../classes/mechanics.js'
@@ -827,6 +829,65 @@ export function grappledOutcome(
     }))
   }
 }
+
+/**
+ * A web attack's hit: "restrained by webbing. As an action, the restrained target can make a DC N
+ * Strength check, bursting the webbing on a success", with the printed size limit. The webbing
+ * holds without its spinner, as a thrown net does. Destroying the webbing has no generic option,
+ * so that sentence is a GM ruling. It takes the IDs `grappleId(creatureIndex, 1..6)`.
+ */
+export function webbingOutcomes(
+  creatureIndex: number,
+  input: { escapeDc: number; largestTarget?: SizeCode; destroyedRuling: string }
+): [ActorRelationshipAuthored, ManualAdjudicationAuthored] {
+  const id = (offset: number) => grappleId(creatureIndex, offset)
+  const modules: ActorRelationshipModuleAuthored[] = [
+    ...(input.largestTarget
+      ? [
+          {
+            id: id(2),
+            order: 0,
+            kind: 'TARGET_SIZE_RANGE' as const,
+            sizeRange: { maximumSizeCode: input.largestTarget }
+          }
+        ]
+      : []),
+    {
+      id: id(3),
+      order: 0,
+      kind: 'ESCAPE_CHECK',
+      activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
+      checks: { skillIds: [], abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH] },
+      dc: { kind: 'FIXED', value: input.escapeDc },
+      actorKinds: ['TARGET']
+    },
+    { id: id(4), order: 0, kind: 'SOURCE_INDEPENDENT_HOLD' }
+  ]
+  return [
+    {
+      id: id(1),
+      effectKind: EFFECT_KIND.ACTOR_RELATIONSHIP,
+      // The stat block prints no limit: every web is its own strand, so the cap is never the rule.
+      heldAtOnce: 20,
+      modules: modules.map((module, order) => ({ ...module, order: order + 1 })),
+      conditions: [
+        {
+          id: id(5),
+          effectKind: EFFECT_KIND.CONDITION,
+          conditionId: vocabularyId(SRD_CONDITION_TYPES, 'RESTRAINED')
+        }
+      ]
+    },
+    {
+      id: id(6),
+      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+      label: 'Webbing destroyed',
+      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+      instructions: input.destroyedRuling
+    }
+  ]
+}
+
 /**
  * A successful save's 24 hours of immunity to this source's use of the action ("the creature is
  * immune to the cloaker's moan for the next 24 hours"): one SOURCE_IMMUNITY on the success path,
@@ -1160,6 +1221,14 @@ export function constitutionPoisonDamageSave(input: {
   failureDamageId: string
   successDamageId: string | null
   diceConfig: string
+  /**
+   * The printed "if the poison damage reduces the target to 0 hit points, the target is stable but
+   * poisoned for 1 hour, even after regaining hit points, and is paralyzed while poisoned in this
+   * way", for the failed save's damage. A timed condition belongs to the band of the save's
+   * failure, so the halved damage of a success is ruled by `stableAtZeroOnSuccessRuling` beside
+   * the save. It takes the IDs `actionId(creatureIndex, localIndex + 0..4)`.
+   */
+  stableAtZero?: { creatureIndex: number; localIndex: number }
 }): FollowUpSaveAuthored {
   const poisonDamage = (id: string) => ({
     id,
@@ -1169,6 +1238,9 @@ export function constitutionPoisonDamageSave(input: {
     scalingKind: SCALING.NONE,
     diceConfig: input.diceConfig
   })
+  const rider = input.stableAtZero
+  const riderId = (ids: { creatureIndex: number; localIndex: number }, index: number) =>
+    actionId(ids.creatureIndex, ids.localIndex + index)
   return {
     id: input.id,
     effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
@@ -1180,12 +1252,40 @@ export function constitutionPoisonDamageSave(input: {
       baseDc: input.dc
     },
     attempts: { kind: 'ONCE' },
-    onFailure: {
-      kind: 'OUTCOMES',
-      endCurrent: false,
-      resultKind: 'SINGLE',
-      outcomes: [poisonDamage(input.failureDamageId)]
-    },
+    onFailure: rider
+      ? {
+          kind: 'OUTCOMES',
+          endCurrent: false,
+          resultKind: 'SEQUENCE',
+          gate: { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId: input.failureDamageId },
+          outcomes: [
+            poisonDamage(input.failureDamageId),
+            {
+              id: riderId(rider, 0),
+              effectKind: EFFECT_KIND.STABILIZE,
+              requiresZeroHitPoints: true
+            },
+            {
+              id: riderId(rider, 1),
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+              duration: { id: riderId(rider, 2), durationKind: DURATION_KIND.HOUR, amount: 1 }
+            },
+            {
+              id: riderId(rider, 3),
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'PARALYZED'),
+              duration: { id: riderId(rider, 4), durationKind: DURATION_KIND.HOUR, amount: 1 },
+              endsWithOutcomeId: riderId(rider, 1)
+            }
+          ]
+        }
+      : {
+          kind: 'OUTCOMES',
+          endCurrent: false,
+          resultKind: 'SINGLE',
+          outcomes: [poisonDamage(input.failureDamageId)]
+        },
     onSuccess:
       input.successDamageId === null
         ? { kind: 'END' }
@@ -1198,11 +1298,23 @@ export function constitutionPoisonDamageSave(input: {
   }
 }
 
+/** The GM ruling beside a `stableAtZero` save whose success still deals half damage. */
+export function stableAtZeroOnSuccessRuling(id: string): ManualAdjudicationAuthored {
+  return {
+    id,
+    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+    label: 'Reduced to 0 hit points on a successful save',
+    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+    instructions:
+      'The game makes the target stable, poisoned for 1 hour and paralyzed while poisoned when the poison damage of a failed save reduces it to 0 hit points. It does not do so for the halved damage of a successful save: if that damage reduces the target to 0 hit points, the GM applies the same result.'
+  }
+}
+
 /**
  * A weapon attack action: "Melee Weapon Attack: … reach N ft." (or "Ranged … range N ft."), one
  * target, dealing `diceConfig` damage plus the ability modifier on a hit, then in printed order any
- * further damage parts ("plus 2d6 poison damage"), a Grappled outcome (`grappledOutcome`) and a
- * follow-up save. It takes the IDs `actionId(creatureIndex, localIndex)` through `localIndex + 4`,
+ * further damage parts ("plus 2d6 poison damage"), a Grappled outcome (`grappledOutcome`), a GM
+ * ruling and a follow-up save. It takes the IDs `actionId(creatureIndex, localIndex)` through `localIndex + 4`,
  * then one more per further damage part; its ATTACK roll comes from the
  * printed bonus (attack-bonuses.ts). A swarm's bites author `halfHitPointsDiceConfig`, the dice
  * rolled while the swarm has half of its hit points or fewer.
@@ -1218,6 +1330,8 @@ export function weaponAttack(
     extraDamage?: readonly { damageType: string; diceConfig: string }[]
     grapple?: GrappleRider
     followUpSave?: FollowUpSaveAuthored
+    /** A printed clause no generic option runs, shown to the GM on a hit. */
+    ruling?: { id: string; label: string; instructions: string }
   } & (
     | { kind: 'MELEE'; feet: number }
     /** "range 20/60 ft.": the normal and long range. */
@@ -1236,6 +1350,16 @@ export function weaponAttack(
       diceConfig: part.diceConfig
     })),
     ...(input.grapple ? [grappledOutcome(input.creatureIndex, input.grapple)] : []),
+    // A hit's immediate save is its last outcome, so the ruling goes before it.
+    ...(input.ruling
+      ? [
+          {
+            ...input.ruling,
+            effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+            reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE
+          }
+        ]
+      : []),
     ...(input.followUpSave ? [input.followUpSave] : [])
   ]
   const sequence = riders.length > 0

@@ -112,13 +112,15 @@ export const phaseSpider: CreatureAuthored = {
                       }
                     ]
                   },
+                  S.stableAtZeroOnSuccessRuling(S.actionId(218, 920)),
                   S.constitutionPoisonDamageSave({
                     id: S.actionId(218, 5),
                     savingThrowId: S.actionId(218, 901),
                     dc: 11,
                     failureDamageId: S.actionId(218, 902),
                     successDamageId: S.actionId(218, 903),
-                    diceConfig: '4d8'
+                    diceConfig: '4d8',
+                    stableAtZero: { creatureIndex: 218, localIndex: 910 }
                   })
                 ]
               }

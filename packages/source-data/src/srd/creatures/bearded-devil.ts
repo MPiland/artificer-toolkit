@@ -196,12 +196,12 @@ export const beardedDevil: CreatureAuthored = {
               id: S.actionId(3602, 9),
               order: 1,
               pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
+              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
               resultBlock: {
                 id: S.actionId(3602, 9) + '__result',
-                resultKind: 'SINGLE' as const,
+                resultKind: 'SEQUENCE' as const,
                 outcomes: [
                   {
                     id: S.actionId(3602, 9),
@@ -218,6 +218,14 @@ export const beardedDevil: CreatureAuthored = {
                         order: 1
                       }
                     ]
+                  },
+                  {
+                    id: S.actionId(3602, 11),
+                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                    label: 'Infernal wound',
+                    reasonCode: 'GM_CHOICE' as const,
+                    instructions:
+                      'The game applies only the damage. If the target is a creature other than an undead or a construct, the GM calls for a DC 12 Constitution saving throw. On a failure the target loses 5 (1d10) hit points at the start of each of its turns from an infernal wound, and each later hit with this attack on the wounded target raises that loss by 5 (1d10). Any creature can take an action to stanch the wound with a successful DC 12 Wisdom (Medicine) check, and the wound closes if the target receives magical healing.'
                   }
                 ]
               }

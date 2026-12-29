@@ -286,7 +286,12 @@ export const quasit: CreatureAuthored = {
           pathId: S.actionId(2663, 7),
           endTriggers: [
             { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_ATTACK_ROLL' }
-          ]
+          ],
+          actionEndRuling: {
+            id: S.actionId(2663, 8),
+            instructions:
+              "The invisibility also ends when the quasit uses Scare. The game ends it on an attack and when Concentration ends; end the quasit's Concentration yourself when it uses Scare."
+          }
         })
       ],
       order: 5

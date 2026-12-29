@@ -84,13 +84,15 @@ export const giantWasp: CreatureAuthored = {
                     scalingKind: S.SCALING.NONE,
                     diceConfig: '1d6+2'
                   },
+                  S.stableAtZeroOnSuccessRuling(S.actionId(138, 920)),
                   S.constitutionPoisonDamageSave({
                     id: S.actionId(138, 4),
                     savingThrowId: S.actionId(138, 901),
                     dc: 11,
                     failureDamageId: S.actionId(138, 902),
                     successDamageId: S.actionId(138, 903),
-                    diceConfig: '3d6'
+                    diceConfig: '3d6',
+                    stableAtZero: { creatureIndex: 138, localIndex: 910 }
                   })
                 ]
               }

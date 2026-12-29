@@ -159,7 +159,13 @@ export const aboleth: CreatureAuthored = {
           feet: 10,
           damageType: 'BLUDGEONING',
           diceConfig: '2d6',
-          ability: 'STRENGTH'
+          ability: 'STRENGTH',
+          ruling: {
+            id: S.actionId(1, 6),
+            label: 'Disease',
+            instructions:
+              "The game applies only the damage. If the target is a creature, the GM calls for a DC 14 Constitution saving throw; on a failure the target is diseased. The disease has no effect for 1 minute and can be removed by any magic that cures disease. After 1 minute the creature's skin becomes translucent and slimy, it can't regain hit points unless it is underwater, and only heal or another disease-curing spell of 6th level or higher removes the disease. While outside a body of water, it takes 6 (1d12) acid damage every 10 minutes unless moisture is applied to the skin first."
+          }
         })
       ],
       order: 6
@@ -225,17 +231,42 @@ export const aboleth: CreatureAuthored = {
               id: S.actionId(1, 24),
               order: 1,
               pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
+              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
               resultBlock: {
-                id: `${S.actionId(1, 24)}__result`,
-                resultKind: 'SINGLE',
+                // A repeat-save result block is an Encounter active effect, so it carries its own UUID.
+                id: S.actionId(1, 26),
+                resultKind: 'SEQUENCE',
                 outcomes: [
                   {
                     id: S.actionId(1, 25),
                     effectKind: S.EFFECT_KIND.CONDITION,
                     conditionId: conditionTypeId('CHARMED')
+                  },
+                  {
+                    // "Whenever the charmed target takes damage, the target can repeat the saving throw."
+                    id: S.actionId(1, 29),
+                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                    timing: S.FOLLOW_UP_SAVE_TIMING.ON_TRIGGERS_ONLY,
+                    repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE' }],
+                    savingThrow: {
+                      id: S.actionId(1, 30),
+                      dcMethod: 'FIXED_DC',
+                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                      baseDc: 14
+                    },
+                    attempts: { kind: 'ONCE', repeatOnFailure: true },
+                    onSuccess: { kind: 'END' },
+                    onFailure: { kind: 'CONTINUE' }
+                  },
+                  {
+                    id: S.actionId(1, 31),
+                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                    label: 'Control and other ways the charm ends',
+                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                    instructions:
+                      "The target is under the aboleth's control and can't take reactions; the game does not enforce that. The game does not end the charm when the aboleth dies or is on a different plane of existence from the target: the GM ends it then. No more than once every 24 hours, the target can also repeat the DC 14 Wisdom saving throw while it is at least 1 mile away from the aboleth; the GM calls for that save and ends the charm on a success."
                   }
                 ]
               }

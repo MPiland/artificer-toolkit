@@ -89,7 +89,13 @@ export const otyugh: CreatureAuthored = {
             conditionOutcomeId: S.actionId(213, 9),
             conditionId: conditionTypeId('POISONED'),
             repeatsAtTurnEnd: false
-          })
+          }),
+          ruling: {
+            id: S.actionId(213, 10),
+            label: 'Disease',
+            instructions:
+              'Only a creature makes this saving throw. On a failure the target is diseased, and the poisoned condition the game applied lasts until the disease is cured: the game does not end it. Every 24 hours the target repeats the DC 15 Constitution saving throw. On a failure its hit point maximum is reduced by 5 (1d10); on a success the disease is cured, and the GM removes the poisoned condition and the reduction. The target dies if its hit point maximum is reduced to 0.'
+          }
         })
       ],
       order: 3

@@ -107,13 +107,15 @@ export const giantWolfSpider: CreatureAuthored = {
                     scalingKind: S.SCALING.NONE,
                     diceConfig: '1d6+1'
                   },
+                  S.stableAtZeroOnSuccessRuling(S.actionId(140, 920)),
                   S.constitutionPoisonDamageSave({
                     id: S.actionId(140, 4),
                     savingThrowId: S.actionId(140, 901),
                     dc: 11,
                     failureDamageId: S.actionId(140, 902),
                     successDamageId: S.actionId(140, 903),
-                    diceConfig: '2d6'
+                    diceConfig: '2d6',
+                    stableAtZero: { creatureIndex: 140, localIndex: 910 }
                   })
                 ]
               }

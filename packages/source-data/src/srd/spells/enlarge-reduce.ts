@@ -105,7 +105,7 @@ export const enlargeReduce: SpellAuthored = {
             description: change.description,
             resultBlock: {
               id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x221, index + 1),
-              resultKind: 'SINGLE' as const,
+              resultKind: 'SEQUENCE' as const,
               duration: {
                 id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x222, index + 1),
                 durationKind: DURATION_KIND.MINUTE,
@@ -152,6 +152,14 @@ export const enlargeReduce: SpellAuthored = {
                       order: grantIndex + 1
                     }))
                   }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x2f0, index + 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Unwilling target and size',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game applies the Strength and weapon damage changes with no saving throw. An unwilling target can first make a Constitution saving throw against the spell save DC: on a success the spell has no effect and the GM ends it. The game does not change the target's size category."
                 }
               ]
             }

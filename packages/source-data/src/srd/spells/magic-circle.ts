@@ -70,12 +70,12 @@ export const magicCircle: SpellAuthored = {
           id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x213, 1),
           order: 1,
           pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
           resultBlock: {
             id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
+            resultKind: 'SEQUENCE' as const,
             duration: {
               id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x214, 1),
               durationKind: DURATION_KIND.HOUR,
@@ -100,6 +100,14 @@ export const magicCircle: SpellAuthored = {
                     unit: MEASUREMENT_UNIT_CODE.FEET
                   }
                 }
+              },
+              {
+                id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x2f0, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Warded creature types',
+                reasonCode: 'GM_CHOICE' as const,
+                instructions:
+                  "The game places the cylinder and applies none of its effects. The caster picks one or more of celestials, elementals, fey, fiends and undead, and whether the circle keeps them out or in. A chosen creature can't willingly cross the cylinder's edge that way by nonmagical means, and one that tries teleportation or interplanar travel first makes a Charisma saving throw against the spell save DC. It also has disadvantage on attack rolls against the protected targets and can't charm, frighten or possess them."
               }
             ]
           }

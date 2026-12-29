@@ -1,4 +1,5 @@
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
+import { conditionTypeId } from '../equipment/shared.js'
 import * as S from './shared.js'
 export const mammoth: CreatureAuthored = {
   id: S.CREATURE_IDS.MAMMOTH,
@@ -123,7 +124,10 @@ export const mammoth: CreatureAuthored = {
             },
             targeting: {
               selectionKind: S.TARGET_SELECTION_KIND.SINGLE_TARGET,
-              dispositionKind: S.TARGET_DISPOSITION_KIND.ANY
+              dispositionKind: S.TARGET_DISPOSITION_KIND.ANY,
+              targetRequirements: [
+                { kind: 'HAS_CONDITION', conditionIds: [conditionTypeId('PRONE')], source: 'ANY' }
+              ]
             }
           },
           paths: [

@@ -1,5 +1,6 @@
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import { chargeEffect } from './chargeEffect.js'
+import { conditionTypeId } from '../equipment/shared.js'
 import * as S from './shared.js'
 export const giantElk: CreatureAuthored = {
   id: S.CREATURE_IDS.GIANT_ELK,
@@ -147,7 +148,10 @@ export const giantElk: CreatureAuthored = {
             },
             targeting: {
               selectionKind: S.TARGET_SELECTION_KIND.SINGLE_TARGET,
-              dispositionKind: S.TARGET_DISPOSITION_KIND.ANY
+              dispositionKind: S.TARGET_DISPOSITION_KIND.ANY,
+              targetRequirements: [
+                { kind: 'HAS_CONDITION', conditionIds: [conditionTypeId('PRONE')], source: 'ANY' }
+              ]
             }
           },
           paths: [

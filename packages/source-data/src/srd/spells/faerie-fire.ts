@@ -1,12 +1,16 @@
 import {
   ACTIVATION_CODE,
+  ATTACK_DOMAIN_CODE,
+  AUTHORING_SELECTION_KIND,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
   DURATION_KIND,
   EFFECT_KIND,
-  MANIFEST_KIND,
+  GRANT_KIND,
   MEASUREMENT_UNIT_CODE,
+  MODIFIER_KIND,
+  MODIFIER_SCOPE_KIND,
   RANGE_KIND,
   SHAPE_KIND,
   SPELL_ATTRIBUTE,
@@ -14,9 +18,11 @@ import {
   TARGET_SELECTION_KIND,
   TARGET_DISPOSITION_KIND,
   TRIGGER,
+  VALUE_DOMAIN_CODE,
   SPELL_COMPONENT,
   type SpellAuthored
 } from '@artificer-toolkit/shared'
+import { SRD_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import { CLASS_IDS, SPELL_IDS } from '../ids.js'
 import { schoolId, spellChildId, SRD_SYSTEM_ID, SRD_USER_ID } from './shared.js'
 export const faerieFire: SpellAuthored = {
@@ -37,7 +43,12 @@ export const faerieFire: SpellAuthored = {
       order: 1,
       invocation: {
         kind: 'ACTION' as const,
-        triggerCode: TRIGGER.ACTIVATED,
+        triggerCode: TRIGGER.SAVING_THROW,
+        savingThrow: {
+          id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x215, 1),
+          dcMethod: 'SOURCE_SAVE_DC',
+          abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+        },
         activation: {
           code: ACTIVATION_CODE.ACTION,
           amount: 1
@@ -65,7 +76,7 @@ export const faerieFire: SpellAuthored = {
         {
           id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 1),
           order: 1,
-          pathCode: PATH_CODE.ON_USE,
+          pathCode: PATH_CODE.ON_SAVE_FAIL,
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
@@ -79,19 +90,45 @@ export const faerieFire: SpellAuthored = {
             },
             outcomes: [
               {
-                id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Faerie Fire',
-                shape: {
-                  id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x2f0, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: {
-                    amount: 20,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
-                  }
+                // "Any attack roll against an affected creature or object has advantage."
+                id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x216, 1),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
+                    id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x217, index + 1),
+                    grantKind: GRANT_KIND.MODIFIER_GRANT,
+                    valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
+                    domain: { attackDomain, requiresHolderSeesAttacker: false },
+                    modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                    payload: { influence: 'ADVANTAGE' },
+                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                    order: index + 1
+                  }))
                 }
+              }
+            ]
+          }
+        },
+        {
+          // The ruling sits on its own path: the grant's path holds only what its duration counts.
+          id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 2),
+          order: 2,
+          pathCode: PATH_CODE.ON_SAVE_FAIL,
+          groupType: PATH_GROUP_TYPE.SINGLE,
+          originKind: 'SOURCE' as const,
+          selectionKind: 'FIXED' as const,
+          resultBlock: {
+            id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 2) + '__result',
+            resultKind: 'SINGLE' as const,
+            outcomes: [
+              {
+                id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x218, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Outlined in light',
+                reasonCode: 'GM_CHOICE' as const,
+                instructions:
+                  "The game gives every attack roll against an affected creature advantage. An attacker that can't see the creature does not get it: the GM removes the advantage from that roll. An affected creature also can't benefit from being invisible and sheds dim light in a 10-foot radius, and each object in the area is outlined the same way with no saving throw: the GM applies these."
               }
             ]
           }

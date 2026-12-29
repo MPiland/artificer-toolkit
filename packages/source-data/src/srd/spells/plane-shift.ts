@@ -59,18 +59,26 @@ export const planeShift: SpellAuthored = {
           id: spellChildId(SPELL_IDS.PLANE_SHIFT, 0x212, 1),
           order: 1,
           pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
           resultBlock: {
             id: spellChildId(SPELL_IDS.PLANE_SHIFT, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
+            resultKind: 'SEQUENCE' as const,
             outcomes: [
               {
                 id: spellChildId(SPELL_IDS.PLANE_SHIFT, 0x212, 1),
                 effectKind: EFFECT_KIND.TELEPORT,
                 targetKind: 'CHOSEN_CREATURES',
                 destinationKind: 'SPECIAL'
+              },
+              {
+                id: spellChildId(SPELL_IDS.PLANE_SHIFT, 0x2f0, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Banish an unwilling creature',
+                reasonCode: 'GM_CHOICE' as const,
+                instructions:
+                  'The game runs only the willing travel. To banish an unwilling creature within reach, the caster makes a melee spell attack against it; on a hit the creature makes a Charisma saving throw against the spell save DC and, on a failure, is transported to a random location on the plane the caster names. The GM calls for both rolls and removes the creature.'
               }
             ]
           }
