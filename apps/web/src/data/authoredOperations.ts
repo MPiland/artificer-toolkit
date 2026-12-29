@@ -3,13 +3,13 @@ import { api } from '@artificer-toolkit/apis/convex/api'
 import { authoredDraftCommandInputSchema } from '@artificer-toolkit/schema/api/authoredDrafts'
 import { authoredPublishDraftInputSchema } from '@artificer-toolkit/schema/api/authoredPublication'
 import type { BackgroundAuthoringInputDto } from '@artificer-toolkit/schema/subjects/background'
-import type { ClassAuthoringInputDto } from '@artificer-toolkit/schema/subjects/class'
 import type { FeatAuthoringInputDto } from '@artificer-toolkit/schema/subjects/feat'
-import type { EquipmentAuthoringInputDto } from '@artificer-toolkit/schema/subjects/equipment'
-import type { VehicleAuthoringInputDto } from '@artificer-toolkit/schema/subjects/vehicle'
-import type { RaceAuthoringInputDto } from '@artificer-toolkit/schema/subjects/race'
-import type { CreatureAuthoringInputDto } from '@artificer-toolkit/schema/subjects/creature'
-import type { SpellAuthoringInputDto } from '@artificer-toolkit/schema/subjects/spell'
+import type { ClassFormValues } from '../domains/classes/classAuthoring.utils'
+import type { CreatureDraftPayload } from '../domains/creatures/creatureAuthoring.utils'
+import type { EquipmentDraftPayload } from '../domains/equipment/equipmentAuthoring.utils'
+import type { RaceDraftPayload } from '../domains/races/raceAuthoring.utils'
+import type { SpellFormValues } from '../domains/spells/spellAuthoring.utils'
+import type { VehicleDraftPayload } from '../domains/vehicles/vehicleAuthoring.utils'
 
 type AuthoredOperationsSubjectKind =
   | 'BACKGROUND'
@@ -20,22 +20,23 @@ type AuthoredOperationsSubjectKind =
   | 'CREATURE'
   | 'SPELL'
   | 'VEHICLE'
+/** What a form may save: unfinished values are allowed, and the server validates activation. */
 type AuthoredPayload<TSubjectKind extends AuthoredOperationsSubjectKind> =
   TSubjectKind extends 'BACKGROUND'
     ? BackgroundAuthoringInputDto
     : TSubjectKind extends 'CLASS'
-      ? ClassAuthoringInputDto
+      ? ClassFormValues
       : TSubjectKind extends 'FEAT'
         ? FeatAuthoringInputDto
         : TSubjectKind extends 'EQUIPMENT'
-          ? EquipmentAuthoringInputDto
+          ? EquipmentDraftPayload
           : TSubjectKind extends 'RACE'
-            ? RaceAuthoringInputDto
+            ? RaceDraftPayload
             : TSubjectKind extends 'CREATURE'
-              ? CreatureAuthoringInputDto
+              ? CreatureDraftPayload
               : TSubjectKind extends 'SPELL'
-                ? SpellAuthoringInputDto
-                : VehicleAuthoringInputDto
+                ? SpellFormValues
+                : VehicleDraftPayload
 
 export function createAuthoredOperations<TSubjectKind extends AuthoredOperationsSubjectKind>(
   subjectKind: TSubjectKind,

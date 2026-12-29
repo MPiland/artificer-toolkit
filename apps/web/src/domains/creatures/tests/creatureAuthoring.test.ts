@@ -18,25 +18,19 @@ describe('creature authoring helpers', () => {
     vi.restoreAllMocks()
   })
 
-  it('creates editable category-driven creature drafts', () => {
+  it('creates creature drafts with no rules value chosen for the author', () => {
     vi.spyOn(crypto, 'randomUUID').mockReturnValue(generatedId)
 
-    expect(createEmptyCreature({ systemId: DND5E_SYSTEM_ID })).toMatchObject({
+    const draft = createEmptyCreature({ systemId: DND5E_SYSTEM_ID })
+    for (const key of ['category', 'size', 'naturalArmorBonus', 'hitPoints'])
+      expect(draft).not.toHaveProperty(key)
+    expect(draft).toMatchObject({
       id: generatedId,
       label: '',
       status: 'DRAFT',
-      category: 'MONSTER',
-      size: 'MEDIUM',
       systemId: DND5E_SYSTEM_ID,
       equipmentLoadout: [],
-      abilityScores: {
-        STRENGTH: 10,
-        DEXTERITY: 10,
-        CONSTITUTION: 10,
-        INTELLIGENCE: 10,
-        WISDOM: 10,
-        CHARISMA: 10
-      }
+      abilityScores: {}
     })
   })
 
@@ -51,7 +45,6 @@ describe('creature authoring helpers', () => {
     expect(normalized).toMatchObject({
       label: '',
       description: '',
-      category: 'MONSTER',
       speeds: []
     })
   })
@@ -141,6 +134,17 @@ describe('creature authoring helpers', () => {
       creatureTypeId: 'beast',
       challengeRatingId: 'cr-1-4',
       category: 'BEAST',
+      size: 'MEDIUM',
+      naturalArmorBonus: 0,
+      hitPoints: 11,
+      abilityScores: {
+        STRENGTH: 12,
+        DEXTERITY: 14,
+        CONSTITUTION: 12,
+        INTELLIGENCE: 2,
+        WISDOM: 12,
+        CHARISMA: 6
+      },
       cost: {
         amount: 75,
         currencyId: 'gold'

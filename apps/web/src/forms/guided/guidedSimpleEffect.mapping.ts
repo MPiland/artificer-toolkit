@@ -3,8 +3,31 @@ import type {
   EffectAuthored,
   OutcomeAuthored
 } from '@artificer-toolkit/shared/authored'
-import { createTargeting } from '#app/forms/rendering/authoringNodeDefaults'
 import type { GuidedEffectIds, GuidedSpellDraft } from './guidedSimpleEffect.types'
+
+/** The one-outcome effect Guided writes: an action on yourself until its answers say otherwise. */
+export function createGuidedBaseEffect(): EffectAuthored {
+  return {
+    id: crypto.randomUUID(),
+    order: 1,
+    invocation: {
+      kind: 'ACTION',
+      triggerCode: 'ACTIVATED',
+      activation: { code: 'ACTION', amount: 1 },
+      range: { id: crypto.randomUUID(), rangeKind: 'SELF' }
+    },
+    paths: [
+      {
+        id: crypto.randomUUID(),
+        order: 1,
+        pathCode: 'ON_USE',
+        groupType: 'SINGLE',
+        selectionKind: 'FIXED',
+        resultBlock: { id: crypto.randomUUID(), resultKind: 'SINGLE', outcomes: [] }
+      }
+    ]
+  }
+}
 
 export function mapGuidedSpellEffect(
   draft: GuidedSpellDraft,
@@ -26,7 +49,13 @@ export function mapGuidedSpellEffect(
           unit: 'FEET' as const
         }
   const targeting =
-    draft.target === 'SELF' ? createTargeting('SELF') : createTargeting('CHOSEN_CREATURES')
+    draft.target === 'SELF'
+      ? { selectionKind: 'SELF' as const }
+      : {
+          selectionKind: 'CHOSEN_CREATURES' as const,
+          dispositionKind: 'ANY' as const,
+          maxTargets: 1
+        }
   const invocation = draft.saveAbilityDefinitionId
     ? {
         kind: 'ACTION' as const,

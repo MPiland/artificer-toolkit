@@ -13,12 +13,12 @@ describe('vehicle authoring utils', () => {
       label: '',
       status: 'DRAFT',
       systemId: 'system-1',
-      category: 'LAND',
       details: [],
       properties: [],
       features: []
     })
     expect(vehicle.id).toBeTruthy()
+    expect(vehicle).not.toHaveProperty('category')
   })
 
   it('normalizes form values into Vehicle authoring input', () => {

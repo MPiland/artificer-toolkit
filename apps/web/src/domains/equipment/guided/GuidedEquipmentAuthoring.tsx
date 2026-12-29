@@ -37,7 +37,7 @@ export const GuidedEquipmentAuthoring = withForm({
     const values = useSelector(form.store, (state) => state.values)
     const draft = readGuidedValues('equipment', values)
     const label = (draft.label ?? '').trim()
-    const category = draft.category ?? EQUIPMENT_CATEGORY_CODE.ADVENTURING_GEAR
+    const category = draft.category
     const effects = draft.effects ?? []
     const features = toFeatures(draft.features)
     const advancedCount = countAdvancedContent(draft)
@@ -174,7 +174,10 @@ export const GuidedEquipmentAuthoring = withForm({
           <Stack gap='md'>
             <dl className={styles.summary}>
               <GuidedSummaryRow label='Name' value={label || 'Untitled Equipment'} />
-              <GuidedSummaryRow label='Item type' value={formatEnum(category)} />
+              <GuidedSummaryRow
+                label='Item type'
+                value={category ? formatEnum(category) : 'Not set'}
+              />
               <GuidedSummaryRow label='Core outcomes' value={String(effects.length)} />
               <GuidedSummaryRow label='Features' value={String(features.length)} />
             </dl>

@@ -446,7 +446,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
             kind: 'INLINE_OPTIONS',
             options: EQUIPMENT_CATEGORY_OPTIONS
           },
-          { section: EQUIPMENT_SECTIONS.properties, order: 10 }
+          { section: EQUIPMENT_SECTIONS.properties, order: 10, requiredIf: true }
         )
       )
       .set(

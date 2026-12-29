@@ -2,7 +2,6 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
-import { checkDcDtoSchema } from '@artificer-toolkit/schema/effects/check'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { useAppForm } from '../app-form/AppForm'
@@ -31,7 +30,8 @@ describe('Adding checks and check DCs in the authoring form', () => {
     await user.click(await screen.findByRole('button', { name: /^add check$/i }))
 
     await waitFor(() => expect(readFormValues().check).toBeDefined())
-    expect(checkDcDtoSchema.safeParse((readFormValues().check as FormValues).dc).success).toBe(true)
+    // The DC is added blank: fixed, contest and passive are all valid, so the author picks.
+    expect((readFormValues().check as FormValues).dc).toEqual({})
   }, 10_000)
 
   it('adds an actor relationship escape DC', async () => {
@@ -48,7 +48,7 @@ describe('Adding checks and check DCs in the authoring form', () => {
 
     await user.click(await screen.findByRole('button', { name: /^add escape dc$/i }))
 
-    await waitFor(() => expect(checkDcDtoSchema.safeParse(readFormValues().dc).success).toBe(true))
+    await waitFor(() => expect(readFormValues().dc).toEqual({}))
   }, 10_000)
 })
 

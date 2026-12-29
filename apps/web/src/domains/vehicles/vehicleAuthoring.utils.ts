@@ -2,13 +2,17 @@ import type {
   VehicleAuthoringInputDto,
   VehicleAuthoredDto
 } from '@artificer-toolkit/schema/subjects/vehicle'
-import { VEHICLE_CATEGORY_CODE } from '@artificer-toolkit/shared/core'
 
 type VehiclePropertyFormValue = {
   value: string
 }
 
-export type VehicleFormValues = Omit<VehicleAuthoringInputDto, 'properties' | 'userId'> & {
+/** A saved draft may have no category yet; activation requires one. */
+export type VehicleDraftPayload = Omit<VehicleAuthoringInputDto, 'category'> & {
+  category?: VehicleAuthoringInputDto['category']
+}
+
+export type VehicleFormValues = Omit<VehicleDraftPayload, 'properties' | 'userId'> & {
   properties?: VehiclePropertyFormValue[]
 }
 
@@ -24,14 +28,13 @@ export function createEmptyVehicle({ systemId }: CreateEmptyVehicleInput): Vehic
     status: 'DRAFT',
     details: [],
     systemId,
-    category: VEHICLE_CATEGORY_CODE.LAND,
     properties: [],
     features: []
   }
 }
 
 export function toVehicleFormValues(
-  vehicle: VehicleAuthoringInputDto | VehicleAuthoredDto | VehicleFormValues
+  vehicle: VehicleDraftPayload | VehicleAuthoredDto | VehicleFormValues
 ): VehicleFormValues {
   return {
     ...vehicle,
@@ -42,7 +45,7 @@ export function toVehicleFormValues(
   }
 }
 
-export function normalizeVehicleForSubmit(vehicle: VehicleFormValues): VehicleAuthoringInputDto {
+export function normalizeVehicleForSubmit(vehicle: VehicleFormValues): VehicleDraftPayload {
   return {
     id: vehicle.id,
     label: vehicle.label.trim(),

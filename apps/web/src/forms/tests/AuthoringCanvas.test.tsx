@@ -154,6 +154,44 @@ describe('Authoring canvas', () => {
 
   const node = (name: string) => within(screen.getByRole('group', { name }))
 
+  type User = ReturnType<typeof userEvent.setup>
+  const findGroup = (name: RegExp | string) =>
+    screen.findByRole('group', { name }, { timeout: 20_000 })
+  const select = async (user: User, title: RegExp | string, label: RegExp, option: RegExp) => {
+    await user.click(
+      await within(await findGroup(title)).findByRole(
+        'combobox',
+        { name: label },
+        { timeout: 20_000 }
+      )
+    )
+    await user.click(await screen.findByRole('option', { name: option }, { timeout: 20_000 }))
+  }
+  const openRow = async (user: User, title: RegExp | string, label: RegExp) =>
+    user.click(
+      await within(await findGroup(title)).findByRole(
+        'button',
+        { name: label },
+        { timeout: 20_000 }
+      )
+    )
+  const enterAmount = async (user: User, title: RegExp | string) =>
+    user.type(await within(await findGroup(title)).findByRole('textbox', { name: /^amount/i }), '1')
+  // A new spell starts blank, so the author answers these before it can be activated.
+  async function fillSpellBasics(user: User, spell: string) {
+    await select(user, spell, /^level/i, /^Cantrip/)
+    await openRow(user, spell, /^casting time/i)
+    await select(user, spell, /^unit/i, /^Round/)
+    await enterAmount(user, spell)
+  }
+  async function fillEffectBasics(user: User, effect: RegExp) {
+    await openRow(user, effect, /^activation/i)
+    await select(user, effect, /^activation/i, /^Action/)
+    await enterAmount(user, effect)
+    await openRow(user, effect, /^range/i)
+    await select(user, effect, /^range/i, /^Self/)
+  }
+
   it('saves an edit made in a field on a node', async () => {
     const { user, save } = await renderCanvas()
 
@@ -250,6 +288,8 @@ describe('Authoring canvas', () => {
     ])
     expect(starts.length).toBeGreaterThan(4)
     await pickPart(/^Ranged Spell Attack/)
+    await fillSpellBasics(user, 'Ember Bolt')
+    await fillEffectBasics(user, /^Ranged Spell Attack, under Ember Bolt$/)
 
     const outcomes = await addTo('Ranged Spell Attack')
     expect(outcomes).toHaveLength(4)
@@ -274,6 +314,8 @@ describe('Authoring canvas', () => {
       '1d10'
     )
 
+    // A result block's outcome type has two options, so the author picks it.
+    await select(user, /^On Hit, under Ranged Spell Attack$/, /^outcome type/i, /^Single/)
     const saved = await save()
     // Fireball burns too, so it says which damage type "Fire" is.
     const burn = fireball.effects![0]!.paths![0]!
@@ -348,6 +390,10 @@ describe('Authoring canvas', () => {
     await user.click(await screen.findByRole('button', { name: /^Add effect/ }))
     await pickPart(/^Saving Throw/)
     const saving = /^Saving Throw, under Ember Burst$/
+    await fillSpellBasics(user, 'Ember Burst')
+    await fillEffectBasics(user, saving)
+    // No DC method is chosen for the author, and the save ability waits for that answer.
+    await choose(saving, /^dc method/i, /^Source Save DC/)
     const saveAbility = await within(await group(saving)).findByRole(
       'combobox',
       { name: /^save ability/i },
@@ -425,6 +471,7 @@ describe('Authoring canvas', () => {
       '8d6'
     )
 
+    await select(user, /^On Save Failure, under Saving Throw$/, /^outcome type/i, /^Single/)
     const activated = await save()
     expect(activated.effects?.[0]).toMatchObject({
       invocation: { triggerCode: 'SAVING_THROW' },

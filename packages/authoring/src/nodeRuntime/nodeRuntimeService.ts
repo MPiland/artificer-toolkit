@@ -229,9 +229,8 @@ async function resolveNestedScopes(
         const childAncestors = [request.values, ...(request.ancestors ?? [])]
 
         if (node.groupKind === 'OBJECT') {
-          // An empty keyed object still has its System's rows to author.
-          const keyed = isRuntimeRecord(groupValue) && getRuntimeNodeMap(node.childMapId).keyedBy
-          if (!isPopulatedRuntimeRecord(groupValue) && !keyed) continue
+          // A blank object was added by the author and still needs its fields.
+          if (!isRuntimeRecord(groupValue)) continue
 
           const childPath = [...parentPath, ...node.path]
           const childRequest = {
@@ -258,7 +257,7 @@ async function resolveNestedScopes(
         if (!Array.isArray(groupValue)) continue
 
         for (const [index, row] of groupValue.entries()) {
-          if (!isPopulatedRuntimeRecord(row)) continue
+          if (!isRuntimeRecord(row)) continue
 
           const childPath = [...parentPath, ...node.path, index]
           const childRequest = {
@@ -285,10 +284,6 @@ async function resolveNestedScopes(
   }
 
   return scopes
-}
-
-function isPopulatedRuntimeRecord(value: unknown): value is Record<string, unknown> {
-  return isRuntimeRecord(value) && Object.keys(value).length > 0
 }
 
 function reconcileNodeClearPaths(

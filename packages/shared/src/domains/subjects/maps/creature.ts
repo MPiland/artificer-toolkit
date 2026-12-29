@@ -408,7 +408,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
               { code: CREATURE_CATEGORY_CODE.SUMMON, label: 'Summon' }
             ]
           },
-          { section: CREATURE_SECTIONS.basics, order: 50 }
+          { section: CREATURE_SECTIONS.basics, order: 50, requiredIf: true }
         )
       )
       .set(
@@ -434,7 +434,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
             kind: 'DATA',
             relationship: table('sizes', { selectColumns: ['id', 'label', 'description'] })
           },
-          { section: CREATURE_SECTIONS.basics, order: 70 }
+          { section: CREATURE_SECTIONS.basics, order: 70, requiredIf: true }
         )
       )
       .set(
@@ -472,13 +472,18 @@ export const CREATURE_NODE_MAP = creatureNode.define(
       .set(
         'naturalArmorBonus',
         number(['naturalArmorBonus'], 'Natural Armor Bonus', {
+          requiredIf: true,
           section: CREATURE_SECTIONS.stats,
           order: 20
         })
       )
       .set(
         'hitPoints',
-        number(['hitPoints'], 'Hit Points', { section: CREATURE_SECTIONS.stats, order: 40 })
+        number(['hitPoints'], 'Hit Points', {
+          section: CREATURE_SECTIONS.stats,
+          order: 40,
+          requiredIf: true
+        })
       )
       .set(
         'hitDice',

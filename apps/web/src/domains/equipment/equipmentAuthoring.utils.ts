@@ -7,7 +7,7 @@ import type {
   WeightDto
 } from '@artificer-toolkit/schema/subjects/shared'
 import type { EquipmentAuthoringInputDto } from '@artificer-toolkit/schema/subjects/equipment'
-import { EQUIPMENT_CATEGORY_CODE, MEASUREMENT_UNIT_CODE } from '@artificer-toolkit/shared/core'
+import { EQUIPMENT_CATEGORY_CODE } from '@artificer-toolkit/shared/core'
 import type { EquipmentAuthoredDto } from '@artificer-toolkit/schema/subjects/equipment'
 import type { FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import type { ModifierGrantDto } from '@artificer-toolkit/schema/grants/modifier'
@@ -30,7 +30,7 @@ export type EquipmentFormValues = {
   quote?: string
   rarityId: string
   systemId: string
-  category: EquipmentAuthoredDto['category']
+  category?: EquipmentAuthoredDto['category']
   parentEquipmentId?: string
   attributes?: BaseEquipmentDto['attributes']
   properties?: NonNullable<EquipmentAuthoredDto['properties']>
@@ -49,6 +49,11 @@ export type EquipmentFormValues = {
   requiresAttunement?: EquipmentAuthoredDto['requiresAttunement']
 }
 
+/** A saved draft may have no category yet; activation requires one. */
+export type EquipmentDraftPayload =
+  | VariantEquipmentDto
+  | (Omit<BaseEquipmentDto, 'category'> & { category?: BaseEquipmentDto['category'] })
+
 interface CreateEmptyEquipmentInput {
   systemId: string
 }
@@ -65,10 +70,8 @@ export function createEmptyBaseEquipment({
     quote: '',
     rarityId: '',
     systemId,
-    category: EQUIPMENT_CATEGORY_CODE.ADVENTURING_GEAR,
     attributes: [],
     properties: [],
-    weight: createEmptyWeight(),
     effects: [],
     modifiers: [],
     features: [],
@@ -82,15 +85,8 @@ export function createEmptyEquipment(input: CreateEmptyEquipmentInput): Equipmen
   return createEmptyBaseEquipment(input)
 }
 
-function createEmptyWeight(): WeightDto {
-  return {
-    amount: 0,
-    unit: MEASUREMENT_UNIT_CODE.POUNDS
-  }
-}
-
 export function toEquipmentFormValues(
-  equipment: EquipmentAuthoringInputDto | EquipmentAuthoredDto | EquipmentFormValues
+  equipment: EquipmentDraftPayload | EquipmentAuthoredDto | EquipmentFormValues
 ): EquipmentFormValues {
   if (equipment.category === EQUIPMENT_CATEGORY_CODE.VARIANT) {
     return {
@@ -114,14 +110,11 @@ export function toEquipmentFormValues(
     modifiers: equipment.modifiers ?? [],
     features: equipment.features ?? [],
     contains: equipment.contains ?? [],
-    itemCapacity: equipment.itemCapacity ?? [],
-    weight: equipment.weight ?? createEmptyWeight()
+    itemCapacity: equipment.itemCapacity ?? []
   }
 }
 
-export function normalizeEquipmentForSubmit(
-  equipment: EquipmentFormValues
-): EquipmentAuthoringInputDto {
+export function normalizeEquipmentForSubmit(equipment: EquipmentFormValues): EquipmentDraftPayload {
   const common = {
     kind: 'EQUIPMENT' as const,
     id: equipment.id,
@@ -154,12 +147,12 @@ export function normalizeEquipmentForSubmit(
     category: equipment.category,
     attributes: equipment.attributes ?? [],
     cost: equipment.cost,
-    weight: equipment.weight ?? createEmptyWeight(),
+    weight: equipment.weight,
     capacity: equipment.capacity,
     itemCapacity: equipment.itemCapacity ?? [],
     maxStack: equipment.maxStack,
     armorClass: equipment.armorClass,
     contains: equipment.contains ?? [],
     properties: equipment.properties ?? []
-  } satisfies BaseEquipmentDto
+  } satisfies EquipmentDraftPayload
 }
