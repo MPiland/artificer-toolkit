@@ -11,6 +11,7 @@ import {
   SRD_CONDITION_TYPES,
   SRD_DAMAGE_TYPES
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { storedRuleExecutionResultDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
@@ -24,6 +25,7 @@ import {
 } from './roomHistoryReads.js'
 import { seededSrdCreature } from './seededSrdCreature.js'
 
+const COVERAGE_INVALID = 'Character mechanics application coverage is invalid.'
 const SOURCE_ID = testUuid(0x700)
 const CHARACTER_ACTOR_ID = testUuid(0x701)
 const CHARACTER_ID = testUuid(0x702)
@@ -68,6 +70,7 @@ function hitRiderRoom(input: {
   grip?: 'ONE_HANDED' | 'TWO_HANDED'
   /** The Creature's current hit points, when not its maximum. */
   creatureHitPoints?: number
+  characterHitPoints?: number
   /** The label of the feature option the GM picks (a Dryad's Shillelagh club, an enlarged Duergar pick). */
   option?: string
 }) {
@@ -84,6 +87,9 @@ function hitRiderRoom(input: {
     ownerFeatureId: creatureFeature(creature, input.feature).id,
     ...(input.option && { effectId: optionEffectId(creature, input.feature, input.option) }),
     grip: input.grip,
+    ...(input.characterHitPoints !== undefined && {
+      characterPlay: { currentHitPoints: input.characterHitPoints }
+    }),
     autoRoll: input.playerAutoRoll ? 'BOTH' : 'GAME_MASTER',
     rolls: input.rolls
   })
@@ -105,6 +111,14 @@ async function settledBatch(room: HitRiderRoom, commandId: string) {
   const batch = result.applicationOutputs
   return {
     ...batch,
+    /** What the shared contract says of this receipt had it left out the application at `index`. */
+    issuesWithoutApplication: (index: number) =>
+      storedRuleExecutionResultDtoSchema
+        .safeParse({
+          ...result,
+          applicationOutputs: { ...batch, applications: batch.applications.toSpliced(index, 1) }
+        })
+        .error?.issues.map(({ message }) => message) ?? [],
     damage: batch.applications.flatMap((application) =>
       application.kind === 'DAMAGE' ? [[application.requestedAmount, application.damageTypeId]] : []
     )
@@ -223,6 +237,59 @@ describe('seeded SRD Creature hit riders in the room', () => {
     ])
   })
 
+  describe('the Giant Centipede’s Bite against a Character that fails its save', () => {
+    // A natural 19 hits for 1 + 2 piercing; the failed save's three poison dice each roll 1.
+    const bite = async (characterHitPoints: number) => {
+      const room = await hitRiderRoom({
+        creature: 'Giant Centipede',
+        feature: 'Bite',
+        playerAutoRoll: false,
+        characterHitPoints,
+        rolls: [18, 0, 0, 0, 0]
+      })
+      const batch = await settle(room, 1)
+      expect(batch.nestedD20).toMatchObject({ defenseOrDc: 11, resultPath: 'ON_SAVE_FAIL' })
+      expect(batch.damage).toEqual([
+        [3, damageTypeId('PIERCING')],
+        [3, damageTypeId('POISON')]
+      ])
+      return batch
+    }
+
+    it('deals its full poison and nothing more while the Character stays up', async () => {
+      const batch = await bite(7)
+      expect(batch.applications.map(({ kind }) => kind)).toEqual(['DAMAGE', 'DAMAGE'])
+      expect(batch.targetTransition.after.currentHitPoints).toBe(1)
+      expect(batch.targetTransition.after.conditionIds).toEqual([])
+      // The poison that did not drop the Character is still owed, whatever its gate excuses.
+      expect(batch.issuesWithoutApplication(1)).toContain(COVERAGE_INVALID)
+    })
+
+    it('leaves the Character stable, poisoned and paralyzed when the poison drops it to 0', async () => {
+      const batch = await bite(6)
+      expect(batch.applications.map(({ kind }) => kind)).toEqual([
+        'DAMAGE',
+        'DAMAGE',
+        'STABILIZE',
+        'CONDITION_APPLY',
+        'CONDITION_APPLY'
+      ])
+      expect(batch.targetTransition.after.currentHitPoints).toBe(0)
+      expect(batch.targetTransition.after.conditionIds).toEqual(
+        expect.arrayContaining([conditionId('POISONED'), conditionId('PARALYZED')])
+      )
+    })
+
+    it.each([
+      { index: 0, missing: 'the piercing damage, which no gate holds' },
+      { index: 1, missing: 'the poison damage the gate names' },
+      { index: 2, missing: 'the gated stabilize' },
+      { index: 4, missing: 'a gated condition' }
+    ])('rejects a receipt that drops the Character but leaves out $missing', async ({ index }) => {
+      const batch = await bite(6)
+      expect(batch.issuesWithoutApplication(index)).toContain(COVERAGE_INVALID)
+    })
+  })
   it('knocks the Character prone when it fails its save against the Mastiff’s Bite', async () => {
     const room = await hitRiderRoom({
       creature: 'Mastiff',

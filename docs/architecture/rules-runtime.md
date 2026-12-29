@@ -1215,6 +1215,14 @@ Gate evidence is checked against the hit points the graph's facts were taken at 
 earlier applications. A gate naming no earlier damage group of the path is refused at compile time. Adding the input
 changed every gated v2 graph's checksum once.
 
+A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
+rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks
+the same question as the interpreter through the shared `damageReducedTargetToZero`. A test path's proposal binds the gate
+itself; a nested save band binds it on its gate node, and the excused proposals are those that read the path that node
+hands on and share the named damage's authored path and target. The named damage and every ungated proposal stay owed,
+and nothing is excused once the damage did take the target to 0. Held effects freeze a duration graph, never the gate,
+so turn-effect and spatial receipts need no such exemption.
+
 ### Creature feature attack roll modes near an enemy (current, SPELLS-33.T6d3a, D165)
 
 A Creature's feature `ATTACK_ROLL` advantage or disadvantage grant (`conditionalAttackAdvantageGrants`, Pack Tactics and Assassinate) reaches

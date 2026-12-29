@@ -864,3 +864,72 @@ export function validateMaintainedEffectCreation(input: {
       message: 'Unbound maintained active effects are invalid.'
     })
 }
+
+/**
+ * Whether the damage proposal `damageNodeId` took its target from above 0 hit points to 0: the one
+ * question a reduced-to-0 gate asks, of the interpreter that holds its outcomes back and of the
+ * receipt check that excuses them.
+ */
+export function damageReducedTargetToZero(
+  applications: readonly {
+    kind: string
+    sourceNodeId?: unknown
+    beforeCurrentHitPoints?: unknown
+    afterCurrentHitPoints?: unknown
+  }[],
+  damageNodeId: string
+): boolean {
+  return applications.some(
+    (application) =>
+      application.kind === 'DAMAGE' &&
+      application.sourceNodeId === damageNodeId &&
+      typeof application.beforeCurrentHitPoints === 'number' &&
+      application.beforeCurrentHitPoints > 0 &&
+      application.afterCurrentHitPoints === 0
+  )
+}
+
+type GateTrace = {
+  nodeId: string
+  inputs: Readonly<Record<string, unknown>>
+  outputs: Readonly<Record<string, unknown>>
+}
+
+/**
+ * Whether a reduced-to-0 gate held this proposal back, so that it has no application: the gate names
+ * a damage proposal that did not take the target to 0. A test path's proposal binds the gate itself.
+ * A nested save band binds it on the band's gate node (`nestedSaveBandGateNode` in rules-runtime's
+ * effectActionNestedSave.ts, which admits only the band's first damage as the named proposal); the
+ * proposals it holds are the others that read the path that gate hands on and share the named
+ * damage's authored path and target. The named damage itself and every other proposal stay owed.
+ */
+export function heldBackByReducedToZeroGate(
+  trace: GateTrace,
+  traces: readonly GateTrace[],
+  applications: Parameters<typeof damageReducedTargetToZero>[0]
+): boolean {
+  const namedDamage = ({ inputs }: GateTrace) =>
+    typeof inputs.reducedToZeroByNodeId === 'string' && inputs.reducedToZeroByNodeId !== ''
+      ? inputs.reducedToZeroByNodeId
+      : null
+  const own = namedDamage(trace)
+  if (own !== null) return !damageReducedTargetToZero(applications, own)
+  return traces.some((gate) => {
+    const damageNodeId = namedDamage(gate)
+    if (
+      damageNodeId === null ||
+      damageNodeId === trace.nodeId ||
+      gate.outputs.applicationCandidate === true ||
+      damageReducedTargetToZero(applications, damageNodeId)
+    )
+      return false
+    const damage = traces.find(({ nodeId }) => nodeId === damageNodeId)
+    return (
+      damage !== undefined &&
+      typeof trace.inputs.resolvedPath === 'string' &&
+      gate.outputs.resultPath === trace.inputs.resolvedPath &&
+      damage.inputs.authoredPath === trace.inputs.authoredPath &&
+      damage.inputs.targetActorId === trace.inputs.targetActorId
+    )
+  })
+}

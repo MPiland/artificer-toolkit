@@ -422,7 +422,9 @@ type BandGate = NonNullable<Extract<FollowUpSaveOutcome['onFailure'], { kind: 'O
 /**
  * A band's gate node: the save's result path, handed to the band's outcomes only while the target
  * passes the gate. A reduced-to-0 gate names the band's first outcome, a dice damage whose
- * application the interpreter checks.
+ * application the interpreter checks. The receipt check that excuses the outcomes it holds back
+ * (`heldBackByReducedToZeroGate` in the schema's ruleExecutionMechanics.ts) reads the band from this
+ * node's trace and relies on the named damage being the band's first outcome.
  */
 function nestedSaveBandGateNode(
   pathCode: string,

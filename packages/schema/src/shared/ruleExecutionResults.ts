@@ -52,6 +52,7 @@ import { MAX_ENCOUNTER_ACTORS } from './authoredLimits.js'
 import { installedReceiptBindings } from '../systems/installedSystemSchemas.js'
 import {
   ENDED_EFFECT_RELEASE_OPERATION_KEY,
+  heldBackByReducedToZeroGate,
   isEndedEffectRelease
 } from './ruleExecutionMechanics.js'
 
@@ -540,7 +541,8 @@ export const storedRuleExecutionResultDtoSchema = lazySchema(() =>
                     application.sourceNodeId === trace.outputs.sourceDamageNodeId &&
                     application.sourceOperationKey === trace.outputs.sourceDamageOperationKey &&
                     application.resolvedAmount > 0
-                ))
+                )) &&
+              !heldBackByReducedToZeroGate(trace, value.evidence.trace, batch.applications)
           )
         if (
           authorizedCandidates.length !== boundTraceIndexes.size ||
