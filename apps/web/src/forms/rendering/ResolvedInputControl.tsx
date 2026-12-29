@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import type { NodeRuntimeInputNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { useFieldContext } from '../app-form/AppForm'
 import {
@@ -11,8 +12,10 @@ import {
 } from '../fields/AppFormFields'
 import { useAuthoringSession } from '../layout/AuthoringFormContext'
 import { toAuthoringFieldName } from '../utils/pathUtils'
+import { isMissingRequiredValue } from '../validation/authoringProgress'
 import { useAuthoringRendererScope } from './FormRenderer.context'
 import * as styles from './FormRenderer.css'
+import { MissingFieldMarking } from './missingFieldMarking'
 
 export function ResolvedInputControl({
   node,
@@ -29,8 +32,14 @@ export function ResolvedInputControl({
     .filter((issue) => toAuthoringFieldName(undefined, issue.path) === fieldName)
     .map((issue) => issue.message)
     .join(' ')
+  const failedNames = useContext(MissingFieldMarking)
+  const isMarked = Boolean(
+    failedNames && node.required && isMissingRequiredValue(field.state.value)
+  )
+  const missingError = isMarked && failedNames?.has(field.name) ? `${node.label} is required.` : ''
   const commonProps = {
-    error: validationError || undefined,
+    error: validationError || missingError || undefined,
+    placeholder: isMarked ? 'To fill in' : undefined,
     label: node.label,
     maximum: node.constraints?.maximum,
     maximumLength: node.constraints?.maximumLength,

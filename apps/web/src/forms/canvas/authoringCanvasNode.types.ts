@@ -8,7 +8,14 @@ export type AuthoringCanvasNodeData = {
   kindUnlisted: boolean
   isRoot: boolean
   isSelected: boolean
-  missingCount: number
+  isDetail?: boolean
+  /** A labelled way in, for a node that has nothing attached to it yet. */
+  emptyAdd?: {
+    label: string
+    disabled: boolean
+    missing?: 'to-fill' | 'failed'
+    onOpen: () => void
+  }
   fields: ReactNode
   addMenu: ReactNode
   /** Present when the part can be removed. */

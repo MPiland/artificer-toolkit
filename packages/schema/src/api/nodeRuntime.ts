@@ -263,6 +263,9 @@ const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
     kindPath: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     showsKind: z.optional(z.boolean()),
+    details: z.optional(
+      z.record(z.string(), z.readonly(z.array(z.string().check(z.minLength(1)))))
+    ),
     usualKinds: z.optional(z.record(z.string(), z.readonly(z.array(z.string()))))
   })
 )

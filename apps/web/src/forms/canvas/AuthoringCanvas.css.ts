@@ -54,20 +54,9 @@ export const barTitle = style({
 export const barKind = style({
   '@layer': {
     [app]: {
+      marginInlineEnd: 'auto',
       fontSize: foundationVars.typography.bodySm.fontSize,
       color: foundationVars.color.text.secondary
-    }
-  }
-})
-
-export const barStatus = style({
-  '@layer': {
-    [app]: {
-      flex: 1,
-      margin: 0,
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      textAlign: 'end',
-      color: foundationVars.color.status.danger
     }
   }
 })
@@ -90,6 +79,12 @@ export const node = style({
       transition: `border-color ${foundationVars.motion.fast} ease-out`,
       selectors: {
         ...focusRing,
+        // Describes the node above it: lighter than the nodes that say what happens.
+        '&[data-detail]': {
+          borderStyle: 'dashed',
+          borderColor: foundationVars.color.text.muted,
+          backgroundColor: foundationVars.color.authoring.canvas
+        },
         '&[data-selected]': {
           borderColor: foundationVars.color.accent.solid,
           boxShadow: `inset 0 0 0 1px ${foundationVars.color.accent.solid}`
@@ -144,7 +139,7 @@ export const partIcon = style({
   }
 })
 
-export const missingBadge = style({
+export const warningBadge = style({
   '@layer': {
     [app]: {
       flexShrink: 0,
@@ -227,7 +222,11 @@ export const fieldRow = style({
       selectors: {
         ...focusRing,
         '&:hover': { borderColor: foundationVars.color.border.strong },
-        '&[data-missing]': { borderColor: foundationVars.color.status.danger },
+        '&[data-missing="to-fill"]': {
+          borderStyle: 'dashed',
+          borderColor: foundationVars.color.accent.solid
+        },
+        '&[data-missing="failed"]': { borderColor: foundationVars.color.status.danger },
         '&:disabled': { cursor: 'default', opacity: 0.6 }
       }
     }
@@ -248,7 +247,8 @@ export const fieldRowValue = style({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap',
       selectors: {
-        [`${fieldRow}[data-missing] &`]: { color: foundationVars.color.status.danger }
+        [`${fieldRow}[data-missing="to-fill"] &`]: { color: foundationVars.color.text.accent },
+        [`${fieldRow}[data-missing="failed"] &`]: { color: foundationVars.color.status.danger }
       }
     }
   }
@@ -403,4 +403,103 @@ globalStyle(`${canvas} .react-flow`, {
 // Its hidden input is the only thing after it.
 globalStyle(`${fields} .mantine-Select-root:first-child:has(+ input[type="hidden"]:last-child)`, {
   '@layer': { [app]: { gridColumn: '1 / -1' } }
+})
+
+export const choiceRow = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, auto) minmax(0, 1fr) auto',
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      paddingInlineStart: foundationVars.space[2],
+      border: `1px solid ${foundationVars.color.authoring.fieldBorder}`,
+      borderRadius: foundationVars.radius.md,
+      backgroundColor: foundationVars.color.authoring.field,
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      selectors: {
+        '&[data-missing="to-fill"]': {
+          borderStyle: 'dashed',
+          borderColor: foundationVars.color.accent.solid
+        },
+        '&[data-missing="failed"]': { borderColor: foundationVars.color.status.danger }
+      }
+    }
+  }
+})
+
+globalStyle(`${choiceRow}[data-missing="to-fill"] > ${fieldRowValue}`, {
+  '@layer': { [app]: { color: foundationVars.color.text.accent } }
+})
+globalStyle(`${choiceRow}[data-missing="failed"] > ${fieldRowValue}`, {
+  '@layer': { [app]: { color: foundationVars.color.status.danger } }
+})
+
+export const choiceButton = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      placeItems: 'center',
+      inlineSize: '2.5rem',
+      blockSize: '2.5rem',
+      padding: 0,
+      border: 0,
+      borderRadius: foundationVars.radius.md,
+      background: 'transparent',
+      color: foundationVars.color.text.accent,
+      cursor: 'pointer',
+      selectors: {
+        ...focusRing,
+        '&:disabled': { cursor: 'default', opacity: 0.5 }
+      }
+    }
+  }
+})
+
+export const emptyAdd = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      inlineSize: '100%',
+      minBlockSize: '2.5rem',
+      padding: `0 ${foundationVars.space[2]}`,
+      border: `1px dashed ${foundationVars.color.authoring.fieldBorder}`,
+      borderRadius: foundationVars.radius.md,
+      background: 'transparent',
+      color: foundationVars.color.text.accent,
+      font: 'inherit',
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      cursor: 'pointer',
+      selectors: {
+        ...focusRing,
+        '&:hover': { borderColor: foundationVars.color.accent.solid },
+        '&[data-missing="to-fill"]': { borderColor: foundationVars.color.accent.solid },
+        '&[data-missing="failed"]': {
+          borderStyle: 'solid',
+          borderColor: foundationVars.color.status.danger,
+          color: foundationVars.color.status.danger
+        },
+        '&:disabled': { cursor: 'default', opacity: 0.5 }
+      }
+    }
+  }
+})
+
+export const emptyAddStatus = style({
+  '@layer': { [app]: { marginInlineStart: 'auto' } }
+})
+
+export const detailEdge = style({})
+
+globalStyle(`.react-flow__edge.${detailEdge} .react-flow__edge-path`, {
+  '@layer': { [app]: { strokeDasharray: '4 4' } }
+})
+
+// Every required control without a value shows its placeholder, so this needs no per-field wiring.
+globalStyle(`${fields} input:required:placeholder-shown:not([aria-invalid="true"])`, {
+  '@layer': {
+    [app]: { borderStyle: 'dashed', borderColor: foundationVars.color.accent.solid }
+  }
 })

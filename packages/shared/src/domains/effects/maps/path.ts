@@ -8,7 +8,6 @@ import type {
   ManifestComponentAuthored,
   ManifestDestructionCriterionAuthored,
   ManifestProximityRuleAuthored,
-  PathLifecycleAuthored,
   PathChosenItemAuthored,
   EffectPathAuthored,
   ManifestBehaviorAuthored,
@@ -34,9 +33,6 @@ import {
   PATH_RESULT_KIND_OPTIONS,
   PATH_SELECTION_KIND_OPTIONS,
   PATH_USAGE_OPTIONS,
-  PATH_LIFECYCLE_RECURRING_KIND_OPTIONS,
-  PATH_LIFECYCLE_EXCLUSIVITY_OPTIONS,
-  PATH_LIFECYCLE_RETURNS_ON_OPTIONS,
   PATH_CODE_OPTIONS,
   PATH_CODES_BY_TRIGGER,
   PATH_GROUP_TYPE_OPTIONS,
@@ -55,11 +51,9 @@ import {
   NON_MANIFEST_EFFECT_KIND_OPTIONS,
   SCALING_AMOUNT_OPTIONS,
   ACTION_ECONOMY_RULE_KIND_OPTIONS,
-  ACTIVATION_OPTIONS,
   EQUIPMENT_CATEGORY_OPTIONS,
   EQUIPMENT_PROPERTY_OPTIONS,
-  type Trigger,
-  type CoreMeta
+  type Trigger
 } from '#core'
 import {
   AUTHORING_ACTION_PRESENTATIONS,
@@ -87,7 +81,6 @@ import { ACTIVATION_NODE_MAP, CHARGE_SELECT_SOURCE, INVOCATION_NODE_MAP } from '
 import { OUTCOME_BONUS_NODE_MAP } from './outcomeBonus.js'
 import { ATTACK_SLOT_CONDITION_NODE_MAP } from '../../features/maps/attackSlots.js'
 import { ACTOR_RELATIONSHIP_MODULE_NODE_MAP } from './actorRelationshipModule.js'
-import { PATH_LIFECYCLE_TURN_ANCHOR_NODE_MAP } from './pathLifecycleTurnAnchor.js'
 import { ACTOR_RELATIONSHIP_RECURRENCE_NODE_MAP } from './actorRelationshipRecurrence.js'
 import {
   FOLLOW_UP_SAVE_REPEAT_ATTEMPT_GATE_NODE_MAP,
@@ -101,27 +94,17 @@ import {
   MANIFEST_OCCUPANT_CONDITION_IMMUNITY_NODE_MAP,
   MANIFEST_OCCUPANT_SAVE_BONUS_NODE_MAP
 } from './manifestOccupantAura.js'
-import {
-  PATH_LIFECYCLE_ESCAPE_NODE_MAP,
-  PATH_LIFECYCLE_ON_END_NODE_MAP,
-  PATH_LIFECYCLE_TURN_END_GATE_NODE_MAP
-} from './pathLifecycleEnds.js'
 import { registerCreatureFormOutcomeFields } from './creatureFormOutcomeFields.js'
 import { SUMMON_STAT_BLOCK_NODE_MAP } from './summonStatBlock.js'
 import { registerOutcomeKindFields } from './outcomeKindFields.js'
 import { PATH_LIFECYCLE_END_TRIGGER_NODE_MAP } from './lifecycleEndTrigger.js'
-import { PATH_LIFECYCLE_EFFECT_OFFER_NODE_MAP } from './pathLifecycleEffectOffer.js'
 import { RESULT_BLOCK_GATE_NODE_MAP } from './resultBlockGate.js'
 import { CHOICE_OPTION_REQUIRED_RULE_NODE_MAP } from './choiceOptionRequiredRule.js'
 import { registerForcedMovementOutcomeFields, type ForcedMovementCond } from './forcedMovement.js'
 import { TARGETING_NODE_MAP } from './targeting.js'
+import { PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
+import { inlineOptions } from './inlineOptions.js'
 import { DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP } from './damage.js'
-
-/** A select source listing fixed options. */
-const inlineOptions = (options: readonly CoreMeta[]) => ({
-  kind: 'INLINE_OPTIONS' as const,
-  options
-})
 
 type OutcomeNode = AllUnionFields<OutcomeAuthored>
 type NonManifestOutcomeNode = AllUnionFields<NonManifestOutcomeAuthored>
@@ -173,11 +156,7 @@ const TELEPORT_DESTINATION_KIND_OPTIONS = [
   { code: 'SPECIAL', label: 'Special' }
 ] as const
 
-const pathLifecycle = buildNodeMap<PathLifecycleAuthored>()
 const pathChosenItem = buildNodeMap<PathChosenItemAuthored>()
-const pathLifecycleHolderEnd = buildNodeMap<NonNullable<PathLifecycleAuthored['holderEnd']>>()
-const pathLifecycleGrantedAction =
-  buildNodeMap<NonNullable<PathLifecycleAuthored['grantedActions']>[number]>()
 const applyGrants = buildNodeMap<ApplyGrantsNode>()
 const telepathicLinkAbilityFloor = buildNodeMap<TelepathicLinkAbilityFloorAuthored>()
 const outcome = buildNodeMap<OutcomeNode>()
@@ -251,165 +230,6 @@ const OUTCOME_BREAKPOINT_NODE_MAP: NodeMap<OutcomeBreakpointNode> = outcomeBreak
         requiredIf: true
       })
     )
-  }
-)
-
-const PATH_LIFECYCLE_HOLDER_END_NODE_MAP: NodeMap<NonNullable<PathLifecycleAuthored['holderEnd']>> =
-  pathLifecycleHolderEnd.define('pathLifecycleHolderEnd', ({ map, nodes }) => {
-    const { selectSingle } = nodes
-
-    map.set(
-      'activation',
-      selectSingle(['activation'], 'Costs', inlineOptions(ACTIVATION_OPTIONS), { requiredIf: true })
-    )
-  })
-
-const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
-  NonNullable<PathLifecycleAuthored['grantedActions']>[number]
-> = pathLifecycleGrantedAction.define(
-  'pathLifecycleGrantedAction',
-  ({ map, nodes, data, cond }) => {
-    const { selectSingle, selectMulti, number, toggle } = nodes
-    const { table } = data
-    const isFree = cond.local().field(['activation']).eq('FREE')
-
-    map
-      .set(
-        'activation',
-        selectSingle(
-          ['activation'],
-          'Costs',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: ACTIVATION_OPTIONS.filter(({ code }) => code !== 'REACTION')
-          },
-          { requiredIf: true }
-        )
-      )
-      .set(
-        'usesPerTurn',
-        number(['usesPerTurn'], 'Uses Per Turn', {
-          requiredIf: isFree,
-          showIf: isFree,
-          constraints: { minimum: 1, maximum: 10 }
-        })
-      )
-      .set(
-        'actionDefinitionIds',
-        selectMulti(
-          ['actionDefinitionIds'],
-          'Actions',
-          {
-            kind: 'DATA',
-            relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
-          },
-          { requiredIf: true }
-        )
-      )
-      .set('weaponAttack', toggle(['weaponAttack'], 'Includes One Weapon Attack'))
-  }
-)
-
-const PATH_LIFECYCLE_NODE_MAP: NodeMap<PathLifecycleAuthored> = pathLifecycle.define(
-  'pathLifecycle',
-  ({ map, nodes, data: { table } }) => {
-    const { selectSingle, selectMulti, groupObject, groupArray, toggle, number, text } = nodes
-
-    map
-      .set(
-        'recurringKind',
-        selectSingle(
-          ['recurringKind'],
-          'Recurring',
-          inlineOptions(PATH_LIFECYCLE_RECURRING_KIND_OPTIONS)
-        )
-      )
-      .set(
-        'turnAnchor',
-        groupObject(['turnAnchor'], 'Turn Anchor', () => PATH_LIFECYCLE_TURN_ANCHOR_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'endTriggers',
-        groupArray(['endTriggers'], 'End On', () => PATH_LIFECYCLE_END_TRIGGER_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'endOnConditionIds',
-        selectMulti(['endOnConditionIds'], 'End While Holder Has', {
-          kind: 'DATA',
-          relationship: table('condition_types', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        })
-      )
-      .set(
-        'returnsOn',
-        selectSingle(['returnsOn'], 'Returns On', inlineOptions(PATH_LIFECYCLE_RETURNS_ON_OPTIONS))
-      )
-      .set(
-        'holderEnd',
-        groupObject(['holderEnd'], 'Holder Can End', () => PATH_LIFECYCLE_HOLDER_END_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set('endsWithHeldEffectId', text(['endsWithHeldEffectId'], 'Ends With Held Effect ID'))
-      .set('fromSourceOnly', toggle(['fromSourceOnly'], 'From Source Only'))
-      .set(
-        'exclusivity',
-        selectSingle(
-          ['exclusivity'],
-          'Exclusivity',
-          inlineOptions(PATH_LIFECYCLE_EXCLUSIVITY_OPTIONS)
-        )
-      )
-      .set(
-        'uses',
-        number(['uses'], 'Uses before it ends', { constraints: { minimum: 1, maximum: 255 } })
-      )
-      .set(
-        'activeOnlyOnFinalAnchorTurn',
-        toggle(['activeOnlyOnFinalAnchorTurn'], 'Active Only On Final Anchor Turn')
-      )
-      .set('heldBySource', toggle(['heldBySource'], 'Held By Zone'))
-      .set(
-        'escape',
-        groupObject(['escape'], 'Escape', () => PATH_LIFECYCLE_ESCAPE_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'onEnd',
-        groupObject(['onEnd'], 'When It Ends', () => PATH_LIFECYCLE_ON_END_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'turnEndGate',
-        groupObject(['turnEndGate'], 'Turn-End Roll', () => PATH_LIFECYCLE_TURN_END_GATE_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'grantedActions',
-        groupArray(
-          ['grantedActions'],
-          'Actions Granted While Held',
-          () => PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP,
-          { presentation: 'inline' }
-        )
-      )
-      .set(
-        'effectOffers',
-        groupArray(
-          ['effectOffers'],
-          'Offers Beside The Holder',
-          () => PATH_LIFECYCLE_EFFECT_OFFER_NODE_MAP,
-          { presentation: 'inline' }
-        )
-      )
   }
 )
 
@@ -2094,7 +1914,10 @@ const FOLLOW_UP_SAVE_ATTEMPTS_NODE_MAP: NodeMap<FollowUpSaveAttemptsNode> =
 const OUTCOME_PART: AuthoringPartMeta = {
   display: 'node',
   kindPath: ['effectKind'],
-  quietFields: ['id']
+  quietFields: ['id'],
+  details: {
+    scalingKind: ['levels', 'breakpoints', 'scalingSource', 'classId', 'min', 'max']
+  }
 }
 const PATH_PART: AuthoringPartMeta = {
   display: 'node',

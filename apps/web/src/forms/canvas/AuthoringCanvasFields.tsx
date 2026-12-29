@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { Button } from '@mantine/core'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
@@ -5,8 +6,10 @@ import { withForm } from '../app-form/AppForm'
 import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
 import { canRemoveObjectGroup } from '../rendering/collectionPresentation'
 import { FormRenderer } from '../rendering/FormRenderer'
+import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import type { StructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import type { MissingRequiredField } from '../validation/authoringProgress'
+import { AuthoringCanvasChoiceRow } from './AuthoringCanvasChoiceRow'
 import {
   isMergedPart,
   isSameOrInside,
@@ -55,6 +58,7 @@ export const AuthoringCanvasFields = withForm({
     systemId
   }) {
     const canvasForm: CanvasForm = form
+    const failedNames = useContext(MissingFieldMarking)
 
     if (node.blocks.length === 0) {
       return (
@@ -65,6 +69,7 @@ export const AuthoringCanvasFields = withForm({
     }
 
     const isOnNode = (field: CanvasField) =>
+      node.isDetail ||
       expanded.has(field.fieldName) ||
       editedFieldNames.has(field.fieldName) ||
       (field.isQuiet
@@ -103,11 +108,30 @@ export const AuthoringCanvasFields = withForm({
       <>
         {node.blocks.map((block) => {
           const fields = block.fields.filter((field) => showsAll || isOnNode(field))
-          const inputs = fields.filter((field) => !opensOnDemand(field.node))
+          // A detail exists to edit its groups, so they are open on it rather than on demand.
+          const onDemand = (field: CanvasField) => !node.isDetail && opensOnDemand(field.node)
+          const inputs = fields.filter((field) => !field.opensDetail && !onDemand(field))
           const { removal } = block
 
           return (
             <div key={block.fieldPathPrefix ?? ''} className={styles.block}>
+              {fields
+                .filter((field) => field.opensDetail)
+                .map((field) => (
+                  <AuthoringCanvasChoiceRow
+                    key={field.fieldName}
+                    disabled={guard.blocked}
+                    field={field}
+                    onChoose={(nextValue) =>
+                      guard.request({
+                        commit: () => canvasForm.setFieldValue(field.fieldName, nextValue),
+                        fieldName: field.fieldName,
+                        label: field.node.label,
+                        nextValue
+                      })
+                    }
+                  />
+                ))}
               {inputs.length
                 ? renderFields(
                     block,
@@ -116,77 +140,77 @@ export const AuthoringCanvasFields = withForm({
                     inputs.map((field) => field.node)
                   )
                 : null}
-              {fields
-                .filter((field) => opensOnDemand(field.node))
-                .map((field) => {
-                  const { fieldName, node: fieldNode, value } = field
-                  const isOpen = expanded.has(fieldName)
-                  const isMissing = missing.some((entry) =>
-                    isSameOrInside(entry.fieldName, fieldName)
-                  )
-                  const isObject = fieldNode.kind === 'GROUP' && fieldNode.groupKind === 'OBJECT'
-                  const isAbsentObject = isObject && (value === undefined || value === null)
+              {fields.filter(onDemand).map((field) => {
+                const { fieldName, node: fieldNode, value } = field
+                const isOpen = expanded.has(fieldName)
+                const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
+                const isMissing = hidden.length > 0
+                const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
+                const isObject = fieldNode.kind === 'GROUP' && fieldNode.groupKind === 'OBJECT'
+                const isAbsentObject = isObject && (value === undefined || value === null)
 
-                  return (
-                    <div key={fieldName} data-field-name={fieldName}>
-                      <button
-                        type='button'
-                        className={styles.fieldRow}
-                        aria-expanded={isAbsentObject ? undefined : isOpen}
-                        data-missing={isMissing || undefined}
-                        disabled={isAbsentObject && guard.blocked}
-                        onClick={() => {
-                          if (isAbsentObject) {
-                            canvasForm.setFieldValue(
-                              fieldName,
-                              createDefaultAuthoringObjectItem(fieldNode)
-                            )
-                          }
-                          // A merged map's fields join the node, so there is nothing to open.
-                          if (!isMergedPart(fieldNode)) onToggle(fieldName)
-                        }}
-                      >
-                        <span className={styles.fieldRowLabel}>
-                          {fieldNode.label}
-                          {fieldNode.required ? <span aria-hidden='true'> *</span> : null}
-                        </span>
-                        <span className={styles.fieldRowValue}>
-                          {isMissing
+                return (
+                  <div key={fieldName} data-field-name={fieldName}>
+                    <button
+                      type='button'
+                      className={styles.fieldRow}
+                      aria-expanded={isAbsentObject ? undefined : isOpen}
+                      data-missing={isMissing ? (isFailed ? 'failed' : 'to-fill') : undefined}
+                      disabled={isAbsentObject && guard.blocked}
+                      onClick={() => {
+                        if (isAbsentObject) {
+                          canvasForm.setFieldValue(
+                            fieldName,
+                            createDefaultAuthoringObjectItem(fieldNode)
+                          )
+                        }
+                        // A merged map's fields join the node, so there is nothing to open.
+                        if (!isMergedPart(fieldNode)) onToggle(fieldName)
+                      }}
+                    >
+                      <span className={styles.fieldRowLabel}>
+                        {fieldNode.label}
+                        {fieldNode.required ? <span aria-hidden='true'> *</span> : null}
+                      </span>
+                      <span className={styles.fieldRowValue}>
+                        {isMissing
+                          ? isFailed
                             ? 'Required'
-                            : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
-                              (isAbsentObject ? 'Add' : 'Not set')}
-                        </span>
-                        {isAbsentObject ? (
-                          <Plus size={16} aria-hidden='true' />
-                        ) : (
-                          <ChevronDown
-                            size={16}
-                            className={styles.chevron}
-                            data-open={isOpen || undefined}
-                            aria-hidden='true'
-                          />
-                        )}
-                      </button>
-                      {isOpen && !isAbsentObject ? (
-                        <div className={styles.openField}>
-                          {renderFields(block, fieldNode.label, [fieldNode])}
-                          {isObject && canRemoveObjectGroup(fieldNode, block.fieldPathPrefix) ? (
-                            <Button
-                              type='button'
-                              size='compact-sm'
-                              variant='subtle'
-                              color='red'
-                              leftSection={<Trash2 size={14} aria-hidden='true' />}
-                              onClick={() => onRemove({ fieldName, label: fieldNode.label })}
-                            >
-                              {`Remove ${fieldNode.label}`}
-                            </Button>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  )
-                })}
+                            : 'To fill in'
+                          : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
+                            (isAbsentObject ? 'Add' : 'Not set')}
+                      </span>
+                      {isAbsentObject ? (
+                        <Plus size={16} aria-hidden='true' />
+                      ) : (
+                        <ChevronDown
+                          size={16}
+                          className={styles.chevron}
+                          data-open={isOpen || undefined}
+                          aria-hidden='true'
+                        />
+                      )}
+                    </button>
+                    {isOpen && !isAbsentObject ? (
+                      <div className={styles.openField}>
+                        {renderFields(block, fieldNode.label, [fieldNode])}
+                        {isObject && canRemoveObjectGroup(fieldNode, block.fieldPathPrefix) ? (
+                          <Button
+                            type='button'
+                            size='compact-sm'
+                            variant='subtle'
+                            color='red'
+                            leftSection={<Trash2 size={14} aria-hidden='true' />}
+                            onClick={() => onRemove({ fieldName, label: fieldNode.label })}
+                          >
+                            {`Remove ${fieldNode.label}`}
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })}
               {removal && showsAll ? (
                 <Button
                   type='button'

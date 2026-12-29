@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
-import { Button, Group, Modal, Text, useComputedColorScheme } from '@mantine/core'
+import { Button, Group, Modal, Text, useComputedColorScheme, VisuallyHidden } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   Background,
@@ -17,6 +17,7 @@ import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/ap
 import { fetchNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
+import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import { StructuralChangeConfirmationModal } from '../rendering/StructuralChangeConfirmationModal'
 import { useStructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import { getAuthoringFieldValue } from '../utils/pathUtils'
@@ -31,6 +32,7 @@ import {
   buildAuthoringCanvasGraph,
   isSameOrInside,
   locateCanvasField,
+  markSlots,
   removeCanvasPart,
   type CanvasForm,
   type CanvasNode,
@@ -88,14 +90,14 @@ export const AuthoringCanvas = withForm({
     const [focus, setFocus] = useState<CanvasFocus>()
     const [removal, setRemoval] = useState<CanvasRemoval>()
     const [isBusy, setIsBusy] = useState(false)
-    const [marksMissing, setMarksMissing] = useState(false)
+    const [failedNames, setFailedNames] = useState<ReadonlySet<string>>(new Set())
     const handledFocus = useRef(focus)
     const hasFitted = useRef(false)
     const anchor = useRef<{ id: string; position: CanvasPosition }>(undefined)
 
     const graph = buildAuthoringCanvasGraph({ model, rootKindLabel, values })
     const positions = layoutAuthoringCanvas(graph, sizes)
-    const missing = marksMissing ? listMissing(model, values) : []
+    const missing = listMissing(model, values)
     const editedFieldNames = new Set(
       Object.entries(fieldMeta).flatMap(([name, meta]) => (meta?.isDirty ? [name] : []))
     )
@@ -191,7 +193,7 @@ export const AuthoringCanvas = withForm({
     }
 
     // Fields that are not on screen have no validators, so the node map itself says what is missing.
-    const save = async () => {
+    const activate = async () => {
       setIsBusy(true)
       try {
         const current = toResolvedNodeValues(form.state.values)
@@ -200,22 +202,30 @@ export const AuthoringCanvas = withForm({
           systemId,
           values: current
         })
-        const [first] = listMissing(currentModel, current)
-        setMarksMissing(first !== undefined)
+        const stillMissing = listMissing(currentModel, current)
+        const [first] = stillMissing
+        setFailedNames(new Set(stillMissing.map((entry) => entry.fieldName)))
         if (!first) {
           await form.handleSubmit()
           return
         }
 
-        const place = locateCanvasField(
-          buildAuthoringCanvasGraph({ model: currentModel, rootKindLabel, values: current }),
-          first.fieldName
-        )
+        const currentGraph = buildAuthoringCanvasGraph({
+          model: currentModel,
+          rootKindLabel,
+          values: current
+        })
+        // Open every grouped field that hides something still empty.
+        const hiding = listMissing(currentModel, current).flatMap((entry) => {
+          const field = locateCanvasField(currentGraph, entry.fieldName)?.field
+          return field && (field.node.kind === 'GROUP' || field.node.type === 'RICH_TEXT')
+            ? [field.fieldName]
+            : []
+        })
+        setExpanded((keys) => new Set([...keys, ...hiding]))
+        const place = locateCanvasField(currentGraph, first.fieldName)
         if (!place) return
-        const { field, node } = place
-        if (field && (field.node.kind === 'GROUP' || field.node.type === 'RICH_TEXT')) {
-          setExpanded((keys) => new Set(keys).add(field.fieldName))
-        }
+        const { node } = place
         setSelectedId(node.id)
         setFocus({ nodeId: node.id, fieldName: first.fieldName })
       } catch {
@@ -231,9 +241,23 @@ export const AuthoringCanvas = withForm({
       const nodeMissing = missing.filter(
         (entry) => locateCanvasField(graph, entry.fieldName)?.node.id === node.id
       )
-      const hasOpenField = node.blocks.some((block) =>
-        block.fields.some((field) => expanded.has(field.fieldName))
-      )
+      const hasOpenField =
+        node.isDetail ||
+        node.blocks.some((block) => block.fields.some((field) => expanded.has(field.fieldName)))
+      const [slot, ...otherSlots] = node.slots
+      const hasNext = graph.some((other) => other.parentId === node.id && !other.isDetail)
+      const emptyAdd =
+        slot && !hasNext
+          ? {
+              label: otherSlots.length ? 'Add part' : `Add ${slot.label.toLocaleLowerCase()}`,
+              disabled: isBusy || guard.blocked,
+              missing: markSlots(nodeMissing, node.slots, failedNames),
+              onOpen: () => {
+                setSelectedId(node.id)
+                setMenuId(node.id)
+              }
+            }
+          : undefined
 
       return {
         id: node.id,
@@ -248,8 +272,9 @@ export const AuthoringCanvas = withForm({
           kind: node.kind,
           kindUnlisted: node.kindUnlisted,
           isRoot: node.parentId === undefined,
+          isDetail: node.isDetail,
+          emptyAdd,
           isSelected: node.id === selectedId || node.id === menuId,
-          missingCount: nodeMissing.length,
           onSelect: () => setSelectedId(node.id),
           onRemove: nodeRemoval
             ? () =>
@@ -293,102 +318,117 @@ export const AuthoringCanvas = withForm({
     const flowEdges = graph.flatMap((node) =>
       node.parentId === undefined
         ? []
-        : [{ id: `edge:${node.id}`, source: node.parentId, target: node.id, focusable: false }]
+        : [
+            {
+              id: `edge:${node.id}`,
+              source: node.parentId,
+              target: node.id,
+              focusable: false,
+              ...(node.isDetail && {
+                sourceHandle: 'detail',
+                targetHandle: 'detail',
+                type: 'straight',
+                className: styles.detailEdge
+              })
+            }
+          ]
     )
     const deselectOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) setSelectedId(undefined)
     }
 
     return (
-      <div ref={containerRef} className={styles.workspace}>
-        <header className={styles.bar}>
-          <h1 className={styles.barTitle}>{graph[0]?.title}</h1>
-          <span className={styles.barKind}>{rootKindLabel}</span>
-          <p className={styles.barStatus} role='status'>
-            {missing[0]
-              ? `${missing.length} required ${missing.length === 1 ? 'field is' : 'fields are'} empty, starting with ${missing[0].label}.`
-              : ''}
-          </p>
-          <Button
-            type='button'
-            loading={isBusy}
-            disabled={guard.blocked}
-            onClick={() => void save()}
-          >
-            Save
-          </Button>
-        </header>
-        <div className={styles.canvas} onKeyDown={deselectOnEscape}>
-          <ReactFlow
-            aria-label={`${rootKindLabel} parts`}
-            nodes={flowNodes}
-            edges={flowEdges}
-            nodeTypes={nodeTypes}
-            forceColorMode={colorScheme}
-            onInit={setFlow}
-            onNodesChange={measure}
-            minZoom={0.25}
-            maxZoom={1.5}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            nodesFocusable={false}
-            edgesFocusable={false}
-            elementsSelectable={false}
-            deleteKeyCode={null}
-            onMoveStart={(event) => {
-              // Only the author's own panning; the view also moves when the tree is rearranged.
-              if (event) setMenuId(undefined)
-            }}
-            onPaneClick={() => {
-              setMenuId(undefined)
-              setSelectedId(undefined)
-            }}
-            // Also what gives the nodes pointer events.
-            onNodeClick={(_, node) => setSelectedId(node.id)}
-          >
-            <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
-            <Controls showInteractive={false} />
-          </ReactFlow>
-        </div>
-        <Modal
-          centered
-          returnFocus={false}
-          opened={removal !== undefined}
-          onClose={() => setRemoval(undefined)}
-          title={`Remove ${removal?.title}?`}
-        >
-          <Text size='sm'>This discards its values and every part attached to it.</Text>
-          <Group justify='flex-end' mt='md'>
-            <Button type='button' variant='default' onClick={() => setRemoval(undefined)}>
-              Cancel
-            </Button>
+      <MissingFieldMarking value={failedNames}>
+        <div ref={containerRef} className={styles.workspace}>
+          <header className={styles.bar}>
+            <h1 className={styles.barTitle}>{graph[0]?.title}</h1>
+            <span className={styles.barKind}>{rootKindLabel}</span>
+            <VisuallyHidden role='status'>
+              {missing[0] && failedNames.has(missing[0].fieldName)
+                ? `Not activated. Fill in the highlighted fields, starting with ${missing[0].label}.`
+                : ''}
+            </VisuallyHidden>
             <Button
               type='button'
-              color='red'
-              onClick={() => {
-                if (!removal) return
-                const { nextSelectedId, target } = removal
-                removeCanvasPart(canvasForm, target)
-                // Later rows move up, so what was open under this collection no longer matches.
-                setExpanded(
-                  (keys) =>
-                    new Set(
-                      [...keys].filter(
-                        (key) => !isSameOrInside(key.replace(ALL_FIELDS, ''), target.fieldName)
-                      )
-                    )
-                )
-                setRemoval(undefined)
-                setSelectedId(nextSelectedId)
-                if (nextSelectedId !== undefined) setFocus({ nodeId: nextSelectedId })
-              }}
+              loading={isBusy}
+              disabled={guard.blocked}
+              onClick={() => void activate()}
             >
-              Remove
+              Activate
             </Button>
-          </Group>
-        </Modal>
-        <StructuralChangeConfirmationModal guard={guard} />
-      </div>
+          </header>
+          <div className={styles.canvas} onKeyDown={deselectOnEscape}>
+            <ReactFlow
+              aria-label={`${rootKindLabel} parts`}
+              nodes={flowNodes}
+              edges={flowEdges}
+              nodeTypes={nodeTypes}
+              forceColorMode={colorScheme}
+              onInit={setFlow}
+              onNodesChange={measure}
+              minZoom={0.25}
+              maxZoom={1.5}
+              nodesDraggable={false}
+              nodesConnectable={false}
+              nodesFocusable={false}
+              edgesFocusable={false}
+              elementsSelectable={false}
+              deleteKeyCode={null}
+              onMoveStart={(event) => {
+                // Only the author's own panning; the view also moves when the tree is rearranged.
+                if (event) setMenuId(undefined)
+              }}
+              onPaneClick={() => {
+                setMenuId(undefined)
+                setSelectedId(undefined)
+              }}
+              // Also what gives the nodes pointer events.
+              onNodeClick={(_, node) => setSelectedId(node.id)}
+            >
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+          </div>
+          <Modal
+            centered
+            returnFocus={false}
+            opened={removal !== undefined}
+            onClose={() => setRemoval(undefined)}
+            title={`Remove ${removal?.title}?`}
+          >
+            <Text size='sm'>This discards its values and every part attached to it.</Text>
+            <Group justify='flex-end' mt='md'>
+              <Button type='button' variant='default' onClick={() => setRemoval(undefined)}>
+                Cancel
+              </Button>
+              <Button
+                type='button'
+                color='red'
+                onClick={() => {
+                  if (!removal) return
+                  const { nextSelectedId, target } = removal
+                  removeCanvasPart(canvasForm, target)
+                  // Later rows move up, so what was open under this collection no longer matches.
+                  setExpanded(
+                    (keys) =>
+                      new Set(
+                        [...keys].filter(
+                          (key) => !isSameOrInside(key.replace(ALL_FIELDS, ''), target.fieldName)
+                        )
+                      )
+                  )
+                  setRemoval(undefined)
+                  setSelectedId(nextSelectedId)
+                  if (nextSelectedId !== undefined) setFocus({ nodeId: nextSelectedId })
+                }}
+              >
+                Remove
+              </Button>
+            </Group>
+          </Modal>
+          <StructuralChangeConfirmationModal guard={guard} />
+        </div>
+      </MissingFieldMarking>
     )
   }
 })

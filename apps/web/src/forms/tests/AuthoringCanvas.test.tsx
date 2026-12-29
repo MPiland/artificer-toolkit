@@ -58,7 +58,7 @@ async function fireballGraph() {
 }
 
 describe('Authoring canvas graph', () => {
-  it('draws Fireball as six nodes, keeping what only describes it as fields', async () => {
+  it('draws Fireball as six nodes and a scaling detail per damage, keeping the rest as fields', async () => {
     const graph = await fireballGraph()
 
     expect(graph.map(({ parentId, title }) => [title, parentId])).toEqual([
@@ -66,8 +66,10 @@ describe('Authoring canvas graph', () => {
       ['Saving Throw', CANVAS_ROOT_ID],
       ['On Save Failure', 'effects[0]'],
       ['Damage', failedSaveId],
+      ['Scaling Kind: Per Level', `${failedSaveId}.resultBlock.outcomes[0]`],
       ['On Save Success', 'effects[0]'],
-      ['Damage', 'effects[0].paths[1]']
+      ['Damage', 'effects[0].paths[1]'],
+      ['Scaling Kind: Per Level', 'effects[0].paths[1].resultBlock.outcomes[0]']
     ])
     const fieldLabels = graph[1]!.blocks.flatMap((block) =>
       block.fields.map((field) => field.node.label)
@@ -96,7 +98,14 @@ describe('Authoring canvas graph', () => {
     for (const node of graph) {
       const { x, y } = positions.get(node.id)!
       if (node.parentId !== undefined) {
-        expect(x).toBeGreaterThan(positions.get(node.parentId)!.x + 288)
+        const parent = positions.get(node.parentId)!
+        if (node.isDetail) {
+          // Under what it describes, in the same column, never a step further on.
+          expect(y).toBeGreaterThan(parent.y + sizes[node.parentId]!.height)
+          expect(x - parent.x).toBeLessThan(288)
+        } else {
+          expect(x).toBeGreaterThan(parent.x + 288)
+        }
       }
       for (const other of graph.filter((entry) => entry.depth === node.depth && entry !== node)) {
         const top = positions.get(other.id)!.y
@@ -133,7 +142,7 @@ describe('Authoring canvas', () => {
     )
     const user = userEvent.setup()
     await screen.findByRole('group', { name: title }, { timeout: 20_000 })
-    const pressSave = () => user.click(screen.getByRole('button', { name: 'Save' }))
+    const pressSave = () => user.click(screen.getByRole('button', { name: 'Activate' }))
     const save = async () => {
       const count = saved.length
       await pressSave()
@@ -169,7 +178,7 @@ describe('Authoring canvas', () => {
     expect(saved).toHaveLength(0)
   }, 60_000)
 
-  it('adds a searched part by keyboard, makes Save lead to its empty fields, and removes it', async () => {
+  it('adds a searched part by keyboard, makes Activate lead to its empty fields, and removes it', async () => {
     const { user, pressSave, save, saved } = await renderCanvas()
 
     node('On Save Failure, under Saving Throw')
@@ -251,7 +260,13 @@ describe('Authoring canvas', () => {
     const damage = /^Damage, under On Hit$/
     await choose(damage, /^damage type/i, /^Fire/)
     await choose(damage, /^value kind/i, /^Dice/)
-    await choose(damage, /^scaling kind/i, /^None/)
+    // Nothing is chosen for scaling, so the dice wait for the answer.
+    await user.click(
+      within(screen.getByRole('group', { name: damage })).getByRole('button', {
+        name: 'Choose Scaling Kind'
+      })
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'None' }))
     await user.type(
       await within(screen.getByRole('group', { name: damage })).findByRole('textbox', {
         name: /^dice config/i
@@ -261,8 +276,11 @@ describe('Authoring canvas', () => {
 
     const saved = await save()
     // Fireball burns too, so it says which damage type "Fire" is.
-    const { damageTypeId: fireDamageTypeId } = fireball.effects![0]!.paths![0]!.resultBlock!
-      .outcomes![0] as { damageTypeId: string }
+    const burn = fireball.effects![0]!.paths![0]!
+    if (!('resultBlock' in burn)) throw new Error('Fireball lost its result block')
+    const { damageTypeId: fireDamageTypeId } = burn.resultBlock!.outcomes![0] as {
+      damageTypeId: string
+    }
     expect(saved.effects?.[0]).toMatchObject({
       invocation: { triggerCode: 'RANGED_SPELL_ATTACK' },
       paths: [
@@ -288,4 +306,137 @@ describe('Authoring canvas', () => {
     expect(await within(kept).findByText('Not offered here')).toBeInTheDocument()
     expect(within(kept).getByRole('combobox', { name: /^outcome path/i })).toHaveValue('On Hit')
   }, 120_000)
+
+  it('marks what is left to fill in, and opens scaling as a detail of the damage', async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const { user, pressSave, save, saved } = await renderCanvas(blank, 'Spell')
+    const group = (name: RegExp | string) =>
+      screen.findByRole('group', { name }, { timeout: 20_000 })
+    // With portals off, the lists sit on the pane, where jsdom cannot take a mouse press.
+    const pickPart = async (name: RegExp) =>
+      fireEvent.click(await screen.findByRole('option', { name }, { timeout: 20_000 }))
+    const choose = async (title: RegExp, label: RegExp, option: RegExp) => {
+      await user.click(
+        await within(await group(title)).findByRole(
+          'combobox',
+          { name: label },
+          { timeout: 20_000 }
+        )
+      )
+      await user.click(await screen.findByRole('option', { name: option }, { timeout: 20_000 }))
+    }
+    const chooseScaling = async (title: RegExp, option: string) => {
+      await user.click(
+        await within(await group(title)).findByRole(
+          'button',
+          { name: /^(choose|change) scaling kind$/i },
+          { timeout: 20_000 }
+        )
+      )
+      const item = await screen.findByRole('menuitem', { name: option })
+      expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent)).toEqual([
+        'None',
+        'Per Level',
+        'Breakpoints'
+      ])
+      fireEvent.click(item)
+    }
+    await user.type(node('Spell').getByRole('textbox', { name: /^name/i }), 'Ember Burst')
+
+    await user.click(await screen.findByRole('button', { name: /^Add effect/ }))
+    await pickPart(/^Saving Throw/)
+    const saving = /^Saving Throw, under Ember Burst$/
+    const saveAbility = await within(await group(saving)).findByRole(
+      'combobox',
+      { name: /^save ability/i },
+      { timeout: 20_000 }
+    )
+    expect(saveAbility).toHaveAttribute('placeholder', 'To fill in')
+    expect(saveAbility).toBeRequired()
+    expect(saveAbility).not.toHaveAttribute('aria-invalid', 'true')
+
+    await user.click(
+      await within(await group(saving)).findByRole('button', { name: /^Add outcome path/ })
+    )
+    await pickPart(/^On Save Fail/)
+    await user.click(
+      await within(await group(/^On Save Failure, under Saving Throw$/)).findByRole('button', {
+        name: /^Add outcome/
+      })
+    )
+    await pickPart(/^Damage/)
+    const damage = /^Damage, under On Save Failure$/
+    const damageType = await within(await group(damage)).findByRole(
+      'combobox',
+      { name: /^damage type/i },
+      { timeout: 20_000 }
+    )
+    expect(damageType).toHaveAttribute('placeholder', 'To fill in')
+    expect(screen.queryByText(/\d+ required/)).not.toBeInTheDocument()
+
+    await pressSave()
+    await waitFor(() => expect(damageType).toHaveAttribute('aria-invalid', 'true'))
+    expect(saveAbility).toHaveAttribute('aria-invalid', 'true')
+    await waitFor(() => expect(saveAbility).toHaveFocus())
+    expect(screen.getByText(/^Not activated\. Fill in the highlighted fields/)).toBeInTheDocument()
+    expect(saved).toHaveLength(0)
+
+    await choose(saving, /^save ability/i, /^Dexterity/)
+    await choose(damage, /^damage type/i, /^Fire/)
+    await choose(damage, /^value kind/i, /^Dice/)
+
+    await chooseScaling(damage, 'Per Level')
+    const perLevel = await group(/^Scaling Kind: Per Level, detail of Damage$/)
+    expect(await within(perLevel).findByText('Levels')).toBeInTheDocument()
+    // Added after the refused activation, so it is still only to fill in.
+    expect(
+      within(perLevel).getByRole('combobox', { name: /^scaling source/i })
+    ).not.toHaveAttribute('aria-invalid', 'true')
+    expect(within(perLevel).getByRole('combobox', { name: /^scaling source/i })).toBeInTheDocument()
+    expect(
+      within(await group(damage)).queryByRole('textbox', { name: /^dice config/i })
+    ).not.toBeInTheDocument()
+
+    await user.click(within(perLevel).getByRole('button', { name: /^remove/i }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
+    )
+    // Removing the detail leaves no choice made, not "None".
+    const choiceLine = await within(await group(damage)).findByRole('button', {
+      name: 'Choose Scaling Kind'
+    })
+    expect(choiceLine).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
+
+    await chooseScaling(damage, 'Breakpoints')
+    const breakpoints = await group(/^Scaling Kind: Breakpoints, detail of Damage$/)
+    expect(await within(breakpoints).findByText('Breakpoints')).toBeInTheDocument()
+
+    await chooseScaling(damage, 'None')
+    const confirm = screen.queryByRole('dialog')
+    if (confirm) await user.click(within(confirm).getAllByRole('button').at(-1)!)
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
+    )
+    await user.type(
+      await within(await group(damage)).findByRole('textbox', { name: /^dice config/i }),
+      '8d6'
+    )
+
+    const activated = await save()
+    expect(activated.effects?.[0]).toMatchObject({
+      invocation: { triggerCode: 'SAVING_THROW' },
+      paths: [
+        {
+          pathCode: 'ON_SAVE_FAIL',
+          resultBlock: {
+            outcomes: [{ effectKind: 'DAMAGE', scalingKind: 'NONE', diceConfig: '8d6' }]
+          }
+        }
+      ]
+    })
+    expect(activated).not.toHaveProperty('effects.0.paths.0.resultBlock.outcomes.0.levels.0')
+  }, 180_000)
 })

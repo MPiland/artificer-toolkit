@@ -229,7 +229,7 @@ function readNodeValue(
   return getAuthoringFieldValue(values, toAuthoringFieldName(fieldPathPrefix, node.path))
 }
 
-function isMissingRequiredValue(value: unknown) {
+export function isMissingRequiredValue(value: unknown) {
   if (value == null) return true
   if (typeof value === 'string') return value.trim().length === 0
   if (typeof value === 'number') return Number.isNaN(value)

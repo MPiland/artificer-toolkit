@@ -170,6 +170,11 @@ export type AuthoringPartMeta = {
   quietFields?: readonly string[]
   /** The kind field is edited on the part; without this the part's title and slot already say it. */
   showsKind?: boolean
+  /**
+   * Selects whose choice opens settings of its own, keyed by the select's path: the paths of the
+   * fields that belong to that choice, drawn as a detail of the part.
+   */
+  details?: Readonly<Record<string, readonly string[]>>
   /** Kinds listed first when a part is added, by the node map that holds the parts. */
   usualKinds?: Readonly<Record<string, readonly string[]>>
 }

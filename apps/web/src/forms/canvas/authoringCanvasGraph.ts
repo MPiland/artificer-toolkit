@@ -49,6 +49,8 @@ export type CanvasField = {
   hasContent: boolean
   /** Bookkeeping the author rarely reads: behind "More fields" even while it has a value. */
   isQuiet: boolean
+  /** A select whose choice opens settings of its own, shown as a line with its own list. */
+  opensDetail: boolean
 }
 
 /** One resolved map whose fields a node shows: its own, then each map merged into it. */
@@ -67,6 +69,8 @@ export type CanvasNode = {
   parentId?: string
   depth: number
   title: string
+  /** Settings that describe the parent, not something that happens after it. */
+  isDetail?: boolean
   /** The value of the part's kind field, such as a trigger or an outcome code. */
   kind?: string
   /** The node map no longer offers this kind here; it is kept until the author changes it. */
@@ -75,7 +79,7 @@ export type CanvasNode = {
   blocks: readonly CanvasBlock[]
   slots: readonly CanvasSlot[]
   /** Present when the Advanced form would also let the author remove this value. */
-  removal?: { fieldName: string; rowIndex?: number }
+  removal?: { fieldName: string; rowIndex?: number; alsoClears?: readonly string[] }
 }
 
 // Method signatures on purpose: TanStack types an open record's array field names as `never`,
@@ -160,13 +164,14 @@ export function buildAuthoringCanvasGraph({
     const blocks: CanvasBlock[] = []
     const slots: CanvasSlot[] = []
     let kindUnlisted = false
+    const details: CanvasNode[] = []
     const children: Parameters<typeof visit>[0][] = []
 
     const readBlock = (
       prefix: string,
       blockMapId: string,
       blockContext: CanvasContext,
-      quietFields: readonly string[],
+      blockPart: typeof part,
       removal?: CanvasBlock['removal']
     ) => {
       const scope = getResolvedAuthoringScope(model, blockMapId, prefix || undefined)
@@ -246,7 +251,7 @@ export function buildAuthoringCanvasGraph({
             fieldName,
             node.childMapId,
             childContext,
-            node.authoring.part?.quietFields ?? [],
+            node.authoring.part,
             canRemoveObjectGroup(node, prefix || undefined)
               ? { fieldName, label: node.label }
               : undefined
@@ -263,13 +268,38 @@ export function buildAuthoringCanvasGraph({
             hasContent: hasContent(value),
             isQuiet: isKind
               ? !part?.showsKind && !kindUnlisted
-              : quietFields.includes(node.path.join('.'))
+              : Boolean(blockPart?.quietFields?.includes(node.path.join('.'))),
+            opensDetail: false
           })
         }
       }
+
+      for (const [selectPath, heldPaths] of Object.entries(blockPart?.details ?? {})) {
+        const select = fields.find((field) => field.node.path.join('.') === selectPath)
+        if (!select || !('options' in select.node)) continue
+        select.opensDetail = true
+        const held = fields.filter((field) => heldPaths.includes(field.node.path.join('.')))
+        if (!held.length || !select.hasContent) continue
+
+        for (const field of held) fields.splice(fields.indexOf(field), 1)
+        const choice = select.node.options.find((option) => option.value === select.value)
+        details.push({
+          id: select.fieldName,
+          parentId: entry.id,
+          depth: entry.depth,
+          title: `${select.node.label}: ${choice?.label ?? String(select.value)}`,
+          isDetail: true,
+          kindUnlisted: false,
+          blocks: [
+            { fieldPathPrefix: prefix || undefined, scope, context: blockContext, fields: held }
+          ],
+          slots: [],
+          removal: { fieldName: select.fieldName, alsoClears: held.map((field) => field.fieldName) }
+        })
+      }
     }
 
-    readBlock(fieldPathPrefix, mapId, context, part?.quietFields ?? [])
+    readBlock(fieldPathPrefix, mapId, context, part)
     nodes.push({
       ...identity,
       kind: typeof kind === 'string' ? kind : undefined,
@@ -277,6 +307,7 @@ export function buildAuthoringCanvasGraph({
       blocks,
       slots
     })
+    nodes.push(...details)
     children.forEach(visit)
   }
 
@@ -331,7 +362,8 @@ export function attachCanvasPart(form: CanvasForm, slot: CanvasSlot, part: unkno
 }
 
 export function removeCanvasPart(form: CanvasForm, removal: NonNullable<CanvasNode['removal']>) {
-  const { fieldName, rowIndex } = removal
+  const { alsoClears = [], fieldName, rowIndex } = removal
+  for (const name of alsoClears) form.setFieldValue(name, undefined)
   if (rowIndex === undefined) form.setFieldValue(fieldName, undefined)
   else form.removeFieldValue(fieldName, rowIndex)
 }
@@ -343,4 +375,17 @@ function hasContent(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0
   if (isRecord(value)) return Object.values(value).some(hasContent)
   return true
+}
+
+/** How a node's way in is marked when a part it requires has not been added. */
+export function markSlots(
+  missing: readonly { fieldName: string }[],
+  slots: readonly CanvasSlot[],
+  failedNames: ReadonlySet<string>
+): 'failed' | 'to-fill' | undefined {
+  const names = missing
+    .map((entry) => entry.fieldName)
+    .filter((name) => slots.some((slot) => slot.fieldName === name))
+  if (!names.length) return undefined
+  return names.some((name) => failedNames.has(name)) ? 'failed' : 'to-fill'
 }
