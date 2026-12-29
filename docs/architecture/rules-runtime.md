@@ -2690,8 +2690,14 @@ when its result block is a `SEQUENTIAL` `SEQUENCE` (UUID `resultBlockId`) holdin
 `FOLLOW_UP_SAVE` with `timing ON_TRIGGERS_ONLY`, `repeatTriggers [DAMAGE_TAKEN]`, `onSuccess END` and
 `onFailure CONTINUE`; `repeatingDirectFollowUpSavePlan` compiles it and the held effect owes a repeat save on each
 damage (`planDamageSaveChain`). Dominate Beast, Dominate Monster, Dominate Person, the dryad Fey Charm and the
-succubus Charm author it; the vampire Charm already did. The compiler names none of them, and a timed condition
-without the authored save is still refused. The effect-compile golden lists the five rows that moved from refused.
+succubus Charm author it; the vampire Charm already did. The compiler names none of them. The effect-compile golden lists the five rows that moved from refused.
+
+**Timed save condition with no authored early end (current, RULES-3.T2).** A timed condition on a failed save
+that authors no early end compiles and runs to its duration (ownsTimedSaveCondition): Blinded for 1 minute, or
+Blinded and Deafened together, ends with the last round of the minute, outlasts its source's defeat and ends
+with the Concentration that maintains it. The compiler no longer refuses the shape, so the record answers for a
+printed end it leaves out; `printedAccuracy.test.ts` in `packages/source-data` checks the SRD records against
+the printed text.
 
 **Ruling longer than the turn bound (current, QUALITY-15.T3i and T3i2, D222).** The 14,400-turn bound (D188
 amendment) stays. A timed GM ruling whose authored duration exceeds it (Geas, 30 days) compiles with `campaignMinutes`

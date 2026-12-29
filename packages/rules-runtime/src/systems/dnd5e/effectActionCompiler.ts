@@ -958,38 +958,26 @@ function timedConditionPlan(
 /**
  * Whether a save's failure conditions are the timed conditions its active effect owns (Sleep
  * Breath, "unconscious for 1 minute, ending if the creature takes damage"): the effect, not the
- * save's outcome, carries the duration and the triggers that end it early. A timed condition that
- * authors no early end stays refused, for the spells that print a repeat save or an end event this
- * form does not yet carry (Charm Person), unless it lasts at most one round
- * (Intimidating Presence), too short for a repeat save or end event to apply. The plan owns every
- * entry of the action, so any entry on the failure path is owned when the plan exists.
+ * save's outcome, carries the duration and whatever ends it early. A condition that authors no early
+ * end runs to its duration; the record, not the compiler, answers for a printed end it leaves out.
+ * The plan owns every entry of the action, so any entry on the failure path is owned when the plan
+ * exists.
  */
 function ownsTimedSaveCondition(
   action: Dnd5eCompiledEffectActionSource,
   entry: CompiledEffectGroup['entries'][number]
 ): boolean {
   if (!('outcome' in entry)) return false
-  const turns = entry.duration ? conditionDurationTurns(entry.duration) : null
   const tier = 'hitPointTier' in entry ? entry.hitPointTier : undefined
   // A tier's conditions are planned from the action narrowed to that tier.
   const planned = tier
     ? hitPointTierActions(action)?.find(({ atMost }) => atMost === tier.atMost)?.tierAction
     : action
-  const plan = planned ? timedConditionPlan(planned) : null
   return (
     dnd5eTestKind(action.compiledEffect.invocation) === 'SAVE' &&
     entry.pathCode === 'ON_SAVE_FAIL' &&
-    (tier !== undefined ||
-      (entry.lifecycle?.endTriggers ?? []).some(
-        (trigger) => trigger.event !== 'LIFECYCLE' || trigger.timing === 'END'
-      ) ||
-      (turns !== null && turns <= 1) ||
-      // A removal from play (Banishment) is the early end: the held effect returns the creature
-      // when it ends, by duration, Concentration or dismissal (D178).
-      plan?.playAbsenceContribution != null ||
-      // So is an escape: a check that ends the held effect.
-      plan?.conditionEscapeContribution != null) &&
-    plan !== null
+    planned !== undefined &&
+    timedConditionPlan(planned) !== null
   )
 }
 
