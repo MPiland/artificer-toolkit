@@ -652,6 +652,13 @@ function registerOutcomeFields(
     local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
     local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
   ])
+  // A table's rows hold the values; until scaling is chosen there is no table.
+  const untabled = not(
+    or([
+      local.field(['scalingKind']).eq('PER_LEVEL'),
+      local.field(['scalingKind']).eq('BREAKPOINTS')
+    ])
+  )
   const manifestsOther = and([
     local.field(['effectKind']).eq(EFFECT_KIND.MANIFEST),
     not(local.field(['manifestKind']).eq(MANIFEST_KIND.CREATURE))
@@ -899,17 +906,7 @@ function registerOutcomeFields(
         constraints: { format: 'DICE' },
         hiddenBehavior: 'CLEAR',
         requiredIf: true,
-        // A table's rows hold the dice; until scaling is chosen there is no table.
-        showIf: and([
-          damageOrHeal,
-          not(
-            or([
-              local.field(['scalingKind']).eq('PER_LEVEL'),
-              local.field(['scalingKind']).eq('BREAKPOINTS')
-            ])
-          ),
-          local.field(['valueKind']).eq('DICE')
-        ])
+        showIf: and([damageOrHeal, untabled, valueKind.eq('DICE')])
       })
     )
     .set(
@@ -947,10 +944,8 @@ function registerOutcomeFields(
         showIf: and([
           local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
           or([
-            and([
-              local.field(['scalingKind']).eq('NONE'),
-              or([local.field(['valueKind']).eq('FIXED'), local.field(['valueKind']).eq('POOL')])
-            ]),
+            and([untabled, valueKind.eq('FIXED')]),
+            and([local.field(['scalingKind']).eq('NONE'), valueKind.eq('POOL')]),
             and([
               local.field(['scalingKind']).eq('PER_LEVEL'),
               local.field(['valueKind']).eq('POOL')
@@ -969,9 +964,10 @@ function registerOutcomeFields(
           and([
             local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
             or([
+              and([untabled, valueKind.eq('FIXED')]),
               and([
                 local.field(['scalingKind']).eq('NONE'),
-                or([valueKind.eq('FIXED'), valueKind.eq('POOL'), valueKind.eq('RESOURCE_SPENT')])
+                or([valueKind.eq('POOL'), valueKind.eq('RESOURCE_SPENT')])
               ]),
               and([local.field(['scalingKind']).eq('PER_LEVEL'), valueKind.eq('POOL')])
             ])

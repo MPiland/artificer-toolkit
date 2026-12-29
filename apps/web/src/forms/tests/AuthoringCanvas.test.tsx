@@ -538,6 +538,13 @@ describe('Authoring canvas', () => {
 
     await choose(saving, /^save ability/i, /^Dexterity/)
     await choose(damage, /^damage type/i, /^Fire/)
+    // A fixed amount is asked the same way, and is gone again once Dice is the type.
+    await choose(damage, /^amount type/i, /^Fixed/)
+    const blankAmount = await within(await group(damage)).findByRole('textbox', {
+      name: /^amount$/i
+    })
+    expect(blankAmount).toHaveValue('')
+    expect(blankAmount).toHaveAttribute('placeholder', 'To fill in')
     await choose(damage, /^amount type/i, /^Dice/)
 
     // The dice are asked at once, while scaling is still blank, and they must read as dice.
