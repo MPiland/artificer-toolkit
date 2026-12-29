@@ -133,7 +133,7 @@ export const WEB_NARROWING_ALLOWED = {
     reason: 'Convex storage ids cross the transport as plain strings'
   },
   'apps/web/src/domains/campaigns/vtt/vttSceneRenderer.ts': {
-    count: 2,
+    count: 1,
     reason: 'Object.keys widens the keys of a typed input record'
   },
   'apps/web/src/domains/characters/builder/evaluation/builderEvaluator.ts': {

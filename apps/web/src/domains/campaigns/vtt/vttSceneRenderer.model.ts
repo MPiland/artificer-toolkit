@@ -971,25 +971,30 @@ export function isWithinTokenVisual(
 type SceneDarknessZone = CampaignSceneStateDto['darknessZones'][number]
 type SceneLight = CampaignSceneStateDto['lights'][number]
 
-/** How strongly ground in ordinary darkness still shows to a Player (D239, strength B). */
-const nightStrength = 0.24
-/** The channel weights of a colour's brightness, as the night tint reads it. */
-const nightLuminance = [0.3, 0.59, 0.11] as const
-/** The moonlit tint of that brightness, by red, green and blue. */
-const nightTint = [0.42, 0.6, 1] as const
-/** How much of the map's own colour is left under the tint. */
-const nightColorShare = 0.25
+type ColorChannels = readonly [red: number, green: number, blue: number]
 
-/** The colour matrix that draws the map at night: its brightness tinted, with a little colour left. */
-export const nightColorMatrix = nightTint
-  .flatMap((tint, output) => [
-    ...nightLuminance.map(
-      (weight, input) => nightStrength * (weight * tint + (input === output ? nightColorShare : 0))
-    ),
-    0,
-    0
-  ])
-  .concat(0, 0, 0, 1, 0) as ColorMatrix
+/** The channel weights of a colour's brightness. */
+const luminance: ColorChannels = [0.3, 0.59, 0.11]
+
+/** The colour matrix that draws a picture as its tinted brightness, keeping a share of its colour. */
+function tintedBrightnessMatrix(
+  tint: ColorChannels,
+  strength: number,
+  colorShare: number
+): ColorMatrix {
+  const row = (output: 0 | 1 | 2): [number, number, number, number, number] => {
+    const weight = (input: 0 | 1 | 2) =>
+      strength * (luminance[input] * tint[output] + (input === output ? colorShare : 0))
+    return [weight(0), weight(1), weight(2), 0, 0]
+  }
+  return [...row(0), ...row(1), ...row(2), 0, 0, 0, 1, 0]
+}
+
+/** Ordinary darkness as a Player sees it (D239, strength B): moonlit blue with a little colour. */
+export const nightColorMatrix = tintedBrightnessMatrix([0.42, 0.6, 1], 0.24, 0.25)
+
+/** Ground that darkvision lights: cool greys, which the overlay then draws at dim strength. */
+export const darkvisionColorMatrix = tintedBrightnessMatrix([0.95, 0.98, 1], 1, 0)
 
 /** Overlay alpha that stands for the DIM render class; LIT is 0 and DARK is 1. */
 export const dimOverlayAlpha = 0.5

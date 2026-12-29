@@ -64,7 +64,7 @@ const sandInTheEyes = (() => {
     id,
     definitionFamilyKey: CONDITION_RULE_STATE_DEFINITION_FAMILY_KEY,
     label: 'Sand in the Eyes',
-    description: null,
+    description: 'Sand takes away your sight.',
     document,
     checksum: checksumRuleDocument(document)
   })

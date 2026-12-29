@@ -828,17 +828,9 @@ it.each([
 
 /** Per-player fog in which only `otherPlayerId` has explored the map's top-left quarter. */
 function otherPlayerFog(): SceneFogLayer {
-  const { grid, map } = header(1)
+  const { map } = header(1)
   const patch = createSceneFogAreaPatch(
-    {
-      barriers: [],
-      doorStates: {},
-      fogLayers: [],
-      fogMode: 'PER_PLAYER',
-      grid,
-      map,
-      tokens: []
-    },
+    { fogLayers: [], fogMode: 'PER_PLAYER', map },
     {
       explored: true,
       ownerUserId: otherPlayerId,

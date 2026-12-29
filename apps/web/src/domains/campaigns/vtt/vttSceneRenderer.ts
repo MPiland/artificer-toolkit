@@ -55,7 +55,6 @@ import {
   lightRadii,
   lightTintAlpha,
   maxStatusSegments,
-  nightColorMatrix,
   positionVttMapTiles,
   resolveVttMapLoadDecision,
   resolveSceneTokenMove,
@@ -94,6 +93,8 @@ import type { VttSceneRendererDiagnostics } from './vttSceneRendererDiagnostics'
 import { createVttPingPress, isVttPingKey, vttPingRingFrame } from './vttPing'
 import { clampVttZoomScale } from './vttZoom.model'
 import { createVttFrameEntries } from './vttFrameEntries'
+import { createSharedTextures } from './vttSharedTextures'
+import { createVttSightLook } from './vttSightLook'
 
 export type CampaignVttMode = 'PLAY' | 'EDIT'
 export type CampaignVttTool =
@@ -381,15 +382,12 @@ export async function createVttSceneRenderer(
     visionRevealLayer,
     transientLayer
   )
-  const greyscaleFilter = new pixi.ColorMatrixFilter()
-  greyscaleFilter.desaturate()
-  greyMapLayer.filters = [greyscaleFilter]
+  const sightLook = createVttSightLook(pixi, app.renderer)
+  greyMapLayer.filters = [sightLook.darkvision]
   greyscaleLayer.addChild(greyMapLayer, greyscaleMask)
   greyscaleLayer.mask = greyscaleMask
   greyscaleLayer.visible = false
-  const nightFilter = new pixi.ColorMatrixFilter()
-  nightFilter.matrix = nightColorMatrix
-  nightPicture.filters = [nightFilter]
+  nightPicture.filters = [sightLook.night]
   nightPicture.addChild(nightMapLayer, nightGridLayer)
   nightLayer.addChild(nightPicture, nightMask)
   nightLayer.mask = nightMask
@@ -500,7 +498,7 @@ export async function createVttSceneRenderer(
     }
   >()
   const doorPreviews = new Map<string, 'CLOSED' | 'LOCKED' | 'OPEN'>()
-  const loadedTokenArtUrls = new Set<string>()
+  const tokenArt = createSharedTextures(pixi.Assets)
   const transientVisuals = new Map<
     string,
     | { container: Graphics; kind: 'TOKEN_DRAG_PREVIEW' }
@@ -537,6 +535,7 @@ export async function createVttSceneRenderer(
     }
   >()
   const loadedMapUrls = new Set<string>()
+  const mapPictures = createSharedTextures(pixi.Assets)
   const loadedMapParts = new Map<string, { url: string }>()
   const pendingMapPartUrls = new Map<string, string>()
   const mapPartRequestIds = new Map<string, number>()
@@ -766,7 +765,7 @@ export async function createVttSceneRenderer(
     const requestId = (mapPartRequestIds.get(partId) ?? 0) + 1
     mapPartRequestIds.set(partId, requestId)
     pendingMapPartUrls.set(partId, url)
-    void pixi.Assets.load(url).then(
+    void mapPictures.load(url).then(
       (texture) => {
         if (generation !== mapGeneration || mapPartRequestIds.get(partId) !== requestId) {
           unloadMapUrlUnlessInUse(url)
@@ -815,7 +814,7 @@ export async function createVttSceneRenderer(
     ) {
       return
     }
-    void pixi.Assets.unload(url)
+    mapPictures.release(url)
   }
 
   function drawGrid(scene: CampaignSceneStateDto): void {
@@ -1194,7 +1193,7 @@ export async function createVttSceneRenderer(
       scratch.push(texture)
       return texture
     }
-    /** Renders a composition into a kept texture and shows it on its sprite. */
+    /** Renders a composition into a kept texture and shows it, its edges softened, on its sprite. */
     const show = (
       composition: Container,
       previous: RenderTexture | null,
@@ -1203,8 +1202,7 @@ export async function createVttSceneRenderer(
       const texture = textureForMap(previous, map)
       renderLightingTexture(composition, texture, map)
       composition.destroy({ children: true })
-      sprite.texture = texture
-      sprite.scale.set(map.width / texture.width)
+      sightLook.showSoftened(sprite, texture, scene)
       return texture
     }
     /** Opaque everywhere a sense does not reach, so a min against it leaves those points alone. */
@@ -1239,10 +1237,13 @@ export async function createVttSceneRenderer(
       view.addChild(
         spriteOf(keepOutside(darkvision, indicatorTexture(dimOverlayAlpha, 'max')), 'min')
       )
-      // Greyscale marks ordinary darkness the darkvision reaches and no better sense clears.
-      const newlyLit = ordinaryDarknessBeyond([truesight, blindsight])
-      newlyLit.addChild(spriteOf(keepOutside(darkvision), 'erase'))
-      greyscaleTexture = show(newlyLit, greyscaleTexture, greyscaleMask)
+      // Greyscale marks ordinary darkness that no better sense clears. It runs on under the night
+      // tint beyond the darkvision, so no colour shows where the two fade into each other.
+      greyscaleTexture = show(
+        ordinaryDarknessBeyond([truesight, blindsight]),
+        greyscaleTexture,
+        greyscaleMask
+      )
     }
     if (truesight) {
       // Ordinary and magical darkness clear; dim light stays dim.
@@ -1614,10 +1615,8 @@ export async function createVttSceneRenderer(
     label.anchor.set(0.5)
     visual.addChild(label)
     if (presentation?.artUrl) {
-      const artUrl = presentation.artUrl
-      void pixi.Assets.load<Texture>(artUrl)
-        .then((texture) => {
-          loadedTokenArtUrls.add(artUrl)
+      void tokenArt.load(presentation.artUrl).then(
+        (texture) => {
           if (visual.destroyed) return
           const art = new pixi.Sprite(texture)
           art.anchor.set(0.5)
@@ -1626,10 +1625,11 @@ export async function createVttSceneRenderer(
           visual.addChildAt(art, visual.getChildIndex(fill) + 1)
           label.visible = false
           requestRender()
-        })
-        .catch(() => {
+        },
+        () => {
           label.visible = true
-        })
+        }
+      )
     }
     if (presentation?.facing) visual.addChild(createFacingIndicator(pixi, token))
     if (presentation?.marked) {
@@ -2393,8 +2393,7 @@ export async function createVttSceneRenderer(
       mapGeneration += 1
       for (const layer of [mapLayer, greyMapLayer, nightMapLayer]) destroyChildren(layer)
       releaseMapAssets()
-      for (const url of loadedTokenArtUrls) void pixi.Assets.unload(url)
-      loadedTokenArtUrls.clear()
+      tokenArt.releaseAll()
       pingPress.end()
       clearTransientVisuals()
       app.ticker.remove(onTickerUpdate)
@@ -2407,6 +2406,7 @@ export async function createVttSceneRenderer(
       greyscaleTexture?.destroy(true)
       nightTexture?.destroy(true)
       sightMaskTexture?.destroy(true)
+      sightLook.destroy()
       app.canvas.removeEventListener('wheel', onWheel)
       app.canvas.removeEventListener('keydown', onKeyDown)
       app.canvas.removeEventListener('contextmenu', onContextMenu)
@@ -2557,7 +2557,7 @@ export async function createVttSceneRenderer(
       const night = textureAlphasAt(nightLayer.visible ? nightTexture : null, points)
       return points.map((point, index) => ({
         alpha: (darkness[index] ?? 0) * darknessSprite.alpha,
-        greyscale: (grey[index] ?? 0) > 0.5,
+        greyscale: (grey[index] ?? 0) > 0.5 && (night[index] ?? 0) <= 0.5,
         masked: (hidden[index] ?? 0) > 0.5,
         night: (night[index] ?? 0) > 0.5,
         point
@@ -2701,7 +2701,7 @@ export async function createVttSceneRenderer(
   }
 
   function releaseMapAssets(): void {
-    for (const url of loadedMapUrls) void pixi.Assets.unload(url)
+    mapPictures.releaseAll()
     loadedMapUrls.clear()
     loadedMapParts.clear()
     pendingMapPartUrls.clear()

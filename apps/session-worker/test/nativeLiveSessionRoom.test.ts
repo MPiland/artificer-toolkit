@@ -99,6 +99,14 @@ import { insertPendingMovementDecision } from './pendingMovementFixture.js'
 import { roomFailureLog } from './roomFailureLog.js'
 
 /** Scene receipts stay in the room's evidence and never travel in a checkpoint (Amendment 26). */
+/** The sight rules of a D&D table with no Encounter-bound token and no zone light. */
+const unboundSight = {
+  boundTokenControl: new Map<string, boolean>(),
+  illuminationLevels:
+    combatPerceptionCapabilityRegistry.require(DND5E_SYSTEM_ID).illuminationLevels,
+  zoneLights: []
+}
+
 function roomReceipt(stub: DurableObjectStub, commandId: string) {
   return runInDurableObject(stub, (_instance, state) => {
     const record = new RoomEncounterStore(state.storage)
@@ -2610,7 +2618,7 @@ it('refuses a player bound-token move from current native actor control with a p
             state: projectSceneForViewer(
               scene,
               { role: 'PLAYER', userId: base.playerId },
-              new Map()
+              unboundSight
             )
           },
           reason: 'NOT_ACTOR_CONTROLLER',
@@ -2733,12 +2741,7 @@ it('projects a private Scene without legacy Character or Encounter fields', () =
   value.scene.tokens[0]!.hidden = true
   const presented = {
     scene: value.scene,
-    sight: {
-      boundTokenControl: new Map(),
-      illuminationLevels:
-        combatPerceptionCapabilityRegistry.require(DND5E_SYSTEM_ID).illuminationLevels,
-      zoneLights: []
-    }
+    sight: unboundSight
   }
   const owner = projectNativeLiveSessionState(
     presented,

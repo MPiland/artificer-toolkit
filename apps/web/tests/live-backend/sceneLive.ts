@@ -304,7 +304,7 @@ export async function verifySceneLiveBrowser(
           expect(frame.includes(unseen)).toBe(false)
       await player.screenshot({
         caret: 'initial',
-        path: `/scene-live-player-darkness.png`,
+        path: `${input.evidenceDirectory}/scene-live-player-darkness.png`,
         fullPage: true
       })
       await setSceneLight(owner, input.sceneName, 'Bright light')
@@ -497,7 +497,8 @@ async function setSceneLight(page: Page, sceneName: string, label: string): Prom
   await expect(light).toHaveValue(label)
 }
 
-async function expectSceneMenuToken(page: Page, label: string, count: 0 | 1): Promise<void> {
+/** Reads one token's presence from the Scene controls menu, which lists the tokens the room sent. */
+export async function expectSceneMenuToken(page: Page, label: string, count: 0 | 1): Promise<void> {
   await expect(
     (await sceneControls(page)).getByRole('menuitem', { name: `Focus ${label}`, exact: true })
   ).toHaveCount(count)
