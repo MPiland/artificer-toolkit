@@ -8,7 +8,7 @@ import { postgresUuidSchema } from '../shared/postgresUuid.js'
 export const creatureArtUrlSchema = lazySchema(() =>
   z
     .string()
-    .check(z.startsWith('data:image/webp;base64,'))
+    .check(z.regex(/^data:image\/webp;base64,/))
     .check(z.maxLength(512 * 1024))
 )
 
