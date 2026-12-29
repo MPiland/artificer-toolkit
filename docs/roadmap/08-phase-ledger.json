@@ -7548,9 +7548,9 @@
         {
           "id": "SHEET-9",
           "title": "Dice look forged",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/e2e/app/characterSheet.spec.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
           ],
@@ -7576,7 +7576,7 @@
             },
             {
               "id": "SHEET-9.T2",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["SHEET-9.1", "SHEET-9.3"],
               "wsjf": {
                 "bv": 5,
@@ -7584,7 +7584,8 @@
                 "rr": 3,
                 "size": 2
               },
-              "text": "Browser journey: a player rolls from the dice roller and sees the Forged die come to rest on the rolled value; with reduced motion the static result shows."
+              "text": "Browser journey: a player rolls from the dice roller and sees the Forged die come to rest on the rolled value; with reduced motion the static result shows.",
+              "proof": "Merged as m947 (6f86c452c); on the slice tip fcde9456f Tests 52569105426, Live 52569105487 and Browser journeys 52569105630, all green."
             }
           ],
           "acs": [
@@ -26579,9 +26580,9 @@
         {
           "id": "VTT_UI-8",
           "title": "Hovering a token shows its quick card",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/live-backend/tokenPictures.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
           ],
@@ -26606,7 +26607,7 @@
             },
             {
               "id": "VTT_UI-8.T2",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["VTT_UI-8.1", "VTT_UI-8.2"],
               "wsjf": {
                 "bv": 5,
@@ -26614,7 +26615,8 @@
                 "rr": 3,
                 "size": 2
               },
-              "text": "Browser journey: resting the mouse on a creature token shows the GM the full card and a player only what the GM allows; leaving closes it."
+              "text": "Browser journey: resting the mouse on a creature token shows the GM the full card and a player only what the GM allows; leaving closes it.",
+              "proof": "Merged as m947 (6f86c452c); on the slice tip fcde9456f Tests 52569105426, Live 52569105487 and Browser journeys 52569105630, all green."
             }
           ],
           "acs": [
@@ -26651,8 +26653,8 @@
           "id": "VTT_UI-10",
           "title": "Light, senses, conditions and walls decide what a player sees",
           "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "journeyTests": ["apps/web/tests/live-backend/sceneLive.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
           ],
@@ -26665,7 +26667,7 @@
           "tasks": [
             {
               "id": "VTT_UI-10.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["VTT_UI-10.1", "VTT_UI-10.2", "VTT_UI-10.3"],
               "wsjf": {
                 "bv": 13,
@@ -26673,11 +26675,12 @@
                 "rr": 5,
                 "size": 8
               },
-              "text": "Derive a token's sight from the Scene and its Encounter actor. Remove the authored token vision (on/off, ranges, direction, angle) from the contracts, storage, inspector and development data. With fog off a player sees the whole map; with fog on walls block the view. A condition that suppresses sight, read from its authored rules, blacks out the map except the character's own token and what a sense that does not rely on sight picks up. Add the Bright, Dim and Dark Scene light menu."
+              "text": "Derive a token's sight from the Scene and its Encounter actor. Remove the authored token vision (on/off, ranges, direction, angle) from the contracts, storage, inspector and development data. With fog off a player sees the whole map; with fog on walls block the view. A condition that suppresses sight, read from its authored rules, blacks out the map except the character's own token and what a sense that does not rely on sight picks up. Add the Bright, Dim and Dark Scene light menu.",
+              "proof": "Merged as m938 (e98317806) and m939 (da0109eec)."
             },
             {
               "id": "VTT_UI-10.T2",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["VTT_UI-10.5", "VTT_UI-10.6"],
               "wsjf": {
                 "bv": 13,
@@ -26685,11 +26688,12 @@
                 "rr": 5,
                 "size": 8
               },
-              "text": "The server leaves out creatures a player cannot see in darkness, and fog clears only ground a character can see by light or by a sense."
+              "text": "The server leaves out creatures a player cannot see in darkness, and fog clears only ground a character can see by light or by a sense.",
+              "proof": "Merged as m938 (e98317806) and m939 (da0109eec)."
             },
             {
               "id": "VTT_UI-10.T3",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["VTT_UI-10.4"],
               "wsjf": {
                 "bv": 13,
@@ -26697,32 +26701,43 @@
                 "rr": 5,
                 "size": 5
               },
-              "text": "Draw darkness as the night layer at the strength the user picks from local-validation/night-mockup."
+              "text": "Draw darkness as the night layer at the strength the user picks from local-validation/night-mockup.",
+              "note": "Merged in m938 and m939; the night look stays open until the forest map is played in Dim and Dark on staging."
             }
           ],
           "acs": [
             {
               "id": "VTT_UI-10.1",
               "text": "The GM sets a Scene's light to Bright, Dim or Dark from the live map, and every player's map follows.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/vtt/CampaignVttSceneEnvironmentControls.test.tsx",
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts"
               ]
             },
             {
               "id": "VTT_UI-10.2",
               "text": "Any token a player controls can see without the GM setting anything up; there are no sight settings on a token. With fog off the player sees the whole map apart from what is hidden; with fog on, walls block the view.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
-              ]
+              ],
+              "proof": ["packages/shared/src/__tests__/vtt-scene-sight.test.ts"]
             },
             {
               "id": "VTT_UI-10.3",
               "text": "While a condition blocks a character's sight, homebrew conditions included, its player's map is black except for the character's own token and what blindsight or tremorsense picks up; the map returns when the condition ends.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeRoomCharacterSight.test.ts",
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts",
+                "packages/shared/src/__tests__/vtt-scene-sight.test.ts"
               ]
             },
             {
@@ -26736,17 +26751,26 @@
             {
               "id": "VTT_UI-10.5",
               "text": "A creature a player's character cannot see in darkness is not drawn, listed or sent to that player's browser, unless the GM reveals it.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts",
+                "packages/shared/src/__tests__/vtt-scene-sight.test.ts"
               ]
             },
             {
               "id": "VTT_UI-10.6",
               "text": "Fog clears only where a character can see: as far as light reaches or its senses allow. Explored ground that is now dark shows the night tint.",
-              "status": "TODO",
+              "status": "DONE",
               "origin": [
                 "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts",
+                "packages/shared/src/__tests__/vtt-scene-sight.test.ts",
+                "packages/shared/src/__tests__/vtt-exploration-path.test.ts"
               ]
             }
           ]
@@ -26754,9 +26778,9 @@
         {
           "id": "VTT_UI-11",
           "title": "Players see pictures on the tokens they can see",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/live-backend/tokenPictures.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
           ],
@@ -26782,7 +26806,7 @@
             },
             {
               "id": "VTT_UI-11.T2",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["VTT_UI-11.1", "VTT_UI-11.2"],
               "wsjf": {
                 "bv": 5,
@@ -26790,7 +26814,8 @@
                 "rr": 3,
                 "size": 2
               },
-              "text": "Browser journey: a player's live map shows a revealed creature's picture and another player's character picture."
+              "text": "Browser journey: a player's live map shows a revealed creature's picture and another player's character picture.",
+              "proof": "Merged as m947 (6f86c452c); on the slice tip fcde9456f Tests 52569105426, Live 52569105487 and Browser journeys 52569105630, all green."
             }
           ],
           "acs": [
