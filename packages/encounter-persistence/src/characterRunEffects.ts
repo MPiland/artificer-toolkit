@@ -1,7 +1,9 @@
 import { planConcentrationCarriedGrantEnds } from '@artificer-toolkit/rules-runtime/encounterGrantLifetimes'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
-import type { EncounterRunState } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { readRunActors } from './documents.js'
+import type {
+  EncounterRunActorState,
+  EncounterRunState
+} from '@artificer-toolkit/schema/projections/encounterRunState'
 import { createActiveRuleEffectStore } from './effectStore.js'
 import { reconcileNativeMaintenanceOwners } from './maintenanceOwnerPersistence.js'
 import type { EncounterCharacterEffectsTransaction } from './ports.js'
@@ -150,18 +152,23 @@ export async function endCarriedGrantsOfConcentratingCasters(
  * sources); grants and conditions that outlast the Encounter stay (D99, SPELLS-5.14). A
  * Concentration effect is one of them: it is detached from the Run's maintained state and stamped
  * with the Character that cast it (null for a Creature), so the Campaign clock carries it on
- * (SPELLS-5.7).
+ * (SPELLS-5.7). The actors are the Run's before completing froze them: one already frozen left the
+ * Campaign, and its effects ended then (D81).
  */
 export async function endCompletedRunCharacterEffects(
   ctx: EncounterCharacterEffectsTransaction,
-  input: { state: EncounterRunState; occurredAt: string }
+  input: {
+    state: EncounterRunState
+    actors: readonly EncounterRunActorState[]
+    occurredAt: string
+  }
 ): Promise<void> {
   const store = createActiveRuleEffectStore(ctx)
-  const actors = await readRunActors(ctx, input.state)
+  const { actors } = input
   const removed: ActiveRuleEffectRecord[] = []
   const characterVersions: { characterId: string; beforeStreamVersion: number }[] = []
   for (const actor of actors) {
-    if (actor.kind !== 'CHARACTER') continue
+    if (actor.kind !== 'CHARACTER' || actor.frozenState) continue
     const owner = { kind: 'CHARACTER', characterId: actor.sourceId } as const
     const sourced = (await store.list(owner)).filter(
       ({ sourceEncounterId }) => sourceEncounterId === input.state.id

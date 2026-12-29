@@ -810,9 +810,10 @@ async function recordEncounterToolCommand(
     })
     status = 'COMPLETED'
     currentActorId = null
+    const actors = await readRunActors(ctx, state)
     // The completed Run keeps each Character's values as the Encounter ended.
     await freezeEncounterCharacterStates(ctx, state)
-    await endCompletedRunCharacterEffects(ctx, { state, occurredAt: updatedAt })
+    await endCompletedRunCharacterEffects(ctx, { state, actors, occurredAt: updatedAt })
   }
   const nextState = encounterRunStateSchema.parse({
     ...state,
