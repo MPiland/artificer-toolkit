@@ -106,10 +106,19 @@ function AddMenuOptions({
         : kindPath
           ? []
           : [{ label: slot.label, description: undefined, kind: undefined }]
-    const matches = parts.filter((part) =>
-      `${part.label} ${part.description ?? ''}`.toLocaleLowerCase().includes(terms)
-    )
-    return matches.length ? [{ slot, parts: matches }] : []
+    const usual = slot.group.authoring.part?.usualKinds?.[slot.ownerMapId] ?? []
+    const rank = (kind?: string) => {
+      const index = kind === undefined ? -1 : usual.indexOf(kind)
+      return index < 0 ? usual.length : index
+    }
+    const matches = parts
+      .filter((part) =>
+        `${part.label} ${part.description ?? ''}`.toLocaleLowerCase().includes(terms)
+      )
+      .sort((first, second) => rank(first.kind) - rank(second.kind))
+    // Where the rest start, when the list has both.
+    const firstOther = matches.findIndex((part) => rank(part.kind) === usual.length)
+    return matches.length ? [{ slot, parts: matches, firstOther }] : []
   })
 
   return (
@@ -122,14 +131,15 @@ function AddMenuOptions({
         aria-label={`Search parts to add to ${nodeTitle}`}
       />
       <Combobox.Options className={styles.menuOptions}>
-        {groups.map(({ parts, slot }) => (
+        {groups.map(({ firstOther, parts, slot }) => (
           <Combobox.Group key={slot.fieldName} label={slot.label}>
-            {parts.map(({ description, kind, label }) => {
+            {parts.map(({ description, kind, label }, index) => {
               const { Icon, tone } = getCanvasPartIcon(kind)
               return (
                 <Combobox.Option
                   key={kind ?? slot.fieldName}
                   value={JSON.stringify({ fieldName: slot.fieldName, kind })}
+                  className={index > 0 && index === firstOther ? styles.menuOtherStart : undefined}
                 >
                   <span className={styles.menuOption}>
                     <Icon

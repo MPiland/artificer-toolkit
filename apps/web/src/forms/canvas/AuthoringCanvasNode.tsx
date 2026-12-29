@@ -6,7 +6,7 @@ import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import * as styles from './AuthoringCanvas.css'
 
 export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowNode>) {
-  const { missingCount, onRemove, parentTitle, title } = data
+  const { kindUnlisted, missingCount, onRemove, parentTitle, title } = data
   const { Icon, tone } = data.isRoot ? ROOT_PART_ICON : getCanvasPartIcon(data.kind)
 
   return (
@@ -28,6 +28,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
       <div className={styles.nodeHeader}>
         <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
         <h2 className={styles.nodeTitle}>{title}</h2>
+        {kindUnlisted ? <span className={styles.missingBadge}>Not offered here</span> : null}
         {missingCount ? (
           <span className={styles.missingBadge}>{`${missingCount} required`}</span>
         ) : null}

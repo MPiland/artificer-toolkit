@@ -5,6 +5,7 @@ export type AuthoringCanvasNodeData = {
   title: string
   parentTitle?: string
   kind?: string
+  kindUnlisted: boolean
   isRoot: boolean
   isSelected: boolean
   missingCount: number

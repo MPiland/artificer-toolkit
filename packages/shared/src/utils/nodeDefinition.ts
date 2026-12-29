@@ -34,7 +34,8 @@ type NKey<T extends object> = Extract<keyof NormalizeForAccess<T>, string>
  * Shared: Path model (shallow)
  * ────────────────────────────────────────────────────────────── */
 
-export type ShallowPath = readonly [string] | readonly [string, number]
+/** One field, one of its rows, or one field of the object it holds. */
+export type ShallowPath = readonly [string] | readonly [string, number] | readonly [string, string]
 
 type IsArrayLike<T> = T extends readonly unknown[] ? true : T extends unknown[] ? true : false
 type IsObjectLike<T> = T extends object ? (T extends readonly unknown[] ? false : true) : false
@@ -175,6 +176,9 @@ export type CondPathFor<T extends object> = T extends unknown
         | (IsArrayLike<NonNullable<NormalizeForAccess<T>[K]>> extends true
             ? readonly [K, number]
             : never)
+        | (IsObjectLike<NonNullable<NormalizeForAccess<T>[K]>> extends true
+            ? readonly [K, NKey<NonNullable<NormalizeForAccess<T>[K]> & object> & string]
+            : never)
     }[NKey<T>]
   : never
 
@@ -189,7 +193,13 @@ type ValueAtPath<T extends object, P extends ShallowPath> = T extends unknown
           ? U
           : never
         : never
-      : never
+      : P extends readonly [infer K, infer N]
+        ? K extends NKey<T>
+          ? N extends NKey<NonNullable<NormalizeForAccess<T>[K]> & object>
+            ? NormalizeForAccess<NonNullable<NormalizeForAccess<T>[K]> & object>[N]
+            : never
+          : never
+        : never
   : never
 
 type ContainsArg<V> = V extends string
@@ -1210,6 +1220,8 @@ export type NodeInlineSource =
   | { kind: 'INLINE_OPTIONS'; options: readonly CoreMeta[]; filter?: InlineFilter }
   | {
       kind: 'INLINE_GROUPS'
+      /** A value no shown group offers stays in the list, disabled, so it is seen and never lost. */
+      keepsUnlistedValue?: boolean
       optionGroups: readonly {
         showIf: ConditionIfExpr
         options: readonly CoreMeta[]

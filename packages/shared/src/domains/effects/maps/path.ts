@@ -38,6 +38,7 @@ import {
   PATH_LIFECYCLE_EXCLUSIVITY_OPTIONS,
   PATH_LIFECYCLE_RETURNS_ON_OPTIONS,
   PATH_CODE_OPTIONS,
+  PATH_CODES_BY_TRIGGER,
   PATH_GROUP_TYPE_OPTIONS,
   PATH_ROLL_TABLE_KIND_OPTIONS,
   DAMAGE_VALUE_OPTIONS,
@@ -63,6 +64,8 @@ import {
 import {
   AUTHORING_ACTION_PRESENTATIONS,
   type AuthoringPartMeta,
+  type ConditionIfBuilder,
+  type NodeInlineSource,
   buildNodeMap,
   type BuildNodeMap,
   type NodeEntry,
@@ -2624,6 +2627,33 @@ const PATH_CHOSEN_ITEM_NODE_MAP: NodeMap<PathChosenItemAuthored> = pathChosenIte
   }
 )
 
+/** The outcome codes the trigger of the effect above allows, by `PATH_CODES_BY_TRIGGER`. */
+function pathCodeSource<TPath extends object>(cond: ConditionIfBuilder<TPath>): NodeInlineSource {
+  const trigger = cond
+    .parent<{ invocation: { triggerCode: Trigger } }>()
+    .field(['invocation', 'triggerCode'])
+  const groups = (Object.keys(PATH_CODES_BY_TRIGGER) as Trigger[]).map((code) => ({
+    showIf: trigger.eq(code),
+    options: PATH_CODE_OPTIONS.filter((option) => PATH_CODES_BY_TRIGGER[code].includes(option.code))
+  }))
+
+  return {
+    kind: 'INLINE_GROUPS',
+    keepsUnlistedValue: true,
+    optionGroups: [
+      ...groups,
+      // Without a trigger above to narrow by, every code is offered.
+      {
+        showIf: {
+          kind: 'NOT',
+          expression: { kind: 'OR', expressions: groups.map((group) => group.showIf) }
+        },
+        options: PATH_CODE_OPTIONS
+      }
+    ]
+  }
+}
+
 export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
   'effectPath',
   ({ map, nodes, cond }) => {
@@ -2640,7 +2670,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       )
       .set(
         'pathCode',
-        selectSingle(['pathCode'], 'Outcome Path', inlineOptions(PATH_CODE_OPTIONS), {
+        selectSingle(['pathCode'], 'Outcome Path', pathCodeSource(cond), {
           requiredIf: true
         })
       )
@@ -2773,7 +2803,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       )
       .set(
         'pathCode',
-        selectSingle(['pathCode'], 'Behavior Path', inlineOptions(PATH_CODE_OPTIONS), {
+        selectSingle(['pathCode'], 'Behavior Path', pathCodeSource(cond), {
           requiredIf: true
         })
       )

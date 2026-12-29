@@ -168,6 +168,10 @@ export type AuthoringPartMeta = {
   kindPath?: readonly string[]
   /** Ids of bookkeeping fields that stay out of the way while they hold a value. */
   quietFields?: readonly string[]
+  /** The kind field is edited on the part; without this the part's title and slot already say it. */
+  showsKind?: boolean
+  /** Kinds listed first when a part is added, by the node map that holds the parts. */
+  usualKinds?: Readonly<Record<string, readonly string[]>>
 }
 
 /** Child-map semantics; a containing array group may override the collection defaults. */

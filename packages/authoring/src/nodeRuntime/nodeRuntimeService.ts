@@ -682,7 +682,13 @@ async function resolveNode(
       ...baseNode,
       kind: 'INPUT',
       type: node.type,
-      options: visible && source ? await resolveOptions(db, source, scope) : [],
+      options:
+        visible && source
+          ? [
+              ...(await resolveOptions(db, source, scope)),
+              ...(await resolveUnlistedOptions(db, source, scope, checked))
+            ]
+          : [],
       unknownOptions,
       constraints: node.constraints,
       authoring: resolveInputAuthoringMeta(node.authoring)
@@ -696,6 +702,21 @@ async function resolveNode(
     constraints: node.constraints,
     authoring: resolveInputAuthoringMeta(node.authoring)
   }
+}
+
+// The current values a source that keeps them does not offer here, disabled.
+async function resolveUnlistedOptions(
+  db: NodeRuntimeReader,
+  source: NodeSelectSource,
+  scope: NodeRuntimeScope,
+  values: readonly unknown[]
+): Promise<NodeRuntimeOptionDto[]> {
+  if (source.kind !== 'INLINE_GROUPS' || !source.keepsUnlistedValue || !values.length) return []
+
+  const offered = new Set((await resolveOptions(db, source, scope)).map(({ value }) => value))
+  return dedupeOptions(toOptions(source.optionGroups.flatMap(({ options }) => options)))
+    .filter(({ value }) => !offered.has(value) && values.includes(value))
+    .map((option) => ({ ...option, disabled: true }))
 }
 
 /** Whether a plan reads only System core-code tables, directly or through every branch of a condition. */

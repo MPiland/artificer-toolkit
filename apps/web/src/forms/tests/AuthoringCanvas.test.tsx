@@ -1,10 +1,12 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { TestRouterProvider } from '#test/TestRouterProvider'
+import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { buildAuthoringCanvasGraph, CANVAS_ROOT_ID } from '../canvas/authoringCanvasGraph'
 import { layoutAuthoringCanvas } from '../canvas/authoringCanvasLayout'
 import { summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
@@ -119,15 +121,18 @@ describe('Authoring canvas graph', () => {
 })
 
 describe('Authoring canvas', () => {
-  async function renderCanvas() {
+  async function renderCanvas(initialValues = values, title = 'Fireball') {
     const saved: FormValues[] = []
     render(
       <TestRouterProvider>
-        <AuthoringCanvasHarness initialValues={values} onSave={(value) => saved.push(value)} />
+        <AuthoringCanvasHarness
+          initialValues={initialValues}
+          onSave={(value) => saved.push(value)}
+        />
       </TestRouterProvider>
     )
     const user = userEvent.setup()
-    await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+    await screen.findByRole('group', { name: title }, { timeout: 20_000 })
     const pressSave = () => user.click(screen.getByRole('button', { name: 'Save' }))
     const save = async () => {
       const count = saved.length
@@ -202,4 +207,85 @@ describe('Authoring canvas', () => {
 
     expect((await save()).effects).toEqual(fireball.effects)
   }, 60_000)
+
+  it('walks a new spell from its start to its damage, saves it, and marks a result that stops fitting', async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const { user, save } = await renderCanvas(blank, 'Spell')
+    const addTo = async (title: string) => {
+      await user.click(await screen.findByRole('button', { name: `Add to ${title}` }))
+      const options = await screen.findAllByRole('option', {}, { timeout: 20_000 })
+      return options.map((option) => option.textContent ?? '')
+    }
+    const pick = async (name: RegExp) =>
+      user.click(await screen.findByRole('option', { name }, { timeout: 20_000 }))
+    // With portals off, the + list sits on the pane, where jsdom cannot take a mouse press.
+    const pickPart = async (name: RegExp) =>
+      fireEvent.click(await screen.findByRole('option', { name }, { timeout: 20_000 }))
+    const choose = async (title: RegExp, label: RegExp, option: RegExp) => {
+      const group = await screen.findByRole('group', { name: title }, { timeout: 20_000 })
+      await user.click(
+        await within(group).findByRole('combobox', { name: label }, { timeout: 20_000 })
+      )
+      await pick(option)
+    }
+    await user.type(node('Spell').getByRole('textbox', { name: /^name/i }), 'Ember Bolt')
+
+    const starts = await addTo('Ember Bolt')
+    expect(starts.slice(0, 4)).toEqual([
+      expect.stringMatching(/^Saving Throw/),
+      expect.stringMatching(/^Melee Spell Attack/),
+      expect.stringMatching(/^Ranged Spell Attack/),
+      expect.stringMatching(/^Activated/)
+    ])
+    expect(starts.length).toBeGreaterThan(4)
+    await pickPart(/^Ranged Spell Attack/)
+
+    const outcomes = await addTo('Ranged Spell Attack')
+    expect(outcomes).toHaveLength(4)
+    expect(outcomes.some((text) => text.startsWith('On Save'))).toBe(false)
+    await pickPart(/^On Hit/)
+    await addTo('On Hit')
+    await pickPart(/^Damage/)
+    const damage = /^Damage, under On Hit$/
+    await choose(damage, /^damage type/i, /^Fire/)
+    await choose(damage, /^value kind/i, /^Dice/)
+    await choose(damage, /^scaling kind/i, /^None/)
+    await user.type(
+      await within(screen.getByRole('group', { name: damage })).findByRole('textbox', {
+        name: /^dice config/i
+      }),
+      '1d10'
+    )
+
+    const saved = await save()
+    // Fireball burns too, so it says which damage type "Fire" is.
+    const { damageTypeId: fireDamageTypeId } = fireball.effects![0]!.paths![0]!.resultBlock!
+      .outcomes![0] as { damageTypeId: string }
+    expect(saved.effects?.[0]).toMatchObject({
+      invocation: { triggerCode: 'RANGED_SPELL_ATTACK' },
+      paths: [
+        {
+          pathCode: 'ON_HIT',
+          resultBlock: {
+            outcomes: [{ effectKind: 'DAMAGE', damageTypeId: fireDamageTypeId, diceConfig: '1d10' }]
+          }
+        }
+      ]
+    })
+
+    await choose(/^Ranged Spell Attack, under Ember Bolt$/, /^trigger/i, /^Saving Throw/)
+    const confirm = screen.queryByRole('dialog')
+    if (confirm) {
+      await user.click(within(confirm).getAllByRole('button').at(-1)!)
+    }
+    const kept = await screen.findByRole(
+      'group',
+      { name: 'On Hit, under Saving Throw' },
+      { timeout: 20_000 }
+    )
+    expect(await within(kept).findByText('Not offered here')).toBeInTheDocument()
+    expect(within(kept).getByRole('combobox', { name: /^outcome path/i })).toHaveValue('On Hit')
+  }, 120_000)
 })

@@ -1,4 +1,5 @@
 import type { EffectAuthored } from '#authored'
+import { TRIGGER } from '#core'
 import { buildNodeMap } from '#utils'
 import { INVOCATION_NODE_MAP } from './invocation.js'
 import { PATH_NODE_MAP } from './path.js'
@@ -34,6 +35,15 @@ export const EFFECT_NODE_MAP = effect.define(
     part: {
       display: 'node',
       kindPath: ['invocation', 'triggerCode'],
+      showsKind: true,
+      usualKinds: {
+        spell: [
+          TRIGGER.SAVING_THROW,
+          TRIGGER.MELEE_SPELL_ATTACK,
+          TRIGGER.RANGED_SPELL_ATTACK,
+          TRIGGER.ACTIVATED
+        ]
+      },
       quietFields: ['id', 'order']
     }
   }

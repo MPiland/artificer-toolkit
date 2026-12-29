@@ -261,7 +261,9 @@ const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
   z.strictObject({
     display: z.enum(['node', 'merged']),
     kindPath: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
-    quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1)))))
+    quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
+    showsKind: z.optional(z.boolean()),
+    usualKinds: z.optional(z.record(z.string(), z.readonly(z.array(z.string()))))
   })
 )
 

@@ -20,6 +20,7 @@ export type {
   NodeSectionSpec,
   NodeStepSpec,
   NodeSelectSource,
+  NodeInlineSource,
   BuildNodeMap,
   EmptyObject,
   CondPathFor,

@@ -246,6 +246,7 @@ export const AuthoringCanvas = withForm({
           title: node.title,
           parentTitle: node.parentId === undefined ? undefined : titles.get(node.parentId),
           kind: node.kind,
+          kindUnlisted: node.kindUnlisted,
           isRoot: node.parentId === undefined,
           isSelected: node.id === selectedId || node.id === menuId,
           missingCount: nodeMissing.length,

@@ -343,6 +343,13 @@ export const menuOption = style({
   }
 })
 
+// Divides the usual starts from the rest.
+export const menuOtherStart = style({
+  '@layer': {
+    [app]: { borderBlockStart: `1px solid ${foundationVars.color.authoring.border}` }
+  }
+})
+
 export const menuDescription = style({
   '@layer': {
     [app]: {
@@ -390,4 +397,10 @@ globalStyle(`${canvas} .react-flow`, {
       }
     }
   }
+})
+
+// A choice alone in its row has no neighbour to share it with, so it is not cut to half.
+// Its hidden input is the only thing after it.
+globalStyle(`${fields} .mantine-Select-root:first-child:has(+ input[type="hidden"]:last-child)`, {
+  '@layer': { [app]: { gridColumn: '1 / -1' } }
 })

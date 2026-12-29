@@ -37,6 +37,8 @@ export type CanvasSlot = {
   fieldName: string
   label: string
   group: CanvasGroup
+  /** The node map that holds the group. */
+  ownerMapId: string
   context: CanvasContext
 }
 
@@ -67,6 +69,8 @@ export type CanvasNode = {
   title: string
   /** The value of the part's kind field, such as a trigger or an outcome code. */
   kind?: string
+  /** The node map no longer offers this kind here; it is kept until the author changes it. */
+  kindUnlisted: boolean
   /** Empty until the node map resolves a value that was just added. */
   blocks: readonly CanvasBlock[]
   slots: readonly CanvasSlot[]
@@ -155,6 +159,7 @@ export function buildAuthoringCanvasGraph({
     const kind = kindFieldName ? getAuthoringFieldValue(values, kindFieldName) : undefined
     const blocks: CanvasBlock[] = []
     const slots: CanvasSlot[] = []
+    let kindUnlisted = false
     const children: Parameters<typeof visit>[0][] = []
 
     const readBlock = (
@@ -189,7 +194,13 @@ export function buildAuthoringCanvasGraph({
           if (node.groupKind === 'ARRAY') {
             const { addAction, itemLabel, removeAction } = getCollectionPresentation(node)
             if (addAction) {
-              slots.push({ fieldName, label: itemLabel, group: node, context: childContext })
+              slots.push({
+                fieldName,
+                label: itemLabel,
+                group: node,
+                ownerMapId: blockMapId,
+                context: childContext
+              })
             }
             const rows = Array.isArray(value) ? value : []
             rows.forEach((row, rowIndex) => {
@@ -222,7 +233,13 @@ export function buildAuthoringCanvasGraph({
               removal: canRemoveObjectGroup(node, prefix || undefined) ? { fieldName } : undefined
             })
           } else if (getObjectGroupPresentation(node).addAction) {
-            slots.push({ fieldName, label: node.label, group: node, context: childContext })
+            slots.push({
+              fieldName,
+              label: node.label,
+              group: node,
+              ownerMapId: blockMapId,
+              context: childContext
+            })
           }
         } else if (isMergedPart(node) && isRecord(value)) {
           readBlock(
@@ -235,19 +252,31 @@ export function buildAuthoringCanvasGraph({
               : undefined
           )
         } else {
+          const isKind = fieldName === kindFieldName
+          if (isKind && 'options' in node) {
+            kindUnlisted = node.options.some((option) => option.disabled && option.value === value)
+          }
           fields.push({
             fieldName,
             node,
             value,
             hasContent: hasContent(value),
-            isQuiet: fieldName === kindFieldName || quietFields.includes(node.path.join('.'))
+            isQuiet: isKind
+              ? !part?.showsKind && !kindUnlisted
+              : quietFields.includes(node.path.join('.'))
           })
         }
       }
     }
 
     readBlock(fieldPathPrefix, mapId, context, part?.quietFields ?? [])
-    nodes.push({ ...identity, kind: typeof kind === 'string' ? kind : undefined, blocks, slots })
+    nodes.push({
+      ...identity,
+      kind: typeof kind === 'string' ? kind : undefined,
+      kindUnlisted,
+      blocks,
+      slots
+    })
     children.forEach(visit)
   }
 
