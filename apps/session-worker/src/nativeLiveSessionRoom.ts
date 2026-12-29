@@ -275,7 +275,8 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
     this.#encounterReads = new RoomEncounterReads({
       ...feedDependencies,
       authorization: (scope) => this.#authorization.currentPlay(scope.authorityEpoch),
-      presentedSceneId: () => this.#sceneCache.current()?.scene?.id ?? null
+      presentedSceneId: () => this.#sceneCache.current()?.scene?.id ?? null,
+      creatureArt: (subjectId) => callLiveSessionRoute(this.env, null, 'creatureArt', { subjectId })
     })
     // Hibernation must be transparent: whatever is valid while awake is persisted when it changes
     // and restored here. A socket that held an admission keeps it (its attachment records the token
@@ -684,11 +685,16 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
       return
     }
     if (parsed.data.type === 'ENCOUNTER_READ') {
-      // Behind the running command, so the read sees one committed version.
+      // Behind the running command, so the read sees one committed version. What the answer still
+      // fetches from Convex runs after, off the chain, so commands never wait on it.
       const message = parsed.data
-      const next = this.#commandChain.then(() => this.#encounterReads.answer(socket, message))
+      let fetchRest: Awaited<ReturnType<RoomEncounterReads['answer']>>
+      const next = this.#commandChain.then(async () => {
+        fetchRest = await this.#encounterReads.answer(socket, message)
+      })
       this.#commandChain = next
       await next
+      await fetchRest?.()
       return
     }
     if (parsed.data.type === 'COMMAND') {

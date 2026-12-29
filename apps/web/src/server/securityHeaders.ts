@@ -84,7 +84,8 @@ function getMediaStorageSource() {
 
 function getConnectSrc() {
   return [
-    "connect-src 'self' blob:",
+    // `data:` is a token picture handed over inline: Pixi reads every texture with fetch().
+    "connect-src 'self' blob: data:",
     ...getConvexConnectSources(),
     ...getSentryConnectSource(),
     ...getSessionWorkerConnectSources(),
