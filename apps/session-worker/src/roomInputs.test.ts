@@ -2196,7 +2196,7 @@ describe('room inputs (ADR 0035 S2)', () => {
             .documents('characterActiveRuleEffects')
             .sort((left, right) => left.createdOrdinal - right.createdOrdinal)
         })
-        const withoutTimes = (rows: ReturnType<typeof stored>) => ({
+        const withoutTimes = (rows: { play: unknown[]; effects: { _creationTime: number }[] }) => ({
           play: rows.play,
           effects: rows.effects.map(({ _creationTime, ...row }) => row)
         })

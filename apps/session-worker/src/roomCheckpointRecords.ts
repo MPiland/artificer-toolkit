@@ -380,7 +380,7 @@ export function buildRoomCheckpointRecords({
       if (!document) throw new Error(`Dangling checkpoint write ${write.id}.`)
       if (isHistory(document.table)) throw new Error('Checkpoint history is append-only.')
       const previous = checkpointRecord(document.table, document.fields)
-      if (write.op === 'DELETE' || write.op === 'FORGET') {
+      if (!('fields' in write)) {
         state.delete(write.id)
         if (previous) {
           const identity = recordId(previous)
