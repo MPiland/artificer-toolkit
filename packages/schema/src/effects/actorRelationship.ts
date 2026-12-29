@@ -8,7 +8,8 @@ import { conditionDtoSchema } from './condition.js'
 import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema,
-  authoredPositiveLengthAmountSchema
+  authoredPositiveLengthAmountSchema,
+  authoredDiceSchema
 } from '../shared/authoredLimits.js'
 import { lengthUnitCodeSchema, pathLifecycleTurnAnchorDtoSchema } from '../shared/enums.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
@@ -121,7 +122,7 @@ export const actorRelationshipDtoSchema = lazySchema(() =>
             z.object({
               id: authoredIdentifierSchema,
               effectKind: z.literal('HIT_POINT_LOSS'),
-              diceConfig: authoredIdentifierSchema
+              diceConfig: authoredDiceSchema
             })
           ])
         })

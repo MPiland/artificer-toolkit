@@ -167,9 +167,11 @@ export const AuthoringCanvasFields = withForm({
                       </span>
                       <span className={styles.fieldRowValue}>
                         {isMissing
-                          ? isFailed
-                            ? 'Required'
-                            : 'To fill in'
+                          ? hidden.some((entry) => entry.invalid)
+                            ? 'Check value'
+                            : isFailed
+                              ? 'Required'
+                              : 'To fill in'
                           : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
                             (isAbsentObject ? 'Add' : 'Not set')}
                       </span>

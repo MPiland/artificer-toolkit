@@ -481,7 +481,7 @@ export const AuthoringCanvas = withForm({
               <span className={styles.barKind}>{rootKindLabel}</span>
               <VisuallyHidden role='status'>
                 {missing[0] && failedNames.has(missing[0].fieldName)
-                  ? `Not activated. Fill in the highlighted fields, starting with ${missing[0].label}.`
+                  ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
                   : ''}
               </VisuallyHidden>
               <Button

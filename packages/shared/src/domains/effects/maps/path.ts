@@ -564,7 +564,7 @@ const SCALAR_REDUCTION_AMOUNT_NODE_MAP = scalarReductionAmount.define(
           options: [{ code: 'DICE', label: 'Dice' }]
         })
       )
-      .set('diceConfig', text(['diceConfig'], 'Dice Config'))
+      .set('diceConfig', text(['diceConfig'], 'Dice Config', { constraints: { format: 'DICE' } }))
   }
 )
 
@@ -648,6 +648,10 @@ function registerOutcomeFields(
   const { and, or, not } = logic
   const local = cond.local()
   const valueKind = local.field(['valueKind'])
+  const damageOrHeal = or([
+    local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+    local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+  ])
   const manifestsOther = and([
     local.field(['effectKind']).eq(EFFECT_KIND.MANIFEST),
     not(local.field(['manifestKind']).eq(MANIFEST_KIND.CREATURE))
@@ -844,10 +848,7 @@ function registerOutcomeFields(
       'bonuses',
       groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAP, {
         presentation: 'inline',
-        showIf: or([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-          local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-        ])
+        showIf: damageOrHeal
       })
     )
     .set(
@@ -895,13 +896,18 @@ function registerOutcomeFields(
     .set(
       'diceConfig',
       text(['diceConfig'], 'Dice Config', {
+        constraints: { format: 'DICE' },
+        hiddenBehavior: 'CLEAR',
         requiredIf: true,
+        // A table's rows hold the dice; until scaling is chosen there is no table.
         showIf: and([
-          or([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-          ]),
-          local.field(['scalingKind']).eq('NONE'),
+          damageOrHeal,
+          not(
+            or([
+              local.field(['scalingKind']).eq('PER_LEVEL'),
+              local.field(['scalingKind']).eq('BREAKPOINTS')
+            ])
+          ),
           local.field(['valueKind']).eq('DICE')
         ])
       })
@@ -921,10 +927,7 @@ function registerOutcomeFields(
         },
         {
           requiredIf: true,
-          showIf: or([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-          ])
+          showIf: damageOrHeal
         }
       )
     )
@@ -1051,10 +1054,7 @@ function registerOutcomeFields(
         {
           requiredIf: true,
           showIf: and([
-            or([
-              local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-              local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-            ]),
+            damageOrHeal,
             or([
               and([
                 local.field(['scalingKind']).eq('PER_LEVEL'),
@@ -1080,10 +1080,7 @@ function registerOutcomeFields(
         {
           requiredIf: true,
           showIf: and([
-            or([
-              local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-              local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-            ]),
+            damageOrHeal,
             or([
               and([
                 local.field(['scalingKind']).eq('PER_LEVEL'),
@@ -1101,10 +1098,7 @@ function registerOutcomeFields(
       groupArray(['levels'], 'Levels', () => DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP, {
         presentation: 'table',
         showIf: and([
-          or([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-          ]),
+          damageOrHeal,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           not(local.field(['valueKind']).eq('POOL'))
         ])
@@ -1114,13 +1108,7 @@ function registerOutcomeFields(
       'breakpoints',
       groupArray(['breakpoints'], 'Breakpoints', () => OUTCOME_BREAKPOINT_NODE_MAP, {
         presentation: 'table',
-        showIf: and([
-          or([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-          ]),
-          local.field(['scalingKind']).eq('BREAKPOINTS')
-        ])
+        showIf: and([damageOrHeal, local.field(['scalingKind']).eq('BREAKPOINTS')])
       })
     )
     .set(

@@ -70,7 +70,10 @@ const ACTOR_RELATIONSHIP_RECURRENCE_OUTCOME_NODE_MAP = actorRelationshipRecurren
           { requiredIf: dealsDamage, showIf: dealsDamage }
         )
       )
-      .set('diceConfig', text(['diceConfig'], 'Dice Config', { requiredIf: true }))
+      .set(
+        'diceConfig',
+        text(['diceConfig'], 'Dice Config', { constraints: { format: 'DICE' }, requiredIf: true })
+      )
   }
 )
 

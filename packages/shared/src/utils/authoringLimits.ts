@@ -14,6 +14,8 @@ export const AUTHORED_LIMITS = {
 export const AUTHORED_LENGTH_AMOUNT_MAX = 1_000_000
 
 export type AuthoringInputConstraints = {
+  /** The text must read as dice (see `diceConfigurationError`). */
+  format?: 'DICE'
   maximum?: number
   maximumLength?: number
   minimum?: number

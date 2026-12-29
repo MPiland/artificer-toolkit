@@ -2,6 +2,7 @@ import {
   AUTHORED_LENGTH_AMOUNT_MAX,
   AUTHORED_LIMITS
 } from '@artificer-toolkit/shared/utils/authoringLimits'
+import { diceConfigurationError } from '@artificer-toolkit/shared/rolls'
 import { z, lazySchema } from '../zod.js'
 import { lengthUnitCodeSchema } from './enums.js'
 
@@ -21,6 +22,18 @@ export const authoredIdentifierSchema = lazySchema(() =>
 export const unknownObjectSchema = lazySchema(() => z.record(authoredIdentifierSchema, z.unknown()))
 export const authoredShortTextSchema = lazySchema(() =>
   z.string().check(z.maxLength(AUTHORED_LIMITS.shortTextCharacters))
+)
+/** A dice value as an author types it, held to the bounded contract the rules engine rolls. */
+export const authoredDiceSchema = lazySchema(() =>
+  z
+    .string()
+    .check(z.maxLength(AUTHORED_LIMITS.shortTextCharacters))
+    .check(
+      z.superRefine((value, context) => {
+        const message = diceConfigurationError(value)
+        if (message) context.addIssue({ code: 'custom', message })
+      })
+    )
 )
 export const authoredPlainTextSchema = lazySchema(() =>
   z.string().check(z.maxLength(AUTHORED_LIMITS.plainTextCharacters))

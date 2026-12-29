@@ -134,6 +134,28 @@ describe('Authoring canvas graph', () => {
     ).toEqual(['8d6 at level 3, per level', '8d6 at level 3, per level'])
   })
 
+  it('keeps a Direct selection model out of the way, and only a Direct one', async () => {
+    const quietness = async (selectionKind: string) => {
+      const changed = structuredClone(values) as typeof fireball
+      Object.assign(changed.effects![0]!.paths![0]!, { selectionKind })
+      const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values: changed })
+      return buildAuthoringCanvasGraph({
+        model,
+        values: changed as unknown as FormValues,
+        rootKindLabel: 'Spell'
+      })
+        .flatMap((node) => [
+          ...node.blocks.flatMap((block) => block.fields),
+          ...(node.sharedRecord?.fields ?? [])
+        ])
+        .filter((field) => field.fieldName === `${failedSaveId}.selectionKind`)
+        .map((field) => field.isQuiet)
+    }
+
+    expect(await quietness('FIXED')).toEqual([true])
+    expect(await quietness('CHOICE')).toEqual([false])
+  })
+
   it('reads grouped values back with the labels of their fields', async () => {
     const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values })
     const summary = (nodeIndex: number, label: string) => {
@@ -517,6 +539,33 @@ describe('Authoring canvas', () => {
     await choose(saving, /^save ability/i, /^Dexterity/)
     await choose(damage, /^damage type/i, /^Fire/)
     await choose(damage, /^value kind/i, /^Dice/)
+
+    // The dice are asked at once, while scaling is still blank, and they must read as dice.
+    const blankDice = await within(await group(damage)).findByRole('textbox', {
+      name: /^dice config/i
+    })
+    expect(within(await group(damage)).getAllByRole('textbox', { name: /dice/i })).toHaveLength(1)
+    expect(blankDice).toHaveValue('')
+    expect(blankDice).toHaveAttribute('placeholder', 'To fill in')
+    expect(
+      within(await group(damage)).getByRole('button', { name: 'Choose Scaling Kind' })
+    ).toBeInTheDocument()
+    await user.type(blankDice, 'abc')
+    await pressSave()
+    await waitFor(() => expect(blankDice).toHaveAttribute('aria-invalid', 'true'))
+    expect(screen.getByText(/^Enter one kind of die/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/^Not activated\. Correct the highlighted fields, starting with Dice Config/)
+    ).toBeInTheDocument()
+    expect(saved).toHaveLength(0)
+
+    // A table holds the dice in its rows, so the author is asked before the typed value is dropped.
+    await chooseScaling(damage, 'Per Level')
+    await user.click(
+      within(await screen.findByRole('dialog'))
+        .getAllByRole('button')
+        .at(-1)!
+    )
 
     await chooseScaling(damage, 'Per Level')
     const perLevel = await group(/^Scaling Kind: Per Level, detail of Damage$/)

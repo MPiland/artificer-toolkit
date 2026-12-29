@@ -282,6 +282,7 @@ const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
     kindPath: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     nameFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
+    usualValues: z.optional(z.record(z.string(), z.string())),
     showsKind: z.optional(z.boolean()),
     details: z.optional(
       z.record(z.string(), z.readonly(z.array(z.string().check(z.minLength(1)))))
@@ -323,6 +324,7 @@ const nodeRuntimeNodeBaseShape = lazySchemaParts(() => ({
 
 const nodeRuntimeInputConstraintsDtoSchema = lazySchema(() =>
   z.strictObject({
+    format: z.optional(z.literal('DICE')),
     maximum: z.optional(z.number()),
     maximumLength: z.optional(z.number().check(z.int()).check(z.positive())),
     minimum: z.optional(z.number())

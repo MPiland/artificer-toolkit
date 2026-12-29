@@ -250,7 +250,8 @@ export function buildAuthoringCanvasGraph({
           hasContent: hasContent(value),
           isQuiet: isKind
             ? !part?.showsKind && !draft.kindUnlisted
-            : Boolean(part?.quietFields?.includes(node.path.join('.'))),
+            : Boolean(part?.quietFields?.includes(node.path.join('.'))) ||
+              (value !== undefined && part?.usualValues?.[node.path.join('.')] === value),
           opensDetail: false
         })
       }

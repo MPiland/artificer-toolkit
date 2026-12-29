@@ -6,14 +6,18 @@ import {
   forcedMovementDistanceModeSchema,
   lengthUnitCodeSchema
 } from '../shared/enums.js'
-import { authoredIdentifierSchema, authoredLengthAmountSchema } from '../shared/authoredLimits.js'
+import {
+  authoredIdentifierSchema,
+  authoredLengthAmountSchema,
+  authoredDiceSchema
+} from '../shared/authoredLimits.js'
 import { savingThrowDtoSchema } from '../shared/savingThrow.js'
 
 export const forcedMovementCollisionDtoSchema = lazySchema(() =>
   z.strictObject({
     id: authoredIdentifierSchema,
     damageTypeId: authoredIdentifierSchema,
-    diceConfig: authoredIdentifierSchema,
+    diceConfig: authoredDiceSchema,
     savingThrow: savingThrowDtoSchema,
     conditionId: authoredIdentifierSchema
   })

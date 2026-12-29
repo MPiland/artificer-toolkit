@@ -43,7 +43,8 @@ export const PATH_PART: AuthoringPartMeta = {
     }
   },
   kindPath: ['pathCode'],
-  quietFields: ['id', 'order', 'groupType', 'selectionKind', 'originKind']
+  quietFields: ['id', 'order', 'groupType', 'originKind'],
+  usualValues: { selectionKind: 'FIXED' }
 }
 export const RESULT_BLOCK_PART: AuthoringPartMeta = {
   display: 'merged',

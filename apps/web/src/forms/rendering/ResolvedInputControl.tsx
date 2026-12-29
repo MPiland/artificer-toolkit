@@ -13,6 +13,7 @@ import {
 import { useAuthoringSession } from '../layout/AuthoringFormContext'
 import { toAuthoringFieldName } from '../utils/pathUtils'
 import { isMissingRequiredValue } from '../validation/authoringProgress'
+import { getFormatError } from '../validation/formValidation'
 import { useAuthoringRendererScope } from './FormRenderer.context'
 import * as styles from './FormRenderer.css'
 import { MissingFieldMarking } from './missingFieldMarking'
@@ -39,9 +40,13 @@ export function ResolvedInputControl({
   const isMarked = Boolean(
     failedNames && node.required && isMissingRequiredValue(field.state.value)
   )
-  const missingError = isMarked && failedNames?.has(field.name) ? `${node.label} is required.` : ''
+  const failedError = !failedNames?.has(field.name)
+    ? undefined
+    : isMarked
+      ? `${node.label} is required.`
+      : getFormatError(node, field.state.value)
   const commonProps = {
-    error: validationError || missingError || undefined,
+    error: validationError || failedError,
     placeholder: isMarked ? 'To fill in' : undefined,
     label: columnName ? undefined : node.label,
     'aria-label': columnName,

@@ -2,7 +2,8 @@ import { z, lazySchema } from '../zod.js'
 import { createBreakpointScalingDtoSchema } from '../shared/scaling.js'
 import {
   authoredIdentifierSchema,
-  authoredReferenceCollectionSchema
+  authoredReferenceCollectionSchema,
+  authoredDiceSchema
 } from '../shared/authoredLimits.js'
 
 /** Whether a single-target action may aim at its own user: freely, with a warning, or never. */
@@ -93,9 +94,9 @@ export const targetingDtoSchema = lazySchema(() =>
     z.object({
       selectionKind: z.literal('AREA_CONTENTS'),
       dispositionKind: z.optional(z.enum(['ANY', 'WILLING', 'HOSTILE'])),
-      hitPointPool: z.optional(z.object({ diceConfig: authoredIdentifierSchema })),
+      hitPointPool: z.optional(z.object({ diceConfig: authoredDiceSchema })),
       hitPointPoolScaling: z.optional(
-        createBreakpointScalingDtoSchema(z.object({ diceConfig: authoredIdentifierSchema }))
+        createBreakpointScalingDtoSchema(z.object({ diceConfig: authoredDiceSchema }))
       ),
       hitPointPoolIgnoredConditionIds: z.optional(
         authoredReferenceCollectionSchema(authoredIdentifierSchema)

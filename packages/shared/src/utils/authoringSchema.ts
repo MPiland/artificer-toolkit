@@ -189,6 +189,8 @@ export type AuthoringPartMeta = {
   nameFields?: readonly string[]
   /** Ids of bookkeeping fields that stay out of the way while they hold a value. */
   quietFields?: readonly string[]
+  /** Paths of the selects that stay out of the way only while they hold this usual value. */
+  usualValues?: Readonly<Record<string, string>>
   /** The kind field is edited on the part; without this the part's title and slot already say it. */
   showsKind?: boolean
   /**

@@ -8,6 +8,7 @@ import type {
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { isRecord } from '../utils/valueGuards'
+import { getFormatError } from './formValidation'
 
 export type AuthoringStepProgressStatus = 'complete' | 'incomplete' | 'warning' | 'error'
 type AuthoringStepDirtyMap = Partial<Record<string, boolean>>
@@ -31,7 +32,8 @@ type AuthoringProgressState = {
   summary: AuthoringProgressSummary
 }
 
-export type MissingRequiredField = { fieldName: string; label: string }
+/** A field that blocks completion: empty though required, or `invalid` for its node map's format. */
+export type MissingRequiredField = { fieldName: string; label: string; invalid?: boolean }
 
 export type FieldMetaSnapshot = {
   errors?: readonly unknown[]
@@ -180,8 +182,13 @@ export function* findMissingRequiredFields(
     if (!isUserEditableVisibleNode(node)) continue
 
     const value = readNodeValue(values, node, fieldPathPrefix)
-    if (node.required && isMissingRequiredValue(value)) {
-      yield { fieldName: toAuthoringFieldName(fieldPathPrefix, node.path), label: node.label }
+    const invalid = getFormatError(node, value) !== undefined
+    if (invalid || (node.required && isMissingRequiredValue(value))) {
+      yield {
+        fieldName: toAuthoringFieldName(fieldPathPrefix, node.path),
+        label: node.label,
+        ...(invalid && { invalid })
+      }
     }
     if (node.kind === 'GROUP') {
       yield* findMissingRequiredGroupFields(node, value, values, fieldPathPrefix, model)
