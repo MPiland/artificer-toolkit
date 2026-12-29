@@ -166,7 +166,7 @@ export async function endCompletedRunCharacterEffects(
   const removed: ActiveRuleEffectRecord[] = []
   const characterVersions: { characterId: string; beforeStreamVersion: number }[] = []
   for (const actor of actors) {
-    if (actor.kind !== 'CHARACTER' || input.departedActorIds.has(actor.id)) continue
+    if (actor.kind !== 'CHARACTER') continue
     const owner = { kind: 'CHARACTER', characterId: actor.sourceId } as const
     const sourced = (await store.list(owner)).filter(
       ({ sourceEncounterId }) => sourceEncounterId === input.state.id
