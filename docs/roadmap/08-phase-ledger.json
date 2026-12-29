@@ -6258,6 +6258,293 @@
           ],
           "journeyStatus": "internal",
           "internalReason": "Rules-engine refactor (ADR 0039); play behaviour is unchanged and pinned by the golden harness (RULES-2.2) and the gameplay journeys of the SPELLS, ATTACK and ENCOUNTER PBIs."
+        },
+        {
+          "id": "RULES-3",
+          "title": "A condition that simply lasts a while runs at the table, and SRD records carry their printed rules",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-3.1",
+              "text": "A failed save that applies one or more conditions for a set time runs in an Encounter when nothing ends it early (blinded for 1 minute; blinded and deafened for 1 minute), and the conditions end when the time is up.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-3.2",
+              "text": "The 20 confirmed SRD errors in the effect audit match the printed rule, and every SRD condition whose text prints a repeat save or an early end authors it, so no SRD record gains a longer condition than it prints.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-3.3",
+              "text": "A CI check compares SRD text with SRD data and fails on a new mismatch; known exceptions are listed with a reason.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-3.4",
+              "text": "When an author activates an effect the game cannot run automatically, Activate still saves and says so: \"This will save, but the game can't run it automatically yet.\"",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 13,
+            "tc": 8,
+            "rr": 8,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-3.T1",
+              "status": "TODO",
+              "closes": ["RULES-3.2", "RULES-3.3"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 8,
+                "size": 5
+              },
+              "text": "Fix the 20 confirmed SRD errors, verify the likely ones, store the decided GM rulings that are missing, and author every missing printed early end or repeat save. Add the accuracy check with its exception list."
+            },
+            {
+              "id": "RULES-3.T2",
+              "status": "TODO",
+              "closes": ["RULES-3.1"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 8,
+                "size": 3
+              },
+              "text": "Remove the refusal of a timed condition that authors no early end, with a compile test and an Encounter test that plays the condition to its end."
+            },
+            {
+              "id": "RULES-3.T3",
+              "status": "TODO",
+              "closes": ["RULES-3.4"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Show the Activate warning from the same compiler the Encounter uses, for every authored domain with effects."
+            }
+          ]
+        },
+        {
+          "id": "RULES-4",
+          "title": "Every effect path holds its results in one array",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "internal",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-4.1",
+              "text": "Each effect path has one results array; selectionKind says whether its entries are result blocks (all apply), options (one picked), rows (one rolled) or tiers (one matched), and every current SRD effect compiles as before.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-4.2",
+              "text": "The rules engine turns selectionKind into a plain list of result blocks in one place, then applies them through one shared path; a validator refuses two paths that differ in nothing but their results.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 8,
+            "rr": 13,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-4.T1",
+              "status": "TODO",
+              "closes": ["RULES-4.1", "RULES-4.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 13,
+                "size": 8
+              },
+              "text": "Settle the exact shape and record it as an ADR; change the contracts, node maps, compiler and readers; convert the SRD data and local development data. The compiled SRD output stays identical."
+            }
+          ],
+          "internalReason": "Data shape change with identical compiled output; the existing effect journeys keep proving the user-visible flow."
+        },
+        {
+          "id": "RULES-5",
+          "title": "Attack hits and abilities without a roll can apply lasting conditions and more than one result",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-5.1",
+              "text": "A hit can deal damage and apply one or more conditions for a set time (hit, then frightened for 1 minute), for character and creature attacks.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-5.2",
+              "text": "An ability with no attack or save can apply several results at once (invisible and resistant; heal and a buff).",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 13,
+            "tc": 5,
+            "rr": 8,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-5.T1",
+              "status": "TODO",
+              "closes": ["RULES-5.1"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 5,
+                "rr": 8,
+                "size": 5
+              },
+              "text": "Let the existing timed condition and grant plans own an attack hit."
+            },
+            {
+              "id": "RULES-5.T2",
+              "status": "TODO",
+              "closes": ["RULES-5.2"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 5,
+                "rr": 8,
+                "size": 5
+              },
+              "text": "Let a use with no attack or save apply several results through the shared apply path."
+            }
+          ]
+        },
+        {
+          "id": "RULES-6",
+          "title": "One action can hold effects that end at different times",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-6.1",
+              "text": "One action can apply lasting effects with different end times, and each ends on its own (Sunbeam, Empty Body and Gaze of Two Minds included).",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 3,
+            "rr": 8,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-6.T1",
+              "status": "TODO",
+              "closes": ["RULES-6.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 8,
+                "size": 8
+              },
+              "text": "Let a compiled action hold several active effect plans, and settle, count down and end each one separately."
+            }
+          ]
+        },
+        {
+          "id": "RULES-7",
+          "title": "The remaining smaller effect gaps run at the table",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-7.1",
+              "text": "A hit can roll on a table (such as a random damage type), a character's spell or weapon attack can call for a follow-up save, and a save result can carry a target restriction.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 2,
+            "rr": 3,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "RULES-7.T1",
+              "status": "TODO",
+              "closes": ["RULES-7.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 2,
+                "rr": 3,
+                "size": 5
+              },
+              "text": "Add roll tables on a hit, follow-up saves on character attacks and restrictions on save paths, each as a generic option."
+            }
+          ]
         }
       ]
     },
