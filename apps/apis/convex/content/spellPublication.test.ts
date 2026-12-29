@@ -701,7 +701,7 @@ describe('native Spell publication', () => {
       subjectId: draft.subjectId,
       systemId: draft.systemId,
       label: draft.label,
-      payload: jsonValueSchema.parse({
+      payload: {
         ...copied,
         // A reaction that names no trigger: the Encounter has nothing to offer the cast on.
         effects: [
@@ -710,7 +710,7 @@ describe('native Spell publication', () => {
             invocation: { ...effect!.invocation, activation: { code: 'REACTION', amount: 1 } }
           }
         ]
-      })
+      }
     })
 
     const republished = await first.caller.mutation(publish, publicationInput(edited))

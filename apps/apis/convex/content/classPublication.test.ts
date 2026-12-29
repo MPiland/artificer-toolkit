@@ -1159,12 +1159,12 @@ describe('native Class publication', () => {
       subjectId: draft.subjectId,
       systemId: draft.systemId,
       label: draft.label,
-      payload: jsonValueSchema.parse({
+      payload: {
         ...copied,
         features: copied.features!.map((feature) =>
           feature === secondWind ? { ...feature, effects: [untriggered] } : feature
         )
-      })
+      }
     })
 
     const republished = await first.caller.action(publish, publicationInput(edited))
