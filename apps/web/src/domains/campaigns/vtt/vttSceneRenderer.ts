@@ -269,6 +269,7 @@ const selectionOutlineOffset = 16
 const tokenBodyLabel = 'token-body'
 const tokenCrosshairLabel = 'token-crosshair'
 const tokenFillLabel = 'token-fill'
+const tokenArtLabel = 'token-art'
 const tokenHaloLabelPrefix = 'token-halo:'
 const tokenOuterRingLabel = 'token-outer-ring'
 const tokenOverflowSegmentLabel = 'token-status-overflow'
@@ -1593,10 +1594,12 @@ export async function createVttSceneRenderer(
       void tokenArt.load(presentation.artUrl).then(
         (texture) => {
           if (visual.destroyed) return
-          const art = new pixi.Sprite(texture)
-          art.anchor.set(0.5)
-          art.height = Math.max(1, 2 * insetRadiusY - 4)
-          art.width = Math.max(1, 2 * insetRadiusX - 4)
+          // A portrait is far larger than its token; without mipmaps it shrinks into noise.
+          texture.source.autoGenerateMipmaps = true
+          const art = new pixi.Graphics()
+            .ellipse(0, 0, Math.max(1, insetRadiusX), Math.max(1, insetRadiusY))
+            .fill({ color: 0xffffff, texture, textureSpace: 'local' })
+          art.label = tokenArtLabel
           visual.addChildAt(art, visual.getChildIndex(fill) + 1)
           label.visible = false
           requestRender()
@@ -2463,6 +2466,7 @@ export async function createVttSceneRenderer(
         tokenVisualCount: tokenVisuals.size,
         tokens: [...tokenVisuals].map(([id, { visual }]) => {
           const body = visual.getChildByLabel(tokenBodyLabel)?.getLocalBounds()
+          const art = visual.getChildByLabel(tokenArtLabel)
           const facing = visual.getChildByLabel(tokenFacingLabel)
           const outerRing = visual.getChildByLabel(tokenOuterRingLabel)
           const outerBounds = outerRing?.getLocalBounds()
@@ -2474,6 +2478,16 @@ export async function createVttSceneRenderer(
           const selectionStroke = drawnStyles(selection, 'stroke')[0]
           const haloColor = drawnStyles(halo ?? null, 'stroke')[0]?.color
           return {
+            art:
+              art instanceof pixi.Graphics && body
+                ? {
+                    coversCenter: art.containsPoint({ x: 0, y: 0 }),
+                    coversCorner: art.containsPoint({
+                      x: art.width * 0.45,
+                      y: art.height * 0.45
+                    })
+                  }
+                : null,
             bodyFillColor:
               drawnStyles(visual.getChildByLabel(tokenFillLabel), 'fill')[0]?.color ?? null,
             crosshairDrawn: visual.getChildByLabel(tokenCrosshairLabel) !== null,
