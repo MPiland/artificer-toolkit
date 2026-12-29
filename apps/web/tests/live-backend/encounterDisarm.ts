@@ -149,6 +149,30 @@ export async function verifyEncounterDisarmBrowser(
         await expect(
           ownerPage.getByRole('status').filter({ hasText: input.targetLabel + ': ' })
         ).toContainText(/\d+(\.\d)? ft · In range/)
+        // VTT_UI-8: the GM's card carries the target's numbers; the player hovering the same token
+        // gets one without the GM's statistics.
+        const cardName = { name: input.targetLabel + ' statuses' }
+        await expect(ownerPage.getByRole('region', cardName)).toContainText(
+          /Hit points\s*\d+ of \d+/
+        )
+        const playerMap = playerPage.locator('canvas[aria-description]')
+        const playerBox = await playerMap.boundingBox()
+        if (!playerBox) throw new Error('The player scene canvas has no bounds.')
+        const playerScale =
+          Math.min(playerBox.width / size.width, playerBox.height / size.height) * 0.94
+        await playerPage.mouse.move(
+          playerBox.x +
+            (playerBox.width - size.width * playerScale) / 2 +
+            targetPosition.x * playerScale,
+          playerBox.y +
+            (playerBox.height - size.height * playerScale) / 2 +
+            targetPosition.y * playerScale
+        )
+        const playerCard = playerPage.getByRole('region', cardName)
+        await expect(playerCard).toBeVisible()
+        await expect(playerCard).not.toContainText(/Armor|Speed|to hit|Hit points/)
+        await playerPage.mouse.move(playerBox.x + 4, playerBox.y + 4)
+        await expect(playerCard).toBeHidden()
         // The canvas draws the range ring and the highlighted targets; the review evidence shows them.
         await ownerPage.screenshot({
           fullPage: true,

@@ -1,10 +1,13 @@
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import { abilityScoreCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import type { EncounterGmActorDto } from '@artificer-toolkit/schema/api/encounters'
-import type { SpeedDto } from '@artificer-toolkit/schema/shared/speed'
 import { useQuery } from 'convex/react'
 import * as encounterStyles from './encounter.css'
-import { encounterStatBlockDefenses, encounterStatBlockSenses } from './encounterStatBlock.utils'
+import {
+  encounterStatBlockDefenses,
+  encounterStatBlockSenses,
+  formatSpeedList
+} from './encounterStatBlock.utils'
 
 export function EncounterEnemyStatBlock({ actor }: { actor: EncounterGmActorDto }) {
   // Defenses are vocabulary ids; the System names them.
@@ -85,11 +88,4 @@ function formatAbilityModifier(modifier: number): string {
 function formatTextList(values: unknown[]): string {
   if (!values.length) return '—'
   return values.map(String).join(', ')
-}
-
-function formatSpeedList(speeds: readonly SpeedDto[]): string {
-  if (!speeds.length) return '—'
-  return speeds
-    .map(({ amount, unit }) => `${amount} ${unit === 'FEET' ? 'ft.' : unit.toLowerCase()}`)
-    .join(', ')
 }

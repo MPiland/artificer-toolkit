@@ -1,4 +1,5 @@
 import type { EncounterGmActorDto } from '@artificer-toolkit/schema/api/encounters'
+import type { SpeedDto } from '@artificer-toolkit/schema/shared/speed'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import { printCreatureSenses } from '@artificer-toolkit/shared/core'
 
@@ -64,4 +65,11 @@ export function encounterStatBlockDefenses(
       statBlock.conditionImmunities.map((id) => labelFor(id, vocabulary?.conditionTypes))
     )
   ].filter((entry) => entry.value.length > 0)
+}
+
+export function formatSpeedList(speeds: readonly SpeedDto[]): string {
+  if (!speeds.length) return '—'
+  return speeds
+    .map(({ amount, unit }) => `${amount} ${unit === 'FEET' ? 'ft.' : unit.toLowerCase()}`)
+    .join(', ')
 }

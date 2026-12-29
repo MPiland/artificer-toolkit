@@ -17,9 +17,10 @@ import { planNativeEncounterActionMechanics } from '../encounterActionMechanicsP
 import { castChoiceOptions } from '../encounterCastChoice.js'
 import { prepareEncounterActionMechanics } from '../encounterActionMechanicsPreparation.js'
 import { resolveEncounterActionSource } from '../encounterActionSources.js'
+import { creatureFeatureAttacks } from '../encounterFeatureActionCapabilityDiscovery.js'
 import { discoverEncounterFeatureActions } from '../encounterFeatureActionCapabilityDiscoveryRegistry.js'
 import { dnd5eAttackKind } from '../systems/dnd5e/attackKind.js'
-import { resolveCreatureDamageExpression } from '../systems/dnd5e/effectActionCompiler.js'
+import { resolveCreatureDamageExpression } from '../systems/dnd5e/creatureDamageExpression.js'
 import {
   createSrdRulesRuntime,
   ENCOUNTER_ID,
@@ -170,6 +171,30 @@ function failureReason(stage: 'DISCOVERY' | 'PREPARE' | 'EXECUTE' | 'PLAN', erro
 }
 
 describe('SRD Creature attack sweep', () => {
+  it('shows the GM every SRD Creature attack with its printed bonus and hit damage', () => {
+    const mismatches: string[] = []
+    for (const creature of creatures) {
+      const shown = creatureFeatureAttacks(srdCreatureActor({ id: ACTOR_ID, creature }))
+      for (const unit of attackUnits(creature)) {
+        const printed = printedHitDamage(unit).sort().join(', ')
+        const found = (shown.get(unit.owner.id) ?? []).some(
+          (attack) =>
+            attack.attackBonus === unit.attackBonus &&
+            attack.damage
+              .map(
+                ({ expression, damageTypeId }) =>
+                  `${canonicalDamage(expression)} ${damageTypeCodes.get(damageTypeId)}`
+              )
+              .sort()
+              .join(', ') === printed
+        )
+        if (!found) mismatches.push(`${unit.label}: ${printed}`)
+      }
+    }
+
+    expect(mismatches).toEqual([])
+  })
+
   it('resolves every SRD Creature attack to its printed hit damage', () => {
     const mismatches: Record<string, string> = {}
     const effectIds = new Set<string>()

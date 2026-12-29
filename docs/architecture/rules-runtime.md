@@ -2590,6 +2590,14 @@ options (ADR 0038); nothing in code names Hide.
   per-viewer unit test in `encounterPlayerProjection.test.ts`, the room test in `nativeRoomHideAction.test.ts` (the GM's commit delta
   has it, a player's messages never do) and the live journey `apps/web/tests/live-backend/encounterHide.ts`.
 
+- **Creature attacks on the GM projection (VTT_UI-8, current).** A GM actor Feature carries `attacks`: the to-hit bonus,
+  the grip where one is authored and every hit damage part (dice and damage type) of each attack Effect, resolved by
+  `creatureFeatureAttacks` (`encounterFeatureActionCapabilityDiscovery.ts`) with the bound weapon's bonuses and the same
+  `creatureDamageExpression` that binds an action's facts. Conditional riders of other Features are not part of it, and
+  `damage` is empty when the source cannot state the whole hit. It is part of the source facts stored by checksum, so a
+  Run projected before the field existed has none until its source facts are rebuilt. The player actor contract has no
+  Features.
+
 ### Condition mechanics (D94, current)
 
 A System's condition-rule-state definition authors what a condition does as data, in its `mechanics`

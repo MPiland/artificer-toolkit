@@ -69,6 +69,8 @@ export function buildVttTokenPresentations(input: {
   coverTiers?: NonNullable<SystemAuthoredDto['cover']>['tiers']
   currentUserId: string
   encounter: EncounterGmProjectionDto | EncounterPlayerProjectionDto
+  /** A GM previewing as a player holds the GM projection, so its GM-only health and morale stay unpainted. */
+  gmPreview?: boolean
   pending: PendingEncounterRuleOccurrenceSummaryDto | null
   /** The defeated creatures carrying loot tables; the GM's view only, so players never see a marker. */
   lootActorIds?: ReadonlySet<string>
@@ -82,7 +84,7 @@ export function buildVttTokenPresentations(input: {
   // Only the GM projection carries health; players see none by default.
   const healthBands = new Map(
     input.encounter.actors.flatMap((actor) =>
-      'healthBand' in actor ? [[actor.id, actor.healthBand] as const] : []
+      'healthBand' in actor && !input.gmPreview ? [[actor.id, actor.healthBand] as const] : []
     )
   )
   const presentations: Record<string, VttTokenPresentation> = {}
@@ -143,7 +145,8 @@ export function buildVttTokenPresentations(input: {
       statuses.push(statusFromValues(`health:${healthBand}`, 'HEALTH', titleCase(healthBand)))
     }
     // Like health, only the GM projection carries morale, so players see no outcome.
-    const moraleDisposition = actor && 'morale' in actor ? actor.morale?.disposition : null
+    const moraleDisposition =
+      actor && 'morale' in actor && !input.gmPreview ? actor.morale?.disposition : null
     const moraleOutcome = moraleDisposition ? moraleOutcomeLabels[moraleDisposition] : null
     if (moraleOutcome) statuses.push(statusFromValues('morale', 'MORALE', moraleOutcome))
     // Everyone sees the GM's cover override, as they see what the target hides behind.

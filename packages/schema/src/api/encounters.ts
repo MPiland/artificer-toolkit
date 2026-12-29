@@ -141,6 +141,7 @@ export type {
   EncounterPlayerProjectionDto,
   EncounterGmProjectionDto,
   EncounterGmActorDto,
+  EncounterFeatureAttackDto,
   EncounterSummaryDto,
   EncounterCommandResultDto,
   EncounterEvidenceRollDto,
