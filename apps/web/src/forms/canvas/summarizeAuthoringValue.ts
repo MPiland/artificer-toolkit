@@ -40,6 +40,25 @@ export function summarizeAuthoringValue(
   return summarizeRecord(node.childMapId, value, fieldName, model)
 }
 
+/**
+ * What the first row of a numbered list holds, and the number it holds it at, such as "4d6 at level
+ * 1". Empty when the list's rows are not keyed by a number.
+ */
+export function summarizeFirstRow(
+  node: NodeRuntimeNodeDto,
+  value: unknown,
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto
+): string {
+  if (node.kind !== 'GROUP' || node.groupKind !== 'ARRAY' || !Array.isArray(value)) return ''
+
+  const [key, ...held] = summarizeEntries(node.childMapId, value[0], `${fieldName}[0]`, model)
+  const amount = held.map((entry) => entry.text).join(' ')
+  return key?.node.kind === 'INPUT' && key.node.type === 'NUMBER' && amount
+    ? `${amount} at ${key.node.label.toLocaleLowerCase()} ${key.text}`
+    : ''
+}
+
 function summarizeRecord(
   mapId: string,
   value: unknown,
@@ -47,7 +66,23 @@ function summarizeRecord(
   model: NodeRuntimeResolveResponseDto,
   isRow = false
 ): string {
-  if (!isRecord(value)) return ''
+  return summarizeEntries(mapId, value, fieldName, model)
+    .map(({ node, text }, index) => {
+      // A row that starts with a number is keyed by it ("Level 3 8d6").
+      const isRowKey = isRow && index === 0 && node.kind === 'INPUT' && node.type === 'NUMBER'
+      return isRowKey ? `${node.label} ${text}` : text
+    })
+    .join(' ')
+}
+
+/** A record's filled values as text, in reading order. */
+function summarizeEntries(
+  mapId: string,
+  value: unknown,
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto
+): { node: NodeRuntimeNodeDto; text: string }[] {
+  if (!isRecord(value)) return []
 
   const nodes = getScopeNodes(getResolvedAuthoringScope(model, mapId, fieldName))
   const filled = nodes.filter((node) => {
@@ -65,18 +100,13 @@ function summarizeRecord(
       ? [second, first]
       : filled
 
-  return ordered
-    .map((node, index) => {
-      const text = summarizeAuthoringValue(
-        node,
-        getAuthoringFieldValue(value, toAuthoringFieldName(undefined, node.path)),
-        toAuthoringFieldName(fieldName, node.path),
-        model
-      )
-      // A row that starts with a number is keyed by it ("Level 3 8d6").
-      const isRowKey = isRow && index === 0 && node.kind === 'INPUT' && node.type === 'NUMBER'
-      return isRowKey && text ? `${node.label} ${text}` : text
-    })
-    .filter(Boolean)
-    .join(' ')
+  return ordered.flatMap((node) => {
+    const text = summarizeAuthoringValue(
+      node,
+      getAuthoringFieldValue(value, toAuthoringFieldName(undefined, node.path)),
+      toAuthoringFieldName(fieldName, node.path),
+      model
+    )
+    return text ? [{ node, text }] : []
+  })
 }

@@ -12,6 +12,7 @@ import {
 } from '../utils/formUtils'
 
 type AppFieldProps = {
+  'aria-label'?: string
   label?: string
   description?: string
   error?: ReactNode
@@ -53,6 +54,7 @@ const pillsFieldClassNames = {
 }
 
 export function TextField({
+  'aria-label': ariaLabel,
   label,
   description,
   error,
@@ -66,6 +68,7 @@ export function TextField({
   return (
     <TextInput
       label={label}
+      aria-label={ariaLabel}
       description={description}
       placeholder={placeholder}
       required={required}
@@ -117,6 +120,7 @@ export function TextareaField({
 }
 
 export function NumberField({
+  'aria-label': ariaLabel,
   label,
   description,
   error,
@@ -132,6 +136,7 @@ export function NumberField({
     <NumberInput
       hideControls
       label={label}
+      aria-label={ariaLabel}
       description={description}
       placeholder={placeholder}
       required={required}
@@ -151,6 +156,7 @@ export function NumberField({
 }
 
 export function ToggleField({
+  'aria-label': ariaLabel,
   label,
   description,
   error,
@@ -164,6 +170,7 @@ export function ToggleField({
   return (
     <Switch
       label={label}
+      aria-label={ariaLabel}
       description={description}
       required={required}
       name={field.name}
@@ -186,6 +193,7 @@ export function ToggleField({
 }
 
 export function SelectField({
+  'aria-label': ariaLabel,
   label,
   description,
   error,
@@ -201,6 +209,7 @@ export function SelectField({
   return (
     <AppSelect
       label={label}
+      aria-label={ariaLabel}
       description={description}
       placeholder={placeholder}
       required={required}
@@ -226,6 +235,7 @@ export function SelectField({
 }
 
 export function NumberSelectField({
+  'aria-label': ariaLabel,
   label,
   description,
   error,
@@ -241,6 +251,7 @@ export function NumberSelectField({
   return (
     <AppSelect
       label={label}
+      aria-label={ariaLabel}
       description={description}
       placeholder={placeholder}
       required={required}

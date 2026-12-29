@@ -5,6 +5,7 @@ import { getRequiredValidators } from './FormRenderer.utils'
 import { ResolvedInputControl } from './ResolvedInputControl'
 
 type ResolvedInputFieldProps<TValues extends object> = {
+  columnName?: string
   fieldName: DeepKeys<TValues>
   node: NodeRuntimeInputNodeDto
   readOnly: boolean
@@ -14,12 +15,12 @@ export function createResolvedInputField<TValues extends object>(defaultValues: 
   return withForm({
     defaultValues,
     props: {} as ResolvedInputFieldProps<TValues>,
-    render: function ResolvedInputField({ fieldName, form, node, readOnly }) {
+    render: function ResolvedInputField({ columnName, fieldName, form, node, readOnly }) {
       const validators = node.required ? getRequiredValidators(node.type, node.label) : undefined
 
       return (
         <form.AppField name={fieldName} validators={validators}>
-          {() => <ResolvedInputControl node={node} readOnly={readOnly} />}
+          {() => <ResolvedInputControl columnName={columnName} node={node} readOnly={readOnly} />}
         </form.AppField>
       )
     }

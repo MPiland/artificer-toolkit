@@ -117,6 +117,38 @@ export const collectionItemCompactTable = style({
   }
 })
 
+/** A repeated group of short items: one header, one line per row, then the line that adds one. */
+export const shortRows = style({
+  '@layer': {
+    [app]: { display: 'flex', flexDirection: 'column', gap: foundationVars.space[1] }
+  }
+})
+
+export const shortRow = style({
+  '@layer': {
+    [app]: { display: 'grid', alignItems: 'start', gap: foundationVars.space[2] }
+  }
+})
+
+export const shortRowHeader = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      alignItems: 'end',
+      gap: foundationVars.space[2],
+      color: foundationVars.color.text.secondary,
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      fontWeight: 600
+    }
+  }
+})
+
+export const shortRowRemove = style({
+  '@layer': {
+    [app]: { marginBlockStart: foundationVars.space[1] }
+  }
+})
+
 export const collectionItemCard = style({
   '@layer': {
     [app]: {

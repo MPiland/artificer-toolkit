@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useContext } from 'react'
 import { Button, Collapse, Group, Modal, Text } from '@mantine/core'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeArrayGroupNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
@@ -26,6 +26,8 @@ import {
   ManualCollectionOrderingRow
 } from './ManualCollectionOrdering'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
+import { createResolvedShortRows } from './ResolvedShortRows.factory'
+import { ShortRows } from './shortRows'
 import { isRecord } from '../utils/valueGuards'
 import { toCollectionDomId } from './collectionPresentation'
 
@@ -36,6 +38,8 @@ type ResolvedArrayGroupProps = {
 }
 
 export function createResolvedArrayGroup<TValues extends object>(defaultValues: TValues) {
+  const ResolvedShortRows = createResolvedShortRows(defaultValues)
+
   return withForm({
     defaultValues,
     props: {} as ResolvedArrayGroupProps,
@@ -58,6 +62,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
         setGroupRemoval
       } = useAuthoringRendererInteractions()
       const presentationContext = useAuthoringPresentationContext()
+      const shortRows = useContext(ShortRows)
 
       const childMapId = node.childMapId
       const nodeReadOnly = readOnly
@@ -129,7 +134,42 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
               window.setTimeout(() => opener?.focus(), 0)
             }
 
-            return (
+            const removalDialog = (
+              <Modal
+                opened={groupRemoval?.fieldName === String(fieldName)}
+                onClose={() => setGroupRemoval(undefined)}
+                centered
+                title={
+                  groupRemoval?.kind
+                    ? `Remove this ${groupRemoval.kind}?`
+                    : `Remove ${groupRemoval?.label ?? collection.itemLabel}?`
+                }
+              >
+                <Text size='sm'>
+                  {groupRemoval?.kind
+                    ? `This will discard ${groupRemoval.label.toLowerCase()} and all of its configured values.`
+                    : 'This will discard all configured values for this item.'}
+                </Text>
+                <Group justify='flex-end' mt='md'>
+                  <Button variant='default' onClick={() => setGroupRemoval(undefined)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    color='red'
+                    onClick={() => {
+                      if (groupRemoval?.rowIndex !== undefined) {
+                        field.removeValue(groupRemoval.rowIndex)
+                      }
+                      setGroupRemoval(undefined)
+                    }}
+                  >
+                    {groupRemoval?.kind ? `Remove ${groupRemoval.kind}` : 'Remove'}
+                  </Button>
+                </Group>
+              </Modal>
+            )
+
+            const table = (
               <div
                 className={`${styles.wideField} ${classSet.container}`}
                 style={resolveAuthoringSurfaceStyle(
@@ -373,38 +413,45 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                     validationTargets={validationTargets}
                   />
                 ) : null}
-                <Modal
-                  opened={groupRemoval?.fieldName === String(fieldName)}
-                  onClose={() => setGroupRemoval(undefined)}
-                  centered
-                  title={
-                    groupRemoval?.kind
-                      ? `Remove this ${groupRemoval.kind}?`
-                      : `Remove ${groupRemoval?.label ?? collection.itemLabel}?`
+                {removalDialog}
+              </div>
+            )
+
+            // A drawer row is edited elsewhere, so only rows edited in place can be lines.
+            if (!shortRows || usesDrawerEditor) return table
+            return (
+              <div className={styles.wideField}>
+                <ResolvedShortRows
+                  fallback={table}
+                  fieldPrefix={String(fieldName)}
+                  form={form}
+                  itemLabel={collection.itemLabel}
+                  node={node}
+                  onAdd={
+                    canAdd
+                      ? () =>
+                          field.pushValue(
+                            createDefaultAuthoringArrayItem(node, rows.length) as Parameters<
+                              typeof field.pushValue
+                            >[0]
+                          )
+                      : undefined
                   }
-                >
-                  <Text size='sm'>
-                    {groupRemoval?.kind
-                      ? `This will discard ${groupRemoval.label.toLowerCase()} and all of its configured values.`
-                      : 'This will discard all configured values for this item.'}
-                  </Text>
-                  <Group justify='flex-end' mt='md'>
-                    <Button variant='default' onClick={() => setGroupRemoval(undefined)}>
-                      Cancel
-                    </Button>
-                    <Button
-                      color='red'
-                      onClick={() => {
-                        if (groupRemoval?.rowIndex !== undefined) {
-                          field.removeValue(groupRemoval.rowIndex)
-                        }
-                        setGroupRemoval(undefined)
-                      }}
-                    >
-                      {groupRemoval?.kind ? `Remove ${groupRemoval.kind}` : 'Remove'}
-                    </Button>
-                  </Group>
-                </Modal>
+                  onRemove={
+                    !nodeReadOnly && collection.removeAction
+                      ? (rowIndex, label) =>
+                          setGroupRemoval({
+                            fieldName: String(fieldName),
+                            kind: collection.itemLabel,
+                            label: label || collection.itemLabel,
+                            rowIndex
+                          })
+                      : undefined
+                  }
+                  rows={rows}
+                  systemId={shortRows.systemId}
+                />
+                {removalDialog}
               </div>
             )
           }}

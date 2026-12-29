@@ -136,6 +136,8 @@ export type NodeCollectionAuthoringMeta = {
   actions: readonly CollectionAction[]
   ordering: CollectionOrdering
   itemLabel?: string
+  /** Path, beside the list, of the select whose chosen option names what the rows are keyed by. */
+  keyLabelFrom?: string
   emptyLabel?: string
   showHeading?: boolean
   join?: CollectionJoin
@@ -183,6 +185,8 @@ export type AuthoringPartMeta = {
   }>
   /** Path, in this map's values, of the select that says which kind of part this is. */
   kindPath?: readonly string[]
+  /** Paths of the selects whose chosen value names one part among others of its kind. */
+  nameFields?: readonly string[]
   /** Ids of bookkeeping fields that stay out of the way while they hold a value. */
   quietFields?: readonly string[]
   /** The kind field is edited on the part; without this the part's title and slot already say it. */
@@ -198,7 +202,7 @@ export type AuthoringPartMeta = {
 
 /** Child-map semantics; a containing array group may override the collection defaults. */
 export type NodeMapAuthoringMeta = {
-  collection?: Pick<NodeCollectionAuthoringMeta, 'rowSummary'>
+  collection?: Pick<NodeCollectionAuthoringMeta, 'keyLabelFrom' | 'rowSummary'>
   part?: AuthoringPartMeta
 }
 
@@ -321,6 +325,9 @@ export function resolveArrayAuthoringMeta(
       ...(collection?.join === undefined ? {} : { join: collection.join }),
       ...(collection?.rowLayout === undefined ? {} : { rowLayout: collection.rowLayout }),
       ...(collection?.rowExpansion === undefined ? {} : { rowExpansion: collection.rowExpansion }),
+      ...((collection?.keyLabelFrom ?? mapAuthoring?.collection?.keyLabelFrom) === undefined
+        ? {}
+        : { keyLabelFrom: collection?.keyLabelFrom ?? mapAuthoring?.collection?.keyLabelFrom }),
       ...((collection?.rowSummary ?? mapAuthoring?.collection?.rowSummary) === undefined
         ? {}
         : { rowSummary: collection?.rowSummary ?? mapAuthoring?.collection?.rowSummary })

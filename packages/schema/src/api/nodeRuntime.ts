@@ -231,6 +231,7 @@ export const nodeRuntimeCollectionAuthoringDtoSchema = lazySchema(() =>
     ),
     ordering: nodeRuntimeCollectionOrderingDtoSchema,
     itemLabel: z.optional(z.string().check(z.minLength(1))),
+    keyLabelFrom: z.optional(z.string().check(z.minLength(1))),
     emptyLabel: z.optional(z.string().check(z.minLength(1))),
     showHeading: z.optional(z.boolean()),
     join: z.optional(z.enum(['AND', 'OR'])),
@@ -279,6 +280,7 @@ const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
       })
     ),
     kindPath: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
+    nameFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     showsKind: z.optional(z.boolean()),
     details: z.optional(

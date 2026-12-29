@@ -6,6 +6,7 @@ export const OUTCOME_PART: AuthoringPartMeta = {
   display: 'node',
   kindPath: ['effectKind'],
   quietFields: ['id'],
+  nameFields: ['conditionId'],
   details: {
     scalingKind: ['levels', 'breakpoints', 'scalingSource', 'classId', 'min', 'max']
   }

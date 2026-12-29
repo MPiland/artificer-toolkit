@@ -9,38 +9,42 @@ export function createBreakpointScalingNodeMap(
 ): NodeMap<ScalableValueAuthored<Record<string, unknown>>> {
   const breakpoint = buildNodeMap<ScalingBreakpoint<Record<string, unknown>>>()
 
-  const breakpointNodeMap = breakpoint.define(`${mapId}Breakpoint`, ({ map, nodes }) => {
-    const { text, number, groupObject } = nodes
-    const valueField = groupObject(['value'], valueLabel, () => valueNodeMap, {
-      presentation: 'inline',
-      order: 4,
-      requiredIf: true
-    })
+  const breakpointNodeMap = breakpoint.define(
+    `${mapId}Breakpoint`,
+    ({ map, nodes }) => {
+      const { text, number, groupObject } = nodes
+      const valueField = groupObject(['value'], valueLabel, () => valueNodeMap, {
+        presentation: 'inline',
+        order: 4,
+        requiredIf: true
+      })
 
-    map
-      .set(
-        'id',
-        text(['id'], 'ID', {
-          order: 1,
-          requiredIf: true
-        })
-      )
-      .set(
-        'level',
-        number(['level'], 'Level', {
-          order: 2,
-          requiredIf: true
-        })
-      )
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          order: 3,
-          requiredIf: true
-        })
-      )
-      .set('value', valueField)
-  })
+      map
+        .set(
+          'id',
+          text(['id'], 'ID', {
+            order: 1,
+            requiredIf: true
+          })
+        )
+        .set(
+          'level',
+          number(['level'], 'Level', {
+            order: 2,
+            requiredIf: true
+          })
+        )
+        .set(
+          'order',
+          number(['order'], 'Order', {
+            order: 3,
+            requiredIf: true
+          })
+        )
+        .set('value', valueField)
+    },
+    { collection: { keyLabelFrom: 'scalingSource' } }
+  )
 
   const scaling = buildNodeMap<ScalableValueAuthored<Record<string, unknown>>>()
 

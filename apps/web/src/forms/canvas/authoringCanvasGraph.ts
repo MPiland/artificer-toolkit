@@ -32,6 +32,7 @@ import {
   governedEffects,
   isShownSetting
 } from './authoringCanvasRecords'
+import { summarizeFirstRow } from './summarizeAuthoringValue'
 
 /** Not an empty path: React Flow treats an empty node id as a missing one. */
 export const CANVAS_ROOT_ID = 'root'
@@ -263,10 +264,15 @@ export function buildAuthoringCanvasGraph({
       for (const field of held) fields.splice(fields.indexOf(field), 1)
       const choice = select.node.options.find((option) => option.value === select.value)
       const opens = held.length > 0 && select.hasContent
+      // Rows the choice holds are read from where they start: "4d6 at level 1, per level".
+      const base = held
+        .map((field) => summarizeFirstRow(field.node, field.value, field.fieldName, source))
+        .find(Boolean)
+      const chosenLabel = choice ? `${select.node.label}: ${choice.label}` : select.node.label
       draft.rows.push({
         row: {
           id: select.fieldName,
-          label: choice ? `${select.node.label}: ${choice.label}` : select.node.label,
+          label: base && choice ? `${base}, ${choice.label.toLocaleLowerCase()}` : chosenLabel,
           fieldNames: [select.fieldName],
           connected: opens,
           choice: select
@@ -402,6 +408,19 @@ export function buildAuthoringCanvasGraph({
     }
   }
 
+  /** What an effect is called beside its neighbours: its chosen value, else its kind. */
+  const nameOf = ({ group, id, mapId, title }: Visit) => {
+    const names = group?.authoring.part?.nameFields ?? []
+    const scope = getResolvedAuthoringScope(model, mapId, id)
+    for (const node of getScopeNodes(scope)) {
+      if (!names.includes(node.path.join('.')) || !('options' in node)) continue
+      const value = getAuthoringFieldValue(values, toAuthoringFieldName(id, node.path))
+      const chosen = node.options.find((option) => option.value === value)
+      if (chosen) return chosen.label
+    }
+    return title
+  }
+
   const readRecord = ({
     code,
     depth,
@@ -530,7 +549,7 @@ export function buildAuthoringCanvasGraph({
             title: covered.size
               ? `Shared settings: ${placed
                   .filter((_, index) => covered.has(index))
-                  .map((effect) => effect.title)
+                  .map(nameOf)
                   .join(', ')}`
               : 'Settings',
             isShared: true,

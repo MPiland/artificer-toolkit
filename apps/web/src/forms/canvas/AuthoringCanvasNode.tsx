@@ -31,7 +31,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
       onFocusCapture={data.onSelect}
     >
       <Handle
-        className={styles.handle}
+        className={`${styles.handle} ${styles.entryHandle}`}
         type='target'
         position={Position.Left}
         isConnectable={false}
@@ -54,6 +54,11 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
         ) : null}
       </div>
       <div className={`${styles.nodeBody} nopan`}>{data.fields}</div>
+      {data.missingResult ? (
+        <p className={styles.resultsNeeded} data-state={data.missingResult}>
+          {data.missingResult === 'failed' ? 'Required' : 'To fill in'}: at least one result
+        </p>
+      ) : null}
       {rows.length ? (
         <ul className={`${styles.ports} nopan`}>
           {rows.map((row) => (

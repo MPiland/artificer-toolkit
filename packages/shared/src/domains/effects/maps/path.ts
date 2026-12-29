@@ -104,12 +104,10 @@ import { TARGETING_NODE_MAP } from './targeting.js'
 import { PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
 import { inlineOptions } from './inlineOptions.js'
 import { OUTCOME_PART, PATH_PART, RESULT_BLOCK_PART, RESULT_BRANCH_PART } from './pathParts.js'
-import { DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP } from './damage.js'
+import { DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP, OUTCOME_BREAKPOINT_NODE_MAP } from './damage.js'
 
 type OutcomeNode = AllUnionFields<OutcomeAuthored>
 type NonManifestOutcomeNode = AllUnionFields<NonManifestOutcomeAuthored>
-type OutcomeBreakpointNode = NonNullable<OutcomeNode['breakpoints']>[number]
-type OutcomeBreakpointValueNode = AllUnionFields<OutcomeBreakpointNode['value']>
 type ApplyGrantsNode = ApplyGrantAuthored['grants']
 type RollTableRerollValueNode = { id: string; order: number; value: number }
 type FollowUpSaveBranchNode = AllUnionFields<FollowUpSaveBranchAuthored>
@@ -161,8 +159,6 @@ const applyGrants = buildNodeMap<ApplyGrantsNode>()
 const telepathicLinkAbilityFloor = buildNodeMap<TelepathicLinkAbilityFloorAuthored>()
 const outcome = buildNodeMap<OutcomeNode>()
 const nonManifestOutcome = buildNodeMap<NonManifestOutcomeNode>()
-const outcomeBreakpoint = buildNodeMap<OutcomeBreakpointNode>()
-const outcomeBreakpointValue = buildNodeMap<OutcomeBreakpointValueNode>()
 const followUpSaveBranch = buildNodeMap<FollowUpSaveBranchNode>()
 const followUpSaveAttempts = buildNodeMap<FollowUpSaveAttemptsNode>()
 const manifestComponent = buildNodeMap<ManifestComponentAuthored>()
@@ -194,44 +190,6 @@ type FollowUpSaveFailureMarginRiderNode = Omit<FailureMarginRiderAuthored, 'outc
 const followUpSaveFailureMarginRider = buildNodeMap<FollowUpSaveFailureMarginRiderNode>()
 const followUpSaveFailureMarginRiderLifecycle =
   buildNodeMap<FollowUpSaveFailureMarginRiderNode['lifecycle']>()
-
-const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
-  outcomeBreakpointValue.define('outcomeBreakpointValue', ({ map, nodes, cond }) => {
-    const { number, text } = nodes
-    const outcome = cond.ancestor<OutcomeNode>(2)
-
-    map
-      .set(
-        'amount',
-        number(['amount'], 'Amount', {
-          constraints: { minimum: 0 },
-          requiredIf: true,
-          showIf: outcome.field(['valueKind']).eq('FIXED')
-        })
-      )
-      .set(
-        'diceConfig',
-        text(['diceConfig'], 'Dice Config', {
-          requiredIf: true,
-          showIf: outcome.field(['valueKind']).eq('DICE')
-        })
-      )
-  })
-
-const OUTCOME_BREAKPOINT_NODE_MAP: NodeMap<OutcomeBreakpointNode> = outcomeBreakpoint.define(
-  'outcomeBreakpoint',
-  ({ map, nodes }) => {
-    const { number, groupObject } = nodes
-
-    map.set('level', number(['level'], 'Level', { requiredIf: true })).set(
-      'value',
-      groupObject(['value'], 'Value', () => OUTCOME_BREAKPOINT_VALUE_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true
-      })
-    )
-  }
-)
 
 const APPLY_GRANTS_NODE_MAP: NodeMap<ApplyGrantsNode> = applyGrants.define(
   'applyGrants',
@@ -935,6 +893,20 @@ function registerOutcomeFields(
       })
     )
     .set(
+      'diceConfig',
+      text(['diceConfig'], 'Dice Config', {
+        requiredIf: true,
+        showIf: and([
+          or([
+            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+          ]),
+          local.field(['scalingKind']).eq('NONE'),
+          local.field(['valueKind']).eq('DICE')
+        ])
+      })
+    )
+    .set(
       'scalingKind',
       selectSingle(
         ['scalingKind'],
@@ -1063,47 +1035,6 @@ function registerOutcomeFields(
       })
     )
     .set(
-      'diceConfig',
-      text(['diceConfig'], 'Dice Config', {
-        requiredIf: true,
-        showIf: and([
-          or([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-          ]),
-          local.field(['scalingKind']).eq('NONE'),
-          local.field(['valueKind']).eq('DICE')
-        ])
-      })
-    )
-    .set(
-      'levels',
-      groupArray(['levels'], 'Levels', () => DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP, {
-        presentation: 'table',
-        showIf: and([
-          or([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-          ]),
-          local.field(['scalingKind']).eq('PER_LEVEL'),
-          not(local.field(['valueKind']).eq('POOL'))
-        ])
-      })
-    )
-    .set(
-      'breakpoints',
-      groupArray(['breakpoints'], 'Breakpoints', () => OUTCOME_BREAKPOINT_NODE_MAP, {
-        presentation: 'table',
-        showIf: and([
-          or([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-          ]),
-          local.field(['scalingKind']).eq('BREAKPOINTS')
-        ])
-      })
-    )
-    .set(
       'scalingSource',
       selectSingle(
         ['scalingSource'],
@@ -1164,6 +1095,33 @@ function registerOutcomeFields(
           ])
         }
       )
+    )
+    .set(
+      'levels',
+      groupArray(['levels'], 'Levels', () => DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP, {
+        presentation: 'table',
+        showIf: and([
+          or([
+            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+          ]),
+          local.field(['scalingKind']).eq('PER_LEVEL'),
+          not(local.field(['valueKind']).eq('POOL'))
+        ])
+      })
+    )
+    .set(
+      'breakpoints',
+      groupArray(['breakpoints'], 'Breakpoints', () => OUTCOME_BREAKPOINT_NODE_MAP, {
+        presentation: 'table',
+        showIf: and([
+          or([
+            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+            local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+          ]),
+          local.field(['scalingKind']).eq('BREAKPOINTS')
+        ])
+      })
     )
     .set(
       'conditionId',

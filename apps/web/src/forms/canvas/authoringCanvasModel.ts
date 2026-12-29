@@ -212,15 +212,18 @@ export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: strin
   return undefined
 }
 
+/** The list every result row of a node draws from, which any one result satisfies. */
+export function sharedResultList(rows: readonly CanvasRow[]): string | undefined {
+  return rows.find((row) => row.result)?.result?.records.fieldName
+}
+
 /** How a row is marked while what it requires has not been added. */
 export function markRow(
   missing: readonly { fieldName: string }[],
-  row: CanvasRow,
+  fieldNames: readonly string[],
   failedNames: ReadonlySet<string>
 ): 'failed' | 'to-fill' | undefined {
-  const names = missing
-    .map((entry) => entry.fieldName)
-    .filter((name) => row.fieldNames.includes(name))
+  const names = missing.map((entry) => entry.fieldName).filter((name) => fieldNames.includes(name))
   if (!names.length) return undefined
   return names.some((name) => failedNames.has(name)) ? 'failed' : 'to-fill'
 }

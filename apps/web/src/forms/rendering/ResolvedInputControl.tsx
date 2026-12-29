@@ -18,9 +18,12 @@ import * as styles from './FormRenderer.css'
 import { MissingFieldMarking } from './missingFieldMarking'
 
 export function ResolvedInputControl({
+  columnName,
   node,
   readOnly
 }: {
+  /** Names a control that sits under a column header, which stands in for its label. */
+  columnName?: string
   node: NodeRuntimeInputNodeDto
   readOnly: boolean
 }) {
@@ -40,7 +43,8 @@ export function ResolvedInputControl({
   const commonProps = {
     error: validationError || missingError || undefined,
     placeholder: isMarked ? 'To fill in' : undefined,
-    label: node.label,
+    label: columnName ? undefined : node.label,
+    'aria-label': columnName,
     maximum: node.constraints?.maximum,
     maximumLength: node.constraints?.maximumLength,
     minimum: node.constraints?.minimum,

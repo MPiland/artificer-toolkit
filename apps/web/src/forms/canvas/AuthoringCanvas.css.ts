@@ -394,6 +394,24 @@ export const portLabel = style({
   }
 })
 
+/** Asked once above the result rows, since any one of them answers it. */
+export const resultsNeeded = style({
+  '@layer': {
+    [app]: {
+      margin: 0,
+      paddingBlock: foundationVars.space[2],
+      paddingInline: foundationVars.space[3],
+      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
+      color: foundationVars.color.text.accent,
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      textAlign: 'end',
+      selectors: {
+        '&[data-state="failed"]': { color: foundationVars.color.status.danger }
+      }
+    }
+  }
+})
+
 export const portStatus = style({
   '@layer': {
     [app]: {
@@ -442,6 +460,9 @@ export const menuDescription = style({
 })
 
 export const handle = style({})
+/** Where a line enters a box: beside its title, however tall the box is. */
+export const entryHandle = style({})
+globalStyle(`.react-flow__handle.${entryHandle}`, { top: 22 })
 
 /** Holds the form renderer, whose section panel and heading the node replaces with its own. */
 export const fields = style({

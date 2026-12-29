@@ -111,6 +111,29 @@ describe('Authoring canvas graph', () => {
     }
   })
 
+  it('packs each column by box height, so a tall detail does not push a sibling away', async () => {
+    const graph = await fireballGraph()
+    const [failed, success] = graph.filter((node) => node.title === 'Damage')
+    const detail = graph.find((node) => node.parentId === failed!.id)!
+    const sizes = Object.fromEntries(
+      graph.map((node) => [node.id, { width: 288, height: node === detail ? 900 : 100 }])
+    )
+    const positions = layoutAuthoringCanvas(graph, sizes)
+    const top = (id: string) => positions.get(id)!.y
+
+    expect(top(detail.id)).toBe(top(failed!.id))
+    expect(top(success!.id)).toBeGreaterThan(top(failed!.id) + 100)
+    expect(top(success!.id)).toBeLessThan(top(failed!.id) + 200)
+  })
+
+  it('says on a scaling row where the amounts start', async () => {
+    const graph = await fireballGraph()
+
+    expect(
+      graph.filter((node) => node.title === 'Damage').map((node) => node.rows[0]!.label)
+    ).toEqual(['8d6 at level 3, per level', '8d6 at level 3, per level'])
+  })
+
   it('reads grouped values back with the labels of their fields', async () => {
     const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values })
     const summary = (nodeIndex: number, label: string) => {
@@ -274,19 +297,36 @@ describe('Authoring canvas', () => {
       screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
     const sharedTitle = () =>
       screen.getByRole('group', { name: /^Shared settings: /i }).getAttribute('aria-label')!
+    const chooseCondition = async (index: number, option: RegExp) => {
+      await user.click(
+        await within(conditions()[index]!).findByRole(
+          'combobox',
+          { name: /^condition/i },
+          { timeout: 20_000 }
+        )
+      )
+      await user.click(await screen.findByRole('option', { name: option }, { timeout: 20_000 }))
+    }
 
     await addCondition()
     await waitFor(() => expect(conditions()).toHaveLength(1))
     await addCondition()
     await waitFor(() => expect(conditions()).toHaveLength(2))
     expect(sharedTitle().match(/Condition/g)).toHaveLength(2)
+    // Each is named by what was chosen for it, and by its kind until then.
+    await chooseCondition(0, /^prone/i)
+    await waitFor(() =>
+      expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Condition, under On Save Failure')
+    )
 
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^more fields/i }))
     const settings = within(added.getByRole('group', { name: 'Result settings' }))
     await user.click(settings.getByRole('button', { name: /^duration/i }))
 
-    await waitFor(() => expect(sharedTitle().match(/Condition/g)).toHaveLength(1))
+    await waitFor(() =>
+      expect(sharedTitle()).toBe('Shared settings: Damage, Prone, under On Save Failure')
+    )
     expect(conditions()).toHaveLength(2)
     // The setting is on the added effect alone; its sibling gained nothing.
     expect(
@@ -428,6 +468,8 @@ describe('Authoring canvas', () => {
       ])
       fireEvent.click(item)
     }
+    const follows = (first: Node, second: Node) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
     await user.type(node('Spell').getByRole('textbox', { name: /^name/i }), 'Ember Burst')
 
     await user.click(await screen.findByRole('button', { name: /^Add effect/ }))
@@ -449,9 +491,14 @@ describe('Authoring canvas', () => {
     expect(
       await screen.findByRole('button', { name: 'Add to On Save Success' })
     ).toBeInTheDocument()
+    // The save needs a result, not each of them, so it is asked for once.
+    const needed = within(await group(saving))
+    expect(needed.getByText('To fill in: at least one result')).toBeInTheDocument()
+    expect(needed.queryByText('To fill in', { selector: 'li span' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add to On Save Failure' }))
     await pickPart(/^Damage/)
     const damage = /^Damage, under On Save Failure$/
+    await waitFor(() => expect(screen.queryByText(/at least one result/)).not.toBeInTheDocument())
     const damageType = await within(await group(damage)).findByRole(
       'combobox',
       { name: /^damage type/i },
@@ -473,17 +520,43 @@ describe('Authoring canvas', () => {
 
     await chooseScaling(damage, 'Per Level')
     const perLevel = await group(/^Scaling Kind: Per Level, detail of Damage$/)
-    expect(await within(perLevel).findByText('Levels')).toBeInTheDocument()
+    const amounts = within(perLevel)
+    const source = amounts.getByRole('combobox', { name: /^scaling source/i })
     // Added after the refused activation, so it is still only to fill in.
+    expect(source).not.toHaveAttribute('aria-invalid', 'true')
+    // One header and a line that adds a row stand there before there is any row.
+    const addLevel = await amounts.findByRole('button', { name: 'Add level' }, { timeout: 20_000 })
+    expect(follows(source, amounts.getByText(/^Damage Dice/))).toBe(true)
+    expect(follows(amounts.getByText(/^Level/), addLevel)).toBe(true)
+    expect(amounts.queryByText('Levels')).not.toBeInTheDocument()
+    expect(amounts.queryByRole('button', { name: /^add levels/i })).not.toBeInTheDocument()
+
+    await user.click(addLevel)
+    const first = await amounts.findByRole('textbox', { name: 'Level' })
+    await waitFor(() => expect(first).toHaveFocus())
+    expect(first).toHaveValue('')
+    await user.type(first, '3')
+    await user.click(addLevel)
+    await waitFor(() => expect(amounts.getAllByRole('textbox', { name: 'Level' })).toHaveLength(2))
+    await user.type(amounts.getAllByRole('textbox', { name: 'Level' })[1]!, '4')
+
+    // A row is named by the level it holds, and the titles are written once.
+    expect(amounts.getByRole('textbox', { name: 'Damage Dice, level 3' })).toBeInTheDocument()
+    expect(amounts.getByRole('textbox', { name: 'Damage Dice, level 4' })).toBeInTheDocument()
+    expect(amounts.getByRole('button', { name: 'Remove level 4' })).toBeInTheDocument()
+    expect(amounts.getAllByText(/^Damage Dice/)).toHaveLength(1)
+    expect(amounts.queryByText('Details')).not.toBeInTheDocument()
+    expect(amounts.queryByText(/^Level [12]$/)).not.toBeInTheDocument()
+    // The level column is titled by what the levels are counted on, once that is chosen.
+    await choose(/detail of Damage$/, /^scaling source/i, /^Spell Cast Level/)
     expect(
-      within(perLevel).getByRole('combobox', { name: /^scaling source/i })
-    ).not.toHaveAttribute('aria-invalid', 'true')
-    expect(within(perLevel).getByRole('combobox', { name: /^scaling source/i })).toBeInTheDocument()
+      await amounts.findByText(/^Spell Cast Level\s*\*$/, { selector: 'span' })
+    ).toBeInTheDocument()
     expect(
       within(await group(damage)).queryByRole('textbox', { name: /^dice config/i })
     ).not.toBeInTheDocument()
 
-    await user.click(within(perLevel).getByRole('button', { name: /^remove/i }))
+    await user.click(amounts.getByRole('button', { name: /^remove scaling kind/i }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
     )
@@ -496,7 +569,19 @@ describe('Authoring canvas', () => {
 
     await chooseScaling(damage, 'Breakpoints')
     const breakpoints = await group(/^Scaling Kind: Breakpoints, detail of Damage$/)
-    expect(await within(breakpoints).findByText('Breakpoints')).toBeInTheDocument()
+    // Any list of short rows is drawn the same way, the amount of a value object included.
+    await user.click(
+      await within(breakpoints).findByRole(
+        'button',
+        { name: 'Add breakpoint' },
+        { timeout: 20_000 }
+      )
+    )
+    await user.type(await within(breakpoints).findByRole('textbox', { name: 'Level' }), '5')
+    expect(
+      await within(breakpoints).findByRole('textbox', { name: 'Dice Config, level 5' })
+    ).toBeInTheDocument()
+    expect(within(breakpoints).queryByText('Details')).not.toBeInTheDocument()
 
     await chooseScaling(damage, 'None')
     const confirm = screen.queryByRole('dialog')
@@ -504,10 +589,13 @@ describe('Authoring canvas', () => {
     await waitFor(() =>
       expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
     )
-    await user.type(
-      await within(await group(damage)).findByRole('textbox', { name: /^dice config/i }),
-      '8d6'
-    )
+    // The dice are asked right after the kind of value, on the box, filled or not.
+    const dice = await within(await group(damage)).findByRole('textbox', { name: /^dice config/i })
+    const onBox = within(await group(damage))
+    expect(follows(onBox.getByRole('combobox', { name: /^value kind/i }), dice)).toBe(true)
+    expect(follows(dice, onBox.getByRole('button', { name: /scaling kind/i }))).toBe(true)
+    await user.type(dice, '8d6')
+    expect(onBox.getByRole('textbox', { name: /^dice config/i })).toHaveValue('8d6')
 
     const activated = await save()
     expect(activated.effects?.[0]).toMatchObject({
