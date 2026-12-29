@@ -1102,6 +1102,9 @@ export async function verifyCampaignLifecycle(input: {
   const exploration: SceneExplorationState = {
     map: { ...sceneOptions.map, assetId: scene.assetId, tileManifestAssetId: null },
     grid: sceneOptions.grid,
+    ambientIllumination: 'BRIGHT',
+    darknessZones: [],
+    lights: [],
     tokens: sceneOptions.tokens,
     barriers: [geometryInput.barrier],
     doorStates: { [geometryInput.barrier.id]: 'CLOSED' },

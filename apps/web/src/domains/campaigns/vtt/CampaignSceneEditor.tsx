@@ -118,7 +118,7 @@ export function CampaignSceneEditor({
     mapDelivery: mapDelivery.data ?? null,
     mode: playerPreview ? 'PLAY' : 'EDIT',
     role: playerPreview ? 'PLAYER' : 'OWNER',
-    scene: createEditorSceneState(draft, playerPreview ? previewUserId : null),
+    scene: createEditorSceneState(draft, playerPreview ? previewUserId : null, gameSystemId),
     tool: playerPreview ? 'PAN' : tool
   }
 

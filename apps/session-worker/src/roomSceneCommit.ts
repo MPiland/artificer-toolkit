@@ -7,7 +7,6 @@ import {
   sceneCommandResultDtoSchema,
   type CampaignSceneStateDto
 } from '@artificer-toolkit/schema/api/vttScenes'
-import { withCharacterControllers } from '@artificer-toolkit/shared/campaign/characterControl'
 import { checksumCanonicalJson, equalCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { applySceneDelta } from '@artificer-toolkit/shared/vtt'
 import type {
@@ -43,7 +42,7 @@ import {
 } from './roomSceneEdits.js'
 import { RoomRateLimitedError } from './roomRateLimits.js'
 import { readRoomEncounterPlayAuthorization } from './roomEncounterCommands.js'
-import { admitsRoomIssuer, admitsRoomMember } from './roomAuthorization.js'
+import { admitsRoomIssuer, admitsRoomMember, withTokenControllers } from './roomAuthorization.js'
 
 /** The room steps and stores a Scene commit uses; each is lent by `RoomCommandHost`. */
 export type RoomSceneCommitHost = Pick<
@@ -234,16 +233,15 @@ export async function commitRoomSceneEdit(
           epoch: value.authorityEpoch,
           scene: edited.scene
         })
-        const explored =
-          edited.explores && edited.result.delta
-            ? publishRoomSceneExploration({
-                transaction,
-                scene: withCharacterControllers(composed.scene, prepared.campaign.assignments),
-                light: composed.light,
-                delta: edited.result.delta,
-                actorUserId: admission.userId
-              })
-            : []
+        const explored = edited.explores
+          ? publishRoomSceneExploration({
+              transaction,
+              scene: withTokenControllers(composed.scene, prepared),
+              light: composed.light,
+              delta: edited.explores,
+              actorUserId: admission.userId
+            })
+          : []
         // The exploration belongs to the version the edit just committed.
         const withExploredFog = (scene: CampaignSceneStateDto) =>
           applySceneDelta(

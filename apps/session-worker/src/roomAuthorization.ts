@@ -11,8 +11,12 @@ import type {
   LiveSessionRoomSceneCapture,
   LiveSessionTransientMember
 } from '@artificer-toolkit/schema/api/liveSessionTransient'
+import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { controlsActorOrOwner } from '@artificer-toolkit/shared/campaign/actorOwnership'
-import { controlsAssignedCharacter } from '@artificer-toolkit/shared/campaign/characterControl'
+import {
+  controlsAssignedCharacter,
+  withCharacterControllers
+} from '@artificer-toolkit/shared/campaign/characterControl'
 import { canonicalizeJson } from '@artificer-toolkit/shared/canonicalJson'
 import { z } from 'zod'
 
@@ -145,6 +149,42 @@ export function roomBoundTokenControl(
         )
     }
   })
+}
+
+/**
+ * The Scene as fog reads it: each token lists the players who control it, by their Character (D162)
+ * or, while it is bound to the Encounter, by its actor alone (ADR 0034). Derived, never stored.
+ */
+export function withTokenControllers(
+  scene: CampaignSceneStateDto,
+  authorization: LiveSessionRoomAuthorization
+): CampaignSceneStateDto {
+  const controlled = withCharacterControllers(scene, authorization.campaign.assignments)
+  const { encounter } = authorization.play
+  if (!encounter || encounter.sceneId !== scene.id) return controlled
+  const bound = authorization.campaign.members.map(({ userId }) => ({
+    userId,
+    tokens: new Map(
+      roomBoundTokenControl(authorization, userId, encounter)?.map((token) => [
+        token.tokenId,
+        token.controlled
+      ])
+    )
+  }))
+  const boundTokenIds = new Set(encounter.tokens.map(({ tokenId }) => tokenId))
+  return {
+    ...controlled,
+    tokens: controlled.tokens.map((token) =>
+      boundTokenIds.has(token.id)
+        ? {
+            ...token,
+            controlledByUserIds: bound.flatMap(({ userId, tokens }) =>
+              tokens.get(token.id) ? [userId] : []
+            )
+          }
+        : token
+    )
+  }
 }
 
 /** `revisions` after a checkpoint's own writes: each adopted PLAY or Character revision replaces its old one. */

@@ -32,6 +32,7 @@ type SceneInlinePlan =
   | { kind: 'REPLAY'; result: SceneCommandResultDto }
   | {
       kind: 'COMMIT'
+      delta: SceneAtomicDelta
       result: SceneCommandResultDto
       state: StoredRow<typeof sceneStoredLiveStateSchema>
       change: StoredRow<typeof sceneStoredLiveEntitySchema> | null
@@ -201,7 +202,7 @@ export function planSceneInlineCommand(args: {
     result,
     resultChecksum: checksumCanonicalJson(result)
   })
-  return { kind: 'COMMIT', result, state: nextState, change, receipt }
+  return { kind: 'COMMIT', delta, result, state: nextState, change, receipt }
 }
 
 function inlineTarget(

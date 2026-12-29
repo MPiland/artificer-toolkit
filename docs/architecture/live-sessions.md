@@ -869,8 +869,32 @@ does not replace the chain.
 separate. Raw rows are what checkpoints carry; vision is recomputed. Native storage-row helpers are in
 `roomSceneRecords.ts`.
 
-**Token senses (current, VTT_UI-3.4, VTT_UI-5.2).** A token's `vision` is authored only, and fog follows authored
-vision only. Composition (`resolveSceneActorVision`, keyed by bound Encounter actor) writes a bound
+**What a player sees (current, VTT_UI-10, D239).** A token has no sight settings. The room works out each
+player's view from the Scene's light, lights, darkness areas and Encounter zone light (D108 precedence), their
+tokens' senses, conditions that suppress sight, and walls. `createSceneSight` and `sceneTokenVisibility`
+(`packages/shared/src/domains/vtt/sceneSight.ts`) are the one rule, over the same illumination resolver as combat
+perception. A player is sent their own tokens and the creatures one of their tokens sees:
+
+- With fog `OFF`, light alone shows a creature. In ordinary or magical darkness a sense must reach it, and walls
+  block that sense unless it is felt (tremorsense). With fog on, walls also block a lit view, and the creature must
+  stand on explored ground.
+- A token whose actor has its visual senses suppressed (`SENSE_SUPPRESS`, read from the condition's authored rules)
+  keeps only its senses that do not rely on sight. Composition marks it `sightSuppressed`; the map turns black
+  outside those senses until the condition ends.
+- Fog clears only ground a controlled token sees by light or by a sense. Moves and light, darkness, door, wall, fog
+  mode and Scene light edits explore it; an Encounter or Sheet effect that changes light or senses explores at the
+  next of those.
+
+The rule applies to every path that reaches a player: `STATE_SYNC` and Scene deltas
+(`projectSceneDeltaForViewer` adds and removes creatures as each player's view changes, and sends only
+`SCENE_VERSION` when nothing they see changed), drag previews, and the Encounter and Campaign summary feeds through
+`visibleTokenIds`. A GM reveal (D131) lists an unseen creature; it never sends its token. When a command changes
+senses, conditions or zone light, the room rebuilds and broadcasts `STATE_SYNC`. Convex cannot know this
+runtime state, so its recipient reads send a player no token but their own (`scenes/recipientVisibility.ts`) until
+the room syncs. The renderer shades what arrived; it holds no visibility rule of its own.
+
+**Token senses (current, VTT_UI-3.4, VTT_UI-5.2).** Composition (`resolveSceneActorVision`, keyed by bound
+Encounter actor) writes a bound
 token's senses (Darkvision, Blindsight, Tremorsense, Truesight and similar) to the token's `senses`: a
 Character's granted senses or a Creature's structured stat-block senses (D111), both pinned to the
 System's Sense definitions by the one `createActorSensePinner` and derived by the one
@@ -879,7 +903,7 @@ System's Sense definitions by the one `createActorSensePinner` and derived by th
 both Scene delta projections empty `senses` on every token the PLAYER does not control, using the
 room's per-viewer bound-token control
 (`#boundTokenControl`, ADR 0034; no current play authorization reads as no control). The GM sees all
-senses. The client renderer applies the view token's senses on top of authored lighting.
+senses. The client renderer applies the view token's senses on top of the Scene's lighting.
 Senses are never persisted. One storage rule enforces it: `sceneStoredTokenDtoSchema`
 (`packages/schema/src/api/vttScenes.ts`) rejects a token with senses. Scene definition batches
 (scenes/definitions:append, via `appendSceneDefinitionInputSchema`) and room checkpoints
@@ -1199,8 +1223,8 @@ checkpoints. Fog of war is opt-in per Scene (ADR 0034): new Scenes start with fo
 counts as explored and nothing is derived, previewed or painted. `SHARED_PARTY` shares one player's
 exploration with the party; `PER_PLAYER` keeps recipient-owned layers. The GM changes the mode with
 `SET_SCENE_FOG_MODE`; stored layers are kept while fog is `OFF`, and manual fog writes and
-`FOG_AREA_PREVIEW` are refused. The room renders each sample from its cached Scene and authored
-vision, validates bounded movement geometry and projects private state per admitted recipient. Hidden
+`FOG_AREA_PREVIEW` are refused. The room renders each sample from its cached Scene, works out
+each recipient's view at the sampled position, validates bounded movement geometry and projects private state per admitted recipient. Hidden
 tokens, unrevealed barriers, GM annotations, DM-preview fog and other recipient-private state never enter
 a broader broadcast.
 

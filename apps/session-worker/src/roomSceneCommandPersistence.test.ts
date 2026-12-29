@@ -631,7 +631,7 @@ describe('room Scene command persistence', () => {
     senseId: uuid(60)
   } as const
 
-  it('rejects composed vision against a stored raw override and preserves append-only receipts and saves', async () => {
+  it('rejects composed senses against a stored raw override and preserves append-only receipts and saves', async () => {
     const base = fixture()
     await expect(
       base.commit({
@@ -863,7 +863,7 @@ describe('room Scene command persistence', () => {
       ).rejects.toThrow('Scene token is unavailable')
     })
 
-    it('refuses an ID already on the Scene and a token that carries vision', async () => {
+    it('refuses an ID already on the Scene and a token that carries senses', async () => {
       const base = fixture()
       await expect(create(base, { id: tokenId })).rejects.toThrow('already in use')
       await expect(create(base, { senses: [composedSense] })).rejects.toThrow('senses')

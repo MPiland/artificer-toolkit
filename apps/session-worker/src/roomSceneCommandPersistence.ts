@@ -42,7 +42,7 @@ import { readRoomSceneRow, writeRoomSceneRow } from './roomSceneRecords.js'
 export function persistRoomSceneCommand(args: {
   transaction: RoomTransaction
   header: SceneLiveStateHeader
-  /** Current native entities before Character vision composition. */
+  /** Current native entities before sense composition. */
   scene: CampaignSceneStateDto
   baseOrdinals: SceneBaseOrdinals
   command:
@@ -167,8 +167,8 @@ export function persistRoomSceneCommand(args: {
 /**
  * Stages the Scene rows that put a new token on the map for an Encounter action (a summon): the
  * token is a fresh live entity, so it takes the next token ordinal. Like a forced move it derives no
- * fog; the caller owns the outer commit and recomposes
- * vision afterwards. The command names the action as its origin, so only the action's undo reaches it.
+ * fog; the caller owns the outer commit and recomposes senses afterwards. The command names the
+ * action as its origin, so only the action's undo reaches it.
  */
 export function persistRoomSceneTokenCreate(args: {
   transaction: RoomTransaction
@@ -274,7 +274,7 @@ export function persistRoomSceneTokenRemove(args: {
 
 /**
  * Stages the Scene rows that point a bound token at the Character that replaced its actor's (D236):
- * the token keeps its place, ordinal and vision and takes the new Character's id and name, so it
+ * the token keeps its place, ordinal and senses and takes the new Character's id and name, so it
  * derives no fog. The command names the replacement as its origin when the room made it.
  */
 export function persistRoomSceneTokenCharacter(args: {

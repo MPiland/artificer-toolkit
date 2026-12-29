@@ -98,6 +98,7 @@ const torch = (x: number) => ({
 const magicalDarkness = {
   id: uuid(22),
   mechanicalIllumination: 'MAGICAL_DARKNESS' as const,
+  mechanicalObscurement: null,
   opacity: 1,
   polygon: {
     points: [
@@ -111,7 +112,7 @@ const magicalDarkness = {
 
 const nonvisual = (channel: 'NONVISUAL' | 'VIBRATION', amount: number): SceneTokenSense => ({
   channel,
-  illuminationAccess: 'ANY',
+  illuminationAccess: 'IGNORE',
   label: channel,
   range: { rangeKind: 'DISTANCE', amount },
   senseId: uuid(30)

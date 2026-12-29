@@ -5,6 +5,7 @@ import {
   campaignSceneStateDtoSchema,
   type CampaignSceneStateDto
 } from '@artificer-toolkit/schema/api/vttScenes'
+import type { SignedVttMapDeliveryDto } from '@artificer-toolkit/schema/api/media'
 import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
@@ -14,6 +15,7 @@ import {
   SceneBarrierIndex,
   type ScenePoint
 } from '@artificer-toolkit/shared/vtt'
+import forestClearing from '../../../marketing/assets/maps/forest-clearing.webp'
 import { tabletopCurrentUserId, tabletopLiveScene } from './CampaignTabletop.stories.fixtures'
 import { createVttSceneRenderer, type VttSceneRenderer } from './vttSceneRenderer'
 import {
@@ -87,6 +89,7 @@ type Sample = ReturnType<VttSceneRenderer['sampleDarkness']>[number]
 function LightingFixture({
   boundTokenId,
   later,
+  mapDelivery = null,
   previewTokenId,
   role = 'PLAYER',
   samplePoints = [],
@@ -97,6 +100,7 @@ function LightingFixture({
   boundTokenId?: string
   /** A later state the room sends to the same renderer, as a Scene edit does mid-session. */
   later?: { previewTokenId?: string | undefined; scene: CampaignSceneStateDto }
+  mapDelivery?: SignedVttMapDeliveryDto | null
   /** The GM's token-view preview: draws what a Player controlling this Token sees. */
   previewTokenId?: string
   role?: 'OWNER' | 'PLAYER'
@@ -157,7 +161,7 @@ function LightingFixture({
       const update = {
         boundTokenControl,
         currentUserId: tabletopCurrentUserId,
-        mapDelivery: null,
+        mapDelivery,
         mode: 'PLAY',
         previewTokenId,
         role,
@@ -181,7 +185,7 @@ function LightingFixture({
       disposed = true
       renderer?.destroy()
     }
-  }, [boundTokenId, later, previewTokenId, role, samplePoints, scene, view])
+  }, [boundTokenId, later, mapDelivery, previewTokenId, role, samplePoints, scene, view])
 
   return (
     <section aria-label='Lighting fixture' style={{ display: 'grid', gap: 12, padding: 16 }}>
@@ -1068,4 +1072,119 @@ export const PlayerNeverGetsTheGmPreviewTokensSight: Story = {
     expect(tokens.map(({ id }) => id)).toEqual([ember.id])
     expect(samples.every((sample) => !sample.greyscale)).toBe(true)
   }
+}
+
+// The approved night views (D239): a 24-square forest clearing, two heroes and three goblins 25, 37
+// and 73 ft from Bryn.
+const clearingSquare = 64
+const clearingPoint = (column: number, row: number) => ({
+  x: column * clearingSquare,
+  y: row * clearingSquare
+})
+const clearingMap = {
+  assetId: '88888888-8888-4888-8888-888888888801',
+  height: 1024,
+  tileManifestAssetId: null,
+  width: 1536
+}
+const clearingDelivery = {
+  assetId: clearingMap.assetId,
+  expiresAt: '2026-08-15T23:59:00.000Z',
+  height: clearingMap.height,
+  overview: { height: clearingMap.height, url: forestClearing, width: clearingMap.width },
+  tiles: [],
+  width: clearingMap.width
+} satisfies SignedVttMapDeliveryDto
+
+function clearingToken(index: number, label: string, column: number, row: number) {
+  return {
+    ...ember,
+    controlledByUserIds: label === 'Goblin' ? [] : [tabletopCurrentUserId],
+    height: clearingSquare,
+    id: `77777777-7777-4777-8777-77777777791${index}`,
+    label,
+    position: clearingPoint(column, row),
+    width: clearingSquare
+  }
+}
+
+const bryn = clearingToken(0, 'Bryn', 8.5, 7.5)
+const clearing = validated(campaignSceneStateDtoSchema)({
+  ...emptyScene,
+  annotations: [],
+  grid: { ...emptyScene.grid, cellSize: clearingSquare },
+  map: clearingMap,
+  measurements: [],
+  tokens: [
+    bryn,
+    clearingToken(1, 'Ember', 7.5, 8.5),
+    clearingToken(2, 'Goblin', 13.5, 6.5),
+    clearingToken(3, 'Goblin', 15.5, 9.5),
+    clearingToken(4, 'Goblin', 22.5, 11.5)
+  ]
+})
+const darkClearing = { ...clearing, ambientIllumination: 'ORDINARY_DARKNESS' as const }
+const viewBryn = { assignedTokenId: null, selectedTokenId: bryn.id }
+// Beside Bryn, six squares off and at the far edge of the map.
+const clearingPoints = [clearingPoint(10, 7.5), clearingPoint(14.5, 7.5), clearingPoint(23, 7.5)]
+
+async function expectClearingView(
+  canvasElement: HTMLElement,
+  goblins: number,
+  ground: ('COLOUR' | 'DIM' | 'GREY' | 'NIGHT')[]
+) {
+  const { samples, tokens } = await readLighting(canvasElement)
+  expect(tokens).toHaveLength(2 + goblins)
+  expect(
+    samples.map(({ alpha, greyscale, night }) =>
+      night ? 'NIGHT' : greyscale ? 'GREY' : alpha > 0.25 ? 'DIM' : 'COLOUR'
+    )
+  ).toEqual(ground)
+}
+
+const clearingArgs = {
+  mapDelivery: clearingDelivery,
+  samplePoints: clearingPoints,
+  view: viewBryn
+} as const
+
+export const ClearingAtDusk: Story = {
+  args: { ...clearingArgs, scene: { ...clearing, ambientIllumination: 'DIM' } },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 3, ['DIM', 'DIM', 'DIM'])
+}
+
+export const ClearingInDarkness: Story = {
+  args: { ...clearingArgs, scene: darkClearing },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 0, ['NIGHT', 'NIGHT', 'NIGHT'])
+}
+
+export const ClearingThroughDarkvision: Story = {
+  args: {
+    ...clearingArgs,
+    scene: {
+      ...darkClearing,
+      tokens: darkClearing.tokens.map((token) =>
+        token.id === bryn.id
+          ? { ...token, senses: [{ ...darkvision, range: { rangeKind: 'DISTANCE', amount: 60 } }] }
+          : token
+      )
+    }
+  },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 2, ['GREY', 'GREY', 'NIGHT'])
+}
+
+export const ClearingByTorchlight: Story = {
+  args: {
+    ...clearingArgs,
+    scene: {
+      ...darkClearing,
+      lights: [
+        {
+          ...lightAt('77777777-7777-4777-8777-777777777921', 0, 256, 512),
+          position: bryn.position
+        }
+      ]
+    }
+  },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 2, ['COLOUR', 'DIM', 'NIGHT'])
 }

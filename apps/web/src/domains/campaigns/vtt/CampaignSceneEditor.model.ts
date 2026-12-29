@@ -1,3 +1,4 @@
+import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import type {
   CampaignSceneStateDto,
   SceneDefinitionDto
@@ -6,7 +7,8 @@ import { projectSceneForViewer } from '@artificer-toolkit/shared/vtt'
 
 export function createEditorSceneState(
   scene: SceneDefinitionDto,
-  previewUserId: string | null
+  previewUserId: string | null,
+  gameSystemId: string
 ): CampaignSceneStateDto {
   const doorStates: CampaignSceneStateDto['doorStates'] = {}
   for (const barrier of scene.barriers) {
@@ -24,7 +26,16 @@ export function createEditorSceneState(
     tokens: structuredClone(scene.tokens)
   }
   return previewUserId
-    ? projectSceneForViewer(materialized, { role: 'PLAYER', userId: previewUserId }, new Map())
+    ? projectSceneForViewer(
+        materialized,
+        { role: 'PLAYER', userId: previewUserId },
+        {
+          boundTokenControl: new Map(),
+          illuminationLevels:
+            combatPerceptionCapabilityRegistry.require(gameSystemId).illuminationLevels,
+          zoneLights: []
+        }
+      )
     : materialized
 }
 

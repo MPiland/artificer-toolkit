@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
-import type { EncounterSessionStateDto } from '@artificer-toolkit/schema/api/encounters'
+import type { EncounterSessionStateDto } from '@artificer-toolkit/schema/api/encounterData'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { withCharacterControllers } from '@artificer-toolkit/shared/campaign/characterControl'
 import { projectSceneForViewer, type SceneZoneLight } from '@artificer-toolkit/shared/vtt'

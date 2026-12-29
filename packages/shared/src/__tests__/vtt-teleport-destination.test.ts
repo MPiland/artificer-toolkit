@@ -47,8 +47,11 @@ function scene(fogMode: SceneExplorationState['fogMode'] = 'OFF'): SceneExplorat
       token({ id: ids.hero, position: { x: 25, y: 50 }, controlledByUserIds: [ids.player] }),
       token({ id: ids.blocker, position: { x: 500, y: 50 } })
     ],
+    ambientIllumination: 'BRIGHT',
     barriers: [],
+    darknessZones: [],
     doorStates: {},
+    lights: [],
     fogMode,
     fogLayers: []
   }

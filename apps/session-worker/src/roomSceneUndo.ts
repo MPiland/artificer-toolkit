@@ -111,7 +111,7 @@ export async function publishRoomSceneUndo(input: {
       scene,
       header,
       fogChanged: false,
-      explores: false
+      explores: null
     }
   }
   if (request.input.expectedSceneVersion !== header.version)
@@ -244,7 +244,7 @@ export async function publishRoomSceneUndo(input: {
     scene: { ...applySceneDelta(scene, result.delta, result.version), fogLayers },
     header: readRoomSceneHeader(transaction, header.id),
     fogChanged: restoredOwners.size > 0,
-    explores: false
+    explores: null
   }
 
   function parseUndo(value: unknown) {

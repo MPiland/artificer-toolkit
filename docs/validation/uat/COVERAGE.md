@@ -843,23 +843,29 @@ The [DEVICES](DEVICES/README.md) device pass (9 scenarios, run on a phone and a 
 </details>
 
 <details>
-<summary>VTT_UI: 12 of 13 ACs in scenarios</summary>
+<summary>VTT_UI: 18 of 19 ACs in scenarios</summary>
 
-| AC         | Scenarios                              |
-| ---------- | -------------------------------------- |
-| VTT_UI-1.1 | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md) |
-| VTT_UI-1.2 | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md) |
-| VTT_UI-1.3 | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md) |
-| VTT_UI-2.1 | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md) |
-| VTT_UI-3.1 | [UAT-VTT_UI-2](VTT_UI/UAT-VTT_UI-2.md) |
-| VTT_UI-3.2 | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md) |
-| VTT_UI-3.4 | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md) |
-| VTT_UI-3.5 | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md) |
-| VTT_UI-3.3 | [UAT-VTT_UI-2](VTT_UI/UAT-VTT_UI-2.md) |
-| VTT_UI-4.1 | [UAT-VTT_UI-4](VTT_UI/UAT-VTT_UI-4.md) |
-| VTT_UI-4.2 | [UAT-VTT_UI-4](VTT_UI/UAT-VTT_UI-4.md) |
-| VTT_UI-5.1 | Covered elsewhere                      |
-| VTT_UI-5.2 | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md) |
+| AC          | Scenarios                                |
+| ----------- | ---------------------------------------- |
+| VTT_UI-1.1  | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md)   |
+| VTT_UI-1.2  | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md)   |
+| VTT_UI-1.3  | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md)   |
+| VTT_UI-2.1  | [UAT-VTT_UI-1](VTT_UI/UAT-VTT_UI-1.md)   |
+| VTT_UI-3.1  | [UAT-VTT_UI-2](VTT_UI/UAT-VTT_UI-2.md)   |
+| VTT_UI-3.2  | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md)   |
+| VTT_UI-3.4  | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md)   |
+| VTT_UI-3.5  | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md)   |
+| VTT_UI-3.3  | [UAT-VTT_UI-2](VTT_UI/UAT-VTT_UI-2.md)   |
+| VTT_UI-4.1  | [UAT-VTT_UI-4](VTT_UI/UAT-VTT_UI-4.md)   |
+| VTT_UI-4.2  | [UAT-VTT_UI-4](VTT_UI/UAT-VTT_UI-4.md)   |
+| VTT_UI-5.1  | Covered elsewhere                        |
+| VTT_UI-5.2  | [UAT-VTT_UI-3](VTT_UI/UAT-VTT_UI-3.md)   |
+| VTT_UI-10.1 | [UAT-VTT_UI-10](VTT_UI/UAT-VTT_UI-10.md) |
+| VTT_UI-10.2 | [UAT-VTT_UI-10](VTT_UI/UAT-VTT_UI-10.md) |
+| VTT_UI-10.3 | [UAT-VTT_UI-10](VTT_UI/UAT-VTT_UI-10.md) |
+| VTT_UI-10.4 | [UAT-VTT_UI-10](VTT_UI/UAT-VTT_UI-10.md) |
+| VTT_UI-10.5 | [UAT-VTT_UI-10](VTT_UI/UAT-VTT_UI-10.md) |
+| VTT_UI-10.6 | [UAT-VTT_UI-10](VTT_UI/UAT-VTT_UI-10.md) |
 
 </details>
 

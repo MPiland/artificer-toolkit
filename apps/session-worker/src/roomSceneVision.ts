@@ -106,7 +106,10 @@ export async function composeRoomSceneVision(input: {
   const characterActors = new Map<string, { characterId: string; actor: EncounterRunActorState }>()
   const creatureActors = new Map<
     string,
-    { actor: EncounterRunActorState; activeEffects: ActiveRuleEffectRecord[] }
+    {
+      actor: Extract<EncounterRunActorState, { kind: 'CREATURE' | 'CUSTOM' }>
+      activeEffects: ActiveRuleEffectRecord[]
+    }
   >()
   let zoneEffects: ReturnType<typeof readSpatialEffect>[] = []
   if (selectedTokens.size) {

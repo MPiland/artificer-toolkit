@@ -60,8 +60,8 @@ export interface RoomSceneEdit {
   header: ReturnType<typeof readRoomSceneHeader>
   /** The edit changes fog visibility, so every member is resynchronized. */
   fogChanged: boolean
-  /** The edit can show a token more of the map, so what it now sees is explored. */
-  explores: boolean
+  /** The change that can show a token more of the map, so what it now sees is explored. */
+  explores: SceneAtomicDelta | null
 }
 
 /** One Scene edit the room commits inside its journaled transaction, on the uncomposed Scene. */
@@ -115,19 +115,18 @@ export function publishRoomSceneInline(input: {
       readRoomSceneDefinitionEntity(transaction, header, collection, entityId)
   })
   if (plan.kind === 'REPLAY')
-    return { result: plan.result, scene, header, fogChanged: false, explores: false }
+    return { result: plan.result, scene, header, fogChanged: false, explores: null }
   if (plan.kind !== 'COMMIT')
     throw new RoomSceneCommandRefusal(REFUSAL_CODES[plan.kind], plan.message)
   if (plan.change) writeRoomSceneRow(transaction, 'sceneLiveEntities', plan.change)
   writeRoomSceneRow(transaction, 'sceneLiveStates', plan.state)
   writeRoomSceneRow(transaction, 'sceneLiveCommands', plan.receipt)
-  if (!plan.result.delta) throw new Error('Inline Scene command result has no delta.')
   return {
     result: plan.result,
-    scene: applySceneDelta(scene, plan.result.delta, plan.result.version),
+    scene: applySceneDelta(scene, plan.delta, plan.result.version),
     header: readRoomSceneHeader(transaction, header.id),
-    fogChanged: plan.result.delta.kind === 'FOG_MODE_SET',
-    explores: true
+    fogChanged: plan.delta.kind === 'FOG_MODE_SET',
+    explores: plan.delta
   }
 }
 
@@ -206,7 +205,7 @@ export function publishRoomSceneFog(input: {
       scene,
       header,
       fogChanged: false,
-      explores: false
+      explores: null
     }
   }
   const upload = input.readUpload()
@@ -276,7 +275,7 @@ export function publishRoomSceneFog(input: {
     scene: applySceneDelta(scene, delta, result.version),
     header: readRoomSceneHeader(transaction, header.id),
     fogChanged: true,
-    explores: false
+    explores: null
   }
 }
 

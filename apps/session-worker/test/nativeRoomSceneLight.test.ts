@@ -7,7 +7,7 @@ import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttSce
 import { CONDITION_RULE_STATE_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
 import { conditionRuleStateReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/ruleState'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import { applySceneDelta } from '@artificer-toolkit/shared/vtt'
+import { applySceneDelta, isScenePointExplored } from '@artificer-toolkit/shared/vtt'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -123,6 +123,8 @@ async function darkRoom(config: {
         expectedSceneVersion,
         illumination
       }),
+    setFog: (mode: CampaignSceneStateDto['fogMode'], expectedSceneVersion: number) =>
+      sendScene({ type: 'SET_SCENE_FOG_MODE', expectedSceneVersion, mode }),
     async updateActor(change: Record<string, unknown>) {
       const commandId = crypto.randomUUID()
       const answer = await room.send(commandId, {
@@ -146,8 +148,8 @@ async function darkRoom(config: {
   }
 }
 
-/** The creatures on the player's map: the last snapshot with every later delta applied. */
-function playerMap(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
+/** The player's Scene: the last snapshot with every later delta applied. */
+function playerScene(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
   let scene: CampaignSceneStateDto | null = null
   for (const message of messages) {
     if (message.type === 'STATE_SYNC') scene = message.state.scene
@@ -157,7 +159,14 @@ function playerMap(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
     if (message.delta?.scope === 'SCENE' && message.delta.result.delta)
       scene = applySceneDelta(scene, message.delta.result.delta, message.delta.result.version)
   }
-  return scene?.tokens.map(({ label }) => label).sort()
+  return scene
+}
+
+/** The creatures on the player's map. */
+function playerMap(messages: readonly LiveSessionWebSocketServerMessageDto[]) {
+  return playerScene(messages)
+    ?.tokens.map(({ label }) => label)
+    .sort()
 }
 
 /** The creatures in the player's last Encounter list. */
@@ -216,6 +225,35 @@ describe('a creature the player cannot see in darkness (VTT_UI-10.5)', () => {
     await room.showsPlayer(['Hero', 'Lurker'])
   }, 60_000)
 
+  it('reaches the player in a drag preview only once it is dragged into light', async () => {
+    const room = await darkRoom({ lurkerAt: UNLIT })
+    await room.showsPlayer(['Hero'])
+    const drag = (sequence: number, position: { x: number; y: number }) =>
+      room.base.socket.send(
+        JSON.stringify({
+          type: 'TRANSIENT',
+          envelope: {
+            audience: 'TABLE',
+            baselineVersion: 0,
+            kind: 'TOKEN_DRAG_PREVIEW',
+            position,
+            sceneId: room.scene.id,
+            sequence,
+            tokenId: room.lurkerTokenId
+          }
+        })
+      )
+    drag(1, { x: 750, y: 150 })
+    drag(2, LIT)
+    const previews = () =>
+      room.player.messages.flatMap((message) =>
+        message.type === 'TRANSIENT' && message.message.envelope.kind === 'TOKEN_DRAG_PREVIEW'
+          ? [message.message.envelope.position]
+          : []
+      )
+    await vi.waitFor(() => expect(previews()).toEqual([LIT]), ROOM_REPLY_WAIT)
+  }, 60_000)
+
   it('is listed by name when the GM reveals it, and still not drawn', async () => {
     const room = await darkRoom({ lurkerAt: UNLIT })
     await room.showsPlayer(['Hero'])
@@ -254,6 +292,21 @@ describe("the GM's Scene light (VTT_UI-10.1)", () => {
     )
     expect(lights.some((delta) => delta.includes('ORDINARY_DARKNESS'))).toBe(true)
     expect(lights.some((delta) => delta.includes('"DIM"'))).toBe(true)
+  }, 60_000)
+})
+
+describe('fog in darkness (VTT_UI-10.6)', () => {
+  it('clears as far as light reaches, and further when the GM brightens the Scene', async () => {
+    const room = await darkRoom({ lurkerAt: UNLIT })
+    const explored = (point: { x: number; y: number }) =>
+      isScenePointExplored(playerScene(room.player.messages)!, room.base.playerId, point)
+    await room.setFog('SHARED_PARTY', 0)
+    await vi.waitFor(() => expect(explored(LIT)).toBe(true), ROOM_REPLY_WAIT)
+    expect(explored(UNLIT)).toBe(false)
+    await room.showsPlayer(['Hero'])
+    await room.setLight('DIM', 1)
+    await vi.waitFor(() => expect(explored(UNLIT)).toBe(true), ROOM_REPLY_WAIT)
+    await room.showsPlayer(['Hero', 'Lurker'])
   }, 60_000)
 })
 
