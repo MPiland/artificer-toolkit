@@ -4,6 +4,7 @@ export const LIVE_SESSION_ROUTE_PATHS = {
   roomAuthorization: '/live-sessions/room-authorization',
   roomSceneCapture: '/live-sessions/room-scene-capture',
   roomInputs: '/live-sessions/room-inputs',
+  creatureArt: '/live-sessions/creature-art',
   bootstrap: '/live-sessions/bootstrap',
   activate: '/live-sessions/activate',
   recoverStorage: '/live-sessions/recover-storage',

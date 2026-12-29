@@ -597,8 +597,8 @@ export function CampaignVttStage({
   const drawerDecision = (destinationPick ? null : pendingOccurrence) ?? settledDecision
   const tokenArtUrls = useVttTokenArtUrls({
     actorIdByTokenId,
-    campaignId: campaign.id,
     encounter: activeEncounter,
+    readEncounter: live.readEncounter,
     scene: renderedScene
   })
   const liveLoot = useCampaignLiveLoot({

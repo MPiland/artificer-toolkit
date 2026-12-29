@@ -448,6 +448,54 @@ describe('authored image media', () => {
     20_000
   )
 
+  it("serves the room a creature's published thumbnail inline, only with the Worker secret", async () => {
+    await importSeededSubjects(t, {
+      contentSourceId: SRD_CONTENT_SOURCE.id,
+      subjects: [importedSubject({ subjectKind: 'CREATURE', ...cat, document: cat })]
+    })
+    const secret = 'private-state-http-test-secret-at-least-32-bytes'
+    vi.stubEnv('LIVE_SESSION_WORKER_SECRET', secret)
+    const room = (subjectId: string, headers: Record<string, string> = {}) =>
+      t.fetch('/live-sessions/creature-art', {
+        method: 'POST',
+        headers: { 'x-artificer-live-session-secret': secret, ...headers },
+        body: JSON.stringify({ subjectId })
+      })
+    const owner = await actor(1)
+    const item = await owner.client.mutation(api.content.drafts.duplicate, {
+      subjectKind: 'CREATURE',
+      subjectId: cat.id
+    })
+    const { assetId } = await uploadAndSave(owner.client, item)
+    // A draft's picture is its owner's alone.
+    expect(await (await room(item.subjectId)).json()).toEqual({ url: null })
+    await owner.client.mutation(
+      publish,
+      publicationInput(
+        (await owner.client.query(api.content.drafts.get, {
+          subjectKind: 'CREATURE',
+          subjectId: item.subjectId
+        })) as AuthoredDraftResult
+      )
+    )
+
+    expect(
+      (await room(item.subjectId, { 'x-artificer-live-session-secret': `${secret}x` })).status
+    ).toBe(401)
+    const body = await (await room(item.subjectId)).text()
+    expect(body).not.toContain(assetId!)
+    expect(body).not.toContain(item.subjectId)
+    const { url } = JSON.parse(body) as { url: string }
+    const [type, bytes] = url.split(',')
+    expect(type).toBe('data:image/webp;base64')
+    expect(await sharp(Buffer.from(bytes!, 'base64')).metadata()).toMatchObject({
+      width: 320,
+      height: 320,
+      format: 'webp'
+    })
+    expect(await (await room(cat.id)).json()).toEqual({ url: null })
+  }, 40_000)
+
   it('uploads, saves, reads, and isolates draft artwork from active artwork', async () => {
     const owner = await actor(1)
     const foreign = await actor(2)

@@ -33,6 +33,12 @@ Delivery queries/actions reauthorize the current viewer, expose no object key, a
 signed URL. Cleanup uses fenced, idempotent scheduler continuations and does not drop its obligation
 until provider deletion and component metadata deletion succeed.
 
+The one exception is a creature's token picture for a player. The player is never told which creature
+is behind a token, and a signed URL would tell them (its object key names the asset, which the artwork
+bindings of a readable stat block also name). The live room decides visibility
+([token art](live-sessions.md#token-art)) and Convex returns the published thumbnail as a `data:` URL;
+the web `connect-src` allows `data:` because Pixi reads every texture with `fetch`.
+
 ### Owner-scoped assets and "My images" — current (ADR 0012 amendment, Q17)
 
 Stored assets belong to their uploader and name no target. The slot binding lives only on the domain

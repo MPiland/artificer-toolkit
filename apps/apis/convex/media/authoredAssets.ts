@@ -16,6 +16,7 @@ import {
   type AvatarBindingDto,
   type MediaProcessClaim
 } from '@artificer-toolkit/schema/api/mediaAssets'
+import { liveSessionCreatureArtInputSchema } from '@artificer-toolkit/schema/api/liveSessionCreatureArt'
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { query, internalQuery } from '../lib/queries'
@@ -148,16 +149,31 @@ export const binding = query({
   }
 })
 
+async function slotImage(ctx: QueryCtx, slot: Doc<'authoredImageSlots'> | null) {
+  if (!slot?.assetId) return null
+  const asset = await findAsset(ctx, slot.assetId)
+  if (!asset || asset.profileClass !== 'CONTENT_ART' || asset.status !== 'READY')
+    rejectDomain('NOT_FOUND', 'Image is unavailable.')
+  return { asset: storedImage(asset), crop: slot.crop }
+}
+
 export const read = internalQuery({
   args: () => zodToConvexFields(authoredImageLookupSchema.shape),
   returns: () => zodToConvex(zMini.nullable(mediaReferencedImageSchema)),
-  handler: async (ctx, args) => {
-    const slot = await readableSlot(ctx, authoredImageLookupSchema.parse(args))
-    if (!slot?.assetId) return null
-    const asset = await findAsset(ctx, slot.assetId)
-    if (!asset || asset.profileClass !== 'CONTENT_ART' || asset.status !== 'READY')
-      rejectDomain('NOT_FOUND', 'Image is unavailable.')
-    return { asset: storedImage(asset), crop: slot.crop }
+  handler: async (ctx, args) =>
+    slotImage(ctx, await readableSlot(ctx, authoredImageLookupSchema.parse(args)))
+})
+
+/**
+ * A creature's published art for the live room, which has already decided that a player sees the
+ * creature. No reader is authorized here, so only the Worker's private route may reach it.
+ */
+export const readForRoom = internalQuery({
+  args: () => zodToConvexFields(liveSessionCreatureArtInputSchema.shape),
+  returns: () => zodToConvex(zMini.nullable(mediaReferencedImageSchema)),
+  handler: async (ctx, { subjectId }) => {
+    const slot = await readImageSlot(ctx, subjectId, 'ACTIVE')
+    return slot?.subjectKind === 'CREATURE' ? slotImage(ctx, slot) : null
   }
 })
 

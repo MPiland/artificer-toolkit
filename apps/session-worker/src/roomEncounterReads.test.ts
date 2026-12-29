@@ -29,6 +29,7 @@ function reads(admitted: typeof member | null) {
       scope: () => ({ authorityEpoch: '00000000-0000-4000-8000-000000000004', campaignId }),
       presentedSceneId: () => null,
       sceneTokens: () => async () => null,
+      creatureArt: neverRead,
       send: (_socket, message) => sent.push(message)
     })
   }

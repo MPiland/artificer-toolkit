@@ -3968,6 +3968,8 @@ async function localEncounterFixture(
     pendingD20Evidence?: boolean
     /** A second actor is bound to a Scene token the GM has hidden from players. */
     hiddenBoundToken?: boolean
+    /** Party fog stays on, and nobody has explored the Scene. */
+    fogged?: boolean
   } = {}
 ) {
   const value = movementScene(crypto.randomUUID())
@@ -3984,7 +3986,7 @@ async function localEncounterFixture(
     value.scene.doorStates = door.scene.doorStates
   }
   // Encounter control, not exploration, decides these previews; a fogged Scene hides unexplored tokens.
-  value.scene.fogMode = 'OFF'
+  if (!options.fogged) value.scene.fogMode = 'OFF'
   const base = await fixture(value.scene)
   const encounterId = crypto.randomUUID()
   const sideId = crypto.randomUUID()
@@ -6273,6 +6275,123 @@ it('lists a creature whose token the map hides only as far as the GM reveals it 
     await vi.waitFor(() => expect(seen()).toEqual(expected ? [visible, expected] : [visible]))
   }
   expect(JSON.stringify(player.messages)).not.toContain('Ambusher')
+})
+
+/** Subscribes `client` to the held Encounter session and asks the room for its tokens' pictures. */
+async function readTokenArt(
+  client: { messages: LiveSessionWebSocketServerMessageDto[]; socket: WebSocket },
+  encounterId: string,
+  tokenIds: string[]
+) {
+  client.socket.send(JSON.stringify({ type: 'SUBSCRIBE_ENCOUNTER_SESSION', timeline: false }))
+  await vi.waitFor(() =>
+    expect(
+      client.messages.some(
+        (message) => message.type === 'ENCOUNTER_SESSION' && message.session.held
+      )
+    ).toBe(true)
+  )
+  const requestId = crypto.randomUUID()
+  client.socket.send(
+    JSON.stringify({
+      type: 'ENCOUNTER_READ',
+      requestId,
+      read: { kind: 'TOKEN_ART', input: { encounterId, tokenIds } }
+    })
+  )
+  const answered = () =>
+    client.messages.find(
+      (message) => message.type === 'ENCOUNTER_READ_RESULT' && message.requestId === requestId
+    )
+  await vi.waitFor(() => expect(answered()).toBeDefined())
+  const answer = answered()
+  if (answer?.type !== 'ENCOUNTER_READ_RESULT' || answer.result.kind !== 'TOKEN_ART')
+    throw new Error('Expected a token art answer.')
+  return answer.result.result
+}
+
+/** Answers the private creature picture route and lists the creatures the room asked about. */
+async function creaturePictureRoute(base: Awaited<ReturnType<typeof fixture>>, url: string) {
+  const asked: string[] = []
+  await routeEncounterRequests(base, async (pathname, request) => {
+    if (pathname !== LIVE_SESSION_ROUTE_PATHS.creatureArt) return undefined
+    asked.push(((await request.json()) as { subjectId: string }).subjectId)
+    return Response.json({ url })
+  })
+  return asked
+}
+
+const CREATURE_PICTURE = 'data:image/webp;base64,UklGRg=='
+
+/** Sends the room's `index`th command as an actor update and waits for it to commit. */
+async function updateActor(
+  owner: { messages: LiveSessionWebSocketServerMessageDto[]; socket: WebSocket },
+  state: { id: string; version: number },
+  index: number,
+  actorId: string,
+  change: Record<string, unknown>
+) {
+  const commandId = crypto.randomUUID()
+  owner.socket.send(
+    JSON.stringify({
+      type: 'COMMAND',
+      expectedSessionSequence: index,
+      command: {
+        scope: 'ENCOUNTER',
+        command: {
+          type: 'UPDATE_ACTOR',
+          encounterId: state.id,
+          commandId,
+          expectedVersion: state.version + index,
+          actorId,
+          ...change
+        }
+      }
+    })
+  )
+  await vi.waitFor(() =>
+    expect(
+      owner.messages.some(
+        (message) => message.type === 'COMMAND_COMMITTED' && message.commandId === commandId
+      )
+    ).toBe(true)
+  )
+}
+
+it('gives a player the picture of a creature only while their map draws its public token', async () => {
+  const { base, player, state, actors, tokenId, hiddenTokenId } = await localEncounterFixture([], {
+    hiddenBoundToken: true
+  })
+  const asked = await creaturePictureRoute(base, CREATURE_PICTURE)
+  const owner = { messages: base.messages, socket: base.socket }
+  const tokenIds = [tokenId, hiddenTokenId!]
+  const drawn = [{ tokenIds: [tokenId], url: CREATURE_PICTURE }]
+  expect(await readTokenArt(player, state.id, tokenIds)).toEqual(drawn)
+  expect(asked).toEqual([actors[0]!.sourceId])
+
+  // Listed as "Unseen creature": its token is still not on the player's map.
+  await updateActor(owner, state, 0, actors[1]!.id, { reveal: 'UNNAMED' })
+  expect(await readTokenArt(player, state.id, [hiddenTokenId!])).toEqual([])
+  // No longer public: refused though the token is drawn and the player controls the actor.
+  await updateActor(owner, state, 1, actors[0]!.id, { public: false })
+  expect(await readTokenArt(player, state.id, tokenIds)).toEqual([])
+  expect(asked).toEqual([actors[0]!.sourceId])
+  for (const actor of actors) expect(JSON.stringify(player.messages)).not.toContain(actor.sourceId!)
+
+  const gm = await readTokenArt(owner, state.id, tokenIds)
+  expect(gm.flatMap((picture) => picture.tokenIds).sort()).toEqual([...tokenIds].sort())
+})
+
+it('gives a player no creature picture for a token the fog hides', async () => {
+  const { base, player, state, actors, tokenId } = await localEncounterFixture([], { fogged: true })
+  const asked = await creaturePictureRoute(base, CREATURE_PICTURE)
+  // Control of the actor shows its own token through the fog; without it the fog decides.
+  expect(await readTokenArt(player, state.id, [tokenId])).toHaveLength(1)
+  const owner = { messages: base.messages, socket: base.socket }
+  await updateActor(owner, state, 0, actors[0]!.id, { controllerUserIds: [] })
+  expect(await readTokenArt(player, state.id, [tokenId])).toEqual([])
+  expect(asked).toEqual([actors[0]!.sourceId])
+  expect(JSON.stringify(player.messages)).not.toContain(actors[0]!.sourceId!)
 })
 
 it('reflects an actor token bind and unbind in the room read with no Convex call (A35-S10b)', async () => {

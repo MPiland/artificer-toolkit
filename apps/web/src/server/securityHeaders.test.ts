@@ -76,7 +76,7 @@ describe('security headers', () => {
       expect(csp).toContain("script-src 'self'")
       expect(csp).toContain("style-src 'self'")
       expect(csp).toContain("img-src 'self' data: blob:")
-      expect(csp).toContain("connect-src 'self' blob:")
+      expect(csp).toContain("connect-src 'self' blob: data:")
       expect(csp).not.toContain('novu.co')
       expect(csp).not.toContain('supabase.co')
       expect(csp).not.toContain(':54321')
@@ -196,7 +196,7 @@ describe('security headers', () => {
         "form-action 'self'",
         "img-src 'self' data: blob:",
         "font-src 'self' data:",
-        "connect-src 'self' blob: https://example.convex.cloud wss://example.convex.cloud",
+        "connect-src 'self' blob: data: https://example.convex.cloud wss://example.convex.cloud",
         script,
         "style-src 'self' 'unsafe-inline'",
         "worker-src 'self' blob:"

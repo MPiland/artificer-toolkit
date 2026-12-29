@@ -417,7 +417,7 @@ settlement, timeline }`:
 The four version-keyed turn reads (`actionChoices.get`, `actionChoices.optional`,
 `evidenceRolls.latest`, `sceneBindings.get`), the Scene's actor token bindings and the target modifiers are
 not in the frame; they are answered on demand. `ENCOUNTER_READ { requestId, read }` carries `read`, a union
-over the seven reads with the Convex query's arguments less `expectedVersion`
+over those seven reads with the Convex query's arguments less `expectedVersion`, and `TOKEN_ART` below
 ([encounterRead.ts](../../packages/schema/src/api/encounterRead.ts)). The room answers at its own current
 version with an unsequenced `ENCOUNTER_READ_RESULT { requestId, version, result }`, or
 `ENCOUNTER_READ_REJECTED { requestId, code, reason, message }` (the rejection codes of `COMMAND_REJECTED`).
@@ -433,6 +433,20 @@ version with an unsequenced `ENCOUNTER_READ_RESULT { requestId, version, result 
   the room; the web view (`CampaignVttStage`) reads this while routed and re-asks when the viewer's token
   set changes. It keeps the Convex action for an unrouted read. A Scene the room does not present is
   `UNAVAILABLE`.
+
+##### Token art
+
+- `TOKEN_ART { encounterId, tokenIds }` returns the pictures of the creatures behind those tokens, as
+  `{ tokenIds, url }` entries, one per creature. A token is answered only when the reader's map draws it
+  (the check `ACTOR_TOKEN_BINDINGS` uses) and the reader sees its actor (`readMemberSeenActorIds`, the
+  rule of the player projection). A hidden, fogged, unlit, non-public or "Unseen creature" token gets no
+  entry. The reply names no creature.
+- The room chooses the creatures on the command chain and fetches their pictures off it, through the
+  Worker-secret route `/live-sessions/creature-art` (`media/authoredActions:creatureThumbnail`), which
+  returns the `ACTIVE` thumbnail as a `data:` URL ([media](media.md)) or `null`.
+- The web asks once per set of drawn creature tokens whose creature it was not told, in one request (one
+  READ budget charge). Character portraits, and the GM's creature art, come from Convex by source id:
+  any active member may read the portrait of a Character assigned in their Campaign.
 - `HELD_RELATIONSHIPS { encounterId }` is room-only, like the release it offers: the holds whose source
   the reader controls (every hold for the GM), each `{ sourceActorId, heldActorId, activeEffectId, label }`
   with the held creature's name hidden from a player unless it is public
