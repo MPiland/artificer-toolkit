@@ -700,7 +700,12 @@ describe('native initiative declarations', () => {
       expectedMembershipAccessStartedAt: startedAt,
       commandId: crypto.randomUUID()
     })
-    const [stored] = await base.t.run((ctx) => ctx.db.query('encounterRuns').collect())
+    const stored = await base.t.run((ctx) =>
+      ctx.db
+        .query('encounterRuns')
+        .withIndex('by_publicId', (q) => q.eq('id', run.id))
+        .unique()
+    )
     if (!stored) throw new Error('Expected the prepared Run.')
     const restarted = await executeInRoom(base.owner.caller, {
       command: {
