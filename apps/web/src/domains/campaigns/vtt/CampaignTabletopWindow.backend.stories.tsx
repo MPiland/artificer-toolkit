@@ -1140,7 +1140,8 @@ export const HoveringATokenOnTheCanvasListsItsStatuses: Story = {
       for (const status of seededCreatureStatuses(STORY_OPEN_CAMPAIGN))
         await expect(within(card).getByText(status)).toBeVisible()
       await expect(card).toHaveTextContent(/Hit points\s*\d+ of \d+/)
-      await expect(card).toHaveTextContent(/Armor \d+/)
+      // A custom combatant has no stat block, so its card has no armor, speed or attack rows.
+      await expect(card).not.toHaveTextContent(/Armor|Speed|to hit/)
       const box = card.getBoundingClientRect()
       const centre = { x: canvas.left + canvas.width / 2, y: canvas.top + canvas.height / 2 }
       await expect(box.left).toBeGreaterThanOrEqual(canvas.left)

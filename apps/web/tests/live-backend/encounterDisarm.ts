@@ -151,10 +151,15 @@ export async function verifyEncounterDisarmBrowser(
         ).toContainText(/\d+(\.\d)? ft · In range/)
         // VTT_UI-8: the GM's card carries the target's numbers; the player hovering the same token
         // gets one without the GM's statistics.
-        const cardName = { name: input.targetLabel + ' statuses' }
+        const cardName = { name: input.targetTokenLabel + ' statuses' }
         await expect(ownerPage.getByRole('region', cardName)).toContainText(
           /Hit points\s*\d+ of \d+/
         )
+        // The list beside the map covers its end edge while targeting; the card stays clear of it.
+        const ownerCardBox = await ownerPage.getByRole('region', cardName).boundingBox()
+        const listBox = await ownerPage.getByRole('dialog', { name: 'Pick a target' }).boundingBox()
+        if (!ownerCardBox || !listBox) throw new Error('The card or the target list has no bounds.')
+        expect(ownerCardBox.x + ownerCardBox.width).toBeLessThanOrEqual(listBox.x)
         const playerMap = playerPage.locator('canvas[aria-description]')
         const playerBox = await playerMap.boundingBox()
         if (!playerBox) throw new Error('The player scene canvas has no bounds.')

@@ -3,6 +3,7 @@ import { Text } from '@mantine/core'
 import { MoveRight, Shield } from 'lucide-react'
 import { EncounterActorHealth } from './EncounterActorHealth'
 import { CampaignVttTokenStatusRows } from './CampaignVttTokenStatusRows'
+import { TARGETING_DRAWER_REM } from './vttTargeting.model'
 import { placeVttTokenCard, type VttTokenCard } from './vttTokenCard.model'
 import * as styles from './CampaignVttTokenCard.css'
 
@@ -28,7 +29,10 @@ export function CampaignVttTokenCard({
     const { x, y } = placeVttTokenCard(
       token,
       { height: element.offsetHeight, width: element.offsetWidth },
-      { height: frame.clientHeight, width: frame.clientWidth }
+      {
+        height: frame.clientHeight,
+        width: targetText === null ? frame.clientWidth : widthBesideTargetList(frame)
+      }
     )
     element.style.left = `${x}px`
     element.style.top = `${y}px`
@@ -110,4 +114,11 @@ export function CampaignVttTokenCard({
       ) : null}
     </section>
   )
+}
+
+/** The map frame's width that the target list does not cover. */
+function widthBesideTargetList(frame: HTMLElement): number {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const listStart = window.innerWidth - Math.min(TARGETING_DRAWER_REM * rem, window.innerWidth)
+  return Math.min(frame.clientWidth, listStart - frame.getBoundingClientRect().left)
 }
