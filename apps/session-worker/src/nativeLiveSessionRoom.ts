@@ -974,11 +974,9 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
       if (!value) return
       try {
         const authorization = await this.#reloadAuthorization(current.authorityEpoch)
+        const cached = this.#sceneCache.current()
         if (this.#aggregateNeedsReload) await reloadRoomAggregate(this.#host, value)
-        else if (
-          this.#sceneCache.current() &&
-          !roomVisionCurrent(authorization, this.#sceneCache.current()?.characterRevisions ?? [])
-        ) {
+        else if (cached && !roomVisionCurrent(authorization, cached)) {
           await this.#sceneCache.refresh(value)
           this.#broadcastStateSync()
         }

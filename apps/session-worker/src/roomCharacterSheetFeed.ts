@@ -1,4 +1,3 @@
-import { readRunActors, readRunState } from '@artificer-toolkit/encounter-persistence/documents'
 import { listActiveRuleEffects } from '@artificer-toolkit/encounter-persistence/effectReads'
 import type { LiveSessionWebSocketServerMessageDto } from '@artificer-toolkit/schema/api/liveSessions'
 import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
@@ -8,6 +7,7 @@ import { readRoomCharacterSummons } from './roomCharacterSummons.js'
 import { prepareRoomLiveCharacterSheet } from './roomCharacterRules.js'
 import { projectRoomCharacterSheetForViewer } from './roomCharacterSheetProjection.js'
 import type { RoomEncounterStore } from './roomEncounterStore.js'
+import { heldCharacterIds } from './roomHeldCharacters.js'
 import type { RoomInputs } from './roomInputs.js'
 import { admitsRoomMember, roomCharacterInputsKey } from './roomAuthorization.js'
 
@@ -26,21 +26,6 @@ interface Subscription {
   characterId: string
   /** The play stream version, input revisions and owned summons' hit points last pushed; null until the first push. */
   pushedKey: string | null
-}
-
-/** The Characters the campaign's ACTIVE Runs hold in the room, as live actors. */
-export async function heldCharacterIds(
-  store: RoomEncounterStore,
-  campaignId: string
-): Promise<Set<string>> {
-  const held = new Set<string>()
-  for (const run of store.documents('encounterRuns')) {
-    const state = readRunState(run)
-    if (state.status !== 'ACTIVE' || state.campaignId !== campaignId) continue
-    for (const actor of await readRunActors({ db: store.store }, state))
-      if (actor.kind === 'CHARACTER' && actor.frozenState === null) held.add(actor.sourceId)
-  }
-  return held
 }
 
 /**
@@ -208,7 +193,7 @@ export class RoomCharacterSheetFeed {
       !character ||
       assigned.userId !== character.ownerUserId ||
       (member.role !== 'OWNER' && assigned.userId !== member.userId) ||
-      !(await heldCharacterIds(this.dependencies.store, scope.campaignId)).has(characterId)
+      !(await heldCharacterIds(this.dependencies.store)).has(characterId)
     )
       return null
     return {

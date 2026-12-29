@@ -120,7 +120,7 @@ export class RoomPreviews {
     const boundTokenControl = new Map<string, BoundTokenControl>()
     if (envelope.kind === 'TOKEN_DRAG_PREVIEW') {
       // A changed Character's vision rebuilds the Scene before drags preview it again (D33).
-      if (!roomVisionCurrent(authorization, cached.characterRevisions))
+      if (!roomVisionCurrent(authorization, cached))
         return this.#refreshPreviewVision(originAttachment)
       // On an Encounter-bound Scene a player drags, and sees through, the tokens of the actors they
       // control (D25).
@@ -193,7 +193,8 @@ export class RoomPreviews {
   #refreshPreviewVision(value: SocketAttachment): void {
     this.#refreshPreviewInBackground('scene', async () => {
       const authorization = await this.port.refreshAuthorization()
-      if (!roomVisionCurrent(authorization, this.port.cache()?.characterRevisions ?? []))
+      const cached = this.port.cache()
+      if (cached && !roomVisionCurrent(authorization, cached))
         await this.port.refreshSceneCache(value, true)
     })
   }

@@ -7,7 +7,8 @@ import type {
 } from '@artificer-toolkit/schema/api/liveSessions'
 import { admitsRoomMember, roomCharacterInputsKey } from './roomAuthorization.js'
 import { prepareRoomLiveCharacterSheet } from './roomCharacterRules.js'
-import { heldCharacterIds, type FeedMember, type FeedScope } from './roomCharacterSheetFeed.js'
+import type { FeedMember, FeedScope } from './roomCharacterSheetFeed.js'
+import { heldCharacterIds } from './roomHeldCharacters.js'
 import { projectRoomCharacterSheetForViewer } from './roomCharacterSheetProjection.js'
 import { roomEncounterReadTransaction, type RoomSceneTokens } from './roomEncounterReadPorts.js'
 import type { RoomEncounterStore } from './roomEncounterStore.js'
@@ -84,9 +85,7 @@ export class RoomCampaignSummaryFeed {
         this.drop(socket)
         continue
       }
-      const heldIds = await memo(held, scope.campaignId, () =>
-        heldCharacterIds(store, scope.campaignId)
-      )
+      const heldIds = await memo(held, scope.campaignId, () => heldCharacterIds(store))
       const active =
         store
           .documents('encounterRuns')

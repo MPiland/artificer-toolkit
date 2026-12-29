@@ -32,8 +32,8 @@ const createCampaign = makeFunctionReference<'mutation', CreateCampaignInput, Ca
   'campaigns/create:create'
 )
 
-export async function createSceneDefinitionFixture() {
-  const base = await fixture()
+export async function createSceneDefinitionFixture(testSchema?: Parameters<typeof fixture>[0]) {
+  const base = await fixture(testSchema)
   const campaign = await base.owner.caller.mutation(createCampaign, {
     name: 'Scene definitions',
     format: 'ONGOING',

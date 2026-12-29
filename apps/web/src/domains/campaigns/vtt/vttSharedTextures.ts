@@ -7,6 +7,8 @@ interface TextureAssets {
 
 /** How many tabletops hold each picture: Pixi keeps one copy per URL for the whole page. */
 const holdersByUrl = new Map<string, number>()
+/** Pictures being unloaded: Pixi hands out the old copy until it destroys it, so a load waits. */
+const unloadingByUrl = new Map<string, Promise<void>>()
 
 /**
  * The pictures one tabletop holds. A picture is held from the moment it is asked for, and is
@@ -24,8 +26,15 @@ export function createSharedTextures(assets: TextureAssets) {
       return
     }
     holdersByUrl.delete(url)
-    // A picture that failed to load has nothing to unload.
-    assets.unload(url).catch(() => undefined)
+    // A load may still be waiting for an earlier unload: this one follows it, so nothing stays.
+    const earlier = unloadingByUrl.get(url)
+    const unloading = (earlier ? earlier.then(() => assets.unload(url)) : assets.unload(url))
+      // A picture that failed to load has nothing to unload.
+      .catch(() => undefined)
+      .then(() => {
+        if (unloadingByUrl.get(url) === unloading) unloadingByUrl.delete(url)
+      })
+    unloadingByUrl.set(url, unloading)
   }
 
   return {
@@ -34,7 +43,8 @@ export function createSharedTextures(assets: TextureAssets) {
         held.add(url)
         holdersByUrl.set(url, (holdersByUrl.get(url) ?? 0) + 1)
       }
-      return assets.load(url)
+      const unloading = unloadingByUrl.get(url)
+      return unloading ? unloading.then(() => assets.load(url)) : assets.load(url)
     },
     release,
     releaseAll(): void {

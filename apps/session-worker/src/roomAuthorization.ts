@@ -22,7 +22,7 @@ import { z } from 'zod'
 
 import type { RoomStorage } from './roomEncounterStore.js'
 import { ROOM_LIMITS } from './roomLimits.js'
-import type { Admission, RoomCommandIssuer } from './roomSocket.js'
+import type { Admission, RoomCommandIssuer, TransientCache } from './roomSocket.js'
 
 /**
  * Each Encounter-bound token and whether a player controls its bound actor. Bound tokens follow
@@ -230,11 +230,31 @@ export function adoptSceneVisionRevisions(
   }))
 }
 
-/** Whether every Character behind a cached Scene vision still has the revision it was built from. */
+/** Whether the Character is assigned to the Campaign by a member who is still in it. */
+export function hasActiveAssignment(
+  { campaign }: Pick<LiveSessionRoomAuthorization, 'campaign'>,
+  characterId: string
+): boolean {
+  const assignment = campaign.assignments.find((entry) => entry.characterId === characterId)
+  return (
+    assignment !== undefined &&
+    campaign.members.some((member) => member.userId === assignment.userId)
+  )
+}
+
+/**
+ * Whether every Character behind a cached Scene vision still has the revision it was built from, and
+ * none it left out as unassigned has been assigned since.
+ */
 export function roomVisionCurrent(
   authorization: LiveSessionRoomAuthorization,
-  observed: LiveSessionRoomSceneCapture['observedCharacterRevisions']
+  {
+    characterRevisions: observed,
+    unassignedCharacterIds
+  }: Pick<TransientCache, 'characterRevisions' | 'unassignedCharacterIds'>
 ): boolean {
+  if (unassignedCharacterIds.some((characterId) => hasActiveAssignment(authorization, characterId)))
+    return false
   const revisions = new Map(
     authorization.revisions.characters.map(({ characterId, revision }) => [characterId, revision])
   )

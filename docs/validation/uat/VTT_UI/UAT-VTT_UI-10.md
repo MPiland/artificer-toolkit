@@ -34,11 +34,15 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 12. [ ] **GM:** Set **Ordinary darkness** and turn **Fog of war** on. **P1:** Move Aria through the cavern. Confirm fog clears only within her darkvision, walls block the view, and unexplored ground stays fully hidden.
 13. [ ] **P1:** Move Aria on. Confirm the explored ground behind her shows the night tint.
 14. [ ] **GM:** Preview Aria's view. Confirm it matches P1's map, then return to the full view.
+15. [ ] **GM:** Turn **Fog of war** off, leaving **Ordinary darkness** on, then end the Encounter. **P1:** Confirm the map does not change: the ground within darkvision is still grey and the rest is under the blue tint.
+16. [ ] **P1:** With no Encounter running, give Aria the Blinded condition on her character sheet. Confirm the map turns black except Aria's own token. Remove the condition. Confirm the map returns.
+17. [ ] **GM:** Start a new Encounter with Aria bound to her token. **P1:** Confirm the map does not change.
 
 ## Expected
 
 - The Scene light, lights, senses, conditions and walls decide the player's map; no token has sight settings.
 - A creature the character cannot see in darkness is not on the player's map or in their lists unless the GM reveals it, and then it is only listed.
+- Senses and conditions count with or without an Encounter; starting or ending one does not change the map.
 - Darkness is a tint. Black is only magical darkness, unexplored fog and blocked sight.
 
 ## Other users see

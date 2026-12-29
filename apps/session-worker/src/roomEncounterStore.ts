@@ -106,6 +106,8 @@ export interface RoomRecordReader {
 export interface RoomTransaction extends RoomRecordReader {
   /** Inserts a document with its Convex identity and creation time. */
   restoreDocument(document: RoomDocument): void
+  /** Drops a restored document Convex no longer stores, without publishing a deletion. */
+  forgetDocument(id: string): void
   setRecord(record: RoomRecord): void
   deleteRecord(kind: string, key: string): void
 }
@@ -701,6 +703,7 @@ export class RoomEncounterStore {
         if (!isTable(table)) throw new Error(`Unknown room table ${table}.`)
         this.#memory.apply([{ op: 'RESTORE', table, id, creationTime, fields }])
       },
+      forgetDocument: (id) => this.#memory.apply([{ op: 'FORGET', id }]),
       record: (kind, key) => {
         const record = stagedRecord(kind, key)
         return record ? { ...record } : null

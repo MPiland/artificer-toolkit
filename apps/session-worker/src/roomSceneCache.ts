@@ -7,6 +7,7 @@ import { hydrateNativeLiveSessionState } from './nativeLiveSessionState.js'
 import { callLiveSessionRoute, LiveSessionRouteError } from './liveSessionRoutes.js'
 import { type SocketAttachment, type TransientCache } from './roomSocket.js'
 import { readRoomSceneState } from './roomSceneRead.js'
+import { roomVisionCurrent } from './roomAuthorization.js'
 import { composeRoomSceneVision } from './roomSceneVision.js'
 import type { RoomCommandHost } from './roomCommandHost.js'
 
@@ -174,6 +175,7 @@ export class RoomSceneCache {
       return {
         baseOrdinals: { tokens: [], barriers: [] },
         characterRevisions: [],
+        unassignedCharacterIds: [],
         light: null,
         scene: null,
         uncomposedScene: null
@@ -198,9 +200,7 @@ export class RoomSceneCache {
       })
       return {
         baseOrdinals,
-        characterRevisions: composition.characterRevisions,
-        light: composition.light,
-        scene: composition.scene,
+        ...composition,
         uncomposedScene
       }
     })
@@ -230,7 +230,13 @@ export class RoomSceneCache {
     }
     if (generation !== this.#generation || this.port.presentationChanging()) return null
     const key = cacheKey(capture)
-    if (this.#value?.key === key) return capture
+    // A vision composed before the room learned of an assignment has the right key but is stale.
+    const authorization = this.port.authorization.current(value.authorityEpoch)
+    if (
+      this.#value?.key === key &&
+      (!authorization || roomVisionCurrent(authorization, this.#value))
+    )
+      return capture
 
     let hydrated = await this.#hydrate(value, capture, serialized)
     let finalCapture: LiveSessionRoomSceneCapture
