@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { encounterMaintainedEffectStateRecordSchema } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
+import { NO_DEATH_SAVES } from '@artificer-toolkit/schema/subjects/characterState'
 
 import { encounterAreaTargetOccurrenceId } from '../encounterAreaPending.js'
 import {
@@ -273,6 +274,24 @@ describe('isTurnEffectEligible', () => {
     expect(isTurnEffectEligible(encounterScoped, characterActor, state, 'START_OF_TURN')).toBe(
       false
     )
+  })
+
+  it('leaves out the effects of a Character who left the Campaign (D81)', async () => {
+    const left = {
+      ...characterActor,
+      frozenState: {
+        currentHitPoints: 5,
+        maxHitPoints: 5,
+        tempHitPoints: 0,
+        conditions: [],
+        deathSaves: NO_DEATH_SAVES
+      }
+    }
+    const state = srdEncounterState({ actors: [goblin, left], currentActorId: GOBLIN_ID })
+    const owned = await effect(1, { lifetimeScope: 'OWNER' })
+
+    expect(isTurnEffectEligible(owned, characterActor, state, 'START_OF_TURN')).toBe(true)
+    expect(isTurnEffectEligible(owned, left, state, 'START_OF_TURN')).toBe(false)
   })
 })
 

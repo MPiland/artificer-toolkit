@@ -3,6 +3,7 @@ import {
   sceneDefinitionDtoSchema,
   type SceneDefinitionDto
 } from '@artificer-toolkit/schema/api/vttScenes'
+import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { createEditorSceneState, updateSceneEditorDraft } from './CampaignSceneEditor.model'
 import { validated } from '../../../test/validatedFixture'
 
@@ -61,7 +62,6 @@ function scene(): SceneDefinitionDto {
         position: { x: 5, y: 5 },
         rotationDegrees: 0,
         senses: [],
-        vision: null,
         width: 10
       },
       {
@@ -75,7 +75,6 @@ function scene(): SceneDefinitionDto {
         position: { x: 30, y: 30 },
         rotationDegrees: 0,
         senses: [],
-        vision: null,
         width: 10
       }
     ],
@@ -85,8 +84,8 @@ function scene(): SceneDefinitionDto {
 
 describe('Campaign scene editor model', () => {
   it('materializes door presentation and filters hidden editor content in player preview', () => {
-    const owner = createEditorSceneState(scene(), null)
-    const player = createEditorSceneState(scene(), ids.campaign)
+    const owner = createEditorSceneState(scene(), null, SRD_SYSTEM_ID)
+    const player = createEditorSceneState(scene(), ids.campaign, SRD_SYSTEM_ID)
 
     expect(owner.doorStates).toEqual({ [ids.door]: 'OPEN' })
     expect(owner.barriers[0]).toMatchObject({ openAngleDegrees: -90 })

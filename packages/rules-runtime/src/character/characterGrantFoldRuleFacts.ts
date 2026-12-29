@@ -6,6 +6,7 @@ import type {
 import { buildSkillSubjectAliasMap, resolveSkillAlias } from '@artificer-toolkit/shared/character'
 import { getCharacterProvenanceIdentityKey } from '@artificer-toolkit/shared/subjects/authored'
 
+import { equipmentModifierCapabilityRegistry } from '../platformPolicyModules.js'
 import {
   buildCharacterGrantFoldProficiencyFacts,
   buildCharacterGrantFoldSourceFacts,
@@ -174,11 +175,13 @@ export function compileCharacterGrantFoldRuleFacts(params: {
     }
   })
 
+  const equipmentModifiers = equipmentModifierCapabilityRegistry.find(snapshot.systemId)
   const { equipment, equipmentItems: carriedItems } = buildGrantFoldEquipmentFacts({
     items: snapshot.equipmentItems.map((item) => ({
       instanceId: item.instanceId,
       equipmentId: item.contentRef.definitionId,
-      compiledItem: item.compiledItem,
+      compiledItem:
+        equipmentModifiers?.withDefaultModifiers(item.compiledItem) ?? item.compiledItem,
       equipped: Boolean(item.equippedState),
       attuned: item.attuned
     })),

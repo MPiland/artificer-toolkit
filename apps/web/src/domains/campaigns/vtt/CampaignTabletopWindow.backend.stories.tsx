@@ -1082,7 +1082,7 @@ export const GmPreviewsATokenView: Story = {
     await expectConnected(page)
     const { token } = seededCreature(openWarden)
     const renderer = await latestStageRenderer()
-    await expect(renderer.getDiagnostics().lighting.visionCount).toBe(0)
+    await expect(renderer.getDiagnostics().lighting.viewTokenId).toBeNull()
     await userEvent.click(await page.findByRole('button', { name: 'Scene controls' }))
     const controls = within(await page.findByRole('menu', { name: 'Scene controls' }))
     // Mantine fixes menu items to role menuitem, which cannot carry a pressed or checked state,
@@ -1093,43 +1093,78 @@ export const GmPreviewsATokenView: Story = {
     const stop = await controls.findByRole('menuitem', { name: `Stop previewing ${token.label}` })
     await expect(controls.getAllByRole('menuitem', { name: /^Stop previewing/ })).toHaveLength(1)
     // The renderer draws the previewed token's sight.
-    await waitFor(() => expect(renderer.getDiagnostics().lighting.visionCount).toBe(1))
+    await waitFor(() => expect(renderer.getDiagnostics().lighting.viewTokenId).toBe(token.id))
     await userEvent.click(stop)
     await expect(
       await controls.findByRole('menuitem', { name: `Preview view ${token.label}` })
     ).toBeVisible()
-    await waitFor(() => expect(renderer.getDiagnostics().lighting.visionCount).toBe(0))
+    await waitFor(() => expect(renderer.getDiagnostics().lighting.viewTokenId).toBeNull())
     await expect(storyLiveWrite).not.toHaveBeenCalled()
   }
 }
 
-// Hovering a token on the canvas lists its statuses in the DOM, and leaving hides the list.
+/** Rests the pointer on the Warden's token, runs the card checks, then moves it off. */
+async function hoverWardenOnCanvas(
+  canvasElement: HTMLElement,
+  check: (card: HTMLElement, canvas: DOMRect) => Promise<void>
+) {
+  const { page } = await openedWindow(canvasElement, STORY_OPEN_CAMPAIGN)
+  await expectConnected(page)
+  const { token } = seededCreature(openWarden)
+  const region = statusRegion(token.label)
+  await expect(page.queryByRole('region', region)).toBeNull()
+  // Centring the view puts the Warden under the middle of the canvas.
+  const renderer = await latestStageRenderer()
+  renderer.focusPoint(token.position)
+  const canvas = page.getByRole('img', { name: 'Interactive campaign scene' })
+  const bounds = canvas.getBoundingClientRect()
+  const pointer = { pointerId: 41, pointerType: 'mouse' }
+  fireEvent.pointerMove(canvas, {
+    ...pointer,
+    clientX: bounds.left + bounds.width / 2,
+    clientY: bounds.top + bounds.height / 2
+  })
+  await check(await page.findByRole('region', region), bounds)
+  fireEvent.pointerMove(canvas, { ...pointer, clientX: bounds.left + 4, clientY: bounds.top + 4 })
+  await waitFor(() => expect(page.queryByRole('region', region)).toBeNull())
+  await expect(storyLiveWrite).not.toHaveBeenCalled()
+}
+
+// VTT_UI-8: hovering a token shows the GM its card, inside the map and clear of the token; leaving
+// hides it.
 export const HoveringATokenOnTheCanvasListsItsStatuses: Story = {
   args: { campaign: STORY_OPEN_CAMPAIGN },
   parameters: gmOfOpenCampaign,
   play: async ({ canvasElement }) => {
-    const { page } = await openedWindow(canvasElement, STORY_OPEN_CAMPAIGN)
-    await expectConnected(page)
-    const { token } = seededCreature(openWarden)
-    const statuses = seededCreatureStatuses(STORY_OPEN_CAMPAIGN)
-    const region = statusRegion(token.label)
-    await expect(page.queryByRole('region', region)).toBeNull()
-    // Centring the view puts the Warden under the middle of the canvas.
-    const renderer = await latestStageRenderer()
-    renderer.focusPoint(token.position)
-    const canvas = page.getByRole('img', { name: 'Interactive campaign scene' })
-    const bounds = canvas.getBoundingClientRect()
-    const pointer = { pointerId: 41, pointerType: 'mouse' }
-    fireEvent.pointerMove(canvas, {
-      ...pointer,
-      clientX: bounds.left + bounds.width / 2,
-      clientY: bounds.top + bounds.height / 2
+    await hoverWardenOnCanvas(canvasElement, async (card, canvas) => {
+      for (const status of seededCreatureStatuses(STORY_OPEN_CAMPAIGN))
+        await expect(within(card).getByText(status)).toBeVisible()
+      await expect(card).toHaveTextContent(/Hit points\s*\d+ of \d+/)
+      // A custom combatant has no stat block, so its card has no armor, speed or attack rows.
+      await expect(card).not.toHaveTextContent(/Armor|Speed|to hit/)
+      const box = card.getBoundingClientRect()
+      const centre = { x: canvas.left + canvas.width / 2, y: canvas.top + canvas.height / 2 }
+      await expect(box.left).toBeGreaterThanOrEqual(canvas.left)
+      await expect(box.right).toBeLessThanOrEqual(canvas.right)
+      await expect(box.top).toBeGreaterThanOrEqual(canvas.top)
+      await expect(box.bottom).toBeLessThanOrEqual(canvas.bottom)
+      await expect(
+        box.left > centre.x || box.right < centre.x || box.top > centre.y || box.bottom < centre.y
+      ).toBe(true)
+      await expect(getComputedStyle(card).pointerEvents).toBe('none')
     })
-    const list = await page.findByRole('region', region)
-    for (const status of statuses) await expect(within(list).getByText(status)).toBeVisible()
-    fireEvent.pointerMove(canvas, { ...pointer, clientX: bounds.left + 4, clientY: bounds.top + 4 })
-    await waitFor(() => expect(page.queryByRole('region', region)).toBeNull())
-    await expect(storyLiveWrite).not.toHaveBeenCalled()
+  }
+}
+
+// VTT_UI-8: a player's card names the creature and its statuses, never its combat statistics.
+export const PlayerHoversATokenCard: Story = {
+  args: { campaign: STORY_OPEN_CAMPAIGN },
+  play: async ({ canvasElement }) => {
+    await hoverWardenOnCanvas(canvasElement, async (card) => {
+      for (const status of seededCreatureStatuses(STORY_OPEN_CAMPAIGN))
+        await expect(within(card).getByText(status)).toBeVisible()
+      await expect(card).not.toHaveTextContent(/Armor|Speed|to hit|Hit points|Fled/)
+    })
   }
 }
 

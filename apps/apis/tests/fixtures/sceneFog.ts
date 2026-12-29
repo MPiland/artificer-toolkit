@@ -6,16 +6,16 @@ import { api } from '../../convex/_generated/api'
 import { checkpointLiveRoom, type RoomCaller } from './localRoomWorker'
 
 /**
- * The fog the real room committed for the Campaign owner, as Convex holds it once the room
+ * The fog the real room committed for one member, as Convex holds it once the room
  * checkpoints (the room's move result carries no fog patches to read). Shaped for
  * `isScenePointExplored`.
  */
-export async function readOwnerFog(
+export async function readMemberFog(
   base: {
     t: TestConvex<typeof schema>
     campaign: { id: string }
-    owner: { caller: RoomCaller; userId: string }
   },
+  member: { caller: RoomCaller; userId: string },
   sceneId: string,
   settings: Pick<CampaignSceneState, 'map' | 'fogMode'>
 ) {
@@ -28,9 +28,9 @@ export async function readOwnerFog(
   let page: SceneFogChunksPage
   let offset = 0
   do {
-    page = await base.owner.caller.query(api.scenes.fogReads.chunks, {
+    page = await member.caller.query(api.scenes.fogReads.chunks, {
       sceneId,
-      ownerUserId: base.owner.userId,
+      ownerUserId: member.userId,
       expectedVersion: head.version,
       offset,
       numItems: 8
@@ -41,6 +41,6 @@ export async function readOwnerFog(
   return {
     map: settings.map,
     fogMode: settings.fogMode,
-    fogLayers: [{ ownerUserId: base.owner.userId, width: page.width, height: page.height, chunks }]
+    fogLayers: [{ ownerUserId: member.userId, width: page.width, height: page.height, chunks }]
   }
 }

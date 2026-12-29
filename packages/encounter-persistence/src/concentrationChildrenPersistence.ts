@@ -45,7 +45,7 @@ import {
 import { deleteGrants } from './consumedGrantPersistence.js'
 import { readEncounterActorMaximumHitPoints } from './characterMaximumHitPoints.js'
 import { readEffectRepeatSaveRow, releaseEffectRepeatSave } from './effectRepeatSavePersistence.js'
-import { createActiveRuleEffectStore } from './effectStore.js'
+import { createActiveRuleEffectStore, listActorRuleEffects } from './effectStore.js'
 import type { EncounterCharacterWriteTransaction, EncounterWritePorts } from './ports.js'
 import { concentrationTargetPinChanged } from './concentrationTargetPin.js'
 import type {
@@ -245,7 +245,7 @@ export async function persistEncounterConcentrationChildren(
     const held = (
       await Promise.all(
         actors.map(async (holder) =>
-          sourceBoundGrants(await store.list(turnEffectOwner(holder, state.id)))
+          sourceBoundGrants(await listActorRuleEffects(ctx, holder, state.id))
         )
       )
     ).flat()

@@ -87,9 +87,16 @@ it('lets a controlling player move their bound token but refuses a token bound t
   ).rejects.toThrow('NOT_ACTOR_CONTROLLER')
   const move = await executeSceneInRoom(base.owner.caller, input)
   expect(move.version).toBe(1)
-  // The baseline's UNINTERRUPTED plan outcome: no occurrence opened, a plain token move.
+  // The UNINTERRUPTED outcome: no occurrence opened, a plain token move. The player's first move also
+  // clears their fog, which shows them the other token (D239).
   expect(move.result).toMatchObject({ occurrence: null, replayed: false })
-  expect(move.result?.delta).toMatchObject({ kind: 'TOKEN_MOVED' })
+  expect(move.result?.delta).toMatchObject({
+    kind: 'BATCH',
+    deltas: [
+      { kind: 'TOKEN_MOVED', tokenId: input.tokenId },
+      { kind: 'TOKEN_UPSERTED', token: { id: base.tokens[1]!.id.toLowerCase() } }
+    ]
+  })
 })
 
 it('writes nothing when a player moves a token bound to an actor they do not control', async () => {

@@ -69,7 +69,7 @@ export async function reconcileActorDepartures(
     checksum: current.stateChecksum
   })
   const checkpointBeforeAcknowledgement = deletedCharacterIds.size > 0
-  await host.store.transact(
+  const discarded = await host.store.transact(
     (transaction) =>
       reconcileRoomActorDepartures({
         store: host.store,
@@ -105,10 +105,12 @@ export async function reconcileActorDepartures(
         throw new Error('Room actor reconcile unexpectedly replayed inside its transaction.')
     }
   )
-  if (checkpointBeforeAcknowledgement) {
+  if (checkpointBeforeAcknowledgement)
     await host.checkpointThrough(current.authorityEpoch, sequence, 'ACKNOWLEDGEMENT')
-    // A removed actor drops its token binding and controls, which a `delta: null` receipt does
-    // not carry: cached play and Scene go, and members resume from the committed state.
+  if (checkpointBeforeAcknowledgement || discarded) {
+    // A removed actor drops its token binding and controls, and a discarded decision leaves the turn
+    // to start again, which a `delta: null` receipt does not carry: cached play and Scene go, and
+    // members resume from the committed state.
     host.bumpCacheGeneration()
     for (const socket of host.webSockets()) host.challenge(socket)
     return

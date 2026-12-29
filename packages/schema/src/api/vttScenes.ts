@@ -17,7 +17,6 @@ import type {
   ScenePolygon,
   SceneToken,
   SceneTokenSense,
-  SceneTokenVision,
   SceneTransientEnvelope
 } from '@artificer-toolkit/shared/vtt/scene'
 import {
@@ -144,16 +143,6 @@ export const sceneGridDtoSchema: z.ZodMiniType<SceneGrid> = lazySchema(() => {
   ])
 })
 
-export const sceneTokenVisionDtoSchema: z.ZodMiniType<SceneTokenVision> = lazySchema(() =>
-  z.strictObject({
-    angleDegrees: z.number().check(z.positive()).check(z.lte(360)),
-    brightRange: z.number().check(z.nonnegative()).check(z.lte(SCENE_LENGTH_AMOUNT_MAX)),
-    dimRange: z.number().check(z.nonnegative()).check(z.lte(SCENE_LENGTH_AMOUNT_MAX)),
-    directionDegrees: degreesSchema,
-    enabled: z.boolean()
-  })
-)
-
 export const sceneTokenSenseDtoSchema: z.ZodMiniType<SceneTokenSense> = lazySchema(() =>
   z.strictObject({
     channel: combatPerceptionChannelDtoSchema,
@@ -202,7 +191,7 @@ export const sceneTokenDtoSchema: z.ZodMiniType<SceneToken> = lazySchema(() =>
       rotationDegrees: degreesSchema,
       senses: z.array(sceneTokenSenseDtoSchema).check(z.maxLength(100)),
       passesBlockingBarriers: z.optional(z.literal(true)),
-      vision: z.nullable(sceneTokenVisionDtoSchema),
+      sightSuppressed: z.optional(z.literal(true)),
       width: positiveDistanceSchema
     })
     .check(
@@ -218,7 +207,7 @@ export const sceneTokenDtoSchema: z.ZodMiniType<SceneToken> = lazySchema(() =>
     )
 )
 
-// Senses and light are composed at runtime and never stored; every storage write parses through this variant.
+// Senses, light and suppressed sight are composed at runtime and never stored; every storage write parses through this variant.
 export const sceneStoredTokenDtoSchema: z.ZodMiniType<SceneToken> = lazySchema(() =>
   sceneTokenDtoSchema.check(
     z.refine((token) => token.senses.length === 0, {
@@ -228,6 +217,10 @@ export const sceneStoredTokenDtoSchema: z.ZodMiniType<SceneToken> = lazySchema((
     z.refine((token) => token.light === undefined, {
       message: 'Stored Scene tokens never carry light.',
       path: ['light']
+    }),
+    z.refine((token) => token.sightSuppressed === undefined, {
+      message: 'Stored Scene tokens never carry suppressed sight.',
+      path: ['sightSuppressed']
     })
   )
 )
@@ -606,7 +599,11 @@ const sceneDeltaDtoSchemaRaw = lazySchema(() =>
   z.union([
     sceneAtomicDeltaDtoSchema,
     z.strictObject({
-      deltas: z.array(sceneAtomicDeltaDtoSchema).check(z.minLength(1)).check(z.maxLength(102)),
+      // One change and its fog layers, then every token it brings into a player's sight or takes out.
+      deltas: z
+        .array(sceneAtomicDeltaDtoSchema)
+        .check(z.minLength(1))
+        .check(z.maxLength(102 + VTT_SCENE_LIMITS.tokens)),
       kind: z.literal('BATCH')
     })
   ])

@@ -189,7 +189,6 @@ export function buildEncounterSummon(input: {
       position: point,
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: edgeLength
     }
   }

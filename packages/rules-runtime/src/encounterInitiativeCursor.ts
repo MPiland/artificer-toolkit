@@ -65,13 +65,20 @@ export type ActorOwnerLink = Pick<EncounterActorOwnerDto, 'ownerActorId' | 'turn
 /**
  * Whether a Run actor rolls initiative: an owned actor acts on its owner's turn (D190a) unless its
  * summon was authored to roll its own initiative (D200). One authored to act right after its owner
- * rolls nothing; it takes the place behind its owner (`takesInitiativeTurns`).
+ * rolls nothing; it takes the place behind its owner (`takesInitiativeTurns`). A Character who left
+ * the Campaign (`frozenState`, D81) neither rolls nor declares; it only keeps a place.
  */
-export function rollsInitiative(actor: { owner?: ActorOwnerLink | null }) {
-  return !actor.owner || actor.owner.turnTiming === 'OWN_INITIATIVE'
+export function rollsInitiative(actor: {
+  owner?: ActorOwnerLink | null
+  frozenState?: object | null
+}) {
+  return !actor.frozenState && (!actor.owner || actor.owner.turnTiming === 'OWN_INITIATIVE')
 }
 
-/** Whether a Run actor holds a place in the initiative order: one that rolls, or follows its owner. */
+/**
+ * Whether a Run actor holds a place in the initiative order: one that rolls, follows its owner, or
+ * left the Campaign, whose turns are skipped.
+ */
 export function takesInitiativeTurns(actor: { owner?: ActorOwnerLink | null }) {
   return !actor.owner || actor.owner.turnTiming !== undefined
 }

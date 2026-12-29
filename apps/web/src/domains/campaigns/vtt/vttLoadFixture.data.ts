@@ -163,7 +163,6 @@ export const vttLoadFixtureScene = validated(campaignSceneStateDtoSchema)({
     position: { x: (index % 10) * 720 + 420, y: Math.floor(index / 10) * 720 + 420 },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 52
   })),
   visionRevealMode: 'ON_DROP',

@@ -14,6 +14,7 @@ import {
   creatureSenseDtoSchema
 } from '../subjects/creature.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
+import { equipmentGripSchema } from '../shared/enums.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import {
   MAX_TURN_TELEPORT_ALLOWANCES,
@@ -247,6 +248,26 @@ export const encounterFeatureResourceDtoSchema = lazySchema(() =>
   })
 )
 
+/** One attack action of a Creature Feature, resolved on the server from its authored Effect. */
+export const encounterFeatureAttackDtoSchema = lazySchema(() =>
+  z.strictObject({
+    attackBonus: z.number().check(z.int()),
+    /** The hands this entry is for, where a versatile attack authors one Effect per grip. */
+    grip: z.optional(equipmentGripSchema),
+    /** Every damage part of a hit, in authored order; empty when the source cannot state it. */
+    damage: z.array(
+      z.strictObject({
+        expression: z.string(),
+        /** Rolled instead while the attacker has half of its hit points or fewer. */
+        halfHitPointsExpression: z.optional(z.string()),
+        damageTypeId: postgresUuidSchema
+      })
+    )
+  })
+)
+
+export type EncounterFeatureAttackDto = z.infer<typeof encounterFeatureAttackDtoSchema>
+
 export const encounterFeatureReferenceDtoSchema = lazySchema(() =>
   z.extend(
     z.pick(featureReferenceDtoSchema, {
@@ -257,7 +278,8 @@ export const encounterFeatureReferenceDtoSchema = lazySchema(() =>
       rollDefinitions: true
     }),
     {
-      resource: z._default(z.nullable(encounterFeatureResourceDtoSchema), null)
+      resource: z._default(z.nullable(encounterFeatureResourceDtoSchema), null),
+      attacks: z.optional(z.array(encounterFeatureAttackDtoSchema))
     }
   )
 )

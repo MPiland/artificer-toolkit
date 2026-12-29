@@ -6,6 +6,7 @@ import type { CharacterActionCapabilityAdapter } from './characterActionCapabili
 import type { CharacterProgressionCapabilityAdapter } from './characterProgressionCapability.js'
 import type { CombatPerceptionCapabilityAdapter } from './combatPerceptionCapabilityRegistry.js'
 import type { CreatureConditionCapabilityAdapter } from './creatureConditionCapability.js'
+import type { EquipmentModifierCapabilityAdapter } from './equipmentModifierCapability.js'
 import type { EventVocabularyCapabilityAdapter } from './events/encounterEventTable.js'
 import type { MaintenanceLinkCapabilityAdapter } from './maintenanceLinkCapability.js'
 import type { SavingThrowCapabilityAdapter } from './savingThrowCapability.js'
@@ -24,6 +25,7 @@ import {
   installedCharacterProgressions,
   installedCombatPerceptions,
   installedCreatureConditions,
+  installedEquipmentModifiers,
   installedEventVocabularies,
   installedMaintenanceLinks,
   installedPolicyModules,
@@ -48,6 +50,7 @@ export interface GameSystemPolicyTier {
   readonly characterProgression?: CharacterProgressionCapabilityAdapter
   readonly combatPerception?: CombatPerceptionCapabilityAdapter
   readonly creatureCondition?: CreatureConditionCapabilityAdapter
+  readonly equipmentModifier?: EquipmentModifierCapabilityAdapter
   readonly eventVocabulary?: EventVocabularyCapabilityAdapter
   readonly maintenanceLink?: MaintenanceLinkCapabilityAdapter
   readonly rollMode?: RollModeCapabilityAdapter
@@ -108,6 +111,12 @@ export const characterActionCapabilityRegistry =
   /* @__PURE__ */ createSystemCapabilityRegistry<CharacterActionCapabilityAdapter>(
     'character-action',
     installedCharacterActions
+  )
+
+export const equipmentModifierCapabilityRegistry =
+  /* @__PURE__ */ createSystemCapabilityRegistry<EquipmentModifierCapabilityAdapter>(
+    'equipment-modifier',
+    installedEquipmentModifiers
   )
 
 export const eventVocabularyCapabilityRegistry =

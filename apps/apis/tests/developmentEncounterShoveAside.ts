@@ -223,7 +223,6 @@ export async function verifyEncounterShoveAside({
     position,
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 100
   })
   const preparedScene = await createEncounterLifecycleScene({

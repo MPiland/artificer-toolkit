@@ -13,6 +13,10 @@ const socketDeparture = new RegExp(
   `^player verify departed player refusal: ${departedPlayerReads}: \\[Request ID: [a-f0-9]+\\] ${campaignNotFound}(?:\\n\\s+at [^\\n]+)*\\n+$`
 )
 
+/** The room's rejoin asks for a ticket through an action, whose rejection the backend wraps once more. */
+const ticketDeparture =
+  /^player verify departed player refusal: console \[CONVEX A\(liveSessions\/tickets:issue\)\] \[Request ID: [a-f0-9]+\] Server Error\nUncaught ConvexError: (?:Uncaught ConvexError: )?\{[^\n]*"reason":\s*"CAMPAIGN_NOT_FOUND"/
+
 /** Only failures deliberately caused by the offline and departure assertions are expected. */
 export function isExpectedSceneLiveDiagnostic(entry: string, tabletopPath: string): boolean {
   if (
@@ -28,11 +32,10 @@ export function isExpectedSceneLiveDiagnostic(entry: string, tabletopPath: strin
     entry.includes('Uncaught Error: Live Scene snapshot changed before recipient hydration.')
   )
     return true
-  if (consoleDeparture.test(entry) || socketDeparture.test(entry)) return true
+  if (consoleDeparture.test(entry) || socketDeparture.test(entry) || ticketDeparture.test(entry))
+    return true
   if (!entry.startsWith('player verify departed player refusal: ')) return false
   return (
-    (entry.includes('console [CONVEX A(liveSessions/tickets:issue)]') &&
-      entry.includes('Uncaught Error: Campaign not found.')) ||
     entry === `player verify departed player refusal: response 404 ${tabletopPath}` ||
     entry ===
       'player verify departed player refusal: console Failed to load resource: the server responded with a status of 404 ()'

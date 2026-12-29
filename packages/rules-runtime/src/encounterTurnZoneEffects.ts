@@ -82,6 +82,7 @@ function requirePending(pending: ServerRuleExecutionPendingSnapshotDto): {
  * The zones that catch creatures at a turn boundary, with the checksum that pins them. At its own
  * boundary a creature is caught by the zones it stands in; at the start of its turn every other
  * creature standing in one of its zones that acts at its source's turn is caught too (D144).
+ * No zone catches a Character who left the Campaign, whose state no rule changes (D81).
  * Contacts run in canonical zone turn order. The turn preparation plans against them and the
  * terminal transaction re-derives them from the locked Scene. Null when the boundary creature has
  * no token in the Scene or no zone catches anyone.
@@ -101,10 +102,15 @@ export function selectTurnZoneContacts(input: {
     boundary.stage === 'START_OF_TURN'
       ? effects.filter((effect) => effect.sourceActorId === input.actorId)
       : []
+  const departedActorIds = new Set(
+    input.actors.flatMap((actor) =>
+      actor.kind === 'CHARACTER' && actor.frozenState ? actor.id : []
+    )
+  )
   const contacts = [...scene.actorIdByTokenId]
     .flatMap(([tokenId, actorId]) => {
       const own = actorId === input.actorId
-      if (!own && !sourced.length) return []
+      if ((!own && !sourced.length) || departedActorIds.has(actorId)) return []
       return zoneTurnContacts({
         actorIdByTokenId: scene.actorIdByTokenId,
         effects: own ? effects : sourced,

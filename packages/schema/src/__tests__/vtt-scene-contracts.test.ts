@@ -13,7 +13,6 @@ import {
   sceneGridDtoSchema,
   sceneStoredTokenDtoSchema,
   sceneTokenSenseDtoSchema,
-  sceneTokenVisionDtoSchema,
   sceneTokenDtoSchema,
   sceneTransientEnvelopeDtoSchema
 } from '../api/vttScenes.js'
@@ -240,7 +239,6 @@ describe('VTT scene contracts', () => {
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     const upper = crypto.randomUUID().toUpperCase()
@@ -269,7 +267,6 @@ describe('VTT scene contracts', () => {
       locked: false,
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
-      vision: null,
       width: 1
     }
     const sense = {
@@ -324,7 +321,6 @@ describe('VTT scene contracts', () => {
       locked: false,
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
-      vision: null,
       width: 1
     }
     const sense = {
@@ -360,7 +356,6 @@ describe('VTT scene contracts', () => {
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     const light = { brightRadius: 10, dimRadius: 20 }
@@ -395,7 +390,6 @@ describe('VTT scene contracts', () => {
       position: { x: 1, y: 2 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     const barrier = {
@@ -482,7 +476,6 @@ describe('VTT scene contracts', () => {
       position: { x: 0, y: 0 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     }
     expect(
@@ -789,13 +782,6 @@ describe('Scene length bound', () => {
     range: { rangeKind: 'DISTANCE', amount },
     senseId: ids.token
   })
-  const vision = (brightRange: number) => ({
-    angleDegrees: 360,
-    brightRange,
-    dimRange: 0,
-    directionDegrees: 0,
-    enabled: true
-  })
 
   it('accepts a 200-mile sense measured in feet', () => {
     const feet = lengthMeasurementInSceneUnits(
@@ -805,10 +791,8 @@ describe('Scene length bound', () => {
     expect(sceneTokenSenseDtoSchema.safeParse(sense(feet)).success).toBe(true)
   })
 
-  it.each([
-    ['sense range', (amount: number) => sceneTokenSenseDtoSchema.safeParse(sense(amount))],
-    ['vision range', (amount: number) => sceneTokenVisionDtoSchema.safeParse(vision(amount))]
-  ])('bounds a %s at exactly the largest authored length', (_name, parse) => {
+  it('bounds a sense range at exactly the largest authored length', () => {
+    const parse = (amount: number) => sceneTokenSenseDtoSchema.safeParse(sense(amount))
     expect(parse(SCENE_LENGTH_AMOUNT_MAX).success).toBe(true)
     expect(parse(SCENE_LENGTH_AMOUNT_MAX + 1).success).toBe(false)
   })

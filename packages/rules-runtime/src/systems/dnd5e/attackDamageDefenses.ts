@@ -20,6 +20,7 @@ import {
 } from './attackRestrictions.js'
 import { dnd5eAttackCriticalRules } from './characterCriticalRules.js'
 import { dnd5eAttackRollContributors } from './characterRollModes.js'
+import { resolveCreatureDamageExpression } from './creatureDamageExpression.js'
 import { resolveDnd5eCreatureWeaponBonuses } from './creatureFeatureGrantFold.js'
 import { DND5E_SYSTEM_ID } from './identity.js'
 import {
@@ -179,6 +180,7 @@ export const dnd5eAttackProfileCapabilityAdapter = {
     ),
   attackDamageDefenses: dnd5eAttackDamageDefenses,
   creatureWeaponBonuses: resolveDnd5eCreatureWeaponBonuses,
+  creatureDamageExpression: resolveCreatureDamageExpression,
   // Both come from the same proficiency bonus and ability modifier: the DC adds 8, the attack does not.
   creatureSpellcasting: ({ spellSaveDc }) => ({
     attackBonus: spellSaveDc - 8,

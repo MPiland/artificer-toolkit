@@ -21,7 +21,6 @@ import type {
 import {
   createSceneFogAreaPatch,
   createUniformSceneFogLayer,
-  projectSceneForViewer,
   sceneFogOwnerFailure,
   type ScenePoint
 } from '@artificer-toolkit/shared/vtt'
@@ -50,10 +49,8 @@ import type { EncounterRuleWarningDto } from '@artificer-toolkit/schema/shared/e
 import type { BindEncounterToPresentedSceneInputDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { sceneEncounterBindingSchema } from '@artificer-toolkit/schema/api/sceneRecipient'
 import { CampaignChatDrawer } from '../components/CampaignChatDrawer'
-import { withCharacterControllers } from '@artificer-toolkit/shared/campaign/characterControl'
 import {
   assignedCharacterTokenId,
-  characterControlAssignments,
   controlledActorByTokenId,
   controlledCharacters,
   createSceneAnnotation,
@@ -71,6 +68,7 @@ import {
 import { CampaignLiveLootPanel } from '../loot/CampaignLiveLootPanel'
 import { useCampaignLiveLoot } from '../loot/useCampaignLiveLoot'
 import { useVttTokenArtUrls } from './useVttTokenArtUrls'
+import { CampaignVttTokenInspector } from './CampaignVttTokenInspector'
 import { CampaignTabletopEncounterDrawer } from './CampaignTabletopEncounterDrawer'
 import { CampaignTabletopActionDrawer } from './CampaignTabletopActionDrawer'
 import { selectCurrentActionChoices } from './currentActionChoices.model'
@@ -106,18 +104,13 @@ import {
   canControlSceneToken,
   resolveViewTokenId,
   stageOverlays,
-  stageZoneLights,
   type VttActionPreview
 } from './vttSceneRenderer.model'
 import { travelFacingDegrees } from './vttFacing.model'
 import { legendaryOwnerToken, useStageAreaAim } from './useStageAreaAim'
+import { useStageViewerScene } from './useStageViewerScene'
 import { useVttTokenPresentations } from './useVttTokenPresentations'
-import {
-  buildTargetEntries,
-  describeTargetEntry,
-  type VttTargetingRequest
-} from './vttTargeting.model'
-import { CampaignVttTokenStatusList } from './CampaignVttTokenStatusList'
+import { buildTargetEntries, type VttTargetingRequest } from './vttTargeting.model'
 import { halfSpeedFieldsEntered, unnoticedZonesOf } from './CampaignVttCarefulMove.model'
 import { CampaignVttCarefulMoveChoice } from './CampaignVttCarefulMoveChoice'
 import { CampaignVttFacingChoice } from './CampaignVttFacingChoice'
@@ -584,25 +577,13 @@ export function CampaignVttStage({
       )
     }
   }, [scene, effectiveMode, activeEncounter, actorIdByTokenId])
-  // A Character's grantees control its linked tokens as its player does (D162).
-  const controlledScene = useMemo(
-    () =>
-      presentScene && (campaign.role !== 'OWNER' || gmPreviewUserId)
-        ? withCharacterControllers(presentScene, characterControlAssignments(campaign.memberships))
-        : presentScene,
-    [presentScene, campaign.role, campaign.memberships, gmPreviewUserId]
-  )
-  const renderedScene = useMemo(
-    () =>
-      controlledScene && campaign.role === 'OWNER' && gmPreviewUserId
-        ? projectSceneForViewer(
-            controlledScene,
-            { role: 'PLAYER', userId: gmPreviewUserId },
-            boundTokenControl
-          )
-        : controlledScene,
-    [controlledScene, campaign.role, gmPreviewUserId, boundTokenControl]
-  )
+  const { renderedScene, zoneLights } = useStageViewerScene({
+    boundTokenControl,
+    campaign,
+    gmPreviewUserId,
+    placedZones: encounterScene ? encounterSessionState?.placedZones : undefined,
+    scene: presentScene
+  })
   // A forced movement waiting on its source is picked on the board by whoever acts for it (D157).
   const { pending: destinationPending, pick: destinationPick } = useForcedMovementDestination({
     actorIdByTokenId,
@@ -633,6 +614,7 @@ export function CampaignVttStage({
     currentUserId: viewerUserId,
     encounter: activeEncounter,
     gameSystemId: campaign.gameSystemId,
+    gmPreview: gmPreviewUserId !== null,
     lootActorIds: liveLoot.lootActorIds,
     pending: pendingOccurrence ?? null,
     scene: renderedScene,
@@ -681,21 +663,8 @@ export function CampaignVttStage({
       renderedScene
     ]
   )
-  // The light the Run's placed zones shed, drawn and read for token visibility beside the Scene's own.
-  const renderedGrid = renderedScene?.grid
-  const zoneLights = useMemo(
-    () =>
-      encounterScene && renderedGrid
-        ? stageZoneLights(encounterSessionState?.placedZones ?? [], renderedGrid)
-        : undefined,
-    [encounterScene, encounterSessionState?.placedZones, renderedGrid]
-  )
   // A selection whose token left the Scene counts as no selection.
   const selectedSceneTokenId = scene?.tokens.find(({ id }) => id === selectedTokenId)?.id ?? null
-  // Hover or focus lists a token's statuses; otherwise the selected token's are listed.
-  const listedTokenId = inspectedTokenId ?? selectedSceneTokenId
-  const listedPresentation = listedTokenId ? tokenPresentations?.[listedTokenId] : undefined
-  const listedLabel = scene?.tokens.find((token) => token.id === listedTokenId)?.label ?? ''
   const hoveredTarget = inspectedTokenId
     ? targetEntries?.find((entry) => entry.tokenId === inspectedTokenId)
     : undefined
@@ -1397,6 +1366,7 @@ export function CampaignVttStage({
                 onSharePreviewsChange={setSharePreviews}
               />
               <CampaignVttSceneEnvironmentControls
+                gameSystemId={campaign.gameSystemId}
                 disabled={live.status !== 'CONNECTED'}
                 dispatch={(command) => dispatchRef.current(command)}
                 scene={scene}
@@ -1720,18 +1690,18 @@ export function CampaignVttStage({
               {scene.grid.kind === 'SQUARE' ? 'Square grid' : 'Gridless'}
             </span>
           </div>
-          {hoveredTarget ? (
-            <Text aria-live='polite' role='status' size='sm'>
-              {hoveredTarget.label}: {describeTargetEntry(hoveredTarget)}
-            </Text>
-          ) : null}
-          {listedPresentation?.dispositionLabel || listedPresentation?.statuses.length ? (
-            <CampaignVttTokenStatusList
-              dispositionLabel={listedPresentation.dispositionLabel}
-              label={listedLabel}
-              statuses={listedPresentation.statuses}
-            />
-          ) : null}
+          <CampaignVttTokenInspector
+            actorIdByTokenId={actorIdByTokenId}
+            actors={activeEncounter?.actors}
+            gameSystemId={campaign.gameSystemId}
+            gmPreview={gmPreviewUserId !== null}
+            inspectedTokenId={inspectedTokenId}
+            presentations={tokenPresentations}
+            renderer={renderer}
+            selectedTokenId={selectedSceneTokenId}
+            target={hoveredTarget}
+            tokens={renderedScene?.tokens}
+          />
           {turnableToken && !reactionFacingToken ? (
             <Button
               disabled={encounterCommand.isPending}

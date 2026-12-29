@@ -110,7 +110,8 @@ export async function publishRoomSceneUndo(input: {
       result: sceneCommandResultDtoSchema.parse({ ...result, replayed: true }),
       scene,
       header,
-      fogChanged: false
+      fogChanged: false,
+      explores: null
     }
   }
   if (request.input.expectedSceneVersion !== header.version)
@@ -242,7 +243,8 @@ export async function publishRoomSceneUndo(input: {
     result: sceneCommandResultDtoSchema.parse(result),
     scene: { ...applySceneDelta(scene, result.delta, result.version), fogLayers },
     header: readRoomSceneHeader(transaction, header.id),
-    fogChanged: restoredOwners.size > 0
+    fogChanged: restoredOwners.size > 0,
+    explores: null
   }
 
   function parseUndo(value: unknown) {

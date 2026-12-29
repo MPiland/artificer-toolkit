@@ -1761,6 +1761,15 @@ try {
               blocksMovementWhenClosed: true,
               initialState: 'CLOSED',
               openAngleDegrees: 90
+            },
+            // Keeps each player's token out of the other's sight; both still see part of the door.
+            {
+              id: crypto.randomUUID(),
+              kind: 'WALL',
+              a: { x: 24, y: 0 },
+              b: { x: 24, y: 64 },
+              blocksLight: true,
+              blocksMovement: true
             }
           ],
           tokens: [
@@ -1775,7 +1784,6 @@ try {
               position: { x: 8, y: 8 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 8
             },
             {
@@ -1789,7 +1797,6 @@ try {
               position: { x: 32, y: 8 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 8
             },
             {
@@ -1803,7 +1810,6 @@ try {
               position: { x: 56, y: 8 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 8
             }
           ]
@@ -2825,7 +2831,6 @@ try {
             position: tokenPosition,
             rotationDegrees: 0,
             senses: [],
-            vision: null,
             width: 100
           },
           {
@@ -2839,7 +2844,6 @@ try {
             position: { x: 324, y: 1024 },
             rotationDegrees: 0,
             senses: [],
-            vision: null,
             width: 100
           }
         ]
@@ -4247,7 +4251,7 @@ try {
             label: 'Movement reaction mover',
             ...movementPath
           },
-          reactor: fixture.reactor,
+          reactor: { ...fixture.reactor, label: 'Movement reaction reactor' },
           evidenceDirectory: fileURLToPath(
             new URL(
               `../../../local-validation/local-convex-proofs/${passageBrowser ? 'scene-passage-coordinator-20260914' : 'scene-reaction-coordinator-20260913'}/browser/attempt-${Date.now()}/`,
@@ -4398,6 +4402,17 @@ try {
               )
               return
             }
+            // Convex sends a player no token but their own (D239); the browser checks what the room
+            // sends of the reactor.
+            const assertReactorStaysInRoom = () =>
+              assert.rejects(
+                () =>
+                  readAuthoritativeSceneToken(player.client, {
+                    sceneId: fixture.scene.liveSceneId,
+                    tokenId: fixture.reactor.tokenId
+                  }),
+                /Cutover fixture token is absent from the authoritative Scene\./
+              )
             const [ownerToken, playerToken, run, occurrence] = await Promise.all([
               readAuthoritativeSceneToken(owner.client, {
                 sceneId: fixture.scene.liveSceneId,
@@ -4433,22 +4448,7 @@ try {
               assert.equal(run.id, fixture.run.id)
               if (stage === 'reconnected' || stage === 'replayed')
                 await assertRecipientConvergence()
-              // Movement exploration persists after the reactor leaves the current vision range.
-              if (stage !== 'hydrated') {
-                await readAuthoritativeSceneToken(player.client, {
-                  sceneId: fixture.scene.liveSceneId,
-                  tokenId: fixture.reactor.tokenId
-                })
-              } else {
-                await assert.rejects(
-                  () =>
-                    readAuthoritativeSceneToken(player.client, {
-                      sceneId: fixture.scene.liveSceneId,
-                      tokenId: fixture.reactor.tokenId
-                    }),
-                  /Cutover fixture token is absent from the authoritative Scene\./
-                )
-              }
+              await assertReactorStaysInRoom()
               if (stage === 'passage-issued') {
                 assert.equal(occurrence?.kind, 'MOVEMENT_PASSAGE_CHOICE')
                 assert.equal(actionAllowanceUsed(run, fixture.mover.actorId), 0)
@@ -4496,22 +4496,7 @@ try {
               )
             assert.equal(run.id, fixture.run.id)
             if (stage === 'reconnected' || stage === 'replayed') await assertRecipientConvergence()
-            // The revealed, non-hidden reactor remains in the player's explored area.
-            if (stage !== 'hydrated') {
-              await readAuthoritativeSceneToken(player.client, {
-                sceneId: fixture.scene.liveSceneId,
-                tokenId: fixture.reactor.tokenId
-              })
-            } else {
-              await assert.rejects(
-                () =>
-                  readAuthoritativeSceneToken(player.client, {
-                    sceneId: fixture.scene.liveSceneId,
-                    tokenId: fixture.reactor.tokenId
-                  }),
-                /Cutover fixture token is absent from the authoritative Scene\./
-              )
-            }
+            await assertReactorStaysInRoom()
             if (stage === 'reaction-resolved') {
               assert.equal(occurrence, null)
               assert.notDeepEqual(run, fixture.run, 'The selected reaction must advance the Run.')

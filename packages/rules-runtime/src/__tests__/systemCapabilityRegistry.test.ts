@@ -6,7 +6,8 @@ import {
   armorClassCapabilityRegistry,
   characterActionCapabilityRegistry,
   characterProgressionCapabilityRegistry,
-  creatureConditionCapabilityRegistry
+  creatureConditionCapabilityRegistry,
+  equipmentModifierCapabilityRegistry
 } from '../platformPolicyModules.js'
 import {
   attackProfileCapabilityRegistry,
@@ -253,6 +254,7 @@ describe('installed D&D capability adapters', () => {
     ['character-action', characterActionCapabilityRegistry],
     ['character-progression', characterProgressionCapabilityRegistry],
     ['character-rule-action', characterRuleActionSystemAdapterRegistry],
+    ['equipment-modifier', equipmentModifierCapabilityRegistry],
     ['encounter-feature-action', encounterFeatureActionCapabilityRegistry],
     ['execution-outcome', executionOutcomeCapabilityRegistry],
     ['legendary-action', legendaryActionEligibilityCapabilityRegistry],
@@ -268,6 +270,7 @@ describe('installed D&D capability adapters', () => {
     ['character-action', characterActionCapabilityRegistry],
     ['character-progression', characterProgressionCapabilityRegistry],
     ['character-rule-action', characterRuleActionSystemAdapterRegistry],
+    ['equipment-modifier', equipmentModifierCapabilityRegistry],
     ['encounter-feature-action', encounterFeatureActionCapabilityRegistry],
     ['execution-outcome', executionOutcomeCapabilityRegistry],
     ['legendary-action', legendaryActionEligibilityCapabilityRegistry],

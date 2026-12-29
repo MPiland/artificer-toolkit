@@ -153,6 +153,13 @@ export async function discoverTurnLegendaryWindows(input: {
     (actor) => actor.kind === 'CREATURE' && !defeatedActorIds.has(actor.id)
   )
   if (actors.length === 0) return []
+  // Nor is a Character who left the Campaign, whose state no rule reads (D81).
+  const targetableActorIds = input.actors
+    .filter(
+      (actor) =>
+        !defeatedActorIds.has(actor.id) && !(actor.kind === 'CHARACTER' && actor.frozenState)
+    )
+    .map((actor) => actor.id)
   // A Legendary Action candidate requires a fixed, unscaled Feature charge pool.
   if (
     actors.every((actor) => {
@@ -231,11 +238,7 @@ export async function discoverTurnLegendaryWindows(input: {
     const options = candidates
       .filter((candidate) => candidate.ownerActorId === ownerActorId)
       .flatMap((candidate) => {
-        const option = optionForCandidate(
-          candidate,
-          input.state.actorIds.filter((actorId) => !defeatedActorIds.has(actorId)),
-          input.tokenBoundActorIds
-        )
+        const option = optionForCandidate(candidate, targetableActorIds, input.tokenBoundActorIds)
         if (!option) return []
         if (candidatesByOptionId.has(option.optionId))
           throw new Error('Legendary Action choice identity is ambiguous.')

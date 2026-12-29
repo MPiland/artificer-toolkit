@@ -74,7 +74,6 @@ function token(id: string, position: ScenePoint): SceneToken {
     position,
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 10
   }
 }

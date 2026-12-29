@@ -126,6 +126,18 @@ Candidate, not yet registered. From the first real users on, every stored-shape 
 
 - **Player-driven zone state changes (user ruling 2026-11-16, "GM now, player later"):** today the GM ignites Oil (IGNITE_ZONE) and destroys Prismatic Wall layers by command. Enhancement: the acting player lights Oil (spends an action, needs a fire source) and attacks or casts at a Prismatic Wall layer with the engine checking its destruction criterion. Needs zone targeting and action-economy rules. Estimate 5-8 over the GM commands.
 
+- **Player dice styles (user direction, 2026-12-28):**
+  - **Today:** every die uses the Forged style (SHEET-9). The models already keep body, edge, number and accent apart, so a style is a set of materials over the same models.
+  - **Picker:** players choose a style and its body, edge, number and accent colours.
+  - **Galaxy and clear resin:** clear dice with flakes in the resin, or with a galaxy or glitter core inside and metallic numbers. The player picks the core's colours. This needs a see-through body material and a core inside the same models.
+  - **Premium styles:** paid styles at a small price. Card fees take about a third of a $0.99 sale, so compare packs or prepaid credit first.
+
+- **Homebrew tag on Campaign listings (orchestrator proposal, 2026-12-28, not decided):** a GM marks a listing "homebrew welcome" and players filter Discover by it.
+
+- **Marketing to paid GMs (user direction, 2026-12-28):** advertise the paid GM tier harder after launch.
+
+- **Large-map speed check:** measure the live table on a big map with many tokens before any marketing copy mentions speed.
+
 ### Deferred edge cases (watch for in real use)
 
 - **Two Builder windows on one draft (UAT-BUILDER-2 script review, 2026-12-28):** both windows save to the same draft generation, so the last save wins without a warning. A window is refused only after the draft is finalized, discarded or reopened elsewhere. Fix if seen: compare a save revision and offer a reload.

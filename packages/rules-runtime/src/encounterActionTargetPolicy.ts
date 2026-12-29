@@ -10,7 +10,7 @@ import {
   classifySquareGridFootprintFacingArcs,
   enumerateSquareGridFootprint
 } from '@artificer-toolkit/shared/vtt/optionalCombatGeometry'
-import { lengthMeasurementInSceneUnits } from '@artificer-toolkit/shared/vtt/sceneReducer'
+import { lengthMeasurementInSceneUnits } from '@artificer-toolkit/shared/vtt/sceneMeasurement'
 import { measureSceneTokenFootprintDistance } from '@artificer-toolkit/shared/vtt/sceneCombatPerception'
 import { sceneRangeBand } from '@artificer-toolkit/shared/vtt/sceneRange'
 import { type SceneGrid, type SceneToken } from '@artificer-toolkit/shared/vtt/scene'

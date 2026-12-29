@@ -23,7 +23,7 @@ import {
   type EncounterRunState
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { readRunActors, readRunState, replaceRunActor } from './documents.js'
-import { createActiveRuleEffectStore } from './effectStore.js'
+import { createActiveRuleEffectStore, listActorRuleEffects } from './effectStore.js'
 import { reconcileNativeMaintenanceOwners } from './maintenanceOwnerPersistence.js'
 import type { EncounterCharacterWriteTransaction } from './ports.js'
 import type { EncounterDocument } from './store.js'
@@ -50,7 +50,7 @@ export async function persistEncounterGrantTicks(
   const holders = await Promise.all(
     actors.map(async (actor) => ({
       actor,
-      effects: await store.list(turnEffectOwner(actor, state.id))
+      effects: await listActorRuleEffects(ctx, actor, state.id)
     }))
   )
   const expired: ActiveRuleEffectRecord[] = []
@@ -106,7 +106,10 @@ export async function persistCarriedEffectResumes(
   const state = readRunState(row)
   if (state.status !== 'PREPARED') return
   const store = createActiveRuleEffectStore(ctx)
-  const actors = await readRunActors(ctx, state)
+  // A Character who left the Campaign resumes nothing (D81).
+  const actors = (await readRunActors(ctx, state)).filter(
+    (actor) => actor.kind !== 'CHARACTER' || !actor.frozenState
+  )
   const holders = await Promise.all(
     actors
       .filter((actor) => actor.kind === 'CHARACTER')
@@ -205,7 +208,7 @@ export async function persistEncounterIdleTurnCheck(
   const actors = await readRunActors(ctx, state)
   const actor = actors.find(({ id }) => id === input.turnActorId)
   const mark = actor && encounterActorIdleTurnMark(actor)
-  if (!actor || mark === null) return
+  if (!actor || mark === null || (actor.kind === 'CHARACTER' && actor.frozenState)) return
   const owner = turnEffectOwner(actor, state.id)
   const store = createActiveRuleEffectStore(ctx)
   const characterRules =

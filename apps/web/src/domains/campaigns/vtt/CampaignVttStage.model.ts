@@ -217,7 +217,6 @@ export function createSceneToken(
     position,
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: size
   }
 }

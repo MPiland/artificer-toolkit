@@ -88,12 +88,13 @@ export function defeatedEncounterActorIds(
 }
 
 /**
- * The actors whose turns initiative skips: the defeated (D63, D96) and the absent (D82, D128), but
- * not one an effect holds out of play that keeps its turn (D178). All keep their place in the round.
+ * The actors whose turns initiative skips: the defeated (D63, D96), the absent (D82, D128) and the
+ * Characters who left the Campaign (D74, D81), but not one an effect holds out of play that keeps
+ * its turn (D178). All keep their place in the round.
  */
 export function skippedEncounterActorIds(
   actors: readonly ({ id: string; absence: EncounterActorAbsenceDto | null } & (
-    | { kind: 'CHARACTER'; sourceId: string }
+    | { kind: 'CHARACTER'; sourceId: string; frozenState: object | null }
     | { kind: 'CREATURE' | 'CUSTOM'; defeated: boolean }
   ))[],
   deadCharacterIds: DeadCharacterIds
@@ -103,7 +104,9 @@ export function skippedEncounterActorIds(
       .filter(
         (actor) =>
           (actor.absence !== null && actor.absence !== 'EFFECT_KEEPS_TURN') ||
-          (actor.kind === 'CHARACTER' ? deadCharacterIds.has(actor.sourceId) : actor.defeated)
+          (actor.kind === 'CHARACTER'
+            ? actor.frozenState !== null || deadCharacterIds.has(actor.sourceId)
+            : actor.defeated)
       )
       .map((actor) => actor.id)
   )

@@ -504,7 +504,11 @@ reconcile them (`reconcileCharacterHolds`) and release removes them (`releaseCha
 Convex play, preference and rest writes reject a held Character; a checkpoint accepts writes for an
 unassigned Character this epoch still holds. A GM removal of a Character takes it out of initiative but
 keeps its actor until the Run ends (D82). Room reconciliation clamps current HP to the evaluated
-maximum.
+maximum. The room uses the same rule when it reads a changed Character
+([heldCharacterIds](../../apps/session-worker/src/roomHeldCharacters.ts)): it keeps its own play and
+active effects for a Character an ACTIVE Run holds, and takes Convex's for any other once Convex's play
+clock (`streamVersion`) is ahead. An effect that ended in Convex leaves the room as a `FORGET` write,
+which no checkpoint publishes.
 
 **Active Character swaps (D236).** When a player's Active Character changes while their benched Character stands as an unfrozen actor in an
 open Run the room holds, the room puts the new Character into that actor
@@ -553,11 +557,30 @@ Character (`readEncounterCharacterStates`); outside a held Run the same state is
 A Run the room never hydrated this epoch is covered at release by
 `reconcileOpenRunsAtRelease` in Convex. Checkpoint ingestion rejects an open Run's actor row that names a
 departed controller or an unassigned unfrozen Character. Scene vision composition (`composeRoomSceneVision`)
-skips such an actor, and a frozen one, so a departure never fails activation: it binds no Character vision
+skips such an actor, and a frozen one, so a departure never fails activation: it binds no Character vision,
+and a linked token whose Character no active member has assigned gets none either
 (`isDepartedCharacterActor`, the same departed test as `readEncounterCharacterStates`). Commands that
 would read a departed actor's Character (its ACTOR/EFFECTS rules capture, or moving its token) refuse with
 the domain rejection `TARGET_UNAVAILABLE` ("That Character has left the Campaign.") rather than an
 internal error.
+
+A turn never waits on a departed Character. It is asked for no initiative roll or declaration, keeps a seat
+in each round (`seatDepartedActors`), and its turns are skipped (`skippedEncounterActorIds`). A turn's rules
+capture names such actors in the `departedActors` of its INPUTS part and reads no Character for them. A
+pending turn decision was prepared with the Character still in play and has persisted nothing else, so the
+departure discards it (`discardPendingTurnDecision`, a VOID command by the Campaign owner): the GM starts or
+ends that turn again and the others declare again. The reconcile also discards one still pending from before
+an earlier freeze when the decision counts the frozen actor (`turnDecisionNeedsDepartedCharacter`), which
+recovers a Run already waiting on it. The Encounter revision fence compares only the Characters the lease
+observes, which are the assigned ones.
+
+Nor can anything else be answered for a departed Character: the room plans nothing for their actor, and
+movement reaction facts leave them out, so other creatures still move and react. A pending action or move
+that only they could carry on is not discarded; the GM's void closes it and applies nothing, where it would
+otherwise be refused or declined (`readRuleOccurrenceVoid`): their Concentration, repeat or massive-damage
+save (with every save queued behind it also theirs), their concealment, escape or check action, a move
+contest they are in, and any decision inside their own move. A queue that still holds another creature's
+save stays refused.
 
 **Hold ends (D152).** The same post-commit task then runs the relationship end sweep
 ([roomRelationshipEnds.ts](../../apps/session-worker/src/roomRelationshipEnds.ts)) on the journal head. For
@@ -869,17 +892,46 @@ does not replace the chain.
 separate. Raw rows are what checkpoints carry; vision is recomputed. Native storage-row helpers are in
 `roomSceneRecords.ts`.
 
-**Token senses (current, VTT_UI-3.4, VTT_UI-5.2).** A token's `vision` is authored only, and fog follows authored
-vision only. Composition (`resolveSceneActorVision`, keyed by bound Encounter actor) writes a bound
+**What a player sees (current, VTT_UI-10, D239).** A token has no sight settings. The room works out each
+player's view from the Scene's light, lights, darkness areas and Encounter zone light (D108 precedence), their
+tokens' senses, conditions that suppress sight, and walls. `createSceneSight` and `sceneTokenVisibility`
+(`packages/shared/src/domains/vtt/sceneSight.ts`) are the one rule, over the same illumination resolver as combat
+perception. A player is sent their own tokens and the creatures one of their tokens sees:
+
+- With fog `OFF`, light alone shows a creature. In ordinary or magical darkness a sense must reach it, and walls
+  block that sense unless it is felt (tremorsense). With fog on, walls also block a lit view, and the creature must
+  stand on explored ground.
+- A token whose actor has its visual senses suppressed (`SENSE_SUPPRESS`, read from the condition's authored rules)
+  keeps only its senses that do not rely on sight. Composition marks it `sightSuppressed`; the map turns black
+  outside those senses until the condition ends.
+- Fog clears only ground a controlled token sees by light or by a sense. Moves and light, darkness, door, wall, fog
+  mode and Scene light edits explore it; an Encounter or Sheet effect that changes light or senses explores at the
+  next of those.
+- An Encounter is not needed (D239). A token bound to an actor of the ACTIVE Run on the Scene sees as that actor.
+  Any other token linked by `characterId` sees as its assigned Character: the same senses, conditions, effects and
+  carried light, read from the Character, so starting or ending an Encounter changes nothing. A condition set on the
+  Sheet reaches the map through the CHARACTER `INVALIDATE_INPUTS`. A Creature or custom token outside an Encounter
+  has no source of senses.
+
+The rule applies to every path that reaches a player: `STATE_SYNC` and Scene deltas
+(`projectSceneDeltaForViewer` adds and removes creatures as each player's view changes, and sends only
+`SCENE_VERSION` when nothing they see changed), drag previews, and the Encounter and Campaign summary feeds through
+`visibleTokenIds`. A GM reveal (D131) lists an unseen creature; it never sends its token. When a command changes
+senses, conditions or zone light, the room rebuilds and broadcasts `STATE_SYNC`. Convex cannot know this
+runtime state, so its recipient reads send a player no token but their own (`scenes/recipientVisibility.ts`) until
+the room syncs. The renderer shades what arrived; it holds no visibility rule of its own.
+
+**Token senses (current, VTT_UI-3.4, VTT_UI-5.2, VTT_UI-10).** Composition (`resolveSceneActorVision`, keyed by the
+bound Encounter actor or, outside one, by the linked Character) writes a
 token's senses (Darkvision, Blindsight, Tremorsense, Truesight and similar) to the token's `senses`: a
 Character's granted senses or a Creature's structured stat-block senses (D111), both pinned to the
 System's Sense definitions by the one `createActorSensePinner` and derived by the one
-`deriveActorSceneVision` (`packages/rules-runtime/src/actorSenses.ts`). An unbound token carries none
+`deriveActorSceneVision` (`packages/rules-runtime/src/actorSenses.ts`). A token with neither carries none
 (`apps/session-worker/src/roomSceneVision.ts`). Senses are player-private: `projectSceneForViewer` and
 both Scene delta projections empty `senses` on every token the PLAYER does not control, using the
 room's per-viewer bound-token control
 (`#boundTokenControl`, ADR 0034; no current play authorization reads as no control). The GM sees all
-senses. The client renderer applies the view token's senses on top of authored lighting.
+senses. The client renderer applies the view token's senses on top of the Scene's lighting.
 Senses are never persisted. One storage rule enforces it: `sceneStoredTokenDtoSchema`
 (`packages/schema/src/api/vttScenes.ts`) rejects a token with senses. Scene definition batches
 (scenes/definitions:append, via `appendSceneDefinitionInputSchema`) and room checkpoints
@@ -965,7 +1017,9 @@ through its R2 binding (`roomContentSnapshots.ts`, `contentSnapshotStorage.ts`; 
 browser delivery under `/content/`, `contentSnapshots.ts`) and checks current built revisions, authorized scope, byte length,
 SHA-256, headers, canonical schemas and root count and order before using them. Verified objects stay in
 memory under their complete manifest; invalidation reloads affected content before replacing stored
-inputs, and a failed load leaves prior SQLite inputs intact. Objects are content-addressed, so the one
+inputs, and a failed load leaves prior SQLite inputs intact. A head whose scheduled build has not caught up
+with its content is refused as pending (`ContentSnapshotBuildPendingError`) and a command waits for it
+(`retryPreparation`, below); a missing, out-of-scope or failed-build head is an internal error. Objects are content-addressed, so the one
 `RoomContentSnapshots` loader a room instance holds reads and verifies each object once for every
 manifest that names it (the Campaign and each Character share their sources), at most six storage reads
 at a time, and keeps only the latest object per scope, kind and part; a failed read is not kept. After
@@ -1199,8 +1253,8 @@ checkpoints. Fog of war is opt-in per Scene (ADR 0034): new Scenes start with fo
 counts as explored and nothing is derived, previewed or painted. `SHARED_PARTY` shares one player's
 exploration with the party; `PER_PLAYER` keeps recipient-owned layers. The GM changes the mode with
 `SET_SCENE_FOG_MODE`; stored layers are kept while fog is `OFF`, and manual fog writes and
-`FOG_AREA_PREVIEW` are refused. The room renders each sample from its cached Scene and authored
-vision, validates bounded movement geometry and projects private state per admitted recipient. Hidden
+`FOG_AREA_PREVIEW` are refused. The room renders each sample from its cached Scene, works out
+each recipient's view at the sampled position, validates bounded movement geometry and projects private state per admitted recipient. Hidden
 tokens, unrevealed barriers, GM annotations, DM-preview fog and other recipient-private state never enter
 a broader broadcast.
 
@@ -1358,12 +1412,13 @@ outside change that a reload picks up mid-command (an Encounter created in Conve
 without a notice) costs that one command a retry, and the same command ID resent is answered by the
 journal. The development room client (`developmentHttpClient.ts`) resends such an Encounter or
 Encounter-binding command up to twice.
-Both errors extend `RetryableCommandError` (`nativeRulesRevisions.ts`), which `encounterCommandRefusal` and
+These errors extend `RetryableCommandError` (`nativeRulesRevisions.ts`), which `encounterCommandRefusal` and
 the Scene-command refusal map to that try-again refusal by class. An input that changes while a command is
 being prepared (a GM edit to Campaign or System content between two reads, `RulesRevisionChangedError`) is
 not refused at once: `retryPreparation` (`roomPreparationRetry.ts`) wraps the one preparation-and-commit
 transaction of the Encounter, Sheet, Scene edit, Scene geometry and binding commands (`#prepareWithRetry`),
-rolls it back, reloads authorization (`#refreshAuthorization`, so held inputs reload against the new
+rolls it back, waits 1.5 s first when the cause is content whose snapshot build is behind
+(`ContentSnapshotBuildPendingError`), reloads authorization (`#refreshAuthorization`, so held inputs reload against the new
 revisions) and prepares again, at most `MAX_PREPARATION_RETRIES` (2) times; past that the error reaches the
 try-again refusal. Only the transaction repeats; the journal commit lives in the commit fence, so a retry
 never commits twice and idempotency and replay are untouched. Dice reach a command only through the

@@ -5,14 +5,17 @@ import {
   campaignSceneStateDtoSchema,
   type CampaignSceneStateDto
 } from '@artificer-toolkit/schema/api/vttScenes'
+import type { SignedVttMapDeliveryDto } from '@artificer-toolkit/schema/api/media'
 import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
+  projectSceneForViewer,
   requireSceneIlluminationLevel,
   resolveSceneIlluminationAt,
   SceneBarrierIndex,
   type ScenePoint
 } from '@artificer-toolkit/shared/vtt'
+import forestClearing from '../../../marketing/assets/maps/forest-clearing.webp'
 import { tabletopCurrentUserId, tabletopLiveScene } from './CampaignTabletop.stories.fixtures'
 import { createVttSceneRenderer, type VttSceneRenderer } from './vttSceneRenderer'
 import {
@@ -44,7 +47,7 @@ const emptyScene = validated(campaignSceneStateDtoSchema)({
   doorStates: {},
   fogMode: 'OFF',
   lights: [],
-  tokens: [{ ...ember, vision: null }]
+  tokens: [{ ...ember }]
 })
 
 function lightAt(id: string, x: number, bright: number, dim: number): Light {
@@ -86,6 +89,7 @@ type Sample = ReturnType<VttSceneRenderer['sampleDarkness']>[number]
 function LightingFixture({
   boundTokenId,
   later,
+  mapDelivery = null,
   previewTokenId,
   role = 'PLAYER',
   samplePoints = [],
@@ -96,6 +100,7 @@ function LightingFixture({
   boundTokenId?: string
   /** A later state the room sends to the same renderer, as a Scene edit does mid-session. */
   later?: { previewTokenId?: string | undefined; scene: CampaignSceneStateDto }
+  mapDelivery?: SignedVttMapDeliveryDto | null
   /** The GM's token-view preview: draws what a Player controlling this Token sees. */
   previewTokenId?: string
   role?: 'OWNER' | 'PLAYER'
@@ -132,6 +137,15 @@ function LightingFixture({
       }
       renderer = nextRenderer
       const boundTokenControl = new Map<string, boolean>()
+      // A Player's renderer gets only what the room sends them.
+      const sent = (state: CampaignSceneStateDto, control: ReadonlyMap<string, boolean>) =>
+        role === 'PLAYER'
+          ? projectSceneForViewer(
+              state,
+              { role, userId: tabletopCurrentUserId },
+              { boundTokenControl: control, illuminationLevels, zoneLights: [] }
+            )
+          : state
       const resolvedViewTokenId = view
         ? resolveViewTokenId({
             assignedTokenId: view.assignedTokenId,
@@ -147,19 +161,23 @@ function LightingFixture({
       const update = {
         boundTokenControl,
         currentUserId: tabletopCurrentUserId,
-        mapDelivery: null,
+        mapDelivery,
         mode: 'PLAY',
         previewTokenId,
         role,
-        scene,
+        scene: sent(scene, boundTokenControl),
         tool: 'SELECT',
         viewTokenId: resolvedViewTokenId
       } as const
       nextRenderer.update(update)
       if (boundTokenId) {
-        nextRenderer.update({ ...update, boundTokenControl: new Map([[boundTokenId, true]]) })
+        const control = new Map([[boundTokenId, true]])
+        nextRenderer.update({ ...update, boundTokenControl: control, scene: sent(scene, control) })
       }
-      if (later) nextRenderer.update({ ...update, ...later })
+      if (later) {
+        const scene = sent(later.scene, boundTokenControl)
+        nextRenderer.update({ ...update, ...later, scene })
+      }
       setSamples(nextRenderer.sampleDarkness(samplePoints))
       setDiagnostics(nextRenderer.getDiagnostics())
     })
@@ -167,7 +185,7 @@ function LightingFixture({
       disposed = true
       renderer?.destroy()
     }
-  }, [boundTokenId, later, previewTokenId, role, samplePoints, scene, view])
+  }, [boundTokenId, later, mapDelivery, previewTokenId, role, samplePoints, scene, view])
 
   return (
     <section aria-label='Lighting fixture' style={{ display: 'grid', gap: 12, padding: 16 }}>
@@ -206,18 +224,22 @@ async function readLighting(canvasElement: HTMLElement) {
 }
 
 /**
- * The overlay alpha D108's precedence gives a point, from the real resolver. A GM's see-all view
- * draws the same classes at the capped strength.
+ * What D108's precedence draws at a point, from the real resolver. A Player's ordinary darkness is
+ * the night tint, not the overlay; a GM's see-all view draws every class at the capped strength.
  */
-function expectedAlpha(scene: CampaignSceneStateDto, point: ScenePoint, strength = 1): number {
+function expectedSample(scene: CampaignSceneStateDto, point: ScenePoint, strength: number) {
   const { illumination } = resolveSceneIlluminationAt(
     scene,
     point,
     new SceneBarrierIndex(scene.barriers),
     illuminationLevels
   )
-  const { renderClass } = requireSceneIlluminationLevel(illuminationLevels, illumination)
-  return illuminationOverlayAlpha(renderClass) * strength
+  const { renderClass, suppressesLight } = requireSceneIlluminationLevel(
+    illuminationLevels,
+    illumination
+  )
+  const night = strength === 1 && renderClass === 'DARK' && !suppressesLight
+  return { alpha: night ? 0 : illuminationOverlayAlpha(renderClass) * strength, night }
 }
 
 function expectSamplesMatchResolver(
@@ -229,7 +251,9 @@ function expectSamplesMatchResolver(
   expect(samples).toHaveLength(points.length)
   for (const [index, point] of points.entries()) {
     expect(samples[index]!.point).toEqual(point)
-    expect(samples[index]!.alpha).toBeCloseTo(expectedAlpha(scene, point, strength), 1)
+    const expected = expectedSample(scene, point, strength)
+    expect(samples[index]!.alpha).toBeCloseTo(expected.alpha, 1)
+    expect(samples[index]!.night).toBe(expected.night)
   }
 }
 
@@ -261,8 +285,7 @@ export const BrightAndDimLights: Story = {
     expect(lighting).toMatchObject({
       ambientIllumination: 'BRIGHT',
       brightLightCount: 2,
-      dimLightCount: 1,
-      visionCount: 0
+      dimLightCount: 1
     })
     expect(description).not.toContain('Lighting.')
     // The drawn tint layer: the first light's dim reach then its bright core, the second's core,
@@ -318,12 +341,12 @@ export const DimRoomDrawsHalfDarkness: Story = {
   }
 }
 
-export const DarkRoomDrawsFullDarkness: Story = {
+export const DarkRoomDrawsTheNightTint: Story = {
   args: { samplePoints: ambientRoomPoints, scene: darkRoom },
   play: async ({ canvasElement }) => {
     const { samples } = await readLighting(canvasElement)
     expectSamplesMatchResolver(darkRoom, samples, ambientRoomPoints)
-    expect(samples.every((sample) => sample.alpha > 0.95)).toBe(true)
+    expect(samples.every((sample) => sample.night && sample.alpha === 0)).toBe(true)
   }
 }
 
@@ -351,8 +374,9 @@ export const LightsPushBackAmbientDarkness: Story = {
       expect.closeTo(0, 1),
       expect.closeTo(illuminationOverlayAlpha('DIM'), 1),
       expect.closeTo(0, 1),
-      expect.closeTo(1, 1)
+      expect.closeTo(0, 1)
     ])
+    expect(samples.map((sample) => sample.night)).toEqual([false, false, false, true])
   }
 }
 
@@ -378,9 +402,10 @@ export const TorchLightsAnOrdinaryDarknessZone: Story = {
     expect(samples.map((sample) => sample.alpha)).toEqual([
       expect.closeTo(0, 1),
       expect.closeTo(illuminationOverlayAlpha('DIM'), 1),
-      expect.closeTo(1, 1),
+      expect.closeTo(0, 1),
       expect.closeTo(0, 1)
     ])
+    expect(samples.map((sample) => sample.night)).toEqual([false, false, true, false])
   }
 }
 
@@ -401,10 +426,10 @@ export const MagicalDarknessStaysBlackOverATorch: Story = {
     const { samples } = await readLighting(canvasElement)
     expectSamplesMatchResolver(torchInMagicalDarkness, samples, torchInMagicalDarknessPoints)
     // The torch sits inside the zone yet cannot light it; its dim reach outside still shines,
-    // and the dark beyond that reach stays dark.
+    // and the ordinary dark beyond that reach is only night.
     expect(samples[0]!.alpha).toBeGreaterThan(0.95)
     expect(samples[1]!.alpha).toBeCloseTo(illuminationOverlayAlpha('DIM'), 1)
-    expect(samples[2]!.alpha).toBeGreaterThan(0.95)
+    expect(samples.map((sample) => sample.night)).toEqual([false, false, true])
   }
 }
 
@@ -435,8 +460,7 @@ export const WallBlocksALightInTheDrawnOverlay: Story = {
     expectSamplesMatchResolver(litRoomWithWall, samples, litRoomWithWallPoints)
     expect(samples[0]!.alpha).toBeCloseTo(0, 1)
     // Within the torch's reach but behind the wall: still dark.
-    expect(samples[1]!.alpha).toBeGreaterThan(0.95)
-    expect(samples[2]!.alpha).toBeGreaterThan(0.95)
+    expect(samples.map((sample) => sample.night)).toEqual([false, true, true])
   }
 }
 
@@ -473,7 +497,7 @@ export const ClosedDoorBlocksALightInTheDrawnOverlay: Story = {
     const { samples } = await readLighting(canvasElement)
     expectSamplesMatchResolver(closedDoorScene, samples, doorPoints)
     expect(samples[0]!.alpha).toBeCloseTo(0, 1)
-    expect(samples[1]!.alpha).toBeGreaterThan(0.95)
+    expect(samples.map((sample) => sample.night)).toEqual([false, true])
   }
 }
 
@@ -593,65 +617,6 @@ export const LightAndHeavyObscurement: Story = {
   }
 }
 
-const sightScene = validated(campaignSceneStateDtoSchema)({
-  ...emptyScene,
-  tokens: [
-    {
-      ...ember,
-      position: { x: 400, y: 450 },
-      vision: {
-        angleDegrees: 360,
-        brightRange: 15,
-        dimRange: 30,
-        directionDegrees: 0,
-        enabled: true
-      }
-    },
-    {
-      ...warden,
-      hidden: false,
-      position: { x: 900, y: 450 },
-      vision: {
-        angleDegrees: 90,
-        brightRange: 100,
-        dimRange: 200,
-        directionDegrees: 0,
-        enabled: true
-      }
-    }
-  ]
-})
-
-export const PlayerVision: Story = {
-  args: { role: 'PLAYER', scene: sightScene },
-  play: async ({ canvasElement }) => {
-    const { description, lighting } = await readLighting(canvasElement)
-    // Only the Token this Player controls shows its senses; the Warden's sight stays unseen.
-    expect(lighting.visionCount).toBe(1)
-    expect(description).toContain('Vision: Ember')
-    expect(description).not.toContain(`Vision: Ember, ${warden.label}`)
-  }
-}
-
-export const ActorControlRevealsVision: Story = {
-  args: { boundTokenId: warden.id, role: 'PLAYER', scene: sightScene },
-  play: async ({ canvasElement }) => {
-    const { description, lighting } = await readLighting(canvasElement)
-    // Control of the Warden's actor arrives alone, with an unchanged Scene.
-    expect(lighting.visionCount).toBe(2)
-    expect(description).toContain(`Vision: Ember, ${warden.label}`)
-  }
-}
-
-export const GmFullViewDrawsNoVision: Story = {
-  args: { role: 'OWNER', scene: sightScene },
-  play: async ({ canvasElement }) => {
-    const { description, lighting } = await readLighting(canvasElement)
-    expect(lighting.visionCount).toBe(0)
-    expect(description).not.toContain('Vision:')
-  }
-}
-
 const previewScene = validated(campaignSceneStateDtoSchema)({
   ...darkRoom,
   tokens: [
@@ -660,14 +625,7 @@ const previewScene = validated(campaignSceneStateDtoSchema)({
       ...warden,
       controlledByUserIds: [],
       hidden: false,
-      position: { x: 900, y: 450 },
-      vision: {
-        angleDegrees: 90,
-        brightRange: 100,
-        dimRange: 200,
-        directionDegrees: 0,
-        enabled: true
-      }
+      position: { x: 900, y: 450 }
     }
   ]
 })
@@ -680,10 +638,9 @@ const previewPoints = [
 export const GmSeesTheWholeMapAtCappedDarkness: Story = {
   args: { role: 'OWNER', samplePoints: previewPoints, scene: previewScene },
   play: async ({ canvasElement }) => {
-    const { lighting, samples } = await readLighting(canvasElement)
+    const { samples } = await readLighting(canvasElement)
     expectSamplesMatchResolver(previewScene, samples, previewPoints, gmDarknessCapAlpha)
     expect(samples.every((sample) => !sample.masked)).toBe(true)
-    expect(lighting.visionCount).toBe(0)
   }
 }
 
@@ -692,16 +649,18 @@ export const GmPreviewsOneTokensView: Story = {
     previewTokenId: warden.id,
     role: 'OWNER',
     samplePoints: previewPoints,
-    scene: previewScene
+    scene: previewScene,
+    view: { assignedTokenId: null, selectedTokenId: null }
   },
   play: async ({ canvasElement }) => {
-    const { description, lighting, samples } = await readLighting(canvasElement)
-    // The preview draws what a Player controlling the Warden sees: full darkness, and only the
-    // Warden's sight polygon visible. The point behind it is outside its 90 degree sight.
+    const { samples, tokens, viewTokenId } = await readLighting(canvasElement)
+    expect(viewTokenId).toBe(warden.id)
+    // The preview draws what a Player controlling the Warden sees: the whole map by night, their
+    // own token, and no creature standing in the dark.
     expectSamplesMatchResolver(previewScene, samples, previewPoints)
-    expect(samples.map((sample) => sample.masked)).toEqual([false, true, true])
-    expect(lighting.visionCount).toBe(1)
-    expect(description).toContain(`Vision: ${warden.label}`)
+    expect(samples.every((sample) => sample.night && !sample.masked)).toBe(true)
+    expect(tokens.find(({ id }) => id === warden.id)?.visible).toBe(true)
+    expect(tokens.find(({ id }) => id === ember.id)?.visible).toBe(false)
   }
 }
 
@@ -723,34 +682,19 @@ export const GmPreviewEndsWhenThePreviewedTokenLeavesTheScene: Story = {
     scene: previewScene
   },
   play: async ({ canvasElement }) => {
-    const { lighting, samples, tokens } = await readLighting(canvasElement)
+    const { samples, tokens } = await readLighting(canvasElement)
     expectSamplesMatchResolver(previewEndedScene, samples, previewPoints, gmDarknessCapAlpha)
     expect(samples.every((sample) => !sample.masked)).toBe(true)
-    expect(lighting.visionCount).toBe(0)
     expect(tokens).toHaveLength(previewEndedScene.tokens.length)
   }
 }
-export const PlayerWithoutASeeingTokenSeesABlackMap: Story = {
-  // Ember has no vision here: a Player's sight comes only from their own seeing tokens.
+
+export const PlayerSeesTheWholeMapWithoutSetup: Story = {
+  // Ember carries nothing but its control: any token a Player controls can see (D239).
   args: { role: 'PLAYER', samplePoints: previewPoints, scene: emptyScene },
   play: async ({ canvasElement }) => {
-    const { lighting, samples } = await readLighting(canvasElement)
-    expect(lighting.visionCount).toBe(0)
-    expect(samples.map((sample) => sample.masked)).toEqual([true, true, true])
-  }
-}
-
-const playerSightPoints = [
-  { x: 440, y: 450 },
-  { x: 1200, y: 100 }
-]
-
-export const PlayerMapIsBlackOutsideTheirSight: Story = {
-  args: { role: 'PLAYER', samplePoints: playerSightPoints, scene: sightScene },
-  play: async ({ canvasElement }) => {
     const { samples } = await readLighting(canvasElement)
-    // Ember sees all round to 30 ft (420 px); the Warden's sight is not theirs to see.
-    expect(samples.map((sample) => sample.masked)).toEqual([false, true])
+    expect(samples.every((s) => !s.masked && !s.night && s.alpha === 0)).toBe(true)
   }
 }
 
@@ -806,14 +750,7 @@ function seerWith(senses: Sense[]) {
   return {
     ...ember,
     position: { x: 200, y: 450 },
-    senses,
-    vision: {
-      angleDegrees: 360,
-      brightRange: 15,
-      dimRange: 30,
-      directionDegrees: 0,
-      enabled: true
-    }
+    senses
   }
 }
 
@@ -851,6 +788,11 @@ const cavePoints = [
   { x: 900, y: 450 }
 ]
 
+/** The last two cave points, behind the wall and out of range, keep the night. */
+function expectNightOnlyBeyondReach(samples: Sample[]) {
+  expect(samples.map((sample) => sample.night)).toEqual([false, false, false, false, true, true])
+}
+
 const dwarfCave = caveSceneFor(seerWith([darkvision]))
 
 export const DwarfWithDarkvisionSeesTheCave: Story = {
@@ -866,9 +808,10 @@ export const DwarfWithDarkvisionSeesTheCave: Story = {
       expect.closeTo(illuminationOverlayAlpha('DIM'), 1),
       expect.closeTo(1, 1),
       expect.closeTo(0, 1),
-      expect.closeTo(1, 1),
-      expect.closeTo(1, 1)
+      expect.closeTo(0, 1),
+      expect.closeTo(0, 1)
     ])
+    expectNightOnlyBeyondReach(samples)
     expect(samples.map((sample) => sample.greyscale)).toEqual([
       true,
       true,
@@ -877,27 +820,6 @@ export const DwarfWithDarkvisionSeesTheCave: Story = {
       false,
       false
     ])
-  }
-}
-
-// Senses work within the sight every token has: line of sight to its authored range (30 ft, 420 px, here).
-export const SensesStayWithinTheAuthoredSightRange: Story = {
-  args: {
-    samplePoints: [
-      { x: 250, y: 450 },
-      { x: 900, y: 450 },
-      // 400 px and 440 px from the seer: the pair brackets 30 ft = 420 px, the same conversion
-      // server fog uses (visionRangeInMapPixels).
-      { x: 600, y: 450 },
-      { x: 640, y: 450 }
-    ],
-    scene: dwarfCave,
-    view: viewEmber
-  },
-  play: async ({ canvasElement }) => {
-    const { samples, viewTokenId } = await readLighting(canvasElement)
-    expect(viewTokenId).toBe(ember.id)
-    expect(samples.map((sample) => sample.masked)).toEqual([false, true, false, true])
   }
 }
 
@@ -914,9 +836,10 @@ export const TruesightSeesThroughMagicalDarkness: Story = {
       expect.closeTo(0, 1),
       expect.closeTo(0, 1),
       expect.closeTo(illuminationOverlayAlpha('DIM'), 1),
-      expect.closeTo(1, 1),
-      expect.closeTo(1, 1)
+      expect.closeTo(0, 1),
+      expect.closeTo(0, 1)
     ])
+    expectNightOnlyBeyondReach(samples)
     expect(samples.every((sample) => !sample.greyscale)).toBe(true)
   }
 }
@@ -936,8 +859,7 @@ const inZoneToken = {
   hidden: false,
   id: '77777777-7777-4777-8777-777777777861',
   position: { x: 400, y: 450 },
-  senses: [],
-  vision: null
+  senses: []
 }
 const beyondRangeToken = {
   ...inZoneToken,
@@ -960,9 +882,10 @@ export const DevilsSightSeesTokensInMagicalDarknessWithoutColourLoss: Story = {
       expect.closeTo(0, 1),
       expect.closeTo(0, 1),
       expect.closeTo(illuminationOverlayAlpha('DIM'), 1),
-      expect.closeTo(1, 1),
-      expect.closeTo(1, 1)
+      expect.closeTo(0, 1),
+      expect.closeTo(0, 1)
     ])
+    expectNightOnlyBeyondReach(samples)
     expect(samples[2]!.alpha).toBeLessThan(samples[3]!.alpha)
     expect(samples.every((sample) => !sample.greyscale)).toBe(true)
     // Clearing it does not unmark it: the zone keeps its dotted arcane outline.
@@ -972,7 +895,8 @@ export const DevilsSightSeesTokensInMagicalDarknessWithoutColourLoss: Story = {
     })
     const visible = (id: string) => tokens.find((token) => token.id === id)?.visible
     expect(visible(inZoneToken.id)).toBe(true)
-    expect(visible(beyondRangeToken.id)).toBe(false)
+    // Unseen in the dark, so never sent.
+    expect(visible(beyondRangeToken.id)).toBeUndefined()
   }
 }
 
@@ -1001,8 +925,7 @@ const nearToken = {
   hidden: false,
   id: '77777777-7777-4777-8777-777777777851',
   position: { x: 400, y: 450 },
-  senses: [],
-  vision: null
+  senses: []
 }
 const farToken = {
   ...nearToken,
@@ -1035,18 +958,81 @@ export const TremorsenseRevealsTokensWithoutChangingTheMap: Story = {
   play: async ({ canvasElement }) => {
     const { samples, tokens } = await readLighting(canvasElement)
     const visible = (id: string) => tokens.find((token) => token.id === id)?.visible
-    // Felt through the wall within 20 ft of the Token's edge; out of range in the dark stays
-    // hidden; a lit Token is seen as ever, and the viewer's own Token is always shown.
+    // Felt through the wall within 20 ft of the Token's edge; out of range in the dark is never
+    // sent; a lit Token is seen as ever, and the viewer's own Token is always shown.
     expect(visible(nearToken.id)).toBe(true)
-    expect(visible(farToken.id)).toBe(false)
+    expect(visible(farToken.id)).toBeUndefined()
     expect(visible(litToken.id)).toBe(true)
     expect(visible(ember.id)).toBe(true)
-    // The map keeps its normal class: tremorsense is not sight.
-    expect(samples.map((sample) => sample.alpha)).toEqual([
-      expect.closeTo(1, 1),
-      expect.closeTo(1, 1)
-    ])
+    // The map keeps the night: tremorsense is not sight.
+    expect(samples.every((sample) => sample.night && sample.alpha === 0)).toBe(true)
     expect(samples.every((sample) => !sample.greyscale)).toBe(true)
+  }
+}
+
+// A lit room where a condition blocks Ember's sight, and its blindsight reaches 175 px.
+const blockedSightScene = validated(campaignSceneStateDtoSchema)({
+  ...emptyScene,
+  tokens: [
+    { ...seerWith([blindsight]), sightSuppressed: true },
+    { ...nearToken, position: { x: 320, y: 450 } },
+    farToken
+  ]
+})
+const blockedSightPoints = [
+  { x: 250, y: 450 },
+  { x: 900, y: 450 }
+]
+
+export const BlockedSightIsBlackOutsideBlindsight: Story = {
+  args: { samplePoints: blockedSightPoints, scene: blockedSightScene, view: viewEmber },
+  play: async ({ canvasElement }) => {
+    const { description, samples, tokens } = await readLighting(canvasElement)
+    expect(samples.map((sample) => sample.masked)).toEqual([false, true])
+    expect(tokens.filter(({ visible }) => visible).map(({ id }) => id)).toEqual([
+      ember.id,
+      nearToken.id
+    ])
+    expect(description).toContain('Your sight is blocked')
+  }
+}
+
+export const SightReturnsWhenTheConditionEnds: Story = {
+  args: {
+    later: {
+      scene: validated(campaignSceneStateDtoSchema)({
+        ...blockedSightScene,
+        tokens: [seerWith([blindsight])],
+        version: blockedSightScene.version + 1
+      })
+    },
+    samplePoints: blockedSightPoints,
+    scene: blockedSightScene,
+    view: viewEmber
+  },
+  play: async ({ canvasElement }) => {
+    const { description, samples } = await readLighting(canvasElement)
+    expect(samples.map((sample) => sample.masked)).toEqual([false, false])
+    expect(description).not.toContain('Your sight is blocked')
+  }
+}
+
+export const ASecondControlledTokenThatSeesClearsTheBlackMap: Story = {
+  // Control of the Warden's actor arrives alone, with an unchanged Scene.
+  args: {
+    boundTokenId: warden.id,
+    samplePoints: blockedSightPoints,
+    scene: validated(campaignSceneStateDtoSchema)({
+      ...emptyScene,
+      tokens: [
+        { ...seerWith([]), sightSuppressed: true },
+        { ...warden, hidden: false, position: { x: 900, y: 450 } }
+      ]
+    })
+  },
+  play: async ({ canvasElement }) => {
+    const { samples } = await readLighting(canvasElement)
+    expect(samples.map((sample) => sample.masked)).toEqual([false, false])
   }
 }
 
@@ -1061,14 +1047,7 @@ const previewLeakScene = validated(campaignSceneStateDtoSchema)({
       controlledByUserIds: [],
       hidden: false,
       position: { x: 900, y: 450 },
-      senses: [darkvision],
-      vision: {
-        angleDegrees: 360,
-        brightRange: 60,
-        dimRange: 120,
-        directionDegrees: 0,
-        enabled: true
-      }
+      senses: [darkvision]
     }
   ]
 })
@@ -1086,15 +1065,126 @@ export const PlayerNeverGetsTheGmPreviewTokensSight: Story = {
     view: { assignedTokenId: null, selectedTokenId: null }
   },
   play: async ({ canvasElement }) => {
-    const { lighting, samples, viewTokenId } = await readLighting(canvasElement)
+    const { samples, tokens, viewTokenId } = await readLighting(canvasElement)
     expect(viewTokenId).toBe('none')
-    // Only the Player's own Token sees; the Warden's darkvision neither lights nor reveals ground.
-    expect(lighting.visionCount).toBe(1)
-    expect(samples.map((sample) => sample.masked)).toEqual([true, false])
-    expect(samples.map((sample) => sample.alpha)).toEqual([
-      expect.closeTo(1, 1),
-      expect.closeTo(1, 1)
-    ])
+    // Only the Player's own Token sees; the Warden's darkvision neither lights ground nor shows it.
+    expect(samples.every((sample) => sample.night && sample.alpha === 0)).toBe(true)
+    expect(tokens.map(({ id }) => id)).toEqual([ember.id])
     expect(samples.every((sample) => !sample.greyscale)).toBe(true)
   }
+}
+
+// The approved night views (D239): a 24-square forest clearing, two heroes and three goblins 25, 37
+// and 73 ft from Bryn.
+const clearingSquare = 64
+const clearingPoint = (column: number, row: number) => ({
+  x: column * clearingSquare,
+  y: row * clearingSquare
+})
+const clearingMap = {
+  assetId: '88888888-8888-4888-8888-888888888801',
+  height: 1024,
+  tileManifestAssetId: null,
+  width: 1536
+}
+const clearingDelivery = {
+  assetId: clearingMap.assetId,
+  expiresAt: '2026-08-15T23:59:00.000Z',
+  height: clearingMap.height,
+  overview: { height: clearingMap.height, url: forestClearing, width: clearingMap.width },
+  tiles: [],
+  width: clearingMap.width
+} satisfies SignedVttMapDeliveryDto
+
+function clearingToken(index: number, label: string, column: number, row: number) {
+  return {
+    ...ember,
+    controlledByUserIds: label === 'Goblin' ? [] : [tabletopCurrentUserId],
+    height: clearingSquare,
+    id: `77777777-7777-4777-8777-77777777791${index}`,
+    label,
+    position: clearingPoint(column, row),
+    width: clearingSquare
+  }
+}
+
+const bryn = clearingToken(0, 'Bryn', 8.5, 7.5)
+const clearing = validated(campaignSceneStateDtoSchema)({
+  ...emptyScene,
+  annotations: [],
+  grid: { ...emptyScene.grid, cellSize: clearingSquare },
+  map: clearingMap,
+  measurements: [],
+  tokens: [
+    bryn,
+    clearingToken(1, 'Ember', 7.5, 8.5),
+    clearingToken(2, 'Goblin', 13.5, 6.5),
+    clearingToken(3, 'Goblin', 15.5, 9.5),
+    clearingToken(4, 'Goblin', 22.5, 11.5)
+  ]
+})
+const darkClearing = { ...clearing, ambientIllumination: 'ORDINARY_DARKNESS' as const }
+const viewBryn = { assignedTokenId: null, selectedTokenId: bryn.id }
+// Beside Bryn, six squares off and at the far edge of the map.
+const clearingPoints = [clearingPoint(10, 7.5), clearingPoint(14.5, 7.5), clearingPoint(23, 7.5)]
+
+async function expectClearingView(
+  canvasElement: HTMLElement,
+  goblins: number,
+  ground: ('COLOUR' | 'DIM' | 'GREY' | 'NIGHT')[]
+) {
+  const { samples, tokens } = await readLighting(canvasElement)
+  expect(tokens).toHaveLength(2 + goblins)
+  expect(
+    samples.map(({ alpha, greyscale, night }) =>
+      night ? 'NIGHT' : greyscale ? 'GREY' : alpha > 0.25 ? 'DIM' : 'COLOUR'
+    )
+  ).toEqual(ground)
+}
+
+const clearingArgs = {
+  mapDelivery: clearingDelivery,
+  samplePoints: clearingPoints,
+  view: viewBryn
+} as const
+
+export const ClearingAtDusk: Story = {
+  args: { ...clearingArgs, scene: { ...clearing, ambientIllumination: 'DIM' } },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 3, ['DIM', 'DIM', 'DIM'])
+}
+
+export const ClearingInDarkness: Story = {
+  args: { ...clearingArgs, scene: darkClearing },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 0, ['NIGHT', 'NIGHT', 'NIGHT'])
+}
+
+export const ClearingThroughDarkvision: Story = {
+  args: {
+    ...clearingArgs,
+    scene: {
+      ...darkClearing,
+      tokens: darkClearing.tokens.map((token) =>
+        token.id === bryn.id
+          ? { ...token, senses: [{ ...darkvision, range: { rangeKind: 'DISTANCE', amount: 60 } }] }
+          : token
+      )
+    }
+  },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 2, ['GREY', 'GREY', 'NIGHT'])
+}
+
+export const ClearingByTorchlight: Story = {
+  args: {
+    ...clearingArgs,
+    scene: {
+      ...darkClearing,
+      lights: [
+        {
+          ...lightAt('77777777-7777-4777-8777-777777777921', 0, 256, 512),
+          position: bryn.position
+        }
+      ]
+    }
+  },
+  play: ({ canvasElement }) => expectClearingView(canvasElement, 2, ['COLOUR', 'DIM', 'NIGHT'])
 }

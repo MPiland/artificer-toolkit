@@ -130,7 +130,7 @@ export async function placeEncounterPassiveZones(
   const scene = await readers.readScene(binding.sceneId)
   const characterRules = new Map<string, EncounterPassiveZoneCharacterRules>()
   for (const actor of input.actors) {
-    if (actor.kind !== 'CHARACTER') continue
+    if (actor.kind !== 'CHARACTER' || actor.frozenState) continue
     const rules = await readers.readCharacterRules(input.campaign, actor.sourceId)
     if (rules) characterRules.set(actor.sourceId, rules)
   }

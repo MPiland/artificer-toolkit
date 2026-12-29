@@ -273,7 +273,6 @@ export async function verifyEncounterEffects({
               position: { x: 50, y: 50 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 100
             },
             {
@@ -287,7 +286,6 @@ export async function verifyEncounterEffects({
               position: { x: 150, y: 50 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 100
             }
           ]

@@ -10,7 +10,7 @@ import {
   type CampaignSceneStateDto
 } from '@artificer-toolkit/schema/api/vttScenes'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { applySceneDelta, projectSceneForViewer } from '@artificer-toolkit/shared/vtt'
+import { applySceneDelta } from '@artificer-toolkit/shared/vtt'
 import { createNativeLiveSessionState } from './nativeLiveSessionState.js'
 import {
   isInlineSceneCommand,
@@ -20,7 +20,7 @@ import {
 import { RoomAdmissionExpiredError } from './nativeRoomEncounterCommand.js'
 import { persistRoomSceneCommand } from './roomSceneCommandPersistence.js'
 import { commitRoomGeometry, commitRoomSceneEdit } from './roomSceneCommit.js'
-import { accountBucket, send, viewer, type Admission, type SocketAttachment } from './roomSocket.js'
+import { accountBucket, send, type Admission, type SocketAttachment } from './roomSocket.js'
 import {
   NoSceneMoveToUndoError,
   SceneMoveFromActionError,
@@ -43,15 +43,14 @@ export type RoomSceneCommandHost = RoomSceneCommitHost &
     RoomCommandHost,
     | 'aggregateNeedsReload'
     | 'authorization'
-    | 'boundTokenControl'
     | 'broadcastSceneCommitted'
     | 'buckets'
     | 'cache'
-    | 'controlledScene'
     | 'fogUploads'
     | 'inputs'
     | 'journal'
     | 'liveAdmission'
+    | 'projectedScene'
     | 'rejectCommand'
     | 'rejectRoomFailure'
     | 'rejectSceneCommand'
@@ -124,17 +123,10 @@ export async function executeSceneCommand(
   }
   const cached = host.cache()
   const scene = cached?.scene ?? null
-  const correction = (): LiveSessionCorrectionDto | undefined =>
-    scene
-      ? {
-          scope: 'SCENE',
-          state: projectSceneForViewer(
-            host.controlledScene(scene, value.authorityEpoch),
-            viewer(admission),
-            host.boundTokenControl(scene, admission, value.authorityEpoch)
-          )
-        }
-      : undefined
+  const correction = (): LiveSessionCorrectionDto | undefined => {
+    const state = host.projectedScene(admission, value.authorityEpoch)
+    return state ? { scope: 'SCENE', state } : undefined
+  }
   if (!host.buckets.admits(accountBucket('SCENE', value, admission))) {
     host.rejectCommand(
       socket,
@@ -359,7 +351,7 @@ export async function executeSceneCommand(
   let nextUncomposedScene: CampaignSceneStateDto
   try {
     nextScene = applySceneDelta(scene, delta, scene.version + 1)
-    if (!cached.uncomposedScene || !cached.sceneHeader)
+    if (!cached.uncomposedScene || !cached.sceneHeader || !cached.light)
       throw new Error('Native Scene persistence inputs are unavailable.')
     nextUncomposedScene = applySceneDelta(cached.uncomposedScene, delta, scene.version + 1)
   } catch (error) {
@@ -389,6 +381,7 @@ export async function executeSceneCommand(
       committed: { commandId, sequence: current.sequence + 1 },
       before: scene,
       after: nextScene,
+      light: cached.light,
       result: expectedSceneResult,
       occurrence: null
     })
@@ -458,6 +451,7 @@ export async function executeSceneCommand(
     { commandId, sequence: current.sequence + 1 },
     scene,
     nextScene,
+    cached.light,
     expectedSceneResult,
     { socket, message: committed }
   )

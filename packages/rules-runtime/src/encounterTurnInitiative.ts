@@ -34,12 +34,17 @@ import {
   createStagedInitiativeRoundState,
   hydrateStagedState,
   inMemoryInitiativeRepository,
+  seatDepartedActors,
   serializeStagedInitiativeRoundState
 } from './encounterInitiativeStaging.js'
 import { initiativeCapabilityRegistry } from './platformEncounterPolicy.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import { encounterEvidenceMode } from './encounterEvidenceMode.js'
-import { rollsInitiative, takesInitiativeTurns } from './encounterInitiativeCursor.js'
+import {
+  readSideOrder,
+  rollsInitiative,
+  takesInitiativeTurns
+} from './encounterInitiativeCursor.js'
 import {
   resolveEncounterIntegerAnswer,
   type EncounterResponseAnswer
@@ -443,8 +448,9 @@ export async function prepareEncounterTurnInitiative(input: {
     }
   }
   if (result.orderedActorIds.length === 0) throw new Error('Encounter initiative did not settle.')
-  // An owned actor authored to act right after its owner takes the place behind it (D200).
-  const settled = anchorOwnedActors(result.state, input.actors)
+  // A Character who left the Campaign keeps a place without rolling (D81), and an owned actor
+  // authored to act right after its owner takes the place behind it (D200).
+  const settled = anchorOwnedActors(seatDepartedActors(result.state, input.actors), input.actors)
   const orderedActorIds = [...settled.participants]
     .sort((left, right) => left.turnOrderOrdinal! - right.turnOrderOrdinal!)
     .map((participant) => participant.actorId)
@@ -464,7 +470,9 @@ export async function prepareEncounterTurnInitiative(input: {
     procedure: result.state.round.procedure,
     policySnapshotChecksum: result.state.round.policySnapshotChecksum,
     orderedActorIds,
-    orderedSideIds: result.orderedSideIds,
+    orderedSideIds: readSideOrder(settled, 'Initiative side order is unavailable.').map(
+      (side) => side.sideId
+    ),
     evidence: result.evidence
   })
   return {

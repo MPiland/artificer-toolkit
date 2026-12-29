@@ -102,7 +102,6 @@ export async function createEncounterSceneFixture(
       position: { x: ordinal, y: 0 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 1
     })
   )

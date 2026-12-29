@@ -12,7 +12,8 @@ import {
   SceneBarrierIndex,
   sceneFogOwnerFailure,
   sceneTransientStreamKey,
-  type ScenePoint
+  type ScenePoint,
+  type SceneSightContext
 } from '@artificer-toolkit/shared/vtt'
 import { canPreviewSceneTokenDrag } from './nativeRoomSceneCommand.js'
 import { attachment, send, viewer, type Admission, type SocketAttachment } from './roomSocket.js'
@@ -24,6 +25,7 @@ import {
 } from './roomAuthorization.js'
 import { ROOM_LIMITS, SocketMessageBudget } from './roomLimits.js'
 import type { RoomCommandHost } from './roomCommandHost.js'
+import type { RoomSceneLight } from './roomSceneVision.js'
 
 /**
  * A preview stream's latest accepted sample and, for a token drag, its resolved path. Memory only
@@ -107,24 +109,40 @@ export class RoomPreviews {
     })
     const cached = this.port.cache()
     if (!cached) return this.#refreshPreviewScene(originAttachment)
-    const scene = cached.scene
-    if (!scene || scene.id !== envelope.sceneId || scene.version !== envelope.baselineVersion)
+    const { light, scene } = cached
+    if (
+      !scene ||
+      !light ||
+      scene.id !== envelope.sceneId ||
+      scene.version !== envelope.baselineVersion
+    )
       return
-    let boundTokenControl: BoundTokenControl | null = null
+    const boundTokenControl = new Map<string, BoundTokenControl>()
     if (envelope.kind === 'TOKEN_DRAG_PREVIEW') {
       // A changed Character's vision rebuilds the Scene before drags preview it again (D33).
-      if (!roomVisionCurrent(authorization, cached.characterRevisions))
+      if (!roomVisionCurrent(authorization, cached))
         return this.#refreshPreviewVision(originAttachment)
-      // A player's preview on an Encounter-bound Scene needs their bound-actor control (D25).
-      if (originAdmission.role === 'PLAYER' && cached.encounterId !== null) {
+      // On an Encounter-bound Scene a player drags, and sees through, the tokens of the actors they
+      // control (D25).
+      const players = new Set(
+        candidates.flatMap(({ admission }) =>
+          admission.role === 'PLAYER' ? [admission.userId] : []
+        )
+      )
+      if (originAdmission.role === 'PLAYER') players.add(originAdmission.userId)
+      if (envelope.previewUserId) players.add(envelope.previewUserId)
+      if (cached.encounterId !== null && players.size > 0) {
         const play = this.port.authorization.currentPlay(originAttachment.authorityEpoch)
-        boundTokenControl = play
-          ? roomBoundTokenControl(play, originAdmission.userId, {
+        for (const userId of players) {
+          const control =
+            play &&
+            roomBoundTokenControl(play, userId, {
               sceneId: scene.id,
               encounterId: cached.encounterId
             })
-          : null
-        if (!boundTokenControl) return this.port.refreshAuthorizationInBackground()
+          if (!control) return this.port.refreshAuthorizationInBackground()
+          boundTokenControl.set(userId, control)
+        }
       }
     }
     this.#sendTransient(
@@ -135,6 +153,7 @@ export class RoomPreviews {
       boundTokenControl,
       authorization.campaign.assignments,
       scene,
+      light,
       envelope
     )
   }
@@ -174,7 +193,8 @@ export class RoomPreviews {
   #refreshPreviewVision(value: SocketAttachment): void {
     this.#refreshPreviewInBackground('scene', async () => {
       const authorization = await this.port.refreshAuthorization()
-      if (!roomVisionCurrent(authorization, this.port.cache()?.characterRevisions ?? []))
+      const cached = this.port.cache()
+      if (cached && !roomVisionCurrent(authorization, cached))
         await this.port.refreshSceneCache(value, true)
     })
   }
@@ -188,9 +208,11 @@ export class RoomPreviews {
     originAttachment: SocketAttachment,
     originAdmission: Admission,
     candidates: readonly { admission: Admission; socket: WebSocket }[],
-    boundTokenControl: BoundTokenControl | null,
+    /** Each involved player's control of the Encounter's tokens, by user; empty outside an Encounter. */
+    boundTokenControl: ReadonlyMap<string, BoundTokenControl>,
     assignments: LiveSessionRoomAuthorization['campaign']['assignments'],
     scene: CampaignSceneStateDto,
+    light: RoomSceneLight,
     envelope: SceneTransientEnvelopeDto
   ): void {
     const key = sceneTransientStreamKey(envelope)
@@ -220,7 +242,7 @@ export class RoomPreviews {
           token,
           role: originAdmission.role,
           userId: originAdmission.userId,
-          originBoundTokenControl: boundTokenControl,
+          originBoundTokenControl: boundTokenControl.get(originAdmission.userId) ?? null,
           assignments
         })
       )
@@ -266,9 +288,17 @@ export class RoomPreviews {
         originAdmission.role === 'OWNER' && envelope.previewUserId
           ? { role: 'PLAYER' as const, userId: envelope.previewUserId }
           : viewer(originAdmission)
-      if (!isSceneTokenVisibleToViewer(previewScene, originViewer, token.id)) return
+      const sightOf = ({ userId }: { userId: string }): SceneSightContext => ({
+        ...light,
+        boundTokenControl: new Map(
+          boundTokenControl.get(userId)?.map(({ tokenId, controlled }) => [tokenId, controlled])
+        )
+      })
+      const originSight = sightOf(originViewer)
+      if (!isSceneTokenVisibleToViewer(previewScene, originViewer, token.id, originSight)) return
       const originPreview = projectSceneTokenPreviewForViewer(previewScene, {
         path: nextPath,
+        sight: originSight,
         tokenId: token.id,
         viewer: originViewer
       })
@@ -284,9 +314,11 @@ export class RoomPreviews {
       })
       for (const recipient of recipients) {
         const recipientViewer = viewer(recipient.admission)
-        if (!isSceneTokenVisibleToViewer(previewScene, recipientViewer, token.id)) continue
+        const sight = sightOf(recipientViewer)
+        if (!isSceneTokenVisibleToViewer(previewScene, recipientViewer, token.id, sight)) continue
         const preview = projectSceneTokenPreviewForViewer(previewScene, {
           path: nextPath,
+          sight,
           tokenId: token.id,
           viewer: recipientViewer
         })

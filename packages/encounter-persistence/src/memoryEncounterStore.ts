@@ -122,7 +122,8 @@ export type EncounterStoreWrite =
     }
   | { op: 'PATCH'; id: string; fields: Record<string, unknown>; remove: string[] }
   | { op: 'REPLACE'; id: string; fields: Record<string, unknown> }
-  | { op: 'DELETE'; id: string }
+  /** FORGET drops a restored document its owner no longer stores; it is no deletion to publish. */
+  | { op: 'DELETE' | 'FORGET'; id: string }
 
 /**
  * An in-memory Encounter store with Convex's transaction semantics: index order with the

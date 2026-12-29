@@ -46,7 +46,7 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 import type { DamagedRaise } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
 import { readRunActors } from './documents.js'
-import { createActiveRuleEffectStore } from './effectStore.js'
+import { createActiveRuleEffectStore, listActorRuleEffects } from './effectStore.js'
 import type { EncounterMechanicsBatchResult } from './mechanicsBatchPersistence.js'
 import type { EncounterCharacterWriteTransaction } from './ports.js'
 
@@ -94,7 +94,7 @@ export async function persistEncounterTurnEffects(
   const holders = await Promise.all(
     runActors.map(async (actor) => ({
       actor,
-      effects: await store.list(turnEffectOwner(actor, state.id))
+      effects: await listActorRuleEffects(ctx, actor, state.id)
     }))
   )
   const effectsOf = new Map(holders.map(({ actor, effects }) => [actor.id, effects]))

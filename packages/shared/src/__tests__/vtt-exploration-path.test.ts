@@ -5,12 +5,17 @@ import {
   isScenePointExplored,
   type SceneExplorationState
 } from '../domains/vtt/index.js'
+import { darkvision, levels } from './sightFixture.js'
 
 const playerId = '00000000-0000-4000-8000-000000000001'
 const tokenId = '00000000-0000-4000-8000-000000000002'
 
+/** An unlit corridor whose scout sees only by darkvision of this reach. */
 function corridor(sight: number): SceneExplorationState {
   return {
+    ambientIllumination: 'ORDINARY_DARKNESS',
+    darknessZones: [],
+    lights: [],
     map: { assetId: 'map', height: 100, tileManifestAssetId: null, width: 500 },
     grid: { kind: 'GRIDLESS', pixelsPerUnit: 1, unit: 'FEET' },
     tokens: [
@@ -24,14 +29,7 @@ function corridor(sight: number): SceneExplorationState {
         locked: false,
         position: { x: 0, y: 50 },
         rotationDegrees: 0,
-        senses: [],
-        vision: {
-          angleDegrees: 360,
-          brightRange: 0,
-          dimRange: sight,
-          directionDegrees: 0,
-          enabled: true
-        },
+        senses: [darkvision(sight)],
         width: 1
       }
     ],
@@ -46,6 +44,7 @@ describe('token path exploration', () => {
   it('explores continuously along a straight two-point move with short sight', () => {
     const state = corridor(50)
     const layer = deriveSceneTokenPathExplorationPatch(state, {
+      illuminationLevels: levels,
       ownerUserId: playerId,
       path: [
         { x: 0, y: 50 },

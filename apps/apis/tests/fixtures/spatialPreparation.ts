@@ -132,11 +132,12 @@ export async function grantFixtureActorControl(
 /**
  * Seeds a bound move over one spatial hazard in an Assisted Run, not yet sent to any room. The
  * bound actor has 1 hit point unless `hitPoints` gives it more, so the hazard's 1 damage need not
- * drop it to 0 (which ends a voluntary move, D156).
+ * drop it to 0 (which ends a voluntary move, D156). With `fogMode` OFF the move clears no fog.
  */
 export async function seedSpatialTerminalFixture(
   path?: ReturnType<typeof sceneTokenMovementCommandInputDtoSchema.parse>['path'],
-  hitPoints?: number
+  hitPoints?: number,
+  fogMode?: 'OFF'
 ) {
   const fixture = await createSpatialPreparationFixture()
   const { base, tokenId } = fixture
@@ -163,6 +164,16 @@ export async function seedSpatialTerminalFixture(
       sceneId: base.sceneId,
       tokenId
     })
+    if (fogMode) {
+      const scene = await ctx.db
+        .query('campaignScenes')
+        .withIndex('by_publicId', (q) => q.eq('id', base.sceneId))
+        .unique()
+      const save = await ctx.db.query('sceneDefinitionSaves').unique()
+      if (!scene || !save) throw new Error('Fixture Scene missing')
+      await ctx.db.patch(scene._id, { fogMode })
+      await ctx.db.patch(save._id, { settings: { ...save.settings, fogMode } })
+    }
     // The moving player controls the bound actor; its Scene token control no longer applies.
     await grantFixtureActorControl(ctx, {
       encounterId: base.run.id,

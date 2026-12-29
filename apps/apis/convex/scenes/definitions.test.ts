@@ -943,7 +943,6 @@ it('rejects a Scene definition token that carries Character-derived senses, and 
         senseId: crypto.randomUUID()
       }
     ],
-    vision: null,
     width: 1
   }
   const save = await base.owner.caller.mutation(begin, {

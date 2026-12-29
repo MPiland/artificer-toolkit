@@ -116,8 +116,7 @@ function fixture(overrides = true) {
     label: 'Token',
     rotationDegrees: 0,
     position: { x: 0, y: 0 },
-    senses: [],
-    vision: null
+    senses: []
   }
   const barrier = {
     id: doorId,
@@ -284,7 +283,7 @@ describe('room Scene command persistence', () => {
     expect(base.read('sceneLiveEntities', [sceneId, 'tokens', tokenId])).toMatchObject({
       ordinal: 3,
       version: 2,
-      value: { entity: { position: { x: 10, y: 0 }, vision: null } }
+      value: { entity: { position: { x: 10, y: 0 } } }
     })
     const movedScene = applySceneDelta(
       base.input.scene,
@@ -352,7 +351,7 @@ describe('room Scene command persistence', () => {
     expect(base.read('sceneLiveEntities', [sceneId, 'tokens', tokenId])).toMatchObject({
       ordinal: 3,
       version: 4,
-      value: { entity: { position: { x: 0, y: 0 }, vision: null } }
+      value: { entity: { position: { x: 0, y: 0 } } }
     })
     const entries = base.room.committedWriteSets({
       epoch: snapshot.epoch,
@@ -598,7 +597,7 @@ describe('room Scene command persistence', () => {
     expect(base.read('sceneLiveEntities', [sceneId, 'tokens', tokenId])).toMatchObject({
       ordinal: 3,
       version: 3,
-      value: { entity: { position: { x: 0, y: 0 }, vision: null } }
+      value: { entity: { position: { x: 0, y: 0 } } }
     })
     // A retried undo replays its stored receipt without another write set.
     const replay = await base.undo({ ...undoScene, version: 3 }, undoCommand)
@@ -623,7 +622,16 @@ describe('room Scene command persistence', () => {
     expect(base.room.sequence).toBe(0)
   })
 
-  it('rejects composed vision against a stored raw override and preserves append-only receipts and saves', async () => {
+  /** What the room composes on a presented token; a stored one never carries it. */
+  const composedSense = {
+    channel: 'VISUAL',
+    illuminationAccess: 'ORDINARY_DARKNESS',
+    label: 'Darkvision',
+    range: { rangeKind: 'DISTANCE', amount: 60 },
+    senseId: uuid(60)
+  } as const
+
+  it('rejects composed senses against a stored raw override and preserves append-only receipts and saves', async () => {
     const base = fixture()
     await expect(
       base.commit({
@@ -633,13 +641,7 @@ describe('room Scene command persistence', () => {
           tokens: [
             {
               ...base.input.scene.tokens[0]!,
-              vision: {
-                angleDegrees: 360,
-                brightRange: 30,
-                dimRange: 60,
-                directionDegrees: 0,
-                enabled: true
-              }
+              senses: [composedSense]
             }
           ]
         }
@@ -705,7 +707,7 @@ describe('room Scene command persistence', () => {
       expect(base.read('sceneLiveEntities', [sceneId, 'tokens', summonId])).toMatchObject({
         ordinal: 7,
         version: 2,
-        value: { entity: { label: 'Summon', vision: null } }
+        value: { entity: { label: 'Summon' } }
       })
       expect(
         parseGeometryCommand(base.read('sceneLiveCommands', [sceneId, uuid(53)]), 2)
@@ -861,20 +863,10 @@ describe('room Scene command persistence', () => {
       ).rejects.toThrow('Scene token is unavailable')
     })
 
-    it('refuses an ID already on the Scene and a token that carries vision', async () => {
+    it('refuses an ID already on the Scene and a token that carries senses', async () => {
       const base = fixture()
       await expect(create(base, { id: tokenId })).rejects.toThrow('already in use')
-      await expect(
-        create(base, {
-          vision: {
-            brightRange: 30,
-            dimRange: 60,
-            angleDegrees: 360,
-            directionDegrees: 0,
-            enabled: true
-          }
-        })
-      ).rejects.toThrow('cannot carry vision')
+      await expect(create(base, { senses: [composedSense] })).rejects.toThrow('senses')
       expect(base.room.sequence).toBe(0)
     })
   })

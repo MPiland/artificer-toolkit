@@ -35,8 +35,8 @@ export interface VttSceneRendererDiagnostics {
     dimLightCount: number
     /** The tint polygons drawn, in order: each one's fill colour, alpha and polygon count. */
     lightTints: { alpha: number; color: number; polygonCount: number; radius: 'bright' | 'dim' }[]
-    /** The sight polygons cut out of the vision mask. */
-    visionCount: number
+    /** The token whose sight and senses the map is drawn by; null for the GM's own view. */
+    viewTokenId: string | null
     /** The fill alpha of each visual-only darkness zone graphic. */
     visualZoneAlphas: number[]
   }
@@ -52,6 +52,8 @@ export interface VttSceneRendererDiagnostics {
   tokenVisualCount: number
   /** What is drawn per Token: its body footprint, position and rotations (the body stays upright). */
   tokens: {
+    /** Where the loaded art is drawn: a round token covers its centre, never its square's corners. */
+    art: { coversCenter: boolean; coversCorner: boolean } | null
     /** The colour of the drawn body fill. */
     bodyFillColor: number | null
     /** Whether the current-turn crosshair is drawn, the shape cue that tells it from a reaction halo. */

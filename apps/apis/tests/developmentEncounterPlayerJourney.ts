@@ -231,7 +231,6 @@ export async function startPlayerEncounterJourney({
     position: { x: placement.x, y: placement.y },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 50
   })
   const { createEncounterLifecycleScene } = await import('./developmentEncounterScenes')

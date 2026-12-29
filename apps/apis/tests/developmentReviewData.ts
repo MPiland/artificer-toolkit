@@ -14,7 +14,6 @@ import type {
   GetEncounterActionChoicesInputDto
 } from '@artificer-toolkit/schema/api/encounterActionChoices'
 import type { CharacterSheetCommandInputDto } from '@artificer-toolkit/schema/api/characterSheetCommandInputs'
-import type { SceneDefinitionDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { unknownObjectSchema } from '@artificer-toolkit/schema/shared/authoredLimits'
 import { senseReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/combatPerception'
 import { SRD_RULES_CATALOGUE } from '@artificer-toolkit/source-data/srd/catalogue.js'
@@ -600,17 +599,7 @@ async function seedStoryPlayerCampaign(
 async function presentStoryRun(
   client: StoryClient,
   room: StoryRoom,
-  {
-    slug,
-    name,
-    scene,
-    zones,
-    shownScene,
-    enemyState,
-    enemyVision,
-    creatures = [],
-    shove
-  }: StoryCampaignSpec,
+  { slug, name, scene, zones, shownScene, enemyState, creatures = [], shove }: StoryCampaignSpec,
   { campaignId, run, actor, crowd: crowdActors }: Awaited<ReturnType<typeof prepareStoryRun>>,
   ally: { client: StoryClient; userId: string }
 ) {
@@ -667,8 +656,7 @@ async function presentStoryRun(
         tokenId: reviewId(`${slug}-scene-enemy-token`),
         controlledBy: [],
         squares: 1,
-        hidden: false,
-        vision: enemyVision
+        hidden: false
       },
       {
         actorId: null,
@@ -1225,7 +1213,6 @@ async function createShownScene(
     position: { x, y: 100 },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 50
   })
   return createEncounterLifecycleScene({
@@ -1794,7 +1781,6 @@ type SceneToken = {
   controlledBy: string[]
   squares: number
   hidden: boolean
-  vision?: SceneDefinitionDto['tokens'][number]['vision']
 }
 
 /**
@@ -1834,7 +1820,6 @@ async function presentRunScene(
     position: token.position,
     rotationDegrees: 0,
     senses: [],
-    vision: token.vision ?? null,
     width: token.squares * cellSize
   }))
   assert.ok(firstToken && secondToken, 'A Scene needs at least two tokens.')

@@ -29,9 +29,9 @@ export const sceneSessionVisionScopeSchema = lazySchema(() =>
   })
 )
 
+/** A token and whose vision it has: an Encounter actor's, or outside one its Character's own (by Character id). */
 const sceneSessionActorBindingSchema = lazySchema(() =>
   z.strictObject({
-    encounterId: postgresUuidSchema,
     actorId: postgresUuidSchema,
     tokenId: postgresUuidSchema
   })
@@ -48,7 +48,7 @@ export const sceneSessionVisionCharacterRevisionsSchema = lazySchema(() =>
 export const sceneSessionVisionCompositionSchema = lazySchema(() =>
   z.strictObject({
     context: z.strictObject({
-      encounterActorBindings: z
+      actorBindings: z
         .array(sceneSessionActorBindingSchema)
         .check(z.maxLength(VTT_SCENE_LIMITS.tokens)),
       actorVisions: z

@@ -6,10 +6,9 @@ import {
 } from '@artificer-toolkit/schema/projections/encounterRunPersistence'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { encounterEndedRelationships } from '@artificer-toolkit/rules-runtime/encounterRelationshipEnds'
-import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
 import { readHolderEndState } from './concentrationEnd.js'
 import { readRunActors, readRunState } from './documents.js'
-import { listActiveRuleEffects } from './effectReads.js'
+import { listActorRuleEffects } from './effectStore.js'
 import type {
   EncounterCharacterWriteTransaction,
   EncounterPersistenceTransaction
@@ -52,8 +51,7 @@ export async function readEndedEncounterRelationships(
   const activeEffectsByActorId = new Map(
     await Promise.all(
       actors.map(
-        async (actor) =>
-          [actor.id, await listActiveRuleEffects(ctx, turnEffectOwner(actor, state.id))] as const
+        async (actor) => [actor.id, await listActorRuleEffects(ctx, actor, state.id)] as const
       )
     )
   )

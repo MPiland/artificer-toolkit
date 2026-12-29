@@ -295917,6 +295917,15 @@ export declare const api: {
                     useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
                   }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -298291,6 +298300,15 @@ export declare const api: {
                     useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
                   }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -299900,6 +299918,15 @@ export declare const api: {
                 useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
               }>;
               features?: Array<{
+                attacks?: Array<{
+                  attackBonus: number;
+                  damage: Array<{
+                    damageTypeId: string;
+                    expression: string;
+                    halfHitPointsExpression?: string;
+                  }>;
+                  grip?: "ONE_HANDED" | "TWO_HANDED";
+                }>;
                 description: string;
                 id: string;
                 label: string;
@@ -300342,6 +300369,15 @@ export declare const api: {
                     useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
                   }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -301663,6 +301699,15 @@ export declare const api: {
               useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
             }>;
             features?: Array<{
+              attacks?: Array<{
+                attackBonus: number;
+                damage: Array<{
+                  damageTypeId: string;
+                  expression: string;
+                  halfHitPointsExpression?: string;
+                }>;
+                grip?: "ONE_HANDED" | "TWO_HANDED";
+              }>;
               description: string;
               id: string;
               label: string;
@@ -303720,13 +303765,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 };
@@ -304019,13 +304058,7 @@ export declare const api: {
                       | { amount: number; rangeKind: "DISTANCE" };
                     senseId: string;
                   }>;
-                  vision: {
-                    angleDegrees: number;
-                    brightRange: number;
-                    dimRange: number;
-                    directionDegrees: number;
-                    enabled: boolean;
-                  } | null;
+                  sightSuppressed?: true;
                   width: number;
                 }>;
                 offset: number;
@@ -304362,13 +304395,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 };
@@ -304663,13 +304690,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 }
@@ -304898,13 +304919,7 @@ export declare const api: {
                   | { amount: number; rangeKind: "DISTANCE" };
                 senseId: string;
               }>;
-              vision: {
-                angleDegrees: number;
-                brightRange: number;
-                dimRange: number;
-                directionDegrees: number;
-                enabled: boolean;
-              } | null;
+              sightSuppressed?: true;
               width: number;
             }>;
             version: number;
@@ -313727,13 +313742,7 @@ export declare const internal: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 }
@@ -313749,6 +313758,50 @@ export declare const internal: {
           }>;
           version: number;
         }
+      >;
+    };
+    tokenVisionMigration: {
+      definitionTokens: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+      liveTokens: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+      run: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
       >;
     };
     transientFogReads: {

@@ -2590,6 +2590,14 @@ options (ADR 0038); nothing in code names Hide.
   per-viewer unit test in `encounterPlayerProjection.test.ts`, the room test in `nativeRoomHideAction.test.ts` (the GM's commit delta
   has it, a player's messages never do) and the live journey `apps/web/tests/live-backend/encounterHide.ts`.
 
+- **Creature attacks on the GM projection (VTT_UI-8, current).** A GM actor Feature carries `attacks`: the to-hit bonus,
+  the grip where one is authored and every hit damage part (dice and damage type) of each attack Effect, resolved by
+  `creatureFeatureAttacks` (`encounterFeatureActionCapabilityDiscovery.ts`) with the bound weapon's bonuses and the same
+  `creatureDamageExpression` that binds an action's facts. Conditional riders of other Features are not part of it, and
+  `damage` is empty when the source cannot state the whole hit. It is part of the source facts stored by checksum, so a
+  Run projected before the field existed has none until its source facts are rebuilt. The player actor contract has no
+  Features.
+
 ### Condition mechanics (D94, current)
 
 A System's condition-rule-state definition authors what a condition does as data, in its `mechanics`
@@ -3034,6 +3042,14 @@ the dnd5e effect compiler and run through `RESOLVE_ACTION` as the third action s
   `turnSequence` (every turn start and GM turn move bumps it) reads as unspent, so no refresh ever writes it
   (`encounterAllowanceUsed`, `withEncounterAllowanceUsed`). `START_OF_TURN` allowances stay in `ruleUsage`. A movement reaction's
   move settles mechanics, so neither the Scene undo nor the action undo reverts it and the spent record stays.
+- **Weapon ability defaults** give a Character's weapon attack its ability when the item authors none. The `equipment-modifier` System
+  capability (`withDefaultModifiers`, dnd5e `weaponAbilityDefaults.ts`) runs once in `compileCharacterGrantFoldRuleFacts`, before the grant
+  fold, so the Sheet, the live table, the off-hand rule, attack-ability predicates and damage all read ordinary SOURCE-scoped
+  contributions. It covers `WEAPON` items (a resolved variant has its parent's category and grants) and only weapon attack triggers; the
+  attack's trigger, not the MELEE or RANGED property, decides the domain. The ability rule and its grants are the shared
+  `weaponAbilityModifiers` builder, which imports also author from; a Light weapon's melee damage gets the off-hand clamp below. An ability
+  grant the item authors for an attack domain and roll (attack or damage) replaces the default for that pair. Proficiency still comes only
+  from the item's properties. Creature attacks, spell attacks and unarmed strikes get no default. A System without the capability adds none.
 - **Two-weapon fighting damage (ATTACK-9.T5b, D-pending-attack-9-t5)** adds no feature-specific kind. The damage ability modifier of an
   off-hand bonus attack is the existing `min`/`max` clamp on `resolveAbilityModifierBonus` (`max: 0` keeps a modifier only while negative,
   `min: 0` only while positive; the optional finesse kind accepts the same fields), and the `ATTACK_ACTIVATION` facet predicate (folded to

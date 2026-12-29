@@ -30,7 +30,7 @@ import {
   type RoomRecord,
   type RoomTransaction
 } from './roomEncounterStore.js'
-import { SCENE_COMMAND_RETENTION_MS } from './roomSceneRecords.js'
+import { isReadableSceneEvidence, SCENE_COMMAND_RETENTION_MS } from './roomSceneRecords.js'
 import { RulesRevisionChangedError } from './nativeRulesRevisions.js'
 import type {
   ContentSnapshotObject,
@@ -43,6 +43,7 @@ import {
   readCharacterSheetState
 } from '@artificer-toolkit/schema/projections/characterStoredState'
 import { characterStoredHeadSchema } from '@artificer-toolkit/schema/projections/characterPersistence'
+import { heldCharacterIds } from './roomHeldCharacters.js'
 import { roomSceneDefinitionRecords } from './roomSceneDefinition.js'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { LiveSessionRoomAuthorizationRevisions } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
@@ -669,7 +670,7 @@ export class RoomInputs {
       ],
       records: [
         ...scene,
-        ...this.#carriedSceneEvidence(),
+        ...this.#carriedSceneEvidence(epoch),
         ...(runRecord ? [runRecord] : []),
         ...definitionRecords(definitions),
         cacheRecord('AUTHORITY', { ...authority, documents: [] }),
@@ -723,12 +724,15 @@ export class RoomInputs {
   /**
    * The Scene command evidence the room already holds, across every Scene: Convex never stores it
    * (ADR 0035 Amendment 26). Evidence past its retention is dropped here, so a reload is the purge.
+   * A new epoch may follow a release that changed what evidence holds, and one unreadable row would
+   * refuse every undo of its Scene, so it also drops what no longer reads.
    */
-  #carriedSceneEvidence(): RoomRecord[] {
+  #carriedSceneEvidence(epoch: string): RoomRecord[] {
     const cutoff = Date.now() - SCENE_COMMAND_RETENTION_MS
-    return this.#store
+    const retained = this.#store
       .records(SCENE_EVIDENCE_ROW)
       .filter(({ revision }) => Number(revision) > cutoff)
+    return epoch === this.#store.epoch ? retained : retained.filter(isReadableSceneEvidence)
   }
 
   play(observed: LiveSessionRulesRevisions | null, transaction?: RoomTransaction) {
@@ -780,31 +784,63 @@ export class RoomInputs {
       (scope) => this.#read(this.#requireEpoch(), scope),
       encounterId
     )
+    // The Characters go first: until this Run is stored, only the room's other Runs can hold them.
+    for (const { part, documents } of characters) {
+      const key = cacheKey({ kind: 'CHARACTER', characterId: part.characterId })
+      const content = await this.#readContent(this.#characterManifest(part), key)
+      await this.#stageCharacter(part, documents, transaction)
+      this.#content.set(key, content)
+    }
     for (const document of withoutHistoryIn(run, this.#heldHistory()))
       transaction.restoreDocument(document)
     transaction.setRecord(runRecord)
-    for (const { part, documents } of characters) {
-      if (!part.inputs) throw new Error('Character inputs are missing.')
-      const key = cacheKey({ kind: 'CHARACTER', characterId: part.characterId })
-      const content = await this.#readContent(this.#characterManifest(part), key)
-      const play = await this.#store.store
-        .query('characterPlayStates')
-        .withIndex('by_characterId', (q) => q.eq('characterId', part.characterId))
-        .unique()
-      transaction.restoreDocument(characterHeadDocument(part.inputs.owner))
-      if (!play) {
-        const { _id, _creationTime, ...fields } = part.inputs.owner.play
+  }
+
+  /**
+   * Stores freshly read Character inputs. A Run the room plays owns its Characters' play and active
+   * effects, so a refresh keeps the room's rows. Outside one, Convex owns them: the read replaces the
+   * room's rows once Convex's play clock, which every play or effect change advances, is ahead.
+   */
+  async #stageCharacter(
+    part: AssignedPart,
+    documents: readonly RoomDocument[],
+    transaction: RoomTransaction
+  ) {
+    if (!part.inputs) throw new Error('Character inputs are missing.')
+    const { characterId } = part
+    transaction.restoreDocument(characterHeadDocument(part.inputs.owner))
+    const { _id, _creationTime, ...fields } = part.inputs.owner.play
+    const play = await this.#store.store
+      .query('characterPlayStates')
+      .withIndex('by_characterId', (q) => q.eq('characterId', characterId))
+      .unique()
+    if (
+      !play ||
+      (fields.streamVersion > play.streamVersion &&
+        !(await heldCharacterIds(this.#store)).has(characterId))
+    ) {
+      transaction.restoreDocument({
+        table: 'characterPlayStates',
+        id: _id,
+        creationTime: _creationTime,
+        fields
+      })
+      const stored = await this.#store.store
+        .query('characterActiveRuleEffects')
+        .withIndex('by_characterId_id', (q) => q.eq('characterId', characterId))
+        .collect()
+      const current = new Set(documents.map((document) => document.fields.id))
+      for (const effect of stored)
+        if (!current.has(effect.id)) transaction.forgetDocument(effect._id)
+      // An effect a room command created keeps the identity the room gave it.
+      const heldIds = new Map(stored.map((effect) => [effect.id, effect._id]))
+      for (const document of documents)
         transaction.restoreDocument({
-          table: 'characterPlayStates',
-          id: _id,
-          creationTime: _creationTime,
-          fields
+          ...document,
+          id: heldIds.get(String(document.fields.id)) ?? document.id
         })
-        for (const document of documents) transaction.restoreDocument(document)
-      }
-      transaction.setRecord(cacheRecord(key, part))
-      this.#content.set(key, content)
     }
+    transaction.setRecord(cacheRecord(cacheKey({ kind: 'CHARACTER', characterId }), part))
   }
 
   /** The Campaign's ACTIVE Run in Convex when the room loaded `encounterId`, if any. */
@@ -963,8 +999,8 @@ export class RoomInputs {
   }
 
   /**
-   * The Character's stored inputs. A stale Builder/content entry reloads in the caller transaction,
-   * retaining room-owned play and active effects.
+   * The Character's stored inputs. A stale entry reloads in the caller transaction, retaining the
+   * play and active effects of a Character the room holds.
    */
   async character(
     characterId: string,
@@ -990,27 +1026,8 @@ export class RoomInputs {
     } = await this.#readCharacters((scope) => this.#read(epoch, scope), [characterId])
     if (!loaded) throw new Error('Character is no longer assigned to the Campaign.')
     const content = await this.#readContent(this.#characterManifest(loaded.part), key)
-    const stage = async (target: RoomTransaction) => {
-      if (!loaded.part.inputs) throw new Error('Character inputs are missing.')
-      target.restoreDocument(characterHeadDocument(loaded.part.inputs.owner))
-      const play = await this.#store.store
-        .query('characterPlayStates')
-        .withIndex('by_characterId', (q) => q.eq('characterId', characterId))
-        .unique()
-      if (!play) {
-        if (!loaded.part.inputs) throw new Error('Character inputs are missing.')
-        const { _id, _creationTime, ...fields } = loaded.part.inputs.owner.play
-        target.restoreDocument({
-          table: 'characterPlayStates',
-          id: _id,
-          creationTime: _creationTime,
-          fields
-        })
-      }
-      // Active effects are room-owned while held, just like play. A Builder refresh keeps them.
-      if (!play) for (const document of loaded.documents) target.restoreDocument(document)
-      target.setRecord(cacheRecord(key, loaded.part))
-    }
+    const stage = (target: RoomTransaction) =>
+      this.#stageCharacter(loaded.part, loaded.documents, target)
     if (transaction) await stage(transaction)
     else await this.#store.transact(stage)
     this.#content.set(key, content)

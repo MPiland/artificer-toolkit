@@ -40,6 +40,7 @@ export async function reconcileOpenRunsAtRelease(ctx: MutationCtx, campaignId: s
       .withIndex('by_campaignId_status', (q) => q.eq('campaignId', campaignId).eq('status', status))
       .collect())
       await reconcileRunActorDepartures(transaction, readRunState(run), {
+        ownerUserId: campaign.ownerUserId,
         isDeparted: (userId) => !memberIds.has(userId),
         isUnassigned: (characterId) => !assigned.has(characterId),
         isMissing
