@@ -70,13 +70,14 @@ export function movementPassageOfModifiers(
 /**
  * The accepted grant-fold modifiers an Encounter actor has now. A Character has its policy's grants
  * unless it wears a creature form, which, like its actions (SPELLS-28.T4d), comes from the form's
- * stat block; a Creature has its folded feature grants.
+ * stat block; a Creature has its folded feature grants. A null actor is a Character outside any
+ * Encounter, which wears no form.
  */
 export function encounterActorGrantModifiers(
-  actor: EncounterRunActorState,
+  actor: EncounterRunActorState | null,
   characterPolicy: Pick<CharacterRulePolicyOutput, 'grantFold'> | null
 ): readonly CharacterGrantFoldOutput['modifiers'][number][] {
-  if (actor.kind === 'CHARACTER' && actor.form === null)
+  if (actor === null || (actor.kind === 'CHARACTER' && actor.form === null))
     return characterPolicy?.grantFold.modifiers ?? []
   const snapshot = actor.kind === 'CHARACTER' ? actor.form?.snapshot : actor.snapshot
   const ruleFacts =
@@ -86,10 +87,10 @@ export function encounterActorGrantModifiers(
   return ruleFacts?.success ? ruleFacts.data.modifiers : []
 }
 
-/** The passage an Encounter actor has now. */
+/** The passage an Encounter actor, or a Character outside any Encounter (a null actor), has now. */
 export function encounterActorMovementPassage(
   gameSystemId: string,
-  actor: EncounterRunActorState,
+  actor: EncounterRunActorState | null,
   characterPolicy: CharacterRulePolicyOutput | null
 ): EncounterMovementPassage {
   return movementPassageOfModifiers(

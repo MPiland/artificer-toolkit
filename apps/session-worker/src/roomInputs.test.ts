@@ -34,6 +34,7 @@ import {
   contentSnapshotFixtureIds,
   raceDocuments
 } from './testing/contentSnapshotFixture.js'
+import { encounterRunFixture } from './testing/encounterRunFixture.js'
 import { createNodeSqliteRoomStorage } from './testing/nodeSqliteRoomStorage.js'
 import { roomInputsResponse } from '../test/roomInputsFixture.js'
 import {
@@ -41,6 +42,7 @@ import {
   readCharacterPlay
 } from '@artificer-toolkit/schema/projections/characterStoredState'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import { characterActiveRuleEffectStoredSchema } from '@artificer-toolkit/schema/projections/activeRuleEffectStorage'
 import { canonicalJsonRecordSchema } from '@artificer-toolkit/schema/shared/jsonDelta'
 import {
   campaignStoredConversationSchema,
@@ -125,7 +127,60 @@ const characterPage = (() => {
   return part
 })()
 
-function characterInputs(characterId: string, label = 1) {
+/** What the room keeps of a GM adding a token: the command and its result, both holding the token. */
+function tokenCommandEvidence(
+  commandId: string,
+  writtenAt: number,
+  extraTokenFields: object = {}
+): RoomRecord {
+  const token = {
+    id: uuid(0xe10),
+    assetId: null,
+    controlledByUserIds: [],
+    height: 1,
+    width: 1,
+    hidden: false,
+    locked: false,
+    label: 'Token',
+    rotationDegrees: 0,
+    position: { x: 0, y: 0 },
+    senses: [],
+    ...extraTokenFields
+  }
+  return {
+    kind: SCENE_EVIDENCE_ROW,
+    key: canonicalizeJson(['sceneLiveCommands', SCENE, commandId]),
+    revision: String(writtenAt),
+    json: canonicalizeJson({
+      sceneId: SCENE,
+      commandId,
+      actorUserId: uuid(0xe11),
+      inputChecksum: 'a'.repeat(64),
+      resultChecksum: 'b'.repeat(64),
+      encoding: 'GEOMETRY',
+      input: {
+        type: 'UPSERT_SCENE_TOKEN',
+        sceneId: SCENE,
+        commandId,
+        expectedSceneVersion: 1,
+        token
+      },
+      result: {
+        sceneId: SCENE,
+        commandId,
+        version: 2,
+        replayed: false,
+        occurrence: null,
+        delta: { kind: 'TOKEN_UPSERTED', token },
+        fogPatches: []
+      }
+    })
+  }
+}
+
+type StoredPlay = NonNullable<typeof characterPage.inputs>['owner']['play']
+
+function characterInputs(characterId: string, label = 1, play: Partial<StoredPlay> = {}) {
   if (!characterPage.inputs) throw new Error('Missing Character fixture inputs.')
   const inputs = structuredClone(characterPage.inputs)
   const name = label === 1 ? inputs.owner.label : `${inputs.owner.label} ${label}`
@@ -150,7 +205,8 @@ function characterInputs(characterId: string, label = 1) {
         ...inputs.owner.play,
         _id: `fixture:character-play:${characterId}`,
         characterId,
-        userId
+        userId,
+        ...play
       }
     }
   }
@@ -442,6 +498,8 @@ function fakeConvex(actors: readonly ActorSpec[], padding: number, runPageSize: 
     /** Called before each Character is served, to change the Campaign during the hydrate. */
     onCharacterPage: (_characterId: string) => {},
     label: 1,
+    /** What Convex's play rows hold beyond the fixture's, once a sheet changed there. */
+    play: {} as Partial<StoredPlay>,
     /** The content manifest the Campaign and every Character serve, when a test stores real objects. */
     content: null as ContentSnapshotManifestDto | null,
     unassigned: new Set<string>(),
@@ -568,7 +626,7 @@ function fakeConvex(actors: readonly ActorSpec[], padding: number, runPageSize: 
               revisions: revisions(state.label, characterId).filter(
                 ({ scope }) => scope !== 'PLAY'
               ),
-              inputs: offset === 0 ? characterInputs(characterId, state.label) : null,
+              inputs: offset === 0 ? characterInputs(characterId, state.label, state.play) : null,
               contentSnapshots:
                 offset === 0 ? atRevision(state.content ?? characterManifest, state.label) : null,
               documents: effects.slice(offset, end)
@@ -1290,14 +1348,11 @@ describe('room inputs (ADR 0035 S2)', () => {
     it('carries Scene command evidence through a reload and a new epoch, and drops it after thirty days', async () => {
       const convex = open([FIRST_CHARACTER])
       await convex.inputs.hydrate({ epoch: EPOCH, encounterId: null, sceneId: SCENE })
-      const evidence = (commandId: string, writtenAt: number): RoomRecord => ({
-        kind: SCENE_EVIDENCE_ROW,
-        key: canonicalizeJson(['sceneLiveCommands', SCENE, commandId]),
-        revision: String(writtenAt),
-        json: canonicalizeJson({ sceneId: SCENE, commandId })
-      })
-      const fresh = evidence(uuid(0xe01), Date.now())
-      const aged = evidence(uuid(0xe02), Date.now() - SCENE_COMMAND_RETENTION_MS - 60_000)
+      const fresh = tokenCommandEvidence(uuid(0xe01), Date.now())
+      const aged = tokenCommandEvidence(
+        uuid(0xe02),
+        Date.now() - SCENE_COMMAND_RETENTION_MS - 60_000
+      )
       await convex.store.transact(async (transaction) => {
         transaction.setRecord(fresh)
         transaction.setRecord(aged)
@@ -1309,6 +1364,21 @@ describe('room inputs (ADR 0035 S2)', () => {
       await convex.inputs.hydrate({ epoch: uuid(0x902), encounterId: null, sceneId: null })
       expect(convex.store.epoch).toBe(uuid(0x902))
       expect(convex.store.records(SCENE_EVIDENCE_ROW)).toEqual([fresh])
+    })
+
+    it('drops Scene command evidence a new release can no longer read when it claims a new epoch', async () => {
+      const convex = open([FIRST_CHARACTER])
+      await convex.inputs.hydrate({ epoch: EPOCH, encounterId: null, sceneId: SCENE })
+      const current = tokenCommandEvidence(uuid(0xe01), Date.now())
+      // A token added before D239 stored its hand-set vision cone, which the contract no longer has.
+      const previous = tokenCommandEvidence(uuid(0xe02), Date.now(), { vision: null })
+      await convex.store.transact(async (transaction) => {
+        transaction.setRecord(current)
+        transaction.setRecord(previous)
+      })
+
+      await convex.inputs.hydrate({ epoch: uuid(0x902), encounterId: null, sceneId: SCENE })
+      expect(convex.store.records(SCENE_EVIDENCE_ROW)).toEqual([current])
     })
 
     it('loads Campaign content and System inputs before an Encounter is bound', async () => {
@@ -2074,6 +2144,68 @@ describe('room inputs (ADR 0035 S2)', () => {
       expect(convex.loads).toEqual([])
       expect(convex.store.logRows).toBe(rowsBefore + 1)
     })
+
+    it.each([
+      ['replaces', 'a Run that has not started', 'PREPARED'],
+      ['keeps', 'a running Encounter', 'ACTIVE']
+    ] as const)(
+      '%s the play and effects of a Character in %s when its sheet changed in Convex',
+      async (_outcome, _where, status) => {
+        const run = await encounterRunFixture({
+          campaignId: CAMPAIGN,
+          systemId: uuid(3),
+          actors: [{ characterId: FIRST_CHARACTER }],
+          status
+        })
+        const convex = open([FIRST_CHARACTER])
+        convex.state.run = run.documents
+        await convex.inputs.hydrate({ epoch: EPOCH, encounterId: run.encounterId })
+        // An effect a room command created, stored since by a checkpoint under Convex's identity.
+        const created = effect(FIRST_CHARACTER, 3)
+        await convex.store.transact(async () => {
+          await convex.store.store.insert(
+            'characterActiveRuleEffects',
+            characterActiveRuleEffectStoredSchema.parse(created.fields)
+          )
+        })
+        const held = {
+          play: convex.store.documents('characterPlayStates'),
+          effects: convex.store.documents('characterActiveRuleEffects')
+        }
+
+        convex.state.label = 2
+        convex.state.play = { streamVersion: held.play[0]!.streamVersion + 1, maximumHitPoints: 99 }
+        const kept = effect(FIRST_CHARACTER, 2)
+        convex.state.characters.set(FIRST_CHARACTER, [
+          { ...kept, fields: { ...kept.fields, version: 2 } },
+          { ...created, fields: { ...created.fields, version: 2 } }
+        ])
+        await convex.inputs.character(FIRST_CHARACTER, revisions(2, FIRST_CHARACTER))
+
+        const expected =
+          status === 'ACTIVE'
+            ? held
+            : {
+                play: held.play.map((row) => ({ ...row, ...convex.state.play })),
+                // The first effect ended in Convex; the others keep the rows the room knows them by.
+                effects: held.effects.slice(1).map((row) => ({ ...row, version: 2 }))
+              }
+        const stored = (store: RoomEncounterStore) => ({
+          play: store.documents('characterPlayStates'),
+          effects: store
+            .documents('characterActiveRuleEffects')
+            .sort((left, right) => left.createdOrdinal - right.createdOrdinal)
+        })
+        const withoutTimes = (rows: ReturnType<typeof stored>) => ({
+          play: rows.play,
+          effects: rows.effects.map(({ _creationTime, ...row }) => row)
+        })
+        expect(withoutTimes(stored(convex.store))).toEqual(withoutTimes(expected))
+        expect(withoutTimes(stored(new RoomEncounterStore(convex.storage)))).toEqual(
+          withoutTimes(expected)
+        )
+      }
+    )
 
     it('refuses a demand read before the store is hydrated', async () => {
       const convex = open([FIRST_CHARACTER])

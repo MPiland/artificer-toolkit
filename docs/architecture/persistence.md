@@ -154,7 +154,8 @@ undo of that move restores them) stamped
 with their write time in `revision`. They survive reloads, release and new epochs: `RoomInputs.hydrate` carries
 them across like the held Encounter history, across every Scene. Undo and replay by command ID read only this
 copy. The room enforces the 30 day retention (`SCENE_COMMAND_RETENTION_MS`) without an alarm: a hydrate drops
-evidence older than the cutoff, so the purge happens at the next load. `buildRoomCheckpointRecords` ignores the
+evidence older than the cutoff, so the purge happens at the next load. A hydrate that claims a new epoch also
+drops evidence the current contract can no longer read. `buildRoomCheckpointRecords` ignores the
 kind, so no checkpoint, journal delta or Convex row carries it, and it is never a chat entry, so it never counts toward the backlog bound. A fog save keeps
 `geometrySaveId` as an opaque back-reference to a save the room may have dropped; Convex never resolves it.
 A geometry command an Encounter action wrote (a push or pull, D139) names that action in `actionOrigin`
@@ -1068,6 +1069,13 @@ Scene is lit by the sun; sunlight at a square is `daylight` and BRIGHT illuminat
 Convex. The room's Scene command receipts and geometry saves are described under Scene command evidence. Recipient
 reads (`scenes/recipientReads`, `recipientActions`) and `fogReads` page current entities and fog pinned to one
 Scene version and filter to the viewer's layers.
+
+**Scene tokens without a vision cone (D239).** `sceneDefinitionEntities` and `sceneLiveEntities` rows written before
+VTT_UI-10 hold a token with a `vision` field, which the strict stored schema refuses. Close every live table first:
+the room checkpoints a Scene row against the checksum it last read. Deploy once with schema validation off, run the
+idempotent `scenes/tokenVisionMigration:run` (it removes the field and re-checksums the row, and fails on a Scene a
+live table still holds; run it again once the table has closed), then deploy normally. Deploy the Session Worker
+after that. Staging is never reset, so promotion runs the same sequence there.
 
 `sceneVisionRevisions` stores one marker per scope and UUID. Database triggers in `lib/mutations.ts` advance
 the affected System, Campaign, Session or Character marker in the same transaction as the relevant write, once

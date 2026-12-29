@@ -257,6 +257,8 @@ export interface MovementRoomConfig {
   concentrationOwnerActorId?: string
   /** Actors that each hold one effect the mover's Concentration maintains; they end with it. */
   concentrationDependentActorIds?: readonly string[]
+  /** Links each Character actor's Scene token to its Character, as the GM's token editor does. */
+  linkCharacterTokens?: boolean
   /** The Character has a 60 ft Darkvision Sense. */
   characterDarkvision?: boolean
   /** Features the mover Character's Class carries (see `concentrationAdvantageFeature`). */
@@ -402,7 +404,10 @@ export async function movementRoom(config: MovementRoomConfig) {
       label: actor.label,
       rotationDegrees: 0,
       senses: [],
-      position: config.positions[actor.id]!
+      position: config.positions[actor.id]!,
+      ...(config.linkCharacterTokens && actor.kind === 'CHARACTER'
+        ? { characterId: actor.sourceId }
+        : {})
     }))
   }
   const base = await fixture(scene)

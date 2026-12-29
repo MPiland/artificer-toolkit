@@ -298,6 +298,17 @@ export function buildRoomCheckpointRecords({
     state.set(document.id, { table, fields })
   }
 
+  /** An input read rebases a held row only while the row carries no change still to be published. */
+  const requireCheckpointed = (record: CheckpointRecord) => {
+    const identity = recordId(record)
+    if (
+      !isMutable(record.table) ||
+      checksumCanonicalJson(before.get(identity)?.value ?? null) !==
+        checksumCanonicalJson(after.get(identity)?.value ?? null)
+    )
+      throw new Error('Restored room input cannot replace uncheckpointed state or history.')
+  }
+
   let sequence = fromSequence
   let chain = fromChecksum
   for (const rawEntry of entries) {
@@ -357,12 +368,7 @@ export function buildRoomCheckpointRecords({
           if (recordId(restored) !== identity)
             throw new Error('Restored room input cannot change its identity.')
           if (checksumCanonicalJson(held.value) !== checksumCanonicalJson(restored.value)) {
-            if (
-              !isMutable(restored.table) ||
-              checksumCanonicalJson(before.get(identity)?.value ?? null) !==
-                checksumCanonicalJson(after.get(identity)?.value ?? null)
-            )
-              throw new Error('Restored room input cannot replace uncheckpointed state or history.')
+            requireCheckpointed(restored)
             before.set(identity, restored)
             after.set(identity, restored)
           }
@@ -374,11 +380,16 @@ export function buildRoomCheckpointRecords({
       if (!document) throw new Error(`Dangling checkpoint write ${write.id}.`)
       if (isHistory(document.table)) throw new Error('Checkpoint history is append-only.')
       const previous = checkpointRecord(document.table, document.fields)
-      if (write.op === 'DELETE') {
+      if (write.op === 'DELETE' || write.op === 'FORGET') {
         state.delete(write.id)
         if (previous) {
-          owners.delete(recordId(previous))
-          after.delete(recordId(previous))
+          const identity = recordId(previous)
+          if (write.op === 'FORGET') {
+            requireCheckpointed(previous)
+            before.delete(identity)
+          }
+          owners.delete(identity)
+          after.delete(identity)
         }
         continue
       }

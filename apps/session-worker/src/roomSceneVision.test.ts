@@ -265,6 +265,7 @@ describe('composeRoomSceneVision', () => {
     await expect(compose()).resolves.toEqual({
       scene,
       characterRevisions: [],
+      unassignedCharacterIds: [],
       light
     })
   })
@@ -294,6 +295,7 @@ describe('composeRoomSceneVision', () => {
     await expect(compose()).resolves.toEqual({
       scene,
       characterRevisions: [],
+      unassignedCharacterIds: [],
       light
     })
   })

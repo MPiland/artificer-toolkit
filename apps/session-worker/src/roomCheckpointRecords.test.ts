@@ -1032,6 +1032,18 @@ describe('room checkpoint records', () => {
     }
   })
 
+  it('publishes nothing for a row it forgets, and refuses to forget an uncheckpointed change', () => {
+    const play = characterPlay()
+    const forget = { op: 'FORGET', id: play.id }
+    expect(build([play], [[forget]]).changes).toEqual([])
+    // A room that reads the row again starts from what it read.
+    const read = { ...play, fields: { ...play.fields, streamVersion: 9 } }
+    expect(build([play], [[forget], [restore(read)]]).changes).toEqual([])
+    expect(() => build([play], [[patch(play.id, { streamVersion: 8 })], [forget]])).toThrow(
+      'cannot replace uncheckpointed state or history'
+    )
+  })
+
   it('folds several play commits between checkpoints into one delta that carries the room play clock', () => {
     const play = characterPlay()
     const result = build(

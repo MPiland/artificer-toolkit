@@ -504,7 +504,11 @@ reconcile them (`reconcileCharacterHolds`) and release removes them (`releaseCha
 Convex play, preference and rest writes reject a held Character; a checkpoint accepts writes for an
 unassigned Character this epoch still holds. A GM removal of a Character takes it out of initiative but
 keeps its actor until the Run ends (D82). Room reconciliation clamps current HP to the evaluated
-maximum.
+maximum. The room uses the same rule when it reads a changed Character
+([heldCharacterIds](../../apps/session-worker/src/roomHeldCharacters.ts)): it keeps its own play and
+active effects for a Character an ACTIVE Run holds, and takes Convex's for any other once Convex's play
+clock (`streamVersion`) is ahead. An effect that ended in Convex leaves the room as a `FORGET` write,
+which no checkpoint publishes.
 
 **Active Character swaps (D236).** When a player's Active Character changes while their benched Character stands as an unfrozen actor in an
 open Run the room holds, the room puts the new Character into that actor
@@ -553,7 +557,8 @@ Character (`readEncounterCharacterStates`); outside a held Run the same state is
 A Run the room never hydrated this epoch is covered at release by
 `reconcileOpenRunsAtRelease` in Convex. Checkpoint ingestion rejects an open Run's actor row that names a
 departed controller or an unassigned unfrozen Character. Scene vision composition (`composeRoomSceneVision`)
-skips such an actor, and a frozen one, so a departure never fails activation: it binds no Character vision
+skips such an actor, and a frozen one, so a departure never fails activation: it binds no Character vision,
+and a linked token whose Character no active member has assigned gets none either
 (`isDepartedCharacterActor`, the same departed test as `readEncounterCharacterStates`). Commands that
 would read a departed actor's Character (its ACTOR/EFFECTS rules capture, or moving its token) refuse with
 the domain rejection `TARGET_UNAVAILABLE` ("That Character has left the Campaign.") rather than an
@@ -884,6 +889,11 @@ perception. A player is sent their own tokens and the creatures one of their tok
 - Fog clears only ground a controlled token sees by light or by a sense. Moves and light, darkness, door, wall, fog
   mode and Scene light edits explore it; an Encounter or Sheet effect that changes light or senses explores at the
   next of those.
+- An Encounter is not needed (D239). A token bound to an actor of the ACTIVE Run on the Scene sees as that actor.
+  Any other token linked by `characterId` sees as its assigned Character: the same senses, conditions, effects and
+  carried light, read from the Character, so starting or ending an Encounter changes nothing. A condition set on the
+  Sheet reaches the map through the CHARACTER `INVALIDATE_INPUTS`. A Creature or custom token outside an Encounter
+  has no source of senses.
 
 The rule applies to every path that reaches a player: `STATE_SYNC` and Scene deltas
 (`projectSceneDeltaForViewer` adds and removes creatures as each player's view changes, and sends only
@@ -893,12 +903,12 @@ senses, conditions or zone light, the room rebuilds and broadcasts `STATE_SYNC`.
 runtime state, so its recipient reads send a player no token but their own (`scenes/recipientVisibility.ts`) until
 the room syncs. The renderer shades what arrived; it holds no visibility rule of its own.
 
-**Token senses (current, VTT_UI-3.4, VTT_UI-5.2).** Composition (`resolveSceneActorVision`, keyed by bound
-Encounter actor) writes a bound
+**Token senses (current, VTT_UI-3.4, VTT_UI-5.2, VTT_UI-10).** Composition (`resolveSceneActorVision`, keyed by the
+bound Encounter actor or, outside one, by the linked Character) writes a
 token's senses (Darkvision, Blindsight, Tremorsense, Truesight and similar) to the token's `senses`: a
 Character's granted senses or a Creature's structured stat-block senses (D111), both pinned to the
 System's Sense definitions by the one `createActorSensePinner` and derived by the one
-`deriveActorSceneVision` (`packages/rules-runtime/src/actorSenses.ts`). An unbound token carries none
+`deriveActorSceneVision` (`packages/rules-runtime/src/actorSenses.ts`). A token with neither carries none
 (`apps/session-worker/src/roomSceneVision.ts`). Senses are player-private: `projectSceneForViewer` and
 both Scene delta projections empty `senses` on every token the PLAYER does not control, using the
 room's per-viewer bound-token control

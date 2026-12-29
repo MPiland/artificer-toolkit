@@ -77,6 +77,8 @@ export type RoomCommandIssuer =
 export interface TransientCache {
   baseOrdinals: SceneBaseOrdinals
   characterRevisions: LiveSessionRoomSceneCapture['observedCharacterRevisions']
+  /** Characters the vision left out as unassigned; assigning one makes it stale. */
+  unassignedCharacterIds: string[]
   encounterId: string | null
   key: string
   scene: CampaignSceneStateDto | null
