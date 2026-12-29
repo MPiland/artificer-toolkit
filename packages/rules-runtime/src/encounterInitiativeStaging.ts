@@ -6,6 +6,7 @@ import { EncounterConflictError } from './encounterErrors.js'
 import {
   followedActorId,
   rollsInitiative,
+  takesInitiativeTurns,
   type ActorOwnerLink
 } from './encounterInitiativeCursor.js'
 import type { settleEncounterInitiativeRound } from './encounterInitiativeStateSettlement.js'
@@ -183,6 +184,73 @@ export function anchorOwnedActors(
       .map((participant, turnOrderOrdinal) => ({ ...participant, turnOrderOrdinal }))
       .sort((left, right) => left.actorId.localeCompare(right.actorId)),
     sides: state.sides
+  }
+}
+
+/**
+ * Seats each Character who left the Campaign in a settled round, so the round keeps every actor that
+ * holds a place (D82) without waiting on one no one answers for (D81). It rolls nothing: it follows
+ * the last of its side in side-roll initiative, and everyone else otherwise, sharing the score of
+ * the one before it. Its turns are skipped.
+ */
+export function seatDepartedActors(
+  state: EncounterInitiativeRoundStateDto,
+  actors: readonly {
+    id: string
+    sideId: string
+    owner?: ActorOwnerLink | null
+    frozenState?: object | null
+  }[]
+): EncounterInitiativeRoundStateDto {
+  const departed = actors
+    .filter((actor) => actor.frozenState && takesInitiativeTurns(actor))
+    .sort((left, right) => left.id.localeCompare(right.id))
+  if (departed.length === 0) return state
+  const { encounterId, round, createdAt, updatedAt } = state.round
+  const ordered = [...state.participants].sort(
+    (left, right) => (left.turnOrderOrdinal ?? -1) - (right.turnOrderOrdinal ?? -1)
+  )
+  const sides = [...state.sides]
+  for (const { id, sideId } of departed) {
+    const bySide = state.round.procedure === 'SIDE_ROLL'
+    const ownSideIndex = bySide
+      ? ordered.findLastIndex((participant) => participant.sideId === sideId)
+      : -1
+    const index = ownSideIndex < 0 ? ordered.length : ownSideIndex + 1
+    const before = ordered[index - 1]
+    if (!before) throw new EncounterConflictError('No actor holds a place in the initiative order.')
+    ordered.splice(index, 0, {
+      ...before,
+      actorId: id,
+      sideId,
+      status: 'READY',
+      evaluation: { occurrenceId: null, resultChecksum: null },
+      tie: { occurrenceId: null, resultChecksum: null },
+      declaration: null,
+      declarationChecksum: null,
+      version: 0
+    })
+    if (bySide && !sides.some((side) => side.sideId === sideId))
+      sides.push({
+        encounterId,
+        round,
+        sideId,
+        status: 'READY',
+        initiativeScore: null,
+        evaluation: { occurrenceId: null, resultChecksum: null },
+        tie: { occurrenceId: null, resultChecksum: null },
+        sideOrderOrdinal: sides.length,
+        version: 0,
+        createdAt,
+        updatedAt
+      })
+  }
+  return {
+    round: { ...state.round, nextTurnOrderOrdinal: ordered.length },
+    participants: ordered
+      .map((participant, turnOrderOrdinal) => ({ ...participant, turnOrderOrdinal }))
+      .sort((left, right) => left.actorId.localeCompare(right.actorId)),
+    sides: sides.sort((left, right) => left.sideId.localeCompare(right.sideId))
   }
 }
 

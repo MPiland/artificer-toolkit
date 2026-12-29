@@ -7,7 +7,11 @@ import {
   type VoidRuleOccurrenceInputDto
 } from '@artificer-toolkit/schema/api/encounters'
 import { resolveEncounterActionInputDtoSchema } from '@artificer-toolkit/schema/api/encounterRuleCommands'
-import { encounterRunStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
+import {
+  encounterRunStateSchema,
+  type EncounterRunActorState,
+  type EncounterRunState
+} from '@artificer-toolkit/schema/projections/encounterRunState'
 import {
   encounterStoredDecisionSkipSchema,
   encounterStoredRuleOccurrenceSchema,
@@ -15,16 +19,18 @@ import {
 } from '@artificer-toolkit/schema/projections/encounterRunPersistence'
 import type { DamageSaveSource } from '@artificer-toolkit/schema/shared/ruleExecutionConcentration'
 import { type ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import { turnPendingActorId } from '@artificer-toolkit/rules-runtime/encounterTurnPending'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { rejectDomain } from './domainRejections.js'
 import { changedFields, readRunState } from './documents.js'
 import { encounterReplayReceipt, replayEncounterCommandResult } from './replayReceipts.js'
 import { readEncounterGmProjection } from './nativeProjection.js'
+import { classifyNativeEncounterOccurrence } from './occurrenceOwner.js'
 import { readPendingRunDecision } from './pendingReads.js'
 import { insertRunCommand } from './timelineEntries.js'
 import { MOVEMENT_DECISION_SKIPPED_MESSAGE } from '@artificer-toolkit/schema/api/campaignCommunication'
 import { readPendingSnapshot, writePendingSnapshot } from './pendingSnapshots.js'
-import type { EncounterDocument } from './store.js'
+import type { EncounterDocument, EncounterReadContext, EncounterWriteContext } from './store.js'
 import type {
   EncounterCharacterWriteTransaction,
   EncounterPersistenceTransaction,
@@ -223,10 +229,8 @@ async function recordVoid(
   scope: VoidScope,
   status: 'COMPLETE' | 'VOIDED'
 ) {
-  const { input, run, campaign, occurrence } = scope
-  const version = run.version + 1
-  const updatedAt = new Date().toISOString()
-  const state = encounterRunStateSchema.parse({ ...readRunState(run), version, updatedAt })
+  const { run, occurrence } = scope
+  const state = nextRunState(run)
   const result = encounterCommandResultDtoSchema.parse({
     projection: await readEncounterGmProjection(ctx, state),
     roll: null,
@@ -237,9 +241,28 @@ async function recordVoid(
       pending: null
     }
   })
+  await writeVoidCommand(ctx, scope, state, result)
+  return result
+}
+
+function nextRunState(run: EncounterDocument<'encounterRuns'>): EncounterRunState {
+  return encounterRunStateSchema.parse({
+    ...readRunState(run),
+    version: run.version + 1,
+    updatedAt: new Date().toISOString()
+  })
+}
+
+async function writeVoidCommand(
+  ctx: EncounterWriteContext,
+  scope: Pick<VoidScope, 'input' | 'userId' | 'run' | 'fingerprint'>,
+  state: EncounterRunState,
+  result: Pick<EncounterCommandResultDto, 'roll' | 'occurrence'>
+) {
+  const { input, run } = scope
   await ctx.db.patch(run._id, {
-    version,
-    updatedAt,
+    version: state.version,
+    updatedAt: state.updatedAt,
     stateJson: JSON.stringify(state),
     stateChecksum: checksumCanonicalJson(state)
   })
@@ -247,20 +270,138 @@ async function recordVoid(
     ctx,
     encounterStoredRunCommandSchema.parse({
       id: crypto.randomUUID(),
-      campaignId: campaign.id,
+      campaignId: run.campaignId,
       encounterId: run.id,
       commandId: input.commandId,
       commandType: input.type,
-      ruleOccurrenceId: occurrence.id,
+      ruleOccurrenceId: input.occurrenceId,
       commandFingerprint: scope.fingerprint,
       actorUserId: scope.userId,
-      version,
+      version: state.version,
       commandJson: JSON.stringify(input),
       ...encounterReplayReceipt(result),
-      createdAt: updatedAt
+      createdAt: state.updatedAt
     })
   )
-  return result
+}
+
+/** Closes a pending decision as VOIDED; nothing it staged is applied. */
+async function closeVoidedOccurrence(
+  ctx: EncounterWriteContext,
+  occurrence: EncounterDocument<'encounterRuleOccurrences'>
+) {
+  const updatedAt = new Date().toISOString()
+  const { _id, _creationTime, ...stored } = occurrence
+  const voided = encounterStoredRuleOccurrenceSchema.parse({
+    ...stored,
+    state: 'VOIDED',
+    version: occurrence.version + 1,
+    pendingSnapshotChecksum: await writePendingSnapshot(ctx, occurrence, null),
+    completedAt: updatedAt,
+    updatedAt
+  })
+  await ctx.db.patch(_id, changedFields(occurrence, voided))
+  return { ...occurrence, ...voided }
+}
+
+/** The turn decision an open Run waits on; null while it waits on none or on another kind. */
+async function readPendingTurnDecision(ctx: EncounterReadContext, encounterId: string) {
+  const [occurrence] = await ctx.db
+    .query('encounterRuleOccurrences')
+    .withIndex('by_encounterId_state', (q) =>
+      q.eq('encounterId', encounterId).eq('state', 'PENDING')
+    )
+    .take(1)
+  const snapshot = occurrence ? await readPendingSnapshot(ctx, occurrence) : null
+  if (!occurrence || !snapshot) return null
+  const owner = classifyNativeEncounterOccurrence({
+    occurrence,
+    context: snapshot.applicationContext,
+    rootCommandType: null,
+    completedContest: false
+  })
+  return owner === 'TURN' ? { occurrence, snapshot } : null
+}
+
+/**
+ * Whether the Run's pending turn decision needs a Character who left the Campaign: it rolls in the
+ * round being ordered, takes the turn being started, or answers the decision. A turn prepared after
+ * the departure never does, so discarding on this repeats for no new decision.
+ */
+export async function turnDecisionNeedsDepartedCharacter(
+  ctx: EncounterReadContext,
+  encounterId: string,
+  actors: readonly EncounterRunActorState[]
+): Promise<boolean> {
+  const departed = new Set(
+    actors.flatMap((actor) => (actor.kind === 'CHARACTER' && actor.frozenState ? [actor.id] : []))
+  )
+  if (departed.size === 0) return false
+  const decision = await readPendingTurnDecision(ctx, encounterId)
+  if (!decision) return false
+  const context = decision.snapshot.applicationContext
+  switch (context.kind) {
+    case 'ENCOUNTER_INITIATIVE':
+    case 'ENCOUNTER_INITIATIVE_DECLARATION':
+      return context.root.initiativeBeforePin.actorIds.some((id) => departed.has(id))
+    case 'ENCOUNTER_TURN_RECHARGE':
+    case 'ENCOUNTER_TURN_DEATH_SAVE':
+    case 'ENCOUNTER_TURN_ACTIVE_EFFECTS':
+    case 'ENCOUNTER_TURN_ZONE_EFFECTS':
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE':
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
+      return [
+        ...(context.root.stagedInitiative?.beforePin.actorIds ?? []),
+        context.root.proposedTerminalTransition.currentActorId,
+        turnPendingActorId(decision.snapshot)
+      ].some((id) => id !== null && departed.has(id))
+    default:
+      return false
+  }
+}
+
+/**
+ * Closes the Run's pending turn decision because a Character it was prepared with left the Campaign
+ * (D74), recorded as the GM's void. A paused turn persists nothing before it completes, so the GM
+ * starts or ends the turn again without that Character. Returns whether there was one.
+ */
+export async function discardPendingTurnDecision(
+  ctx: EncounterWriteContext,
+  encounterId: string,
+  gmUserId: string
+): Promise<boolean> {
+  const decision = await readPendingTurnDecision(ctx, encounterId)
+  if (!decision) return false
+  const run = await ctx.db
+    .query('encounterRuns')
+    .withIndex('by_publicId', (q) => q.eq('id', encounterId))
+    .unique()
+  if (!run) throw new Error('Encounter is unavailable.')
+  const { occurrence } = decision
+  const input: VoidRuleOccurrenceInputDto = {
+    type: 'VOID_RULE_OCCURRENCE',
+    encounterId,
+    commandId: uuidV5(`${occurrence.id}:departed`, voidNamespace),
+    expectedVersion: run.version,
+    occurrenceId: occurrence.id,
+    expectedOccurrenceVersion: occurrence.version
+  }
+  const voided = await closeVoidedOccurrence(ctx, occurrence)
+  await writeVoidCommand(
+    ctx,
+    { input, userId: gmUserId, run, fingerprint: checksumCanonicalJson(input) },
+    nextRunState(run),
+    {
+      roll: null,
+      occurrence: {
+        occurrenceId: voided.id,
+        occurrenceVersion: voided.version,
+        status: 'VOIDED',
+        pending: null
+      }
+    }
+  )
+  return true
 }
 
 async function hasDeclineReceipt(
@@ -372,17 +513,7 @@ export async function prepareRuleOccurrenceVoid(
         'The Encounter changed after a reaction to this action; answer it, then adjust manually.'
       )
   }
-  const updatedAt = new Date().toISOString()
-  const { _id, _creationTime, ...stored } = occurrence
-  const voided = encounterStoredRuleOccurrenceSchema.parse({
-    ...stored,
-    state: 'VOIDED',
-    version: occurrence.version + 1,
-    pendingSnapshotChecksum: await writePendingSnapshot(ctx, occurrence, null),
-    completedAt: updatedAt,
-    updatedAt
-  })
-  await ctx.db.patch(_id, changedFields(occurrence, voided))
+  const voided = await closeVoidedOccurrence(ctx, occurrence)
   // With the action closed its reactions are the Run's last actions, and they go back as one undo
   // in this transaction, so a void that can't restore them is refused whole.
   if (reactionChildren.length > 0)
@@ -421,11 +552,7 @@ export async function prepareRuleOccurrenceVoid(
     })
   return {
     kind: 'COMPLETE',
-    result: await recordVoid(
-      ctx,
-      { ...admission, run: current, occurrence: { ...occurrence, ...voided } },
-      'VOIDED'
-    )
+    result: await recordVoid(ctx, { ...admission, run: current, occurrence: voided }, 'VOIDED')
   }
 }
 

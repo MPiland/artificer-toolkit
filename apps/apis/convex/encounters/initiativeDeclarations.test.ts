@@ -678,6 +678,55 @@ describe('native initiative declarations', () => {
     throw new Error('Expected a declaration addressed to the Character.')
   }, 30000)
 
+  it('starts without a Character whose player leaves while their declaration is pending (D81)', async () => {
+    const { base, run, characterActor, enemyActor, started } = await startCharacterDeclarationRun()
+    expect(started.occurrence?.pending?.kind).toBe('INITIATIVE_DECLARATION')
+    await closeRoom(base.campaign.id)
+    const { version, startedAt } = await base.t.run(async (ctx) => {
+      const campaign = await ctx.db
+        .query('campaigns')
+        .withIndex('by_publicId', (q) => q.eq('id', base.campaign.id))
+        .unique()
+      const membership = (await ctx.db.query('campaignMemberships').collect()).find(
+        (row) => row.campaignId === base.campaign.id && row.userId === base.player.userId
+      )
+      if (!campaign || !membership) throw new Error('Expected the player in the Campaign.')
+      return { version: campaign.version, startedAt: membership.accessStartedAt }
+    })
+    await base.owner.caller.mutation(api.campaigns.membershipDeparture.removeMember, {
+      campaignId: base.campaign.id,
+      userId: base.player.userId,
+      expectedCampaignVersion: version,
+      expectedMembershipAccessStartedAt: startedAt,
+      commandId: crypto.randomUUID()
+    })
+    const [stored] = await base.t.run((ctx) => ctx.db.query('encounterRuns').collect())
+    if (!stored) throw new Error('Expected the prepared Run.')
+    const restarted = await executeInRoom(base.owner.caller, {
+      command: {
+        type: 'START',
+        encounterId: run.id,
+        commandId: crypto.randomUUID(),
+        expectedVersion: stored.version
+      }
+    })
+    const pending = restarted.occurrence?.pending
+    if (pending?.kind !== 'INITIATIVE_DECLARATION') throw new Error('Expected a declaration.')
+    expect(pending.actorId).toBe(enemyActor.id)
+    const settled = await executeInRoom(
+      base.owner.caller,
+      declarationCommand({ encounterId: run.id, pending })
+    )
+    expect(settled).toMatchObject({
+      projection: { status: 'ACTIVE', round: 1, currentActorId: enemyActor.id },
+      occurrence: { status: 'COMPLETE', pending: null }
+    })
+    const { participants } = await storedInitiative(base)
+    expect(participants.map(({ actorId }) => actorId).sort()).toEqual(
+      [characterActor.id, enemyActor.id].sort()
+    )
+  }, 30000)
+
   it('shows a Character declaration only to its current controller and the GM', async () => {
     const { base, run, characterActor, started } = await startCharacterDeclarationRun()
     let result = started

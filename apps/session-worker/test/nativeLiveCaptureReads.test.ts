@@ -13,6 +13,8 @@ import { srdCreatureActor } from '@artificer-toolkit/rules-runtime/testing/dnd5e
 import { storedCompilationOf } from '@artificer-toolkit/rules-runtime/testing/storedCompilations'
 import { mage } from '@artificer-toolkit/source-data/srd/creatures/mage.js'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { systemAuthoredDtoSchema } from '@artificer-toolkit/schema/vocabulary/system'
 
 import { liveEncounterCaptures } from '../src/nativeEncounterReads.js'
 import {
@@ -280,18 +282,29 @@ describe('liveEncounterCaptures', () => {
 describe('readNativeLiveActorsAndEffects', () => {
   const sortedFirst = testUuid(0x41)
   const sortedLast = testUuid(0x42)
+  const inputsOf = (state: ReturnType<typeof encounterRunState>) => ({
+    kind: 'INPUTS' as const,
+    ...captureEnvelope,
+    state,
+    departedActors: [],
+    system: systemAuthoredDtoSchema.parse(srdSystemRecord)
+  })
 
   it('refuses an actor capture answering for another actor', async () => {
     const state = encounterRunState({ actors: [runActor({ id: sortedFirst })] })
     // Fake: the test pins how the reader handles this capture response, which the real producer never emits.
-    const fake = captureFake(() => ({
-      kind: 'ACTOR',
-      ...captureEnvelope,
-      actor: runActor({ id: sortedLast }),
-      characterDead: false,
-      effects: [],
-      continueAfter: null
-    }))
+    const fake = captureFake((request) =>
+      request.kind === 'INPUTS'
+        ? inputsOf(state)
+        : {
+            kind: 'ACTOR',
+            ...captureEnvelope,
+            actor: runActor({ id: sortedLast }),
+            characterDead: false,
+            effects: [],
+            continueAfter: null
+          }
+    )
 
     await expect(readNativeLiveActorsAndEffects({ state, capture: fake.capture })).rejects.toThrow(
       'Encounter actor binding mismatch.'
@@ -306,17 +319,21 @@ describe('readNativeLiveActorsAndEffects', () => {
       ]
     })
     // Fake: the test pins how the reader handles this capture response, which the real producer never emits.
-    const fake = captureFake((request) => ({
-      kind: 'ACTOR',
-      ...captureEnvelope,
-      actor: runActor({
-        id: request.kind === 'ACTOR' ? request.actorId : sortedFirst,
-        characterId: CHARACTER_A
-      }),
-      characterDead: false,
-      effects: [],
-      continueAfter: null
-    }))
+    const fake = captureFake((request) =>
+      request.kind === 'INPUTS'
+        ? inputsOf(state)
+        : {
+            kind: 'ACTOR',
+            ...captureEnvelope,
+            actor: runActor({
+              id: request.kind === 'ACTOR' ? request.actorId : sortedFirst,
+              characterId: CHARACTER_A
+            }),
+            characterDead: false,
+            effects: [],
+            continueAfter: null
+          }
+    )
 
     await expect(readNativeLiveActorsAndEffects({ state, capture: fake.capture })).rejects.toThrow(
       'Encounter Character source binding mismatch.'

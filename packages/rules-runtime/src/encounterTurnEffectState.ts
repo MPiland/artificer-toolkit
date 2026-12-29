@@ -35,12 +35,16 @@ export function turnEffectOwner(
   return { kind: 'ENCOUNTER_ACTOR' as const, encounterId, targetActorId: actor.id }
 }
 
-/** Whether the effect lives in this Encounter for the actor holding it. */
+/**
+ * Whether the effect lives in this Encounter for the actor holding it. A Character who left the
+ * Campaign holds none: its effects end with the departure (D81).
+ */
 export function isEffectLiveInEncounter(
   effect: ActiveRuleEffectRecord,
-  actor: Pick<EncounterRunActorState, 'kind'>,
+  actor: Pick<EncounterRunActorState, 'kind'> & { frozenState?: object | null },
   encounterId: string
 ) {
+  if (actor.frozenState) return false
   if (effect.definition.recurrence.lifetimeScope === 'OWNER') return true
   return actor.kind === 'CHARACTER'
     ? effect.sourceEncounterId === encounterId

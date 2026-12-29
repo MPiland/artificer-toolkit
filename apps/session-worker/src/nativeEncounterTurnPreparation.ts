@@ -142,7 +142,9 @@ export function createNativeLiveTurnStages(
             loadTarget(sourceActorId),
             loadTarget(occupantActorId)
           ])
-          if (!source || !occupant) throw new Error('Turn zone sight actors are unavailable.')
+          if (!occupant) throw new Error('Turn zone sight actors are unavailable.')
+          // The source left the Campaign (D81): its token takes no part, so neither sees the other.
+          if (!source) return { occupantSeesSource: false, sourceSeesOccupant: false }
           const { actual } = await readNativeLiveAttackPerception({
             state,
             system,

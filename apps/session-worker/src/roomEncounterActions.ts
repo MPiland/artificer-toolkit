@@ -3,6 +3,7 @@ import { persistEncounterActionCommit } from '@artificer-toolkit/encounter-persi
 import { readActorFormCreature } from '@artificer-toolkit/encounter-persistence/actorFormPersistence'
 import { persistEncounterAreaCommit } from '@artificer-toolkit/encounter-persistence/areaCommitPersistence'
 import { persistEncounterCounteredCastCommit } from '@artificer-toolkit/encounter-persistence/counteredCastCommitPersistence'
+import { readRunActors } from '@artificer-toolkit/encounter-persistence/documents'
 import { persistEncounterGatedActionCommit } from '@artificer-toolkit/encounter-persistence/gatedActionCommitPersistence'
 import {
   prepareEncounterActionMaintenance,
@@ -125,8 +126,11 @@ export async function executeRoomEncounterAction(input: {
             : plan.kind === 'GATED'
               ? buildNativeLiveEncounterGatedActionCommitInput(scope, plan)
               : buildNativeLiveEncounterActionCommitInput(scope, plan)
+  // The plan holds only the actors in play; the fence covers every Character the Run names.
   const ids = new Set(
-    plan.prepared.actors.flatMap((actor) => (actor.kind === 'CHARACTER' ? [actor.sourceId] : []))
+    (await readRunActors(ctx, plan.prepared.state)).flatMap((actor) =>
+      actor.kind === 'CHARACTER' ? [actor.sourceId] : []
+    )
   )
   for (const request of 'maintenanceOwners' in captured ? captured.maintenanceOwners : [])
     if (request.owner.kind === 'CHARACTER') ids.add(request.owner.characterId)

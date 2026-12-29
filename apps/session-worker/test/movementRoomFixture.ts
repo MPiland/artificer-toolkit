@@ -721,6 +721,8 @@ export async function movementRoom(config: MovementRoomConfig) {
             : []
   /** Set it where a test changes the room's members, as Convex bumps it on every such change. */
   const campaignRevision: { current: string | null } = { current: null }
+  /** Reads of the Characters' content so far, and how many more see an edit before Convex built it. */
+  const contentReads = { total: 0, beforeBuild: 0 }
   await routeEncounterRequests(base, async (pathname, request) => {
     if (pathname === ROOM_AUTHORIZATION_PATH)
       return Response.json(
@@ -764,7 +766,9 @@ export async function movementRoom(config: MovementRoomConfig) {
                   }
                 ]
               : [])
-          ],
+          ].filter((revision) =>
+            assignments.some((assignment) => assignment.characterId === revision.characterId)
+          ),
           autoRollUserIds,
           play: {
             encounter: {
@@ -790,17 +794,29 @@ export async function movementRoom(config: MovementRoomConfig) {
     const { scope } = liveRoomInputsInputSchema.parse(await request.json())
     // The Scene scopes stay with the base room's raw Scene.
     if (scope.kind === 'SCENE' || scope.kind === 'SCENE_DEFINITION') return undefined
-    return Response.json(
-      roomInputsResponse(scope, {
-        campaignId,
-        systemId: SRD_SYSTEM_ID,
-        ownerUserId: base.userId,
-        members: base.authorization.members,
-        assignments,
-        characterInputs,
-        definitions,
-        campaignClockMinute: config.campaignClockMinute
-      })
+    const response = roomInputsResponse(scope, {
+      campaignId,
+      systemId: SRD_SYSTEM_ID,
+      ownerUserId: base.userId,
+      members: base.authorization.members,
+      assignments,
+      characterInputs,
+      definitions,
+      campaignClockMinute: config.campaignClockMinute
+    })
+    const behindBuild = response.kind === 'CHARACTERS' && contentReads.beforeBuild > 0
+    if (response.kind === 'CHARACTERS') contentReads.total += 1
+    if (behindBuild) contentReads.beforeBuild -= 1
+    return new Response(
+      JSON.stringify(response, (key, value) => {
+        // Each read carries the Campaign revision its authorization does.
+        if (value?.scope === 'CAMPAIGN' && value.revision === null)
+          return { ...value, revision: campaignRevision.current }
+        return key === 'head' && value && behindBuild
+          ? { ...value, revision: value.revision + 1 }
+          : value
+      }),
+      { headers: { 'content-type': 'application/json' } }
     )
   })
   const diceDrawn = rigDice(config.rolls ?? [], config.fallbackRoll ?? 8)
@@ -837,6 +853,22 @@ export async function movementRoom(config: MovementRoomConfig) {
         )
       return answer
     }, ROOM_REPLY_WAIT)
+  }
+
+  /** Convex tells the room that the Campaign changed; the room reloads its members and assignments. */
+  async function noticeCampaign() {
+    const response = await SELF.fetch(`https://session.test${LIVE_SESSION_CONTROL_PATH}`, {
+      body: JSON.stringify({
+        campaignId,
+        operation: { type: 'INVALIDATE_INPUTS', scopes: ['CAMPAIGN'] }
+      }),
+      headers: {
+        'content-type': 'application/json',
+        [LIVE_SESSION_CONTROL_SECRET_HEADER]: secret
+      },
+      method: 'POST'
+    })
+    if (!response.ok) throw new Error('The room refused the Campaign notice.')
   }
 
   /** The Encounter's one PENDING movement decision, as the room stored it; null when none waits. */
@@ -1067,18 +1099,36 @@ export async function movementRoom(config: MovementRoomConfig) {
           ? { ...assignment, active: assignment.characterId === config.benchedCharacterId }
           : assignment
       )
-      const response = await SELF.fetch(`https://session.test${LIVE_SESSION_CONTROL_PATH}`, {
-        body: JSON.stringify({
-          campaignId,
-          operation: { type: 'INVALIDATE_INPUTS', scopes: ['CAMPAIGN'] }
-        }),
-        headers: {
-          'content-type': 'application/json',
-          [LIVE_SESSION_CONTROL_SECRET_HEADER]: secret
-        },
-        method: 'POST'
-      })
-      if (!response.ok) throw new Error('The room refused the Campaign notice.')
+      await noticeCampaign()
+    },
+    noticeCampaign,
+    /** The GM edits Campaign content; the next `readsBeforeBuild` reads arrive before its build. */
+    async editContent(readsBeforeBuild: number) {
+      contentReads.total = 0
+      contentReads.beforeBuild = readsBeforeBuild
+      campaignRevision.current = crypto.randomUUID()
+      await noticeCampaign()
+    },
+    contentReads,
+    /**
+     * Convex commits the departure of the player who owns the Run's Character: the membership and the
+     * assignment are gone and the Character stays (D74).
+     */
+    async leaveCampaign() {
+      base.authorization.members = base.authorization.members.filter(
+        (member) => member.userId !== runCharacterOwnerId
+      )
+      assignments = assignments.filter((assignment) => assignment.userId !== runCharacterOwnerId)
+      characterInputs.parts = characterInputs.parts.filter(
+        (part) => part.characterId !== characterId
+      )
+      campaignRevision.current = crypto.randomUUID()
+      await noticeCampaign()
+    },
+    /** The GM's client answers the room's challenge, or signs in again, and reads the current state. */
+    async readmitGm() {
+      base.messages.length = 0
+      await synchronizeScene(base, scene)
     },
     /**
      * The same commands sent on the socket of the room's player (`PLAYER`) or its second player

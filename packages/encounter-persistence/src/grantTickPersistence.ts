@@ -205,7 +205,7 @@ export async function persistEncounterIdleTurnCheck(
   const actors = await readRunActors(ctx, state)
   const actor = actors.find(({ id }) => id === input.turnActorId)
   const mark = actor && encounterActorIdleTurnMark(actor)
-  if (!actor || mark === null) return
+  if (!actor || mark === null || (actor.kind === 'CHARACTER' && actor.frozenState)) return
   const owner = turnEffectOwner(actor, state.id)
   const store = createActiveRuleEffectStore(ctx)
   const characterRules =

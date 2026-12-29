@@ -27,7 +27,7 @@ import {
 } from './encounterTurnEffectState.js'
 
 type GrantHolder = {
-  actor: Pick<EncounterRunActorState, 'id' | 'kind' | 'sourceId'>
+  actor: Pick<EncounterRunActorState, 'id' | 'kind' | 'sourceId'> & { frozenState?: object | null }
   effects: readonly ActiveRuleEffectRecord[]
 }
 
