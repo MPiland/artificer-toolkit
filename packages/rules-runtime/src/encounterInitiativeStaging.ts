@@ -214,7 +214,7 @@ export function seatDepartedActors(
   for (const { id, sideId } of departed) {
     const bySide = state.round.procedure === 'SIDE_ROLL'
     const ownSideIndex = bySide
-      ? ordered.findLastIndex((participant) => participant.sideId === sideId)
+      ? ordered.map((participant) => participant.sideId).lastIndexOf(sideId)
       : -1
     const index = ownSideIndex < 0 ? ordered.length : ownSideIndex + 1
     const before = ordered[index - 1]
