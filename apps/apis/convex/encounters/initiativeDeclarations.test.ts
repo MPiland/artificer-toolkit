@@ -683,15 +683,15 @@ describe('native initiative declarations', () => {
     expect(started.occurrence?.pending?.kind).toBe('INITIATIVE_DECLARATION')
     await closeRoom(base.campaign.id)
     const { version, startedAt } = await base.t.run(async (ctx) => {
-      const campaign = await ctx.db
-        .query('campaigns')
-        .withIndex('by_publicId', (q) => q.eq('id', base.campaign.id))
+      const revision = await ctx.db
+        .query('campaignRevisions')
+        .withIndex('by_campaignId', (q) => q.eq('campaignId', base.campaign.id))
         .unique()
       const membership = (await ctx.db.query('campaignMemberships').collect()).find(
         (row) => row.campaignId === base.campaign.id && row.userId === base.player.userId
       )
-      if (!campaign || !membership) throw new Error('Expected the player in the Campaign.')
-      return { version: campaign.version, startedAt: membership.accessStartedAt }
+      if (!revision || !membership) throw new Error('Expected the player in the Campaign.')
+      return { version: revision.version, startedAt: membership.accessStartedAt }
     })
     await base.owner.caller.mutation(api.campaigns.membershipDeparture.removeMember, {
       campaignId: base.campaign.id,

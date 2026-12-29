@@ -3,7 +3,6 @@ import { persistEncounterActionCommit } from '@artificer-toolkit/encounter-persi
 import { readActorFormCreature } from '@artificer-toolkit/encounter-persistence/actorFormPersistence'
 import { persistEncounterAreaCommit } from '@artificer-toolkit/encounter-persistence/areaCommitPersistence'
 import { persistEncounterCounteredCastCommit } from '@artificer-toolkit/encounter-persistence/counteredCastCommitPersistence'
-import { readRunActors } from '@artificer-toolkit/encounter-persistence/documents'
 import { persistEncounterGatedActionCommit } from '@artificer-toolkit/encounter-persistence/gatedActionCommitPersistence'
 import {
   prepareEncounterActionMaintenance,
@@ -29,7 +28,10 @@ import {
 } from './nativeEncounterActionPersistence.js'
 import { buildNativeLiveEncounterCounteredCastCommitInput } from './nativeEncounterCastReaction.js'
 import { buildNativeLiveEncounterGatedActionCommitInput } from './nativeEncounterIncomingGate.js'
-import { persistRoomEncounterCheckAction } from './roomEncounterBasicActions.js'
+import {
+  persistRoomEncounterCheckAction,
+  readRunCharacterIds
+} from './roomEncounterBasicActions.js'
 import { persistRoomEncounterContest } from './roomEncounterContest.js'
 import type { MovementSettlementContext } from './roomMovementSettlementCallbacks.js'
 import { roomLiveCaptureReads } from './roomLiveCaptureReads.js'
@@ -127,11 +129,7 @@ export async function executeRoomEncounterAction(input: {
               ? buildNativeLiveEncounterGatedActionCommitInput(scope, plan)
               : buildNativeLiveEncounterActionCommitInput(scope, plan)
   // The plan holds only the actors in play; the fence covers every Character the Run names.
-  const ids = new Set(
-    (await readRunActors(ctx, plan.prepared.state)).flatMap((actor) =>
-      actor.kind === 'CHARACTER' ? [actor.sourceId] : []
-    )
-  )
+  const ids = await readRunCharacterIds(ctx, scope.encounterId)
   for (const request of 'maintenanceOwners' in captured ? captured.maintenanceOwners : [])
     if (request.owner.kind === 'CHARACTER') ids.add(request.owner.characterId)
   const revisions = observed.filter(

@@ -263,7 +263,7 @@ describe('a Character who left the Campaign (D74, D81)', () => {
 
   it('neither rolls nor declares, but holds a place', () => {
     expect(rollsInitiative(left)).toBe(false)
-    expect(takesInitiativeTurns(left)).toBe(true)
+    expect(takesInitiativeTurns({ ...left, owner: null })).toBe(true)
     const staged = preparingRound({
       actors: [{ id: ACTOR_A, sideId: SIDE_HEROES }, left],
       policy: initiativePolicySnapshot({ procedure: 'SIDE_ROLL', cadence: 'ENCOUNTER_START' })
