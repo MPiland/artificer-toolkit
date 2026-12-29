@@ -868,7 +868,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'scalingKind',
         selectSingle(
           ['scalingKind'],
-          'Scaling Kind',
+          'Grows with level',
           {
             kind: 'INLINE_OPTIONS',
             options: CHARGE_SCALING_OPTIONS

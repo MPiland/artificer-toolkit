@@ -76,7 +76,7 @@ export const SAVING_THROW_NODE_MAP = savingThrow.define(
         'dcMethod',
         selectSingle(
           ['dcMethod'],
-          'DC Method',
+          'Save DC',
           {
             kind: 'INLINE_OPTIONS',
             options: SAVING_THROW_DC_METHOD_OPTIONS

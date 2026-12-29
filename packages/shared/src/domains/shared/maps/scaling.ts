@@ -58,7 +58,7 @@ export function createBreakpointScalingNodeMap(
         'scalingKind',
         selectSingle(
           ['scalingKind'],
-          'Scaling Kind',
+          'Grows with level',
           {
             kind: 'INLINE_OPTIONS',
             options: [{ code: 'BREAKPOINTS', label: 'Breakpoints' }]
@@ -73,7 +73,7 @@ export function createBreakpointScalingNodeMap(
         'scalingSource',
         selectSingle(
           ['scalingSource'],
-          'Scaling Source',
+          'Which level',
           {
             kind: 'INLINE_OPTIONS',
             options: SCALING_SOURCE_OPTIONS

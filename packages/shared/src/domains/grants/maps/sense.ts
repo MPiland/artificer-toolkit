@@ -91,7 +91,7 @@ const SENSE_GRANT_PROGRESSION_NODE_MAP = senseGrantProgression.define(
     map
       .set(
         'scalingSource',
-        selectSingle(['scalingSource'], 'Scaling Source', {
+        selectSingle(['scalingSource'], 'Which level', {
           kind: 'INLINE_OPTIONS',
           options: SCALING_SOURCE_OPTIONS
         })

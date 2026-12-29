@@ -78,7 +78,7 @@ const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
       )
       .set(
         'diceConfig',
-        text(['diceConfig'], 'Dice Config', {
+        text(['diceConfig'], 'Dice', {
           constraints: { format: 'DICE' },
           requiredIf: true,
           showIf: outcome.field(['valueKind']).eq('DICE')

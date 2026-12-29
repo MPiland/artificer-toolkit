@@ -269,7 +269,12 @@ export function buildAuthoringCanvasGraph({
       const base = held
         .map((field) => summarizeFirstRow(field.node, field.value, field.fieldName, source))
         .find(Boolean)
-      const chosenLabel = choice ? `${select.node.label}: ${choice.label}` : select.node.label
+      // A choice that opens its own box is named by itself; one that does not needs its question.
+      const chosenLabel = !choice
+        ? select.node.label
+        : opens
+          ? choice.label
+          : `${select.node.label}: ${choice.label}`
       draft.rows.push({
         row: {
           id: select.fieldName,
@@ -286,7 +291,7 @@ export function buildAuthoringCanvasGraph({
                   parentId: nodeId,
                   parentRow: select.fieldName,
                   depth: depth + 1,
-                  title: `${select.node.label}: ${choice?.label ?? String(select.value)}`,
+                  title: choice?.label ?? String(select.value),
                   isDetail: true,
                   kindUnlisted: false,
                   blocks: [{ fieldPathPrefix: prefix || undefined, scope, context, fields: held }],

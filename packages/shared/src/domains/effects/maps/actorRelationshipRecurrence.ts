@@ -53,7 +53,7 @@ const ACTOR_RELATIONSHIP_RECURRENCE_OUTCOME_NODE_MAP = actorRelationshipRecurren
         'valueKind',
         selectSingle(
           ['valueKind'],
-          'Value Kind',
+          'Amount type',
           { kind: 'INLINE_OPTIONS' as const, options: [{ code: 'DICE', label: 'Dice' }] },
           {
             requiredIf: dealsDamage,
@@ -65,14 +65,14 @@ const ACTOR_RELATIONSHIP_RECURRENCE_OUTCOME_NODE_MAP = actorRelationshipRecurren
         'scalingKind',
         selectSingle(
           ['scalingKind'],
-          'Scaling Kind',
+          'Grows with level',
           { kind: 'INLINE_OPTIONS' as const, options: [{ code: 'NONE', label: 'None' }] },
           { requiredIf: dealsDamage, showIf: dealsDamage }
         )
       )
       .set(
         'diceConfig',
-        text(['diceConfig'], 'Dice Config', { constraints: { format: 'DICE' }, requiredIf: true })
+        text(['diceConfig'], 'Dice', { constraints: { format: 'DICE' }, requiredIf: true })
       )
   }
 )

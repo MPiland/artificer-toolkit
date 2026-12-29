@@ -133,7 +133,7 @@ const SPELL_GRANT_PROGRESSION_NODE_MAP = spellGrantProgression.define(
     map
       .set(
         'scalingSource',
-        selectSingle(['scalingSource'], 'Scaling Source', {
+        selectSingle(['scalingSource'], 'Which level', {
           kind: 'INLINE_OPTIONS',
           options: SCALING_SOURCE_OPTIONS
         })

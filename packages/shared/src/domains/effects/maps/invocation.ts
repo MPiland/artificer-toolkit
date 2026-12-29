@@ -53,7 +53,7 @@ export const ACTIVATION_NODE_MAP = activation.define(
         'code',
         selectSingle(
           ['code'],
-          'Activation',
+          'Action used',
           {
             kind: 'INLINE_OPTIONS',
             options: ACTIVATION_OPTIONS
@@ -678,7 +678,7 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
       )
       .set(
         'activation',
-        groupObject(['activation'], 'Activation', () => ACTIVATION_NODE_MAP, {
+        groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
           presentation: 'inline',
           order: 4,
           requiredIf: true,

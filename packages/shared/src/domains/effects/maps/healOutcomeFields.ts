@@ -36,7 +36,7 @@ export function registerHealOutcomeFields(
       'healValueKind',
       selectSingle(
         ['valueKind'],
-        'Value Kind',
+        'Amount type',
         { kind: 'INLINE_OPTIONS', options: HEAL_VALUE_OPTIONS },
         { requiredIf: true, showIf: isHeal }
       )

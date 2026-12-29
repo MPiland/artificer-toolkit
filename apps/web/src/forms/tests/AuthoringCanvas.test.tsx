@@ -65,9 +65,9 @@ describe('Authoring canvas graph', () => {
       ['Fireball', undefined],
       ['Saving Throw', CANVAS_ROOT_ID],
       ['Damage', 'effects[0]'],
-      ['Scaling Kind: Per Level', `${failedSaveId}.resultBlock.outcomes[0]`],
+      ['Per Level', `${failedSaveId}.resultBlock.outcomes[0]`],
       ['Damage', 'effects[0]'],
-      ['Scaling Kind: Per Level', 'effects[0].paths[1].resultBlock.outcomes[0]']
+      ['Per Level', 'effects[0].paths[1].resultBlock.outcomes[0]']
     ])
     // Each damage hangs from the row of its result, and the results have no nodes of their own.
     expect(
@@ -227,8 +227,8 @@ describe('Authoring canvas', () => {
     await enterAmount(user, spell)
   }
   async function fillEffectBasics(user: User, effect: RegExp) {
-    await openRow(user, effect, /^activation/i)
-    await select(user, effect, /^activation/i, /^Action/)
+    await openRow(user, effect, /^action used/i)
+    await select(user, effect, /^action used/i, /^Action/)
     await enterAmount(user, effect)
     await openRow(user, effect, /^range/i)
     await select(user, effect, /^range/i, /^Self/)
@@ -403,17 +403,17 @@ describe('Authoring canvas', () => {
     await pickPart(/^Damage/)
     const damage = /^Damage, under On Hit$/
     await choose(damage, /^damage type/i, /^Fire/)
-    await choose(damage, /^value kind/i, /^Dice/)
+    await choose(damage, /^amount type/i, /^Dice/)
     // Nothing is chosen for scaling, so the dice wait for the answer.
     await user.click(
       within(screen.getByRole('group', { name: damage })).getByRole('button', {
-        name: 'Choose Scaling Kind'
+        name: 'Choose Grows with level'
       })
     )
     fireEvent.click(await screen.findByRole('menuitem', { name: 'None' }))
     await user.type(
       await within(screen.getByRole('group', { name: damage })).findByRole('textbox', {
-        name: /^dice config/i
+        name: /^dice/i
       }),
       '1d10'
     )
@@ -478,7 +478,7 @@ describe('Authoring canvas', () => {
       await user.click(
         await within(await group(title)).findByRole(
           'button',
-          { name: /^(choose|change) scaling kind$/i },
+          { name: /^(choose|change) grows with level$/i },
           { timeout: 20_000 }
         )
       )
@@ -500,7 +500,7 @@ describe('Authoring canvas', () => {
     await fillSpellBasics(user, 'Ember Burst')
     await fillEffectBasics(user, saving)
     // No DC method is chosen for the author, and the save ability waits for that answer.
-    await choose(saving, /^dc method/i, /^Source Save DC/)
+    await choose(saving, /^save dc/i, /^Source Save DC/)
     const saveAbility = await within(await group(saving)).findByRole(
       'combobox',
       { name: /^save ability/i },
@@ -538,24 +538,24 @@ describe('Authoring canvas', () => {
 
     await choose(saving, /^save ability/i, /^Dexterity/)
     await choose(damage, /^damage type/i, /^Fire/)
-    await choose(damage, /^value kind/i, /^Dice/)
+    await choose(damage, /^amount type/i, /^Dice/)
 
     // The dice are asked at once, while scaling is still blank, and they must read as dice.
     const blankDice = await within(await group(damage)).findByRole('textbox', {
-      name: /^dice config/i
+      name: /^dice/i
     })
     expect(within(await group(damage)).getAllByRole('textbox', { name: /dice/i })).toHaveLength(1)
     expect(blankDice).toHaveValue('')
     expect(blankDice).toHaveAttribute('placeholder', 'To fill in')
     expect(
-      within(await group(damage)).getByRole('button', { name: 'Choose Scaling Kind' })
+      within(await group(damage)).getByRole('button', { name: 'Choose Grows with level' })
     ).toBeInTheDocument()
     await user.type(blankDice, 'abc')
     await pressSave()
     await waitFor(() => expect(blankDice).toHaveAttribute('aria-invalid', 'true'))
     expect(screen.getByText(/^Enter one kind of die/)).toBeInTheDocument()
     expect(
-      screen.getByText(/^Not activated\. Correct the highlighted fields, starting with Dice Config/)
+      screen.getByText(/^Not activated\. Correct the highlighted fields, starting with Dice/)
     ).toBeInTheDocument()
     expect(saved).toHaveLength(0)
 
@@ -568,9 +568,9 @@ describe('Authoring canvas', () => {
     )
 
     await chooseScaling(damage, 'Per Level')
-    const perLevel = await group(/^Scaling Kind: Per Level, detail of Damage$/)
+    const perLevel = await group(/^Per Level, detail of Damage$/)
     const amounts = within(perLevel)
-    const source = amounts.getByRole('combobox', { name: /^scaling source/i })
+    const source = amounts.getByRole('combobox', { name: /^which level/i })
     // Added after the refused activation, so it is still only to fill in.
     expect(source).not.toHaveAttribute('aria-invalid', 'true')
     // One header and a line that adds a row stand there before there is any row.
@@ -597,27 +597,27 @@ describe('Authoring canvas', () => {
     expect(amounts.queryByText('Details')).not.toBeInTheDocument()
     expect(amounts.queryByText(/^Level [12]$/)).not.toBeInTheDocument()
     // The level column is titled by what the levels are counted on, once that is chosen.
-    await choose(/detail of Damage$/, /^scaling source/i, /^Spell Cast Level/)
+    await choose(/detail of Damage$/, /^which level/i, /^Spell Cast Level/)
     expect(
       await amounts.findByText(/^Spell Cast Level\s*\*$/, { selector: 'span' })
     ).toBeInTheDocument()
     expect(
-      within(await group(damage)).queryByRole('textbox', { name: /^dice config/i })
+      within(await group(damage)).queryByRole('textbox', { name: /^dice/i })
     ).not.toBeInTheDocument()
 
-    await user.click(amounts.getByRole('button', { name: /^remove scaling kind/i }))
+    await user.click(amounts.getByRole('button', { name: /^remove per level/i }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
     )
     // Removing the detail leaves no choice made, not "None".
     const choiceLine = await within(await group(damage)).findByRole('button', {
-      name: 'Choose Scaling Kind'
+      name: 'Choose Grows with level'
     })
     expect(choiceLine).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
 
     await chooseScaling(damage, 'Breakpoints')
-    const breakpoints = await group(/^Scaling Kind: Breakpoints, detail of Damage$/)
+    const breakpoints = await group(/^Breakpoints, detail of Damage$/)
     // Any list of short rows is drawn the same way, the amount of a value object included.
     await user.click(
       await within(breakpoints).findByRole(
@@ -628,7 +628,7 @@ describe('Authoring canvas', () => {
     )
     await user.type(await within(breakpoints).findByRole('textbox', { name: 'Level' }), '5')
     expect(
-      await within(breakpoints).findByRole('textbox', { name: 'Dice Config, level 5' })
+      await within(breakpoints).findByRole('textbox', { name: 'Dice, level 5' })
     ).toBeInTheDocument()
     expect(within(breakpoints).queryByText('Details')).not.toBeInTheDocument()
 
@@ -639,12 +639,12 @@ describe('Authoring canvas', () => {
       expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
     )
     // The dice are asked right after the kind of value, on the box, filled or not.
-    const dice = await within(await group(damage)).findByRole('textbox', { name: /^dice config/i })
+    const dice = await within(await group(damage)).findByRole('textbox', { name: /^dice/i })
     const onBox = within(await group(damage))
-    expect(follows(onBox.getByRole('combobox', { name: /^value kind/i }), dice)).toBe(true)
-    expect(follows(dice, onBox.getByRole('button', { name: /scaling kind/i }))).toBe(true)
+    expect(follows(onBox.getByRole('combobox', { name: /^amount type/i }), dice)).toBe(true)
+    expect(follows(dice, onBox.getByRole('button', { name: /grows with level/i }))).toBe(true)
     await user.type(dice, '8d6')
-    expect(onBox.getByRole('textbox', { name: /^dice config/i })).toHaveValue('8d6')
+    expect(onBox.getByRole('textbox', { name: /^dice/i })).toHaveValue('8d6')
 
     const activated = await save()
     expect(activated.effects?.[0]).toMatchObject({
