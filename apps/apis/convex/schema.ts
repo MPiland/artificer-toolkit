@@ -139,4 +139,4 @@ export default defineSchema({
   ...importTables,
   ...contentSnapshotTables,
   ...receiptLedgerTables
-})
+}, { schemaValidation: false })
