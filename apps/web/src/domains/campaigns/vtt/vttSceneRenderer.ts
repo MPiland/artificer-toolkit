@@ -53,7 +53,6 @@ import {
   interpolateScenePoint,
   isWithinTokenVisual,
   lightRadii,
-  lightTintAlpha,
   maxStatusSegments,
   positionVttMapTiles,
   resolveVttMapLoadDecision,
@@ -100,6 +99,7 @@ import { createVttPingPress, isVttPingKey, vttPingRingFrame } from './vttPing'
 import { clampVttZoomScale } from './vttZoom.model'
 import { createVttFrameEntries } from './vttFrameEntries'
 import { createSharedTextures } from './vttSharedTextures'
+import { createVttLightGlow } from './vttLightGlow'
 import { createVttSightLook } from './vttSightLook'
 
 export type CampaignVttMode = 'PLAY' | 'EDIT'
@@ -281,10 +281,6 @@ const zoomFactor = 1.1
 const maxLightingTextureSize = 2048
 /** A zone whose System level dispels light; other zones are labelled by their render class. */
 const darknessZoneSuppressingLabel = `${darknessZoneLabelPrefix}SUPPRESSES_LIGHT`
-const lightTintDimLabel = 'light-tint-dim'
-const lightTintBrightLabel = 'light-tint-bright'
-
-type SceneLight = CampaignSceneStateDto['lights'][number]
 
 /** One sense of the token whose view is drawn, with the line of sight it reaches through. */
 type ViewSense = SceneSenseReach & { polygon: readonly ScenePoint[] }
@@ -334,7 +330,7 @@ export async function createVttSceneRenderer(
   const nightGridLayer = new pixi.Container()
   const nightMask = new pixi.Sprite()
   const fogLayer = new pixi.Container()
-  const lightTintLayer = new pixi.Container()
+  const lightGlow = createVttLightGlow(pixi)
   // The darkness overlay is one black sprite whose alpha encodes the illumination class.
   const darknessSprite = new pixi.Sprite()
   const obscurementLayer = new pixi.Container()
@@ -354,7 +350,7 @@ export async function createVttSceneRenderer(
     gridLayer,
     nightLayer,
     fogLayer,
-    lightTintLayer,
+    lightGlow.layer,
     darknessSprite,
     obscurementLayer,
     sightMaskSprite,
@@ -941,18 +937,6 @@ export async function createVttSceneRenderer(
     return shape
   }
 
-  function tintShape(
-    points: readonly ScenePoint[],
-    light: SceneLight,
-    label: typeof lightTintDimLabel | typeof lightTintBrightLabel
-  ): Graphics {
-    const shape = new pixi.Graphics()
-      .poly(points.flatMap((point) => [point.x, point.y]))
-      .fill({ alpha: lightTintAlpha(light), color: light.color })
-    shape.label = label
-    return shape
-  }
-
   /**
    * Composes the darkness overlay in D108 order: ambient, then dim and ordinary zones darken
    * (darker wins), then lights cut the darkness back inside their radii (brighter wins), then
@@ -986,7 +970,6 @@ export async function createVttSceneRenderer(
     renderedDarknessZones = scene.darknessZones
     const barrierIndex = new SceneBarrierIndex(scene.barriers)
     lightingBarrierIndex = barrierIndex
-    destroyChildren(lightTintLayer)
     destroyChildren(obscurementLayer)
     darknessClassMap?.destroy({ children: true })
     const classMap = new pixi.Container()
@@ -994,6 +977,7 @@ export async function createVttSceneRenderer(
     lightCutPolygons = []
     lightingRevision += 1
     const { map } = scene
+    lightGlow.reset(map)
     const areas = sceneIlluminationAreas(scene, illuminationLevels)
     // Each area is drawn at its level's class; a level that dispels light goes over every light.
     const drawArea = ({ level, points, zone }: VttIlluminationArea) => {
@@ -1022,13 +1006,13 @@ export async function createVttSceneRenderer(
         const reach = clampPolygonToRadius(polygon.points, light.position, radii.dim)
         classMap.addChild(overlayShape(reach, bandAlpha.dim, 'min', 'light-dim'))
         lightCutPolygons.push(reach)
-        lightTintLayer.addChild(tintShape(reach, light, lightTintDimLabel))
+        lightGlow.add(reach, light, 'dim')
       }
       if (radii.bright > 0) {
         const core = clampPolygonToRadius(polygon.points, light.position, radii.bright)
         classMap.addChild(overlayShape(core, bandAlpha.bright, 'min', 'light-bright'))
         lightCutPolygons.push(core)
-        lightTintLayer.addChild(tintShape(core, light, lightTintBrightLabel))
+        lightGlow.add(core, light, 'bright')
       }
     }
     // A placed zone sheds its light from its whole area: the reach of each radius is the area
@@ -2440,7 +2424,7 @@ export async function createVttSceneRenderer(
         lighting: {
           ambientIllumination: renderedAmbient,
           viewTokenId: renderedSight?.viewToken?.id ?? null,
-          brightLightCount: drawnCount(lightTintLayer, lightTintBrightLabel),
+          brightLightCount: drawnCount(lightGlow.shapes, 'bright'),
           darknessZones: {
             dim: drawnCount(darknessClassMap, `${darknessZoneLabelPrefix}DIM`),
             heavyObscured: drawnCount(obscurementLayer, `${obscurementLabelPrefix}HEAVY`),
@@ -2449,21 +2433,15 @@ export async function createVttSceneRenderer(
             ordinary: drawnCount(darknessClassMap, `${darknessZoneLabelPrefix}DARK`),
             unspecified: drawnCount(obscurementLayer, `${darknessZoneLabelPrefix}VISUAL`)
           },
-          dimLightCount: drawnCount(lightTintLayer, lightTintDimLabel),
-          lightTints: lightTintLayer.children.flatMap((child) => {
-            const fill = drawnStyles(child, 'fill')[0]
-            return fill
-              ? [
-                  {
-                    alpha: fill.alpha,
-                    color: fill.color,
-                    polygonCount: fill.paths.length,
-                    radius:
-                      child.label === lightTintBrightLabel ? ('bright' as const) : ('dim' as const)
-                  }
-                ]
-              : []
-          }),
+          dimLightCount: drawnCount(lightGlow.shapes, 'dim'),
+          lightTints: lightGlow.shapes.children.flatMap((child) =>
+            drawnStyles(child, 'fill').map(({ alpha, color, paths }) => ({
+              alpha,
+              color,
+              polygonCount: paths.length,
+              radius: child.label === 'bright' ? ('bright' as const) : ('dim' as const)
+            }))
+          ),
           visualZoneAlphas: obscurementLayer.children
             .filter((child) => child.label === `${darknessZoneLabelPrefix}VISUAL`)
             .flatMap((child) => drawnStyles(child, 'fill').map((fill) => fill.alpha))
