@@ -147,24 +147,19 @@ export function biteWolf(
                 return {
                   ...path,
                   pathCode: bite === 'ATTACK' ? ('ON_HIT' as const) : ('ON_SAVE_FAIL' as const),
-                  groupType: 'SINGLE' as const,
                   resultBlock: {
                     ...path.resultBlock,
-                    resultKind: 'SINGLE' as const,
-                    outcomes: path.resultBlock.outcomes
-                      .filter(({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE')
-                      .map((outcome) => {
-                        if (outcome.effectKind !== 'DAMAGE')
-                          throw new Error('Expected Bite damage.')
-                        return {
-                          id: outcome.id,
-                          effectKind: 'DAMAGE' as const,
-                          damageTypeId: damageTypeId ?? outcome.damageTypeId,
-                          valueKind: 'FIXED' as const,
-                          scalingKind: 'NONE' as const,
-                          amount: damage
-                        }
-                      })
+                    outcomes: path.resultBlock.outcomes.map((outcome) => {
+                      if (outcome.effectKind !== 'DAMAGE') throw new Error('Expected Bite damage.')
+                      return {
+                        id: outcome.id,
+                        effectKind: 'DAMAGE' as const,
+                        damageTypeId: damageTypeId ?? outcome.damageTypeId,
+                        valueKind: 'FIXED' as const,
+                        scalingKind: 'NONE' as const,
+                        amount: damage
+                      }
+                    })
                   }
                 }
               })

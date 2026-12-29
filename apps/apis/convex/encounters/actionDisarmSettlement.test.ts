@@ -12,7 +12,7 @@ import {
 import { prepareEncounterContestPendingContext } from '@artificer-toolkit/rules-runtime/encounterContestPendingContext'
 import { SRD_ACTION_ALLOWANCE_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/ruleState.js'
 import { disarmRecords, nativeDisarmFixture } from '../../tests/fixtures/nativeDisarm'
-import { srdPrintedArmorClass, srdWolf } from '../../tests/fixtures/srdCreatures'
+import { srdPrintedArmorClass, plainWolf } from '../../tests/fixtures/srdCreatures'
 import { createRulesRuntime } from '../../tests/fixtures/rulesRuntime'
 import { prepareStoredDisarm } from '../../tests/fixtures/nativeDisarm'
 import { readCharacterRecord } from '../characters/stateDocuments'
@@ -239,7 +239,7 @@ describe('native Disarm preparation and settlement transactions', () => {
 
   it('lowers a Creature target armor class when a won Disarm takes its shield', async () => {
     const base = await nativeDisarmFixture('AUTO_ROLL', false, false, true)
-    const wolfArmorClass = srdPrintedArmorClass(srdWolf)
+    const wolfArmorClass = srdPrintedArmorClass(plainWolf)
     const shieldBonus = 2
     const before = actorState(await disarmRecords(base), base.target.id)
     expect(snapshotStatBlock(before)?.armorClass).toBe(wolfArmorClass + shieldBonus)

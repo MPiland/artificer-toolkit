@@ -33,7 +33,7 @@ import { api, internal } from '../../convex/_generated/api'
 import { loadCharacterSheetFacts } from '../../convex/characters/sheetFacts'
 import { readCharacterLiveHold } from '../../convex/liveSessions/authorityGuard'
 import { readCharacterRecord, readCharacterRow } from '../../convex/characters/stateDocuments'
-import { srdWolf as wolf } from './srdCreatures'
+import { plainWolf as wolf } from './srdCreatures'
 import { importedSubject, importSeededSubjects } from './publication'
 import { setupCharacterRun } from './encounterCharacter'
 import { createEncounterInitiativeDefinitions } from './encounterInitiative'
@@ -99,24 +99,20 @@ function oneDamageBite(save?: { ability: 'CONSTITUTION'; poison: boolean }) {
       return {
         ...path,
         pathCode: save ? ('ON_SAVE_FAIL' as const) : ('ON_USE' as const),
-        groupType: 'SINGLE' as const,
         resultBlock: {
           ...path.resultBlock,
-          resultKind: 'SINGLE' as const,
-          outcomes: path.resultBlock.outcomes
-            .filter(({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE')
-            .map((outcome) => {
-              if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
-                throw new Error('Expected Bite damage.')
-              return {
-                id: outcome.id,
-                effectKind: 'DAMAGE' as const,
-                damageTypeId: save?.poison ? poisonId! : outcome.damageTypeId,
-                valueKind: 'FIXED' as const,
-                scalingKind: 'NONE' as const,
-                amount: 1
-              }
-            })
+          outcomes: path.resultBlock.outcomes.map((outcome) => {
+            if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
+              throw new Error('Expected Bite damage.')
+            return {
+              id: outcome.id,
+              effectKind: 'DAMAGE' as const,
+              damageTypeId: save?.poison ? poisonId! : outcome.damageTypeId,
+              valueKind: 'FIXED' as const,
+              scalingKind: 'NONE' as const,
+              amount: 1
+            }
+          })
         }
       }
     })

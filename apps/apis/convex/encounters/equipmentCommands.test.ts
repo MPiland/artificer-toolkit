@@ -24,7 +24,7 @@ import { shieldWoodPlus1 } from '@artificer-toolkit/source-data/srd/equipment/sh
 import { HAND_CONFLICT_MESSAGE } from '@artificer-toolkit/shared/core'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { SUBJECT_COMPILER_VERSION } from '@artificer-toolkit/schema/api/authoredPublication'
-import { srdPrintedArmorClass, srdWolf as wolf } from '../../tests/fixtures/srdCreatures'
+import { srdPrintedArmorClass, plainWolf as wolf } from '../../tests/fixtures/srdCreatures'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
 import { dagger } from '@artificer-toolkit/source-data/srd/equipment/dagger.js'
 import { greatclub } from '@artificer-toolkit/source-data/srd/equipment/greatclub.js'

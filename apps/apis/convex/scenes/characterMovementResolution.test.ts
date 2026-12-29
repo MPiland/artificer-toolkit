@@ -56,7 +56,7 @@ import {
 } from '../../tests/fixtures/automaticSceneMovement'
 import { reactionBinding } from '../../tests/fixtures/reactionBinding'
 import { expectedReactionContact } from '../../tests/fixtures/reactionContact'
-import { srdWolf } from '../../tests/fixtures/srdCreatures'
+import { plainWolf } from '../../tests/fixtures/srdCreatures'
 import {
   attachFixtureRoom,
   checkpointLiveRoom,
@@ -139,7 +139,7 @@ async function addPlayer(base: Awaited<ReturnType<typeof readyCharacterFixture>>
 async function setup(replacement = false, futureReactor = false, assisted = false, stop = false) {
   const chargeId = crypto.randomUUID()
   const sourceFeature = structuredClone(
-    srdWolf.features?.find((feature) => feature.label === 'Bite')
+    plainWolf.features?.find((feature) => feature.label === 'Bite')
   )
   const sourceEffect = structuredClone(sourceFeature?.effects?.[0])
   if (!sourceFeature || !sourceEffect) throw new Error('Missing Character reaction source.')
@@ -304,7 +304,7 @@ async function setup(replacement = false, futureReactor = false, assisted = fals
     await setAutoRollDice(base.t, player.userId, false)
     await importSeededSubjects(base.t, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
-      subjects: [importedSubject({ ...srdWolf, subjectKind: 'CREATURE', document: srdWolf })]
+      subjects: [importedSubject({ ...plainWolf, subjectKind: 'CREATURE', document: plainWolf })]
     })
   }
   const blueprint = await gm.caller.mutation(createBlueprint, {
@@ -312,7 +312,7 @@ async function setup(replacement = false, futureReactor = false, assisted = fals
     name: 'Character movement authority fixture',
     commandId: crypto.randomUUID(),
     enemies: assisted
-      ? [{ kind: 'CREATURE', sourceId: srdWolf.id }]
+      ? [{ kind: 'CREATURE', sourceId: plainWolf.id }]
       : [{ kind: 'CUSTOM', label: 'Mover', maxHitPoints: 10 }]
   })
   const run = await gm.caller.mutation(createRun, {
@@ -330,7 +330,9 @@ async function setup(replacement = false, futureReactor = false, assisted = fals
         )
       : null
   const mover = run.actors.find((actor) =>
-    assisted ? actor.kind === 'CREATURE' && actor.sourceId === srdWolf.id : actor.kind === 'CUSTOM'
+    assisted
+      ? actor.kind === 'CREATURE' && actor.sourceId === plainWolf.id
+      : actor.kind === 'CUSTOM'
   )
   if (!reactor || !mover || (futurePlayer && !futureReactorActor))
     throw new Error('Missing Character reaction actors.')

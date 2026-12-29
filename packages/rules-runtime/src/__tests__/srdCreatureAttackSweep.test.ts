@@ -312,7 +312,6 @@ describe('SRD Creature attack sweep', () => {
     const runtime = createSrdRulesRuntime()
     const ogre = creatures.find((creature) => creature.label === 'Ogre')
     if (!ogre) throw new Error('The SRD Ogre is missing.')
-    const target = srdCreatureActor({ id: TARGET_ID, creature: ogre })
     const failures: Record<string, string> = {}
     /** Every working attack hits the Ogre with the scripted face plus its authored attack bonus. */
     const hits: Record<string, { total: number | undefined; resultPath: string | undefined }> = {}
@@ -330,17 +329,29 @@ describe('SRD Creature attack sweep', () => {
         effectIds.add(unit.effectId)
       }
       const actor = srdCreatureActor({ id: ACTOR_ID, creature })
-      const actors = [actor, target]
       const discovery = discoverEncounterFeatureActions({
         spells: new Map(),
         actor,
         conditionDefinitionIds: srdSystemRecord.conditionTypes.map((condition) => condition.id),
         abilityDefinitions: SRD_ABILITIES.map(({ id, code }) => ({ id, code }))
       })
-      const state = srdEncounterState({ actors, currentActorId: actor.id })
-      const movementTargets = new Map(actors.map((entry) => [entry.id, srdCreatureTarget(entry)]))
 
       for (const unit of units) {
+        const targeting = unit.effect.invocation?.targeting
+        // An attack that needs a condition on its target ("one prone creature") finds the Ogre holding it.
+        const target = srdCreatureActor({
+          id: TARGET_ID,
+          creature: ogre,
+          conditionIds: (targeting && 'targetRequirements' in targeting
+            ? (targeting.targetRequirements ?? [])
+            : []
+          ).flatMap((requirement) =>
+            requirement.kind === 'HAS_CONDITION' ? requirement.conditionIds.slice(0, 1) : []
+          )
+        })
+        const actors = [actor, target]
+        const state = srdEncounterState({ actors, currentActorId: actor.id })
+        const movementTargets = new Map(actors.map((entry) => [entry.id, srdCreatureTarget(entry)]))
         const capability = discovery.available.find(
           (entry) =>
             entry.effectId === unit.effectId &&
@@ -369,8 +380,7 @@ describe('SRD Creature attack sweep', () => {
             wieldConflictAcceptance: { kind: 'PROMPTED', accepted: null, handHolds: 0 },
             overridable: true,
             movementTargets:
-              unit.effect.invocation?.targeting &&
-              'heldBySource' in unit.effect.invocation.targeting
+              targeting && 'heldBySource' in targeting
                 ? new Map([
                     ...movementTargets,
                     [target.id, srdCreatureTarget(target, [heldByAttacker])]

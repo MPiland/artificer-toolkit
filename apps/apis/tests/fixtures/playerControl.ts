@@ -16,7 +16,7 @@ import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { discoverEncounterFeatureActionCapabilities } from '@artificer-toolkit/rules-runtime/encounterFeatureActionCapabilityDiscoveryRegistry'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { srdWolf as wolf } from './srdCreatures'
+import { plainWolf as wolf } from './srdCreatures'
 import {
   SRD_ACTION_ALLOWANCE_DEFINITION_ID,
   SRD_RULE_STATE_DEFINITIONS
@@ -107,24 +107,19 @@ export function companionCreature(bite: PlayerControlBite) {
                       : bite === 'SAVE'
                         ? ('ON_SAVE_FAIL' as const)
                         : ('ON_USE' as const),
-                  groupType: 'SINGLE' as const,
                   resultBlock: {
                     ...path.resultBlock,
-                    resultKind: 'SINGLE' as const,
-                    outcomes: path.resultBlock.outcomes
-                      .filter(({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE')
-                      .map((outcome) => {
-                        if (outcome.effectKind !== 'DAMAGE')
-                          throw new Error('Expected Bite damage.')
-                        return {
-                          id: outcome.id,
-                          effectKind: 'DAMAGE' as const,
-                          damageTypeId: outcome.damageTypeId,
-                          valueKind: 'FIXED' as const,
-                          scalingKind: 'NONE' as const,
-                          amount: 1
-                        }
-                      })
+                    outcomes: path.resultBlock.outcomes.map((outcome) => {
+                      if (outcome.effectKind !== 'DAMAGE') throw new Error('Expected Bite damage.')
+                      return {
+                        id: outcome.id,
+                        effectKind: 'DAMAGE' as const,
+                        damageTypeId: outcome.damageTypeId,
+                        valueKind: 'FIXED' as const,
+                        scalingKind: 'NONE' as const,
+                        amount: 1
+                      }
+                    })
                   }
                 }
               })

@@ -17,7 +17,7 @@ import { equipAllCharacterItems, setupCharacterRun } from './encounterCharacter'
 import { attachRoomWorker, executeInRoom, seedRoomContentSnapshots } from './localRoomWorker'
 import { importedSubject, importSeededSubjects } from './publication'
 import { setAutoRollDice } from './rollPreferences'
-import { srdWolf } from './srdCreatures'
+import { plainWolf } from './srdCreatures'
 
 /**
  * An Assisted (or Manual) Run in a live room: the Character acts first against the seeded SRD Wolf,
@@ -58,12 +58,12 @@ export async function setupWolfRun(input: {
         definition.id === SRD_BONUS_ACTION_ALLOWANCE_DEFINITION_ID
     )
   })
-  const enemy = input.enemy?.creature ?? srdWolf
+  const enemy = input.enemy?.creature ?? plainWolf
   if (input.enemy) await input.enemy.prepare(base)
   else
     await importSeededSubjects(base.t, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
-      subjects: [importedSubject({ ...srdWolf, subjectKind: 'CREATURE', document: srdWolf })]
+      subjects: [importedSubject({ ...plainWolf, subjectKind: 'CREATURE', document: plainWolf })]
     })
   await seedRoomContentSnapshots(base.campaign.id)
   const blueprint = await base.owner.caller.mutation(api.encounters.blueprints.create, {

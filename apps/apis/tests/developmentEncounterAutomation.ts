@@ -7,7 +7,7 @@ import {
   type EncounterExecuteInput,
   type EncounterBlueprintDto
 } from '@artificer-toolkit/schema/api/encounters'
-import { srdPrintedArmorClass, srdWolf as wolf } from './fixtures/srdCreatures'
+import { srdPrintedArmorClass, plainWolf as wolf } from './fixtures/srdCreatures'
 import { api } from '../convex/_generated/api.js'
 import {
   assertDomainRejection,

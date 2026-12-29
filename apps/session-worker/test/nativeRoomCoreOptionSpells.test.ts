@@ -778,7 +778,7 @@ describe('room free cast-turn repeat (SPELLS-4.T2v2a3b)', () => {
     return spell
   }
 
-  it('attacks once free on the cast turn, then charges the Action the cast spent, and never again later', async () => {
+  it('attacks once free on the cast turn, then charges the Action, and never free again later', async () => {
     const spell = freeOnceFlameBlade()
     const room = await actionRoom({
       rolls: [18],
@@ -791,7 +791,7 @@ describe('room free cast-turn repeat (SPELLS-4.T2v2a3b)', () => {
     const cast = await room.startAction(CHARACTER_ACTOR_ID, RANGE)
     expect(cast.answer.type, JSON.stringify(cast.answer)).toBe('COMMAND_COMMITTED')
 
-    // The cast spent the Action, yet the first attack this turn is free.
+    // The cast took the Bonus Action; the first attack this turn is free.
     const [free] = (await room.actionChoices()).effectOffers
     expect(free).toMatchObject({ kind: 'REPEAT_SOURCE_PATH', activation: 'FREE' })
     if (free?.kind !== 'REPEAT_SOURCE_PATH') throw new Error('Expected the repeat offer.')
@@ -800,13 +800,21 @@ describe('room free cast-turn repeat (SPELLS-4.T2v2a3b)', () => {
     await settlePendingAction(room)
     expect(await appliedDamage(room, attack.command.commandId)).toEqual([[3, damageTypeId('FIRE')]])
 
-    // The second attack this turn costs the Action, which the cast already spent.
+    // The second attack this turn costs the Action, which the Bonus Action cast left unspent.
     const [charged] = (await room.actionChoices()).effectOffers
     expect(charged).toMatchObject({ activation: 'ACTION' })
-    expect(JSON.stringify(charged?.warnings)).toContain('ACTION_ECONOMY_UNAVAILABLE')
+    expect(JSON.stringify(charged?.warnings)).not.toContain('ACTION_ECONOMY_UNAVAILABLE')
     const second = await room.startAction(WOLF_ID, RANGE, null, null, free.actionId)
-    expect(second.answer).toMatchObject({ type: 'COMMAND_REJECTED', reason: 'RULE_WARNINGS' })
-    expect(JSON.stringify(second.answer)).toContain('ACTION_ECONOMY_UNAVAILABLE')
+    expect(second.answer.type, JSON.stringify(second.answer)).toBe('COMMAND_COMMITTED')
+    await settlePendingAction(room)
+
+    // A third attack finds the Action spent.
+    const [spent] = (await room.actionChoices()).effectOffers
+    expect(spent).toMatchObject({ activation: 'ACTION' })
+    expect(JSON.stringify(spent?.warnings)).toContain('ACTION_ECONOMY_UNAVAILABLE')
+    const third = await room.startAction(WOLF_ID, RANGE, null, null, free.actionId)
+    expect(third.answer).toMatchObject({ type: 'COMMAND_REJECTED', reason: 'RULE_WARNINGS' })
+    expect(JSON.stringify(third.answer)).toContain('ACTION_ECONOMY_UNAVAILABLE')
 
     // On the caster's next turn the attack costs its Action like any other.
     await room.advanceTurn()

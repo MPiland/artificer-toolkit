@@ -49,7 +49,7 @@ import {
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { writeRunActor } from '@artificer-toolkit/encounter-persistence/documents'
 import { activateFixtureRun } from '../../tests/fixtures/activeInitiative'
-import { seededSrdCreature, srdWolf } from '../../tests/fixtures/srdCreatures'
+import { seededSrdCreature, plainWolf } from '../../tests/fixtures/srdCreatures'
 import { fixture } from '../../tests/fixtures/characters'
 import { importedSubject, importSeededSubjects } from '../../tests/fixtures/publication'
 import { setAutoRollDice, type FixtureRolls } from '../../tests/fixtures/rollPreferences'
@@ -93,8 +93,8 @@ const createRun = makeFunctionReference<
  * charges, self targeting, recurring effects, saves and undo that need no attack roll or Scene.
  */
 const creature = {
-  ...srdWolf,
-  features: srdWolf.features?.map((feature) =>
+  ...plainWolf,
+  features: plainWolf.features?.map((feature) =>
     feature.label !== 'Bite'
       ? feature
       : {
@@ -120,24 +120,20 @@ const creature = {
               return {
                 ...path,
                 pathCode: 'ON_USE' as const,
-                groupType: 'SINGLE' as const,
                 resultBlock: {
                   ...path.resultBlock,
-                  resultKind: 'SINGLE' as const,
-                  outcomes: path.resultBlock.outcomes
-                    .filter(({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE')
-                    .map((outcome) => {
-                      if (outcome.effectKind !== 'DAMAGE')
-                        throw new Error('Expected Bite damage fixture.')
-                      return {
-                        id: outcome.id,
-                        effectKind: 'DAMAGE' as const,
-                        damageTypeId: outcome.damageTypeId,
-                        valueKind: 'FIXED' as const,
-                        scalingKind: 'NONE' as const,
-                        amount: 1
-                      }
-                    })
+                  outcomes: path.resultBlock.outcomes.map((outcome) => {
+                    if (outcome.effectKind !== 'DAMAGE')
+                      throw new Error('Expected Bite damage fixture.')
+                    return {
+                      id: outcome.id,
+                      effectKind: 'DAMAGE' as const,
+                      damageTypeId: outcome.damageTypeId,
+                      valueKind: 'FIXED' as const,
+                      scalingKind: 'NONE' as const,
+                      amount: 1
+                    }
+                  })
                 }
               }
             })
@@ -439,29 +435,20 @@ function nativeCreature(
                                   resultBlock: outcomeDice
                                     ? {
                                         ...path.resultBlock,
-                                        outcomes: path.resultBlock.outcomes
-                                          .filter(
-                                            ({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE'
-                                          )
-                                          .map((outcome) => {
-                                            if (outcome.effectKind !== 'DAMAGE')
-                                              throw new Error('Expected Bite damage.')
-                                            return {
-                                              id: outcome.id,
-                                              effectKind: 'DAMAGE' as const,
-                                              damageTypeId: outcome.damageTypeId,
-                                              valueKind: 'DICE' as const,
-                                              scalingKind: 'NONE' as const,
-                                              diceConfig: '1d6'
-                                            }
-                                          })
+                                        outcomes: path.resultBlock.outcomes.map((outcome) => {
+                                          if (outcome.effectKind !== 'DAMAGE')
+                                            throw new Error('Expected Bite damage.')
+                                          return {
+                                            id: outcome.id,
+                                            effectKind: 'DAMAGE' as const,
+                                            damageTypeId: outcome.damageTypeId,
+                                            valueKind: 'DICE' as const,
+                                            scalingKind: 'NONE' as const,
+                                            diceConfig: '1d6'
+                                          }
+                                        })
                                       }
-                                    : {
-                                        ...path.resultBlock,
-                                        outcomes: path.resultBlock.outcomes.filter(
-                                          ({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE'
-                                        )
-                                      }
+                                    : path.resultBlock
                                 }
                               : path
                           )
@@ -507,7 +494,7 @@ async function setup({
   const actionCreature = ranged
     ? seededSrdCreature('Ape')
     : distance
-      ? srdWolf
+      ? plainWolf
       : nativeCreature(
           charged,
           self,

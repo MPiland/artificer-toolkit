@@ -16,7 +16,8 @@ import {
 } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
+import { wolf as srdWolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
+import { withoutFollowUpSaves } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import {
   SRD_ACTION_ALLOWANCE_DEFINITION_ID,
   SRD_RULE_STATE_DEFINITIONS
@@ -50,6 +51,8 @@ import {
 
 useLocalRoomWorker()
 
+/** The maintained actions reshape the Bite into one result, so they start from its damage alone. */
+const wolf = withoutFollowUpSaves(srdWolf)
 const creatureId = '00000000-0000-4000-8000-0000000008e0'
 const featureId = '00000000-0000-4000-8000-0000000008e1'
 const effectId = '00000000-0000-4000-8000-0000000008e2'

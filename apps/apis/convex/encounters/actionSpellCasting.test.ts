@@ -66,7 +66,7 @@ import { writeRunActor } from '@artificer-toolkit/encounter-persistence/document
 import { readyCharacterFixture } from '../../tests/fixtures/readyCharacter'
 import { importedSubject, importSeededSubjects } from '../../tests/fixtures/publication'
 import { createPartyPlayer } from '../../tests/fixtures/partyPlayer'
-import { srdWolf } from '../../tests/fixtures/srdCreatures'
+import { plainWolf } from '../../tests/fixtures/srdCreatures'
 import { activateFixtureRun } from '../../tests/fixtures/activeInitiative'
 import { setAutoRollDice } from '../../tests/fixtures/rollPreferences'
 import { api, components, internal } from '../_generated/api'
@@ -362,9 +362,9 @@ async function setup(options: SetupOptions) {
     })
     const wolfTypeId = options.wolfTypeCode
       ? srdSystemRecord.creatureTypes?.find((type) => type.code === options.wolfTypeCode)?.id
-      : srdWolf.creatureTypeId
+      : plainWolf.creatureTypeId
     if (!wolfTypeId) throw new Error('Missing creature type.')
-    const seatedWolf = { ...srdWolf, creatureTypeId: wolfTypeId }
+    const seatedWolf = { ...plainWolf, creatureTypeId: wolfTypeId }
     await importSeededSubjects(base.t, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       subjects: [importedSubject({ ...seatedWolf, subjectKind: 'CREATURE', document: seatedWolf })]
@@ -377,7 +377,7 @@ async function setup(options: SetupOptions) {
     commandId: crypto.randomUUID(),
     enemies: [
       { kind: 'CUSTOM', label: 'Target', maxHitPoints: 3 },
-      ...(options.withOthers ? [{ kind: 'CREATURE' as const, sourceId: srdWolf.id }] : [])
+      ...(options.withOthers ? [{ kind: 'CREATURE' as const, sourceId: plainWolf.id }] : [])
     ]
   })
   const run = await gm.caller.mutation(createRun, {

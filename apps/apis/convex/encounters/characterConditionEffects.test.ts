@@ -8,7 +8,7 @@ import {
   type ResolveEncounterActionInputDto
 } from '@artificer-toolkit/schema/api/encounters'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { srdWolf as wolf } from '../../tests/fixtures/srdCreatures'
+import { plainWolf as wolf } from '../../tests/fixtures/srdCreatures'
 import {
   SRD_ACTION_ALLOWANCE_DEFINITION_ID,
   SRD_RULE_STATE_DEFINITIONS

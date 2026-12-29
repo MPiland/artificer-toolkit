@@ -18,7 +18,7 @@ import { withEncounterRuleUsageUsed } from '@artificer-toolkit/rules-runtime/enc
 import { createDnd5eMovementReactionEligibilityDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
 import { srdMovementReactionChoiceDefinition } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { srdWolf as wolf } from '../../tests/fixtures/srdCreatures'
+import { plainWolf as wolf } from '../../tests/fixtures/srdCreatures'
 import {
   SRD_REACTION_ALLOWANCE_DEFINITION_ID,
   SRD_RULE_STATE_DEFINITIONS

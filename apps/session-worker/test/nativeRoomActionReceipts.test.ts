@@ -51,24 +51,20 @@ function oneDamagePath(path: Path, pathCode: 'ON_USE' | 'ON_HIT'): Path {
   return {
     ...path,
     pathCode,
-    groupType: 'SINGLE' as const,
     resultBlock: {
       ...path.resultBlock,
-      resultKind: 'SINGLE' as const,
-      outcomes: path.resultBlock.outcomes
-        .filter(({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE')
-        .map((outcome) => {
-          if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
-            throw new Error('Expected Bite damage.')
-          return {
-            id: outcome.id,
-            effectKind: 'DAMAGE' as const,
-            damageTypeId: outcome.damageTypeId,
-            valueKind: 'FIXED' as const,
-            scalingKind: 'NONE' as const,
-            amount: 1
-          }
-        })
+      outcomes: path.resultBlock.outcomes.map((outcome) => {
+        if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
+          throw new Error('Expected Bite damage.')
+        return {
+          id: outcome.id,
+          effectKind: 'DAMAGE' as const,
+          damageTypeId: outcome.damageTypeId,
+          valueKind: 'FIXED' as const,
+          scalingKind: 'NONE' as const,
+          amount: 1
+        }
+      })
     }
   }
 }
@@ -143,11 +139,9 @@ const recurringConditionWolf = wolfWithBite((bite) => ({
       if (!frightened) throw new Error('Missing frightened condition fixture.')
       return {
         ...path,
-        groupType: 'SINGLE' as const,
         pathCode: 'ON_USE' as const,
         resultBlock: {
           ...path.resultBlock,
-          resultKind: 'SINGLE' as const,
           id: '00000000-0000-4000-8000-000000000096',
           duration: {
             id: '00000000-0000-4000-8000-000000000098',

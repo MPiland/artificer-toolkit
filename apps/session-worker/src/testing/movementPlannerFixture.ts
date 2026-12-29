@@ -8,7 +8,8 @@ import {
   createSrdRulesRuntime,
   creatureFeature,
   srdDefinitions,
-  testUuid
+  testUuid,
+  withoutFollowUpSaves
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { buildSpatialDamageEffect } from '@artificer-toolkit/rules-runtime/testing/spatialDamageEffectFixture'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
@@ -21,11 +22,11 @@ import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/v
 /** The SRD rule definition the Legendary Resistance Feature names. */
 const LEGENDARY_RESISTANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e4'
 
-/** The SRD Wolf as the corpus seeds it. */
+/** The SRD Wolf as the corpus seeds it, its Bite stopping at the damage: these fixtures use it as a plain attacker. */
 const srdWolf = (() => {
   const record = srdCreatureRecords.find((candidate) => candidate.id === wolf.id)
   if (!record) throw new Error('The SRD Wolf is missing.')
-  return record
+  return withoutFollowUpSaves(record)
 })()
 
 /**

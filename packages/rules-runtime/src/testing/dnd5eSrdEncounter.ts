@@ -143,6 +143,44 @@ export function creatureFeature(creature: CreatureAuthored, label: string) {
 }
 
 /**
+ * The Creature with every save an attack prints after its damage left out, so each such attack
+ * stops at its hit. Fixtures that use an SRD Creature as a plain attacker take this one: the rider
+ * the SRD prints stays out of their dice and prompts.
+ */
+export function withoutFollowUpSaves(creature: CreatureAuthored): CreatureAuthored {
+  return {
+    ...creature,
+    features: creature.features.map((feature) =>
+      feature.effects
+        ? {
+            ...feature,
+            effects: feature.effects.map((effect) => ({
+              ...effect,
+              paths: effect.paths.map((path) => {
+                if (path.selectionKind !== 'FIXED') return path
+                const outcomes = path.resultBlock.outcomes.filter(
+                  ({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE'
+                )
+                if (outcomes.length === path.resultBlock.outcomes.length) return path
+                const single = outcomes.length === 1
+                return {
+                  ...path,
+                  groupType: single ? 'SINGLE' : path.groupType,
+                  resultBlock: {
+                    ...path.resultBlock,
+                    resultKind: single ? 'SINGLE' : path.resultBlock.resultKind,
+                    outcomes
+                  }
+                }
+              })
+            }))
+          }
+        : feature
+    )
+  }
+}
+
+/**
  * An SRD Creature as a Run actor, snapshotted the way Blueprint creation freezes it: explicit empty
  * defense lists, the installed System's compiled rule facts and its pinned Equipment loadout.
  */
