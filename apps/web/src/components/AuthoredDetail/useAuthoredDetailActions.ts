@@ -123,7 +123,7 @@ export function useAuthoredDetailActions({
         })
         notifications.show({
           color: 'green',
-          message: `Stale ${domainLabel.toLowerCase()} draft discarded.`
+          message: `${domainLabel} draft discarded.`
         })
 
         if (backToList) {

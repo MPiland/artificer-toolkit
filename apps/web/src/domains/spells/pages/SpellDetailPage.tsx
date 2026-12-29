@@ -14,7 +14,9 @@ import {
   resolveAuthoredDetailState,
   useAuthoredDetailActions,
   useAuthoredExportAction,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
 import { queryKeys } from '#app/lib/queryKeys'
@@ -69,24 +71,26 @@ export function SpellDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This spell draft cannot be previewed. Delete it to return to the spell list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: spellId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'spell draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Spell'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: spellId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'spell draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/spells/$spellPublicId/$spellSlug/edit',
+              params: buildSpellRouteParams(
+                detailState.draft?.publicId ?? spellId,
+                detailState.draft?.label ?? 'spell draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -128,18 +132,18 @@ export function SpellDetailPage({
               navigate({ to: '/spells/$spellPublicId/$spellSlug/edit', params: spellParams })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/spells/$spellPublicId/$spellSlug',
-              params: spellParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/spells/$spellPublicId/$spellSlug',
+          params: spellParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -189,7 +193,11 @@ export function SpellDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/spells/$spellPublicId/$spellSlug/edit',
+              params: buildSpellRouteParams(detailState.draft?.publicId ?? spellId, item.label)
+            }),
           onViewActive: () =>
             navigate({ to: '/spells/$spellPublicId/$spellSlug', params: spellParams }),
           onViewDraft: () =>

@@ -20,7 +20,9 @@ import {
   toDetailItems,
   useAuthoredDetailActions,
   useAuthoredExportAction,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
 import { queryKeys } from '#app/lib/queryKeys'
@@ -75,24 +77,26 @@ export function FeatDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This feat draft cannot be previewed. Delete it to return to the feat list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: featId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'feat draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Feat'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: featId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'feat draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/feats/$featPublicId/$featSlug/edit',
+              params: buildFeatRouteParams(
+                detailState.draft?.publicId ?? featId,
+                detailState.draft?.label ?? 'feat draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -134,18 +138,18 @@ export function FeatDetailPage({
               })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/feats/$featPublicId/$featSlug',
-              params: featParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/feats/$featPublicId/$featSlug',
+          params: featParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -203,7 +207,11 @@ export function FeatDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/feats/$featPublicId/$featSlug/edit',
+              params: buildFeatRouteParams(detailState.draft?.publicId ?? featId, item.label)
+            }),
           onViewActive: () =>
             navigate({
               to: '/feats/$featPublicId/$featSlug',

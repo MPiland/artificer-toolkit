@@ -1,27 +1,22 @@
 import { createElement } from 'react'
 import type { EquipmentResponseDto } from '@artificer-toolkit/schema/api/content'
-import {
-  backgroundAuthoringInputDtoSchema,
+import type {
   BackgroundAuthoringInputDto,
   BackgroundAuthoredDto
 } from '@artificer-toolkit/schema/subjects/background'
-import {
-  classAuthoringInputDtoSchema,
+import type {
   ClassAuthoringInputDto,
   ClassAuthoredDto
 } from '@artificer-toolkit/schema/subjects/class'
-import {
-  creatureAuthoringInputDtoSchema,
+import type {
   CreatureAuthoringInputDto,
   CreatureAuthoredDto
 } from '@artificer-toolkit/schema/subjects/creature'
-import {
-  equipmentAuthoringInputDtoSchema,
+import type {
   EquipmentAuthoringInputDto,
   EquipmentAuthoredDto
 } from '@artificer-toolkit/schema/subjects/equipment'
-import {
-  featAuthoringInputDtoSchema,
+import type {
   FeatAuthoringInputDto,
   FeatAuthoredDto
 } from '@artificer-toolkit/schema/subjects/feat'
@@ -29,14 +24,11 @@ import type {
   RaceAuthoringInputDto,
   RaceAuthoredDto
 } from '@artificer-toolkit/schema/subjects/race'
-import { raceAuthoringInputDtoSchema } from '@artificer-toolkit/schema/subjects/race'
-import {
-  spellAuthoringInputDtoSchema,
+import type {
   SpellAuthoringInputDto,
   SpellAuthoredDto
 } from '@artificer-toolkit/schema/subjects/spell'
-import {
-  vehicleAuthoringInputDtoSchema,
+import type {
   VehicleAuthoringInputDto,
   VehicleAuthoredDto
 } from '@artificer-toolkit/schema/subjects/vehicle'
@@ -138,7 +130,6 @@ export const authoredFormFactories = {
     domain: 'background',
     normalizeForSubmit: normalizeBackgroundForSubmit,
     queryKeys: globalQueryKeys.content.backgrounds,
-    schema: backgroundAuthoringInputDtoSchema,
     toFormValues: normalizeBackgroundForSubmit
   }),
   class: defineAuthoredForm<ClassFormValues, ClassAuthoringInputDto, ClassAuthoredDto>({
@@ -148,7 +139,6 @@ export const authoredFormFactories = {
     domain: 'class',
     normalizeForSubmit: normalizeClassForSubmit,
     queryKeys: globalQueryKeys.content.classes,
-    schema: classAuthoringInputDtoSchema,
     toFormValues: toClassFormValues
   }),
   creature: defineAuthoredForm<CreatureFormValues, CreatureAuthoringInputDto, CreatureAuthoredDto>({
@@ -158,7 +148,6 @@ export const authoredFormFactories = {
     domain: 'creature',
     normalizeForSubmit: normalizeCreatureForSubmit,
     queryKeys: globalQueryKeys.content.creatures,
-    schema: creatureAuthoringInputDtoSchema,
     toFormValues: toCreatureFormValues
   }),
   equipment: defineAuthoredForm<
@@ -193,7 +182,6 @@ export const authoredFormFactories = {
 
       return renderEquipmentPreview(previewContext, parentEquipment)
     },
-    schema: equipmentAuthoringInputDtoSchema,
     toFormValues: toEquipmentFormValues
   }),
   feat: defineAuthoredForm<FeatAuthoringInputDto, FeatAuthoringInputDto, FeatAuthoredDto>({
@@ -203,7 +191,6 @@ export const authoredFormFactories = {
     domain: 'feat',
     normalizeForSubmit: normalizeFeatForSubmit,
     queryKeys: globalQueryKeys.content.feats,
-    schema: featAuthoringInputDtoSchema,
     toFormValues: normalizeFeatForSubmit
   }),
   race: defineAuthoredForm<RaceFormValues, RaceAuthoringInputDto, RaceAuthoredDto>({
@@ -213,7 +200,6 @@ export const authoredFormFactories = {
     domain: 'race',
     normalizeForSubmit: normalizeRaceForSubmit,
     queryKeys: globalQueryKeys.content.races,
-    schema: raceAuthoringInputDtoSchema,
     toFormValues: toRaceFormValues
   }),
   spell: defineAuthoredForm<
@@ -227,7 +213,6 @@ export const authoredFormFactories = {
     domain: 'spell',
     normalizeForSubmit: normalizeSpellForSubmit,
     queryKeys: globalQueryKeys.content.spells,
-    schema: spellAuthoringInputDtoSchema,
     toFormValues: (record) => record
   }),
   vehicle: defineAuthoredForm<VehicleFormValues, VehicleAuthoringInputDto, VehicleAuthoredDto>({
@@ -237,7 +222,6 @@ export const authoredFormFactories = {
     domain: 'vehicle',
     normalizeForSubmit: normalizeVehicleForSubmit,
     queryKeys: globalQueryKeys.content.vehicles,
-    schema: vehicleAuthoringInputDtoSchema,
     toFormValues: toVehicleFormValues
   })
 } satisfies Record<AuthoredFormDomain, { domain: AuthoredFormDomain }>

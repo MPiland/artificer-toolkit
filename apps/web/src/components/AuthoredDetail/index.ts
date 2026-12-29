@@ -17,6 +17,7 @@ export {
 export { buildAuthoredDetailNotice } from './detailNotice'
 export {
   buildDetailStatusLabels,
+  buildDraftViewAction,
   compactAuthoredDetailActions,
   compactAuthoredDetailSections,
   hasDetailText,
@@ -28,6 +29,7 @@ export {
   formatStartingEquipmentLine
 } from './grantDetailPresenters'
 export { resolveAuthoredDetailState } from './authoredDetailState'
+export { UnfinishedDraftState } from './UnfinishedDraftState'
 export { useAuthoredDetailActions } from './useAuthoredDetailActions'
 export { useAuthoredExportAction } from './useAuthoredExportAction'
 export type { GrantDetailLine } from './grantDetailPresenters'

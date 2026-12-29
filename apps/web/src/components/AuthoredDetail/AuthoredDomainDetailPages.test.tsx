@@ -1076,7 +1076,24 @@ describe('authored domain detail pages', () => {
     expect(screen.queryByText('Metadata duplicate.')).not.toBeInTheDocument()
   })
 
-  it('shows invalid draft-only recovery without rendering broken content', () => {
+  it('shows the active version and offers to resume or discard an unfinished draft', () => {
+    renderWithAppProviders(
+      <SpellDetailPage
+        draft={draft({ id: 'spell-sea-step' })}
+        response={{ ...spellResponse, hasDraft: true, meta: spellReferences }}
+        spellId='spell-sea-step'
+        view='draft'
+      />
+    )
+
+    expect(screen.getByText(/your draft isn't finished/i)).toBeInTheDocument()
+    expect(screen.getByText('30 feet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^resume draft$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^discard draft$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^view draft$/i })).not.toBeInTheDocument()
+  })
+
+  it('offers to resume an unfinished draft-only record without rendering it', () => {
     renderWithAppProviders(
       <ClassDetailPage
         classId='class-draft-only'
@@ -1087,7 +1104,8 @@ describe('authored domain detail pages', () => {
       />
     )
 
-    expect(screen.getByText(/draft cannot be previewed/i)).toBeInTheDocument()
+    expect(screen.getByText(/class draft isn't finished yet/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^resume draft$/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^delete$/i })).toBeInTheDocument()
   })
 })
