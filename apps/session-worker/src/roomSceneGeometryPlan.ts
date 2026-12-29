@@ -252,7 +252,24 @@ export async function prepareStagedSceneCommit(input: {
       draggedTokens
     })
   } else {
-    explorations = [{ delta: target.delta, path: null }]
+    // The edited token explores with the sight it is presented with, which the stored edit omits.
+    const presented =
+      target.delta.kind === 'TOKEN_UPSERTED'
+        ? scene.tokens.find(({ id }) => id === target.entityId)
+        : undefined
+    const delta =
+      target.delta.kind === 'TOKEN_UPSERTED' && presented
+        ? {
+            ...target.delta,
+            token: {
+              ...target.delta.token,
+              senses: presented.senses,
+              ...(presented.light && { light: presented.light }),
+              ...(presented.sightSuppressed && { sightSuppressed: presented.sightSuppressed })
+            }
+          }
+        : target.delta
+    explorations = [{ delta, path: null }]
     publishedDelta = target.delta
   }
   const explored = explorations.reduce(

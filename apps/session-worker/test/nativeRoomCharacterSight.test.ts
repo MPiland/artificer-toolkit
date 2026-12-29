@@ -13,6 +13,7 @@ import {
   LIVE_SESSION_CONTROL_SECRET_HEADER
 } from '@artificer-toolkit/schema/api/liveSessions'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
+import { isScenePointExplored } from '@artificer-toolkit/shared/vtt'
 import { SRD_REUSABLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { SRD_SYSTEM_ID, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -65,6 +66,7 @@ async function cave(config: {
   darkvision?: boolean
   play?: CharacterPlayOverrides
   ambientIllumination?: CampaignSceneStateDto['ambientIllumination']
+  fogMode?: CampaignSceneStateDto['fogMode']
   /** The Character's place in the Campaign, where it is not simply assigned to the player. */
   character?: 'UNASSIGNED' | 'OWNER_LEFT'
 }) {
@@ -82,7 +84,7 @@ async function cave(config: {
   const scene: CampaignSceneStateDto = {
     ...base0,
     ambientIllumination: config.ambientIllumination ?? 'ORDINARY_DARKNESS',
-    fogMode: 'OFF',
+    fogMode: config.fogMode ?? 'OFF',
     grid: {
       kind: 'SQUARE',
       origin: { x: 0, y: 0 },
@@ -225,6 +227,47 @@ describe('a Character exploring outside an Encounter', () => {
     await room.showsPlayer(['Hero'])
     await room.saveSheet()
     await room.showsPlayer(['Hero', 'Lurker'])
+  }, 60_000)
+})
+
+describe('a GM edit of a token that sees by its Character', () => {
+  it('saves the token as the table shows it, keeps its sight and clears its fog', async () => {
+    const room = await cave({ darkvision: true, fogMode: 'SHARED_PARTY' })
+    // Fog clears when the token moves, so nothing around it is explored yet.
+    await room.showsPlayer(['Hero'])
+    const shown = playerScene(room.base.messages)!
+    const hero = shown.tokens.find(({ label }) => label === 'Hero')!
+    expect(hero.senses).not.toEqual([])
+    const edited = { ...hero, label: 'Renamed Hero', position: { x: 150, y: 650 } }
+    const commandId = crypto.randomUUID()
+    const first = room.base.messages.length
+    room.base.socket.send(
+      JSON.stringify({
+        type: 'COMMAND',
+        expectedSessionSequence: 0,
+        command: {
+          scope: 'SCENE',
+          command: {
+            type: 'UPSERT_SCENE_TOKEN',
+            commandId,
+            expectedSceneVersion: shown.version,
+            sceneId: shown.id,
+            token: edited
+          }
+        }
+      })
+    )
+    await vi.waitFor(() => {
+      const answer = room.base.messages
+        .slice(first)
+        .find((message) => 'commandId' in message && message.commandId === commandId)
+      expect(answer?.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+      const after = playerScene(room.base.messages.slice(first))
+      expect(after?.tokens.find(({ id }) => id === hero.id)).toEqual(edited)
+      // 20 ft from the Hero's new place: dark, so only its Darkvision clears it.
+      expect(isScenePointExplored(after!, room.base.playerId, { x: 550, y: 650 })).toBe(true)
+    }, ROOM_REPLY_WAIT)
+    await room.showsPlayer(['Lurker', 'Renamed Hero'])
   }, 60_000)
 })
 

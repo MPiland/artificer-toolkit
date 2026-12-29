@@ -29,12 +29,23 @@ export function normalizeGeometryInput(
     commandId: input.commandId.toLowerCase()
   }
   switch (input.type) {
-    case 'UPSERT_SCENE_TOKEN':
+    case 'UPSERT_SCENE_TOKEN': {
+      // The client sends the token as it is presented; what an actor composes on it is never stored.
+      const {
+        light: _light,
+        passesBlockingBarriers: _passesBlockingBarriers,
+        sightSuppressed: _sightSuppressed,
+        ...stored
+      } = input.token
       return {
         ...input,
         ...identity,
-        token: normalizeSceneGeometryEntity({ collection: 'tokens', entity: input.token }).entity
+        token: normalizeSceneGeometryEntity({
+          collection: 'tokens',
+          entity: { ...stored, senses: [] }
+        }).entity
       }
+    }
     case 'REMOVE_SCENE_TOKEN':
       return { ...input, ...identity, tokenId: input.tokenId.toLowerCase() }
     case 'UPSERT_SCENE_BARRIER':
