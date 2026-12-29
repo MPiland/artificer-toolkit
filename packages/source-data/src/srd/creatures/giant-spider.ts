@@ -1,5 +1,6 @@
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import * as S from './shared.js'
+import { webbingOutcomes } from './webbing.js'
 export const giantSpider: CreatureAuthored = {
   id: S.CREATURE_IDS.GIANT_SPIDER,
   label: 'Giant Spider',
@@ -164,7 +165,7 @@ export const giantSpider: CreatureAuthored = {
               resultBlock: {
                 id: S.actionId(135, 7) + '__result',
                 resultKind: 'SEQUENCE' as const,
-                outcomes: S.webbingOutcomes(135, {
+                outcomes: webbingOutcomes(135, {
                   escapeDc: 12,
                   destroyedRuling:
                     'The webbing can also be attacked and destroyed (AC 10; hp 5; vulnerability to fire damage; immunity to bludgeoning, poison, and psychic damage). When it is destroyed, the GM ends the hold.'

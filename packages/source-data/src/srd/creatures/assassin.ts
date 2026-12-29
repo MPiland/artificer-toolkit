@@ -2,6 +2,7 @@ import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from 
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import { evasionGrant } from '../classes/mechanics.js'
 import * as S from './shared.js'
+import { sneakAttackEffects } from './sneakAttack.js'
 import * as R from './rollInfluenceGrants.js'
 export const assassin: CreatureAuthored = {
   id: S.CREATURE_IDS.ASSASSIN,
@@ -65,7 +66,7 @@ export const assassin: CreatureAuthored = {
       label: 'Sneak Attack',
       description:
         "Sneak Attack. Once per turn, the assassin deals an extra 14 (4d6) damage when it hits a target with a weapon attack and has advantage on the attack roll, or when the target is within 5 feet of an ally of the assassin that isn't incapacitated and the assassin doesn't have disadvantage on the attack roll.",
-      effects: S.sneakAttackEffects(29, 140, '4d6'),
+      effects: sneakAttackEffects(29, 140, '4d6'),
       order: 3
     },
     {

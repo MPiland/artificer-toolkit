@@ -45,7 +45,7 @@ export const flameBlade: SpellAuthored = {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
         activation: {
-          code: ACTIVATION_CODE.ACTION,
+          code: ACTIVATION_CODE.BONUS_ACTION,
           amount: 1
         },
         range: {

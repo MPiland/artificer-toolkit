@@ -7,7 +7,6 @@ import {
   DAMAGE_DEFENSE_BYPASS_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
-  PATH_USAGE,
   CREATURE_CATEGORY_CODE,
   EFFECT_KIND,
   FEATURE_ATTRIBUTE,
@@ -739,7 +738,7 @@ export function grantId(creatureIndex: number, localIndex: number) {
   return localId(6, creatureIndex, localIndex)
 }
 
-function grappleId(creatureIndex: number, localIndex: number) {
+export function grappleId(creatureIndex: number, localIndex: number) {
   return localId(9, creatureIndex, localIndex)
 }
 
@@ -828,64 +827,6 @@ export function grappledOutcome(
       conditionId
     }))
   }
-}
-
-/**
- * A web attack's hit: "restrained by webbing. As an action, the restrained target can make a DC N
- * Strength check, bursting the webbing on a success", with the printed size limit. The webbing
- * holds without its spinner, as a thrown net does. Destroying the webbing has no generic option,
- * so that sentence is a GM ruling. It takes the IDs `grappleId(creatureIndex, 1..6)`.
- */
-export function webbingOutcomes(
-  creatureIndex: number,
-  input: { escapeDc: number; largestTarget?: SizeCode; destroyedRuling: string }
-): [ActorRelationshipAuthored, ManualAdjudicationAuthored] {
-  const id = (offset: number) => grappleId(creatureIndex, offset)
-  const modules: ActorRelationshipModuleAuthored[] = [
-    ...(input.largestTarget
-      ? [
-          {
-            id: id(2),
-            order: 0,
-            kind: 'TARGET_SIZE_RANGE' as const,
-            sizeRange: { maximumSizeCode: input.largestTarget }
-          }
-        ]
-      : []),
-    {
-      id: id(3),
-      order: 0,
-      kind: 'ESCAPE_CHECK',
-      activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
-      checks: { skillIds: [], abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH] },
-      dc: { kind: 'FIXED', value: input.escapeDc },
-      actorKinds: ['TARGET']
-    },
-    { id: id(4), order: 0, kind: 'SOURCE_INDEPENDENT_HOLD' }
-  ]
-  return [
-    {
-      id: id(1),
-      effectKind: EFFECT_KIND.ACTOR_RELATIONSHIP,
-      // The stat block prints no limit: every web is its own strand, so the cap is never the rule.
-      heldAtOnce: 20,
-      modules: modules.map((module, order) => ({ ...module, order: order + 1 })),
-      conditions: [
-        {
-          id: id(5),
-          effectKind: EFFECT_KIND.CONDITION,
-          conditionId: vocabularyId(SRD_CONDITION_TYPES, 'RESTRAINED')
-        }
-      ]
-    },
-    {
-      id: id(6),
-      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-      label: 'Webbing destroyed',
-      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-      instructions: input.destroyedRuling
-    }
-  ]
 }
 
 /**
@@ -1008,100 +949,6 @@ export function minuteFearSaveEffect(
       saveImmunityPath(creatureIndex, input.localIndex + 8)
     ]
   }
-}
-
-/**
- * The printed creature Sneak Attack ("once per turn ... when it hits a target with a weapon
- * attack"): a once-per-turn `ON_HIT` rider of the weapon's damage type, gated as the Rogue's is
- * (advantage, or an able enemy of the target within 5 feet and no disadvantage) but without its
- * finesse check. One passive Effect per weapon trigger; the two share the Feature's one use. Each
- * takes the IDs `actionId(creatureIndex, localIndex + 0..11)`, the ranged one from `+ 16`.
- */
-export function sneakAttackEffects(
-  creatureIndex: number,
-  localIndex: number,
-  diceConfig: string
-): EffectAuthored[] {
-  return [TRIGGER.MELEE_WEAPON_ATTACK, TRIGGER.RANGED_WEAPON_ATTACK].map((triggerCode, variant) => {
-    const id = (offset: number) => actionId(creatureIndex, localIndex + variant * 16 + offset)
-    const roll = (rollMode: string, negated?: true) => ({
-      kind: 'PREDICATE' as const,
-      constraint: 'INCLUDE' as const,
-      predicateCode: 'ATTACK_ROLL_MODE' as const,
-      rollMode,
-      ...(negated && { negated })
-    })
-    const gates = [
-      [roll('ADVANTAGE')],
-      [
-        {
-          kind: 'PREDICATE' as const,
-          constraint: 'INCLUDE' as const,
-          predicateCode: 'ENEMY_NEAR_TARGET' as const,
-          feet: 5
-        },
-        roll('DISADVANTAGE', true)
-      ]
-    ]
-    return {
-      id: id(0),
-      order: variant + 1,
-      invocation: {
-        kind: 'PASSIVE' as const,
-        triggerCode,
-        range: { id: id(1), rangeKind: RANGE_KIND.SPECIAL },
-        targeting: {
-          selectionKind: TARGET_SELECTION_KIND.SINGLE_TARGET,
-          dispositionKind: TARGET_DISPOSITION_KIND.ANY
-        }
-      },
-      paths: [
-        {
-          id: id(2),
-          order: 1,
-          pathCode: PATH_CODE.ON_HIT,
-          groupType: PATH_GROUP_TYPE.SINGLE,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          usage: PATH_USAGE.ONCE_PER_TURN,
-          restrictions: {
-            id: id(4),
-            groups: gates.map((conditions, index) => ({
-              id: id(5 + index),
-              order: index,
-              contexts: [
-                {
-                  id: id(7 + index),
-                  order: 0,
-                  subject: 'EQUIPMENT' as const,
-                  authoringModeKind: 'ALL' as const,
-                  conditions: conditions.map((condition, order) => ({
-                    ...condition,
-                    id: id(9 + index + order),
-                    order
-                  }))
-                }
-              ]
-            }))
-          },
-          resultBlock: {
-            id: `${id(2)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: id(3),
-                effectKind: EFFECT_KIND.DAMAGE,
-                usesTriggeringWeaponDamageType: true,
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig
-              }
-            ]
-          }
-        }
-      ]
-    }
-  })
 }
 
 function magicSchoolId(code: string) {

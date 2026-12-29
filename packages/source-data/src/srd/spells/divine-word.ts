@@ -64,7 +64,7 @@ export const divineWord: SpellAuthored = {
           abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CHARISMA
         },
         activation: {
-          code: ACTIVATION_CODE.ACTION,
+          code: ACTIVATION_CODE.BONUS_ACTION,
           amount: 1
         },
         range: {

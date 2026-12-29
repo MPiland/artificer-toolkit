@@ -1,6 +1,7 @@
 import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
 import { conditionTypeId } from '../equipment/shared.js'
 import * as S from './shared.js'
+import { webbingOutcomes } from './webbing.js'
 export const ettercap: CreatureAuthored = {
   id: S.CREATURE_IDS.ETTERCAP,
   label: 'Ettercap',
@@ -249,7 +250,7 @@ export const ettercap: CreatureAuthored = {
               resultBlock: {
                 id: S.actionId(99, 13) + '__result',
                 resultKind: 'SEQUENCE' as const,
-                outcomes: S.webbingOutcomes(99, {
+                outcomes: webbingOutcomes(99, {
                   escapeDc: 11,
                   largestTarget: 'LARGE',
                   destroyedRuling:
