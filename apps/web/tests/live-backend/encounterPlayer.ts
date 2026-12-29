@@ -17,6 +17,7 @@ import {
 } from './campaignCollaboration'
 import { captureLegacyRequests } from './sceneLive'
 import { captureEncounterCommands, waitForCommand } from './encounterCommandCapture'
+import { pointOnMap, verifyGmTokenCard, verifyPlayerTokenPictures } from './tokenPictures'
 
 const expect = playwrightExpect.configure({ timeout: 90_000 })
 const origin = 'http://localhost:3000'
@@ -25,14 +26,19 @@ const origin = 'http://localhost:3000'
  * Plays one player's turns on their own Character with no GM step: a Club attack on a Wolf picked from
  * the map, a Shield reaction, a Thunderwave aimed on the map, and a death save.
  *
- * Only the player has a browser. The Wolf's turns and the dice it rolls go through the owner's API as
- * stand-ins (see the fixture): the acceptance criterion is that the player's own actions need no GM step,
- * so the GM's side is not driven through a second browser here.
+ * The Wolf's turns and the dice it rolls go through the owner's API as stand-ins (see the fixture): the
+ * acceptance criterion is that the player's own actions need no GM step, so no GM browser is open while
+ * the player plays.
+ *
+ * Before the first turn, the token pictures and hover cards are checked as the player, as the GM and as
+ * a second member with no Character, to whom the hero is another player's.
  */
 export async function verifyEncounterPlayerBrowser(
   input: EncounterPlayerBrowserFixture & {
     owner: EncounterMovementAccount
     player: EncounterMovementAccount
+    onlooker: EncounterMovementAccount
+    pictureColors: Parameters<typeof verifyPlayerTokenPictures>[2]['pictureColors']
     campaign: { id: string; publicId: string }
     evidenceDirectory: string
   },
@@ -48,44 +54,65 @@ export async function verifyEncounterPlayerBrowser(
   let player: Page | undefined
   const submitted: Array<ResolveEncounterActionInputDto | ResolveRuleOccurrenceInputDto> = []
   try {
-    const playerContext = await browser.newContext({
-      viewport: { width: 1280, height: 900 },
-      reducedMotion: 'reduce'
-    })
-    playerContext.setDefaultTimeout(30_000)
-    const page = await playerContext.newPage()
-    player = page
-    const session = watchAuthenticatedSession(page)
-    captureDiagnostics(page, 'player', () => stage, diagnostics, abortedRequests)
-    captureLegacyRequests(page, 'player', () => stage, forbiddenLegacyRequests)
-    const commands = captureEncounterCommands(page, diagnostics, () => stage)
-    await signIn(page, input.player, session)
-    session.authenticated = false
-    await page.goto(origin + '/tabletop/campaigns/' + encodeURIComponent(input.campaign.publicId), {
-      waitUntil: 'domcontentloaded',
-      timeout: 90_000
-    })
-    await expect.poll(() => session.authenticated).toBe(true)
-    await waitForRouterIdle(page)
-    stage = 'hydrate player scene'
-    await expect(page.getByRole('region', { name: 'Live scene: ' + input.scene.name })).toBeVisible(
-      { timeout: 90_000 }
-    )
-    await expect(page.getByText('Scene map ready.', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Open actions', exact: true })).toBeVisible()
-
-    const map = page.locator('canvas[aria-description]')
-    // The same fit the renderer uses: the scene is centred in the canvas at 94% of the largest fit.
-    async function pointOnMap(x: number, y: number) {
-      const bounds = await map.boundingBox()
-      if (!bounds) throw new Error('The scene canvas has no bounds.')
-      const scale =
-        Math.min(bounds.width / input.map.width, bounds.height / input.map.height) * 0.94
-      return {
-        x: bounds.x + (bounds.width - input.map.width * scale) / 2 + x * scale,
-        y: bounds.y + (bounds.height - input.map.height * scale) / 2 + y * scale
-      }
+    async function openLiveScene(
+      account: EncounterMovementAccount,
+      role: 'owner' | 'player',
+      name: string
+    ) {
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+        reducedMotion: 'reduce'
+      })
+      context.setDefaultTimeout(30_000)
+      const page = await context.newPage()
+      if (name === 'player') player = page
+      const session = watchAuthenticatedSession(page)
+      captureDiagnostics(page, role, () => stage, diagnostics, abortedRequests)
+      captureLegacyRequests(page, role, () => stage, forbiddenLegacyRequests)
+      // Listens for the live socket, so it attaches before the page opens one.
+      const commands = captureEncounterCommands(page, diagnostics, () => stage)
+      await signIn(page, account, session)
+      session.authenticated = false
+      await page.goto(
+        origin + '/tabletop/campaigns/' + encodeURIComponent(input.campaign.publicId),
+        {
+          waitUntil: 'domcontentloaded',
+          timeout: 90_000
+        }
+      )
+      await expect.poll(() => session.authenticated).toBe(true)
+      await waitForRouterIdle(page)
+      stage = 'hydrate ' + name + ' scene'
+      await expect(
+        page.getByRole('region', { name: 'Live scene: ' + input.scene.name })
+      ).toBeVisible({ timeout: 90_000 })
+      await expect(page.getByText('Scene map ready.', { exact: true })).toBeVisible()
+      return { context, page, commands }
     }
+
+    const { page, commands } = await openLiveScene(input.player, 'player', 'player')
+    await expect(page.getByRole('button', { name: 'Open actions', exact: true })).toBeVisible()
+    stage = 'player token pictures'
+    await verifyPlayerTokenPictures(page, input, {
+      pictureColors: input.pictureColors,
+      ownsHero: true,
+      evidencePath: input.evidenceDirectory + '/player-token-pictures.png'
+    })
+    stage = 'sign in GM'
+    const gm = await openLiveScene(input.owner, 'owner', 'GM')
+    stage = 'GM token card'
+    await verifyGmTokenCard(gm.page, input, input.evidenceDirectory)
+    await gm.context.close()
+    stage = 'sign in onlooker'
+    const onlooker = await openLiveScene(input.onlooker, 'player', 'onlooker')
+    stage = 'onlooker token pictures'
+    await verifyPlayerTokenPictures(onlooker.page, input, {
+      pictureColors: input.pictureColors,
+      ownsHero: false,
+      evidencePath: input.evidenceDirectory + '/onlooker-token-pictures.png'
+    })
+    await onlooker.context.close()
+
     const decisionDrawer = page.getByRole('dialog', { name: 'Pending decision' })
     async function openDecision() {
       if (await decisionDrawer.isVisible()) return
@@ -128,7 +155,10 @@ export async function verifyEncounterPlayerBrowser(
         await openAction(/^Club/)
         await page.getByRole('button', { name: 'Pick on map', exact: true }).click()
         await expect(page.getByRole('dialog', { name: 'Pick a target' })).toBeVisible()
-        const wolf = await pointOnMap(input.wolf.x + 12, input.wolf.y + 12)
+        const wolf = await pointOnMap(page, input.map, {
+          x: input.wolf.x + 12,
+          y: input.wolf.y + 12
+        })
         // Hovering first lets the renderer hit-test the token; it then names the Wolf and its distance.
         await page.mouse.move(wolf.x, wolf.y)
         await expect(
@@ -209,8 +239,14 @@ export async function verifyEncounterPlayerBrowser(
         await expect(page.getByText('Area direction', { exact: true })).toBeHidden()
         // Press on the caster's side facing the Wolf and drag toward it: the renderer snaps the origin
         // to the caster's nearest edge, and the aim is only valid when it points away from the token.
-        const from = await pointOnMap(input.hero.x + 40, input.hero.y + 25)
-        const toward = await pointOnMap(input.wolf.x + 12, input.wolf.y + 12)
+        const from = await pointOnMap(page, input.map, {
+          x: input.hero.x + 40,
+          y: input.hero.y + 25
+        })
+        const toward = await pointOnMap(page, input.map, {
+          x: input.wolf.x + 12,
+          y: input.wolf.y + 12
+        })
         await page.mouse.move(from.x, from.y)
         await page.mouse.down()
         await page.mouse.move(toward.x, toward.y, { steps: 10 })
@@ -294,7 +330,7 @@ export async function verifyEncounterPlayerBrowser(
     for (const diagnostic of abortedRequests.values()) diagnostics.push(diagnostic)
     const scrub = (text: string) => {
       let clean = text.replace(/(https?:\/\/[^?\s"'<>]+)\?[^\s"'<>]+/g, '$1?[redacted]')
-      for (const account of [input.owner, input.player])
+      for (const account of [input.owner, input.player, input.onlooker])
         clean = clean
           .replaceAll(account.email, '[fixture email]')
           .replaceAll(account.password, '[fixture password]')

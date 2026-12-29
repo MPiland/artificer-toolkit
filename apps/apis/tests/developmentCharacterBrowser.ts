@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { appBrowserEvidenceDirectory, runAppBrowserSpec } from './developmentAppBrowser'
 
 export async function verifyCharacterBrowser(
@@ -38,4 +38,7 @@ export async function verifyCharacterBrowser(
     },
     secrets: [input.email, input.password, input.session]
   })
+  // The redacted Playwright output stays on the runner; the job log keeps what ran.
+  const output = await readFile(`${evidenceDirectory}/playwright.log`, 'utf8')
+  console.log(output.match(/^.*(?:✓|Dice journey| passed).*$/gm)?.join('\n'))
 }
