@@ -688,7 +688,7 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
       // Behind the running command, so the read sees one committed version. What the answer still
       // fetches from Convex runs after, off the chain, so commands never wait on it.
       const message = parsed.data
-      let fetchRest: Awaited<ReturnType<RoomEncounterReads['answer']>>
+      let fetchRest: Awaited<ReturnType<RoomEncounterReads['answer']>> | undefined
       const next = this.#commandChain.then(async () => {
         fetchRest = await this.#encounterReads.answer(socket, message)
       })

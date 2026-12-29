@@ -42,7 +42,20 @@ it("pictures a player's creature tokens from the room and another player's portr
       healthDisplayDefault: 'HIDDEN'
     },
     srdActorRules(actors),
-    new Map()
+    new Map([
+      [
+        ARIA_CHARACTER,
+        {
+          current: 9,
+          temporary: 0,
+          maximum: 24,
+          conditions: [],
+          consequences: [],
+          deathSaves: { successes: 0, failures: 0, stable: false },
+          dead: false
+        }
+      ]
+    ])
   )
   const encounter = projectPlayerEncounterProjection(gm, {
     userId: PLAYER,
@@ -66,6 +79,7 @@ it("pictures a player's creature tokens from the room and another player's portr
   const readEncounter = vi.fn(async (read: EncounterReadDto) => ({
     type: 'ENCOUNTER_READ_RESULT' as const,
     requestId: crypto.randomUUID(),
+    version: 1,
     result: {
       kind: 'TOKEN_ART' as const,
       result:
