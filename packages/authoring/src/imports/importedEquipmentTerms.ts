@@ -1,24 +1,24 @@
 import type { ImportIssueDto } from '@artificer-toolkit/schema/api/imports'
 import {
-  finesseWeaponModifiers,
-  finesseWeaponWithRangedModifiers,
   heavyArmorStrengthModifier,
-  heavyMeleeWeaponModifiers,
-  heavyRangedWeaponModifiers,
+  heavyWeaponDisadvantage,
   lightArmorModifiers,
   magicArmorModifiers,
   mediumArmorModifiers,
   meleeMagicWeaponModifiers,
-  meleeWeaponAbilityModifiers,
   rangedMagicWeaponModifiers,
-  rangedWeaponAbilityModifiers,
   stealthDisadvantageModifier,
   thrownMagicWeaponModifiers,
-  thrownWeaponAbilityModifiers,
+  weaponAbilityModifiers,
   type EquipmentChildId,
-  type ModifierGrantAuthored
+  type ModifierGrantAuthored,
+  type WeaponAttackDomain
 } from '@artificer-toolkit/shared/authored'
-import { EQUIPMENT_CATEGORY_CODE, EQUIPMENT_PROPERTY_CODE } from '@artificer-toolkit/shared/core'
+import {
+  ATTACK_DOMAIN_CODE,
+  EQUIPMENT_CATEGORY_CODE,
+  EQUIPMENT_PROPERTY_CODE
+} from '@artificer-toolkit/shared/core'
 
 import type { ExternalCustomContent } from './importParsers.js'
 import {
@@ -101,21 +101,21 @@ function equipmentModifiers(
     const ranged = has(EQUIPMENT_PROPERTY_CODE.RANGED)
     if (!ranged && !has(EQUIPMENT_PROPERTY_CODE.MELEE)) return []
     const thrown = has(EQUIPMENT_PROPERTY_CODE.THROWN)
-    const finesse = has(EQUIPMENT_PROPERTY_CODE.FINESSE)
-    const heavy = has(EQUIPMENT_PROPERTY_CODE.HEAVY)
-    const abilities = ranged
-      ? heavy
-        ? heavyRangedWeaponModifiers(childId)
-        : rangedWeaponAbilityModifiers(childId)
+    const attackDomains: WeaponAttackDomain[] = ranged
+      ? [ATTACK_DOMAIN_CODE.RANGED]
       : thrown
-        ? finesse
-          ? finesseWeaponWithRangedModifiers(childId)
-          : thrownWeaponAbilityModifiers(childId)
-        : finesse
-          ? finesseWeaponModifiers(childId)
-          : heavy
-            ? heavyMeleeWeaponModifiers(childId)
-            : meleeWeaponAbilityModifiers(childId)
+        ? [ATTACK_DOMAIN_CODE.MELEE, ATTACK_DOMAIN_CODE.RANGED]
+        : [ATTACK_DOMAIN_CODE.MELEE]
+    const abilities = weaponAbilityModifiers(
+      childId,
+      attackDomains,
+      Object.values(EQUIPMENT_PROPERTY_CODE).filter(has)
+    )
+    const heavy = has(EQUIPMENT_PROPERTY_CODE.HEAVY)
+      ? attackDomains.map((attackDomain, index) =>
+          heavyWeaponDisadvantage(childId, attackDomain, abilities.length + index + 1)
+        )
+      : []
     const bonus =
       magicBonus === undefined
         ? []
@@ -124,7 +124,7 @@ function equipmentModifiers(
           : thrown
             ? thrownMagicWeaponModifiers(childId, magicBonus)
             : meleeMagicWeaponModifiers(childId, magicBonus)
-    return [...abilities, ...bonus]
+    return [...abilities, ...heavy, ...bonus]
   }
 
   const isArmor = payload.category === EQUIPMENT_CATEGORY_CODE.ARMOR
