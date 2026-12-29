@@ -63,6 +63,24 @@ describe('node runtime group presentation', () => {
     })
   })
 
+  it('carries whether a group is a part of its own, and rejects any other display', () => {
+    const withPart = (part: unknown) =>
+      nodeRuntimeNodeDtoSchema.safeParse({
+        ...baseGroup,
+        groupKind: 'ARRAY',
+        presentation: 'inline',
+        authoring: {
+          exposure: 'author',
+          collection: { actions: [], ordering: { mode: 'derived' } },
+          part
+        }
+      })
+    const part = { display: 'node', kindPath: ['kind'], quietFields: ['key'] }
+
+    expect(withPart(part).data).toMatchObject({ authoring: { part } })
+    expect(withPart({ display: 'panel' }).success).toBe(false)
+  })
+
   it('requires an explicit presentation for group nodes', () => {
     const result = nodeRuntimeNodeDtoSchema.safeParse({
       ...baseGroup,

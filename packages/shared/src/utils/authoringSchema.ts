@@ -157,9 +157,23 @@ export type NodeArrayAuthoringMeta = NodeAuthoringMeta & {
   collection?: NodeCollectionAuthoringMeta
 }
 
-/** Child-map defaults that a containing array group may override. */
+/**
+ * Marks a child map as something that happens, for clients that draw authored content as a tree.
+ * A map without it describes its parent, so it is a field there. `node` maps are parts of their
+ * own; `merged` maps only wrap, so their fields and parts belong to the parent.
+ */
+export type AuthoringPartMeta = {
+  display: 'node' | 'merged'
+  /** Path, in this map's values, of the select that says which kind of part this is. */
+  kindPath?: readonly string[]
+  /** Ids of bookkeeping fields that stay out of the way while they hold a value. */
+  quietFields?: readonly string[]
+}
+
+/** Child-map semantics; a containing array group may override the collection defaults. */
 export type NodeMapAuthoringMeta = {
   collection?: Pick<NodeCollectionAuthoringMeta, 'rowSummary'>
+  part?: AuthoringPartMeta
 }
 
 export type ResolvedInputAuthoringMeta = {
@@ -171,12 +185,14 @@ export type ResolvedObjectAuthoringMeta = {
   actions: readonly ObjectGroupAction[]
   appearance?: AuthoringGroupAppearance
   emptyLabel?: string
+  part?: AuthoringPartMeta
 }
 
 export type ResolvedArrayAuthoringMeta = {
   exposure: AuthoringExposure
   appearance?: AuthoringGroupAppearance
   collection: NodeCollectionAuthoringMeta
+  part?: AuthoringPartMeta
 }
 
 /** Explicit metadata for fields that are owned by persistence or the resolver. */
@@ -192,7 +208,8 @@ export function resolveInputAuthoringMeta(
 
 export function resolveObjectAuthoringMeta(
   label: string,
-  authoring: NodeObjectAuthoringMeta | undefined
+  authoring: NodeObjectAuthoringMeta | undefined,
+  mapAuthoring?: NodeMapAuthoringMeta
 ): ResolvedObjectAuthoringMeta {
   const actions =
     authoring?.actions ??
@@ -214,7 +231,8 @@ export function resolveObjectAuthoringMeta(
     exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,
     actions,
     ...(authoring?.appearance === undefined ? {} : { appearance: authoring.appearance }),
-    ...(authoring?.emptyLabel === undefined ? {} : { emptyLabel: authoring.emptyLabel })
+    ...(authoring?.emptyLabel === undefined ? {} : { emptyLabel: authoring.emptyLabel }),
+    ...(mapAuthoring?.part === undefined ? {} : { part: mapAuthoring.part })
   }
 }
 
@@ -280,7 +298,8 @@ export function resolveArrayAuthoringMeta(
       ...((collection?.rowSummary ?? mapAuthoring?.collection?.rowSummary) === undefined
         ? {}
         : { rowSummary: collection?.rowSummary ?? mapAuthoring?.collection?.rowSummary })
-    }
+    },
+    ...(mapAuthoring?.part === undefined ? {} : { part: mapAuthoring.part })
   }
 }
 

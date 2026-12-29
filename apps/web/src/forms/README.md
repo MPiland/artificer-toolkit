@@ -8,11 +8,12 @@
 - `authoring-schema` selects absolute nested scopes from the backend-resolved contract and identifies simple leaf field groups.
 - `node-map` contains story/test resolution and form-friendly path/clearing utilities; production navigation and progress must not evaluate maps from this folder.
 - `rendering/FormRenderer.tsx` orchestrates the active scope, renderer contexts, navigation target, and validation state.
-- A domain may supply alternate canvas content, but `FormRenderer` must remain mounted as the sole owner of resolution, navigation, progress, and finalization state.
+- A domain may supply alternate canvas content, but `FormRenderer` must remain mounted as the sole owner of resolution, navigation, progress, and finalization state. The canvas is a prototype shown only in Storybook, where its harness resolves the root model; it needs that owner before a route uses it.
 - `rendering/ResolvedInputControl.tsx` and the focused object/array/overview/leaf modules bind resolved nodes to real TanStack fields. Simple inline leaf objects use `withFieldGroup`; all modules share the one root form.
 - `rendering/collectionPresentation.ts` translates resolved collection semantics into web-local labels, summaries, and icons; `collectionStyleMap.ts` maps semantic row-layout intent to vanilla-extract classes. Neither may branch on child-map IDs.
 - `rendering/authoringNodeDefaultRegistry.ts` owns the map-ID to explicit default-factory routing. It is separate from rendering because default values are domain data, not presentation.
 - `layout` owns Authoring Workspace navigation, steps, sections, responsive rails, the staged leaf drawer, action bar, progress, and reset behavior.
+- `canvas` draws the same resolved schema and form state as a left-to-right tree. A group's `authoring.part` metadata alone decides whether it is a node or a field; controls, defaults, add/remove rules and progress come from `rendering` and `validation`. The canvas has no validators for fields that are not on screen, so its Save asks `findMissingRequiredFields` before submitting.
 - Domain containers own API loading/saving and adapters/default values. This platform does not own API procedures, DB data, or character Builder business rules.
 
 ## Key flow

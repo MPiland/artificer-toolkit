@@ -14,6 +14,13 @@ describe('fixture node-runtime resolver', () => {
     expect(getNode(model, 'label')).toMatchObject({ label: 'Name', required: true })
   })
 
+  it('passes on which groups are parts of their own', async () => {
+    const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values: {} })
+
+    expect(getNode(model, 'effects')).toMatchObject({ authoring: { part: { display: 'node' } } })
+    expect(getNode(model, 'castingTime')).not.toHaveProperty('authoring.part')
+  })
+
   it('serves the System vocabulary the server serves for relationship options', async () => {
     const model = await resolveFixtureNodeRuntime({ mapId: 'speed', values: {} })
     const speedNode = getNode(model, 'speedId')

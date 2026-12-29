@@ -62,6 +62,7 @@ import {
 } from '#core'
 import {
   AUTHORING_ACTION_PRESENTATIONS,
+  type AuthoringPartMeta,
   buildNodeMap,
   type BuildNodeMap,
   type NodeEntry,
@@ -2087,6 +2088,25 @@ const FOLLOW_UP_SAVE_ATTEMPTS_NODE_MAP: NodeMap<FollowUpSaveAttemptsNode> =
       )
   })
 
+const OUTCOME_PART: AuthoringPartMeta = {
+  display: 'node',
+  kindPath: ['effectKind'],
+  quietFields: ['id']
+}
+const PATH_PART: AuthoringPartMeta = {
+  display: 'node',
+  kindPath: ['pathCode'],
+  quietFields: ['id', 'order', 'groupType', 'selectionKind', 'originKind']
+}
+const RESULT_BLOCK_PART: AuthoringPartMeta = {
+  display: 'merged',
+  quietFields: ['id', 'resultKind']
+}
+const RESULT_BRANCH_PART: AuthoringPartMeta = {
+  display: 'node',
+  quietFields: ['id', 'order', 'resultKind']
+}
+
 const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUpSaveBranch.define(
   'followUpSaveBranch',
   ({ map, nodes, cond }) => {
@@ -2127,7 +2147,8 @@ const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUp
           showIf: local.field(['kind']).eq('OUTCOMES')
         })
       )
-  }
+  },
+  { part: RESULT_BRANCH_PART }
 )
 
 const OUTCOME_NODE_MAP: NodeMap<OutcomeNode> = outcome.define(
@@ -2138,7 +2159,8 @@ const OUTCOME_NODE_MAP: NodeMap<OutcomeNode> = outcome.define(
   {
     collection: {
       rowSummary: 'outcome'
-    }
+    },
+    part: OUTCOME_PART
   }
 )
 
@@ -2157,7 +2179,8 @@ const NON_MANIFEST_OUTCOME_NODE_MAP: NodeMap<NonManifestOutcomeNode> = nonManife
   {
     collection: {
       rowSummary: 'outcome'
-    }
+    },
+    part: OUTCOME_PART
   }
 )
 
@@ -2213,61 +2236,66 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
           presentation: 'summary'
         })
       )
-  }
+  },
+  { part: RESULT_BLOCK_PART }
 )
 
 const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifestOutcomeAuthored>> =
-  nonManifestResultBlock.define('nonManifestResultBlock', ({ map, nodes, data }) => {
-    const { table } = data
-    const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
+  nonManifestResultBlock.define(
+    'nonManifestResultBlock',
+    ({ map, nodes, data }) => {
+      const { table } = data
+      const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
-    map
-      .set('id', text(['id'], 'ID'))
-      .set(
-        'resultKind',
-        selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
-          requiredIf: true
-        })
-      )
-      .set(
-        'duration',
-        groupObject(['duration'], 'Duration', () => DURATION_NODE_MAP, { presentation: 'inline' })
-      )
-      .set(
-        'lifecycle',
-        groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'failureMarginRider',
-        groupObject(
-          ['failureMarginRider'],
-          'Failure Margin Rider',
-          () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          { presentation: 'inline' }
+      map
+        .set('id', text(['id'], 'ID'))
+        .set(
+          'resultKind',
+          selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
+            requiredIf: true
+          })
         )
-      )
-      .set(
-        'gate',
-        groupObject(['gate'], 'Gate', () => RESULT_BLOCK_GATE_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'suppressedByDamageTypeIds',
-        selectMulti(['suppressedByDamageTypeIds'], 'Suppressed By Damage Types', {
-          kind: 'DATA',
-          relationship: table('damage_types', { selectColumns: ['id', 'label', 'description'] })
-        })
-      )
-      .set(
-        'outcomes',
-        groupArray(['outcomes'], 'Outcomes', () => NON_MANIFEST_OUTCOME_NODE_MAP, {
-          presentation: 'summary'
-        })
-      )
-  })
+        .set(
+          'duration',
+          groupObject(['duration'], 'Duration', () => DURATION_NODE_MAP, { presentation: 'inline' })
+        )
+        .set(
+          'lifecycle',
+          groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
+            presentation: 'inline'
+          })
+        )
+        .set(
+          'failureMarginRider',
+          groupObject(
+            ['failureMarginRider'],
+            'Failure Margin Rider',
+            () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
+            { presentation: 'inline' }
+          )
+        )
+        .set(
+          'gate',
+          groupObject(['gate'], 'Gate', () => RESULT_BLOCK_GATE_NODE_MAP, {
+            presentation: 'inline'
+          })
+        )
+        .set(
+          'suppressedByDamageTypeIds',
+          selectMulti(['suppressedByDamageTypeIds'], 'Suppressed By Damage Types', {
+            kind: 'DATA',
+            relationship: table('damage_types', { selectColumns: ['id', 'label', 'description'] })
+          })
+        )
+        .set(
+          'outcomes',
+          groupArray(['outcomes'], 'Outcomes', () => NON_MANIFEST_OUTCOME_NODE_MAP, {
+            presentation: 'summary'
+          })
+        )
+    },
+    { part: RESULT_BLOCK_PART }
+  )
 
 const HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<PathHitPointTierRowAuthored> = hitPointTierRow.define(
   'hitPointTierRow',
@@ -2288,29 +2316,34 @@ const HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<PathHitPointTierRowAuthored> = hitPoi
           requiredIf: true
         })
       )
-  }
+  },
+  { part: RESULT_BRANCH_PART }
 )
 
 const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
   PathHitPointTierRowAuthored<NonManifestOutcomeAuthored>
-> = nonManifestHitPointTierRow.define('nonManifestHitPointTierRow', ({ map, nodes }) => {
-  const { text, number, groupObject } = nodes
+> = nonManifestHitPointTierRow.define(
+  'nonManifestHitPointTierRow',
+  ({ map, nodes }) => {
+    const { text, number, groupObject } = nodes
 
-  map
-    .set('id', text(['id'], 'ID'))
-    .set('order', number(['order'], 'Order', { requiredIf: true }))
-    .set(
-      'atMost',
-      number(['atMost'], 'Hit Points At Most', { constraints: { minimum: 1 }, requiredIf: true })
-    )
-    .set(
-      'resultBlock',
-      groupObject(['resultBlock'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true
-      })
-    )
-})
+    map
+      .set('id', text(['id'], 'ID'))
+      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set(
+        'atMost',
+        number(['atMost'], 'Hit Points At Most', { constraints: { minimum: 1 }, requiredIf: true })
+      )
+      .set(
+        'resultBlock',
+        groupObject(['resultBlock'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
+          presentation: 'inline',
+          requiredIf: true
+        })
+      )
+  },
+  { part: RESULT_BRANCH_PART }
+)
 
 const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.define(
   'choiceOption',
@@ -2346,44 +2379,49 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
           requiredIf: true
         })
       )
-  }
+  },
+  { part: RESULT_BRANCH_PART }
 )
 
 const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
   PathChoiceOptionAuthored<NonManifestOutcomeAuthored>
-> = nonManifestChoiceOption.define('nonManifestChoiceOption', ({ map, nodes, data }) => {
-  const { text, richText, number, selectSingle, groupObject } = nodes
-  const { table } = data
+> = nonManifestChoiceOption.define(
+  'nonManifestChoiceOption',
+  ({ map, nodes, data }) => {
+    const { text, richText, number, selectSingle, groupObject } = nodes
+    const { table } = data
 
-  map
-    .set('id', text(['id'], 'ID'))
-    .set('order', number(['order'], 'Order', { requiredIf: true }))
-    .set('label', text(['label'], 'Label', { requiredIf: true }))
-    .set('description', richText(['description'], 'Description', { requiredIf: true }))
-    .set(
-      'initiatorCheckInfluence',
-      selectSingle(['initiatorCheckInfluence'], 'Initiator check influence', {
-        kind: 'DATA',
-        relationship: table('roll_influences', { selectColumns: ['id', 'label', 'description'] })
-      })
-    )
-    .set(
-      'requiresOptionalRule',
-      groupObject(
-        ['requiresOptionalRule'],
-        'Requires Optional Rule',
-        () => CHOICE_OPTION_REQUIRED_RULE_NODE_MAP,
-        { presentation: 'inline' }
+    map
+      .set('id', text(['id'], 'ID'))
+      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('label', text(['label'], 'Label', { requiredIf: true }))
+      .set('description', richText(['description'], 'Description', { requiredIf: true }))
+      .set(
+        'initiatorCheckInfluence',
+        selectSingle(['initiatorCheckInfluence'], 'Initiator check influence', {
+          kind: 'DATA',
+          relationship: table('roll_influences', { selectColumns: ['id', 'label', 'description'] })
+        })
       )
-    )
-    .set(
-      'resultBlock',
-      groupObject(['resultBlock'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true
-      })
-    )
-})
+      .set(
+        'requiresOptionalRule',
+        groupObject(
+          ['requiresOptionalRule'],
+          'Requires Optional Rule',
+          () => CHOICE_OPTION_REQUIRED_RULE_NODE_MAP,
+          { presentation: 'inline' }
+        )
+      )
+      .set(
+        'resultBlock',
+        groupObject(['resultBlock'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
+          presentation: 'inline',
+          requiredIf: true
+        })
+      )
+  },
+  { part: RESULT_BRANCH_PART }
+)
 
 const ROLL_TABLE_REROLL_VALUE_NODE_MAP: NodeMap<RollTableRerollValueNode> =
   rollTableRerollValue.define('rollTableRerollValue', ({ map, nodes }) => {
@@ -2478,71 +2516,76 @@ const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.defin
           showIf: local.field(['resolutionKind']).eq('REPEAT_TABLE')
         })
       )
-  }
+  },
+  { part: RESULT_BRANCH_PART }
 )
 
 const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
   PathRollTableRowAuthored<NonManifestOutcomeAuthored>
-> = nonManifestRollRow.define('nonManifestRollTableRow', ({ map, nodes, cond }) => {
-  const { text, number, selectSingle, groupObject } = nodes
-  const local = cond.local()
-  const parent = cond.parent<{ rollTableKind: 'RANGE' | 'EXACT' }>()
+> = nonManifestRollRow.define(
+  'nonManifestRollTableRow',
+  ({ map, nodes, cond }) => {
+    const { text, number, selectSingle, groupObject } = nodes
+    const local = cond.local()
+    const parent = cond.parent<{ rollTableKind: 'RANGE' | 'EXACT' }>()
 
-  map
-    .set('id', text(['id'], 'ID'))
-    .set(
-      'order',
-      number(['order'], 'Order', {
-        requiredIf: true
-      })
-    )
-    .set(
-      'resolutionKind',
-      selectSingle(
-        ['resolutionKind'],
-        'Resolution',
-        inlineOptions(ROLL_TABLE_ROW_RESOLUTION_OPTIONS),
-        { requiredIf: true }
+    map
+      .set('id', text(['id'], 'ID'))
+      .set(
+        'order',
+        number(['order'], 'Order', {
+          requiredIf: true
+        })
       )
-    )
-    .set(
-      'rollRangeMin',
-      number(['rollRange', 0], 'Roll Min', {
-        requiredIf: true,
-        showIf: parent.field(['rollTableKind']).eq('RANGE')
-      })
-    )
-    .set(
-      'rollRangeMax',
-      number(['rollRange', 1], 'Roll Max', {
-        requiredIf: true,
-        showIf: parent.field(['rollTableKind']).eq('RANGE')
-      })
-    )
-    .set(
-      'rollValue',
-      number(['rollValue'], 'Roll Value', {
-        requiredIf: true,
-        showIf: parent.field(['rollTableKind']).eq('EXACT')
-      })
-    )
-    .set(
-      'resultBlock',
-      groupObject(['resultBlock'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true,
-        showIf: local.field(['resolutionKind']).eq('RESULT')
-      })
-    )
-    .set(
-      'repeat',
-      groupObject(['repeat'], 'Repeat Table', () => ROLL_TABLE_REPEAT_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true,
-        showIf: local.field(['resolutionKind']).eq('REPEAT_TABLE')
-      })
-    )
-})
+      .set(
+        'resolutionKind',
+        selectSingle(
+          ['resolutionKind'],
+          'Resolution',
+          inlineOptions(ROLL_TABLE_ROW_RESOLUTION_OPTIONS),
+          { requiredIf: true }
+        )
+      )
+      .set(
+        'rollRangeMin',
+        number(['rollRange', 0], 'Roll Min', {
+          requiredIf: true,
+          showIf: parent.field(['rollTableKind']).eq('RANGE')
+        })
+      )
+      .set(
+        'rollRangeMax',
+        number(['rollRange', 1], 'Roll Max', {
+          requiredIf: true,
+          showIf: parent.field(['rollTableKind']).eq('RANGE')
+        })
+      )
+      .set(
+        'rollValue',
+        number(['rollValue'], 'Roll Value', {
+          requiredIf: true,
+          showIf: parent.field(['rollTableKind']).eq('EXACT')
+        })
+      )
+      .set(
+        'resultBlock',
+        groupObject(['resultBlock'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
+          presentation: 'inline',
+          requiredIf: true,
+          showIf: local.field(['resolutionKind']).eq('RESULT')
+        })
+      )
+      .set(
+        'repeat',
+        groupObject(['repeat'], 'Repeat Table', () => ROLL_TABLE_REPEAT_NODE_MAP, {
+          presentation: 'inline',
+          requiredIf: true,
+          showIf: local.field(['resolutionKind']).eq('REPEAT_TABLE')
+        })
+      )
+  },
+  { part: RESULT_BRANCH_PART }
+)
 
 const PATH_CHOSEN_ITEM_NODE_MAP: NodeMap<PathChosenItemAuthored> = pathChosenItem.define(
   'pathChosenItem',
@@ -2707,7 +2750,8 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
   {
     collection: {
       rowSummary: 'effect-path'
-    }
+    },
+    part: PATH_PART
   }
 )
 
@@ -2833,27 +2877,38 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
   {
     collection: {
       rowSummary: 'effect-path'
-    }
+    },
+    part: PATH_PART
   }
 )
 
 export const MANIFEST_BEHAVIOR_NODE_MAP: NodeMap<ManifestBehaviorAuthored> =
-  manifestBehavior.define('manifestBehavior', ({ map, nodes }) => {
-    const { text, number, groupObject, groupArray } = nodes
+  manifestBehavior.define(
+    'manifestBehavior',
+    ({ map, nodes }) => {
+      const { text, number, groupObject, groupArray } = nodes
 
-    map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
-      .set(
-        'invocation',
-        groupObject(['invocation'], 'How It Starts', () => INVOCATION_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-      .set(
-        'paths',
-        groupArray(['paths'], 'Outcome Paths', () => MANIFEST_BEHAVIOR_PATH_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-  })
+      map
+        .set('id', text(['id'], 'ID'))
+        .set('order', number(['order'], 'Order'))
+        .set(
+          'invocation',
+          groupObject(['invocation'], 'How It Starts', () => INVOCATION_NODE_MAP, {
+            presentation: 'inline'
+          })
+        )
+        .set(
+          'paths',
+          groupArray(['paths'], 'Outcome Paths', () => MANIFEST_BEHAVIOR_PATH_NODE_MAP, {
+            presentation: 'inline'
+          })
+        )
+    },
+    {
+      part: {
+        display: 'node',
+        kindPath: ['invocation', 'triggerCode'],
+        quietFields: ['id', 'order']
+      }
+    }
+  )

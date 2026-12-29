@@ -1,0 +1,167 @@
+import { useState } from 'react'
+import { useQueries } from '@tanstack/react-query'
+import { Combobox, Loader, useCombobox } from '@mantine/core'
+import { Plus } from 'lucide-react'
+import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
+import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
+import * as selectStyles from '#ui/primitives/Select/Select.css'
+import { findScopeNode, type CanvasSlot } from './authoringCanvasGraph'
+import { getCanvasPartIcon } from './canvasPartIcons'
+import { createDefaultCanvasPart } from './createCanvasPart'
+import * as styles from './AuthoringCanvas.css'
+
+type AuthoringCanvasAddMenuProps = {
+  disabled: boolean
+  nodeTitle: string
+  onAdd: (slot: CanvasSlot, kind?: string) => void
+  onOpenedChange: (opened: boolean) => void
+  opened: boolean
+  slots: readonly CanvasSlot[]
+  systemId: string
+}
+
+/** The + on a node: a searchable list of only what the node map lets the node hold. */
+export function AuthoringCanvasAddMenu({
+  disabled,
+  nodeTitle,
+  onAdd,
+  onOpenedChange,
+  opened,
+  slots,
+  systemId
+}: AuthoringCanvasAddMenuProps) {
+  const combobox = useCombobox({ opened, onOpenedChange })
+
+  return (
+    <Combobox
+      store={combobox}
+      position='right-start'
+      width={300}
+      offset={12}
+      withinPortal
+      classNames={{ dropdown: selectStyles.dropdown, option: selectStyles.option }}
+      onOptionSubmit={(value) => {
+        const { fieldName, kind } = JSON.parse(value) as { fieldName: string; kind?: string }
+        const slot = slots.find((candidate) => candidate.fieldName === fieldName)
+        onOpenedChange(false)
+        if (slot) onAdd(slot, kind)
+      }}
+    >
+      <Combobox.Target withAriaAttributes={false}>
+        <button
+          type='button'
+          className={`${styles.addButton} nopan`}
+          aria-label={`Add to ${nodeTitle}`}
+          aria-haspopup='listbox'
+          aria-expanded={opened}
+          data-add-menu
+          disabled={disabled}
+          onClick={() => onOpenedChange(!opened)}
+        >
+          <Plus size={16} aria-hidden='true' />
+        </button>
+      </Combobox.Target>
+      <Combobox.Dropdown>
+        {opened ? <AddMenuOptions nodeTitle={nodeTitle} slots={slots} systemId={systemId} /> : null}
+      </Combobox.Dropdown>
+    </Combobox>
+  )
+}
+
+function AddMenuOptions({
+  nodeTitle,
+  slots,
+  systemId
+}: Pick<AuthoringCanvasAddMenuProps, 'nodeTitle' | 'slots' | 'systemId'>) {
+  const [search, setSearch] = useState('')
+  // Kept for as long as the menu is open: a default part has new ids each time it is built.
+  const [requests] = useState(() =>
+    slots.map((slot) => ({
+      slot,
+      input: {
+        mapId: slot.group.childMapId,
+        systemId,
+        values: createDefaultCanvasPart(slot, 0),
+        parentValues: slot.context.parentValues,
+        ancestors: slot.context.ancestors ? [...slot.context.ancestors] : undefined
+      }
+    }))
+  )
+  const results = useQueries({
+    queries: requests.map(({ input }) => ({
+      ...getNodeRuntimeResolve(input),
+      select: expandNodeRuntimeResponse
+    }))
+  })
+  const terms = search.trim().toLocaleLowerCase()
+  const groups = requests.flatMap(({ slot }, index) => {
+    const kindPath = slot.group.authoring.part?.kindPath
+    const model = results[index]?.data
+    const kindNode = kindPath && model && findScopeNode(model, kindPath)
+    const parts =
+      kindNode && 'options' in kindNode
+        ? kindNode.options
+            .filter((option) => !option.disabled)
+            .map(({ description, label, value }) => ({ description, label, kind: value }))
+        : kindPath
+          ? []
+          : [{ label: slot.label, description: undefined, kind: undefined }]
+    const matches = parts.filter((part) =>
+      `${part.label} ${part.description ?? ''}`.toLocaleLowerCase().includes(terms)
+    )
+    return matches.length ? [{ slot, parts: matches }] : []
+  })
+
+  return (
+    <>
+      <Combobox.Search
+        autoFocus
+        value={search}
+        onChange={(event) => setSearch(event.currentTarget.value)}
+        placeholder='Search parts'
+        aria-label={`Search parts to add to ${nodeTitle}`}
+      />
+      <Combobox.Options className={styles.menuOptions}>
+        {groups.map(({ parts, slot }) => (
+          <Combobox.Group key={slot.fieldName} label={slot.label}>
+            {parts.map(({ description, kind, label }) => {
+              const { Icon, tone } = getCanvasPartIcon(kind)
+              return (
+                <Combobox.Option
+                  key={kind ?? slot.fieldName}
+                  value={JSON.stringify({ fieldName: slot.fieldName, kind })}
+                >
+                  <span className={styles.menuOption}>
+                    <Icon
+                      size={16}
+                      className={styles.partIcon}
+                      data-tone={tone}
+                      aria-hidden='true'
+                    />
+                    <span>
+                      {label}
+                      {description ? (
+                        <span className={styles.menuDescription}>{description}</span>
+                      ) : null}
+                    </span>
+                  </span>
+                </Combobox.Option>
+              )
+            })}
+          </Combobox.Group>
+        ))}
+        {groups.length ? null : (
+          <Combobox.Empty>
+            {results.some((result) => result.isPending) ? (
+              <Loader size='sm' aria-label='Loading parts' />
+            ) : results.some((result) => result.isError) ? (
+              'The parts could not be loaded. Close this list and try again.'
+            ) : (
+              `No part matches “${search}”.`
+            )}
+          </Combobox.Empty>
+        )}
+      </Combobox.Options>
+    </>
+  )
+}

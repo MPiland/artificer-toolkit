@@ -5,12 +5,9 @@ import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { TestRouterProvider } from '#test/TestRouterProvider'
-import {
-  attachCanvasPart,
-  buildAuthoringCanvasGraph,
-  getCanvasPalette,
-  type CanvasForm
-} from '../canvas/authoringCanvasGraph'
+import { buildAuthoringCanvasGraph, CANVAS_ROOT_ID } from '../canvas/authoringCanvasGraph'
+import { layoutAuthoringCanvas } from '../canvas/authoringCanvasLayout'
+import { summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
 
 // The client is read when the hook runs; awaiting the harness inside the factory would deadlock,
 // because the harness imports `convex/react` itself.
@@ -22,7 +19,7 @@ vi.mock('convex/react', async (importOriginal) => ({
 type FormValues = Record<string, unknown>
 
 const values = fireball as unknown as FormValues
-const resultBlockId = 'effects[0].paths[0].resultBlock'
+const failedSaveId = 'effects[0].paths[0]'
 
 // jsdom has no layout; the rich text editor asks for these while it applies typing.
 const noRects = () => [] as unknown as DOMRectList
@@ -33,6 +30,24 @@ Object.assign(Range.prototype, {
 Object.assign(Text.prototype, { getClientRects: noRects })
 document.elementFromPoint = () => null
 
+// React Flow keeps a node hidden until it has been measured.
+Object.defineProperties(HTMLElement.prototype, {
+  offsetWidth: { configurable: true, get: () => 288 },
+  offsetHeight: { configurable: true, get: () => 160 }
+})
+globalThis.ResizeObserver = class implements ResizeObserver {
+  constructor(private readonly callback: ResizeObserverCallback) {}
+  observe(target: Element) {
+    const contentRect = target.getBoundingClientRect()
+    queueMicrotask(() => this.callback([{ contentRect, target } as ResizeObserverEntry], this))
+  }
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.DOMMatrixReadOnly = class {
+  m22 = 1
+} as unknown as typeof DOMMatrixReadOnly
+
 afterEach(cleanup)
 
 async function fireballGraph() {
@@ -40,45 +55,66 @@ async function fireballGraph() {
   return buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Spell' })
 }
 
-function unwritableForm(): CanvasForm {
-  return {
-    state: { values },
-    pushFieldValue: vi.fn(),
-    removeFieldValue: vi.fn(),
-    setFieldValue: vi.fn()
-  }
-}
-
 describe('Authoring canvas graph', () => {
-  it('offers under a part only what the node map lets it hold', async () => {
+  it('draws Fireball as six nodes, keeping what only describes it as fields', async () => {
     const graph = await fireballGraph()
-    const labels = (id: string) => getCanvasPalette(graph, id).map((entry) => entry.label)
 
-    expect(graph.map((node) => node.id)).toEqual(
-      expect.arrayContaining(['', 'effects[0]', resultBlockId, `${resultBlockId}.outcomes[0]`])
+    expect(graph.map(({ parentId, title }) => [title, parentId])).toEqual([
+      ['Fireball', undefined],
+      ['Saving Throw', CANVAS_ROOT_ID],
+      ['On Save Failure', 'effects[0]'],
+      ['Damage', failedSaveId],
+      ['On Save Success', 'effects[0]'],
+      ['Damage', 'effects[0].paths[1]']
+    ])
+    const fieldLabels = graph[1]!.blocks.flatMap((block) =>
+      block.fields.map((field) => field.node.label)
     )
-    expect(labels(resultBlockId)).toContain('Outcome')
-    expect(labels(resultBlockId)).not.toContain('Effect')
-    expect(labels('')).not.toContain('Outcome')
+    expect(fieldLabels).toEqual(expect.arrayContaining(['Range', 'Save Ability']))
   })
 
-  it('refuses a part on a node that does not accept it, leaving the form alone', async () => {
+  it('lets a node hold only what its node map allows', async () => {
     const graph = await fireballGraph()
-    const outcome = getCanvasPalette(graph, resultBlockId).find(
-      (entry) => entry.label === 'Outcome'
-    )!
-    const form = unwritableForm()
+    const slots = (id: string) =>
+      graph.find((node) => node.id === id)!.slots.map((slot) => slot.fieldName)
 
-    expect(
-      attachCanvasPart(
-        form,
-        graph.find((node) => node.id === '')!,
-        outcome.key
-      )
-    ).toBeUndefined()
-    expect(outcome.targetIds).toEqual([resultBlockId, 'effects[0].paths[1].resultBlock'])
-    expect(form.pushFieldValue).not.toHaveBeenCalled()
-    expect(form.setFieldValue).not.toHaveBeenCalled()
+    expect(slots(CANVAS_ROOT_ID)).toEqual(['effects'])
+    expect(slots('effects[0]')).toEqual(['effects[0].paths'])
+    expect(slots(failedSaveId)).toEqual([`${failedSaveId}.resultBlock.outcomes`])
+    expect(slots(`${failedSaveId}.resultBlock.outcomes[0]`)).toEqual([])
+  })
+
+  it('arranges the tree left to right without overlaps', async () => {
+    const graph = await fireballGraph()
+    const sizes = Object.fromEntries(
+      graph.map((node, index) => [node.id, { width: 288, height: 100 + index * 90 }])
+    )
+    const positions = layoutAuthoringCanvas(graph, sizes)
+
+    for (const node of graph) {
+      const { x, y } = positions.get(node.id)!
+      if (node.parentId !== undefined) {
+        expect(x).toBeGreaterThan(positions.get(node.parentId)!.x + 288)
+      }
+      for (const other of graph.filter((entry) => entry.depth === node.depth && entry !== node)) {
+        const top = positions.get(other.id)!.y
+        expect(top >= y + sizes[node.id]!.height || y >= top + sizes[other.id]!.height).toBe(true)
+      }
+    }
+  })
+
+  it('reads grouped values back with the labels of their fields', async () => {
+    const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values })
+    const summary = (nodeIndex: number, label: string) => {
+      const block = buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Spell' })[
+        nodeIndex
+      ]!.blocks.find((entry) => entry.fields.some((field) => field.node.label === label))!
+      const field = block.fields.find((entry) => entry.node.label === label)!
+      return summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
+    }
+
+    expect(summary(0, 'Casting Time')).toMatch(/^1 round$/i)
+    expect(summary(1, 'Range')).toMatch(/150 feet/i)
   })
 })
 
@@ -91,50 +127,75 @@ describe('Authoring canvas', () => {
       </TestRouterProvider>
     )
     const user = userEvent.setup()
-    await screen.findByRole('button', { name: /^fireball/i }, { timeout: 20_000 })
+    await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+    const pressSave = () => user.click(screen.getByRole('button', { name: 'Save' }))
     const save = async () => {
-      await user.click(screen.getByRole('button', { name: 'Save spell' }))
-      await waitFor(() => expect(saved.length).toBeGreaterThan(0))
+      const count = saved.length
+      await pressSave()
+      await waitFor(() => expect(saved.length).toBe(count + 1), { timeout: 10_000 })
       return saved.at(-1) as typeof fireball
     }
-    return { user, save }
+    return { user, pressSave, save, saved }
   }
 
-  const palette = () => within(screen.getByRole('region', { name: 'Parts palette' }))
-  const fields = () => within(screen.getByRole('region', { name: 'Part fields' }))
+  const node = (name: string) => within(screen.getByRole('group', { name }))
 
-  it('saves an edit made with the fields of a selected node', async () => {
+  it('saves an edit made in a field on a node', async () => {
     const { user, save } = await renderCanvas()
 
-    await user.click(screen.getByRole('button', { name: /^fireball/i }))
-    const name = fields().getByRole('textbox', { name: /^name/i })
+    const name = node('Fireball').getByRole('textbox', { name: /^name/i })
     await user.clear(name)
     await user.type(name, 'Cinderburst')
 
+    expect(name).toHaveFocus()
     expect((await save()).label).toBe('Cinderburst')
   }, 60_000)
 
-  it('adds and removes a part by keyboard, changing the saved form values', async () => {
-    const { user, save } = await renderCanvas()
+  it('refuses to save while a node that is not selected misses a required value', async () => {
+    const { user, pressSave, saved } = await renderCanvas()
+    const name = node('Fireball').getByRole('textbox', { name: /^name/i })
+    await user.clear(name)
+    await user.click(node('Saving Throw, under Spell').getByRole('button', { name: /^range/i }))
 
-    palette()
-      .getByRole('button', { name: /^outcome\s*on/i })
+    await pressSave()
+
+    await waitFor(() => expect(name).toHaveFocus())
+    expect(screen.getByText('Name is required.')).toBeInTheDocument()
+    expect(saved).toHaveLength(0)
+  }, 60_000)
+
+  it('adds a searched part by keyboard, makes Save lead to its empty fields, and removes it', async () => {
+    const { user, pressSave, save, saved } = await renderCanvas()
+
+    node('On Save Failure, under Saving Throw')
+      .getByRole('button', { name: 'Add to On Save Failure' })
       .focus()
     await user.keyboard('{Enter}')
-    const targets = screen.getAllByRole('button', { name: /^add outcome to/i })
-    expect(targets).toHaveLength(2)
-    await waitFor(() => expect(targets[0]).toHaveFocus())
-    await user.keyboard('{Enter}')
+    const search = await screen.findByRole('textbox', { name: /^search parts/i })
+    const options = await screen.findAllByRole('option')
+    expect(options.length).toBeGreaterThan(5)
+    expect(search).toHaveFocus()
+    await user.keyboard('condition{ArrowDown}{Enter}')
 
-    await user.click(screen.getByRole('button', { name: 'Save spell' }))
-    // The new Outcome's required fields are empty, so the form refuses to save it yet.
-    expect(await fields().findAllByText(/label is required/i)).not.toHaveLength(0)
-    await user.type(fields().getByRole('textbox', { name: /^label/i }), 'Scorch')
-    await user.type(fields().getByRole('textbox', { name: /^instructions/i }), 'Scorch marks')
-    const added = await save()
-    expect(added.effects?.[0]?.paths?.[0]).toHaveProperty('resultBlock.outcomes.length', 2)
+    const added = await screen.findByRole('group', {
+      name: /^condition.*, under On Save Failure$/i
+    })
+    await waitFor(() => expect(added).toHaveFocus())
 
-    await user.click(await fields().findByRole('button', { name: 'Remove' }))
+    await pressSave()
+    const condition = await within(added).findByRole('combobox', { name: /^condition/i })
+    await waitFor(() => expect(condition).toHaveFocus())
+    expect(saved).toHaveLength(0)
+    await user.click(condition)
+    await user.click(await screen.findByRole('option', { name: /^prone/i }))
+    const withCondition = await save()
+    expect(withCondition.effects?.[0]?.paths?.[0]).toHaveProperty('resultBlock.outcomes.length', 2)
+    expect(withCondition.effects?.[0]?.paths?.[0]).toHaveProperty(
+      'resultBlock.outcomes[1].effectKind',
+      'CONDITION'
+    )
+
+    await user.click(within(added).getByRole('button', { name: /^remove/i }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
     )

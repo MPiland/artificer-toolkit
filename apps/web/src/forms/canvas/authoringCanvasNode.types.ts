@@ -1,14 +1,18 @@
+import type { ReactNode } from 'react'
 import type { Node } from '@xyflow/react'
 
 export type AuthoringCanvasNodeData = {
   title: string
-  kindLabel: string
+  parentTitle?: string
+  kind?: string
+  isRoot: boolean
   isSelected: boolean
-  /** Set while a palette part is picked up or dragged. */
-  placing?: { label: string; accepts: boolean }
-  focusTarget?: 'node' | 'attach'
-  onSelect: (id: string) => void
-  onAttach: (id: string) => void
+  missingCount: number
+  fields: ReactNode
+  addMenu: ReactNode
+  /** Present when the part can be removed. */
+  onRemove?: () => void
+  onSelect: () => void
 }
 
 export type AuthoringCanvasFlowNode = Node<AuthoringCanvasNodeData, 'authoring'>

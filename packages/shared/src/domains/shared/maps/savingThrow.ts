@@ -131,5 +131,6 @@ export const SAVING_THROW_NODE_MAP = savingThrow.define(
           ])
         })
       )
-  }
+  },
+  { part: { display: 'merged' } }
 )

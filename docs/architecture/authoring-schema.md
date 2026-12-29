@@ -55,6 +55,7 @@ Authoring metadata carries product intent, never platform implementation:
 - `ordering.mode: 'derived'` keeps resolver order and exposes no reorder control. `manual` requires a stable one-segment `identityPath`, optionally renumbers `orderPath`, and enables accessible drag/keyboard ordering.
 - Collection semantics own item/empty labels, AND/OR joins, heading visibility, row layout/expansion, and a closed row-summary vocabulary.
 - Group `appearance` may select responsive heading typography/tone and container surface recipes. It cannot contain CSS values, classes, Mantine props, raw font weights, colors, breakpoints, or native component names.
+- A child map may declare `authoring.part`, for clients that draw authored content as a tree. `display: 'node'` marks something that happens and is a part of its own; `display: 'merged'` marks a map that only wraps, so its fields and parts belong to its parent; a map without `part` describes its parent and is a field there. `kindPath` names the select that says which kind of part it is, and `quietFields` lists bookkeeping fields to keep out of the way. Clients read only this metadata, never map IDs or paths.
 
 `compact`, `regular`, and `wide` describe available layout space, not device brands. Web derives them from the 760/900/992 contract; a future native adapter may derive them differently. Omitting an override always falls back to `default`.
 

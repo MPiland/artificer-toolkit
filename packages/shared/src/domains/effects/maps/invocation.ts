@@ -795,5 +795,6 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
           order: 10
         })
       )
-  }
+  },
+  { part: { display: 'merged', quietFields: ['kind'] } }
 )

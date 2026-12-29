@@ -1,29 +1,23 @@
-import { useEffect, useRef } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
-import { Plus } from 'lucide-react'
+import { ActionIcon } from '@mantine/core'
+import { Trash2 } from 'lucide-react'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
+import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import * as styles from './AuthoringCanvas.css'
 
-export function AuthoringCanvasNode({ id, data }: NodeProps<AuthoringCanvasFlowNode>) {
-  const { focusTarget, isSelected, kindLabel, onAttach, onSelect, placing, title } = data
-  const selectRef = useRef<HTMLButtonElement>(null)
-  const attachRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (focusTarget) (focusTarget === 'attach' ? attachRef : selectRef).current?.focus()
-  }, [focusTarget])
+export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowNode>) {
+  const { missingCount, onRemove, parentTitle, title } = data
+  const { Icon, tone } = data.isRoot ? ROOT_PART_ICON : getCanvasPartIcon(data.kind)
 
   return (
     <div
       className={styles.node}
-      data-selected={isSelected || undefined}
-      data-drop={placing ? (placing.accepts ? 'target' : 'refused') : undefined}
-      // A node that does not accept the part never cancels dragover, so the browser refuses it.
-      onDragOver={placing?.accepts ? (event) => event.preventDefault() : undefined}
-      onDrop={(event) => {
-        event.preventDefault()
-        onAttach(id)
-      }}
+      role='group'
+      aria-label={parentTitle === undefined ? title : `${title}, under ${parentTitle}`}
+      data-canvas-node={id}
+      data-selected={data.isSelected || undefined}
+      tabIndex={-1}
+      onFocusCapture={data.onSelect}
     >
       <Handle
         className={styles.handle}
@@ -31,28 +25,27 @@ export function AuthoringCanvasNode({ id, data }: NodeProps<AuthoringCanvasFlowN
         position={Position.Left}
         isConnectable={false}
       />
-      <button
-        ref={selectRef}
-        type='button'
-        className={`${styles.nodeButton} nopan`}
-        aria-pressed={isSelected}
-        onClick={() => onSelect(id)}
-      >
-        <span className={styles.nodeTitle}>{title}</span>
-        {kindLabel === title ? null : <span className={styles.nodeKind}>{kindLabel}</span>}
-      </button>
-      {placing?.accepts ? (
-        <button
-          ref={attachRef}
-          type='button'
-          className={`${styles.attach} nopan`}
-          aria-label={`Add ${placing.label} to ${title}`}
-          onClick={() => onAttach(id)}
-        >
-          <Plus size={14} aria-hidden='true' />
-          Add here
-        </button>
-      ) : null}
+      <div className={styles.nodeHeader}>
+        <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
+        <h2 className={styles.nodeTitle}>{title}</h2>
+        {missingCount ? (
+          <span className={styles.missingBadge}>{`${missingCount} required`}</span>
+        ) : null}
+        {onRemove ? (
+          <ActionIcon
+            type='button'
+            variant='subtle'
+            color='gray'
+            className={`${styles.removeAction} nopan`}
+            aria-label={`Remove ${title}`}
+            onClick={onRemove}
+          >
+            <Trash2 size={16} aria-hidden='true' />
+          </ActionIcon>
+        ) : null}
+      </div>
+      <div className={`${styles.nodeBody} nopan`}>{data.fields}</div>
+      {data.addMenu}
       <Handle
         className={styles.handle}
         type='source'

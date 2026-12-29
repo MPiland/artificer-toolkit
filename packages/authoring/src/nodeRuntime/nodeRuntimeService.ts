@@ -644,7 +644,7 @@ async function resolveNode(
         groupKind: 'OBJECT',
         presentation: node.presentation,
         childMapId: childMap.mapId,
-        authoring: resolveObjectAuthoringMeta(node.label, node.authoring)
+        authoring: resolveObjectAuthoringMeta(node.label, node.authoring, childMap.authoring)
       }
     }
 

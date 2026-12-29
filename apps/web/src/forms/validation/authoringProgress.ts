@@ -31,6 +31,8 @@ type AuthoringProgressState = {
   summary: AuthoringProgressSummary
 }
 
+export type MissingRequiredField = { fieldName: string; label: string }
+
 export type FieldMetaSnapshot = {
   errors?: readonly unknown[]
   isDirty?: boolean
@@ -121,8 +123,8 @@ function getStepStatus({
 }): AuthoringStepProgressStatus {
   if (hasStepErrors({ fieldMeta, fieldPathPrefix, step })) return 'error'
   if (warning) return 'warning'
-  if (hasMissingRequiredFields(step.sections, values, fieldPathPrefix, model)) return 'incomplete'
-  return 'complete'
+  const [missing] = findMissingRequiredFields(step.sections, values, fieldPathPrefix, model)
+  return missing ? 'incomplete' : 'complete'
 }
 
 function hasStepErrors({
@@ -167,63 +169,56 @@ function isStepDirty({
   )
 }
 
-function hasMissingRequiredFields(
+/** Walks the resolved node map in reading order, whatever is mounted, and lazily. */
+export function* findMissingRequiredFields(
   sections: readonly NodeRuntimeSectionDto[],
   values: Record<string, unknown>,
   fieldPathPrefix: string | undefined,
   model: NodeRuntimeResolveResponseDto | undefined
-) {
-  for (const section of sections) {
-    for (const node of section.nodes) {
-      if (!isUserEditableVisibleNode(node)) continue
+): Generator<MissingRequiredField> {
+  for (const node of sections.flatMap((section) => section.nodes)) {
+    if (!isUserEditableVisibleNode(node)) continue
 
-      const value = readNodeValue(values, node, fieldPathPrefix)
-      if (node.required && isMissingRequiredValue(value)) return true
-      if (
-        node.kind === 'GROUP' &&
-        hasMissingRequiredGroupFields(node, value, values, fieldPathPrefix, model)
-      ) {
-        return true
-      }
+    const value = readNodeValue(values, node, fieldPathPrefix)
+    if (node.required && isMissingRequiredValue(value)) {
+      yield { fieldName: toAuthoringFieldName(fieldPathPrefix, node.path), label: node.label }
+    }
+    if (node.kind === 'GROUP') {
+      yield* findMissingRequiredGroupFields(node, value, values, fieldPathPrefix, model)
     }
   }
-
-  return false
 }
 
-function hasMissingRequiredGroupFields(
+function* findMissingRequiredGroupFields(
   node: NodeRuntimeGroupNodeDto,
   value: unknown,
   values: Record<string, unknown>,
   fieldPathPrefix: string | undefined,
   model: NodeRuntimeResolveResponseDto | undefined
-) {
-  if (!node.childMapId) return false
-
-  const childMapId = node.childMapId
+): Generator<MissingRequiredField> {
   const fieldName = toAuthoringFieldName(fieldPathPrefix, node.path)
+  const entries =
+    node.groupKind === 'OBJECT'
+      ? [{ entry: value, entryFieldName: fieldName }]
+      : Array.isArray(value)
+        ? value.map((entry: unknown, index) => ({
+            entry,
+            entryFieldName: `${fieldName}[${index}]`
+          }))
+        : []
 
-  if (node.groupKind === 'OBJECT') {
-    if (!isRecord(value)) return false
+  for (const { entry, entryFieldName } of entries) {
+    if (!isRecord(entry)) continue
+    const childModel = getResolvedAuthoringScope(model, node.childMapId, entryFieldName)
+    if (!childModel) continue
 
-    const childModel = getResolvedAuthoringScope(model, childMapId, fieldName)
-    if (!childModel) return false
-
-    const childSections = childModel.steps.flatMap((step) => step.sections)
-    return hasMissingRequiredFields(childSections, values, fieldName, childModel)
+    yield* findMissingRequiredFields(
+      childModel.steps.flatMap((step) => step.sections),
+      values,
+      entryFieldName,
+      childModel
+    )
   }
-
-  if (!Array.isArray(value)) return false
-
-  return value.some((row, index) => {
-    if (!isRecord(row)) return false
-    const rowFieldName = `${fieldName}[${index}]`
-    const childModel = getResolvedAuthoringScope(model, childMapId, rowFieldName)
-    if (!childModel) return false
-
-    const childSections = childModel.steps.flatMap((step) => step.sections)
-    return hasMissingRequiredFields(childSections, values, rowFieldName, childModel)
-  })
 }
 
 function readNodeValue(

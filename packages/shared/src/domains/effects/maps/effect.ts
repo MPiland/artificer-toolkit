@@ -22,13 +22,19 @@ export const EFFECT_NODE_MAP = effect.define(
       .set(
         'paths',
         groupArray(['paths'], 'Outcome Paths', () => PATH_NODE_MAP, {
-          presentation: 'branch'
+          presentation: 'branch',
+          requiredIf: true
         })
       )
   },
   {
     collection: {
       rowSummary: 'effect'
+    },
+    part: {
+      display: 'node',
+      kindPath: ['invocation', 'triggerCode'],
+      quietFields: ['id', 'order']
     }
   }
 )

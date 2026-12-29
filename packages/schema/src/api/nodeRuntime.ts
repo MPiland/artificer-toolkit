@@ -257,6 +257,14 @@ const nodeRuntimeInputAuthoringDtoSchema = lazySchema(() =>
   })
 )
 
+const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
+  z.strictObject({
+    display: z.enum(['node', 'merged']),
+    kindPath: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
+    quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1)))))
+  })
+)
+
 const nodeRuntimeObjectAuthoringDtoSchema = lazySchema(() =>
   z.strictObject({
     exposure: z.enum(['author', 'system']),
@@ -264,7 +272,8 @@ const nodeRuntimeObjectAuthoringDtoSchema = lazySchema(() =>
       z.array(nodeRuntimeObjectActionDtoSchema).check(z.superRefine(rejectDuplicateActionTypes))
     ),
     appearance: z.optional(nodeRuntimeGroupAppearanceDtoSchema),
-    emptyLabel: z.optional(z.string().check(z.minLength(1)))
+    emptyLabel: z.optional(z.string().check(z.minLength(1))),
+    part: z.optional(nodeRuntimePartAuthoringDtoSchema)
   })
 )
 
@@ -272,7 +281,8 @@ export const nodeRuntimeAuthoringDtoSchema = lazySchema(() =>
   z.strictObject({
     exposure: z.enum(['author', 'system']),
     appearance: z.optional(nodeRuntimeGroupAppearanceDtoSchema),
-    collection: nodeRuntimeCollectionAuthoringDtoSchema
+    collection: nodeRuntimeCollectionAuthoringDtoSchema,
+    part: z.optional(nodeRuntimePartAuthoringDtoSchema)
   })
 )
 

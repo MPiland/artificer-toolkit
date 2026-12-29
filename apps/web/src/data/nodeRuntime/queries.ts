@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { api as convexApi } from '@artificer-toolkit/apis/convex/api'
 import {
@@ -52,6 +52,14 @@ export function useNodeRuntimeResolve(input: NodeRuntimeResolveRequestDto, enabl
     // Stable identity lets React Query reuse decoded scopes across unrelated form rerenders.
     select: expandNodeRuntimeResponse
   })
+}
+
+/** Resolves values once, for an event that must not act on the last rendered resolution. */
+export async function fetchNodeRuntimeResolve(
+  queryClient: QueryClient,
+  input: NodeRuntimeResolveRequestDto
+): Promise<NodeRuntimeResolveResponseDto> {
+  return expandNodeRuntimeResponse(await queryClient.fetchQuery(getNodeRuntimeResolve(input)))
 }
 
 function stableStringify(value: unknown): string {
