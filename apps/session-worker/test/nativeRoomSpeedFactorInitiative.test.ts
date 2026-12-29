@@ -89,7 +89,7 @@ async function startDeclaring(
   return answerDeclarations(room, await sendTurn(room, 'START'), choose)
 }
 
-async function sendTurn(room: Room, type: 'START' | 'ADVANCE_TURN') {
+async function sendTurn(room: Room, type: 'START' | 'ADVANCE_TURN' | 'COMPLETE') {
   return room.send({
     type,
     encounterId: room.room.encounterId,
@@ -367,6 +367,16 @@ describe('a Character whose player leaves the Campaign (D74, D81)', () => {
     await settleDeparture(room)
 
     await biteTheGoblin(room)
+  }, 120000)
+
+  it('completes the Encounter after a Character left', async () => {
+    const room = await partyRoom()
+    await startDeclaring(room)
+    await room.room.leaveCampaign()
+    await settleDeparture(room)
+
+    const completed = await sendTurn(room, 'COMPLETE')
+    expect(completed.type, JSON.stringify(completed)).toBe('COMMAND_COMMITTED')
   }, 120000)
 
   it('frees a table that froze the Character before and still waits on its round', async () => {

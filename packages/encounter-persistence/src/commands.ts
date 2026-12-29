@@ -810,9 +810,19 @@ async function recordEncounterToolCommand(
     })
     status = 'COMPLETED'
     currentActorId = null
+    // Completing freezes every Character, so who had already departed is read first.
+    const departedActorIds = new Set(
+      (await readRunActors(ctx, state)).flatMap((actor) =>
+        actor.kind === 'CHARACTER' && actor.frozenState ? [actor.id] : []
+      )
+    )
     // The completed Run keeps each Character's values as the Encounter ended.
     await freezeEncounterCharacterStates(ctx, state)
-    await endCompletedRunCharacterEffects(ctx, { state, occurredAt: updatedAt })
+    await endCompletedRunCharacterEffects(ctx, {
+      state,
+      departedActorIds,
+      occurredAt: updatedAt
+    })
   }
   const nextState = encounterRunStateSchema.parse({
     ...state,
