@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
@@ -385,7 +386,12 @@ export function VttLoadFixture() {
                 role: 'PLAYER',
                 userId: vttLoadFixtureUserId
               },
-              new Map()
+              {
+                boundTokenControl: new Map(),
+                illuminationLevels:
+                  combatPerceptionCapabilityRegistry.require(SRD_SYSTEM_ID).illuminationLevels,
+                zoneLights: []
+              }
             )
             renderer.update({
               ...ownerUpdate(playerScene, 'SELECT'),

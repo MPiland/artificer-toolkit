@@ -225,7 +225,6 @@ export async function verifyEncounterHide({
           position: { x: 100, y: 100 },
           rotationDegrees: 0,
           senses: [],
-          vision: null,
           width: 50
         },
         {
@@ -239,7 +238,6 @@ export async function verifyEncounterHide({
           position: { x: 250, y: 100 },
           rotationDegrees: 0,
           senses: [],
-          vision: null,
           width: 50
         }
       ]

@@ -16,18 +16,10 @@ import { Crosshair, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
 import type { SceneDefinitionDto } from '@artificer-toolkit/schema/api/vttScenes'
-import type { ScenePoint, SceneTokenVision } from '@artificer-toolkit/shared/vtt'
+import type { ScenePoint } from '@artificer-toolkit/shared/vtt'
 import { attachedCharacters } from '../campaignCharacters'
 import { convertSceneLightKind, sceneBarrierLabel } from './CampaignSceneObjectInspector.model'
 import * as styles from './CampaignScenePreparation.css'
-
-const defaultVision: SceneTokenVision = {
-  angleDegrees: 360,
-  brightRange: 60,
-  dimRange: 120,
-  directionDegrees: 0,
-  enabled: true
-}
 
 export function CampaignSceneObjectInspector({
   disabled,
@@ -914,99 +906,6 @@ export function CampaignSceneObjectInspector({
                   })
                 }
               />
-              <Switch
-                checked={Boolean(token.vision?.enabled)}
-                label='Token vision'
-                onChange={(event) =>
-                  onChange({
-                    ...scene,
-                    tokens: scene.tokens.map((item) =>
-                      item.id === token.id
-                        ? {
-                            ...item,
-                            vision: event.currentTarget.checked
-                              ? (token.vision ?? defaultVision)
-                              : null
-                          }
-                        : item
-                    )
-                  })
-                }
-              />
-              {token.vision?.enabled ? (
-                <>
-                  <NumberInput
-                    label='Bright vision'
-                    min={0}
-                    value={token.vision.brightRange}
-                    onChange={(value) =>
-                      updateNumber(value, (brightRange) =>
-                        onChange({
-                          ...scene,
-                          tokens: scene.tokens.map((item) =>
-                            item.id === token.id && item.vision
-                              ? { ...item, vision: { ...item.vision, brightRange } }
-                              : item
-                          )
-                        })
-                      )
-                    }
-                  />
-                  <NumberInput
-                    label='Dim vision'
-                    min={0}
-                    value={token.vision.dimRange}
-                    onChange={(value) =>
-                      updateNumber(value, (dimRange) =>
-                        onChange({
-                          ...scene,
-                          tokens: scene.tokens.map((item) =>
-                            item.id === token.id && item.vision
-                              ? { ...item, vision: { ...item.vision, dimRange } }
-                              : item
-                          )
-                        })
-                      )
-                    }
-                  />
-                  <NumberInput
-                    label='Vision direction'
-                    max={360}
-                    min={0}
-                    value={token.vision.directionDegrees}
-                    onChange={(value) =>
-                      updateNumber(value, (directionDegrees) =>
-                        onChange({
-                          ...scene,
-                          tokens: scene.tokens.map((item) =>
-                            item.id === token.id && item.vision
-                              ? { ...item, vision: { ...item.vision, directionDegrees } }
-                              : item
-                          )
-                        })
-                      )
-                    }
-                  />
-                  <NumberInput
-                    label='Vision angle'
-                    max={360}
-                    min={1}
-                    value={token.vision.angleDegrees}
-                    onChange={(value) =>
-                      updateNumber(value, (angleDegrees) =>
-                        onChange({
-                          ...scene,
-                          tokens: scene.tokens.map((item) =>
-                            item.id === token.id && item.vision
-                              ? { ...item, vision: { ...item.vision, angleDegrees } }
-                              : item
-                          )
-                        })
-                      )
-                    }
-                  />
-                </>
-              ) : null}
             </Fieldset>
           ) : null}
           <Divider />

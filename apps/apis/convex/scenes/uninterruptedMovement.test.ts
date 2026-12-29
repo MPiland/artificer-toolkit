@@ -10,7 +10,7 @@ import {
   executeSceneInRoom,
   useLocalRoomWorker
 } from '../../tests/fixtures/localRoomWorker'
-import { readOwnerFog } from '../../tests/fixtures/sceneFog'
+import { readMemberFog } from '../../tests/fixtures/sceneFog'
 import { seedSpatialEffect } from '../../tests/fixtures/spatialEffect'
 import { isScenePointExplored } from '@artificer-toolkit/shared/vtt'
 import { readRunState } from '@artificer-toolkit/encounter-persistence/documents'
@@ -55,14 +55,7 @@ async function setup(mode: 'MANUAL' | 'ASSISTED') {
         ...token,
         id: token.id.toLowerCase(),
         controlledByUserIds: [base.owner.userId],
-        senses: [],
-        vision: {
-          enabled: true,
-          brightRange: 1,
-          dimRange: 1,
-          angleDegrees: 360,
-          directionDegrees: 0
-        }
+        senses: []
       }
       const value = { collection: 'tokens' as const, entity }
       await ctx.db.patch(row._id, {
@@ -177,7 +170,10 @@ it.each([
     expect([after.fogLayers, after.fogChunks]).not.toEqual([before.fogLayers, before.fogChunks])
     expect(
       isScenePointExplored(
-        await readOwnerFog(value.base, scene.id, { fogMode: scene.fogMode, map: scene.map }),
+        await readMemberFog(value.base, value.base.owner, scene.id, {
+          fogMode: scene.fogMode,
+          map: scene.map
+        }),
         value.base.owner.userId,
         destination
       )

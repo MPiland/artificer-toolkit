@@ -251,7 +251,6 @@ export async function verifyEncounterPlayer({
     position: { x: creature.x, y: creature.y },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 50
   })
   const { createEncounterLifecycleScene } = await import('./developmentEncounterScenes')

@@ -196,7 +196,14 @@ it("shows a player their own actor's turn movement against its Character walking
     ]
   })
   expect(move.result?.occurrence ?? null).toBeNull()
-  expect(move.result?.delta).toMatchObject({ kind: 'TOKEN_MOVED', position: { x: 150, y: 150 } })
+  // The player's first move also clears their fog, which shows them the reactor beside them (D239).
+  expect(move.result?.delta).toMatchObject({
+    kind: 'BATCH',
+    deltas: [
+      { kind: 'TOKEN_MOVED', position: { x: 150, y: 150 } },
+      { kind: 'TOKEN_UPSERTED', token: { label: 'Reactor 1' } }
+    ]
+  })
   await checkpointLiveRoom(value.base.campaign.id)
   const readout = async (member: typeof value.player) =>
     (await member.caller.query(activeState, { campaignId: value.base.campaign.id })).turnMovement

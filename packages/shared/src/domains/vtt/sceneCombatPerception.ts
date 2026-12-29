@@ -9,8 +9,11 @@ import {
   canMoveBetween,
   measureSceneDistance,
   SceneBarrierIndex,
+  SceneBoundsIndex,
   sceneDistanceAsCoordinateLength,
-  scenePointInPolygon
+  scenePointInPolygon,
+  scenePolygonBounds,
+  type SceneBounds
 } from './geometry.js'
 import type {
   CampaignSceneState,
@@ -21,7 +24,7 @@ import type {
   SceneToken
 } from './scene.js'
 import { SYSTEM_BASE_SQUARE_FEET } from './scene.js'
-import { feetInSceneUnit, lengthMeasurementInSceneUnits } from './sceneReducer.js'
+import { feetInSceneUnit, lengthMeasurementInSceneUnits } from './sceneMeasurement.js'
 import type { SpatialGeometry } from './spatial.js'
 
 /** How the canvas draws an illumination level: as lit ground, as dim light, or as darkness. */
@@ -273,45 +276,33 @@ function nearestZoneLightSource(geometry: SpatialGeometry, point: ScenePoint): S
   }
 }
 
-/** A light's bright and dim radii shed the System's two brightest levels at `from` its source. */
-function illuminationAtDistance(
-  levels: readonly SceneIlluminationLevel[],
-  light: Pick<SceneLight, 'brightRadius' | 'dimRadius'>,
-  from: ScenePoint,
-  point: ScenePoint
-): CombatPerceptionIllumination | null {
-  const distance = Math.hypot(point.x - from.x, point.y - from.y)
-  const { bright, dim } = sceneLightLevels(levels)
-  if (distance <= light.brightRadius) return bright.code
-  if (distance <= light.dimRadius) return dim.code
-  return null
+function lightReach(light: Pick<SceneLight, 'brightRadius' | 'dimRadius'>): number {
+  return Math.max(light.brightRadius, light.dimRadius)
 }
 
-function illuminationRank(
-  levels: readonly SceneIlluminationLevel[],
-  code: CombatPerceptionIllumination
-): number {
-  return levels.indexOf(requireSceneIlluminationLevel(levels, code))
+function boundsAround(center: ScenePoint, radius: number): SceneBounds {
+  return {
+    maxX: center.x + radius,
+    maxY: center.y + radius,
+    minX: center.x - radius,
+    minY: center.y - radius
+  }
 }
 
-function brighterIllumination(
-  levels: readonly SceneIlluminationLevel[],
-  current: CombatPerceptionIllumination,
-  candidate: CombatPerceptionIllumination
-): CombatPerceptionIllumination {
-  return illuminationRank(levels, candidate) < illuminationRank(levels, current)
-    ? candidate
-    : current
-}
-
-function darkerIllumination(
-  levels: readonly SceneIlluminationLevel[],
-  current: CombatPerceptionIllumination,
-  candidate: CombatPerceptionIllumination
-): CombatPerceptionIllumination {
-  return illuminationRank(levels, candidate) > illuminationRank(levels, current)
-    ? candidate
-    : current
+/** The box holding a zone's area grown by `margin`. */
+function spatialGeometryBounds(geometry: SpatialGeometry, margin: number): SceneBounds {
+  if (geometry.kind !== 'POLYGON')
+    return boundsAround(
+      geometry.center,
+      margin + (geometry.kind === 'CIRCLE' ? geometry.radius : geometry.outerRadius)
+    )
+  const box = scenePolygonBounds({ points: [...geometry.points] })
+  return {
+    maxX: box.maxX + margin,
+    maxY: box.maxY + margin,
+    minX: box.minX - margin,
+    minY: box.minY - margin
+  }
 }
 
 function strongerObscurement(
@@ -345,60 +336,107 @@ export function sceneTokenLights(
   })
 }
 
+/** Illumination and obscurement at a Scene point. */
+export interface ScenePointLighting {
+  illumination: CombatPerceptionIllumination
+  obscurement: CombatPerceptionObscurement
+}
+
+/** The lighting of one Scene state, prepared once so many points can be read from it. */
+export interface SceneIllumination {
+  at(point: ScenePoint): ScenePointLighting
+  /** The boxes outside which no light reaches: only there can a dark Scene be brighter. */
+  lightBounds: readonly SceneBounds[]
+}
+
 /**
- * Illumination and obscurement at one Scene point (D108), ranked by the System's levels.
+ * Prepares illumination and obscurement for one Scene state (D108), ranked by the System's levels.
  * Illumination precedence: ambient light; then zones darken it (darker wins); then lights that
- * reach the point (cone, radii, barriers), the Scene's own, its tokens' and its placed zones', brighten
- * it (brighter wins); a light-suppressing level
- * (ambient or zone) applies last and replaces the result, the darkest such level winning.
+ * reach the point (cone, radii, barriers), the Scene's own, its tokens' and its placed zones',
+ * brighten it (brighter wins); a light-suppressing level (ambient or zone) applies last and
+ * replaces the result, the darkest such level winning.
  * Obscurement is the strongest zone obscurement at the point.
  */
+export function createSceneIllumination(
+  scene: PerceptionSceneState,
+  barrierIndex: SceneBarrierIndex,
+  illuminationLevels: readonly SceneIlluminationLevel[]
+): SceneIllumination {
+  const ranked = (code: CombatPerceptionIllumination) => {
+    const level = requireSceneIlluminationLevel(illuminationLevels, code)
+    return { level, rank: illuminationLevels.indexOf(level) }
+  }
+  sceneLightLevels(illuminationLevels)
+  const ambient = ranked(scene.ambientIllumination)
+  const zones = new SceneBoundsIndex(
+    scene.darknessZones.map((zone) => ({
+      bounds: scenePolygonBounds(zone.polygon),
+      value: {
+        level: zone.mechanicalIllumination ? ranked(zone.mechanicalIllumination) : null,
+        zone
+      }
+    }))
+  )
+  // A point light shines from its position within its cone; a zone's light from the zone's nearest
+  // point, so inside the zone the point is its own source.
+  const lights = [
+    ...[...scene.lights, ...sceneTokenLights(scene)].map((light) => ({
+      bounds: boundsAround(light.position, lightReach(light)),
+      value: {
+        light,
+        sourceFor: (point: ScenePoint) => (withinLightCone(light, point) ? light.position : null)
+      }
+    })),
+    ...(scene.zoneLights ?? []).map((light) => ({
+      bounds: spatialGeometryBounds(light.geometry, lightReach(light)),
+      value: {
+        light,
+        sourceFor: (point: ScenePoint) => nearestZoneLightSource(light.geometry, point)
+      }
+    }))
+  ]
+  const lightIndex = new SceneBoundsIndex<{
+    light: Pick<SceneLight, 'brightRadius' | 'dimRadius'>
+    sourceFor: (point: ScenePoint) => ScenePoint | null
+  }>(lights)
+  return {
+    lightBounds: lights.map(({ bounds }) => bounds),
+    at: (point) => {
+      let rank = ambient.rank
+      let suppressingRank = ambient.level.suppressesLight ? ambient.rank : -1
+      let obscurement: CombatPerceptionObscurement = 'NONE'
+      for (const { level, zone } of zones.at(point)) {
+        if (!scenePointInPolygon(point, zone.polygon)) continue
+        if (level?.level.suppressesLight) suppressingRank = Math.max(suppressingRank, level.rank)
+        else if (level) rank = Math.max(rank, level.rank)
+        if (zone.mechanicalObscurement)
+          obscurement = strongerObscurement(obscurement, zone.mechanicalObscurement)
+      }
+      if (suppressingRank >= 0)
+        return { illumination: illuminationLevels[suppressingRank]!.code, obscurement }
+      if (rank > 0)
+        for (const { light, sourceFor } of lightIndex.at(point)) {
+          const from = sourceFor(point)
+          if (!from) continue
+          // A light's bright and dim radii shed the System's two brightest levels.
+          const distance = Math.hypot(point.x - from.x, point.y - from.y)
+          const shed = distance <= light.brightRadius ? 0 : distance <= light.dimRadius ? 1 : rank
+          if (shed < rank && canLightPassBetween(scene, from, point, barrierIndex)) rank = shed
+          if (rank === 0) break
+        }
+      return { illumination: illuminationLevels[rank]!.code, obscurement }
+    }
+  }
+}
+
+/** The lighting at one Scene point; prepare a `SceneIllumination` to read many. */
 export function resolveSceneIlluminationAt(
   scene: PerceptionSceneState,
   point: ScenePoint,
   barrierIndex: SceneBarrierIndex,
   illuminationLevels: readonly SceneIlluminationLevel[]
-): { illumination: CombatPerceptionIllumination; obscurement: CombatPerceptionObscurement } {
-  const suppressesLight = (code: CombatPerceptionIllumination) =>
-    requireSceneIlluminationLevel(illuminationLevels, code).suppressesLight
-  const zones = scene.darknessZones.filter((zone) => scenePointInPolygon(point, zone.polygon))
-  let illumination = scene.ambientIllumination
-  let obscurement: CombatPerceptionObscurement = 'NONE'
-  for (const zone of zones) {
-    if (zone.mechanicalIllumination && !suppressesLight(zone.mechanicalIllumination))
-      illumination = darkerIllumination(
-        illuminationLevels,
-        illumination,
-        zone.mechanicalIllumination
-      )
-    if (zone.mechanicalObscurement)
-      obscurement = strongerObscurement(obscurement, zone.mechanicalObscurement)
-  }
-  // A point light shines from its position within its cone; a zone's light from the zone's nearest
-  // point, so inside the zone the point is its own source.
-  const sources = [
-    ...[...scene.lights, ...sceneTokenLights(scene)]
-      .filter((light) => withinLightCone(light, point))
-      .map((light) => ({ light, from: light.position })),
-    ...(scene.zoneLights ?? []).map((light) => ({
-      light,
-      from: nearestZoneLightSource(light.geometry, point)
-    }))
-  ]
-  for (const { light, from } of sources) {
-    if (!canLightPassBetween(scene, from, point, barrierIndex)) continue
-    const candidate = illuminationAtDistance(illuminationLevels, light, from, point)
-    if (candidate) illumination = brighterIllumination(illuminationLevels, illumination, candidate)
-  }
-  const suppressing = [
-    scene.ambientIllumination,
-    ...zones.map((zone) => zone.mechanicalIllumination)
-  ].filter((code): code is CombatPerceptionIllumination => code !== null && suppressesLight(code))
-  if (suppressing.length > 0)
-    illumination = suppressing.reduce((darkest, code) =>
-      darkerIllumination(illuminationLevels, darkest, code)
-    )
-  return { illumination, obscurement }
+): ScenePointLighting {
+  return createSceneIllumination(scene, barrierIndex, illuminationLevels).at(point)
 }
 
 /**

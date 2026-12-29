@@ -23,8 +23,8 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 S0. **P1:** In the Builder (as in [BUILDER-1](../BUILDER/UAT-BUILDER-1.md) steps 1 to 10) build and activate **Iris**, a Level 3 Warlock who has Devil's Sight.
 
-1. [ ] **GM:** Open the Scene settings and set ambient illumination to Bright. Confirm the map shows as authored.
-2. [ ] **GM:** Set to Dim. Confirm the map is visibly darkened. Set to Dark. Confirm it is black beyond lights and senses.
+1. [ ] **GM:** In the live map's Scene controls set **Scene light** to **Bright light**. Confirm the map shows as authored. No token needs any sight setting.
+2. [ ] **GM:** Set **Scene light** to **Dim light**. **P1:** Confirm the map is visibly darkened. **GM:** Set it to **Ordinary darkness**. **P1:** Confirm the map takes a blue night tint with the ground still faintly visible beyond lights and senses, not black.
 3. [ ] **GM:** Add a light with a bright and a dim radius and a colour. Confirm both radii show, tinted by the colour without washing out the map art.
 4. [ ] **GM:** Add a magical darkness area. Confirm it stays black inside light.
 5. [ ] **GM:** Add an obscurement. Confirm it draws as its own layer.

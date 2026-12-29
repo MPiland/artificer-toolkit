@@ -673,8 +673,7 @@ describe('encounter attack perception: Creature Senses on a dark Scene (VTT_UI-5
     label,
     rotationDegrees: 0,
     position: { x, y: 50 },
-    senses: [],
-    vision: null
+    senses: []
   })
 
   const ogre = srdByLabel(SRD.creatures, 'Ogre')
@@ -812,8 +811,7 @@ describe('encounter attack perception: sight of a point', () => {
     label: 'Quill Beast',
     rotationDegrees: 0,
     position: { x: 50, y: 50 },
-    senses: [],
-    vision: null
+    senses: []
   }
   const POINT = { x: 850, y: 50 }
   const wall = (blocksLight: boolean) => ({

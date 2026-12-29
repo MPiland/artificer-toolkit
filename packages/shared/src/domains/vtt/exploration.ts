@@ -1,32 +1,36 @@
 import {
   SceneBarrierIndex,
-  sceneDistanceAsCoordinateLength,
-  visibilityPolygonForToken
+  scenePolygonBounds,
+  visibilityPolygon,
+  type SceneBounds
 } from './geometry.js'
 import { decodeBase64, encodeBase64 } from '../../utils/base64.js'
 import {
   VTT_SCENE_LIMITS,
   type CampaignSceneState,
-  type SceneBarrier,
   type SceneFogChunk,
   type SceneFogLayer,
   type SceneFogMode,
-  type SceneGrid,
   type ScenePoint,
   type ScenePolygon,
   type SceneToken,
-  type SceneTokenVision,
   type SceneViewer
 } from './scene.js'
-
+import {
+  createSceneIllumination,
+  requireSceneIlluminationLevel,
+  sceneTokenLights,
+  type PerceptionSceneState,
+  type SceneIlluminationLevel
+} from './sceneCombatPerception.js'
+import { createSceneEye, sceneSenseReaches, type SceneEye } from './sceneEye.js'
 const FOG_CHUNK_SIDE = 32
 
-/** Geometry and one recipient's fog are sufficient; authored decoration is not an input. */
-export type SceneExplorationState = Pick<
-  CampaignSceneState,
-  'map' | 'grid' | 'tokens' | 'barriers' | 'doorStates' | 'fogMode' | 'fogLayers'
->
+/** One Scene's stored fog, without what is on the map. */
+export type SceneFogState = Pick<CampaignSceneState, 'map' | 'fogMode' | 'fogLayers'>
 
+/** What exploring reads: the fog, and everything that decides what a token sees of the map. */
+export type SceneExplorationState = SceneFogState & PerceptionSceneState
 function bitIsSet(bytes: Uint8Array, index: number): boolean {
   return (bytes[Math.floor(index / 8)]! & (1 << (index % 8))) !== 0
 }
@@ -64,26 +68,7 @@ function scanlineIntersections(polygon: ScenePolygon, y: number): number[] {
   return intersections.sort((left, right) => left - right)
 }
 
-function polygonBounds(polygon: ScenePolygon): {
-  maximumX: number
-  maximumY: number
-  minimumX: number
-  minimumY: number
-} {
-  let maximumX = Number.NEGATIVE_INFINITY
-  let maximumY = Number.NEGATIVE_INFINITY
-  let minimumX = Number.POSITIVE_INFINITY
-  let minimumY = Number.POSITIVE_INFINITY
-  for (const point of polygon.points) {
-    maximumX = Math.max(maximumX, point.x)
-    maximumY = Math.max(maximumY, point.y)
-    minimumX = Math.min(minimumX, point.x)
-    minimumY = Math.min(minimumY, point.y)
-  }
-  return { maximumX, maximumY, minimumX, minimumY }
-}
-
-function fogDimensions(state: SceneExplorationState): { height: number; width: number } {
+function fogDimensions(state: Pick<SceneFogState, 'map'>): { height: number; width: number } {
   const scale = Math.min(
     1,
     VTT_SCENE_LIMITS.fogCellsPerSide / Math.max(state.map.width, state.map.height)
@@ -157,56 +142,6 @@ export function canonicalizeSceneFogLayer(layer: SceneFogLayer): SceneFogLayer {
   }
 }
 
-/** A Token's authored vision ranges (Scene distance) converted to map pixels, as fog and sight use them. */
-export function visionRangeInMapPixels(
-  grid: SceneGrid,
-  vision: SceneTokenVision
-): SceneTokenVision {
-  return {
-    ...vision,
-    brightRange: sceneDistanceAsCoordinateLength(grid, vision.brightRange),
-    dimRange: sceneDistanceAsCoordinateLength(grid, vision.dimRange)
-  }
-}
-
-function squaredDistanceToSegment(point: ScenePoint, barrier: SceneBarrier): number {
-  const deltaX = barrier.b.x - barrier.a.x
-  const deltaY = barrier.b.y - barrier.a.y
-  const lengthSquared = deltaX * deltaX + deltaY * deltaY
-  if (lengthSquared === 0) {
-    return (point.x - barrier.a.x) ** 2 + (point.y - barrier.a.y) ** 2
-  }
-  const progress = Math.max(
-    0,
-    Math.min(
-      1,
-      ((point.x - barrier.a.x) * deltaX + (point.y - barrier.a.y) * deltaY) / lengthSquared
-    )
-  )
-  const closestX = barrier.a.x + progress * deltaX
-  const closestY = barrier.a.y + progress * deltaY
-  return (point.x - closestX) ** 2 + (point.y - closestY) ** 2
-}
-
-/** Return vision-bearing tokens whose current sight radius can intersect changed barriers. */
-export function sceneTokenIdsAffectedByBarriers(
-  state: Pick<SceneExplorationState, 'tokens' | 'grid'>,
-  barriers: readonly SceneBarrier[]
-): string[] {
-  if (barriers.length === 0) return []
-  return state.tokens.flatMap((token) => {
-    if (token.hidden || token.vision?.enabled !== true) return []
-    const vision = visionRangeInMapPixels(state.grid, token.vision)
-    const maximum = Math.max(vision.brightRange, vision.dimRange)
-    return maximum > 0 &&
-      barriers.some(
-        (barrier) => squaredDistanceToSegment(token.position, barrier) <= maximum * maximum
-      )
-      ? [token.id]
-      : []
-  })
-}
-
 /** Names why a fog layer cannot be written for this mode; OFF has no writable fog layer. */
 export function sceneFogOwnerFailure(
   fogMode: SceneFogMode,
@@ -234,7 +169,6 @@ function eligibleTokens(
   return state.tokens.filter(
     (token) =>
       !token.hidden &&
-      token.vision?.enabled === true &&
       (tokenIds === null || tokenIds.has(token.id)) &&
       (ownerUserId === null
         ? token.controlledByUserIds.length > 0
@@ -242,24 +176,59 @@ function eligibleTokens(
   )
 }
 
-function tokenVisibilityPolygons(
+/** One view of the map: a line of sight, and what light and senses show the eye within it. */
+interface SceneGroundView {
+  eye: SceneEye
+  lighting: SceneGroundLighting
+  polygon: ScenePolygon
+}
+
+/** The level of any point for one state, and where a dark Scene can be brighter. */
+interface SceneGroundLighting {
+  /** Boxes of possible light; null when the whole map can be seen by. */
+  lightBounds: readonly SceneBounds[] | null
+  levelAt(point: ScenePoint): SceneIlluminationLevel
+}
+
+function sceneGroundLighting(
+  state: SceneExplorationState,
+  barrierIndex: SceneBarrierIndex,
+  illuminationLevels: readonly SceneIlluminationLevel[]
+): SceneGroundLighting {
+  const lighting = createSceneIllumination(state, barrierIndex, illuminationLevels)
+  const ambient = requireSceneIlluminationLevel(illuminationLevels, state.ambientIllumination)
+  return {
+    lightBounds: ambient.renderClass === 'DARK' ? lighting.lightBounds : null,
+    levelAt: (point) =>
+      requireSceneIlluminationLevel(illuminationLevels, lighting.at(point).illumination)
+  }
+}
+
+function groundView(
   state: SceneExplorationState,
   token: SceneToken,
-  positions: readonly ScenePoint[],
-  barrierIndex: SceneBarrierIndex
-): ScenePolygon[] {
-  if (!token.vision) return []
-  const vision = visionRangeInMapPixels(state.grid, token.vision)
-  return positions.flatMap((position) => {
-    const polygon = visibilityPolygonForToken(
-      position,
-      vision,
+  lighting: SceneGroundLighting,
+  barrierIndex: SceneBarrierIndex,
+  illuminationLevels: readonly SceneIlluminationLevel[]
+): SceneGroundView {
+  return {
+    eye: createSceneEye(state.grid, token, illuminationLevels),
+    lighting,
+    polygon: visibilityPolygon(
+      token.position,
+      // Sight has no distance limit in light, so it reaches the far corner of the map.
+      Math.hypot(state.map.width, state.map.height),
       state.barriers,
       state.doorStates,
       barrierIndex
     )
-    return polygon ? [polygon] : []
-  })
+  }
+}
+
+/** The boxes of the map a view can clear, so dark ground out of reach costs nothing. */
+function clearableBounds({ eye, lighting }: SceneGroundView): readonly SceneBounds[] | null {
+  if (eye.sightSuppressed) return eye.senseBounds
+  return lighting.lightBounds && [...lighting.lightBounds, ...eye.senseBounds]
 }
 
 /**
@@ -268,28 +237,31 @@ function tokenVisibilityPolygons(
  */
 export function deriveSceneExplorationPatch(
   state: SceneExplorationState,
-  options: { ownerUserId: string | null; tokenIds?: readonly string[] }
+  options: {
+    illuminationLevels: readonly SceneIlluminationLevel[]
+    ownerUserId: string | null
+    tokenIds?: readonly string[]
+  }
 ): SceneFogLayer | null {
-  const tokens = eligibleTokens(
-    state,
-    options.ownerUserId,
-    options.tokenIds ? new Set(options.tokenIds) : null
-  )
+  const { illuminationLevels, ownerUserId } = options
   const barrierIndex = new SceneBarrierIndex(state.barriers)
-  return exploredPolygonsPatch(
+  const lighting = sceneGroundLighting(state, barrierIndex, illuminationLevels)
+  return exploredViewsPatch(
     state,
-    options.ownerUserId,
-    tokens.flatMap((token) => tokenVisibilityPolygons(state, token, [token.position], barrierIndex))
+    ownerUserId,
+    eligibleTokens(state, ownerUserId, options.tokenIds ? new Set(options.tokenIds) : null).map(
+      (token) => groundView(state, token, lighting, barrierIndex, illuminationLevels)
+    )
   )
 }
 
-/** Rasterize visibility polygons into one owner's layer, returning only the changed chunks. */
-function exploredPolygonsPatch(
+/** Clear the ground each view shows from one owner's layer, returning only the changed chunks. */
+function exploredViewsPatch(
   state: SceneExplorationState,
   ownerUserId: string | null,
-  polygons: readonly ScenePolygon[]
+  views: readonly SceneGroundView[]
 ): SceneFogLayer | null {
-  if (polygons.length === 0) return null
+  if (views.length === 0) return null
   const existing = state.fogLayers.find((layer) => layer.ownerUserId === ownerUserId)
   const dimensions = existing ?? fogDimensions(state)
   const after = existing
@@ -297,33 +269,40 @@ function exploredPolygonsPatch(
     : new Uint8Array(Math.ceil((dimensions.width * dimensions.height) / 8))
   const changedChunkIndexes = new Set<number>()
   const chunksPerRow = Math.ceil(dimensions.width / FOG_CHUNK_SIDE)
-  for (const polygon of polygons) {
-    const bounds = polygonBounds(polygon)
-    const minimumY = Math.max(
-      0,
-      Math.floor((bounds.minimumY / state.map.height) * dimensions.height)
-    )
-    const maximumY = Math.min(
-      dimensions.height - 1,
-      Math.ceil((bounds.maximumY / state.map.height) * dimensions.height)
-    )
-    for (let y = minimumY; y <= maximumY; y += 1) {
-      const mapY = ((y + 0.5) / dimensions.height) * state.map.height
-      const intersections = scanlineIntersections(polygon, mapY)
-      for (let index = 0; index + 1 < intersections.length; index += 2) {
-        const minimumX = Math.max(
-          0,
-          Math.ceil((intersections[index]! / state.map.width) * dimensions.width - 0.5)
-        )
-        const maximumX = Math.min(
-          dimensions.width - 1,
-          Math.floor((intersections[index + 1]! / state.map.width) * dimensions.width - 0.5)
-        )
-        for (let x = minimumX; x <= maximumX; x += 1) {
-          if (!setBit(after, y * dimensions.width + x)) continue
-          changedChunkIndexes.add(
-            Math.floor(y / FOG_CHUNK_SIDE) * chunksPerRow + Math.floor(x / FOG_CHUNK_SIDE)
+  for (const view of views) {
+    const bounds = scenePolygonBounds(view.polygon)
+    const rows = new Map<number, number[]>()
+    for (const box of clearableBounds(view) ?? [bounds]) {
+      const minimumY = Math.max(
+        0,
+        Math.floor((Math.max(bounds.minY, box.minY) / state.map.height) * dimensions.height)
+      )
+      const maximumY = Math.min(
+        dimensions.height - 1,
+        Math.ceil((Math.min(bounds.maxY, box.maxY) / state.map.height) * dimensions.height)
+      )
+      for (let y = minimumY; y <= maximumY; y += 1) {
+        const mapY = ((y + 0.5) / dimensions.height) * state.map.height
+        const intersections = rows.get(y) ?? scanlineIntersections(view.polygon, mapY)
+        rows.set(y, intersections)
+        for (let index = 0; index + 1 < intersections.length; index += 2) {
+          const from = Math.max(intersections[index]!, box.minX)
+          const to = Math.min(intersections[index + 1]!, box.maxX)
+          const minimumX = Math.max(0, Math.ceil((from / state.map.width) * dimensions.width - 0.5))
+          const maximumX = Math.min(
+            dimensions.width - 1,
+            Math.floor((to / state.map.width) * dimensions.width - 0.5)
           )
+          for (let x = minimumX; x <= maximumX; x += 1) {
+            const cell = y * dimensions.width + x
+            if (bitIsSet(after, cell)) continue
+            const point = { x: ((x + 0.5) / dimensions.width) * state.map.width, y: mapY }
+            if (!view.eye.discerns(point, view.lighting.levelAt(point))) continue
+            setBit(after, cell)
+            changedChunkIndexes.add(
+              Math.floor(y / FOG_CHUNK_SIDE) * chunksPerRow + Math.floor(x / FOG_CHUNK_SIDE)
+            )
+          }
         }
       }
     }
@@ -348,46 +327,98 @@ function exploredPolygonsPatch(
     width: dimensions.width
   }
 }
-
 /** Bounds one move's visibility polygons: this many, plus at most one per path segment. */
-const MAX_PATH_EXPLORATION_SAMPLES = 1_024
+const MAX_PATH_EXPLORATION_SAMPLES = 256
 
 /**
- * Derive one cumulative exploration patch for a token's validated movement path. The token explores
- * continuously: each segment is sampled so that, in open space, every point within its sight radius
- * less one fog cell of any point on the path is explored, as when watching the token walk the path.
+ * Derive one cumulative exploration patch for a token's validated movement path, as when watching
+ * the token walk it. Samples are close enough that, in open space, no sense's reach (or the map's
+ * full span, for sight by light) misses more than one fog cell between them. Light the token sheds
+ * moves with it, and shows the party's other tokens what it reaches at the end of the move.
  */
 export function deriveSceneTokenPathExplorationPatch(
   state: SceneExplorationState,
-  options: { ownerUserId: string | null; path: readonly ScenePoint[]; tokenId: string }
+  options: {
+    illuminationLevels: readonly SceneIlluminationLevel[]
+    ownerUserId: string | null
+    path: readonly ScenePoint[]
+    tokenId: string
+  }
 ): SceneFogLayer | null {
-  if (options.path.length === 0) return null
-  const [token] = eligibleTokens(state, options.ownerUserId, new Set([options.tokenId]))
-  if (!token?.vision) return null
-  const vision = visionRangeInMapPixels(state.grid, token.vision)
+  const { illuminationLevels, ownerUserId, path } = options
+  if (path.length === 0) return null
+  const mover = state.tokens.find((token) => token.id === options.tokenId)
+  if (!mover) return null
+  const explorers = eligibleTokens(state, ownerUserId, null)
+  const barrierIndex = new SceneBarrierIndex(state.barriers)
+  const lighting = sceneGroundLighting(state, barrierIndex, illuminationLevels)
+  const others = mover.light
+    ? explorers
+        .filter((token) => token.id !== mover.id)
+        .map((token) => groundView(state, token, lighting, barrierIndex, illuminationLevels))
+    : []
+  const positions = explorers.includes(mover)
+    ? pathExplorationPositions(state, ownerUserId, mover, path, illuminationLevels)
+    : []
+  return exploredViewsPatch(state, ownerUserId, [
+    ...positions.map((position) => {
+      const moved = { ...mover, position }
+      return groundView(
+        state,
+        moved,
+        mover.light
+          ? sceneGroundLighting(
+              {
+                ...state,
+                tokens: state.tokens.map((token) => (token.id === mover.id ? moved : token))
+              },
+              barrierIndex,
+              illuminationLevels
+            )
+          : lighting,
+        barrierIndex,
+        illuminationLevels
+      )
+    }),
+    ...others
+  ])
+}
+
+function pathExplorationPositions(
+  state: SceneExplorationState,
+  ownerUserId: string | null,
+  token: SceneToken,
+  path: readonly ScenePoint[],
+  illuminationLevels: readonly SceneIlluminationLevel[]
+): ScenePoint[] {
   const dimensions =
-    state.fogLayers.find((layer) => layer.ownerUserId === options.ownerUserId) ??
-    fogDimensions(state)
+    state.fogLayers.find((layer) => layer.ownerUserId === ownerUserId) ?? fogDimensions(state)
   const fogCell = Math.max(state.map.width / dimensions.width, state.map.height / dimensions.height)
-  const radius = Math.max(vision.brightRange, vision.dimRange)
+  const mapSpan = Math.hypot(state.map.width, state.map.height)
+  const [light] = sceneTokenLights({ grid: state.grid, tokens: [token] })
+  const radius = Math.min(
+    mapSpan,
+    ...sceneSenseReaches(state.grid, token, illuminationLevels)
+      .filter(({ effect }) => effect !== 'TREMORSENSE')
+      .map((reach) => reach.radius),
+    ...(light ? [Math.max(light.brightRadius, light.dimRadius)].filter((reach) => reach > 0) : [])
+  )
   // Samples `step` apart see everything within sqrt(r^2 - (step/2)^2) >= r - fogCell of the path.
   const coveringStep = 2 * Math.sqrt(radius ** 2 - Math.max(0, radius - fogCell) ** 2)
-  const segmentLengths = options.path
+  const segmentLengths = path
     .slice(1)
-    .map((point, index) =>
-      Math.hypot(point.x - options.path[index]!.x, point.y - options.path[index]!.y)
-    )
+    .map((point, index) => Math.hypot(point.x - path[index]!.x, point.y - path[index]!.y))
   const totalLength = segmentLengths.reduce((sum, length) => sum + length, 0)
-  // Sightless vision explores nothing between corners, so it samples only the corners.
-  const step =
-    coveringStep > 0
-      ? Math.max(coveringStep, totalLength / MAX_PATH_EXPLORATION_SAMPLES)
-      : Number.POSITIVE_INFINITY
-  const positions = [
-    options.path[0]!,
+  // A step of two footprints also looks through the openings the token walks past.
+  const step = Math.max(
+    Math.min(coveringStep, 2 * Math.max(token.height, token.width)),
+    totalLength / MAX_PATH_EXPLORATION_SAMPLES
+  )
+  return [
+    path[0]!,
     ...segmentLengths.flatMap((length, index) => {
-      const from = options.path[index]!
-      const to = options.path[index + 1]!
+      const from = path[index]!
+      const to = path[index + 1]!
       const samples = Math.max(1, Math.ceil(length / step))
       return Array.from({ length: samples }, (_, sample) => {
         const progress = (sample + 1) / samples
@@ -395,11 +426,6 @@ export function deriveSceneTokenPathExplorationPatch(
       })
     })
   ]
-  return exploredPolygonsPatch(
-    state,
-    options.ownerUserId,
-    tokenVisibilityPolygons(state, token, positions, new SceneBarrierIndex(state.barriers))
-  )
 }
 
 /**
@@ -408,10 +434,15 @@ export function deriveSceneTokenPathExplorationPatch(
  */
 export function deriveSceneTokenPreviewFogLayers(
   state: SceneExplorationState,
-  options: { path: readonly ScenePoint[]; tokenId: string; viewer: SceneViewer }
+  options: {
+    illuminationLevels: readonly SceneIlluminationLevel[]
+    path: readonly ScenePoint[]
+    tokenId: string
+    viewer: SceneViewer
+  }
 ): SceneFogLayer[] {
   const token = state.tokens.find((candidate) => candidate.id === options.tokenId)
-  if (!token || token.hidden || token.vision?.enabled !== true) return []
+  if (!token || token.hidden) return []
   const owners =
     state.fogMode === 'OFF'
       ? []
@@ -424,6 +455,7 @@ export function deriveSceneTokenPreviewFogLayers(
             : []
   return owners.flatMap((ownerUserId) => {
     const layer = deriveSceneTokenPathExplorationPatch(state, {
+      illuminationLevels: options.illuminationLevels,
       ownerUserId,
       path: options.path,
       tokenId: token.id
@@ -434,7 +466,7 @@ export function deriveSceneTokenPreviewFogLayers(
 
 /** Build a complete manual fog replacement for one shared or per-player layer. */
 export function createUniformSceneFogLayer(
-  state: SceneExplorationState,
+  state: SceneFogState,
   options: { explored: boolean; ownerUserId: string | null }
 ): SceneFogLayer {
   assertSceneFogOwner(state.fogMode, options.ownerUserId)
@@ -466,7 +498,7 @@ export function createUniformSceneFogLayer(
  * canonical chunks whose bits changed, so it composes with concurrent unrelated fog edits.
  */
 export function createSceneFogAreaPatch(
-  state: SceneExplorationState,
+  state: SceneFogState,
   options: {
     explored: boolean
     ownerUserId: string | null
@@ -555,7 +587,7 @@ export function isSceneFogCellExplored(layer: SceneFogLayer, x: number, y: numbe
 
 /** With fog OFF every point, segment and polygon counts as explored for every player. */
 export function isScenePointExplored(
-  state: Pick<CampaignSceneState, 'fogLayers' | 'fogMode' | 'map'>,
+  state: SceneFogState,
   ownerUserId: string,
   point: ScenePoint
 ): boolean {
@@ -573,7 +605,7 @@ export function isScenePointExplored(
 }
 
 export function isSceneSegmentExplored(
-  state: Pick<CampaignSceneState, 'fogLayers' | 'fogMode' | 'map'>,
+  state: SceneFogState,
   ownerUserId: string,
   a: ScenePoint,
   b: ScenePoint
@@ -633,7 +665,7 @@ export function isSceneSegmentExplored(
 }
 
 export function isScenePolygonExplored(
-  state: Pick<CampaignSceneState, 'fogLayers' | 'fogMode' | 'map'>,
+  state: SceneFogState,
   ownerUserId: string,
   polygon: ScenePolygon
 ): boolean {

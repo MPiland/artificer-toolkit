@@ -14,14 +14,7 @@ import {
   type SceneIlluminationLevel,
   type SceneZoneLight
 } from '../domains/vtt/sceneCombatPerception.js'
-
-/** A test System's levels, brightest first: only its last level dispels light. */
-const levels: readonly SceneIlluminationLevel[] = [
-  { code: 'BRIGHT', label: 'Lit', renderClass: 'LIT', suppressesLight: false },
-  { code: 'DIM', label: 'Gloom', renderClass: 'DIM', suppressesLight: false },
-  { code: 'ORDINARY_DARKNESS', label: 'Dark', renderClass: 'DARK', suppressesLight: false },
-  { code: 'MAGICAL_DARKNESS', label: 'Void', renderClass: 'DARK', suppressesLight: true }
-]
+import { levels } from './sightFixture.js'
 
 const grid = {
   kind: 'SQUARE',
@@ -44,7 +37,6 @@ function token(position: { x: number; y: number }, size = 100): SceneToken {
     position,
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: size
   }
 }

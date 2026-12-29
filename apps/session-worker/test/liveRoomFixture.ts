@@ -23,6 +23,7 @@ import {
   type LiveSessionTransientCapture
 } from '@artificer-toolkit/schema/api/liveSessionTransient'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
+import { DND5E_SYSTEM_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/identity'
 
 import { NO_CHECKPOINT_IO } from './checkpointIoFixture.js'
 import { roomStub } from './roomTeardown.js'
@@ -172,13 +173,6 @@ export function movementScene(campaignId: string): {
           position: { x: 10, y: 10 },
           rotationDegrees: 0,
           senses: [],
-          vision: {
-            angleDegrees: 360,
-            brightRange: 0,
-            dimRange: 0,
-            directionDegrees: 0,
-            enabled: false
-          },
           width: 5
         }
       ]
@@ -279,7 +273,7 @@ export async function fixture(
       : null
   }
   /** What the room Scene capture reports besides the presented Scene in `capture`. */
-  const room = { systemId: crypto.randomUUID() }
+  const room = { systemId: DND5E_SYSTEM_ID }
   /** The Scene Convex serves through the SCENE room-inputs scopes. */
   const rawScene = { current: scene }
   const stub = roomStub(campaignId)

@@ -21,7 +21,6 @@ import type {
 import {
   createSceneFogAreaPatch,
   createUniformSceneFogLayer,
-  projectSceneForViewer,
   sceneFogOwnerFailure,
   type ScenePoint
 } from '@artificer-toolkit/shared/vtt'
@@ -50,10 +49,8 @@ import type { EncounterRuleWarningDto } from '@artificer-toolkit/schema/shared/e
 import type { BindEncounterToPresentedSceneInputDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { sceneEncounterBindingSchema } from '@artificer-toolkit/schema/api/sceneRecipient'
 import { CampaignChatDrawer } from '../components/CampaignChatDrawer'
-import { withCharacterControllers } from '@artificer-toolkit/shared/campaign/characterControl'
 import {
   assignedCharacterTokenId,
-  characterControlAssignments,
   controlledActorByTokenId,
   controlledCharacters,
   createSceneAnnotation,
@@ -107,11 +104,11 @@ import {
   canControlSceneToken,
   resolveViewTokenId,
   stageOverlays,
-  stageZoneLights,
   type VttActionPreview
 } from './vttSceneRenderer.model'
 import { travelFacingDegrees } from './vttFacing.model'
 import { legendaryOwnerToken, useStageAreaAim } from './useStageAreaAim'
+import { useStageViewerScene } from './useStageViewerScene'
 import { useVttTokenPresentations } from './useVttTokenPresentations'
 import { buildTargetEntries, type VttTargetingRequest } from './vttTargeting.model'
 import { halfSpeedFieldsEntered, unnoticedZonesOf } from './CampaignVttCarefulMove.model'
@@ -580,25 +577,13 @@ export function CampaignVttStage({
       )
     }
   }, [scene, effectiveMode, activeEncounter, actorIdByTokenId])
-  // A Character's grantees control its linked tokens as its player does (D162).
-  const controlledScene = useMemo(
-    () =>
-      presentScene && (campaign.role !== 'OWNER' || gmPreviewUserId)
-        ? withCharacterControllers(presentScene, characterControlAssignments(campaign.memberships))
-        : presentScene,
-    [presentScene, campaign.role, campaign.memberships, gmPreviewUserId]
-  )
-  const renderedScene = useMemo(
-    () =>
-      controlledScene && campaign.role === 'OWNER' && gmPreviewUserId
-        ? projectSceneForViewer(
-            controlledScene,
-            { role: 'PLAYER', userId: gmPreviewUserId },
-            boundTokenControl
-          )
-        : controlledScene,
-    [controlledScene, campaign.role, gmPreviewUserId, boundTokenControl]
-  )
+  const { renderedScene, zoneLights } = useStageViewerScene({
+    boundTokenControl,
+    campaign,
+    gmPreviewUserId,
+    placedZones: encounterScene ? encounterSessionState?.placedZones : undefined,
+    scene: presentScene
+  })
   // A forced movement waiting on its source is picked on the board by whoever acts for it (D157).
   const { pending: destinationPending, pick: destinationPick } = useForcedMovementDestination({
     actorIdByTokenId,
@@ -677,15 +662,6 @@ export function CampaignVttStage({
       rendererAreaAim,
       renderedScene
     ]
-  )
-  // The light the Run's placed zones shed, drawn and read for token visibility beside the Scene's own.
-  const renderedGrid = renderedScene?.grid
-  const zoneLights = useMemo(
-    () =>
-      encounterScene && renderedGrid
-        ? stageZoneLights(encounterSessionState?.placedZones ?? [], renderedGrid)
-        : undefined,
-    [encounterScene, encounterSessionState?.placedZones, renderedGrid]
   )
   // A selection whose token left the Scene counts as no selection.
   const selectedSceneTokenId = scene?.tokens.find(({ id }) => id === selectedTokenId)?.id ?? null
@@ -1390,6 +1366,7 @@ export function CampaignVttStage({
                 onSharePreviewsChange={setSharePreviews}
               />
               <CampaignVttSceneEnvironmentControls
+                gameSystemId={campaign.gameSystemId}
                 disabled={live.status !== 'CONNECTED'}
                 dispatch={(command) => dispatchRef.current(command)}
                 scene={scene}

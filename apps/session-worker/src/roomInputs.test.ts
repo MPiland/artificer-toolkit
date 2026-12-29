@@ -78,7 +78,6 @@ const sceneBaseToken = {
     position: { x: 0, y: 0 },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 1
   }
 }

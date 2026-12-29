@@ -207,7 +207,6 @@ export async function verifySceneAuthoring(input: {
       position: { x: 80, y: 80 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 40
     }
     const privateToken: SceneToken = {
@@ -271,6 +270,18 @@ export async function verifySceneAuthoring(input: {
       privateTokenName: privateToken.label,
       privateTokenId: privateToken.id,
       evidenceDirectory,
+      placeCreature: async () => {
+        owner.client.setAuth(await owner.fetchToken())
+        const creature: SceneToken = {
+          ...publicToken,
+          id: crypto.randomUUID(),
+          label: 'V02 lurking creature',
+          controlledByUserIds: [],
+          position: { x: 240, y: 80 }
+        }
+        await execute(creature)
+        return creature
+      },
       updateWhileDisconnected: async () => {
         owner.client.setAuth(await owner.fetchToken())
         input.player.client.setAuth(await input.player.fetchToken())
@@ -313,10 +324,8 @@ export async function verifySceneAuthoring(input: {
       }
     })
     assert.equal(reconnectedTokenName, 'V02 reconnected token')
-    assert.equal(
-      (await owner.client.query(api.scenes.liveReads.header, { sceneId: liveScene.id })).version,
-      4
-    )
+    // The creature placed, the light turned to darkness and the light turned back.
+    await awaitSceneCheckpoint(owner.client, liveScene.id, 7)
     await verifyDefinition()
     console.log('Native and browser Scene hydration/reconnect proof passed.')
   }

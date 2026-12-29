@@ -1023,7 +1023,6 @@ export async function verifyCampaignLifecycle(input: {
     position: { x: 8 + index * 24, y: 8 },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 8
   })
   const sceneOptions: EncounterLifecycleSceneOptions = {
@@ -1103,6 +1102,9 @@ export async function verifyCampaignLifecycle(input: {
   const exploration: SceneExplorationState = {
     map: { ...sceneOptions.map, assetId: scene.assetId, tileManifestAssetId: null },
     grid: sceneOptions.grid,
+    ambientIllumination: 'BRIGHT',
+    darknessZones: [],
+    lights: [],
     tokens: sceneOptions.tokens,
     barriers: [geometryInput.barrier],
     doorStates: { [geometryInput.barrier.id]: 'CLOSED' },

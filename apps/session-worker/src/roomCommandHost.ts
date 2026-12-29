@@ -20,6 +20,7 @@ import { RoomEncounterStore } from './roomEncounterStore.js'
 import { RoomInputs } from './roomInputs.js'
 import { type Admission, type SocketAttachment, type TransientCache } from './roomSocket.js'
 import { RoomSceneFogUploads } from './roomSceneFogUploads.js'
+import type { RoomSceneLight } from './roomSceneVision.js'
 import { RoomAccountBuckets } from './roomRateLimits.js'
 import type { RoomSceneTokens } from './roomEncounterReadPorts.js'
 import { RoomAuthorization } from './roomAuthorization.js'
@@ -72,6 +73,7 @@ export interface RoomCommandHost {
     committed: { commandId: string; sequence: number }
     before: CampaignSceneStateDto
     after: CampaignSceneStateDto
+    light: RoomSceneLight
     result: SceneCommandResultDto
     occurrence: SceneCommandResultDto['occurrence']
   }): LiveSessionWebSocketServerMessageDto
@@ -79,6 +81,7 @@ export interface RoomCommandHost {
     committed: { commandId: string; sequence: number },
     before: CampaignSceneStateDto,
     after: CampaignSceneStateDto,
+    light: RoomSceneLight,
     result: SceneCommandResultDto,
     /** The member whose stored receipt is already built; null for the room's own command. */
     sender: { socket: WebSocket; message: LiveSessionWebSocketServerMessageDto } | null
@@ -122,10 +125,9 @@ export interface RoomCommandHost {
     error: EncounterDomainRejection | LiveSessionDomainRejectionError,
     correction?: LiveSessionCorrectionDto
   ): void
-  controlledScene(scene: CampaignSceneStateDto, authorityEpoch: string): CampaignSceneStateDto
-  boundTokenControl(
-    scene: CampaignSceneStateDto,
+  /** The presented Scene as one member is sent it; null while the room holds none. */
+  projectedScene(
     admission: Pick<Admission, 'role' | 'userId'>,
     authorityEpoch: string
-  ): ReadonlyMap<string, boolean>
+  ): CampaignSceneStateDto | null
 }

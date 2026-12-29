@@ -1,5 +1,3 @@
-import { lengthMeasurementInFeet } from '../core/measurement.js'
-import type { CombatPerceptionRange } from './combatPerception.js'
 import type {
   CampaignSceneState,
   SceneAtomicDelta,
@@ -9,26 +7,21 @@ import type {
   SceneEvent,
   SceneEntity,
   SceneFogLayer,
-  SceneGrid,
-  SceneLength,
   ScenePoint,
-  SceneSenseLength,
+  SceneToken,
   SceneTokenLight,
   SceneTransientReveal,
   SceneViewer
 } from './scene.js'
-import {
-  FEET_PER_SCENE_UNIT,
-  METERS_PER_FOOT,
-  sceneFogOwnerKey,
-  VTT_SCENE_LIMITS
-} from './scene.js'
+import { sceneFogOwnerKey, VTT_SCENE_LIMITS } from './scene.js'
+import { lengthMeasurementInSceneUnits, senseRangeInSceneUnits } from './sceneMeasurement.js'
 import {
   deriveSceneTokenPreviewFogLayers,
   isScenePointExplored,
   isScenePolygonExplored,
   isSceneSegmentExplored
 } from './exploration.js'
+import { controlsSceneToken, sceneTokenVisibility, type SceneSightContext } from './sceneSight.js'
 
 function upsertById<T extends { id: string }>(values: T[], value: T): T[] {
   const index = values.findIndex((candidate) => candidate.id === value.id)
@@ -38,41 +31,6 @@ function upsertById<T extends { id: string }>(values: T[], value: T): T[] {
 
 function removeById<T extends { id: string }>(values: T[], id: string): T[] {
   return values.filter((value) => value.id !== id)
-}
-
-/** Feet in a Scene's distance unit; a SQUARES Scene counts base squares. */
-export function feetInSceneUnit(feet: number, unit: SceneGrid['unit']): number {
-  return unit === 'METERS' ? feet * METERS_PER_FOOT : feet / FEET_PER_SCENE_UNIT[unit]
-}
-
-/** A distance expressed in another Scene unit; a Metres round trip of a whole-foot distance is exact. */
-export function convertSceneDistance(
-  amount: number,
-  from: SceneGrid['unit'],
-  to: SceneGrid['unit']
-): number {
-  const feet = from === 'METERS' ? amount / METERS_PER_FOOT : amount * FEET_PER_SCENE_UNIT[from]
-  return feetInSceneUnit(feet, to)
-}
-
-/** A typed length in authoritative Scene units. Never negative. */
-export function lengthMeasurementInSceneUnits(length: SceneLength, grid: SceneGrid): number {
-  return feetInSceneUnit(Math.max(0, lengthMeasurementInFeet(length)), grid.unit)
-}
-
-/** A sense's range in Scene units; an unlimited range stays unlimited. */
-export function senseRangeInSceneUnits(
-  range: SceneSenseLength,
-  grid: SceneGrid
-): CombatPerceptionRange {
-  return range.rangeKind === 'UNLIMITED'
-    ? { rangeKind: 'UNLIMITED' }
-    : { rangeKind: 'DISTANCE', amount: lengthMeasurementInSceneUnits(range, grid) }
-}
-
-/** Converts an authoritative Scene length to feet. */
-export function sceneLengthInFeet(amount: number, grid: CampaignSceneState['grid']): number {
-  return amount * FEET_PER_SCENE_UNIT[grid.unit]
 }
 
 /** The light an actor sheds, in the Scene's units, as its token carries it. */
@@ -85,6 +43,7 @@ function sceneTokenLight(
     dimRadius: lengthMeasurementInSceneUnits(light.dim, grid)
   }
 }
+
 /** Composes the light each bound actor sheds onto its token; other tokens are unchanged. */
 export function withSceneTokenLights<T extends Pick<CampaignSceneState, 'tokens' | 'grid'>>(
   state: T,
@@ -100,9 +59,10 @@ export function withSceneTokenLights<T extends Pick<CampaignSceneState, 'tokens'
     })
   }
 }
+
 /**
- * Presents the bound actor's senses (a Character's or a Creature's) and the light it sheds on its
- * token. An unlimited sense stays unlimited; a ranged sense whose range is empty is dropped.
+ * Presents the bound actor's senses (a Character's or a Creature's), whether its ordinary sight is
+ * blocked, and the light it sheds on its token. An unlimited sense stays unlimited; a ranged sense whose range is empty is dropped.
  */
 export function resolveSceneActorVision<T extends Pick<CampaignSceneState, 'tokens' | 'grid'>>(
   state: T,
@@ -127,6 +87,7 @@ export function resolveSceneActorVision<T extends Pick<CampaignSceneState, 'toke
             ? []
             : [{ ...sense, range: sceneRange }]
         }),
+        ...(actorVision.sightSuppressed ? { sightSuppressed: true as const } : {}),
         ...(light && { light: sceneTokenLight(light, state.grid) })
       }
     })
@@ -220,8 +181,7 @@ export function materializeCampaignScene(
       ...token,
       controlledByUserIds: [...token.controlledByUserIds],
       position: { ...token.position },
-      senses: token.senses.map((sense) => ({ ...sense })),
-      vision: token.vision ? { ...token.vision } : null
+      senses: token.senses.map((sense) => ({ ...sense }))
     })),
     version: 0,
     visionRevealMode: definition.visionRevealMode
@@ -446,11 +406,14 @@ export function replaySceneEvents(
   )
 }
 
-/** The same privacy predicate serves complete snapshots and independently paged collections. */
+/**
+ * The same privacy predicate serves complete snapshots and independently paged collections. Tokens
+ * follow `sceneTokenVisibility`, which also reads light and senses.
+ */
 export function isSceneEntityVisibleToViewer(
   state: Pick<CampaignSceneState, 'map' | 'fogLayers' | 'fogMode'>,
   viewer: SceneViewer,
-  value: SceneEntity
+  value: Exclude<SceneEntity, { collection: 'tokens' }>
 ): boolean {
   if (viewer.role === 'GM') return true
   switch (value.collection) {
@@ -467,23 +430,14 @@ export function isSceneEntityVisibleToViewer(
       return isScenePointExplored(state, viewer.userId, value.entity.position)
     case 'measurements':
       return true
-    case 'tokens':
-      return (
-        !value.entity.hidden &&
-        (value.entity.controlledByUserIds.includes(viewer.userId) ||
-          isScenePointExplored(state, viewer.userId, value.entity.position))
-      )
   }
 }
 
-/**
- * `boundTokenControl` says whether a player controls each Encounter-bound token (ADR 0034); a token
- * absent from it is unbound and follows the Scene's `controlledByUserIds`.
- */
+/** The Scene as one viewer is sent it: nothing hidden, unexplored or, for creatures, unseen. */
 export function projectSceneForViewer(
   state: CampaignSceneState,
   viewer: SceneViewer,
-  boundTokenControl: ReadonlyMap<string, boolean>
+  sight: SceneSightContext
 ): CampaignSceneState {
   if (viewer.role === 'GM') return structuredClone(state)
   const barriers = state.barriers.filter((barrier) =>
@@ -509,53 +463,83 @@ export function projectSceneForViewer(
       isSceneEntityVisibleToViewer(state, viewer, { collection: 'lights', entity: light })
     ),
     tokens: state.tokens
-      .filter((token) =>
-        isSceneEntityVisibleToViewer(state, viewer, { collection: 'tokens', entity: token })
-      )
-      .map((token) => tokenForPlayer(token, viewer, boundTokenControl))
+      .filter(sceneTokenVisibility(state, viewer, sight))
+      .map((token) => tokenForPlayer(token, viewer, sight))
   }
 }
 
-/** A player's senses are theirs alone; other tokens show only what is seen of them. */
+/** What a player's token sees is theirs alone; other tokens show only what is seen of them. */
 function tokenForPlayer(
-  token: CampaignSceneState['tokens'][number],
+  token: SceneToken,
   viewer: SceneViewer,
-  boundTokenControl: ReadonlyMap<string, boolean>
-): CampaignSceneState['tokens'][number] {
-  return (boundTokenControl.get(token.id) ?? token.controlledByUserIds.includes(viewer.userId))
-    ? token
-    : { ...token, senses: [] }
+  sight: SceneSightContext
+): SceneToken {
+  if (controlsSceneToken(token, viewer.userId, sight.boundTokenControl)) return token
+  const { sightSuppressed: _private, ...shown } = token
+  return { ...shown, senses: [] }
 }
 
-/** Build a recipient-specific transient reveal without exposing the complete scene. */
+/**
+ * Build a recipient-specific transient reveal without exposing the complete scene. `state` holds the
+ * dragged token at the end of `path`, which starts where the token stands.
+ */
 export function projectSceneTokenPreviewForViewer(
   state: CampaignSceneState,
-  options: { path: readonly ScenePoint[]; tokenId: string; viewer: SceneViewer }
-): { reveal: SceneTransientReveal; visionLayers: SceneFogLayer[] } {
-  const visionLayers =
-    state.visionRevealMode === 'ON_DROP' ? [] : deriveSceneTokenPreviewFogLayers(state, options)
-  if (visionLayers.length === 0)
-    return { reveal: { barriers: [], doorStates: {}, tokens: [] }, visionLayers }
-  let revealedState = state
-  for (const layer of visionLayers) {
-    revealedState = applyAtomicDelta(revealedState, { kind: 'FOG_CHUNKS_PATCHED', layer })
+  options: {
+    path: readonly ScenePoint[]
+    sight: SceneSightContext
+    tokenId: string
+    viewer: SceneViewer
   }
-  // Only the newly seen tokens of `after` are read, and the reveal never carries senses.
-  const before = projectSceneForViewer(state, options.viewer, new Map())
-  const after = projectSceneForViewer(revealedState, options.viewer, new Map())
-  const barrierIds = new Set(before.barriers.map((barrier) => barrier.id))
-  const tokenIds = new Set(before.tokens.map((token) => token.id))
-  const barriers = after.barriers.filter((barrier) => !barrierIds.has(barrier.id))
+): { reveal: SceneTransientReveal; visionLayers: SceneFogLayer[] } {
+  const { path, sight, tokenId, viewer } = options
+  if (state.visionRevealMode === 'ON_DROP')
+    return { reveal: { barriers: [], doorStates: {}, tokens: [] }, visionLayers: [] }
+  const visionLayers = deriveSceneTokenPreviewFogLayers(
+    { ...state, zoneLights: sight.zoneLights },
+    { illuminationLevels: sight.illuminationLevels, path, tokenId, viewer }
+  )
+  if (viewer.role === 'GM')
+    return { reveal: { barriers: [], doorStates: {}, tokens: [] }, visionLayers }
+  const revealed = visionLayers.reduce<CampaignSceneState>(
+    (current, layer) => applyAtomicDelta(current, { kind: 'FOG_CHUNKS_PATCHED', layer }),
+    state
+  )
+  const barriers = visionLayers.length
+    ? state.barriers.filter((entity) => {
+        const barrier = { collection: 'barriers' as const, entity }
+        return (
+          isSceneEntityVisibleToViewer(revealed, viewer, barrier) &&
+          !isSceneEntityVisibleToViewer(state, viewer, barrier)
+        )
+      })
+    : []
+  const start = path[0]
+  const sawBefore = sceneTokenVisibility(
+    start
+      ? {
+          ...state,
+          tokens: state.tokens.map((token) =>
+            token.id === tokenId ? { ...token, position: start } : token
+          )
+        }
+      : state,
+    viewer,
+    sight
+  )
+  const seesNow = sceneTokenVisibility(revealed, viewer, sight)
   return {
     reveal: {
       barriers,
       doorStates: Object.fromEntries(
         barriers.flatMap((barrier) => {
-          const doorState = after.doorStates[barrier.id]
+          const doorState = state.doorStates[barrier.id]
           return doorState ? [[barrier.id, doorState] as const] : []
         })
       ),
-      tokens: after.tokens.filter((token) => !tokenIds.has(token.id))
+      tokens: state.tokens
+        .filter((token) => token.id !== tokenId && seesNow(token) && !sawBefore(token))
+        .map((token) => tokenForPlayer(token, viewer, sight))
     },
     visionLayers
   }
@@ -565,18 +549,11 @@ export function projectSceneTokenPreviewForViewer(
 export function isSceneTokenVisibleToViewer(
   state: CampaignSceneState,
   viewer: SceneViewer,
-  tokenId: string
+  tokenId: string,
+  sight: SceneSightContext
 ) {
   const token = state.tokens.find((candidate) => candidate.id === tokenId)
-  return (
-    token !== undefined &&
-    isSceneEntityVisibleToViewer(state, viewer, { collection: 'tokens', entity: token })
-  )
-}
-
-function visibleToken(state: CampaignSceneState, viewer: SceneViewer, tokenId: string) {
-  const token = state.tokens.find((candidate) => candidate.id === tokenId)
-  return isSceneTokenVisibleToViewer(state, viewer, tokenId) ? token : undefined
+  return token !== undefined && sceneTokenVisibility(state, viewer, sight)(token)
 }
 
 function visibleAnnotation(state: CampaignSceneState, viewer: SceneViewer, annotationId: string) {
@@ -588,31 +565,57 @@ function visibleAnnotation(state: CampaignSceneState, viewer: SceneViewer, annot
     : undefined
 }
 
+/** One entity of a Scene state, when the viewer is sent it. */
+function visibleEntity<K extends 'barriers' | 'darknessZones' | 'lights'>(
+  state: CampaignSceneState,
+  viewer: SceneViewer,
+  collection: K,
+  id: string
+): CampaignSceneState[K][number] | undefined {
+  const entity = state[collection].find((candidate) => candidate.id === id)
+  return entity &&
+    isSceneEntityVisibleToViewer(state, viewer, { collection, entity } as Extract<
+      SceneEntity,
+      { collection: K }
+    >)
+    ? entity
+    : undefined
+}
+
+/** One state of the Scene and which of its tokens the viewer is sent there. */
+interface ViewedSceneState {
+  state: CampaignSceneState
+  sees: (token: SceneToken) => boolean
+}
+
 function projectAtomicSceneDeltaForViewer(
-  before: CampaignSceneState,
-  after: CampaignSceneState,
+  before: ViewedSceneState,
+  after: ViewedSceneState,
   viewer: SceneViewer,
   rawDelta: SceneAtomicDelta,
-  boundTokenControl: ReadonlyMap<string, boolean>
+  sight: SceneSightContext
 ): SceneAtomicDelta | null {
-  const upserted = (token: CampaignSceneState['tokens'][number]): SceneAtomicDelta => ({
+  const visibleToken = ({ state, sees }: ViewedSceneState, tokenId: string) =>
+    state.tokens.find((token) => token.id === tokenId && sees(token))
+  const upserted = (token: SceneToken): SceneAtomicDelta => ({
     kind: 'TOKEN_UPSERTED',
-    token: structuredClone(tokenForPlayer(token, viewer, boundTokenControl))
+    token: structuredClone(tokenForPlayer(token, viewer, sight))
   })
   switch (rawDelta.kind) {
     case 'TOKEN_UPSERTED': {
-      const prior = visibleToken(before, viewer, rawDelta.token.id)
-      const next = visibleToken(after, viewer, rawDelta.token.id)
+      const next = visibleToken(after, rawDelta.token.id)
       if (next) return upserted(next)
-      return prior ? { kind: 'TOKEN_REMOVED', tokenId: rawDelta.token.id } : null
+      return visibleToken(before, rawDelta.token.id)
+        ? { kind: 'TOKEN_REMOVED', tokenId: rawDelta.token.id }
+        : null
     }
     case 'TOKEN_REMOVED':
     case 'TOKEN_MOVED':
     case 'TOKEN_MOVE_UNDONE':
     case 'TOKEN_FACING_SET': {
       const tokenId = rawDelta.tokenId
-      const prior = visibleToken(before, viewer, tokenId)
-      const next = visibleToken(after, viewer, tokenId)
+      const prior = visibleToken(before, tokenId)
+      const next = visibleToken(after, tokenId)
       if (next && prior) {
         if (rawDelta.kind === 'TOKEN_REMOVED') return upserted(next)
         if (rawDelta.kind === 'TOKEN_FACING_SET') return structuredClone(rawDelta)
@@ -638,70 +641,52 @@ function projectAtomicSceneDeltaForViewer(
       return prior ? { kind: 'TOKEN_REMOVED', tokenId } : null
     }
     case 'ANNOTATION_UPSERTED': {
-      const prior = visibleAnnotation(before, viewer, rawDelta.annotation.id)
-      const next = visibleAnnotation(after, viewer, rawDelta.annotation.id)
+      const prior = visibleAnnotation(before.state, viewer, rawDelta.annotation.id)
+      const next = visibleAnnotation(after.state, viewer, rawDelta.annotation.id)
       if (next) return { kind: 'ANNOTATION_UPSERTED', annotation: structuredClone(next) }
       return prior ? { kind: 'ANNOTATION_REMOVED', annotationId: rawDelta.annotation.id } : null
     }
     case 'ANNOTATION_REMOVED': {
-      const prior = visibleAnnotation(before, viewer, rawDelta.annotationId)
-      const next = visibleAnnotation(after, viewer, rawDelta.annotationId)
+      const prior = visibleAnnotation(before.state, viewer, rawDelta.annotationId)
+      const next = visibleAnnotation(after.state, viewer, rawDelta.annotationId)
       if (next) return { kind: 'ANNOTATION_UPSERTED', annotation: structuredClone(next) }
       return prior ? { kind: 'ANNOTATION_REMOVED', annotationId: rawDelta.annotationId } : null
     }
     case 'BARRIER_UPSERTED': {
-      const prior = projectSceneForViewer(before, viewer, new Map()).barriers.find(
-        (barrier) => barrier.id === rawDelta.barrier.id
-      )
-      const next = projectSceneForViewer(after, viewer, new Map()).barriers.find(
-        (barrier) => barrier.id === rawDelta.barrier.id
-      )
+      const next = visibleEntity(after.state, viewer, 'barriers', rawDelta.barrier.id)
       if (next) return { barrier: structuredClone(next), kind: 'BARRIER_UPSERTED' }
-      return prior ? { barrierId: rawDelta.barrier.id, kind: 'BARRIER_REMOVED' } : null
+      return visibleEntity(before.state, viewer, 'barriers', rawDelta.barrier.id)
+        ? { barrierId: rawDelta.barrier.id, kind: 'BARRIER_REMOVED' }
+        : null
     }
     case 'BARRIER_REMOVED':
-      return projectSceneForViewer(before, viewer, new Map()).barriers.some(
-        (barrier) => barrier.id === rawDelta.barrierId
-      )
+      return visibleEntity(before.state, viewer, 'barriers', rawDelta.barrierId)
         ? structuredClone(rawDelta)
         : null
-    case 'DOOR_STATE_SET': {
-      const barrier = after.barriers.find((candidate) => candidate.id === rawDelta.barrierId)
-      return barrier &&
-        isSceneEntityVisibleToViewer(after, viewer, { collection: 'barriers', entity: barrier })
+    case 'DOOR_STATE_SET':
+      return visibleEntity(after.state, viewer, 'barriers', rawDelta.barrierId)
         ? structuredClone(rawDelta)
         : null
-    }
     case 'LIGHT_UPSERTED': {
-      const prior = projectSceneForViewer(before, viewer, new Map()).lights.find(
-        (light) => light.id === rawDelta.light.id
-      )
-      const next = projectSceneForViewer(after, viewer, new Map()).lights.find(
-        (light) => light.id === rawDelta.light.id
-      )
+      const next = visibleEntity(after.state, viewer, 'lights', rawDelta.light.id)
       if (next) return { kind: 'LIGHT_UPSERTED', light: structuredClone(next) }
-      return prior ? { kind: 'LIGHT_REMOVED', lightId: rawDelta.light.id } : null
+      return visibleEntity(before.state, viewer, 'lights', rawDelta.light.id)
+        ? { kind: 'LIGHT_REMOVED', lightId: rawDelta.light.id }
+        : null
     }
     case 'LIGHT_REMOVED':
-      return projectSceneForViewer(before, viewer, new Map()).lights.some(
-        (light) => light.id === rawDelta.lightId
-      )
+      return visibleEntity(before.state, viewer, 'lights', rawDelta.lightId)
         ? structuredClone(rawDelta)
         : null
     case 'DARKNESS_UPSERTED': {
-      const prior = projectSceneForViewer(before, viewer, new Map()).darknessZones.find(
-        (zone) => zone.id === rawDelta.zone.id
-      )
-      const next = projectSceneForViewer(after, viewer, new Map()).darknessZones.find(
-        (zone) => zone.id === rawDelta.zone.id
-      )
+      const next = visibleEntity(after.state, viewer, 'darknessZones', rawDelta.zone.id)
       if (next) return { kind: 'DARKNESS_UPSERTED', zone: structuredClone(next) }
-      return prior ? { kind: 'DARKNESS_REMOVED', zoneId: rawDelta.zone.id } : null
+      return visibleEntity(before.state, viewer, 'darknessZones', rawDelta.zone.id)
+        ? { kind: 'DARKNESS_REMOVED', zoneId: rawDelta.zone.id }
+        : null
     }
     case 'DARKNESS_REMOVED':
-      return projectSceneForViewer(before, viewer, new Map()).darknessZones.some(
-        (zone) => zone.id === rawDelta.zoneId
-      )
+      return visibleEntity(before.state, viewer, 'darknessZones', rawDelta.zoneId)
         ? structuredClone(rawDelta)
         : null
     case 'FOG_CHUNKS_PATCHED':
@@ -717,27 +702,62 @@ function projectAtomicSceneDeltaForViewer(
   }
 }
 
+/** Changes that move no token, light, wall or fog, so nobody sees another creature or loses one. */
+const SIGHT_NEUTRAL_DELTAS: ReadonlySet<SceneAtomicDelta['kind']> = new Set([
+  'ANNOTATION_UPSERTED',
+  'ANNOTATION_REMOVED',
+  'MEASUREMENT_UPSERTED',
+  'MEASUREMENT_REMOVED',
+  'TOKEN_FACING_SET',
+  'VISION_REVEAL_MODE_SET'
+])
+
+/**
+ * One change as a viewer receives it. A move, light, door, wall or darkness change can bring other
+ * creatures into a player's sight or take them out of it, so the player's delta also adds and
+ * removes those tokens (D239).
+ */
 export function projectSceneDeltaForViewer(
   before: CampaignSceneState,
   after: CampaignSceneState,
   viewer: SceneViewer,
   rawDelta: SceneDelta,
-  boundTokenControl: ReadonlyMap<string, boolean>
+  sight: SceneSightContext
 ): SceneDelta | null {
   if (viewer.role === 'GM') return structuredClone(rawDelta)
-  if (rawDelta.kind !== 'BATCH') {
-    return projectAtomicSceneDeltaForViewer(before, after, viewer, rawDelta, boundTokenControl)
-  }
-  const deltas = rawDelta.deltas.flatMap((delta) => {
-    const projected = projectAtomicSceneDeltaForViewer(
-      before,
-      after,
-      viewer,
-      delta,
-      boundTokenControl
-    )
-    return projected ? [projected] : []
+  const rawDeltas = rawDelta.kind === 'BATCH' ? rawDelta.deltas : [rawDelta]
+  const viewed = (state: CampaignSceneState): ViewedSceneState => ({
+    state,
+    sees: sceneTokenVisibility(state, viewer, sight)
   })
+  const prior = viewed(before)
+  const next = viewed(after)
+  const deltas = rawDeltas.flatMap(
+    (delta) => projectAtomicSceneDeltaForViewer(prior, next, viewer, delta, sight) ?? []
+  )
+  if (rawDeltas.some((delta) => !SIGHT_NEUTRAL_DELTAS.has(delta.kind))) {
+    const named = new Set(
+      rawDeltas.flatMap((delta) =>
+        delta.kind === 'TOKEN_UPSERTED' ? delta.token.id : 'tokenId' in delta ? delta.tokenId : []
+      )
+    )
+    const seenBefore = new Set(
+      before.tokens.filter((token) => !named.has(token.id) && prior.sees(token)).map(({ id }) => id)
+    )
+    for (const token of after.tokens) {
+      if (named.has(token.id)) continue
+      const sees = next.sees(token)
+      if (sees === seenBefore.has(token.id)) continue
+      deltas.push(
+        sees
+          ? {
+              kind: 'TOKEN_UPSERTED',
+              token: structuredClone(tokenForPlayer(token, viewer, sight))
+            }
+          : { kind: 'TOKEN_REMOVED', tokenId: token.id }
+      )
+    }
+  }
   if (deltas.length === 0) return null
   return deltas.length === 1 ? deltas[0]! : { deltas, kind: 'BATCH' }
 }

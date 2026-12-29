@@ -145,7 +145,6 @@ export async function prepareEncounterMovementFixture({
       position: { x: passage ? 250 : 50, y: 50 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 100
     },
     {
@@ -159,13 +158,6 @@ export async function prepareEncounterMovementFixture({
       position: { x: passage ? 50 : 150, y: 50 },
       rotationDegrees: 0,
       senses: [],
-      vision: {
-        enabled: true,
-        brightRange: 10,
-        dimRange: 0,
-        angleDegrees: 360,
-        directionDegrees: 0
-      },
       width: 100
     }
   ]

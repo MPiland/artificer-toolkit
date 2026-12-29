@@ -15,12 +15,12 @@ import {
   sceneCurrentCollections
 } from '@artificer-toolkit/encounter-persistence/sceneCurrentEntities'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { isSceneEntityVisibleToViewer } from '@artificer-toolkit/shared/vtt'
 import type { QueryCtx } from '../_generated/server'
 import { internalQuery, query } from '../lib/queries'
 import type { readLiveScene } from './liveDocuments'
 import { readCurrentEntities, readCurrentEntitiesFromScene } from './currentEntities'
 import { readRecipientContext } from './recipientContext'
+import { isSceneEntitySentToRecipient } from './recipientVisibility'
 
 const compactSceneEntityLimit = 16
 
@@ -64,7 +64,7 @@ export async function readCompactScene(
   )
   // The compact path runs only without stored fog layers, so an empty list is exact.
   return assembleCurrentScene(header, pages, [], ({ value }) =>
-    isSceneEntityVisibleToViewer(
+    isSceneEntitySentToRecipient(
       { map: header.map, fogMode: header.fogMode, fogLayers: [] },
       viewer,
       value

@@ -8,7 +8,7 @@ import {
   type LiveRoomSceneState
 } from '@artificer-toolkit/schema/api/liveRoomState'
 import { canonicalizeJson, checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { projectSceneForViewer } from '@artificer-toolkit/shared/vtt'
+import { projectSceneForViewer, type SceneSightContext } from '@artificer-toolkit/shared/vtt'
 type NativeLiveSessionState = LiveRoomSceneState
 
 export function createNativeLiveSessionState(scene: NativeLiveSessionState['scene'] = null): {
@@ -30,22 +30,24 @@ export function hydrateNativeLiveSessionState(stateJson: string): NativeLiveSess
 }
 
 export function projectNativeLiveSessionState(
-  state: NativeLiveSessionState,
+  presented: {
+    scene: NonNullable<NativeLiveSessionState['scene']>
+    sight: SceneSightContext
+  } | null,
   recipient: { role: 'OWNER' | 'PLAYER'; userId: string },
-  presentationVersion: number | null,
-  boundTokenControl: ReadonlyMap<string, boolean>
+  presentationVersion: number | null
 ): LiveSessionRecipientStateDto {
   return liveSessionRecipientStateDtoSchema.parse({
     recipientRole: recipient.role,
     presentationVersion,
-    scene: state.scene
+    scene: presented
       ? projectSceneForViewer(
-          state.scene,
+          presented.scene,
           {
             role: recipient.role === 'OWNER' ? 'GM' : 'PLAYER',
             userId: recipient.userId
           },
-          boundTokenControl
+          presented.sight
         )
       : null
   })

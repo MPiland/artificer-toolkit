@@ -225,8 +225,6 @@ export type StoryCampaignSpec = {
   shownScene?: { name: string }
   /** What the GM does to the creature once the Run is presented: conditions and damage. */
   enemyState?: { conditionCodes: readonly string[]; currentHitPoints: number }
-  /** The first creature's token sight, which the GM previews. */
-  enemyVision?: NonNullable<SceneDefinitionDto['tokens'][number]['vision']>
   /** More creatures in the Run, in blueprint order after the first, each bound to its own token. */
   creatures?: readonly StoryCreatureSpec[]
   /**
@@ -513,13 +511,6 @@ export const STORY_OPEN_CAMPAIGN = {
   playSettings: STORY_CAMPAIGN.playSettings,
   zones: [],
   enemyState: { conditionCodes: ['POISONED', 'FRIGHTENED'], currentHitPoints: 10 },
-  enemyVision: {
-    angleDegrees: 360,
-    brightRange: 60,
-    dimRange: 120,
-    directionDegrees: 0,
-    enabled: true
-  },
   creatures: [
     {
       enemy: { kind: 'CUSTOM', label: 'Vault Sentry', maxHitPoints: 22 },

@@ -303765,13 +303765,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 };
@@ -304064,13 +304058,7 @@ export declare const api: {
                       | { amount: number; rangeKind: "DISTANCE" };
                     senseId: string;
                   }>;
-                  vision: {
-                    angleDegrees: number;
-                    brightRange: number;
-                    dimRange: number;
-                    directionDegrees: number;
-                    enabled: boolean;
-                  } | null;
+                  sightSuppressed?: true;
                   width: number;
                 }>;
                 offset: number;
@@ -304407,13 +304395,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 };
@@ -304708,13 +304690,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 }
@@ -304943,13 +304919,7 @@ export declare const api: {
                   | { amount: number; rangeKind: "DISTANCE" };
                 senseId: string;
               }>;
-              vision: {
-                angleDegrees: number;
-                brightRange: number;
-                dimRange: number;
-                directionDegrees: number;
-                enabled: boolean;
-              } | null;
+              sightSuppressed?: true;
               width: number;
             }>;
             version: number;
@@ -313772,13 +313742,7 @@ export declare const internal: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 }

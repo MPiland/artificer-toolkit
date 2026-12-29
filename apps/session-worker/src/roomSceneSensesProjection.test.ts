@@ -1,11 +1,10 @@
 import { campaignSceneStateDtoSchema } from '@artificer-toolkit/schema/api/vttScenes'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { describe, expect, it } from 'vitest'
 
+import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import { withCharacterControllers } from '@artificer-toolkit/shared/campaign/characterControl'
-import {
-  createNativeLiveSessionState,
-  projectNativeLiveSessionState
-} from './nativeLiveSessionState.js'
+import { projectNativeLiveSessionState } from './nativeLiveSessionState.js'
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`
 const OWNER = uuid(1)
@@ -32,7 +31,6 @@ function token(id: number, controlledByUserIds: string[]) {
     position: { x: id, y: 0 },
     rotationDegrees: 0,
     senses: [darkvision],
-    vision: null,
     width: 1
   }
 }
@@ -69,10 +67,17 @@ function sensesByToken(
   projectedScene = scene
 ) {
   const projected = projectNativeLiveSessionState(
-    createNativeLiveSessionState(projectedScene).state,
+    {
+      scene: projectedScene,
+      sight: {
+        boundTokenControl,
+        illuminationLevels: combatPerceptionCapabilityRegistry.require(srdSystemRecord.id)
+          .illuminationLevels,
+        zoneLights: []
+      }
+    },
     recipient,
-    null,
-    boundTokenControl
+    null
   )
   return projected.scene?.tokens.map(({ id, senses }) => ({ id, senses }))
 }

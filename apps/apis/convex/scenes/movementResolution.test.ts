@@ -68,8 +68,7 @@ async function setup(selected = false) {
     label: index === 0 ? 'Reactor' : 'Mover',
     position: { x, y: 50 },
     rotationDegrees: 0,
-    senses: [],
-    vision: null
+    senses: []
   }))
   const settings = {
     campaignId: base.campaign.id,

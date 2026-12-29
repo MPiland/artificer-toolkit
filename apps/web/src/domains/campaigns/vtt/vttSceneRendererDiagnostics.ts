@@ -35,8 +35,8 @@ export interface VttSceneRendererDiagnostics {
     dimLightCount: number
     /** The tint polygons drawn, in order: each one's fill colour, alpha and polygon count. */
     lightTints: { alpha: number; color: number; polygonCount: number; radius: 'bright' | 'dim' }[]
-    /** The sight polygons cut out of the vision mask. */
-    visionCount: number
+    /** The token whose sight and senses the map is drawn by; null for the GM's own view. */
+    viewTokenId: string | null
     /** The fill alpha of each visual-only darkness zone graphic. */
     visualZoneAlphas: number[]
   }

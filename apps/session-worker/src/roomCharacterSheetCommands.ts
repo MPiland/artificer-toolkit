@@ -63,11 +63,12 @@ import {
   type LiveSessionWebSocketServerMessageDto
 } from '@artificer-toolkit/schema/api/liveSessions'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
-import { checksumCanonicalJson, equalCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { createNativeLiveSessionState } from './nativeLiveSessionState.js'
 import { encounterCommandRefusal, RoomAdmissionExpiredError } from './nativeRoomEncounterCommand.js'
 import { send, type Admission, type SocketAttachment } from './roomSocket.js'
 import { readRoomSceneMovedBy } from './roomSceneRead.js'
+import { sceneSightChanged } from './roomSceneCommit.js'
 import { composeRoomSceneVision } from './roomSceneVision.js'
 import { EncounterDomainRejection } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { admitsRoomMember } from './roomAuthorization.js'
@@ -686,8 +687,7 @@ export async function executeCharacterSheetCommand(
     if (result.composition && sceneCache)
       host.setCache({
         ...sceneCache,
-        scene: result.composition.scene,
-        characterRevisions: result.composition.characterRevisions,
+        ...result.composition,
         ...(result.moved
           ? {
               uncomposedScene: result.moved.scene,
@@ -733,8 +733,9 @@ export async function executeCharacterSheetCommand(
     }
     if (
       result.composition &&
+      sceneCache &&
       (command.command.type === 'SET_PARTY_VISIBILITY' ||
-        !equalCanonicalJson(sceneCache?.scene?.tokens, result.composition.scene.tokens))
+        sceneSightChanged(sceneCache, result.composition))
     )
       host.broadcastStateSync()
     await host.scheduleAlarm()

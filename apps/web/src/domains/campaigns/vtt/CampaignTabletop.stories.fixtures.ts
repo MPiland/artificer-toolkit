@@ -177,13 +177,6 @@ export const tabletopSceneDefinition = {
       position: { x: 260, y: 230 },
       rotationDegrees: 0,
       senses: [],
-      vision: {
-        angleDegrees: 360,
-        brightRange: 60,
-        dimRange: 120,
-        directionDegrees: 0,
-        enabled: true
-      },
       width: 70
     },
     {
@@ -197,7 +190,6 @@ export const tabletopSceneDefinition = {
       position: { x: 1120, y: 650 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 70
     }
   ],

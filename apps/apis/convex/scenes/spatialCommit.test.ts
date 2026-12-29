@@ -110,14 +110,16 @@ it('commits a terminal movement once with its Scene move, Run state and timeline
 })
 
 it('commits a stationary terminal without moving the token or advancing the Scene', async () => {
-  // The actor survives the hazard, so the move is not stopped where it drops to 0 (D156).
+  // The actor survives the hazard, so the move is not stopped where it drops to 0 (D156). Fog is off:
+  // with it on, the walk out and back would clear fog and so advance the Scene (D239).
   const { before, result, after } = await commit(
     [
       { x: 0, y: 0 },
       { x: 10, y: 0 },
       { x: 0, y: 0 }
     ],
-    2
+    2,
+    'OFF'
   )
 
   expect(result).toMatchObject({ replayed: false, version: 0, delta: null })

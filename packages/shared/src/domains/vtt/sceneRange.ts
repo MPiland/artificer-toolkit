@@ -5,7 +5,7 @@ import {
   measureSceneTokenFootprintDistance,
   sceneTokenFootprintsOverlap
 } from './sceneCombatPerception.js'
-import { lengthMeasurementInSceneUnits } from './sceneReducer.js'
+import { lengthMeasurementInSceneUnits } from './sceneMeasurement.js'
 
 type RangeToken = Pick<SceneToken, 'height' | 'position' | 'width'>
 type RangeLength = { amount: number; unit: LengthUnitCode }
