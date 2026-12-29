@@ -392,6 +392,7 @@ describe('a Character whose player leaves the Campaign (D74, D81)', () => {
             maximum: 1,
             temporary: 0,
             conditions: [],
+            consequences: [],
             deathSaves: { successes: 0, failures: 0, stable: false }
           }),
         (entry) => {
