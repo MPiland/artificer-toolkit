@@ -686,4 +686,36 @@ describe('native Spell publication', () => {
       )
     ).toBeNull()
   })
+
+  it('names the Effect an Encounter cannot run with the published Spell, and none when it runs them all', async () => {
+    const { first } = await fixture()
+    const draft = await copyDraft(first.caller)
+    expect(
+      (await first.caller.mutation(publish, publicationInput(draft))).unautomatedEffects
+    ).toEqual([])
+
+    const copied = spellAuthoredDtoSchema.parse(draft.payload)
+    const [effect] = copied.effects!
+    const edited = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'SPELL',
+      subjectId: draft.subjectId,
+      systemId: draft.systemId,
+      label: draft.label,
+      payload: jsonValueSchema.parse({
+        ...copied,
+        // A reaction that names no trigger: the Encounter has nothing to offer the cast on.
+        effects: [
+          {
+            ...effect,
+            invocation: { ...effect!.invocation, activation: { code: 'REACTION', amount: 1 } }
+          }
+        ]
+      })
+    })
+
+    const republished = await first.caller.mutation(publish, publicationInput(edited))
+
+    expect(republished.subjectId).toBe(draft.subjectId)
+    expect(republished.unautomatedEffects).toEqual([{ effectId: effect!.id, label: draft.label }])
+  }, 30_000)
 })

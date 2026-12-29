@@ -1,3 +1,5 @@
+import type { NotificationData } from '@mantine/notifications'
+import type { AuthoredUnautomatedEffect } from '@artificer-toolkit/schema/api/authoredPublication'
 import type { AuthoredDraftDto } from '@artificer-toolkit/schema/api/content'
 
 type AuthoringRouteParams = Record<string, string>
@@ -19,7 +21,7 @@ export type AuthoringActionMessages = {
 }
 
 export type AuthoringNotifier = {
-  show: (input: { color: 'green' | 'red'; message: string }) => void
+  show: (input: NotificationData) => void
 }
 
 export type AuthoringNavigate = (input: {
@@ -50,6 +52,8 @@ export type ActivatedAuthoringResponse<
   | {
       item?: TItem | null
       publicId: string
+      /** Effects the game saved but cannot run automatically; only authored content reports them. */
+      unautomatedEffects?: readonly AuthoredUnautomatedEffect[]
     }
   | null
   | undefined

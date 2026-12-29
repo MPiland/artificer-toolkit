@@ -1,6 +1,7 @@
 import { makeFunctionReference } from 'convex/server'
 import { describe, expect, it, vi } from 'vitest'
 import * as nodeRuntime from '@artificer-toolkit/authoring/nodeRuntime'
+import * as effectAutomation from '@artificer-toolkit/rules-runtime/authoredEffectAutomation'
 import { championMartialArchetype } from '@artificer-toolkit/source-data/srd/classes/champion.js'
 import { fighter } from '@artificer-toolkit/source-data/srd/classes/fighter.js'
 import { sorcerer } from '@artificer-toolkit/source-data/srd/classes/sorcerer.js'
@@ -1137,4 +1138,66 @@ describe('native Class publication', () => {
       )
     ).not.toBeNull()
   }, 15_000)
+
+  it('names the Effects an Encounter cannot run with the published Class, and none when it runs them all', async () => {
+    const { first } = await fixture()
+    const draft = await copyDraft(first.caller, fighter.id)
+    expect(
+      (await first.caller.action(publish, publicationInput(draft))).unautomatedEffects
+    ).toEqual([])
+
+    const copied = classAuthoredDtoSchema.parse(draft.payload)
+    const secondWind = copied.features!.find((feature) => feature.label === 'Second Wind')!
+    const [effect] = secondWind.effects!
+    // A reaction that names no trigger: the Encounter has nothing to offer it on.
+    const untriggered = {
+      ...effect,
+      invocation: { ...effect!.invocation, activation: { code: 'REACTION', amount: 1 } }
+    }
+    const edited = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'CLASS',
+      subjectId: draft.subjectId,
+      systemId: draft.systemId,
+      label: draft.label,
+      payload: jsonValueSchema.parse({
+        ...copied,
+        features: copied.features!.map((feature) =>
+          feature === secondWind ? { ...feature, effects: [untriggered] } : feature
+        )
+      })
+    })
+
+    const republished = await first.caller.action(publish, publicationInput(edited))
+
+    expect(republished.subjectId).toBe(draft.subjectId)
+    expect(republished.unautomatedEffects).toEqual([{ effectId: effect!.id, label: 'Second Wind' }])
+  }, 30_000)
+
+  it('still publishes a Class when the Effect verdict fails unexpectedly, logs it with the document, and reports none', async () => {
+    const { t, first } = await fixture()
+    const draft = await copyDraft(first.caller, fighter.id)
+    const verdict = vi
+      .spyOn(effectAutomation, 'judgeAuthoredEffectAutomation')
+      .mockImplementation(() => {
+        throw new Error('compiler fault')
+      })
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const result = await first.caller.action(publish, publicationInput(draft))
+
+    expect(result.unautomatedEffects).toEqual([])
+    expect(logged.mock.calls.map(([message]) => String(message))).toContainEqual(
+      `Effect automation verdict failed for CLASS ${draft.subjectId}, whole document: compiler fault`
+    )
+    logged.mockRestore()
+    verdict.mockRestore()
+    expect(
+      await t.run((ctx) =>
+        ctx.db
+          .query('authoredRoots')
+          .withIndex('by_publicId', (q) => q.eq('id', draft.subjectId))
+          .unique()
+      )
+    ).not.toBeNull()
+  }, 30_000)
 })
