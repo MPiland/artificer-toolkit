@@ -22502,6 +22502,7 @@ export declare const api: {
             | "RACE"
             | "SPELL"
             | "VEHICLE";
+          unautomatedEffects: Array<{ effectId: string; label: string }>;
         }
       >;
     };
@@ -291296,6 +291297,7 @@ export declare const api: {
             | "RACE"
             | "SPELL"
             | "VEHICLE";
+          unautomatedEffects: Array<{ effectId: string; label: string }>;
         }
       >;
     };
@@ -308938,6 +308940,7 @@ export declare const internal: {
             | "RACE"
             | "SPELL"
             | "VEHICLE";
+          unautomatedEffects: Array<{ effectId: string; label: string }>;
         }
       >;
       prepareDraft: FunctionReference<
