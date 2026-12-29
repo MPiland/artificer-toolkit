@@ -94,7 +94,7 @@ export const InvalidDraftFallback: Story = {
     notice: {
       tone: 'warning',
       title: 'Draft needs attention',
-      body: 'This draft was saved in an older format. Your active race is unchanged. Discard the draft to continue.'
+      body: "Your draft isn't finished, so this shows the active race. Resume the draft to complete it."
     },
     status: ['SRD', 'Active']
   }

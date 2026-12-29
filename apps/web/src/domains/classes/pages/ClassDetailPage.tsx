@@ -16,7 +16,9 @@ import {
   resolveAuthoredDetailState,
   useAuthoredDetailActions,
   useAuthoredExportAction,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import type { AuthoredContentReferenceData } from '#app/data/contentReferences'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
@@ -81,24 +83,26 @@ export function ClassDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This class draft cannot be previewed. Delete it to return to the class list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: classId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'class draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Class'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: classId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'class draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/classes/$classPublicId/$classSlug/edit',
+              params: buildClassRouteParams(
+                detailState.draft?.publicId ?? classId,
+                detailState.draft?.label ?? 'class draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -136,18 +140,18 @@ export function ClassDetailPage({
               navigate({ to: '/classes/$classPublicId/$classSlug/edit', params: classParams })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/classes/$classPublicId/$classSlug',
-              params: classParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/classes/$classPublicId/$classSlug',
+          params: classParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -197,7 +201,11 @@ export function ClassDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/classes/$classPublicId/$classSlug/edit',
+              params: buildClassRouteParams(detailState.draft?.publicId ?? classId, item.label)
+            }),
           onViewActive: () =>
             navigate({ to: '/classes/$classPublicId/$classSlug', params: classParams }),
           onViewDraft: () =>

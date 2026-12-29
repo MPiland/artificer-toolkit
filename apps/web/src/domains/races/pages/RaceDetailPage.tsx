@@ -24,7 +24,9 @@ import {
   toDetailItems,
   useAuthoredDetailActions,
   useAuthoredExportAction,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
 import { queryKeys } from '#app/lib/queryKeys'
@@ -93,24 +95,26 @@ export function RaceDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This race draft cannot be previewed. Delete it to return to the race list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: raceId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'race draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Race'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: raceId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'race draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/races/$racePublicId/$raceSlug/edit',
+              params: buildRaceRouteParams(
+                detailState.draft?.publicId ?? raceId,
+                detailState.draft?.label ?? 'race draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -146,18 +150,18 @@ export function RaceDetailPage({
               navigate({ to: '/races/$racePublicId/$raceSlug/edit', params: raceParams })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/races/$racePublicId/$raceSlug',
-              params: raceParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/races/$racePublicId/$raceSlug',
+          params: raceParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -207,7 +211,11 @@ export function RaceDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/races/$racePublicId/$raceSlug/edit',
+              params: buildRaceRouteParams(detailState.draft?.publicId ?? raceId, item.label)
+            }),
           onViewActive: () =>
             navigate({ to: '/races/$racePublicId/$raceSlug', params: raceParams }),
           onViewDraft: () =>

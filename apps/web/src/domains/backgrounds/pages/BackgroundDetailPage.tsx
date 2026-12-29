@@ -23,7 +23,9 @@ import {
   toDetailItems,
   useAuthoredDetailActions,
   useAuthoredExportAction,
-  type AuthoredDetailSectionModel
+  type AuthoredDetailSectionModel,
+  buildDraftViewAction,
+  UnfinishedDraftState
 } from '#components/AuthoredDetail'
 import type { AuthoredContentReferenceData } from '#app/data/contentReferences'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
@@ -84,24 +86,26 @@ export function BackgroundDetailPage({
   if (detailState.mode === 'invalid-draft-only') {
     return (
       <>
-        <Stack>
-          <Alert color='yellow'>
-            This background draft cannot be previewed. Delete it to return to the background list.
-          </Alert>
-          <Button
-            color='red'
-            loading={actions.isDeleting}
-            onClick={() =>
-              actions.deleteContent({
-                id: backgroundId,
-                kind: 'draft',
-                label: detailState.draft?.label ?? 'background draft'
-              })
-            }
-          >
-            Delete
-          </Button>
-        </Stack>
+        <UnfinishedDraftState
+          domainLabel='Background'
+          isDeleting={actions.isDeleting}
+          onDelete={() =>
+            actions.deleteContent({
+              id: backgroundId,
+              kind: 'draft',
+              label: detailState.draft?.label ?? 'background draft'
+            })
+          }
+          onResume={() =>
+            navigate({
+              to: '/backgrounds/$backgroundPublicId/$backgroundSlug/edit',
+              params: buildBackgroundRouteParams(
+                detailState.draft?.publicId ?? backgroundId,
+                detailState.draft?.label ?? 'background draft'
+              )
+            })
+          }
+        />
         {actions.deleteConfirmation}
       </>
     )
@@ -143,18 +147,18 @@ export function BackgroundDetailPage({
               })
           }
         : null,
-    detailState.mode === 'active' && detailState.draft
-      ? {
-          label: 'View Draft',
-          tone: 'secondary',
-          onClick: () =>
-            navigate({
-              to: '/backgrounds/$backgroundPublicId/$backgroundSlug',
-              params: backgroundParams,
-              search: { view: 'draft' }
-            })
-        }
-      : null,
+    buildDraftViewAction({
+      draft: detailState.draft,
+      hasInvalidDraft: detailState.hasInvalidDraft,
+      mode: detailState.mode,
+      onDiscard: () => void actions.discardDraft(),
+      onView: () =>
+        navigate({
+          to: '/backgrounds/$backgroundPublicId/$backgroundSlug',
+          params: backgroundParams,
+          search: { view: 'draft' }
+        })
+    }),
     detailState.mode === 'active' && !detailState.draft && detailState.permissions.canCopy
       ? {
           label: 'Duplicate',
@@ -204,7 +208,14 @@ export function BackgroundDetailPage({
           hasInvalidDraft: detailState.hasInvalidDraft,
           isViewingActive: viewActive,
           mode: detailState.mode,
-          onDiscard: () => void actions.discardDraft(),
+          onResumeDraft: () =>
+            navigate({
+              to: '/backgrounds/$backgroundPublicId/$backgroundSlug/edit',
+              params: buildBackgroundRouteParams(
+                detailState.draft?.publicId ?? backgroundId,
+                item.label
+              )
+            }),
           onViewActive: () =>
             navigate({
               to: '/backgrounds/$backgroundPublicId/$backgroundSlug',

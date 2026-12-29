@@ -9,7 +9,7 @@ describe('buildAuthoredDetailNotice', () => {
       hasInvalidDraft: false,
       isViewingActive: true,
       mode: 'active',
-      onDiscard: vi.fn(),
+      onResumeDraft: vi.fn(),
       onViewActive: vi.fn(),
       onViewDraft: vi.fn()
     })
@@ -17,5 +17,25 @@ describe('buildAuthoredDetailNotice', () => {
     expect(notice?.title).toBe('Draft preview')
     expect(notice?.action?.label).toBe('View draft')
     expect(notice?.body).toContain('active spell')
+  })
+
+  it('says an unfinished draft is not finished and resumes it over the active version', () => {
+    const onResumeDraft = vi.fn()
+    const notice = buildAuthoredDetailNotice({
+      canViewActive: true,
+      domainLabel: 'Spell',
+      hasInvalidDraft: true,
+      isViewingActive: false,
+      mode: 'active',
+      onResumeDraft,
+      onViewActive: vi.fn(),
+      onViewDraft: vi.fn()
+    })
+
+    notice?.action?.onClick?.()
+
+    expect(notice?.body).toContain("isn't finished")
+    expect(notice?.action?.label).toBe('Resume draft')
+    expect(onResumeDraft).toHaveBeenCalledOnce()
   })
 })

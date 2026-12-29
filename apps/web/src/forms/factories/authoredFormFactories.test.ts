@@ -3,7 +3,10 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DND5E_SYSTEM_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/identity'
-import type { AuthoredDraftDto } from '@artificer-toolkit/schema/api/content'
+import {
+  authoredDraftDtoSchema,
+  type AuthoredDraftDto
+} from '@artificer-toolkit/schema/api/content'
 import {
   authoredRouteStoryEquipmentParentResponse,
   authoredRouteStoryResponses,
@@ -20,6 +23,7 @@ import { spellFixture } from '../../domains/spells/spellAuthoring.fixtures'
 import { ownedVehicleResponseFixture } from '../../domains/vehicles/vehicle.fixtures'
 import { getEquipment } from '#app/data/equipment/queries'
 import { queryKeys } from '#app/lib/queryKeys'
+import { createDefaultEffect } from '../rendering/authoringNodeDefaults'
 import { authoredFormFactories } from './authoredFormFactories'
 
 const {
@@ -174,6 +178,83 @@ describe('authoredFormFactories', () => {
     expect(queryClient.getQueryData(queryKeys.content.spells.detail('spell-1'))).toBeNull()
   })
 
+  it.each(Object.values(authoredFormFactories))(
+    'reopens an unfinished $domain draft with what was entered',
+    (factory) => {
+      const entered = { label: 'Unfinished Record', description: 'Half written.' }
+      const { session, submitted } = reopenSavedDraft(factory, entered)
+
+      expect(session).toMatchObject({
+        hasInvalidDraft: false,
+        invalidDraftOnly: false,
+        isDraft: true,
+        notFound: false
+      })
+      expect(session.initialValues).toMatchObject(entered)
+      expect(session.normalizeForSubmit(session.initialValues)).toMatchObject(submitted)
+      const preview = session.renderPreview?.({
+        domain: factory.domain,
+        label: entered.label,
+        statusLabel: 'Draft',
+        system: authoredRouteStorySystem,
+        values: session.initialValues
+      })
+      expect(() =>
+        renderToStaticMarkup(
+          createElement(QueryClientProvider, { client: new QueryClient() }, preview)
+        )
+      ).not.toThrow()
+    }
+  )
+
+  it('reopens a spell draft saved with a saving throw that has no save ability yet', () => {
+    const effect = createDefaultEffect(1)
+    const { session, submitted } = reopenSavedDraft(spellFormFactory, {
+      label: 'Unfinished Spell',
+      effects: [
+        {
+          ...effect,
+          invocation: {
+            ...effect.invocation,
+            triggerCode: 'SAVING_THROW',
+            savingThrow: {
+              id: 'saving-throw-1',
+              abilityDefinitionId: '',
+              dcMethod: 'SOURCE_SAVE_DC'
+            }
+          }
+        }
+      ]
+    })
+
+    expect(session.hasInvalidDraft).toBe(false)
+    expect(session.initialValues).toMatchObject(submitted)
+  })
+
+  it('reports a draft stored for another subject as invalid', () => {
+    const session = spellFormFactory.createSession({
+      data: {
+        draft: authoredDraftDtoSchema.parse({
+          baseActiveUpdatedAt: null,
+          draftState: 'DRAFT_ONLY',
+          label: 'Broken',
+          payload: { id: 'another-subject' },
+          publicId: 'broken',
+          status: 'DRAFT',
+          subjectId: 'spell-1',
+          subjectKind: 'SPELL',
+          systemId: DND5E_SYSTEM_ID,
+          userId: 'user-1'
+        }),
+        response: null,
+        subjectId: 'spell-1'
+      },
+      mode: 'edit'
+    })
+
+    expect(session).toMatchObject({ hasInvalidDraft: true, invalidDraftOnly: true })
+  })
+
   it('creates authoring sessions for every authored form domain', () => {
     const systemData = createData
     const sessions = [
@@ -282,6 +363,40 @@ describe('authoredFormFactories', () => {
     expect(markup).toContain('10 gp')
   })
 })
+
+/** What the server hands back for a saved draft: the submitted JSON plus the draft's identity. */
+function reopenSavedDraft(
+  factory: (typeof authoredFormFactories)[keyof typeof authoredFormFactories],
+  entered: object
+) {
+  const created = factory.createSession({ data: createData, mode: 'create' })
+  const submitted: { id: string; label: string; systemId: string } = JSON.parse(
+    JSON.stringify(created.normalizeForSubmit({ ...created.initialValues, ...entered }))
+  )
+  const subjectKind = factory.domain.toUpperCase()
+  const session = factory.createSession({
+    data: {
+      draft: authoredDraftDtoSchema.parse({
+        baseActiveUpdatedAt: null,
+        draftState: 'DRAFT_ONLY',
+        label: submitted.label,
+        payload: { ...submitted, kind: subjectKind, status: 'DRAFT', userId: 'user-1' },
+        publicId: 'unfinished',
+        status: 'DRAFT',
+        subjectId: submitted.id,
+        subjectKind,
+        systemId: submitted.systemId,
+        userId: 'user-1'
+      }),
+      response: null,
+      subjectId: submitted.id,
+      system: authoredRouteStorySystem
+    },
+    mode: 'edit'
+  })
+
+  return { session, submitted }
+}
 
 function hasSystemId(value: unknown): value is { systemId: string } {
   return Boolean(
