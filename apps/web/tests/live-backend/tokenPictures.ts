@@ -42,9 +42,11 @@ async function expectPictureOnToken(
   token: ScenePoint,
   color: Color
 ): Promise<void> {
+  // Off centre: a marked token has crosshair lines through its middle.
+  const inside = { x: token.x + 5, y: token.y + 5 }
   await expect
     .poll(async () => {
-      const painted = await colorAt(page, await pointOnMap(page, map, token))
+      const painted = await colorAt(page, await pointOnMap(page, map, inside))
       // The picture is re-encoded on upload, so allow for compression.
       return painted.every((channel, index) => Math.abs(channel - color[index]!) <= 40)
         ? 'picture'
