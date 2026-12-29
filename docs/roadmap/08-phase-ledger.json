@@ -26500,6 +26500,158 @@
               ]
             }
           ]
+        },
+        {
+          "id": "VTT_UI-8",
+          "title": "Hovering a token shows its quick card",
+          "status": "IN_PROGRESS",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 8,
+            "rr": 2,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-8.T1",
+              "status": "IN_PROGRESS",
+              "closes": ["VTT_UI-8.1", "VTT_UI-8.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 2,
+                "size": 3
+              },
+              "text": "Replace the live map's plain hover text with the approved card (local-validation/creature-card-mockup) for GMs and players, from the data the Encounter projections already carry. Keep the targeting distance readout. No \"Click the token\" line and no phone version."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-8.1",
+              "text": "Resting the mouse on a token in an Encounter shows the GM a card beside it with its picture, name, hit points, armor class, speed, attacks and conditions; the card goes away when the mouse leaves.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-8.2",
+              "text": "A player sees the same card with only the picture, name, conditions and the health their display setting allows, and never armor class, attacks or GM notes; a creature they control shows its exact hit points.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+              ]
+            }
+          ]
+        },
+        {
+          "id": "VTT_UI-10",
+          "title": "Light, senses, conditions and walls decide what a player sees",
+          "status": "IN_PROGRESS",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+          ],
+          "wsjf": {
+            "bv": 13,
+            "tc": 8,
+            "rr": 5,
+            "size": 13
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-10.T1",
+              "status": "TODO",
+              "closes": ["VTT_UI-10.1", "VTT_UI-10.2", "VTT_UI-10.3"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "Derive a token's sight from the Scene and its Encounter actor. Remove the authored token vision (on/off, ranges, direction, angle) from the contracts, storage, inspector and development data. With fog off a player sees the whole map; with fog on walls block the view. A condition that suppresses sight, read from its authored rules, blacks out the map except the character's own token and what a sense that does not rely on sight picks up. Add the Bright, Dim and Dark Scene light menu."
+            },
+            {
+              "id": "VTT_UI-10.T2",
+              "status": "TODO",
+              "closes": ["VTT_UI-10.5", "VTT_UI-10.6"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "The server leaves out creatures a player cannot see in darkness, and fog clears only ground a character can see by light or by a sense."
+            },
+            {
+              "id": "VTT_UI-10.T3",
+              "status": "TODO",
+              "closes": ["VTT_UI-10.4"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Draw darkness as the night layer at the strength the user picks from local-validation/night-mockup."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-10.1",
+              "text": "The GM sets a Scene's light to Bright, Dim or Dark from the live map, and every player's map follows.",
+              "status": "TODO",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-10.2",
+              "text": "Any token a player controls can see without the GM setting anything up; there are no sight settings on a token. With fog off the player sees the whole map apart from what is hidden; with fog on, walls block the view.",
+              "status": "TODO",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-10.3",
+              "text": "While a condition blocks a character's sight, homebrew conditions included, its player's map is black except for the character's own token and what blindsight or tremorsense picks up; the map returns when the condition ends.",
+              "status": "TODO",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-10.4",
+              "text": "In darkness a player still makes out the ground faintly under a night tint. It clears to greys within the character's darkvision and to colour near a light, and closes again when the character or light moves on. Magical darkness stays black unless a sense pierces it.",
+              "status": "TODO",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-10.5",
+              "text": "A creature a player's character cannot see in darkness is not drawn, listed or sent to that player's browser, unless the GM reveals it.",
+              "status": "TODO",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-10.6",
+              "text": "Fog clears only where a character can see: as far as light reaches or its senses allow. Explored ground that is now dark shows the night tint.",
+              "status": "TODO",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            }
+          ]
         }
       ]
     },
