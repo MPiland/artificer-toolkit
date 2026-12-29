@@ -17,6 +17,31 @@ export function isDieNearlyStill(linearVelocity: MotionVector, angularVelocity: 
   return linearSpeedSquared <= 0.36 && angularSpeedSquared <= 1
 }
 
+const LAUNCH_SPACING = 2.4
+const LAUNCH_WALL_GAP = 2
+const LAUNCH_HEIGHT = 3
+
+/**
+ * Where a die starts its throw: up to four across from the table's top left corner. Dice that do
+ * not fit across or down a small table start above the others, so none starts outside its walls.
+ */
+export function getLaunchPosition(
+  index: number,
+  width: number,
+  height: number
+): [x: number, y: number, z: number] {
+  const fit = (size: number) =>
+    Math.floor(Math.max(size - LAUNCH_WALL_GAP * 2, 0) / LAUNCH_SPACING) + 1
+  const columns = Math.min(fit(width), 4)
+  const rows = fit(height)
+  const row = Math.floor(index / columns)
+  return [
+    -Math.max(width / 2 - LAUNCH_WALL_GAP, 0) + (index % columns) * LAUNCH_SPACING,
+    Math.max(height / 2 - LAUNCH_WALL_GAP, 0) - (row % rows) * LAUNCH_SPACING,
+    LAUNCH_HEIGHT + Math.floor(row / rows) * LAUNCH_SPACING
+  ]
+}
+
 export function getVertices(position: BufferAttribute | InterleavedBufferAttribute) {
   const vertices = new Float32Array(position.count * 3)
   for (let index = 0; index < position.count; index += 1) {

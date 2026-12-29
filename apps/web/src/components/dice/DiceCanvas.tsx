@@ -12,7 +12,12 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 import type { DicePresentationPreferences } from '#app/settings/dicePreferences'
-import { getVisualDiceStages, isDieNearlyStill, type VisualDie } from './dice3d.utils'
+import {
+  getLaunchPosition,
+  getVisualDiceStages,
+  isDieNearlyStill,
+  type VisualDie
+} from './dice3d.utils'
 import { DICE_GRAIN_URL, dieModelUrl } from './diceModelPreload'
 import {
   DIE_PARTS,
@@ -46,16 +51,11 @@ function getLaunch(dieId: string, index: number, width: number, height: number) 
     seed = Math.imul(seed ^ dieId.charCodeAt(cursor), 16_777_619)
   }
   const sample = (shift: number) => ((seed >>> shift) & 255) / 255
-  const column = index % 4
-  const row = Math.floor(index / 4)
+  const [x, y, z] = getLaunchPosition(index, width, height)
 
   return {
     angularVelocity: [4.5 + sample(0) * 3, 6 + sample(8) * 3, 5 + sample(16) * 3] as VectorTuple,
-    position: [
-      -Math.max(width / 2 - 2, 4) + column * 2.4,
-      Math.max(height / 2 - 2, 4) - row * 2.4,
-      3 + sample(24) * 0.8
-    ] as VectorTuple,
+    position: [x, y, z + sample(24) * 0.8] as VectorTuple,
     velocity: [8.5 + sample(16) * 3, -2.5 - sample(8) * 2, 3.5 + sample(0) * 1.5] as VectorTuple
   }
 }
@@ -81,10 +81,10 @@ function buildPlayback(
       world.createCollider(collider, table)
     }
     addTableCollider([halfWidth, halfHeight, 0.25], [0, 0, -1.35])
-    addTableCollider([0.25, halfHeight, 4], [-halfWidth, 0, 2])
-    addTableCollider([0.25, halfHeight, 4], [halfWidth, 0, 2])
-    addTableCollider([halfWidth, 0.25, 4], [0, -halfHeight, 2])
-    addTableCollider([halfWidth, 0.25, 4], [0, halfHeight, 2])
+    addTableCollider([0.25, halfHeight, 12], [-halfWidth, 0, 10])
+    addTableCollider([0.25, halfHeight, 12], [halfWidth, 0, 10])
+    addTableCollider([halfWidth, 0.25, 12], [0, -halfHeight, 10])
+    addTableCollider([halfWidth, 0.25, 12], [0, halfHeight, 10])
 
     const prepared = dice.map((die, index) => {
       const model = models.get(die.die)

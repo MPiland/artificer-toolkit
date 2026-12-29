@@ -2,9 +2,32 @@ import { InterleavedBuffer, InterleavedBufferAttribute } from 'three'
 import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 import { addedAdvantageRoll, cancelledAdvantageRoll } from './adjustedRoll.fixtures'
 import { formatModeChange, formatRollEvidence } from './dice.utils'
-import { getVertices, getVisualDiceStages, isDieNearlyStill } from './dice3d.utils'
+import {
+  getLaunchPosition,
+  getVertices,
+  getVisualDiceStages,
+  isDieNearlyStill
+} from './dice3d.utils'
 
 describe('dice presentation utilities', () => {
+  it.each([
+    ['the live table roll panel', 10, 5.5],
+    ['a narrow, short panel', 5, 4],
+    ['a full page', 37.5, 25]
+  ])('starts every die apart and inside the walls of %s', (_, width, height) => {
+    const starts = Array.from({ length: 12 }, (_die, index) =>
+      getLaunchPosition(index, width, height)
+    )
+    starts.forEach(([x, y], index) => {
+      expect(Math.abs(x)).toBeLessThan(width / 2 - 1)
+      expect(Math.abs(y)).toBeLessThan(height / 2 - 1)
+      starts.slice(index + 1).forEach((other) => {
+        expect(Math.hypot(x - other[0], y - other[1], starts[index][2] - other[2])).toBeGreaterThan(
+          2.3
+        )
+      })
+    })
+  })
   it('reads vertices from interleaved model positions', () => {
     const data = new InterleavedBuffer(new Float32Array([1, 2, 3, 9, -1, -2, -3, 9]), 4)
     const position = new InterleavedBufferAttribute(data, 3, 0)
