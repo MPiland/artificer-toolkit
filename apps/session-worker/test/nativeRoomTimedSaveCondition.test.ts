@@ -116,7 +116,7 @@ async function wolfRoom(codes: readonly ConditionCode[]) {
 type Room = Awaited<ReturnType<typeof wolfRoom>>
 
 const targetConditions = async (room: Room) =>
-  readActorConditionIds(await readRoomHistory(room.room.base.stub), TARGET_ID).toSorted()
+  [...readActorConditionIds(await readRoomHistory(room.room.base.stub), TARGET_ID)].sort()
 
 async function advanceTurns(room: Room, count: number) {
   for (let turn = 0; turn < count; turn += 1) await room.advanceTurn()
