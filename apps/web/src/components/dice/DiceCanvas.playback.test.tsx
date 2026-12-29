@@ -1,40 +1,35 @@
 import { createRoot, type Catalogue, type ReconcilerRoot, type RootStore } from '@react-three/fiber'
 import { act, render } from '@testing-library/react'
 import { Suspense, useLayoutEffect, type ReactNode } from 'react'
-import {
-  Group,
-  IcosahedronGeometry,
-  Mesh,
-  MeshStandardMaterial,
-  Quaternion,
-  type Scene,
-  type WebGLRenderer
-} from 'three'
+import { Mesh, Quaternion, type Group, type Object3D, type WebGLRenderer } from 'three'
 import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 import DiceCanvas from './DiceCanvas'
-import { getTargetQuaternion } from './dice3d.utils'
+import type { createForgedMaterials } from './forgedDice'
+import {
+  DIE_PARTS,
+  getRestingRotation,
+  readDieModel,
+  type DieModel,
+  type DiePart
+} from './dieModel'
 
 const host = vi.hoisted(() => ({
+  d20: undefined as Group | undefined,
   root: undefined as ReconcilerRoot<HTMLCanvasElement> | undefined,
   store: undefined as RootStore | undefined
 }))
 
-// WebGL and model loading are the platform. The DOM canvas becomes a real react-three-fiber root
+// WebGL and downloading are the platform; the d20 is the model the app ships. The DOM canvas becomes a real react-three-fiber root
 // with a renderer that draws nothing, so the scene graph, frame loop and physics are all real.
 vi.mock('@react-three/fiber', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@react-three/fiber')>()
   // The DOM canvas registers three.js as the elements a scene can use; its stand-in does the same.
   actual.extend((await import('three')) as unknown as Catalogue)
-  const models = new Map<string, { scene: Group }>()
-  const loaded = new Map<string, { scene: Group }[]>()
-
-  function loadModel(url: string) {
-    const mesh = new Mesh(new IcosahedronGeometry(1), new MeshStandardMaterial())
-    mesh.name = url.slice(url.lastIndexOf('/') + 1, -'.glb'.length)
-    const model = { scene: new Group().add(mesh) }
-    models.set(url, model)
-    return model
-  }
+  const { Texture } = await import('three')
+  const { loadShippedDie } = await import('./dieModel.fixtures')
+  host.d20 = await loadShippedDie(20)
+  const models = [{ scene: host.d20 }]
+  const grain = new Texture()
 
   return {
     ...actual,
@@ -44,12 +39,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
       }, [children])
       return null
     },
-    useLoader: (_loader: unknown, urls: string[]) => {
-      const key = urls.join()
-      const cached = loaded.get(key) ?? urls.map((url) => models.get(url) ?? loadModel(url))
-      loaded.set(key, cached)
-      return cached
-    }
+    useLoader: (_loader: unknown, url: string | string[]) => (Array.isArray(url) ? models : grain)
   }
 })
 
@@ -65,27 +55,42 @@ function createRoll(rollSequences: number[][], keptRollIndexes?: number[]): Roll
   } as RollResultDto
 }
 
+type DieMesh = Mesh<
+  DieModel['geometries'][DiePart],
+  ReturnType<typeof createForgedMaterials>[DiePart]
+>
+
+/** Each die on the table, as the object that holds its four parts. */
 function getDice() {
-  const scene: Scene = host.store!.getState().scene
+  const { scene } = host.store!.getState()
   scene.updateMatrixWorld(true)
-  const dice: Mesh<IcosahedronGeometry, MeshStandardMaterial>[] = []
+  const dice: Object3D[] = []
   scene.traverse((object) => {
-    if (object instanceof Mesh) dice.push(object)
+    if (object instanceof Mesh && object.name === 'body') dice.push(object.parent!)
   })
   return dice
 }
 
+function materialOf(die: Object3D, part: DiePart) {
+  return (die.getObjectByName(part) as DieMesh).material
+}
+
 /** How far, in radians, a die is turned from the resting orientation that shows a face. */
-function angleFromFace(die: Mesh, faceValue: number) {
-  return die.getWorldQuaternion(new Quaternion()).angleTo(getTargetQuaternion(20, faceValue))
+function angleFromFace(die: Object3D, faceValue: number) {
+  const resting = getRestingRotation(readDieModel(host.d20!, 20), 20, faceValue)
+  return die.getWorldQuaternion(new Quaternion()).angleTo(resting)
+}
+
+async function step(seconds: number) {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    host.store?.getState().advance(host.store.getState().clock.elapsedTime + seconds)
+  })
 }
 
 async function playUntil(isDone: () => boolean) {
   for (let frame = 1; frame <= 200 && !isDone(); frame += 1) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5))
-      host.store?.getState().advance(host.store.getState().clock.elapsedTime + 10)
-    })
+    await step(10)
   }
   expect(isDone()).toBe(true)
 }
@@ -142,12 +147,29 @@ describe('DiceCanvas resting dice', () => {
     await playUntil(() => host.store !== undefined && getDice().length === 2)
     const restingDie = getDice()[0]
     await playUntil(() => angleFromFace(restingDie, 12) < 1e-3)
-    expect(restingDie.material.opacity).toBe(1)
+    for (const part of DIE_PARTS) expect(materialOf(restingDie, part).opacity).toBe(1)
 
     await playUntil(() => onRollSettled.mock.calls.length > 0)
 
     expect(getDice()[0]).toBe(restingDie)
     expect(angleFromFace(restingDie, 12)).toBeCloseTo(0)
-    expect(restingDie.material.opacity).toBe(0.38)
+    for (const part of DIE_PARTS) expect(materialOf(restingDie, part).opacity).toBe(0.38)
+  })
+
+  it('flares the numbers when the die lands, then cools them', async () => {
+    const onRollSettled = vi.fn()
+    await playRoll(createRoll([[20]]), onRollSettled)
+    await playUntil(() => host.store !== undefined && getDice().length === 1)
+    const glow = () => materialOf(getDice()[0], 'number').emissiveIntensity
+
+    for (let frame = 0; frame < 200 && onRollSettled.mock.calls.length === 0; frame += 1) {
+      expect(glow()).toBe(1)
+      await step(0.1)
+    }
+    await step(0.1)
+    expect(glow()).toBeGreaterThan(1.5)
+
+    await step(2)
+    expect(glow()).toBe(1)
   })
 })
