@@ -181,6 +181,7 @@ describe('encounter action discovery: attack rolls', () => {
       free
     ])
     const reactionFacts = buildEncounterMovementReactionFacts({
+      departedActorIds: new Set(),
       spells: new Map(),
       state,
       userId: SOURCE_ID,
@@ -213,6 +214,7 @@ describe('encounter action discovery: attack rolls', () => {
     ])
 
     const reactionFacts = buildEncounterMovementReactionFacts({
+      departedActorIds: new Set(),
       spells: new Map(),
       state,
       userId: SOURCE_ID,

@@ -19,10 +19,12 @@ import {
 } from '@artificer-toolkit/schema/projections/encounterRunPersistence'
 import type { DamageSaveSource } from '@artificer-toolkit/schema/shared/ruleExecutionConcentration'
 import { type ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import { readEncounterMovementPendingContext } from '@artificer-toolkit/rules-runtime/encounterMovementPendingContext'
 import { turnPendingActorId } from '@artificer-toolkit/rules-runtime/encounterTurnPending'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { rejectDomain } from './domainRejections.js'
-import { changedFields, readRunState } from './documents.js'
+import { readEncounterActorTokenBindings } from './actorTokenBindings.js'
+import { changedFields, readRunActors, readRunState } from './documents.js'
 import { encounterReplayReceipt, replayEncounterCommandResult } from './replayReceipts.js'
 import { readEncounterGmProjection } from './nativeProjection.js'
 import { classifyNativeEncounterOccurrence } from './occurrenceOwner.js'
@@ -134,6 +136,74 @@ export function classifyRuleOccurrenceVoid(context: RuleOccurrenceVoidFacts): Ru
     case 'NONE':
       return answerRequired('This decision')
   }
+}
+
+function departedCharacterActorIds(actors: readonly EncounterRunActorState[]) {
+  return new Set(
+    actors.flatMap((actor) => (actor.kind === 'CHARACTER' && actor.frozenState ? [actor.id] : []))
+  )
+}
+
+/**
+ * Whether only a Character who left the Campaign could carry this paused action or move on: the room
+ * plans nothing for their frozen actor (D81), so no answer and no decline can settle it. A turn
+ * decision is closed at the departure itself (`discardPendingTurnDecision`). Damage saves queued
+ * behind a departed Character's are not voided while any of them is another creature's.
+ */
+async function decisionNeedsDepartedCharacter(
+  ctx: EncounterReadContext,
+  state: EncounterRunState,
+  snapshot: ServerRuleExecutionPendingSnapshotDto
+): Promise<boolean> {
+  const departed = departedCharacterActorIds(await readRunActors(ctx, state))
+  if (departed.size === 0) return false
+  const context = snapshot.applicationContext
+  const held = context.kind === 'ENCOUNTER_D20_WINDOW' ? context.source.context : context
+  const gone = (...actorIds: (string | undefined)[]) =>
+    actorIds.some((id) => id !== undefined && departed.has(id))
+  const moverGone = async () => {
+    const { root } = readEncounterMovementPendingContext(snapshot)
+    const bindings = await readEncounterActorTokenBindings(ctx, state)
+    return gone(bindings.find(({ tokenId }) => tokenId === root.tokenId)?.actorId)
+  }
+  switch (held.kind) {
+    case 'ENCOUNTER_DAMAGE_SAVE_CHECK':
+      return [held.application, ...held.remaining].every((save) => gone(save.targetActorId))
+    case 'ENCOUNTER_CONCEALMENT_CHECK':
+      return gone(held.actorId)
+    case 'ENCOUNTER_ESCAPE_CHECK':
+      return gone(held.actorId, held.heldActorId)
+    case 'ENCOUNTER_CHECK_ACTION':
+      return gone(held.actorId, held.targetActorId)
+    case 'ENCOUNTER_CONTEST_CHECK':
+      return (
+        gone(held.sourceActorId, held.targetActorId) ||
+        (held.origin.kind === 'OPTIONAL_COMBAT' &&
+          held.origin.movementContinuation !== undefined &&
+          held.origin.movementContinuation !== null &&
+          (await moverGone()))
+      )
+    case 'ENCOUNTER_SPATIAL_MOVEMENT':
+    case 'ENCOUNTER_MOVEMENT_REACTION':
+    case 'ENCOUNTER_MOVEMENT_PASSAGE_CHOICE':
+      return moverGone()
+    default:
+      return false
+  }
+}
+
+/**
+ * What a GM void does to this pending decision now. One that needs a departed Character cancels:
+ * nothing it staged is applied, and there is no answer left to wait for.
+ */
+export async function readRuleOccurrenceVoid(
+  ctx: EncounterReadContext,
+  run: EncounterDocument<'encounterRuns'>,
+  snapshot: ServerRuleExecutionPendingSnapshotDto
+): Promise<RuleOccurrenceVoid> {
+  return (await decisionNeedsDepartedCharacter(ctx, readRunState(run), snapshot))
+    ? { kind: 'CANCEL' }
+    : classifyRuleOccurrenceVoid(snapshot.applicationContext)
 }
 
 // Deterministic so a retried void finishes the same decline instead of refusing it as settled.
@@ -333,9 +403,7 @@ export async function turnDecisionNeedsDepartedCharacter(
   encounterId: string,
   actors: readonly EncounterRunActorState[]
 ): Promise<boolean> {
-  const departed = new Set(
-    actors.flatMap((actor) => (actor.kind === 'CHARACTER' && actor.frozenState ? [actor.id] : []))
-  )
+  const departed = departedCharacterActorIds(actors)
   if (departed.size === 0) return false
   const decision = await readPendingTurnDecision(ctx, encounterId)
   if (!decision) return false
@@ -453,7 +521,7 @@ async function planRuleOccurrenceVoid(
     rejectDomain('VERSION_STALE')
   const snapshot = await readPendingSnapshot(ctx, occurrence)
   if (!snapshot) throw new Error('Stored Encounter occurrence state is invalid.')
-  const outcome = classifyRuleOccurrenceVoid(snapshot.applicationContext)
+  const outcome = await readRuleOccurrenceVoid(ctx, run, snapshot)
   if (outcome.kind === 'REFUSE') rejectDomain('DECISION_REQUIRES_ANSWER', outcome.message)
   if (outcome.kind === 'DECLINE')
     return { kind: 'DECLINE', command: voidDeclineCommand(input, occurrence, outcome.resolution) }

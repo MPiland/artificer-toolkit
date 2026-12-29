@@ -742,6 +742,16 @@ describe('native initiative declarations', () => {
     expect(next).toMatchObject({
       projection: { status: 'ACTIVE', round: 2, currentActorId: enemyActor.id }
     })
+    // Completing reads no record of the Character who left: this reopened room loaded none.
+    const completed = await executeInRoom(base.owner.caller, {
+      command: {
+        type: 'COMPLETE',
+        encounterId: run.id,
+        commandId: crypto.randomUUID(),
+        expectedVersion: next.projection.version
+      }
+    })
+    expect(completed).toMatchObject({ projection: { status: 'COMPLETED' } })
   }, 30000)
 
   it('shows a Character declaration only to its current controller and the GM', async () => {

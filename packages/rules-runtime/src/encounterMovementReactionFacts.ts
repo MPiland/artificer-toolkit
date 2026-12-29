@@ -43,6 +43,8 @@ export function buildEncounterMovementReactionFacts<
   TCharacterFacts extends ProjectableCharacterFacts
 >(input: {
   state: EncounterRunState
+  /** Actors of Characters who left the Campaign (D81): they have no target and take no reaction. */
+  departedActorIds: ReadonlySet<string>
   userId: string
   campaignOwnerUserId: string
   targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
@@ -56,7 +58,8 @@ export function buildEncounterMovementReactionFacts<
   const { state, targets, system } = input
   if (state.automationMode === 'MANUAL')
     throw new Error('Movement reactions require an Assisted Encounter.')
-  const actors = state.actorIds.map((id) => {
+  const actorIds = state.actorIds.filter((id) => !input.departedActorIds.has(id))
+  const actors = actorIds.map((id) => {
     const target = targets.get(id)
     if (
       !target ||
