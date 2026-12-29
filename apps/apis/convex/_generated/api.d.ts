@@ -295917,6 +295917,15 @@ export declare const api: {
                     useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
                   }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -298291,6 +298300,15 @@ export declare const api: {
                     useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
                   }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -299900,6 +299918,15 @@ export declare const api: {
                 useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
               }>;
               features?: Array<{
+                attacks?: Array<{
+                  attackBonus: number;
+                  damage: Array<{
+                    damageTypeId: string;
+                    expression: string;
+                    halfHitPointsExpression?: string;
+                  }>;
+                  grip?: "ONE_HANDED" | "TWO_HANDED";
+                }>;
                 description: string;
                 id: string;
                 label: string;
@@ -300342,6 +300369,15 @@ export declare const api: {
                     useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
                   }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -301663,6 +301699,15 @@ export declare const api: {
               useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
             }>;
             features?: Array<{
+              attacks?: Array<{
+                attackBonus: number;
+                damage: Array<{
+                  damageTypeId: string;
+                  expression: string;
+                  halfHitPointsExpression?: string;
+                }>;
+                grip?: "ONE_HANDED" | "TWO_HANDED";
+              }>;
               description: string;
               id: string;
               label: string;
