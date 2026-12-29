@@ -725,6 +725,18 @@ describe('native initiative declarations', () => {
     expect(participants.map(({ actorId }) => actorId).sort()).toEqual(
       [characterActor.id, enemyActor.id].sort()
     )
+    // The Character holds a place but takes no turn, so the enemy's next turn opens round 2.
+    const next = await executeInRoom(base.owner.caller, {
+      command: {
+        type: 'ADVANCE_TURN',
+        encounterId: run.id,
+        commandId: crypto.randomUUID(),
+        expectedVersion: settled.projection.version
+      }
+    })
+    expect(next).toMatchObject({
+      projection: { status: 'ACTIVE', round: 2, currentActorId: enemyActor.id }
+    })
   }, 30000)
 
   it('shows a Character declaration only to its current controller and the GM', async () => {
