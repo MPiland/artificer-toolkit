@@ -26500,6 +26500,54 @@
               ]
             }
           ]
+        },
+        {
+          "id": "VTT_UI-8",
+          "title": "Hovering a token shows its quick card",
+          "status": "IN_PROGRESS",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 8,
+            "rr": 2,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-8.T1",
+              "status": "IN_PROGRESS",
+              "closes": ["VTT_UI-8.1", "VTT_UI-8.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 2,
+                "size": 3
+              },
+              "text": "Replace the live map's plain hover text with the approved card (local-validation/creature-card-mockup) for GMs and players, from the data the Encounter projections already carry. Keep the targeting distance readout. No \"Click the token\" line and no phone version."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-8.1",
+              "text": "Resting the mouse on a token in an Encounter shows the GM a card beside it with its picture, name, hit points, armor class, speed, attacks and conditions; the card goes away when the mouse leaves.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-8.2",
+              "text": "A player sees the same card with only the picture, name, conditions and the health their display setting allows, and never armor class, attacks or GM notes; a creature they control shows its exact hit points.",
+              "status": "TODO",
+              "origin": [
+                "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+              ]
+            }
+          ]
         }
       ]
     },
