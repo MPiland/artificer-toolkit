@@ -191,6 +191,7 @@ export const wayOfTheOpenHand: ClassAuthored = {
             results: [
               {
                 id: `${classRowId(M, 27, 5 + index)}__result`,
+                order: 1,
                 resultKind: 'SINGLE' as const,
                 ...result
               }

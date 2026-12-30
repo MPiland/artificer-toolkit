@@ -135,6 +135,7 @@ export function selfActionEffect(input: {
         results: [
           {
             id: input.ids.result,
+            order: 1,
             resultKind: 'SINGLE',
             ...(input.lifecycle ? { lifecycle: input.lifecycle } : {}),
             outcomes: [input.outcome]
