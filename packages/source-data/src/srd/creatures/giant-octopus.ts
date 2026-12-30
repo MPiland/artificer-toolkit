@@ -99,26 +99,29 @@ export const giantOctopus: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(128, 205),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(128, 206),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6+3'
-                  },
-                  S.grappledOutcome(128, {
-                    localIndex: 1,
-                    escapeDc: 16,
-                    heldAtOnce: 1,
-                    untilEnds: ['RESTRAINED']
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(128, 205),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(128, 206),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6+3'
+                    },
+                    S.grappledOutcome(128, {
+                      localIndex: 1,
+                      escapeDc: 16,
+                      heldAtOnce: 1,
+                      untilEnds: ['RESTRAINED']
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -158,33 +161,36 @@ export const giantOctopus: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(128, 212) + '__result',
-                resultKind: 'SEQUENCE',
-                // "After releasing the ink, the octopus can use the Dash action as a bonus action":
-                // the offer lasts to the end of the turn the ink is released on.
-                duration: { id: S.actionId(128, 215), durationKind: 'TURN', amount: 1 },
-                lifecycle: {
-                  turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
-                  grantedActions: [
+              results: [
+                {
+                  id: S.actionId(128, 212) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  // "After releasing the ink, the octopus can use the Dash action as a bonus action":
+                  // the offer lasts to the end of the turn the ink is released on.
+                  duration: { id: S.actionId(128, 215), durationKind: 'TURN', amount: 1 },
+                  lifecycle: {
+                    turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
+                    grantedActions: [
+                      {
+                        activation: S.ACTIVATION_CODE.BONUS_ACTION,
+                        actionDefinitionIds: [SRD_BASIC_ACTION_IDS.DASH]
+                      }
+                    ]
+                  },
+                  outcomes: [
+                    { id: S.actionId(128, 213), effectKind: S.EFFECT_KIND.APPLY_GRANT, grants: {} },
                     {
-                      activation: S.ACTIVATION_CODE.BONUS_ACTION,
-                      actionDefinitionIds: [SRD_BASIC_ACTION_IDS.DASH]
+                      id: S.actionId(128, 214),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Place the ink cloud',
+                      reasonCode: 'EXTERNAL_WORLD_STATE',
+                      instructions:
+                        'A 20-foot-radius cloud of ink extends all around the octopus if it is underwater. The area is heavily obscured for 1 minute, although a significant current can disperse the ink.'
                     }
                   ]
-                },
-                outcomes: [
-                  { id: S.actionId(128, 213), effectKind: S.EFFECT_KIND.APPLY_GRANT, grants: {} },
-                  {
-                    id: S.actionId(128, 214),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Place the ink cloud',
-                    reasonCode: 'EXTERNAL_WORLD_STATE',
-                    instructions:
-                      'A 20-foot-radius cloud of ink extends all around the octopus if it is underwater. The area is heavily obscured for 1 minute, although a significant current can disperse the ink.'
-                  }
-                ]
-              }
+                }
+              ]
             }
           ]
         }

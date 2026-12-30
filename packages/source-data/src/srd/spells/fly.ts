@@ -67,39 +67,42 @@ export const fly: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLY, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FLY, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLY, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.FLY, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
-                      domain: { speedId: flySpeedId },
-                      modifierKind: MODIFIER_KIND.SET_VALUE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: {
-                        amount: 60,
-                        unit: 'FEET'
-                      },
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLY, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FLY, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLY, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.FLY, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
+                        domain: { speedId: flySpeedId },
+                        modifierKind: MODIFIER_KIND.SET_VALUE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: {
+                          amount: 60,
+                          unit: 'FEET'
+                        },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

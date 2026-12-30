@@ -137,20 +137,23 @@ export const spy: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(261, 209),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(261, 210),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(261, 209),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(261, 210),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -190,20 +193,23 @@ export const spy: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(261, 214),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(261, 215),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(261, 214),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(261, 215),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -40,20 +40,23 @@ export const stormGiantRock: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${S.equipmentChildId(equipmentId, 0x212, 1)}__result`,
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: S.equipmentChildId(equipmentId, 0x212, 1),
-                effectKind: S.EFFECT_KIND.DAMAGE,
-                damageTypeId: S.damageTypeId('BLUDGEONING'),
-                valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                scalingKind: S.SCALING.NONE,
-                diceConfig: '4d12'
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${S.equipmentChildId(equipmentId, 0x212, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: S.equipmentChildId(equipmentId, 0x212, 1),
+                  effectKind: S.EFFECT_KIND.DAMAGE,
+                  damageTypeId: S.damageTypeId('BLUDGEONING'),
+                  valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: S.SCALING.NONE,
+                  diceConfig: '4d12'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

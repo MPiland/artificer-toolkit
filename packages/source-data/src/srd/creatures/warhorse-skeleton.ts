@@ -72,28 +72,31 @@ export const warhorseSkeleton: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(284, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(284, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(284, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(284, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(284, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(284, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

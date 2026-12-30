@@ -58,20 +58,23 @@ export const rayOfEnfeeblement: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.RAY_OF_ENFEEBLEMENT, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.RAY_OF_ENFEEBLEMENT, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve the Enfeeblement',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  "Until the spell ends, the target deals only half damage with weapon attacks that use Strength. At the end of each of the target's turns, it can make a Constitution saving throw against the spell. On a success, the spell ends."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.RAY_OF_ENFEEBLEMENT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.RAY_OF_ENFEEBLEMENT, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve the Enfeeblement',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    "Until the spell ends, the target deals only half damage with weapon attacks that use Strength. At the end of each of the target's turns, it can make a Constitution saving throw against the spell. On a success, the spell ends."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

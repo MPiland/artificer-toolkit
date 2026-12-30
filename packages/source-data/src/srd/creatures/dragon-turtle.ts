@@ -106,28 +106,31 @@ export const dragonTurtle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(85, 6) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(85, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d12',
-                    bonuses: [
-                      {
-                        id: S.actionId(85, 7),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(85, 6) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(85, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d12',
+                      bonuses: [
+                        {
+                          id: S.actionId(85, 7),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -169,28 +172,31 @@ export const dragonTurtle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(85, 10) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(85, 10),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(85, 11),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(85, 10) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(85, 10),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(85, 11),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -232,62 +238,65 @@ export const dragonTurtle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(85, 905),
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(85, 14),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d12',
-                    bonuses: [
-                      {
-                        id: S.actionId(85, 15),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(85, 16),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(85, 901),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH,
-                      baseDc: 20
-                    },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SEQUENCE',
-                      outcomes: [
+              results: [
+                {
+                  id: S.actionId(85, 905),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(85, 14),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d12',
+                      bonuses: [
                         {
-                          id: S.actionId(85, 902),
-                          effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
-                          direction: 'AWAY_FROM_SOURCE',
-                          actionEconomy: 'NONE',
-                          distanceMode: 'EXACT',
-                          amount: 10,
-                          unit: 'FEET'
-                        },
-                        {
-                          id: S.actionId(85, 903),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('PRONE')
+                          id: S.actionId(85, 15),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
                         }
                       ]
+                    },
+                    {
+                      id: S.actionId(85, 16),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(85, 901),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH,
+                        baseDc: 20
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SEQUENCE',
+                        outcomes: [
+                          {
+                            id: S.actionId(85, 902),
+                            effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
+                            direction: 'AWAY_FROM_SOURCE',
+                            actionEconomy: 'NONE',
+                            distanceMode: 'EXACT',
+                            amount: 10,
+                            unit: 'FEET'
+                          },
+                          {
+                            id: S.actionId(85, 903),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('PRONE')
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -329,20 +338,23 @@ export const dragonTurtle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(85, 20) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(85, 20),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '15d6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(85, 20) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(85, 20),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '15d6'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(85, 21),
@@ -351,21 +363,24 @@ export const dragonTurtle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(85, 21) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(85, 21),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '15d6',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(85, 21) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(85, 21),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '15d6',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

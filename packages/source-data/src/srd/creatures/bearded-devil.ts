@@ -122,42 +122,45 @@ export const beardedDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3602, 903),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(3602, 6),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(3602, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(3602, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
+              results: [
+                {
+                  id: S.actionId(3602, 903),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(3602, 6),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  S.conditionSave({
-                    id: S.actionId(3602, 5),
-                    savingThrowId: S.actionId(3602, 901),
-                    ability: 'CONSTITUTION',
-                    dc: 12,
-                    conditionOutcomeId: S.actionId(3602, 902),
-                    conditionId: conditionTypeId('POISONED'),
-                    repeatsAtTurnEnd: true
-                  })
-                ]
-              }
+                  outcomes: [
+                    {
+                      id: S.actionId(3602, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(3602, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
+                        }
+                      ]
+                    },
+                    S.conditionSave({
+                      id: S.actionId(3602, 5),
+                      savingThrowId: S.actionId(3602, 901),
+                      ability: 'CONSTITUTION',
+                      dc: 12,
+                      conditionOutcomeId: S.actionId(3602, 902),
+                      conditionId: conditionTypeId('POISONED'),
+                      repeatsAtTurnEnd: true
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -199,36 +202,39 @@ export const beardedDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3602, 9) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(3602, 9),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(3602, 10),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(3602, 11),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Infernal wound',
-                    reasonCode: 'GM_CHOICE' as const,
-                    instructions:
-                      'The game applies only the damage. If the target is a creature other than an undead or a construct, the GM calls for a DC 12 Constitution saving throw. On a failure the target loses 5 (1d10) hit points at the start of each of its turns from an infernal wound, and each later hit with this attack on the wounded target raises that loss by 5 (1d10). Any creature can take an action to stanch the wound with a successful DC 12 Wisdom (Medicine) check, and the wound closes if the target receives magical healing.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(3602, 9) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(3602, 9),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(3602, 10),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    {
+                      id: S.actionId(3602, 11),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Infernal wound',
+                      reasonCode: 'GM_CHOICE' as const,
+                      instructions:
+                        'The game applies only the damage. If the target is a creature other than an undead or a construct, the GM calls for a DC 12 Constitution saving throw. On a failure the target loses 5 (1d10) hit points at the start of each of its turns from an infernal wound, and each later hit with this attack on the wounded target raises that loss by 5 (1d10). Any creature can take an action to stanch the wound with a successful DC 12 Wisdom (Medicine) check, and the wound closes if the target receives magical healing.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -181,36 +181,39 @@ export const pitFiend: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(219, 805) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(219, 950),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(219, 1000),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(219, 958),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Poison and healing denial',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      "A creature hit by the bite makes a DC 21 Constitution saving throw or is poisoned. While poisoned this way, it can't regain hit points and takes 21 (6d6) poison damage at the start of each of its turns. It can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(219, 805) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(219, 950),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(219, 1000),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    {
+                      id: S.actionId(219, 958),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Poison and healing denial',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        "A creature hit by the bite makes a DC 21 Constitution saving throw or is poisoned. While poisoned this way, it can't regain hit points and takes 21 (6d6) poison damage at the start of each of its turns. It can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -249,28 +252,31 @@ export const pitFiend: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(219, 806) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(219, 960),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(219, 1010),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(219, 806) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(219, 960),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(219, 1010),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -309,36 +315,39 @@ export const pitFiend: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(219, 807) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(219, 970),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(219, 1020),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(219, 971),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '6d6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(219, 807) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(219, 970),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(219, 1020),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    {
+                      id: S.actionId(219, 971),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '6d6'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -377,28 +386,31 @@ export const pitFiend: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(219, 808) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(219, 980),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(219, 1030),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(219, 808) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(219, 980),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(219, 1030),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

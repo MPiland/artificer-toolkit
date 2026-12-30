@@ -82,40 +82,43 @@ export const windWall: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WIND_WALL, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.WIND_WALL, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WIND_WALL, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Wind Wall',
-                shape: {
-                  id: spellChildId(SPELL_IDS.WIND_WALL, 0x214, 1),
-                  shapeKind: SHAPE_KIND.WALL,
-                  length: {
-                    amount: 50,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
-                  },
-                  height: {
-                    amount: 15,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
-                  },
-                  thickness: {
-                    amount: 1,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WIND_WALL, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.WIND_WALL, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WIND_WALL, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Wind Wall',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.WIND_WALL, 0x214, 1),
+                    shapeKind: SHAPE_KIND.WALL,
+                    length: {
+                      amount: 50,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    },
+                    height: {
+                      amount: 15,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    },
+                    thickness: {
+                      amount: 1,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    }
                   }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.WIND_WALL, 0x231, 1),
@@ -124,11 +127,14 @@ export const windWall: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.WIND_WALL, 0x231, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [windDamage(0x232)]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.WIND_WALL, 0x231, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [windDamage(0x232)]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.WIND_WALL, 0x233, 1),
@@ -137,11 +143,14 @@ export const windWall: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.WIND_WALL, 0x233, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [{ ...windDamage(0x234), amountKind: SCALING_AMOUNT_KIND.HALF }]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.WIND_WALL, 0x233, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [{ ...windDamage(0x234), amountKind: SCALING_AMOUNT_KIND.HALF }]
+            }
+          ]
         }
       ]
     }

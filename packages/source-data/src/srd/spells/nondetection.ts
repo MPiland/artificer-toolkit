@@ -56,25 +56,28 @@ export const nondetection: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.NONDETECTION, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.NONDETECTION, 0x202, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 8
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.NONDETECTION, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Hide From Divination',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'For the duration, you hide a target that you touch from divination magic.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.NONDETECTION, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.NONDETECTION, 0x202, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 8
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.NONDETECTION, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Hide From Divination',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'For the duration, you hide a target that you touch from divination magic.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

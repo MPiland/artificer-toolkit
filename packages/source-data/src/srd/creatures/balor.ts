@@ -89,63 +89,69 @@ export const balor: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(36, 105)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(36, 107),
-                    effectKind: S.EFFECT_KIND.MANIFEST,
-                    manifestKind: MANIFEST_KIND.ZONE,
-                    attachmentKind: 'SOURCE',
-                    label: 'Fire Aura',
-                    shape: fireAuraShape(125),
-                    components: [
-                      {
-                        id: S.actionId(36, 126),
-                        order: 1,
-                        label: 'Searing heat',
-                        interactionKinds: ['START_OF_SOURCE_TURN', 'MELEE_HIT_ON_SOURCE'],
-                        behaviors: [
-                          {
-                            id: S.actionId(36, 127),
-                            order: 1,
-                            invocation: {
-                              kind: 'PASSIVE',
-                              triggerCode: S.TRIGGER.ACTIVATED,
-                              range: { id: S.actionId(36, 128), rangeKind: S.RANGE_KIND.SELF }
-                            },
-                            paths: [
-                              {
-                                id: S.actionId(36, 129),
-                                order: 1,
-                                pathCode: S.PATH_CODE.ON_USE,
-                                groupType: S.PATH_GROUP_TYPE.SINGLE,
-                                originKind: 'SOURCE',
-                                selectionKind: 'FIXED',
-                                resultBlock: {
-                                  id: `${S.actionId(36, 129)}__result`,
-                                  resultKind: 'SINGLE',
-                                  outcomes: [
+              results: [
+                {
+                  id: `${S.actionId(36, 105)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(36, 107),
+                      effectKind: S.EFFECT_KIND.MANIFEST,
+                      manifestKind: MANIFEST_KIND.ZONE,
+                      attachmentKind: 'SOURCE',
+                      label: 'Fire Aura',
+                      shape: fireAuraShape(125),
+                      components: [
+                        {
+                          id: S.actionId(36, 126),
+                          order: 1,
+                          label: 'Searing heat',
+                          interactionKinds: ['START_OF_SOURCE_TURN', 'MELEE_HIT_ON_SOURCE'],
+                          behaviors: [
+                            {
+                              id: S.actionId(36, 127),
+                              order: 1,
+                              invocation: {
+                                kind: 'PASSIVE',
+                                triggerCode: S.TRIGGER.ACTIVATED,
+                                range: { id: S.actionId(36, 128), rangeKind: S.RANGE_KIND.SELF }
+                              },
+                              paths: [
+                                {
+                                  id: S.actionId(36, 129),
+                                  order: 1,
+                                  pathCode: S.PATH_CODE.ON_USE,
+                                  groupType: S.PATH_GROUP_TYPE.SINGLE,
+                                  originKind: 'SOURCE',
+                                  selectionKind: 'FIXED',
+                                  results: [
                                     {
-                                      id: S.actionId(36, 106),
-                                      effectKind: S.EFFECT_KIND.DAMAGE,
-                                      damageTypeId: S.damageTypeId('FIRE'),
-                                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                                      scalingKind: S.SCALING.NONE,
-                                      diceConfig: '3d6'
+                                      id: `${S.actionId(36, 129)}__result`,
+                                      order: 1,
+                                      resultKind: 'SINGLE',
+                                      outcomes: [
+                                        {
+                                          id: S.actionId(36, 106),
+                                          effectKind: S.EFFECT_KIND.DAMAGE,
+                                          damageTypeId: S.damageTypeId('FIRE'),
+                                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                                          scalingKind: S.SCALING.NONE,
+                                          diceConfig: '3d6'
+                                        }
+                                      ]
                                     }
                                   ]
                                 }
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -189,20 +195,23 @@ export const balor: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(36, 111)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(36, 112),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '20d6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(36, 111)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(36, 112),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '20d6'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(36, 114),
@@ -211,21 +220,24 @@ export const balor: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(36, 114)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(36, 115),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '20d6',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(36, 114)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(36, 115),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '20d6',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -289,28 +301,31 @@ export const balor: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(2128, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(2128, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(2128, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(2128, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(2128, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(2128, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(2128, 5),
@@ -319,20 +334,23 @@ export const balor: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(2128, 5) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(2128, 5),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('LIGHTNING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d8'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(2128, 5) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(2128, 5),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('LIGHTNING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d8'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -374,65 +392,68 @@ export const balor: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(2128, 8) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(2128, 8),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(2128, 9),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(36, 118),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d6'
-                  },
-                  {
-                    id: S.actionId(36, 119),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'IMMEDIATE',
-                    savingThrow: {
-                      id: S.actionId(36, 120),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH,
-                      baseDc: 20
-                    },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: true,
-                      resultKind: 'SINGLE',
-                      outcomes: [
+              results: [
+                {
+                  id: S.actionId(2128, 8) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(2128, 8),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
                         {
-                          id: S.actionId(36, 123),
-                          effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
-                          direction: 'TOWARD_SOURCE',
-                          actionEconomy: 'NONE',
-                          distanceMode: 'EXACT',
-                          amount: 25,
-                          unit: S.MEASUREMENT_UNIT_CODE.FEET
+                          id: S.actionId(2128, 9),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
                         }
                       ]
+                    },
+                    {
+                      id: S.actionId(36, 118),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d6'
+                    },
+                    {
+                      id: S.actionId(36, 119),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'IMMEDIATE',
+                      savingThrow: {
+                        id: S.actionId(36, 120),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH,
+                        baseDc: 20
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: true,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: S.actionId(36, 123),
+                            effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
+                            direction: 'TOWARD_SOURCE',
+                            actionEconomy: 'NONE',
+                            distanceMode: 'EXACT',
+                            amount: 25,
+                            unit: S.MEASUREMENT_UNIT_CODE.FEET
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -471,18 +492,21 @@ export const balor: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(2128, 12) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(2128, 12),
-                    effectKind: S.EFFECT_KIND.TELEPORT,
-                    targetKind: 'SELF',
-                    destinationKind: 'VISIBLE'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(2128, 12) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(2128, 12),
+                      effectKind: S.EFFECT_KIND.TELEPORT,
+                      targetKind: 'SELF',
+                      destinationKind: 'VISIBLE'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

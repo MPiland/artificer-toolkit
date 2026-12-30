@@ -72,28 +72,31 @@ export const giantPoisonousSnake: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(130, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(130, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4+4'
-                  },
-                  S.constitutionPoisonDamageSave({
-                    id: S.actionId(130, 4),
-                    savingThrowId: S.actionId(130, 901),
-                    dc: 11,
-                    failureDamageId: S.actionId(130, 902),
-                    successDamageId: S.actionId(130, 903),
-                    diceConfig: '3d6'
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(130, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(130, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4+4'
+                    },
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(130, 4),
+                      savingThrowId: S.actionId(130, 901),
+                      dc: 11,
+                      failureDamageId: S.actionId(130, 902),
+                      successDamageId: S.actionId(130, 903),
+                      diceConfig: '3d6'
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

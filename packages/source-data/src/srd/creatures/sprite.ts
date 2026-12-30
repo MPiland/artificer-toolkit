@@ -77,20 +77,23 @@ export const sprite: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(260, 204),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(260, 205),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Reveal current emotional state and alignment',
-                    reasonCode: 'EXTERNAL_WORLD_STATE',
-                    instructions:
-                      "Heart Sight. The sprite touches a creature and magically knows the creature's current emotional state. If the target fails a DC 10 Charisma saving throw, the sprite also knows the creature's alignment."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(260, 204),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(260, 205),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Reveal current emotional state and alignment',
+                      reasonCode: 'EXTERNAL_WORLD_STATE',
+                      instructions:
+                        "Heart Sight. The sprite touches a creature and magically knows the creature's current emotional state. If the target fails a DC 10 Charisma saving throw, the sprite also knows the creature's alignment."
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(260, 207),
@@ -99,20 +102,23 @@ export const sprite: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(260, 208),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(260, 209),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Reveal current emotional state',
-                    reasonCode: 'EXTERNAL_WORLD_STATE',
-                    instructions:
-                      "Heart Sight. The sprite touches a creature and magically knows the creature's current emotional state."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(260, 208),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(260, 209),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Reveal current emotional state',
+                      reasonCode: 'EXTERNAL_WORLD_STATE',
+                      instructions:
+                        "Heart Sight. The sprite touches a creature and magically knows the creature's current emotional state."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -170,51 +176,54 @@ export const sprite: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(260, 215),
-                resultKind: 'SEQUENCE',
-                // Poisoned for 1 minute (D62.2); a save of 5 or lower (failing DC 10 by 5 or more)
-                // also knocks it unconscious.
-                duration: {
-                  id: S.actionId(260, 218),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(260, 216),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.FIXED,
-                    scalingKind: S.SCALING.NONE,
+              results: [
+                {
+                  id: S.actionId(260, 215),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  // Poisoned for 1 minute (D62.2); a save of 5 or lower (failing DC 10 by 5 or more)
+                  // also knocks it unconscious.
+                  duration: {
+                    id: S.actionId(260, 218),
+                    durationKind: DURATION_KIND.MINUTE,
                     amount: 1
                   },
-                  {
-                    ...S.conditionSave({
-                      id: S.actionId(260, 217),
-                      savingThrowId: S.actionId(260, 219),
-                      ability: 'CONSTITUTION',
-                      dc: 10,
-                      conditionOutcomeId: S.actionId(260, 220),
-                      conditionId: conditionTypeId('POISONED'),
-                      repeatsAtTurnEnd: false
-                    }),
-                    failureMarginRider: {
-                      id: S.actionId(260, 222),
-                      failedBy: 5,
-                      endsWithOutcomeId: S.actionId(260, 220),
-                      outcomes: [
-                        {
-                          id: S.actionId(260, 223),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('UNCONSCIOUS')
-                        }
-                      ],
-                      lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
+                  outcomes: [
+                    {
+                      id: S.actionId(260, 216),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.FIXED,
+                      scalingKind: S.SCALING.NONE,
+                      amount: 1
+                    },
+                    {
+                      ...S.conditionSave({
+                        id: S.actionId(260, 217),
+                        savingThrowId: S.actionId(260, 219),
+                        ability: 'CONSTITUTION',
+                        dc: 10,
+                        conditionOutcomeId: S.actionId(260, 220),
+                        conditionId: conditionTypeId('POISONED'),
+                        repeatsAtTurnEnd: false
+                      }),
+                      failureMarginRider: {
+                        id: S.actionId(260, 222),
+                        failedBy: 5,
+                        endsWithOutcomeId: S.actionId(260, 220),
+                        outcomes: [
+                          {
+                            id: S.actionId(260, 223),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('UNCONSCIOUS')
+                          }
+                        ],
+                        lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -256,20 +265,23 @@ export const sprite: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(9803, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(9803, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(9803, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(9803, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

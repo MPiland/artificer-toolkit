@@ -75,70 +75,73 @@ export const shatter: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SHATTER, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SHATTER, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('THUNDER'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 2),
-                    level: 2,
-                    order: 1,
-                    diceConfig: '3d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 3),
-                    level: 3,
-                    order: 2,
-                    diceConfig: '4d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 4),
-                    level: 4,
-                    order: 3,
-                    diceConfig: '5d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 5),
-                    level: 5,
-                    order: 4,
-                    diceConfig: '6d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 6),
-                    level: 6,
-                    order: 5,
-                    diceConfig: '7d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 7),
-                    level: 7,
-                    order: 6,
-                    diceConfig: '8d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 8),
-                    level: 8,
-                    order: 7,
-                    diceConfig: '9d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x213, 9),
-                    level: 9,
-                    order: 8,
-                    diceConfig: '10d8'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SHATTER, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SHATTER, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('THUNDER'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 2),
+                      level: 2,
+                      order: 1,
+                      diceConfig: '3d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 3),
+                      level: 3,
+                      order: 2,
+                      diceConfig: '4d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 4),
+                      level: 4,
+                      order: 3,
+                      diceConfig: '5d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 5),
+                      level: 5,
+                      order: 4,
+                      diceConfig: '6d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 6),
+                      level: 6,
+                      order: 5,
+                      diceConfig: '7d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 7),
+                      level: 7,
+                      order: 6,
+                      diceConfig: '8d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 8),
+                      level: 8,
+                      order: 7,
+                      diceConfig: '9d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x213, 9),
+                      level: 9,
+                      order: 8,
+                      diceConfig: '10d8'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.SHATTER, 0x216, 1),
@@ -147,71 +150,74 @@ export const shatter: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SHATTER, 0x216, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SHATTER, 0x216, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('THUNDER'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 2),
-                    level: 2,
-                    order: 1,
-                    diceConfig: '3d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 3),
-                    level: 3,
-                    order: 2,
-                    diceConfig: '4d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 4),
-                    level: 4,
-                    order: 3,
-                    diceConfig: '5d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 5),
-                    level: 5,
-                    order: 4,
-                    diceConfig: '6d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 6),
-                    level: 6,
-                    order: 5,
-                    diceConfig: '7d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 7),
-                    level: 7,
-                    order: 6,
-                    diceConfig: '8d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 8),
-                    level: 8,
-                    order: 7,
-                    diceConfig: '9d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHATTER, 0x216, 9),
-                    level: 9,
-                    order: 8,
-                    diceConfig: '10d8'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SHATTER, 0x216, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SHATTER, 0x216, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('THUNDER'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 2),
+                      level: 2,
+                      order: 1,
+                      diceConfig: '3d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 3),
+                      level: 3,
+                      order: 2,
+                      diceConfig: '4d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 4),
+                      level: 4,
+                      order: 3,
+                      diceConfig: '5d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 5),
+                      level: 5,
+                      order: 4,
+                      diceConfig: '6d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 6),
+                      level: 6,
+                      order: 5,
+                      diceConfig: '7d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 7),
+                      level: 7,
+                      order: 6,
+                      diceConfig: '8d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 8),
+                      level: 8,
+                      order: 7,
+                      diceConfig: '9d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHATTER, 0x216, 9),
+                      level: 9,
+                      order: 8,
+                      diceConfig: '10d8'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

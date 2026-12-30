@@ -110,20 +110,23 @@ export const vrock: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(281, 207),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(281, 208),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6+3'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(281, 207),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(281, 208),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6+3'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -162,20 +165,23 @@ export const vrock: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(281, 212),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(281, 213),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10+3'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(281, 212),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(281, 213),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10+3'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -223,39 +229,42 @@ export const vrock: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(281, 228),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(281, 229),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('POISONED')
-                  },
-                  {
-                    id: S.actionId(281, 230),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-                    savingThrow: {
-                      id: S.actionId(281, 231),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 14
+              results: [
+                {
+                  id: S.actionId(281, 228),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(281, 229),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('POISONED')
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  },
-                  {
-                    id: S.actionId(281, 232),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Spore damage',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'While poisoned in this way, the target takes 5 (1d10) poison damage at the start of each of its turns. Emptying a vial of holy water on the target also ends the effect on it.'
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(281, 230),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                      savingThrow: {
+                        id: S.actionId(281, 231),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 14
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    },
+                    {
+                      id: S.actionId(281, 232),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Spore damage',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'While poisoned in this way, the target takes 5 (1d10) poison damage at the start of each of its turns. Emptying a vial of holy water on the target also ends the effect on it.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -299,32 +308,35 @@ export const vrock: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(281, 221)}__result`,
-                resultKind: 'SEQUENCE',
-                duration: {
-                  id: S.actionId(281, 222),
-                  durationKind: DURATION_KIND.ROUND,
-                  amount: 1
-                },
-                // "Until the end of the vrock's next turn."
-                lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
-                outcomes: [
-                  {
-                    id: S.actionId(281, 223),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('STUNNED')
+              results: [
+                {
+                  id: `${S.actionId(281, 221)}__result`,
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: {
+                    id: S.actionId(281, 222),
+                    durationKind: DURATION_KIND.ROUND,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(281, 224),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Demons and creatures that cannot hear',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      "Demons and creatures that can't hear the screech are unaffected; the GM ends the stun on any of them."
-                  }
-                ]
-              }
+                  // "Until the end of the vrock's next turn."
+                  lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                  outcomes: [
+                    {
+                      id: S.actionId(281, 223),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('STUNNED')
+                    },
+                    {
+                      id: S.actionId(281, 224),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Demons and creatures that cannot hear',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        "Demons and creatures that can't hear the screech are unaffected; the GM ends the stun on any of them."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

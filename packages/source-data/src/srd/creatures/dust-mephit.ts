@@ -113,20 +113,23 @@ export const dustMephit: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(92, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(92, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(92, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(92, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -168,36 +171,39 @@ export const dustMephit: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(92, 9),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(92, 8),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(92, 6),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('BLINDED')
+              results: [
+                {
+                  id: S.actionId(92, 9),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(92, 8),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(92, 10),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END' as const,
-                    savingThrow: {
-                      id: S.actionId(92, 11),
-                      dcMethod: 'FIXED_DC' as const,
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY,
-                      baseDc: 10
+                  outcomes: [
+                    {
+                      id: S.actionId(92, 6),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('BLINDED')
                     },
-                    attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: { kind: 'CONTINUE' as const }
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(92, 10),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END' as const,
+                      savingThrow: {
+                        id: S.actionId(92, 11),
+                        dcMethod: 'FIXED_DC' as const,
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY,
+                        baseDc: 10
+                      },
+                      attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: { kind: 'CONTINUE' as const }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -78,20 +78,23 @@ export const crocodile: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(73, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(73, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(73, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(73, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10+2'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(73, 4),
@@ -100,18 +103,21 @@ export const crocodile: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(73, 4) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  S.grappledOutcome(73, {
-                    localIndex: 1,
-                    escapeDc: 12,
-                    heldAtOnce: 1,
-                    untilEnds: ['RESTRAINED']
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(73, 4) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    S.grappledOutcome(73, {
+                      localIndex: 1,
+                      escapeDc: 12,
+                      heldAtOnce: 1,
+                      untilEnds: ['RESTRAINED']
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

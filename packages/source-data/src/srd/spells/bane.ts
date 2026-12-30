@@ -74,80 +74,83 @@ export const bane: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.BANE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.BANE, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.BANE, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.BANE, 0x215, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-                      modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
-                      order: 1
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.BANE, 0x215, 2),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
-                      modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
-                      order: 2
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.BANE, 0x215, 3),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.SPELL },
-                      modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
-                      order: 3
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.BANE, 0x215, 4),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.UNARMED },
-                      modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
-                      order: 4
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.BANE, 0x215, 5),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
-                      order: 5
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.BANE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.BANE, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.BANE, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.BANE, 0x215, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
+                        modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        order: 1
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.BANE, 0x215, 2),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
+                        modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        order: 2
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.BANE, 0x215, 3),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.SPELL },
+                        modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        order: 3
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.BANE, 0x215, 4),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.UNARMED },
+                        modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        order: 4
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.BANE, 0x215, 5),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        order: 5
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

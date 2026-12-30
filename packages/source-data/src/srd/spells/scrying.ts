@@ -66,39 +66,42 @@ export const scrying: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SCRYING, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SCRYING, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SCRYING, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                // The caster places the sensor near the target; the Wisdom save, familiarity modifiers and
-                // seeing and hearing through it are the GM's from the description.
-                manifestKind: MANIFEST_KIND.SUMMON,
-                label: 'Sensor',
-                statBlock: {
-                  size: SIZE_CODE.TINY,
-                  damageabilityKind: 'INVULNERABLE',
-                  visibilityKind: 'INVISIBLE',
-                  occupiesSpace: false
-                }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SCRYING, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SCRYING, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
               },
-              {
-                id: spellChildId(SPELL_IDS.SCRYING, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: "The target's saving throw",
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The game places the sensor without a saving throw. A creature chosen as the target first makes a Wisdom saving throw against the spell save DC, modified by the caster's knowledge of it and connection to it as the spell's tables list (a target can choose to fail). On a success the spell has no effect: the GM removes the sensor, and the caster can't use this spell against that target again for 24 hours. A location seen before needs no save."
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SCRYING, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  // The caster places the sensor near the target; the Wisdom save, familiarity modifiers and
+                  // seeing and hearing through it are the GM's from the description.
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  label: 'Sensor',
+                  statBlock: {
+                    size: SIZE_CODE.TINY,
+                    damageabilityKind: 'INVULNERABLE',
+                    visibilityKind: 'INVISIBLE',
+                    occupiesSpace: false
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.SCRYING, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: "The target's saving throw",
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game places the sensor without a saving throw. A creature chosen as the target first makes a Wisdom saving throw against the spell save DC, modified by the caster's knowledge of it and connection to it as the spell's tables list (a target can choose to fail). On a success the spell has no effect: the GM removes the sensor, and the caster can't use this spell against that target again for 24 hours. A location seen before needs no save."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -93,39 +93,42 @@ export const shamblingMound: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(251, 802) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  // Layered on the Slam's grapple: the engulfed target is held by the same source, one at a time.
-                  S.grappledOutcome(251, {
-                    localIndex: 10,
-                    escapeDc: 14,
-                    heldAtOnce: 1,
-                    largestTarget: S.SIZE_CODE.MEDIUM,
-                    omitGrappled: true,
-                    untilEnds: ['BLINDED', 'RESTRAINED'],
-                    // "at the start of each of the mound's turns": counted on the holder's turns.
-                    recurrence: {
-                      turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
-                      savingThrow: {
-                        id: S.actionId(251, 902),
-                        dcMethod: 'FIXED_DC',
-                        abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                        baseDc: 14
-                      },
-                      outcome: {
-                        id: S.actionId(251, 903),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('BLUDGEONING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '2d8+4'
+              results: [
+                {
+                  id: S.actionId(251, 802) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    // Layered on the Slam's grapple: the engulfed target is held by the same source, one at a time.
+                    S.grappledOutcome(251, {
+                      localIndex: 10,
+                      escapeDc: 14,
+                      heldAtOnce: 1,
+                      largestTarget: S.SIZE_CODE.MEDIUM,
+                      omitGrappled: true,
+                      untilEnds: ['BLINDED', 'RESTRAINED'],
+                      // "at the start of each of the mound's turns": counted on the holder's turns.
+                      recurrence: {
+                        turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
+                        savingThrow: {
+                          id: S.actionId(251, 902),
+                          dcMethod: 'FIXED_DC',
+                          abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                          baseDc: 14
+                        },
+                        outcome: {
+                          id: S.actionId(251, 903),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('BLUDGEONING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '2d8+4'
+                        }
                       }
-                    }
-                  })
-                ]
-              }
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -167,29 +170,32 @@ export const shamblingMound: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(4581, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(4581, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8+4'
-                  },
-                  // "If both attacks hit a Medium or smaller target, the target is grappled": the print's
-                  // rule rides the Slam, gated on the open Attack action (D93).
-                  S.grappledOutcome(251, {
-                    localIndex: 1,
-                    escapeDc: 14,
-                    heldAtOnce: 1,
-                    largestTarget: S.SIZE_CODE.MEDIUM,
-                    appliesWhen: { kind: 'EARLIER_SLOTS_HIT_SAME_TARGET' }
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(4581, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(4581, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8+4'
+                    },
+                    // "If both attacks hit a Medium or smaller target, the target is grappled": the print's
+                    // rule rides the Slam, gated on the open Attack action (D93).
+                    S.grappledOutcome(251, {
+                      localIndex: 1,
+                      escapeDc: 14,
+                      heldAtOnce: 1,
+                      largestTarget: S.SIZE_CODE.MEDIUM,
+                      appliesWhen: { kind: 'EARLIER_SLOTS_HIT_SAME_TARGET' }
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

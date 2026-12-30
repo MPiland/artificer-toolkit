@@ -81,20 +81,23 @@ export const gorgon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(148, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(148, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d12+5'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(148, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(148, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d12+5'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -136,20 +139,23 @@ export const gorgon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(148, 6) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(148, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10+5'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(148, 6) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(148, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10+5'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -191,42 +197,45 @@ export const gorgon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(148, 12),
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(148, 9),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('RESTRAINED')
-                  },
-                  {
-                    id: S.actionId(148, 13),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END' as const,
-                    savingThrow: {
-                      id: S.actionId(148, 14),
-                      dcMethod: 'FIXED_DC' as const,
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 13
+              results: [
+                {
+                  id: S.actionId(148, 12),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(148, 9),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('RESTRAINED')
                     },
-                    attempts: { kind: 'ONCE' as const },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: {
-                      kind: 'OUTCOMES' as const,
-                      endCurrent: true,
-                      resultKind: 'SINGLE' as const,
-                      outcomes: [
-                        {
-                          id: S.actionId(148, 15),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('PETRIFIED')
-                        }
-                      ]
+                    {
+                      id: S.actionId(148, 13),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END' as const,
+                      savingThrow: {
+                        id: S.actionId(148, 14),
+                        dcMethod: 'FIXED_DC' as const,
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 13
+                      },
+                      attempts: { kind: 'ONCE' as const },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: {
+                        kind: 'OUTCOMES' as const,
+                        endCurrent: true,
+                        resultKind: 'SINGLE' as const,
+                        outcomes: [
+                          {
+                            id: S.actionId(148, 15),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('PETRIFIED')
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

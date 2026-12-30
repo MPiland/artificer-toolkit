@@ -508,42 +508,45 @@ export function parryReaction(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${pathId}__result`,
-          resultKind: 'SINGLE',
-          duration: {
-            id: reactionId(creatureIndex, base + 3),
-            durationKind: DURATION_KIND.ROUND,
-            amount: 1
-          },
-          lifecycle: {
-            turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
-            endTriggers: [
-              { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
-            ]
-          },
-          outcomes: [
-            {
-              id: pathId,
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: {
-                modifiers: [
-                  {
-                    id: reactionId(creatureIndex, base + 4),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
-                    domain: {},
-                    modifierKind: MODIFIER_KIND.BONUS,
-                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    payload: { valueKind: 'FIXED', amount: armorClassBonus },
-                    order: 1
-                  }
-                ]
+        results: [
+          {
+            id: `${pathId}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: reactionId(creatureIndex, base + 3),
+              durationKind: DURATION_KIND.ROUND,
+              amount: 1
+            },
+            lifecycle: {
+              turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
+              endTriggers: [
+                { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
+              ]
+            },
+            outcomes: [
+              {
+                id: pathId,
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: [
+                    {
+                      id: reactionId(creatureIndex, base + 4),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
+                      domain: {},
+                      modifierKind: MODIFIER_KIND.BONUS,
+                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      payload: { valueKind: 'FIXED', amount: armorClassBonus },
+                      order: 1
+                    }
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -608,28 +611,31 @@ export function incomingDamageGrantEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: childId('result'),
-          resultKind: 'SINGLE',
-          duration: { id: childId('duration'), durationKind: DURATION_KIND.ROUND, amount: 1 },
-          lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } },
-          outcomes: [
-            {
-              id: childId('outcome'),
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: {
-                modifiers: grants.map((grant, order) => ({
-                  ...grant,
-                  id: childId('grant', order),
-                  grantKind: GRANT_KIND.MODIFIER_GRANT,
-                  scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                  selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                  order
-                }))
+        results: [
+          {
+            id: childId('result'),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: childId('duration'), durationKind: DURATION_KIND.ROUND, amount: 1 },
+            lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } },
+            outcomes: [
+              {
+                id: childId('outcome'),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: grants.map((grant, order) => ({
+                    ...grant,
+                    id: childId('grant', order),
+                    grantKind: GRANT_KIND.MODIFIER_GRANT,
+                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                    order
+                  }))
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -662,22 +668,25 @@ export function shedLightEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${pathId}__result`,
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: actionId(creatureIndex, localIndex + 300),
-              effectKind: EFFECT_KIND.MANIFEST,
-              manifestKind: 'OBJECT',
-              attachmentKind: 'SOURCE',
-              light: {
-                bright: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET },
-                dimAdditional: { amount: dimAdditionalFeet, unit: MEASUREMENT_UNIT_CODE.FEET }
+        results: [
+          {
+            id: `${pathId}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: actionId(creatureIndex, localIndex + 300),
+                effectKind: EFFECT_KIND.MANIFEST,
+                manifestKind: 'OBJECT',
+                attachmentKind: 'SOURCE',
+                light: {
+                  bright: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET },
+                  dimAdditional: { amount: dimAdditionalFeet, unit: MEASUREMENT_UNIT_CODE.FEET }
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -847,12 +856,15 @@ export function saveImmunityPath(
     groupType: PATH_GROUP_TYPE.SINGLE,
     originKind: 'SOURCE',
     selectionKind: 'FIXED',
-    resultBlock: {
-      id: `${id(0)}__result`,
-      resultKind: 'SINGLE',
-      duration: { id: id(1), durationKind: DURATION_KIND.HOUR, amount: 24 },
-      outcomes: [{ id: id(2), effectKind: EFFECT_KIND.SOURCE_IMMUNITY }]
-    }
+    results: [
+      {
+        id: `${id(0)}__result`,
+        order: 1,
+        resultKind: 'SINGLE',
+        duration: { id: id(1), durationKind: DURATION_KIND.HOUR, amount: 24 },
+        outcomes: [{ id: id(2), effectKind: EFFECT_KIND.SOURCE_IMMUNITY }]
+      }
+    ]
   }
 }
 
@@ -922,29 +934,34 @@ export function minuteFearSaveEffect(
         groupType: PATH_GROUP_TYPE.SEQUENTIAL,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: id(12),
-          resultKind: 'SEQUENCE',
-          duration: { id: id(4), durationKind: DURATION_KIND.MINUTE, amount: 1 },
-          outcomes: [
-            {
-              id: id(5),
-              effectKind: EFFECT_KIND.CONDITION,
-              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'FRIGHTENED'),
-              recordsSource: true
-            },
-            {
-              id: id(6),
-              effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-              timing: FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-              savingThrow: savingThrow(7),
-              attempts: { kind: 'ONCE', repeatOnFailure: true },
-              ...(input.repeatRollInfluence && { repeatRollInfluence: input.repeatRollInfluence }),
-              onSuccess: { kind: 'END' },
-              onFailure: { kind: 'CONTINUE' }
-            }
-          ]
-        }
+        results: [
+          {
+            id: id(12),
+            order: 1,
+            resultKind: 'SEQUENCE',
+            duration: { id: id(4), durationKind: DURATION_KIND.MINUTE, amount: 1 },
+            outcomes: [
+              {
+                id: id(5),
+                effectKind: EFFECT_KIND.CONDITION,
+                conditionId: vocabularyId(SRD_CONDITION_TYPES, 'FRIGHTENED'),
+                recordsSource: true
+              },
+              {
+                id: id(6),
+                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                timing: FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                savingThrow: savingThrow(7),
+                attempts: { kind: 'ONCE', repeatOnFailure: true },
+                ...(input.repeatRollInfluence && {
+                  repeatRollInfluence: input.repeatRollInfluence
+                }),
+                onSuccess: { kind: 'END' },
+                onFailure: { kind: 'CONTINUE' }
+              }
+            ]
+          }
+        ]
       },
       saveImmunityPath(creatureIndex, input.localIndex + 8)
     ]
@@ -1238,36 +1255,39 @@ export function weaponAttack(
         groupType: sequence ? PATH_GROUP_TYPE.SEQUENTIAL : PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${id(2)}__result`,
-          resultKind: sequence ? 'SEQUENCE' : 'SINGLE',
-          outcomes: [
-            {
-              id: id(3),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: damageTypeId(input.damageType),
-              valueKind: DAMAGE_VALUE_KIND.DICE,
-              scalingKind: SCALING.NONE,
-              diceConfig: input.diceConfig,
-              ...(input.halfHitPointsDiceConfig
-                ? { halfHitPointsDiceConfig: input.halfHitPointsDiceConfig }
-                : {}),
-              ...(input.ability
-                ? {
-                    bonuses: [
-                      {
-                        id: id(4),
-                        bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: input.ability,
-                        order: 1
-                      }
-                    ]
-                  }
-                : {})
-            },
-            ...riders
-          ]
-        }
+        results: [
+          {
+            id: `${id(2)}__result`,
+            order: 1,
+            resultKind: sequence ? 'SEQUENCE' : 'SINGLE',
+            outcomes: [
+              {
+                id: id(3),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: damageTypeId(input.damageType),
+                valueKind: DAMAGE_VALUE_KIND.DICE,
+                scalingKind: SCALING.NONE,
+                diceConfig: input.diceConfig,
+                ...(input.halfHitPointsDiceConfig
+                  ? { halfHitPointsDiceConfig: input.halfHitPointsDiceConfig }
+                  : {}),
+                ...(input.ability
+                  ? {
+                      bonuses: [
+                        {
+                          id: id(4),
+                          bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: input.ability,
+                          order: 1
+                        }
+                      ]
+                    }
+                  : {})
+              },
+              ...riders
+            ]
+          }
+        ]
       }
     ]
   }

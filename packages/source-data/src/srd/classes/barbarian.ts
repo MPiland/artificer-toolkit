@@ -379,32 +379,35 @@ function rageEffect(): EffectAuthored {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: classRowId(B, 0x81, 1),
-          resultKind: 'SINGLE',
-          duration: { id: classRowId(B, 0x83, 1), durationKind: DURATION_KIND.MINUTE, amount: 1 },
-          lifecycle: {
-            endTriggers: [
-              { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_IDLE_TURN' }
-            ],
-            endOnConditionIds: [conditionTypeId('UNCONSCIOUS')],
-            holderEnd: { activation: 'BONUS_ACTION' }
-          },
-          outcomes: [
-            {
-              id: classRowId(B, 0x82, 1),
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: {
-                modifiers: [
-                  ...damageBonuses,
-                  ...resistances,
-                  ...strengthAdvantages,
-                  spellcastingLock
-                ]
+        results: [
+          {
+            id: classRowId(B, 0x81, 1),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: classRowId(B, 0x83, 1), durationKind: DURATION_KIND.MINUTE, amount: 1 },
+            lifecycle: {
+              endTriggers: [
+                { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_IDLE_TURN' }
+              ],
+              endOnConditionIds: [conditionTypeId('UNCONSCIOUS')],
+              holderEnd: { activation: 'BONUS_ACTION' }
+            },
+            outcomes: [
+              {
+                id: classRowId(B, 0x82, 1),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: [
+                    ...damageBonuses,
+                    ...resistances,
+                    ...strengthAdvantages,
+                    spellcastingLock
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }

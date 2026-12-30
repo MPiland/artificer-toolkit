@@ -66,71 +66,74 @@ export const fleshToStone: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x21b, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x213, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('RESTRAINED')
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x21b, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x216, 1),
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END' as const,
-                savingThrow: {
-                  id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x217, 1),
-                  dcMethod: 'SOURCE_SAVE_DC' as const,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x213, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('RESTRAINED')
                 },
-                attempts: {
-                  kind: 'THRESHOLDS' as const,
-                  successesToEnd: 3,
-                  failuresToResolve: 3,
-                  consecutive: false
+                {
+                  id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x216, 1),
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END' as const,
+                  savingThrow: {
+                    id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x217, 1),
+                    dcMethod: 'SOURCE_SAVE_DC' as const,
+                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+                  },
+                  attempts: {
+                    kind: 'THRESHOLDS' as const,
+                    successesToEnd: 3,
+                    failuresToResolve: 3,
+                    consecutive: false
+                  },
+                  onSuccess: { kind: 'END' as const },
+                  onFailure: {
+                    kind: 'OUTCOMES' as const,
+                    endCurrent: false,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      {
+                        id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x218, 1),
+                        effectKind: EFFECT_KIND.CONDITION,
+                        conditionId: conditionTypeId('PETRIFIED')
+                      }
+                    ]
+                  },
+                  onDurationComplete: {
+                    kind: 'OUTCOMES' as const,
+                    endCurrent: true,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      {
+                        id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x219, 1),
+                        effectKind: EFFECT_KIND.CONDITION,
+                        conditionId: conditionTypeId('PETRIFIED')
+                      }
+                    ]
+                  }
                 },
-                onSuccess: { kind: 'END' as const },
-                onFailure: {
-                  kind: 'OUTCOMES' as const,
-                  endCurrent: false,
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    {
-                      id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x218, 1),
-                      effectKind: EFFECT_KIND.CONDITION,
-                      conditionId: conditionTypeId('PETRIFIED')
-                    }
-                  ]
-                },
-                onDurationComplete: {
-                  kind: 'OUTCOMES' as const,
-                  endCurrent: true,
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    {
-                      id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x219, 1),
-                      effectKind: EFFECT_KIND.CONDITION,
-                      conditionId: conditionTypeId('PETRIFIED')
-                    }
-                  ]
+                {
+                  id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x21a, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve petrified deformities',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'If the creature is physically broken while petrified, it suffers from similar deformities if it reverts to its original state.'
                 }
-              },
-              {
-                id: spellChildId(SPELL_IDS.FLESH_TO_STONE, 0x21a, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve petrified deformities',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'If the creature is physically broken while petrified, it suffers from similar deformities if it reverts to its original state.'
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

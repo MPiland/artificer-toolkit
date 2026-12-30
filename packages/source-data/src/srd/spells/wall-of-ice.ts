@@ -62,32 +62,35 @@ export const wallOfIce: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x202, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Wall of Ice',
-                // "a flat surface made up of ten 10-foot-square panels", "1 foot thick"
-                shape: {
-                  id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x214, 1),
-                  shapeKind: SHAPE_KIND.WALL,
-                  length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  thickness: { amount: 1, unit: MEASUREMENT_UNIT_CODE.FEET }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x202, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Wall of Ice',
+                  // "a flat surface made up of ten 10-foot-square panels", "1 foot thick"
+                  shape: {
+                    id: spellChildId(SPELL_IDS.WALL_OF_ICE, 0x214, 1),
+                    shapeKind: SHAPE_KIND.WALL,
+                    length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    thickness: { amount: 1, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

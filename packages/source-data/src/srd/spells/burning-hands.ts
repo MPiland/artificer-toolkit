@@ -72,76 +72,79 @@ export const burningHands: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '3d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 3),
-                    level: 2,
-                    order: 2,
-                    diceConfig: '4d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 4),
-                    level: 3,
-                    order: 3,
-                    diceConfig: '5d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 5),
-                    level: 4,
-                    order: 4,
-                    diceConfig: '6d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 6),
-                    level: 5,
-                    order: 5,
-                    diceConfig: '7d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 7),
-                    level: 6,
-                    order: 6,
-                    diceConfig: '8d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 8),
-                    level: 7,
-                    order: 7,
-                    diceConfig: '9d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 9),
-                    level: 8,
-                    order: 8,
-                    diceConfig: '10d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 10),
-                    level: 9,
-                    order: 9,
-                    diceConfig: '11d6'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '3d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 3),
+                      level: 2,
+                      order: 2,
+                      diceConfig: '4d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 4),
+                      level: 3,
+                      order: 3,
+                      diceConfig: '5d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 5),
+                      level: 4,
+                      order: 4,
+                      diceConfig: '6d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 6),
+                      level: 5,
+                      order: 5,
+                      diceConfig: '7d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 7),
+                      level: 6,
+                      order: 6,
+                      diceConfig: '8d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 8),
+                      level: 7,
+                      order: 7,
+                      diceConfig: '9d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 9),
+                      level: 8,
+                      order: 8,
+                      diceConfig: '10d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x213, 10),
+                      level: 9,
+                      order: 9,
+                      diceConfig: '11d6'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 1),
@@ -150,77 +153,80 @@ export const burningHands: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '3d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 3),
-                    level: 2,
-                    order: 2,
-                    diceConfig: '4d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 4),
-                    level: 3,
-                    order: 3,
-                    diceConfig: '5d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 5),
-                    level: 4,
-                    order: 4,
-                    diceConfig: '6d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 6),
-                    level: 5,
-                    order: 5,
-                    diceConfig: '7d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 7),
-                    level: 6,
-                    order: 6,
-                    diceConfig: '8d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 8),
-                    level: 7,
-                    order: 7,
-                    diceConfig: '9d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 9),
-                    level: 8,
-                    order: 8,
-                    diceConfig: '10d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 10),
-                    level: 9,
-                    order: 9,
-                    diceConfig: '11d6'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '3d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 3),
+                      level: 2,
+                      order: 2,
+                      diceConfig: '4d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 4),
+                      level: 3,
+                      order: 3,
+                      diceConfig: '5d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 5),
+                      level: 4,
+                      order: 4,
+                      diceConfig: '6d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 6),
+                      level: 5,
+                      order: 5,
+                      diceConfig: '7d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 7),
+                      level: 6,
+                      order: 6,
+                      diceConfig: '8d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 8),
+                      level: 7,
+                      order: 7,
+                      diceConfig: '9d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 9),
+                      level: 8,
+                      order: 8,
+                      diceConfig: '10d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.BURNING_HANDS, 0x216, 10),
+                      level: 9,
+                      order: 9,
+                      diceConfig: '11d6'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

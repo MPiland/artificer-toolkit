@@ -61,31 +61,34 @@ export const greaterRestoration: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GREATER_RESTORATION, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GREATER_RESTORATION, 0x212, 1),
-                effectKind: EFFECT_KIND.END_EFFECTS,
-                scope: 'ONE_CHOSEN' as const,
-                selectors: [
-                  {
-                    kind: 'CONDITION' as const,
-                    conditionIds: ['CHARMED', 'PETRIFIED'].map(conditionTypeId)
-                  }
-                ]
-              },
-              {
-                id: spellChildId(SPELL_IDS.GREATER_RESTORATION, 0x214, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Greater Restoration',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "You can reduce the target's exhaustion level by one, or end one of the following effects on the target: * One effect that charmed or petrified the target * One curse, including the target's attunement to a cursed magic item * Any reduction to one of the target's ability scores * One effect reducing the target's hit point maximum"
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GREATER_RESTORATION, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GREATER_RESTORATION, 0x212, 1),
+                  effectKind: EFFECT_KIND.END_EFFECTS,
+                  scope: 'ONE_CHOSEN' as const,
+                  selectors: [
+                    {
+                      kind: 'CONDITION' as const,
+                      conditionIds: ['CHARMED', 'PETRIFIED'].map(conditionTypeId)
+                    }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.GREATER_RESTORATION, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Greater Restoration',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "You can reduce the target's exhaustion level by one, or end one of the following effects on the target: * One effect that charmed or petrified the target * One curse, including the target's attunement to a cursed magic item * Any reduction to one of the target's ability scores * One effect reducing the target's hit point maximum"
+                }
+              ]
+            }
+          ]
         }
       ]
     }

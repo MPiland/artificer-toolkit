@@ -53,25 +53,28 @@ export const detectThoughts: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.DETECT_THOUGHTS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.DETECT_THOUGHTS, 0x213, 1),
-              durationKind: 'MINUTE',
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.DETECT_THOUGHTS, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Reveal Thoughts',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'You initially learn the surface thoughts of the creature-what is most on its mind in that moment.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.DETECT_THOUGHTS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.DETECT_THOUGHTS, 0x213, 1),
+                durationKind: 'MINUTE',
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.DETECT_THOUGHTS, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Reveal Thoughts',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'You initially learn the surface thoughts of the creature-what is most on its mind in that moment.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

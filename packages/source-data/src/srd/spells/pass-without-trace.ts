@@ -66,44 +66,47 @@ export const passWithoutTrace: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.SKILL_MODIFIER,
-                      domain: { skillId: SRD_STEALTH_SKILL_ID },
-                      modifierKind: MODIFIER_KIND.BONUS,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { valueKind: 'FIXED', amount: 10 },
-                      order: 1
-                    }
-                  ]
-                }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x215, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Pass without Trace',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "can't be tracked except by magical means. A creature that receives this bonus leaves behind no tracks or other traces of its passage."
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.SKILL_MODIFIER,
+                        domain: { skillId: SRD_STEALTH_SKILL_ID },
+                        modifierKind: MODIFIER_KIND.BONUS,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { valueKind: 'FIXED', amount: 10 },
+                        order: 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.PASS_WITHOUT_TRACE, 0x215, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Pass without Trace',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "can't be tracked except by magical means. A creature that receives this bonus leaves behind no tracks or other traces of its passage."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

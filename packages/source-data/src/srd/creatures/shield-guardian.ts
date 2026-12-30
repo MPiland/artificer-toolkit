@@ -82,20 +82,23 @@ export const shieldGuardian: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(252, 205),
-                resultKind: 'SINGLE',
-                gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
-                outcomes: [
-                  {
-                    id: S.actionId(252, 206),
-                    effectKind: S.EFFECT_KIND.HEAL,
-                    valueKind: 'FIXED',
-                    scalingKind: S.SCALING.NONE,
-                    amount: 10
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(252, 205),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
+                  outcomes: [
+                    {
+                      id: S.actionId(252, 206),
+                      effectKind: S.EFFECT_KIND.HEAL,
+                      valueKind: 'FIXED',
+                      scalingKind: S.SCALING.NONE,
+                      amount: 10
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -158,20 +161,23 @@ export const shieldGuardian: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(252, 215),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(252, 216),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6+4'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(252, 215),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(252, 216),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6+4'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

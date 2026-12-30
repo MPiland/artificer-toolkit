@@ -120,20 +120,23 @@ export const seaHag: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3648, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(3648, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6+3'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(3648, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(3648, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6+3'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -188,20 +191,23 @@ export const seaHag: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(248, 608),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(248, 609),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Drop to 0 hit points',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'The target drops to 0 hit points; the GM reduces its hit points to 0.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(248, 608),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(248, 609),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Drop to 0 hit points',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'The target drops to 0 hit points; the GM reduces its hit points to 0.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

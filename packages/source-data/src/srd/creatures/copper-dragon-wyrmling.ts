@@ -78,28 +78,31 @@ export const copperDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7951, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7951, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(7951, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7951, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7951, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(7951, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -141,20 +144,23 @@ export const copperDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7951, 8) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7951, 8),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('ACID'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d8'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7951, 8) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7951, 8),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('ACID'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d8'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(7951, 9),
@@ -163,21 +169,24 @@ export const copperDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7951, 9) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7951, 9),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('ACID'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d8',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7951, 9) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7951, 9),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('ACID'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d8',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -207,82 +216,85 @@ export const copperDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7951, 900),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(7951, 14),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(7951, 901),
-                    effectKind: S.EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: S.actionId(7951, 902),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'REACTION_COUNT',
-                          domain: {},
-                          modifierKind: 'SET_VALUE',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          payload: { amount: 0 },
-                          order: 1
-                        },
-                        {
-                          id: S.actionId(7951, 903),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'SPEED',
-                          domain: {},
-                          modifierKind: 'MULTIPLY',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          payload: { numerator: 1, denominator: 2 },
-                          order: 2
-                        },
-                        {
-                          id: S.actionId(7951, 904),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ATTACKS_PER_ATTACK_ACTION',
-                          domain: {},
-                          modifierKind: 'CAP_VALUE',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          payload: { amount: 1 },
-                          order: 3
-                        },
-                        {
-                          id: S.actionId(7951, 905),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ACTION_BONUS_ACTION_EXCLUSIVITY',
-                          domain: {},
-                          modifierKind: 'ENABLE',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          order: 4
-                        }
-                      ]
-                    }
+              results: [
+                {
+                  id: S.actionId(7951, 900),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(7951, 14),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(7951, 15),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END',
-                    savingThrow: {
-                      id: S.actionId(7951, 16),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 11
+                  outcomes: [
+                    {
+                      id: S.actionId(7951, 901),
+                      effectKind: S.EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: S.actionId(7951, 902),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'REACTION_COUNT',
+                            domain: {},
+                            modifierKind: 'SET_VALUE',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            payload: { amount: 0 },
+                            order: 1
+                          },
+                          {
+                            id: S.actionId(7951, 903),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'SPEED',
+                            domain: {},
+                            modifierKind: 'MULTIPLY',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            payload: { numerator: 1, denominator: 2 },
+                            order: 2
+                          },
+                          {
+                            id: S.actionId(7951, 904),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ATTACKS_PER_ATTACK_ACTION',
+                            domain: {},
+                            modifierKind: 'CAP_VALUE',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            payload: { amount: 1 },
+                            order: 3
+                          },
+                          {
+                            id: S.actionId(7951, 905),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ACTION_BONUS_ACTION_EXCLUSIVITY',
+                            domain: {},
+                            modifierKind: 'ENABLE',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            order: 4
+                          }
+                        ]
+                      }
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(7951, 15),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END',
+                      savingThrow: {
+                        id: S.actionId(7951, 16),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 11
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -73,28 +73,31 @@ export const ghoul: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(112, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(112, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(112, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(112, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(112, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(112, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -136,42 +139,45 @@ export const ghoul: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(112, 903),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(112, 904),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(112, 7),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d4',
-                    bonuses: [
-                      {
-                        id: S.actionId(112, 8),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
+              results: [
+                {
+                  id: S.actionId(112, 903),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(112, 904),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  S.conditionSave({
-                    id: S.actionId(112, 9),
-                    savingThrowId: S.actionId(112, 901),
-                    ability: 'CONSTITUTION',
-                    dc: 10,
-                    conditionOutcomeId: S.actionId(112, 902),
-                    conditionId: conditionTypeId('PARALYZED'),
-                    repeatsAtTurnEnd: true
-                  })
-                ]
-              }
+                  outcomes: [
+                    {
+                      id: S.actionId(112, 7),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d4',
+                      bonuses: [
+                        {
+                          id: S.actionId(112, 8),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
+                        }
+                      ]
+                    },
+                    S.conditionSave({
+                      id: S.actionId(112, 9),
+                      savingThrowId: S.actionId(112, 901),
+                      ability: 'CONSTITUTION',
+                      dc: 10,
+                      conditionOutcomeId: S.actionId(112, 902),
+                      conditionId: conditionTypeId('PARALYZED'),
+                      repeatsAtTurnEnd: true
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

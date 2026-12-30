@@ -60,26 +60,29 @@ export const telepathicBond: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.TELEPATHIC_BOND, 0x212, 1)}__result`,
-            resultKind: 'SINGLE',
-            duration: {
-              id: spellChildId(SPELL_IDS.TELEPATHIC_BOND, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TELEPATHIC_BOND, 0x214, 1),
-                effectKind: EFFECT_KIND.TELEPATHIC_LINK,
-                maximumCreatures: 8,
-                excludesAbilityAtOrBelow: { ability: ABILITY_CODE.INTELLIGENCE, score: 2 },
-                anyDistance: true,
-                crossesPlanes: false,
-                requiresSharedLanguage: false
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.TELEPATHIC_BOND, 0x212, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE',
+              duration: {
+                id: spellChildId(SPELL_IDS.TELEPATHIC_BOND, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.TELEPATHIC_BOND, 0x214, 1),
+                  effectKind: EFFECT_KIND.TELEPATHIC_LINK,
+                  maximumCreatures: 8,
+                  excludesAbilityAtOrBelow: { ability: ABILITY_CODE.INTELLIGENCE, score: 2 },
+                  anyDistance: true,
+                  crossesPlanes: false,
+                  requiresSharedLanguage: false
+                }
+              ]
+            }
+          ]
         }
       ]
     }

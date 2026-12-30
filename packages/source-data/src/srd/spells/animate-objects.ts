@@ -154,74 +154,77 @@ export const animateObjects: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                // The objects take their own turn in the initiative order, like a conjured group.
-                turnTiming: 'OWN_INITIATIVE',
-                // The caster picks one size and how many of its objects to animate (at most as many
-                // as the cast's slot allows), each standing in the object's own stat block.
-                forms: ANIMATED_OBJECT_SIZES.map((entry, index) => ({
-                  id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x214, index + 1),
-                  order: index + 1,
-                  label: `${entry.label} objects`,
-                  maxTargets: animatedCount(entry.weight, BASE_SLOT_LEVEL),
-                  maxTargetsScaling: {
-                    scalingKind: SCALABLE_SCALING_KIND.BREAKPOINTS,
-                    scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                    breakpoints: Array.from({ length: 4 }, (_, row) => ({
-                      id: spellChildId(
-                        SPELL_IDS.ANIMATE_OBJECTS,
-                        0x216,
-                        (index + 1) * 16 + row + 1
-                      ),
-                      level: BASE_SLOT_LEVEL + row + 1,
-                      order: row + 1,
-                      value: { amount: animatedCount(entry.weight, BASE_SLOT_LEVEL + row + 1) }
-                    }))
-                  },
-                  statBlock: {
-                    creatureTypeId: creatureTypeId('CONSTRUCT'),
-                    size: entry.size,
-                    armorClass: fixed(entry.armorClass),
-                    hitPoints: fixed(entry.hitPoints),
-                    speeds: [
-                      { speedId: walkSpeedId, amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET }
-                    ],
-                    abilityScores: {
-                      STRENGTH: fixed(entry.strength),
-                      DEXTERITY: fixed(entry.dexterity),
-                      CONSTITUTION: fixed(10),
-                      INTELLIGENCE: fixed(3),
-                      WISDOM: fixed(3),
-                      CHARISMA: fixed(1)
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  // The objects take their own turn in the initiative order, like a conjured group.
+                  turnTiming: 'OWN_INITIATIVE',
+                  // The caster picks one size and how many of its objects to animate (at most as many
+                  // as the cast's slot allows), each standing in the object's own stat block.
+                  forms: ANIMATED_OBJECT_SIZES.map((entry, index) => ({
+                    id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x214, index + 1),
+                    order: index + 1,
+                    label: `${entry.label} objects`,
+                    maxTargets: animatedCount(entry.weight, BASE_SLOT_LEVEL),
+                    maxTargetsScaling: {
+                      scalingKind: SCALABLE_SCALING_KIND.BREAKPOINTS,
+                      scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                      breakpoints: Array.from({ length: 4 }, (_, row) => ({
+                        id: spellChildId(
+                          SPELL_IDS.ANIMATE_OBJECTS,
+                          0x216,
+                          (index + 1) * 16 + row + 1
+                        ),
+                        level: BASE_SLOT_LEVEL + row + 1,
+                        order: row + 1,
+                        value: { amount: animatedCount(entry.weight, BASE_SLOT_LEVEL + row + 1) }
+                      }))
                     },
-                    attacks: [
-                      {
-                        id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x215, index + 1),
-                        order: 1,
-                        label: 'Slam',
-                        attackBonus: entry.attackBonus,
-                        reachFeet: 5,
-                        damageTypeId: damageTypeId('BLUDGEONING'),
-                        diceConfig: entry.damage
-                      }
-                    ]
-                  }
-                }))
-              }
-            ]
-          }
+                    statBlock: {
+                      creatureTypeId: creatureTypeId('CONSTRUCT'),
+                      size: entry.size,
+                      armorClass: fixed(entry.armorClass),
+                      hitPoints: fixed(entry.hitPoints),
+                      speeds: [
+                        { speedId: walkSpeedId, amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET }
+                      ],
+                      abilityScores: {
+                        STRENGTH: fixed(entry.strength),
+                        DEXTERITY: fixed(entry.dexterity),
+                        CONSTITUTION: fixed(10),
+                        INTELLIGENCE: fixed(3),
+                        WISDOM: fixed(3),
+                        CHARISMA: fixed(1)
+                      },
+                      attacks: [
+                        {
+                          id: spellChildId(SPELL_IDS.ANIMATE_OBJECTS, 0x215, index + 1),
+                          order: 1,
+                          label: 'Slam',
+                          attackBonus: entry.attackBonus,
+                          reachFeet: 5,
+                          damageTypeId: damageTypeId('BLUDGEONING'),
+                          diceConfig: entry.damage
+                        }
+                      ]
+                    }
+                  }))
+                }
+              ]
+            }
+          ]
         }
       ]
     }

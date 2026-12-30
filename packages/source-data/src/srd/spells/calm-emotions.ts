@@ -72,26 +72,29 @@ export const calmEmotions: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CALM_EMOTIONS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            // The chosen effect is held while the cast's Concentration lasts.
-            duration: {
-              id: spellChildId(SPELL_IDS.CALM_EMOTIONS, 0x215, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CALM_EMOTIONS, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Calm Emotions',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'A creature can choose to fail the saving throw. On a failure, choose one effect: suppress any effect causing the target to be charmed or frightened, which resumes when the spell ends if its duration has not expired; or make the target indifferent about creatures of your choice that it is hostile toward. The indifference ends if the target is attacked or harmed by a spell or witnesses any of its friends being harmed. When the spell ends, the creature becomes hostile again, unless the GM rules otherwise.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CALM_EMOTIONS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              // The chosen effect is held while the cast's Concentration lasts.
+              duration: {
+                id: spellChildId(SPELL_IDS.CALM_EMOTIONS, 0x215, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CALM_EMOTIONS, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Calm Emotions',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'A creature can choose to fail the saving throw. On a failure, choose one effect: suppress any effect causing the target to be charmed or frightened, which resumes when the spell ends if its duration has not expired; or make the target indifferent about creatures of your choice that it is hostile toward. The indifference ends if the target is attacked or harmed by a spell or witnesses any of its friends being harmed. When the spell ends, the creature becomes hostile again, unless the GM rules otherwise.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

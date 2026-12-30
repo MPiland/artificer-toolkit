@@ -66,19 +66,22 @@ export const fabricate: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FABRICATE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FABRICATE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Choose the Fabricated Product',
-                reasonCode: 'PLAYER_DECLARATION' as const,
-                instructions: 'You convert raw materials into products of the same material.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FABRICATE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FABRICATE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Choose the Fabricated Product',
+                  reasonCode: 'PLAYER_DECLARATION' as const,
+                  instructions: 'You convert raw materials into products of the same material.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -169,28 +169,31 @@ export const androsphinx: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(24, 109)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(24, 110),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(24, 111),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(24, 109)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(24, 110),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(24, 111),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -234,44 +237,47 @@ export const androsphinx: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(24, 141),
-                resultKind: 'SEQUENCE',
-                duration: {
-                  id: S.actionId(24, 116),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(24, 117),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('FRIGHTENED'),
-                    recordsSource: true
+              results: [
+                {
+                  id: S.actionId(24, 141),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: {
+                    id: S.actionId(24, 116),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(24, 118),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END',
-                    savingThrow: {
-                      id: S.actionId(24, 119),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 18
+                  outcomes: [
+                    {
+                      id: S.actionId(24, 117),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('FRIGHTENED'),
+                      recordsSource: true
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  },
-                  {
-                    id: S.actionId(24, 120),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'First roar',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions: `This is the sphinx's first roar since its last long rest. ${ROAR_HEARING}`
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(24, 118),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END',
+                      savingThrow: {
+                        id: S.actionId(24, 119),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 18
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    },
+                    {
+                      id: S.actionId(24, 120),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'First roar',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions: `This is the sphinx's first roar since its last long rest. ${ROAR_HEARING}`
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -298,54 +304,57 @@ export const androsphinx: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(24, 142),
-                resultKind: 'SEQUENCE',
-                duration: {
-                  id: S.actionId(24, 125),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(24, 126),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('DEAFENED')
+              results: [
+                {
+                  id: S.actionId(24, 142),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: {
+                    id: S.actionId(24, 125),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(24, 127),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('FRIGHTENED'),
-                    recordsSource: true
-                  },
-                  {
-                    id: S.actionId(24, 128),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('PARALYZED')
-                  },
-                  {
-                    id: S.actionId(24, 129),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END',
-                    savingThrow: {
-                      id: S.actionId(24, 130),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 18
+                  outcomes: [
+                    {
+                      id: S.actionId(24, 126),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('DEAFENED')
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  },
-                  {
-                    id: S.actionId(24, 131),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Second roar',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions: `This is the sphinx's second roar since its last long rest, after the first. ${ROAR_HEARING}`
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(24, 127),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('FRIGHTENED'),
+                      recordsSource: true
+                    },
+                    {
+                      id: S.actionId(24, 128),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('PARALYZED')
+                    },
+                    {
+                      id: S.actionId(24, 129),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END',
+                      savingThrow: {
+                        id: S.actionId(24, 130),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 18
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    },
+                    {
+                      id: S.actionId(24, 131),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Second roar',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions: `This is the sphinx's second roar since its last long rest, after the first. ${ROAR_HEARING}`
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -372,32 +381,35 @@ export const androsphinx: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(24, 135)}__result`,
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(24, 136),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('THUNDER'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '8d10'
-                  },
-                  {
-                    id: S.actionId(24, 137),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('PRONE')
-                  },
-                  {
-                    id: S.actionId(24, 138),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Third roar',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions: `This is the sphinx's third roar since its last long rest, after the second. ${ROAR_HEARING}`
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(24, 135)}__result`,
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(24, 136),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('THUNDER'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '8d10'
+                    },
+                    {
+                      id: S.actionId(24, 137),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('PRONE')
+                    },
+                    {
+                      id: S.actionId(24, 138),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Third roar',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions: `This is the sphinx's third roar since its last long rest, after the second. ${ROAR_HEARING}`
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(24, 139),
@@ -406,21 +418,24 @@ export const androsphinx: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(24, 139)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(24, 140),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('THUNDER'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '8d10',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(24, 139)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(24, 140),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('THUNDER'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '8d10',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -468,18 +483,21 @@ export const androsphinx: CreatureAuthored = {
                   groupType: 'SINGLE',
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: '00000000-0005-0069-0070-001800000000__result',
-                    resultKind: 'SINGLE',
-                    outcomes: [
-                      {
-                        id: '00000000-0005-006a-0070-001800000000',
-                        effectKind: 'TELEPORT',
-                        targetKind: 'SELF',
-                        destinationKind: 'VISIBLE'
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0005-0069-0070-001800000000__result',
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      outcomes: [
+                        {
+                          id: '00000000-0005-006a-0070-001800000000',
+                          effectKind: 'TELEPORT',
+                          targetKind: 'SELF',
+                          destinationKind: 'VISIBLE'
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }

@@ -53,20 +53,23 @@ export const wish: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WISH, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WISH, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve an Unlisted Wish',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'The GM has great latitude in ruling what occurs in such an instance; the greater the wish, the greater the likelihood that something goes wrong.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WISH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WISH, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve an Unlisted Wish',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The GM has great latitude in ruling what occurs in such an instance; the greater the wish, the greater the likelihood that something goes wrong.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

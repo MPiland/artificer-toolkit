@@ -66,49 +66,52 @@ export const arcaneSword: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // The caster attacks through the sword, measured from it: free once on the cast turn,
-            // then as a bonus action. Moving it with that bonus action is a GM ruling (D190a).
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // The caster attacks through the sword, measured from it: free once on the cast turn,
+              // then as a bonus action. Moving it with that bonus action is a GM ruling (D190a).
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH' as const,
+                    offeredTo: 'SOURCE' as const,
+                    activation: ACTIVATION_CODE.BONUS_ACTION,
+                    effectId: ATTACK_EFFECT_ID,
+                    target: 'INVOCATION' as const,
+                    origin: 'CONJURED' as const,
+                    castTurnUse: 'FREE_ONCE' as const
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH' as const,
-                  offeredTo: 'SOURCE' as const,
-                  activation: ACTIVATION_CODE.BONUS_ACTION,
-                  effectId: ATTACK_EFFECT_ID,
-                  target: 'INVOCATION' as const,
-                  origin: 'CONJURED' as const,
-                  castTurnUse: 'FREE_ONCE' as const
+                  id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  label: 'Arcane Sword',
+                  statBlock: {
+                    // The SRD names no size; the sword is drawn in one 5-foot square and hovers.
+                    size: SIZE_CODE.MEDIUM,
+                    damageabilityKind: 'INVULNERABLE',
+                    occupiesSpace: false
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x215, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x214, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                label: 'Arcane Sword',
-                statBlock: {
-                  // The SRD names no size; the sword is drawn in one 5-foot square and hovers.
-                  size: SIZE_CODE.MEDIUM,
-                  damageabilityKind: 'INVULNERABLE',
-                  occupiesSpace: false
-                }
-              },
-              {
-                id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x215, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -141,20 +144,23 @@ export const arcaneSword: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x232, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x233, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FORCE'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '3d10'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x232, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ARCANE_SWORD, 0x233, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FORCE'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '3d10'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

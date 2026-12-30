@@ -36,21 +36,24 @@ export function repellingBlastEffect(rowId: RowId, spellId: string): EffectAutho
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${rowId(0x81)}__result`,
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: rowId(0x82),
-              effectKind: EFFECT_KIND.FORCED_MOVEMENT,
-              direction: 'AWAY_FROM_SOURCE',
-              actionEconomy: 'NONE',
-              distanceMode: 'UP_TO',
-              amount: 10,
-              unit: MEASUREMENT_UNIT_CODE.FEET
-            }
-          ]
-        }
+        results: [
+          {
+            id: `${rowId(0x81)}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: rowId(0x82),
+                effectKind: EFFECT_KIND.FORCED_MOVEMENT,
+                direction: 'AWAY_FROM_SOURCE',
+                actionEconomy: 'NONE',
+                distanceMode: 'UP_TO',
+                amount: 10,
+                unit: MEASUREMENT_UNIT_CODE.FEET
+              }
+            ]
+          }
+        ]
       }
     ]
   }

@@ -93,30 +93,33 @@ export const giantSpider: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(135, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(135, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+3'
-                  },
-                  S.stableAtZeroOnSuccessRuling(S.actionId(135, 920)),
-                  S.constitutionPoisonDamageSave({
-                    id: S.actionId(135, 4),
-                    savingThrowId: S.actionId(135, 901),
-                    dc: 11,
-                    failureDamageId: S.actionId(135, 902),
-                    successDamageId: S.actionId(135, 903),
-                    diceConfig: '2d8',
-                    stableAtZero: { creatureIndex: 135, localIndex: 910 }
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(135, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(135, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+3'
+                    },
+                    S.stableAtZeroOnSuccessRuling(S.actionId(135, 920)),
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(135, 4),
+                      savingThrowId: S.actionId(135, 901),
+                      dc: 11,
+                      failureDamageId: S.actionId(135, 902),
+                      successDamageId: S.actionId(135, 903),
+                      diceConfig: '2d8',
+                      stableAtZero: { creatureIndex: 135, localIndex: 910 }
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -162,15 +165,18 @@ export const giantSpider: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(135, 7) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: webbingOutcomes(135, {
-                  escapeDc: 12,
-                  destroyedRuling:
-                    'The webbing can also be attacked and destroyed (AC 10; hp 5; vulnerability to fire damage; immunity to bludgeoning, poison, and psychic damage). When it is destroyed, the GM ends the hold.'
-                })
-              }
+              results: [
+                {
+                  id: S.actionId(135, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: webbingOutcomes(135, {
+                    escapeDc: 12,
+                    destroyedRuling:
+                      'The webbing can also be attacked and destroyed (AC 10; hp 5; vulnerability to fire damage; immunity to bludgeoning, poison, and psychic damage). When it is destroyed, the GM ends the hold.'
+                  })
+                }
+              ]
             }
           ]
         }

@@ -53,19 +53,22 @@ export const commune: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.COMMUNE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.COMMUNE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Answer the Questions',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions: 'You receive a correct answer for each question.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.COMMUNE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.COMMUNE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Answer the Questions',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions: 'You receive a correct answer for each question.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

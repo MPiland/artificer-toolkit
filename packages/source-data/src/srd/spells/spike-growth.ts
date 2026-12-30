@@ -72,77 +72,83 @@ export const spikeGrowth: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Spike Growth',
-                shape: {
-                  id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x220, 1),
-                  shapeKind: SHAPE_KIND.SPHERE,
-                  radius: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x221, 1),
-                    order: 1,
-                    label: 'Spikes and thorns',
-                    interactionKinds: ['ENTER_OR_PASS_THROUGH' as const],
-                    movementCostMultiplier: 2,
-                    perDistanceMoved: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    behaviors: [
-                      {
-                        id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x222, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: TRIGGER.ACTIVATED,
-                          range: {
-                            id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x223, 1),
-                            rangeKind: RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x224, 1),
-                            order: 1,
-                            pathCode: PATH_CODE.ON_USE,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x224, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Spike Growth',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x220, 1),
+                    shapeKind: SHAPE_KIND.SPHERE,
+                    radius: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x221, 1),
+                      order: 1,
+                      label: 'Spikes and thorns',
+                      interactionKinds: ['ENTER_OR_PASS_THROUGH' as const],
+                      movementCostMultiplier: 2,
+                      perDistanceMoved: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      behaviors: [
+                        {
+                          id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x222, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: TRIGGER.ACTIVATED,
+                            range: {
+                              id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x223, 1),
+                              rangeKind: RANGE_KIND.SELF
+                            }
+                          },
+                          paths: [
+                            {
+                              id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x224, 1),
+                              order: 1,
+                              pathCode: PATH_CODE.ON_USE,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
                                 {
-                                  id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x225, 1),
-                                  effectKind: EFFECT_KIND.DAMAGE,
-                                  damageTypeId: damageTypeId('PIERCING'),
-                                  valueKind: DAMAGE_VALUE_KIND.DICE,
-                                  diceConfig: '2d4',
-                                  scalingKind: SCALING.NONE
+                                  id: `${spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x224, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [
+                                    {
+                                      id: spellChildId(SPELL_IDS.SPIKE_GROWTH, 0x225, 1),
+                                      effectKind: EFFECT_KIND.DAMAGE,
+                                      damageTypeId: damageTypeId('PIERCING'),
+                                      valueKind: DAMAGE_VALUE_KIND.DICE,
+                                      diceConfig: '2d4',
+                                      scalingKind: SCALING.NONE
+                                    }
+                                  ]
                                 }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

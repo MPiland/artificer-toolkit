@@ -160,29 +160,32 @@ export const conjureFey: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONJURE_FEY, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CONJURE_FEY, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONJURE_FEY, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                // The creature has its own initiative and turns (D200) and is fey whatever form it
-                // takes; when Concentration breaks it stays and turns hostile. Its 1-hour limit once
-                // uncontrolled and the higher slots' challenge rating are GM rulings.
-                turnTiming: 'OWN_INITIATIVE',
-                turnsHostileOnRelease: true,
-                forms: conjuredCreatureForms(SPELL_IDS.CONJURE_FEY, feyForms),
-                creatureTypeIds: [creatureTypeId('FEY')]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONJURE_FEY, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CONJURE_FEY, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONJURE_FEY, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  // The creature has its own initiative and turns (D200) and is fey whatever form it
+                  // takes; when Concentration breaks it stays and turns hostile. Its 1-hour limit once
+                  // uncontrolled and the higher slots' challenge rating are GM rulings.
+                  turnTiming: 'OWN_INITIATIVE',
+                  turnsHostileOnRelease: true,
+                  forms: conjuredCreatureForms(SPELL_IDS.CONJURE_FEY, feyForms),
+                  creatureTypeIds: [creatureTypeId('FEY')]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

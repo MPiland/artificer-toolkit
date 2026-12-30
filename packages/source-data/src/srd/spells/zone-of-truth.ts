@@ -66,25 +66,28 @@ export const zoneOfTruth: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ZONE_OF_TRUTH, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ZONE_OF_TRUTH, 0x202, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ZONE_OF_TRUTH, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Judge Truthfulness',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'Such a creature can be evasive in its answers as long as it remains within the boundaries of the truth.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ZONE_OF_TRUTH, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ZONE_OF_TRUTH, 0x202, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ZONE_OF_TRUTH, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Judge Truthfulness',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'Such a creature can be evasive in its answers as long as it remains within the boundaries of the truth.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

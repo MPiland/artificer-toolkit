@@ -70,25 +70,28 @@ export const geas: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GEAS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GEAS, 0x213, 1),
-              durationKind: DURATION_KIND.DAY,
-              amount: 30
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GEAS, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Judge Instruction Violations',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'While the creature is charmed by you, it takes 5d10 psychic damage each time it acts in a manner directly counter to your instructions, but no more than once each day.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GEAS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GEAS, 0x213, 1),
+                durationKind: DURATION_KIND.DAY,
+                amount: 30
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GEAS, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Judge Instruction Violations',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'While the creature is charmed by you, it takes 5d10 psychic damage each time it acts in a manner directly counter to your instructions, but no more than once each day.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

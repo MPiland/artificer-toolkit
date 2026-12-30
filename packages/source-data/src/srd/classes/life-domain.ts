@@ -70,25 +70,28 @@ function divineStrikeEffect(variant: 'MELEE' | 'RANGED'): EffectAuthored {
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
         usage: PATH_USAGE.ONCE_PER_TURN,
-        resultBlock: {
-          id: id(1),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: id(2),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: damageTypeId('RADIANT'),
-              valueKind: 'DICE',
-              scalingKind: SCALING.PER_LEVEL,
-              scalingSource: 'CLASS_LEVEL',
-              classId: CLASS_IDS.CLERIC,
-              levels: [
-                { id: id(3), level: 8, order: 1, diceConfig: '1d8' },
-                { id: id(4), level: 14, order: 2, diceConfig: '2d8' }
-              ]
-            }
-          ]
-        }
+        results: [
+          {
+            id: id(1),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: id(2),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: damageTypeId('RADIANT'),
+                valueKind: 'DICE',
+                scalingKind: SCALING.PER_LEVEL,
+                scalingSource: 'CLASS_LEVEL',
+                classId: CLASS_IDS.CLERIC,
+                levels: [
+                  { id: id(3), level: 8, order: 1, diceConfig: '1d8' },
+                  { id: id(4), level: 14, order: 2, diceConfig: '2d8' }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -227,23 +230,26 @@ export const lifeDomainCleric: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(C, 0xd1, 2),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(C, 0xd2, 2),
-                    effectKind: EFFECT_KIND.HEAL,
-                    valueKind: 'POOL',
-                    scalingKind: SCALING.PER_LEVEL,
-                    scalingSource: SCALING_SOURCE.CLASS_LEVEL,
-                    classId: CLASS_IDS.CLERIC,
-                    multiplier: 5,
-                    splitKind: 'CASTER_DIVIDES',
-                    splitCeiling: { numerator: 1, denominator: 2 }
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(C, 0xd1, 2),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(C, 0xd2, 2),
+                      effectKind: EFFECT_KIND.HEAL,
+                      valueKind: 'POOL',
+                      scalingKind: SCALING.PER_LEVEL,
+                      scalingSource: SCALING_SOURCE.CLASS_LEVEL,
+                      classId: CLASS_IDS.CLERIC,
+                      multiplier: 5,
+                      splitKind: 'CASTER_DIVIDES',
+                      splitCeiling: { numerator: 1, denominator: 2 }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

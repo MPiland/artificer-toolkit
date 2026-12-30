@@ -89,20 +89,23 @@ export const giantScorpion: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(132, 6) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(132, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(132, 6) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(132, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+2'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(132, 7),
@@ -111,11 +114,14 @@ export const giantScorpion: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(132, 7) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [S.grappledOutcome(132, { localIndex: 1, escapeDc: 12, heldAtOnce: 2 })]
-              }
+              results: [
+                {
+                  id: S.actionId(132, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [S.grappledOutcome(132, { localIndex: 1, escapeDc: 12, heldAtOnce: 2 })]
+                }
+              ]
             }
           ]
         }
@@ -157,28 +163,31 @@ export const giantScorpion: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(132, 10) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(132, 10),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10+2'
-                  },
-                  S.constitutionPoisonDamageSave({
-                    id: S.actionId(132, 11),
-                    savingThrowId: S.actionId(132, 901),
-                    dc: 12,
-                    failureDamageId: S.actionId(132, 902),
-                    successDamageId: S.actionId(132, 903),
-                    diceConfig: '4d10'
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(132, 10) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(132, 10),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10+2'
+                    },
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(132, 11),
+                      savingThrowId: S.actionId(132, 901),
+                      dc: 12,
+                      failureDamageId: S.actionId(132, 902),
+                      successDamageId: S.actionId(132, 903),
+                      diceConfig: '4d10'
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

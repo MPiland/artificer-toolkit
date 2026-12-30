@@ -64,32 +64,35 @@ export const floatingDisk: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLOATING_DISK, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FLOATING_DISK, 0x214, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLOATING_DISK, 0x213, 1),
-                // Its 500-pound load, following its caster beyond 20 feet, the 10-foot elevation it
-                // can't cross and the spell ending beyond 100 feet are GM rulings; moving it is an
-                // ordinary token move.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                statBlock: {
-                  // A plane of force 3 feet across, drawn in one 5-foot square, that floats above
-                  // the ground and takes no harm: the SRD gives it no Armor Class or hit points.
-                  size: SIZE_CODE.SMALL,
-                  damageabilityKind: 'INVULNERABLE',
-                  occupiesSpace: false
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLOATING_DISK, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FLOATING_DISK, 0x214, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLOATING_DISK, 0x213, 1),
+                  // Its 500-pound load, following its caster beyond 20 feet, the 10-foot elevation it
+                  // can't cross and the spell ending beyond 100 feet are GM rulings; moving it is an
+                  // ordinary token move.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  statBlock: {
+                    // A plane of force 3 feet across, drawn in one 5-foot square, that floats above
+                    // the ground and takes no harm: the SRD gives it no Armor Class or hit points.
+                    size: SIZE_CODE.SMALL,
+                    damageabilityKind: 'INVULNERABLE',
+                    occupiesSpace: false
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

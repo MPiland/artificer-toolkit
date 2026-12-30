@@ -118,28 +118,31 @@ export const ancientCopperDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5710, 15) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5710, 15),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(5710, 16),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5710, 15) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5710, 15),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(5710, 16),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -181,28 +184,31 @@ export const ancientCopperDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5710, 19) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5710, 19),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(5710, 20),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5710, 19) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5710, 19),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(5710, 20),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -244,28 +250,31 @@ export const ancientCopperDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5710, 23) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5710, 23),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(5710, 24),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5710, 23) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5710, 23),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(5710, 24),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -321,20 +330,23 @@ export const ancientCopperDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5710, 33) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5710, 33),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('ACID'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '14d8'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5710, 33) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5710, 33),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('ACID'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '14d8'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(5710, 34),
@@ -343,21 +355,24 @@ export const ancientCopperDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5710, 34) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5710, 34),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('ACID'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '14d8',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5710, 34) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5710, 34),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('ACID'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '14d8',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -387,82 +402,85 @@ export const ancientCopperDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5710, 900),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(5710, 615),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(5710, 901),
-                    effectKind: S.EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: S.actionId(5710, 902),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'REACTION_COUNT',
-                          domain: {},
-                          modifierKind: 'SET_VALUE',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          payload: { amount: 0 },
-                          order: 1
-                        },
-                        {
-                          id: S.actionId(5710, 903),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'SPEED',
-                          domain: {},
-                          modifierKind: 'MULTIPLY',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          payload: { numerator: 1, denominator: 2 },
-                          order: 2
-                        },
-                        {
-                          id: S.actionId(5710, 904),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ATTACKS_PER_ATTACK_ACTION',
-                          domain: {},
-                          modifierKind: 'CAP_VALUE',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          payload: { amount: 1 },
-                          order: 3
-                        },
-                        {
-                          id: S.actionId(5710, 905),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ACTION_BONUS_ACTION_EXCLUSIVITY',
-                          domain: {},
-                          modifierKind: 'ENABLE',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          order: 4
-                        }
-                      ]
-                    }
+              results: [
+                {
+                  id: S.actionId(5710, 900),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(5710, 615),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(5710, 616),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END',
-                    savingThrow: {
-                      id: S.actionId(5710, 617),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 22
+                  outcomes: [
+                    {
+                      id: S.actionId(5710, 901),
+                      effectKind: S.EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: S.actionId(5710, 902),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'REACTION_COUNT',
+                            domain: {},
+                            modifierKind: 'SET_VALUE',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            payload: { amount: 0 },
+                            order: 1
+                          },
+                          {
+                            id: S.actionId(5710, 903),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'SPEED',
+                            domain: {},
+                            modifierKind: 'MULTIPLY',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            payload: { numerator: 1, denominator: 2 },
+                            order: 2
+                          },
+                          {
+                            id: S.actionId(5710, 904),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ATTACKS_PER_ATTACK_ACTION',
+                            domain: {},
+                            modifierKind: 'CAP_VALUE',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            payload: { amount: 1 },
+                            order: 3
+                          },
+                          {
+                            id: S.actionId(5710, 905),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ACTION_BONUS_ACTION_EXCLUSIVITY',
+                            domain: {},
+                            modifierKind: 'ENABLE',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            order: 4
+                          }
+                        ]
+                      }
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(5710, 616),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END',
+                      savingThrow: {
+                        id: S.actionId(5710, 617),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 22
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -498,17 +516,20 @@ export const ancientCopperDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5710, 41) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5710, 41),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    ...CHANGE_SHAPE_RULING.CR_CAPPED_FORM
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5710, 41) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5710, 41),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      ...CHANGE_SHAPE_RULING.CR_CAPPED_FORM
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -568,28 +589,31 @@ export const ancientCopperDragon: CreatureAuthored = {
                   groupType: 'SEQUENTIAL',
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: '00000000-0005-0020-0070-164e00000000__result',
-                    resultKind: 'SEQUENCE',
-                    outcomes: [
-                      {
-                        id: '00000000-0005-0020-0070-164e00000000',
-                        effectKind: 'DAMAGE',
-                        damageTypeId: '00000000-0000-0000-0004-000200000000',
-                        valueKind: 'DICE',
-                        scalingKind: 'NONE',
-                        diceConfig: '2d6',
-                        bonuses: [
-                          {
-                            id: '00000000-0005-0021-0070-164e00000000',
-                            bonusKind: 'ABILITY_BONUS',
-                            ability: 'STRENGTH',
-                            order: 1
-                          }
-                        ]
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0005-0020-0070-164e00000000__result',
+                      order: 1,
+                      resultKind: 'SEQUENCE',
+                      outcomes: [
+                        {
+                          id: '00000000-0005-0020-0070-164e00000000',
+                          effectKind: 'DAMAGE',
+                          damageTypeId: '00000000-0000-0000-0004-000200000000',
+                          valueKind: 'DICE',
+                          scalingKind: 'NONE',
+                          diceConfig: '2d6',
+                          bonuses: [
+                            {
+                              id: '00000000-0005-0021-0070-164e00000000',
+                              bonusKind: 'ABILITY_BONUS',
+                              ability: 'STRENGTH',
+                              order: 1
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   id: '00000000-0005-0022-0070-164e00000000',
@@ -598,17 +622,20 @@ export const ancientCopperDragon: CreatureAuthored = {
                   groupType: 'SEQUENTIAL',
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: '00000000-0005-0022-0070-164e00000000__result',
-                    resultKind: 'SEQUENCE',
-                    outcomes: [
-                      {
-                        id: '00000000-0005-0022-0070-164e00000000',
-                        effectKind: 'CONDITION',
-                        conditionId: '00000000-0000-0000-0002-000c00000000'
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0005-0022-0070-164e00000000__result',
+                      order: 1,
+                      resultKind: 'SEQUENCE',
+                      outcomes: [
+                        {
+                          id: '00000000-0005-0022-0070-164e00000000',
+                          effectKind: 'CONDITION',
+                          conditionId: '00000000-0000-0000-0002-000c00000000'
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }

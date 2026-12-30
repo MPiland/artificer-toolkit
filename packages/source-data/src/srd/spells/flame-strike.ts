@@ -79,20 +79,23 @@ export const flameStrike: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '4d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '4d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 2),
@@ -101,20 +104,23 @@ export const flameStrike: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 2) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 2),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('RADIANT'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '4d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 2) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 2),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('RADIANT'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '4d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 1),
@@ -123,21 +129,24 @@ export const flameStrike: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '4d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '4d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 2),
@@ -146,21 +155,24 @@ export const flameStrike: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 2) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 2),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('RADIANT'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '4d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 2) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 2),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('RADIANT'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '4d6'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

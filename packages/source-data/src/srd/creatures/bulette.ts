@@ -129,20 +129,23 @@ export const bulette: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(9521, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  leapDamage(9, 'BLUDGEONING', 1),
-                  leapDamage(12, 'SLASHING', 1),
-                  {
-                    id: S.actionId(9521, 15),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('PRONE')
-                  },
-                  leapRuling(16)
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(9521, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    leapDamage(9, 'BLUDGEONING', 1),
+                    leapDamage(12, 'SLASHING', 1),
+                    {
+                      id: S.actionId(9521, 15),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('PRONE')
+                    },
+                    leapRuling(16)
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(9521, 17),
@@ -151,15 +154,18 @@ export const bulette: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(9521, 17) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  leapDamage(18, 'BLUDGEONING', 0.5),
-                  leapDamage(21, 'SLASHING', 0.5),
-                  leapRuling(24)
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(9521, 17) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    leapDamage(18, 'BLUDGEONING', 0.5),
+                    leapDamage(21, 'SLASHING', 0.5),
+                    leapRuling(24)
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -201,28 +207,31 @@ export const bulette: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(9521, 6) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(9521, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d12',
-                    bonuses: [
-                      {
-                        id: S.actionId(9521, 7),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(9521, 6) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(9521, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d12',
+                      bonuses: [
+                        {
+                          id: S.actionId(9521, 7),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

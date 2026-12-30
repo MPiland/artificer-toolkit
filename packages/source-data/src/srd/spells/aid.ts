@@ -66,53 +66,56 @@ export const aid: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.AID, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.AID, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 8
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.AID, 0x214, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.AID, 0x215, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.HIT_POINTS_MAX,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.BONUS,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: {
-                        valueKind: 'SPELL_SLOT_LEVEL',
-                        multiplier: 5,
-                        subtractLevels: 1
-                      },
-                      order: 1
-                    }
-                  ]
-                }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.AID, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.AID, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 8
               },
-              {
-                id: spellChildId(SPELL_IDS.AID, 0x216, 1),
-                effectKind: EFFECT_KIND.HEAL,
-                valueKind: 'FIXED',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: Array.from({ length: 8 }, (_, index) => ({
-                  id: spellChildId(SPELL_IDS.AID, 0x217, index + 1),
-                  level: index + 2,
-                  order: index + 1,
-                  amount: (index + 1) * 5
-                }))
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.AID, 0x214, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.AID, 0x215, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.HIT_POINTS_MAX,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.BONUS,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: {
+                          valueKind: 'SPELL_SLOT_LEVEL',
+                          multiplier: 5,
+                          subtractLevels: 1
+                        },
+                        order: 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.AID, 0x216, 1),
+                  effectKind: EFFECT_KIND.HEAL,
+                  valueKind: 'FIXED',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: Array.from({ length: 8 }, (_, index) => ({
+                    id: spellChildId(SPELL_IDS.AID, 0x217, index + 1),
+                    level: index + 2,
+                    order: index + 1,
+                    amount: (index + 1) * 5
+                  }))
+                }
+              ]
+            }
+          ]
         }
       ]
     }

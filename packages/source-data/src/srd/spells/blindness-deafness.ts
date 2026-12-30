@@ -80,41 +80,44 @@ export const blindnessDeafness: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: conditions.map(({ code, label }, index) => ({
+          results: conditions.map(({ code, label }, index) => ({
             id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x220, index + 1),
             order: index + 1,
             label,
             description:
               'If it fails, the target is either blinded or deafened (your choice) for the duration. At the end of each of its turns, the target can make a Constitution saving throw. On a success, the spell ends.',
-            resultBlock: {
-              id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x221, index + 1),
-              resultKind: 'SEQUENCE' as const,
-              duration: {
-                id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x222, index + 1),
-                durationKind: DURATION_KIND.MINUTE,
-                amount: 1
-              },
-              outcomes: [
-                {
-                  id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x223, index + 1),
-                  effectKind: EFFECT_KIND.CONDITION,
-                  conditionId: conditionTypeId(code)
+            resultBlocks: [
+              {
+                id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x221, index + 1),
+                order: 1,
+                resultKind: 'SEQUENCE' as const,
+                duration: {
+                  id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x222, index + 1),
+                  durationKind: DURATION_KIND.MINUTE,
+                  amount: 1
                 },
-                {
-                  id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x224, index + 1),
-                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                  timing: 'TARGET_TURN_END' as const,
-                  savingThrow: {
-                    id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x225, index + 1),
-                    dcMethod: 'SOURCE_SAVE_DC' as const,
-                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+                outcomes: [
+                  {
+                    id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x223, index + 1),
+                    effectKind: EFFECT_KIND.CONDITION,
+                    conditionId: conditionTypeId(code)
                   },
-                  attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                  onSuccess: { kind: 'END' as const },
-                  onFailure: { kind: 'CONTINUE' as const }
-                }
-              ]
-            }
+                  {
+                    id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x224, index + 1),
+                    effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                    timing: 'TARGET_TURN_END' as const,
+                    savingThrow: {
+                      id: spellChildId(SPELL_IDS.BLINDNESS_DEAFNESS, 0x225, index + 1),
+                      dcMethod: 'SOURCE_SAVE_DC' as const,
+                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+                    },
+                    attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                    onSuccess: { kind: 'END' as const },
+                    onFailure: { kind: 'CONTINUE' as const }
+                  }
+                ]
+              }
+            ]
           }))
         }
       ]

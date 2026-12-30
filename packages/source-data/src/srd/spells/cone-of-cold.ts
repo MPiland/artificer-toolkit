@@ -73,52 +73,55 @@ export const coneOfCold: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('COLD'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 2),
-                    level: 5,
-                    order: 1,
-                    diceConfig: '8d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 3),
-                    level: 6,
-                    order: 2,
-                    diceConfig: '9d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 4),
-                    level: 7,
-                    order: 3,
-                    diceConfig: '10d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 5),
-                    level: 8,
-                    order: 4,
-                    diceConfig: '11d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 6),
-                    level: 9,
-                    order: 5,
-                    diceConfig: '12d8'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('COLD'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 2),
+                      level: 5,
+                      order: 1,
+                      diceConfig: '8d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 3),
+                      level: 6,
+                      order: 2,
+                      diceConfig: '9d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 4),
+                      level: 7,
+                      order: 3,
+                      diceConfig: '10d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 5),
+                      level: 8,
+                      order: 4,
+                      diceConfig: '11d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x213, 6),
+                      level: 9,
+                      order: 5,
+                      diceConfig: '12d8'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 1),
@@ -127,53 +130,56 @@ export const coneOfCold: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('COLD'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 2),
-                    level: 5,
-                    order: 1,
-                    diceConfig: '8d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 3),
-                    level: 6,
-                    order: 2,
-                    diceConfig: '9d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 4),
-                    level: 7,
-                    order: 3,
-                    diceConfig: '10d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 5),
-                    level: 8,
-                    order: 4,
-                    diceConfig: '11d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 6),
-                    level: 9,
-                    order: 5,
-                    diceConfig: '12d8'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('COLD'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 2),
+                      level: 5,
+                      order: 1,
+                      diceConfig: '8d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 3),
+                      level: 6,
+                      order: 2,
+                      diceConfig: '9d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 4),
+                      level: 7,
+                      order: 3,
+                      diceConfig: '10d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 5),
+                      level: 8,
+                      order: 4,
+                      diceConfig: '11d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x216, 6),
+                      level: 9,
+                      order: 5,
+                      diceConfig: '12d8'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

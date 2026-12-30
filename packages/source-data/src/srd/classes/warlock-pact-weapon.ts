@@ -51,51 +51,54 @@ export function pactOfTheBladeEffect(rowId: RowId): EffectAuthored {
           category: EQUIPMENT_CATEGORY_CODE.WEAPON,
           requiredProperties: [EQUIPMENT_PROPERTY_CODE.MELEE]
         },
-        resultBlock: {
-          id: `${rowId(0x81)}__result`,
-          resultKind: 'SEQUENCE',
-          duration: { id: rowId(0x83), durationKind: DURATION_KIND.UNTIL_DISPELLED },
-          lifecycle: {
-            endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CHOSEN_ITEM_RELEASED' }]
-          },
-          outcomes: [
-            {
-              id: rowId(0x82),
-              effectKind: EFFECT_KIND.END_EFFECTS,
-              scope: 'ALL',
-              selectors: [{ kind: 'SAME_EFFECT' }]
+        results: [
+          {
+            id: `${rowId(0x81)}__result`,
+            order: 1,
+            resultKind: 'SEQUENCE',
+            duration: { id: rowId(0x83), durationKind: DURATION_KIND.UNTIL_DISPELLED },
+            lifecycle: {
+              endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CHOSEN_ITEM_RELEASED' }]
             },
-            {
-              id: rowId(0x84),
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              bindsChosenItem: true,
-              grants: {
-                modifiers: [
-                  {
-                    id: rowId(0x85),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.WEAPON_PROFICIENCY,
-                    domain: {},
-                    modifierKind: MODIFIER_KIND.ENABLE,
-                    scope: MODIFIER_SCOPE_KIND.SOURCE,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    order: 1
-                  },
-                  {
-                    id: rowId(0x86),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_TRAIT,
-                    domain: { trait: DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL },
-                    modifierKind: MODIFIER_KIND.ENABLE,
-                    scope: MODIFIER_SCOPE_KIND.SOURCE,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    order: 2
-                  }
-                ]
+            outcomes: [
+              {
+                id: rowId(0x82),
+                effectKind: EFFECT_KIND.END_EFFECTS,
+                scope: 'ALL',
+                selectors: [{ kind: 'SAME_EFFECT' }]
+              },
+              {
+                id: rowId(0x84),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                bindsChosenItem: true,
+                grants: {
+                  modifiers: [
+                    {
+                      id: rowId(0x85),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.WEAPON_PROFICIENCY,
+                      domain: {},
+                      modifierKind: MODIFIER_KIND.ENABLE,
+                      scope: MODIFIER_SCOPE_KIND.SOURCE,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      order: 1
+                    },
+                    {
+                      id: rowId(0x86),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_TRAIT,
+                      domain: { trait: DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL },
+                      modifierKind: MODIFIER_KIND.ENABLE,
+                      scope: MODIFIER_SCOPE_KIND.SOURCE,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      order: 2
+                    }
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -154,29 +157,32 @@ export function lifedrinkerEffect(
             }
           ]
         },
-        resultBlock: {
-          id: `${rowId(0x81)}__result`,
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: rowId(0x82),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: damageTypeId('NECROTIC'),
-              valueKind: DAMAGE_VALUE_KIND.FIXED,
-              scalingKind: SCALING.NONE,
-              amount: 0,
-              bonuses: [
-                {
-                  id: rowId(0x87),
-                  bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                  ability: ABILITY_CODE.CHARISMA,
-                  min: 1,
-                  order: 1
-                }
-              ]
-            }
-          ]
-        }
+        results: [
+          {
+            id: `${rowId(0x81)}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: rowId(0x82),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: damageTypeId('NECROTIC'),
+                valueKind: DAMAGE_VALUE_KIND.FIXED,
+                scalingKind: SCALING.NONE,
+                amount: 0,
+                bonuses: [
+                  {
+                    id: rowId(0x87),
+                    bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                    ability: ABILITY_CODE.CHARISMA,
+                    min: 1,
+                    order: 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }

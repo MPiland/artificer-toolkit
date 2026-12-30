@@ -53,28 +53,31 @@ export const protectionFromPoison: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PROTECTION_FROM_POISON, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PROTECTION_FROM_POISON, 0x212, 1),
-                effectKind: EFFECT_KIND.END_EFFECTS,
-                scope: 'ONE_CHOSEN' as const,
-                selectors: [
-                  { kind: 'CONDITION' as const, conditionIds: [conditionTypeId('POISONED')] }
-                ]
-              },
-              {
-                id: spellChildId(SPELL_IDS.PROTECTION_FROM_POISON, 0x214, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Protection from Poison',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'For the duration, the target has advantage on saving throws against being poisoned, and it has resistance to poison damage.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PROTECTION_FROM_POISON, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PROTECTION_FROM_POISON, 0x212, 1),
+                  effectKind: EFFECT_KIND.END_EFFECTS,
+                  scope: 'ONE_CHOSEN' as const,
+                  selectors: [
+                    { kind: 'CONDITION' as const, conditionIds: [conditionTypeId('POISONED')] }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.PROTECTION_FROM_POISON, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Protection from Poison',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'For the duration, the target has advantage on saving throws against being poisoned, and it has resistance to poison damage.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -68,29 +68,32 @@ export const polymorph: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.POLYMORPH, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.POLYMORPH, 0x214, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.POLYMORPH, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.CREATURE,
-                excessDamageCarriesOver: true,
-                retainsProficiencies: false,
-                formFilter: {
-                  id: spellChildId(SPELL_IDS.POLYMORPH, 0x215, 1),
-                  creatureTypeId: creatureTypeId('BEAST'),
-                  challengeRatingCapKind: 'TARGET'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.POLYMORPH, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.POLYMORPH, 0x214, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.POLYMORPH, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.CREATURE,
+                  excessDamageCarriesOver: true,
+                  retainsProficiencies: false,
+                  formFilter: {
+                    id: spellChildId(SPELL_IDS.POLYMORPH, 0x215, 1),
+                    creatureTypeId: creatureTypeId('BEAST'),
+                    challengeRatingCapKind: 'TARGET'
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

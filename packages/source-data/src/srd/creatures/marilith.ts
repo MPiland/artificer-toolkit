@@ -138,28 +138,31 @@ export const marilith: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(192, 805) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(192, 950),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(192, 1000),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(192, 805) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(192, 950),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(192, 1000),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -198,44 +201,47 @@ export const marilith: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(192, 806) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(192, 960),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(192, 1010),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  S.grappledOutcome(192, {
-                    localIndex: 1,
-                    escapeDc: 19,
-                    heldAtOnce: 1,
-                    largestTarget: S.SIZE_CODE.MEDIUM,
-                    untilEnds: ['RESTRAINED'],
-                    restrictedActionEffectIds: [S.actionId(192, 506)]
-                  }),
-                  {
-                    id: S.actionId(192, 968),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Tail hits the grappled target',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'Until this grapple ends, the marilith automatically hits the grappled target with its tail: the GM treats the attack roll as a hit.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(192, 806) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(192, 960),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(192, 1010),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    S.grappledOutcome(192, {
+                      localIndex: 1,
+                      escapeDc: 19,
+                      heldAtOnce: 1,
+                      largestTarget: S.SIZE_CODE.MEDIUM,
+                      untilEnds: ['RESTRAINED'],
+                      restrictedActionEffectIds: [S.actionId(192, 506)]
+                    }),
+                    {
+                      id: S.actionId(192, 968),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Tail hits the grappled target',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'Until this grapple ends, the marilith automatically hits the grappled target with its tail: the GM treats the attack roll as a hit.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -271,18 +277,21 @@ export const marilith: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(192, 707) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(192, 707),
-                    effectKind: S.EFFECT_KIND.TELEPORT,
-                    targetKind: 'SELF',
-                    destinationKind: 'VISIBLE'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(192, 707) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(192, 707),
+                      effectKind: S.EFFECT_KIND.TELEPORT,
+                      targetKind: 'SELF',
+                      destinationKind: 'VISIBLE'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

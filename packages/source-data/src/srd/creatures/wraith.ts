@@ -110,27 +110,30 @@ export const wraith: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(298, 207),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(298, 208),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('NECROTIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d8+3'
-                  },
-                  S.lifeDrainSave({
-                    id: S.actionId(298, 209),
-                    savingThrowId: S.actionId(298, 216),
-                    dc: 14,
-                    reductionOutcomeId: S.actionId(298, 217),
-                    damageOutcomeId: S.actionId(298, 208)
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(298, 207),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(298, 208),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('NECROTIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d8+3'
+                    },
+                    S.lifeDrainSave({
+                      id: S.actionId(298, 209),
+                      savingThrowId: S.actionId(298, 216),
+                      dc: 14,
+                      reductionOutcomeId: S.actionId(298, 217),
+                      damageOutcomeId: S.actionId(298, 208)
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

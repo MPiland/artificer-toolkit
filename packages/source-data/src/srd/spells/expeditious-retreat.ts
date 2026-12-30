@@ -55,31 +55,34 @@ export const expeditiousRetreat: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.EXPEDITIOUS_RETREAT, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.EXPEDITIOUS_RETREAT, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            // You can take the Dash action as a bonus action on each of your turns until it ends.
-            lifecycle: {
-              grantedActions: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.EXPEDITIOUS_RETREAT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.EXPEDITIOUS_RETREAT, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              // You can take the Dash action as a bonus action on each of your turns until it ends.
+              lifecycle: {
+                grantedActions: [
+                  {
+                    activation: ACTIVATION_CODE.BONUS_ACTION,
+                    actionDefinitionIds: [SRD_BASIC_ACTION_IDS.DASH]
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  activation: ACTIVATION_CODE.BONUS_ACTION,
-                  actionDefinitionIds: [SRD_BASIC_ACTION_IDS.DASH]
+                  id: spellChildId(SPELL_IDS.EXPEDITIOUS_RETREAT, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.EXPEDITIOUS_RETREAT, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     }

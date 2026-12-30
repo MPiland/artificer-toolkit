@@ -80,49 +80,52 @@ export const weird: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WEIRD, 0x215, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.WEIRD, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WEIRD, 0x213, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('FRIGHTENED')
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WEIRD, 0x215, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.WEIRD, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.WEIRD, 0x216, 1),
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END' as const,
-                savingThrow: {
-                  id: spellChildId(SPELL_IDS.WEIRD, 0x217, 1),
-                  dcMethod: 'SOURCE_SAVE_DC' as const,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WEIRD, 0x213, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('FRIGHTENED')
                 },
-                attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                onSuccess: { kind: 'END' as const },
-                onFailure: {
-                  kind: 'OUTCOMES' as const,
-                  endCurrent: false,
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    {
-                      id: spellChildId(SPELL_IDS.WEIRD, 0x218, 1),
-                      effectKind: EFFECT_KIND.DAMAGE,
-                      damageTypeId: damageTypeId('PSYCHIC'),
-                      valueKind: DAMAGE_VALUE_KIND.DICE,
-                      scalingKind: SCALING.NONE,
-                      diceConfig: '4d10'
-                    }
-                  ]
+                {
+                  id: spellChildId(SPELL_IDS.WEIRD, 0x216, 1),
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END' as const,
+                  savingThrow: {
+                    id: spellChildId(SPELL_IDS.WEIRD, 0x217, 1),
+                    dcMethod: 'SOURCE_SAVE_DC' as const,
+                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                  },
+                  attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                  onSuccess: { kind: 'END' as const },
+                  onFailure: {
+                    kind: 'OUTCOMES' as const,
+                    endCurrent: false,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      {
+                        id: spellChildId(SPELL_IDS.WEIRD, 0x218, 1),
+                        effectKind: EFFECT_KIND.DAMAGE,
+                        damageTypeId: damageTypeId('PSYCHIC'),
+                        valueKind: DAMAGE_VALUE_KIND.DICE,
+                        scalingKind: SCALING.NONE,
+                        diceConfig: '4d10'
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

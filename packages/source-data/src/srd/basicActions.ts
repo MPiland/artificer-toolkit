@@ -115,12 +115,14 @@ function selfActionEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: basicActionChildId(actionId, 0x212, 2),
-          resultKind: 'SINGLE' as const,
-          ...resultBlockExtras,
-          outcomes: [outcome]
-        }
+        results: [
+          {
+            id: basicActionChildId(actionId, 0x212, 2),
+            resultKind: 'SINGLE' as const,
+            ...resultBlockExtras,
+            outcomes: [outcome]
+          }
+        ]
       }
     ]
   }
@@ -348,17 +350,20 @@ function firstAidEffect(actionId: string) {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: basicActionChildId(actionId, 0x212, 2),
-          resultKind: 'SINGLE' as const,
-          outcomes: [
-            {
-              id: basicActionChildId(actionId, 0x213, 1),
-              effectKind: EFFECT_KIND.STABILIZE,
-              requiresZeroHitPoints: true as const
-            }
-          ]
-        }
+        results: [
+          {
+            id: basicActionChildId(actionId, 0x212, 2),
+            order: 1,
+            resultKind: 'SINGLE' as const,
+            outcomes: [
+              {
+                id: basicActionChildId(actionId, 0x213, 1),
+                effectKind: EFFECT_KIND.STABILIZE,
+                requiresZeroHitPoints: true as const
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -393,12 +398,14 @@ function selfCheckEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: basicActionChildId(actionId, 0x212, 2),
-          resultKind: 'SINGLE' as const,
-          ...resultBlockExtras,
-          outcomes: [outcome]
-        }
+        results: [
+          {
+            id: basicActionChildId(actionId, 0x212, 2),
+            resultKind: 'SINGLE' as const,
+            ...resultBlockExtras,
+            outcomes: [outcome]
+          }
+        ]
       }
     ]
   }
@@ -451,45 +458,48 @@ function grappleEffect(actionId: string) {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: basicActionChildId(actionId, 0x212, 2),
-          resultKind: 'SINGLE' as const,
-          outcomes: [
-            {
-              id: basicActionChildId(actionId, 0x213, 1),
-              effectKind: EFFECT_KIND.ACTOR_RELATIONSHIP,
-              heldAtOnce: 2,
-              modules: [
-                {
-                  id: basicActionChildId(actionId, 0x216, 1),
-                  order: 1,
-                  kind: 'SOURCE_OCCUPIES_HAND' as const
-                },
-                {
-                  id: basicActionChildId(actionId, 0x216, 2),
-                  order: 2,
-                  kind: 'ESCAPE_CHECK' as const,
-                  activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
-                  checks: ATHLETICS_OR_ACROBATICS,
-                  dc: { kind: 'CONTEST' as const, checks: ATHLETICS },
-                  actorKinds: ['TARGET' as const]
-                },
-                {
-                  id: basicActionChildId(actionId, 0x216, 3),
-                  order: 3,
-                  kind: 'TARGET_DRAGGED' as const
-                }
-              ],
-              conditions: [
-                {
-                  id: basicActionChildId(actionId, 0x217, 1),
-                  effectKind: EFFECT_KIND.CONDITION,
-                  conditionId: grappled.id
-                }
-              ]
-            }
-          ]
-        }
+        results: [
+          {
+            id: basicActionChildId(actionId, 0x212, 2),
+            order: 1,
+            resultKind: 'SINGLE' as const,
+            outcomes: [
+              {
+                id: basicActionChildId(actionId, 0x213, 1),
+                effectKind: EFFECT_KIND.ACTOR_RELATIONSHIP,
+                heldAtOnce: 2,
+                modules: [
+                  {
+                    id: basicActionChildId(actionId, 0x216, 1),
+                    order: 1,
+                    kind: 'SOURCE_OCCUPIES_HAND' as const
+                  },
+                  {
+                    id: basicActionChildId(actionId, 0x216, 2),
+                    order: 2,
+                    kind: 'ESCAPE_CHECK' as const,
+                    activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
+                    checks: ATHLETICS_OR_ACROBATICS,
+                    dc: { kind: 'CONTEST' as const, checks: ATHLETICS },
+                    actorKinds: ['TARGET' as const]
+                  },
+                  {
+                    id: basicActionChildId(actionId, 0x216, 3),
+                    order: 3,
+                    kind: 'TARGET_DRAGGED' as const
+                  }
+                ],
+                conditions: [
+                  {
+                    id: basicActionChildId(actionId, 0x217, 1),
+                    effectKind: EFFECT_KIND.CONDITION,
+                    conditionId: grappled.id
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -549,7 +559,7 @@ function shoveEffect(actionId: string) {
         groupType: PATH_GROUP_TYPE.CHOICE,
         originKind: 'SOURCE' as const,
         selectionKind: 'CHOICE' as const,
-        options: options.map(({ outcome, ...option }, index) => ({
+        results: options.map(({ outcome, ...option }, index) => ({
           id: basicActionChildId(actionId, 0x220, index + 1),
           order: index + 1,
           ...option,

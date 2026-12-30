@@ -84,32 +84,35 @@ export const sunbeam: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SUNBEAM, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            // Blinded until the caster's next turn.
-            duration: {
-              id: spellChildId(SPELL_IDS.SUNBEAM, 0x214, 1),
-              durationKind: DURATION_KIND.ROUND,
-              amount: 1
-            },
-            lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' } },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SUNBEAM, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('RADIANT'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig: '6d8'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SUNBEAM, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              // Blinded until the caster's next turn.
+              duration: {
+                id: spellChildId(SPELL_IDS.SUNBEAM, 0x214, 1),
+                durationKind: DURATION_KIND.ROUND,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.SUNBEAM, 0x216, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('BLINDED')
-              }
-            ]
-          }
+              lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' } },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SUNBEAM, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('RADIANT'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '6d8'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.SUNBEAM, 0x216, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('BLINDED')
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.SUNBEAM, 0x217, 1),
@@ -118,21 +121,24 @@ export const sunbeam: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SUNBEAM, 0x217, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SUNBEAM, 0x217, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('RADIANT'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig: '6d8',
-                multiplier: 0.5
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SUNBEAM, 0x217, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SUNBEAM, 0x217, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('RADIANT'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '6d8',
+                  multiplier: 0.5
+                }
+              ]
+            }
+          ]
         }
       ]
     }

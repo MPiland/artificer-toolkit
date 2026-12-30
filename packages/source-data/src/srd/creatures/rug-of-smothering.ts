@@ -90,82 +90,85 @@ export const rugOfSmothering: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7705, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7705, 3),
-                    effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
-                    heldAtOnce: 1,
-                    modules: [
-                      {
-                        id: S.actionId(7705, 4),
-                        order: 1,
-                        kind: 'TARGET_SIZE_RANGE',
-                        sizeRange: { maximumSizeCode: S.SIZE_CODE.MEDIUM }
-                      },
-                      {
-                        id: S.actionId(7705, 5),
-                        order: 2,
-                        kind: 'TARGET_DRAGGED'
-                      },
-                      {
-                        id: S.actionId(7705, 6),
-                        order: 3,
-                        kind: 'SOURCE_ACTION_TARGET_RESTRICTION',
-                        actionEffectIds: [S.actionId(7705, 1)]
-                      },
-                      {
-                        id: S.actionId(7705, 7),
-                        order: 4,
-                        kind: 'ESCAPE_CHECK',
-                        activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-                        checks: {
-                          skillIds: [SRD_ACROBATICS_SKILL_ID, SRD_ATHLETICS_SKILL_ID].sort(),
-                          abilityDefinitionIds: []
+              results: [
+                {
+                  id: S.actionId(7705, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7705, 3),
+                      effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
+                      heldAtOnce: 1,
+                      modules: [
+                        {
+                          id: S.actionId(7705, 4),
+                          order: 1,
+                          kind: 'TARGET_SIZE_RANGE',
+                          sizeRange: { maximumSizeCode: S.SIZE_CODE.MEDIUM }
                         },
-                        dc: { kind: 'FIXED', value: 13 },
-                        actorKinds: ['TARGET']
-                      },
-                      {
-                        id: S.actionId(7705, 8),
-                        order: 5,
-                        kind: 'TARGET_CAPABILITY_SUPPRESSION',
-                        capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
-                      }
-                    ],
-                    conditions: [
-                      {
-                        id: S.actionId(7705, 9),
-                        effectKind: S.EFFECT_KIND.CONDITION,
-                        conditionId: conditionTypeId('GRAPPLED')
-                      },
-                      {
-                        id: S.actionId(7705, 10),
-                        effectKind: S.EFFECT_KIND.CONDITION,
-                        conditionId: conditionTypeId('RESTRAINED')
-                      },
-                      {
-                        id: S.actionId(7705, 11),
-                        effectKind: S.EFFECT_KIND.CONDITION,
-                        conditionId: conditionTypeId('BLINDED')
-                      }
-                    ],
-                    recurrence: {
-                      turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' },
-                      outcome: {
-                        id: S.actionId(7705, 12),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('BLUDGEONING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '2d6+3'
+                        {
+                          id: S.actionId(7705, 5),
+                          order: 2,
+                          kind: 'TARGET_DRAGGED'
+                        },
+                        {
+                          id: S.actionId(7705, 6),
+                          order: 3,
+                          kind: 'SOURCE_ACTION_TARGET_RESTRICTION',
+                          actionEffectIds: [S.actionId(7705, 1)]
+                        },
+                        {
+                          id: S.actionId(7705, 7),
+                          order: 4,
+                          kind: 'ESCAPE_CHECK',
+                          activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
+                          checks: {
+                            skillIds: [SRD_ACROBATICS_SKILL_ID, SRD_ATHLETICS_SKILL_ID].sort(),
+                            abilityDefinitionIds: []
+                          },
+                          dc: { kind: 'FIXED', value: 13 },
+                          actorKinds: ['TARGET']
+                        },
+                        {
+                          id: S.actionId(7705, 8),
+                          order: 5,
+                          kind: 'TARGET_CAPABILITY_SUPPRESSION',
+                          capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
+                        }
+                      ],
+                      conditions: [
+                        {
+                          id: S.actionId(7705, 9),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('GRAPPLED')
+                        },
+                        {
+                          id: S.actionId(7705, 10),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('RESTRAINED')
+                        },
+                        {
+                          id: S.actionId(7705, 11),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('BLINDED')
+                        }
+                      ],
+                      recurrence: {
+                        turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' },
+                        outcome: {
+                          id: S.actionId(7705, 12),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('BLUDGEONING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '2d6+3'
+                        }
                       }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

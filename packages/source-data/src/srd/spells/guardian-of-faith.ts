@@ -89,96 +89,105 @@ export const guardianOfFaith: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x214, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 8
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE' as const,
-                label: 'Guardian of Faith',
-                shape: guardianReach(0x220),
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x221, 1),
-                    order: 1,
-                    label: 'Approach the guardian',
-                    interactionKinds: ['ENTER_OR_PASS_THROUGH' as const],
-                    // Only creatures hostile to the caster are affected: the caster leaves allies unaffected.
-                    choosesUnaffected: true,
-                    maxApplicationsPerTurn: 1,
-                    behaviors: [
-                      {
-                        id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x222, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: TRIGGER.SAVING_THROW,
-                          savingThrow: {
-                            id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x223, 1),
-                            dcMethod: 'SOURCE_SAVE_DC' as const,
-                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
-                          },
-                          range: {
-                            id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x224, 1),
-                            rangeKind: RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x225, 1),
-                            order: 1,
-                            pathCode: PATH_CODE.ON_SAVE_FAIL,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x225, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [guardianDamage(0x226)]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x214, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 8
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE' as const,
+                  label: 'Guardian of Faith',
+                  shape: guardianReach(0x220),
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x221, 1),
+                      order: 1,
+                      label: 'Approach the guardian',
+                      interactionKinds: ['ENTER_OR_PASS_THROUGH' as const],
+                      // Only creatures hostile to the caster are affected: the caster leaves allies unaffected.
+                      choosesUnaffected: true,
+                      maxApplicationsPerTurn: 1,
+                      behaviors: [
+                        {
+                          id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x222, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: TRIGGER.SAVING_THROW,
+                            savingThrow: {
+                              id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x223, 1),
+                              dcMethod: 'SOURCE_SAVE_DC' as const,
+                              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+                            },
+                            range: {
+                              id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x224, 1),
+                              rangeKind: RANGE_KIND.SELF
                             }
                           },
-                          {
-                            id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x227, 1),
-                            order: 2,
-                            pathCode: PATH_CODE.ON_SAVE_SUCCESS,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x227, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [
+                          paths: [
+                            {
+                              id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x225, 1),
+                              order: 1,
+                              pathCode: PATH_CODE.ON_SAVE_FAIL,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
                                 {
-                                  ...guardianDamage(0x228),
-                                  amountKind: SCALING_AMOUNT_KIND.HALF
+                                  id: `${spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x225, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [guardianDamage(0x226)]
+                                }
+                              ]
+                            },
+                            {
+                              id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x227, 1),
+                              order: 2,
+                              pathCode: PATH_CODE.ON_SAVE_SUCCESS,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x227, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [
+                                    {
+                                      ...guardianDamage(0x228),
+                                      amountKind: SCALING_AMOUNT_KIND.HALF
+                                    }
+                                  ]
                                 }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Dismiss the guardian',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'The guardian vanishes, and the spell ends, once it has dealt a total of 60 damage. The guardian occupies its space.'
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.GUARDIAN_OF_FAITH, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Dismiss the guardian',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The guardian vanishes, and the spell ends, once it has dealt a total of 60 damage. The guardian occupies its space.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

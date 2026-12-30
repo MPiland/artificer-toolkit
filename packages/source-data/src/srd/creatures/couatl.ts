@@ -123,66 +123,69 @@ export const couatl: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(8048, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(8048, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(8048, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(71, 220),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(71, 221),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 13
-                    },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SEQUENCE',
-                      outcomes: [
+              results: [
+                {
+                  id: S.actionId(8048, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(8048, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6',
+                      bonuses: [
                         {
-                          id: S.actionId(71, 222),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('POISONED')
-                        },
-                        {
-                          id: S.actionId(71, 223),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('UNCONSCIOUS')
-                        },
-                        {
-                          id: S.actionId(71, 224),
-                          effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                          label: 'Couatl poison',
-                          reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                          instructions:
-                            'The poison lasts 24 hours, and the target is unconscious until it ends. Another creature can use an action to shake the target awake; the GM ends the unconscious condition then and the poisoned condition after 24 hours.'
+                          id: S.actionId(8048, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
                         }
                       ]
+                    },
+                    {
+                      id: S.actionId(71, 220),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(71, 221),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 13
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SEQUENCE',
+                        outcomes: [
+                          {
+                            id: S.actionId(71, 222),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('POISONED')
+                          },
+                          {
+                            id: S.actionId(71, 223),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('UNCONSCIOUS')
+                          },
+                          {
+                            id: S.actionId(71, 224),
+                            effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                            label: 'Couatl poison',
+                            reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                            instructions:
+                              'The poison lasts 24 hours, and the target is unconscious until it ends. Another creature can use an action to shake the target awake; the GM ends the unconscious condition then and the poisoned condition after 24 hours.'
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -224,28 +227,31 @@ export const couatl: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(8048, 9) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(8048, 9),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(8048, 10),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(8048, 9) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(8048, 9),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(8048, 10),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(8048, 11),
@@ -254,19 +260,22 @@ export const couatl: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(8048, 11) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  S.grappledOutcome(71, {
-                    localIndex: 1,
-                    escapeDc: 15,
-                    heldAtOnce: 1,
-                    largestTarget: S.SIZE_CODE.MEDIUM,
-                    untilEnds: ['RESTRAINED']
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(8048, 11) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    S.grappledOutcome(71, {
+                      localIndex: 1,
+                      escapeDc: 15,
+                      heldAtOnce: 1,
+                      largestTarget: S.SIZE_CODE.MEDIUM,
+                      untilEnds: ['RESTRAINED']
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

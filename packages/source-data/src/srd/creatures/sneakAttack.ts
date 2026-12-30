@@ -87,20 +87,23 @@ export function sneakAttackEffects(
               ]
             }))
           },
-          resultBlock: {
-            id: `${id(2)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: id(3),
-                effectKind: EFFECT_KIND.DAMAGE,
-                usesTriggeringWeaponDamageType: true,
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${id(2)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: id(3),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  usesTriggeringWeaponDamageType: true,
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig
+                }
+              ]
+            }
+          ]
         }
       ]
     }

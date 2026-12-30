@@ -67,53 +67,56 @@ export const huntersMark: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'MOVE_HELD_EFFECT' as const,
+                    offeredTo: 'SOURCE' as const,
+                    when: 'HOLDER_AT_ZERO_HP' as const,
+                    activation: ACTIVATION_CODE.BONUS_ACTION,
+                    range: { amount: 90, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'MOVE_HELD_EFFECT' as const,
-                  offeredTo: 'SOURCE' as const,
-                  when: 'HOLDER_AT_ZERO_HP' as const,
-                  activation: ACTIVATION_CODE.BONUS_ACTION,
-                  range: { amount: 90, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [ATTACK_DOMAIN_CODE.MELEE, ATTACK_DOMAIN_CODE.RANGED].map(
+                      (attackDomain, index) => ({
+                        id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x215, index + 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
+                        domain: { attackDomain },
+                        modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: {
+                          count: 1,
+                          faces: 6,
+                          sign: ROLLED_DIE_SIGN.ADD,
+                          recipient: DAMAGE_DIE_RECIPIENT.SOURCE_DEALS_TO_HOLDER,
+                          damageTypeSource: 'ATTACK' as const
+                        },
+                        order: index + 1
+                      })
+                    )
+                  }
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [ATTACK_DOMAIN_CODE.MELEE, ATTACK_DOMAIN_CODE.RANGED].map(
-                    (attackDomain, index) => ({
-                      id: spellChildId(SPELL_IDS.HUNTERS_MARK, 0x215, index + 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
-                      domain: { attackDomain },
-                      modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: {
-                        count: 1,
-                        faces: 6,
-                        sign: ROLLED_DIE_SIGN.ADD,
-                        recipient: DAMAGE_DIE_RECIPIENT.SOURCE_DEALS_TO_HOLDER,
-                        damageTypeSource: 'ATTACK' as const
-                      },
-                      order: index + 1
-                    })
-                  )
-                }
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     }

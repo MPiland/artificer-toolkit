@@ -166,46 +166,49 @@ function dragonbornAncestryFeatures(
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: ancestryFeatureId(optionIndex, 7) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: ancestryFeatureId(optionIndex, 7),
-                    effectKind: EFFECT_KIND.DAMAGE,
-                    damageTypeId: damageType,
-                    valueKind: 'DICE',
-                    scalingKind: SCALING.PER_LEVEL,
-                    scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
-                    levels: [
-                      {
-                        id: ancestryFeatureId(optionIndex, 8),
-                        level: 1,
-                        order: 1,
-                        diceConfig: '2d6'
-                      },
-                      {
-                        id: ancestryFeatureId(optionIndex, 9),
-                        level: 6,
-                        order: 2,
-                        diceConfig: '3d6'
-                      },
-                      {
-                        id: ancestryFeatureId(optionIndex, 10),
-                        level: 11,
-                        order: 3,
-                        diceConfig: '4d6'
-                      },
-                      {
-                        id: ancestryFeatureId(optionIndex, 11),
-                        level: 16,
-                        order: 4,
-                        diceConfig: '5d6'
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: ancestryFeatureId(optionIndex, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: ancestryFeatureId(optionIndex, 7),
+                      effectKind: EFFECT_KIND.DAMAGE,
+                      damageTypeId: damageType,
+                      valueKind: 'DICE',
+                      scalingKind: SCALING.PER_LEVEL,
+                      scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
+                      levels: [
+                        {
+                          id: ancestryFeatureId(optionIndex, 8),
+                          level: 1,
+                          order: 1,
+                          diceConfig: '2d6'
+                        },
+                        {
+                          id: ancestryFeatureId(optionIndex, 9),
+                          level: 6,
+                          order: 2,
+                          diceConfig: '3d6'
+                        },
+                        {
+                          id: ancestryFeatureId(optionIndex, 10),
+                          level: 11,
+                          order: 3,
+                          diceConfig: '4d6'
+                        },
+                        {
+                          id: ancestryFeatureId(optionIndex, 11),
+                          level: 16,
+                          order: 4,
+                          diceConfig: '5d6'
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: ancestryFeatureId(optionIndex, 12),
@@ -214,47 +217,50 @@ function dragonbornAncestryFeatures(
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: ancestryFeatureId(optionIndex, 12) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: ancestryFeatureId(optionIndex, 12),
-                    effectKind: EFFECT_KIND.DAMAGE,
-                    damageTypeId: damageType,
-                    amountKind: SCALING_AMOUNT_KIND.HALF,
-                    valueKind: 'DICE',
-                    scalingKind: SCALING.PER_LEVEL,
-                    scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
-                    levels: [
-                      {
-                        id: ancestryFeatureId(optionIndex, 13),
-                        level: 1,
-                        order: 1,
-                        diceConfig: '2d6'
-                      },
-                      {
-                        id: ancestryFeatureId(optionIndex, 14),
-                        level: 6,
-                        order: 2,
-                        diceConfig: '3d6'
-                      },
-                      {
-                        id: ancestryFeatureId(optionIndex, 15),
-                        level: 11,
-                        order: 3,
-                        diceConfig: '4d6'
-                      },
-                      {
-                        id: ancestryFeatureId(optionIndex, 16),
-                        level: 16,
-                        order: 4,
-                        diceConfig: '5d6'
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: ancestryFeatureId(optionIndex, 12) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: ancestryFeatureId(optionIndex, 12),
+                      effectKind: EFFECT_KIND.DAMAGE,
+                      damageTypeId: damageType,
+                      amountKind: SCALING_AMOUNT_KIND.HALF,
+                      valueKind: 'DICE',
+                      scalingKind: SCALING.PER_LEVEL,
+                      scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
+                      levels: [
+                        {
+                          id: ancestryFeatureId(optionIndex, 13),
+                          level: 1,
+                          order: 1,
+                          diceConfig: '2d6'
+                        },
+                        {
+                          id: ancestryFeatureId(optionIndex, 14),
+                          level: 6,
+                          order: 2,
+                          diceConfig: '3d6'
+                        },
+                        {
+                          id: ancestryFeatureId(optionIndex, 15),
+                          level: 11,
+                          order: 3,
+                          diceConfig: '4d6'
+                        },
+                        {
+                          id: ancestryFeatureId(optionIndex, 16),
+                          level: 16,
+                          order: 4,
+                          diceConfig: '5d6'
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

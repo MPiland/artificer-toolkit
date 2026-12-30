@@ -99,11 +99,14 @@ const auraResult = (damageType: 'RADIANT' | 'NECROTIC', bucket: number) => ({
                   groupType: PATH_GROUP_TYPE.SINGLE,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: `${spellChildId(SPELL_IDS.SPIRIT_GUARDIANS, bucket + 0x25, 1)}__result`,
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [auraDamage(damageType, bucket + 0x26)]
-                  }
+                  results: [
+                    {
+                      id: `${spellChildId(SPELL_IDS.SPIRIT_GUARDIANS, bucket + 0x25, 1)}__result`,
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [auraDamage(damageType, bucket + 0x26)]
+                    }
+                  ]
                 },
                 {
                   id: spellChildId(SPELL_IDS.SPIRIT_GUARDIANS, bucket + 0x27, 1),
@@ -112,16 +115,19 @@ const auraResult = (damageType: 'RADIANT' | 'NECROTIC', bucket: number) => ({
                   groupType: PATH_GROUP_TYPE.SINGLE,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: `${spellChildId(SPELL_IDS.SPIRIT_GUARDIANS, bucket + 0x27, 1)}__result`,
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
-                      {
-                        ...auraDamage(damageType, bucket + 0x28),
-                        amountKind: SCALING_AMOUNT_KIND.HALF
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: `${spellChildId(SPELL_IDS.SPIRIT_GUARDIANS, bucket + 0x27, 1)}__result`,
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [
+                        {
+                          ...auraDamage(damageType, bucket + 0x28),
+                          amountKind: SCALING_AMOUNT_KIND.HALF
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -181,7 +187,7 @@ export const spiritGuardians: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: [
+          results: [
             { label: 'Radiant', damageType: 'RADIANT' as const, bucket: 0x200 },
             { label: 'Necrotic (evil caster)', damageType: 'NECROTIC' as const, bucket: 0x300 }
           ].map(({ label, damageType, bucket }, index) => ({

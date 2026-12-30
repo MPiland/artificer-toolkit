@@ -105,20 +105,23 @@ function colossusSlayerEffect(variant: 'MELEE' | 'RANGED'): EffectAuthored {
             }
           ]
         },
-        resultBlock: {
-          id: id(5),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: id(6),
-              effectKind: EFFECT_KIND.DAMAGE,
-              usesTriggeringWeaponDamageType: true,
-              valueKind: 'DICE',
-              scalingKind: SCALING.NONE,
-              diceConfig: '1d8'
-            }
-          ]
-        }
+        results: [
+          {
+            id: id(5),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: id(6),
+                effectKind: EFFECT_KIND.DAMAGE,
+                usesTriggeringWeaponDamageType: true,
+                valueKind: 'DICE',
+                scalingKind: SCALING.NONE,
+                diceConfig: '1d8'
+              }
+            ]
+          }
+        ]
       }
     ]
   }

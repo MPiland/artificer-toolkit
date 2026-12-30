@@ -65,29 +65,32 @@ export const imprisonment: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x214, 1),
-              durationKind: DURATION_KIND.UNTIL_DISPELLED
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x2f0, 1),
-                effectKind: EFFECT_KIND.REMOVE_FROM_PLAY,
-                keepsTurn: false
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x214, 1),
+                durationKind: DURATION_KIND.UNTIL_DISPELLED
               },
-              {
-                id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Define the Ending Condition',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'During the casting of the spell, in any of its versions, you can specify a condition that will cause the spell to end and release the target. The condition can be as specific or as elaborate as you choose, but the GM must agree that the condition is reasonable and has a likelihood of coming to pass.'
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.REMOVE_FROM_PLAY,
+                  keepsTurn: false
+                },
+                {
+                  id: spellChildId(SPELL_IDS.IMPRISONMENT, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Define the Ending Condition',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'During the casting of the spell, in any of its versions, you can specify a condition that will cause the spell to end and release the target. The condition can be as specific or as elaborate as you choose, but the GM must agree that the condition is reasonable and has a likelihood of coming to pass.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

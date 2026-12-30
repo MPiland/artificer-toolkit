@@ -155,50 +155,53 @@ function bardicInspirationEffect(): EffectAuthored {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: classRowId(BD, 0x81, 1),
-          resultKind: 'SINGLE',
-          duration: {
-            id: classRowId(BD, 0x83, 1),
-            durationKind: DURATION_KIND.MINUTE,
-            amount: 10
-          },
-          lifecycle: {
-            endTriggers: [
-              { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ABILITY_CHECK' },
-              { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_SAVING_THROW' }
-            ]
-          },
-          outcomes: [
-            {
-              id: classRowId(BD, 0x82, 1),
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: {
-                modifiers: [
-                  {
-                    ...die,
-                    id: classRowId(BD, 0x84, 1),
-                    valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
-                    order: 1
-                  },
-                  {
-                    ...die,
-                    id: classRowId(BD, 0x84, 2),
-                    valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
-                    order: 2
-                  },
-                  ...Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
-                    ...die,
-                    id: classRowId(BD, 0x84, 3 + index),
-                    valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                    domain: { attackDomain },
-                    order: 3 + index
-                  }))
-                ]
+        results: [
+          {
+            id: classRowId(BD, 0x81, 1),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: classRowId(BD, 0x83, 1),
+              durationKind: DURATION_KIND.MINUTE,
+              amount: 10
+            },
+            lifecycle: {
+              endTriggers: [
+                { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ABILITY_CHECK' },
+                { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_SAVING_THROW' }
+              ]
+            },
+            outcomes: [
+              {
+                id: classRowId(BD, 0x82, 1),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: [
+                    {
+                      ...die,
+                      id: classRowId(BD, 0x84, 1),
+                      valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
+                      order: 1
+                    },
+                    {
+                      ...die,
+                      id: classRowId(BD, 0x84, 2),
+                      valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
+                      order: 2
+                    },
+                    ...Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
+                      ...die,
+                      id: classRowId(BD, 0x84, 3 + index),
+                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                      domain: { attackDomain },
+                      order: 3 + index
+                    }))
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -1227,19 +1230,22 @@ export const bard: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(BD, 0x81, 20),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(BD, 0x82, 20),
-                    effectKind: EFFECT_KIND.RESTORE_RESOURCE,
-                    chargeId: bardicInspirationCharge.id,
-                    floor: 1,
-                    whenAtOrBelow: 0
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(BD, 0x81, 20),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(BD, 0x82, 20),
+                      effectKind: EFFECT_KIND.RESTORE_RESOURCE,
+                      chargeId: bardicInspirationCharge.id,
+                      floor: 1,
+                      whenAtOrBelow: 0
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

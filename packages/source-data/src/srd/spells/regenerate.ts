@@ -57,24 +57,27 @@ export const regenerate: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.REGENERATE, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.REGENERATE, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.REGENERATE, 0x212, 1),
-                effectKind: EFFECT_KIND.HEAL,
-                scalingKind: SCALING.NONE,
-                valueKind: 'DICE' as const,
-                diceConfig: '4d8+15'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.REGENERATE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.REGENERATE, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.REGENERATE, 0x212, 1),
+                  effectKind: EFFECT_KIND.HEAL,
+                  scalingKind: SCALING.NONE,
+                  valueKind: 'DICE' as const,
+                  diceConfig: '4d8+15'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.REGENERATE, 0x215, 1),
@@ -83,27 +86,30 @@ export const regenerate: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.REGENERATE, 0x217, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.REGENERATE, 0x216, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            lifecycle: {
-              recurringKind: 'START_OF_TURN' as const
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.REGENERATE, 0x215, 1),
-                effectKind: EFFECT_KIND.HEAL,
-                scalingKind: SCALING.NONE,
-                valueKind: 'FIXED' as const,
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.REGENERATE, 0x217, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.REGENERATE, 0x216, 1),
+                durationKind: DURATION_KIND.HOUR,
                 amount: 1
-              }
-            ]
-          }
+              },
+              lifecycle: {
+                recurringKind: 'START_OF_TURN' as const
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.REGENERATE, 0x215, 1),
+                  effectKind: EFFECT_KIND.HEAL,
+                  scalingKind: SCALING.NONE,
+                  valueKind: 'FIXED' as const,
+                  amount: 1
+                }
+              ]
+            }
+          ]
         }
       ]
     }

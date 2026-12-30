@@ -63,11 +63,14 @@ const createLayerBehavior = (
       groupType: PATH_GROUP_TYPE.SEQUENTIAL,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x13, layer)}__result`,
-        resultKind: 'SEQUENCE',
-        outcomes: failedOutcomes
-      }
+      results: [
+        {
+          id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x13, layer)}__result`,
+          order: 1,
+          resultKind: 'SEQUENCE',
+          outcomes: failedOutcomes
+        }
+      ]
     },
     ...(successfulOutcomes.length > 0
       ? [
@@ -78,11 +81,14 @@ const createLayerBehavior = (
             groupType: PATH_GROUP_TYPE.SEQUENTIAL,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            resultBlock: {
-              id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x14, layer)}__result`,
-              resultKind: 'SEQUENCE' as const,
-              outcomes: successfulOutcomes
-            }
+            results: [
+              {
+                id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x14, layer)}__result`,
+                order: 1,
+                resultKind: 'SEQUENCE' as const,
+                outcomes: successfulOutcomes
+              }
+            ]
           }
         ]
       : [])
@@ -336,22 +342,25 @@ const createProximityBehavior = (formScope: number): ManifestBehaviorAuthored =>
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x83, 1)}__result`,
-        resultKind: 'SINGLE',
-        duration: {
-          id: spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x84, 1),
-          durationKind: DURATION_KIND.MINUTE,
-          amount: 1
-        },
-        outcomes: [
-          {
-            id: spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x85, 1),
-            effectKind: EFFECT_KIND.CONDITION,
-            conditionId: conditionTypeId('BLINDED')
-          }
-        ]
-      }
+      results: [
+        {
+          id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x83, 1)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          duration: {
+            id: spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x84, 1),
+            durationKind: DURATION_KIND.MINUTE,
+            amount: 1
+          },
+          outcomes: [
+            {
+              id: spellChildId(SPELL_IDS.PRISMATIC_WALL, formScope + 0x85, 1),
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: conditionTypeId('BLINDED')
+            }
+          ]
+        }
+      ]
     }
   ]
 })
@@ -436,31 +445,34 @@ export const prismaticWall: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: [
+          results: [
             {
               id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x212, 1),
               order: 1,
               label: 'Wall',
               description:
                 'A shimmering, multicolored plane of light forms a vertical opaque wall-up to 90 feet long, 30 feet high, and 1 inch thick-centered on a point you can see within range.',
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x212, 1)}__result`,
-                resultKind: 'SINGLE' as const,
-                duration: {
-                  id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x213, 1),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 10
-                },
-                outcomes: [
-                  createPrismaticManifest(0x400, 'Prismatic Wall', {
-                    id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x214, 1),
-                    shapeKind: SHAPE_KIND.WALL,
-                    length: { amount: 90, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    height: { amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    thickness: { amount: 1, unit: MEASUREMENT_UNIT_CODE.INCHES }
-                  })
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x212, 1)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  duration: {
+                    id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x213, 1),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 10
+                  },
+                  outcomes: [
+                    createPrismaticManifest(0x400, 'Prismatic Wall', {
+                      id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x214, 1),
+                      shapeKind: SHAPE_KIND.WALL,
+                      length: { amount: 90, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      height: { amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      thickness: { amount: 1, unit: MEASUREMENT_UNIT_CODE.INCHES }
+                    })
+                  ]
+                }
+              ]
             },
             {
               id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x212, 2),
@@ -468,22 +480,25 @@ export const prismaticWall: SpellAuthored = {
               label: 'Sphere',
               description:
                 'Alternatively, you can shape the wall into a sphere up to 30 feet in diameter centered on a point you choose within range.',
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x212, 2)}__result`,
-                resultKind: 'SINGLE' as const,
-                duration: {
-                  id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x213, 2),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 10
-                },
-                outcomes: [
-                  createPrismaticManifest(0x500, 'Prismatic Sphere', {
-                    id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x214, 2),
-                    shapeKind: SHAPE_KIND.SPHERE,
-                    radius: { amount: 15, unit: MEASUREMENT_UNIT_CODE.FEET }
-                  })
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x212, 2)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  duration: {
+                    id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x213, 2),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 10
+                  },
+                  outcomes: [
+                    createPrismaticManifest(0x500, 'Prismatic Sphere', {
+                      id: spellChildId(SPELL_IDS.PRISMATIC_WALL, 0x214, 2),
+                      shapeKind: SHAPE_KIND.SPHERE,
+                      radius: { amount: 15, unit: MEASUREMENT_UNIT_CODE.FEET }
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

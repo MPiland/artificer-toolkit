@@ -55,25 +55,28 @@ export const jump: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.JUMP, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.JUMP, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.JUMP, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Triple Jump Distance',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  "The GM triples the target's jump distance for the duration; the engine has no jump or elevation model."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.JUMP, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.JUMP, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.JUMP, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Triple Jump Distance',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    "The GM triples the target's jump distance for the duration; the engine has no jump or elevation model."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -73,44 +73,47 @@ export const magicCircle: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x214, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Magic Circle',
-                shape: {
-                  id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x2f0, 1),
-                  shapeKind: SHAPE_KIND.CYLINDER,
-                  radius: {
-                    amount: 10,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
-                  },
-                  height: {
-                    amount: 20,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
-                  }
-                }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x214, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Warded creature types',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The game places the cylinder and applies none of its effects. The caster picks one or more of celestials, elementals, fey, fiends and undead, and whether the circle keeps them out or in. A chosen creature can't willingly cross the cylinder's edge that way by nonmagical means, and one that tries teleportation or interplanar travel first makes a Charisma saving throw against the spell save DC. It also has disadvantage on attack rolls against the protected targets and can't charm, frighten or possess them."
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Magic Circle',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x2f0, 1),
+                    shapeKind: SHAPE_KIND.CYLINDER,
+                    radius: {
+                      amount: 10,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    },
+                    height: {
+                      amount: 20,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    }
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.MAGIC_CIRCLE, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Warded creature types',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game places the cylinder and applies none of its effects. The caster picks one or more of celestials, elementals, fey, fiends and undead, and whether the circle keeps them out or in. A chosen creature can't willingly cross the cylinder's edge that way by nonmagical means, and one that tries teleportation or interplanar travel first makes a Charisma saving throw against the spell save DC. It also has disadvantage on attack rolls against the protected targets and can't charm, frighten or possess them."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

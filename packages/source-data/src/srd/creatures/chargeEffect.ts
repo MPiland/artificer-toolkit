@@ -74,58 +74,61 @@ export function chargeEffect(input: {
             }
           ]
         },
-        resultBlock: {
-          id: `${id(2)}__result`,
-          resultKind: 'SEQUENCE' as const,
-          outcomes: [
-            ...(input.damageType === undefined || input.diceConfig === undefined
-              ? []
-              : [
-                  {
-                    id: id(7),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId(input.damageType),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: input.diceConfig
-                  }
-                ]),
-            {
-              id: id(8),
-              effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-              timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-              savingThrow: {
-                id: id(9),
-                dcMethod: 'FIXED_DC',
-                abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.STRENGTH,
-                baseDc: input.dc
-              },
-              attempts: { kind: 'ONCE' },
-              onSuccess: { kind: 'END' },
-              onFailure: {
-                kind: 'OUTCOMES',
-                endCurrent: false,
-                ...(input.pushFeet === undefined
-                  ? { resultKind: 'SINGLE' as const, outcomes: [prone] }
-                  : {
-                      resultKind: 'SEQUENCE' as const,
-                      outcomes: [
-                        {
-                          id: id(11),
-                          effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
-                          direction: 'AWAY_FROM_SOURCE' as const,
-                          actionEconomy: 'NONE' as const,
-                          distanceMode: 'EXACT' as const,
-                          amount: input.pushFeet,
-                          unit: S.MEASUREMENT_UNIT_CODE.FEET
-                        },
-                        prone
-                      ]
-                    })
+        results: [
+          {
+            id: `${id(2)}__result`,
+            order: 1,
+            resultKind: 'SEQUENCE' as const,
+            outcomes: [
+              ...(input.damageType === undefined || input.diceConfig === undefined
+                ? []
+                : [
+                    {
+                      id: id(7),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId(input.damageType),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: input.diceConfig
+                    }
+                  ]),
+              {
+                id: id(8),
+                effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                savingThrow: {
+                  id: id(9),
+                  dcMethod: 'FIXED_DC',
+                  abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.STRENGTH,
+                  baseDc: input.dc
+                },
+                attempts: { kind: 'ONCE' },
+                onSuccess: { kind: 'END' },
+                onFailure: {
+                  kind: 'OUTCOMES',
+                  endCurrent: false,
+                  ...(input.pushFeet === undefined
+                    ? { resultKind: 'SINGLE' as const, outcomes: [prone] }
+                    : {
+                        resultKind: 'SEQUENCE' as const,
+                        outcomes: [
+                          {
+                            id: id(11),
+                            effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
+                            direction: 'AWAY_FROM_SOURCE' as const,
+                            actionEconomy: 'NONE' as const,
+                            distanceMode: 'EXACT' as const,
+                            amount: input.pushFeet,
+                            unit: S.MEASUREMENT_UNIT_CODE.FEET
+                          },
+                          prone
+                        ]
+                      })
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }

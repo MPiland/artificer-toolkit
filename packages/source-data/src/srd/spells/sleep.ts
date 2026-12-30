@@ -87,31 +87,34 @@ export const sleep: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SLEEP, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SLEEP, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            lifecycle: {
-              endTriggers: [
-                { event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const },
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SLEEP, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SLEEP, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              lifecycle: {
+                endTriggers: [
+                  { event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const },
+                  {
+                    event: 'ACTION_USED_ON_HOLDER' as const,
+                    actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  event: 'ACTION_USED_ON_HOLDER' as const,
-                  actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                  id: spellChildId(SPELL_IDS.SLEEP, 0x212, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('UNCONSCIOUS')
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SLEEP, 0x212, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('UNCONSCIOUS')
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     }

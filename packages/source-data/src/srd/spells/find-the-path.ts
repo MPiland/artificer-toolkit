@@ -54,25 +54,28 @@ export const findThePath: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FIND_THE_PATH, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FIND_THE_PATH, 0x213, 1),
-              durationKind: 'DAY',
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FIND_THE_PATH, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Reveal the Route',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'For the duration, as long as you are on the same plane of existence as the destination, you know how far it is and in what direction it lies.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FIND_THE_PATH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FIND_THE_PATH, 0x213, 1),
+                durationKind: 'DAY',
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FIND_THE_PATH, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Reveal the Route',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'For the duration, as long as you are on the same plane of existence as the destination, you know how far it is and in what direction it lies.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -50,20 +50,23 @@ const createBladeBehavior = (scope: number): ManifestBehaviorAuthored => ({
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x13, 1)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x14, 1),
-            effectKind: EFFECT_KIND.DAMAGE,
-            damageTypeId: damageTypeId('SLASHING'),
-            valueKind: 'DICE',
-            scalingKind: SCALING.NONE,
-            diceConfig: '6d10'
-          }
-        ]
-      }
+      results: [
+        {
+          id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x13, 1)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x14, 1),
+              effectKind: EFFECT_KIND.DAMAGE,
+              damageTypeId: damageTypeId('SLASHING'),
+              valueKind: 'DICE',
+              scalingKind: SCALING.NONE,
+              diceConfig: '6d10'
+            }
+          ]
+        }
+      ]
     },
     {
       id: spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x15, 1),
@@ -72,21 +75,24 @@ const createBladeBehavior = (scope: number): ManifestBehaviorAuthored => ({
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x15, 1)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x16, 1),
-            effectKind: EFFECT_KIND.DAMAGE,
-            damageTypeId: damageTypeId('SLASHING'),
-            valueKind: 'DICE',
-            scalingKind: SCALING.NONE,
-            amountKind: SCALING_AMOUNT_KIND.HALF,
-            diceConfig: '6d10'
-          }
-        ]
-      }
+      results: [
+        {
+          id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x15, 1)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: spellChildId(SPELL_IDS.BLADE_BARRIER, scope + 0x16, 1),
+              effectKind: EFFECT_KIND.DAMAGE,
+              damageTypeId: damageTypeId('SLASHING'),
+              valueKind: 'DICE',
+              scalingKind: SCALING.NONE,
+              amountKind: SCALING_AMOUNT_KIND.HALF,
+              diceConfig: '6d10'
+            }
+          ]
+        }
+      ]
     }
   ]
 })
@@ -162,31 +168,34 @@ export const bladeBarrier: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE',
           selectionKind: 'CHOICE',
-          options: [
+          results: [
             {
               id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x213, 1),
               order: 1,
               label: 'Straight Wall',
               description:
                 'You can make a straight wall up to 100 feet long, 20 feet high, and 5 feet thick, or a ringed wall up to 60 feet in diameter, 20 feet high, and 5 feet thick.',
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, 0x213, 1)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x214, 1),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 10
-                },
-                outcomes: [
-                  createBladeManifest(0x400, 'Blade Barrier Wall', {
-                    id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x401, 1),
-                    shapeKind: SHAPE_KIND.WALL,
-                    length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    thickness: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
-                  })
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, 0x213, 1)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x214, 1),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 10
+                  },
+                  outcomes: [
+                    createBladeManifest(0x400, 'Blade Barrier Wall', {
+                      id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x401, 1),
+                      shapeKind: SHAPE_KIND.WALL,
+                      length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      thickness: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
+                    })
+                  ]
+                }
+              ]
             },
             {
               id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x213, 2),
@@ -194,28 +203,31 @@ export const bladeBarrier: SpellAuthored = {
               label: 'Ringed Wall',
               description:
                 'You can make a straight wall up to 100 feet long, 20 feet high, and 5 feet thick, or a ringed wall up to 60 feet in diameter, 20 feet high, and 5 feet thick.',
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, 0x213, 2)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x214, 2),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 10
-                },
-                outcomes: [
-                  createBladeManifest(
-                    0x500,
-                    'Blade Barrier Ring',
-                    {
-                      id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x501, 1),
-                      shapeKind: SHAPE_KIND.CYLINDER,
-                      radius: { amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET },
-                      height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                    },
-                    true
-                  )
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.BLADE_BARRIER, 0x213, 2)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x214, 2),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 10
+                  },
+                  outcomes: [
+                    createBladeManifest(
+                      0x500,
+                      'Blade Barrier Ring',
+                      {
+                        id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x501, 1),
+                        shapeKind: SHAPE_KIND.CYLINDER,
+                        radius: { amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET },
+                        height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                      },
+                      true
+                    )
+                  ]
+                }
+              ]
             }
           ]
         }

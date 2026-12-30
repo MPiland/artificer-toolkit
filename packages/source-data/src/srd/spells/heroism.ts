@@ -63,38 +63,41 @@ export const heroism: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HEROISM, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HEROISM, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HEROISM, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.HEROISM, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ADD_OPTION,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: {
-                        conditionTypeId: conditionTypeId('FRIGHTENED')
-                      },
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HEROISM, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HEROISM, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.HEROISM, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.HEROISM, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ADD_OPTION,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: {
+                          conditionTypeId: conditionTypeId('FRIGHTENED')
+                        },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.HEROISM, 0x215, 1),
@@ -103,36 +106,39 @@ export const heroism: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HEROISM, 0x218, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HEROISM, 0x216, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            lifecycle: {
-              recurringKind: 'START_OF_TURN'
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HEROISM, 0x215, 1),
-                effectKind: EFFECT_KIND.HEAL,
-                temporary: true,
-                valueKind: 'FIXED',
-                scalingKind: SCALING.NONE,
-                amount: 0,
-                bonuses: [
-                  {
-                    id: spellChildId(SPELL_IDS.HEROISM, 0x217, 1),
-                    bonusKind: 'ABILITY_BONUS',
-                    ability: SPELLCASTING_ABILITY_REFERENCE,
-                    order: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HEROISM, 0x218, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HEROISM, 0x216, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              lifecycle: {
+                recurringKind: 'START_OF_TURN'
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.HEROISM, 0x215, 1),
+                  effectKind: EFFECT_KIND.HEAL,
+                  temporary: true,
+                  valueKind: 'FIXED',
+                  scalingKind: SCALING.NONE,
+                  amount: 0,
+                  bonuses: [
+                    {
+                      id: spellChildId(SPELL_IDS.HEROISM, 0x217, 1),
+                      bonusKind: 'ABILITY_BONUS',
+                      ability: SPELLCASTING_ABILITY_REFERENCE,
+                      order: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

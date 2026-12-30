@@ -57,34 +57,37 @@ export const continualFlame: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONTINUAL_FLAME, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CONTINUAL_FLAME, 0x213, 1),
-              durationKind: DURATION_KIND.UNTIL_DISPELLED
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONTINUAL_FLAME, 0x214, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.OBJECT,
-                label: 'Continual Flame',
-                attachmentKind: 'TOUCHED_OBJECT',
-                light: {
-                  bright: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  dimAdditional: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                properties: [
-                  'NO_HEAT',
-                  'NO_OXYGEN_USE',
-                  'CANNOT_BE_SMOTHERED',
-                  'CANNOT_BE_QUENCHED',
-                  'CAN_BE_COVERED_OR_HIDDEN'
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONTINUAL_FLAME, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CONTINUAL_FLAME, 0x213, 1),
+                durationKind: DURATION_KIND.UNTIL_DISPELLED
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONTINUAL_FLAME, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.OBJECT,
+                  label: 'Continual Flame',
+                  attachmentKind: 'TOUCHED_OBJECT',
+                  light: {
+                    bright: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    dimAdditional: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  properties: [
+                    'NO_HEAT',
+                    'NO_OXYGEN_USE',
+                    'CANNOT_BE_SMOTHERED',
+                    'CANNOT_BE_QUENCHED',
+                    'CAN_BE_COVERED_OR_HIDDEN'
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

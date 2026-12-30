@@ -38,21 +38,24 @@ const createDamageTableRow = (
   order: rollValue,
   rollValue,
   resolutionKind: 'RESULT' as const,
-  resultBlock: {
-    id: `${spellChildId(SPELL_IDS.PRISMATIC_SPRAY, rowScope, rollValue)}__result`,
-    resultKind: 'SINGLE' as const,
-    outcomes: [
-      {
-        id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, outcomeScope, rollValue),
-        effectKind: EFFECT_KIND.DAMAGE,
-        damageTypeId: damageTypeId(damageCode),
-        ...(half ? { amountKind: SCALING_AMOUNT_KIND.HALF } : {}),
-        valueKind: 'DICE' as const,
-        scalingKind: SCALING.NONE,
-        diceConfig: '10d6'
-      }
-    ]
-  }
+  resultBlocks: [
+    {
+      id: `${spellChildId(SPELL_IDS.PRISMATIC_SPRAY, rowScope, rollValue)}__result`,
+      order: 1,
+      resultKind: 'SINGLE' as const,
+      outcomes: [
+        {
+          id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, outcomeScope, rollValue),
+          effectKind: EFFECT_KIND.DAMAGE,
+          damageTypeId: damageTypeId(damageCode),
+          ...(half ? { amountKind: SCALING_AMOUNT_KIND.HALF } : {}),
+          valueKind: 'DICE' as const,
+          scalingKind: SCALING.NONE,
+          diceConfig: '10d6'
+        }
+      ]
+    }
+  ]
 })
 
 const createRepeatTableRow = (rowScope: number) => ({
@@ -125,7 +128,7 @@ export const prismaticSpray: SpellAuthored = {
           selectionKind: 'ROLL_TABLE' as const,
           rollTableKind: 'EXACT' as const,
           dieConfig: '1d8',
-          rows: [
+          results: [
             createDamageTableRow(0x220, 0x230, 1, 'FIRE', false),
             createDamageTableRow(0x220, 0x230, 2, 'ACID', false),
             createDamageTableRow(0x220, 0x230, 3, 'LIGHTNING', false),
@@ -136,96 +139,102 @@ export const prismaticSpray: SpellAuthored = {
               order: 6,
               rollValue: 6,
               resolutionKind: 'RESULT' as const,
-              resultBlock: {
-                id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x221, 6),
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x230, 6),
-                    effectKind: EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('RESTRAINED')
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x231, 6),
-                    effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END' as const,
-                    savingThrow: {
-                      id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x232, 6),
-                      dcMethod: 'SOURCE_SAVE_DC' as const,
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+              resultBlocks: [
+                {
+                  id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x221, 6),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x230, 6),
+                      effectKind: EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('RESTRAINED')
                     },
-                    attempts: {
-                      kind: 'THRESHOLDS' as const,
-                      successesToEnd: 3,
-                      failuresToResolve: 3,
-                      consecutive: false
-                    },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: {
-                      kind: 'OUTCOMES' as const,
-                      endCurrent: true,
-                      resultKind: 'SINGLE' as const,
-                      outcomes: [
-                        {
-                          id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x233, 6),
-                          effectKind: EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('PETRIFIED')
-                        }
-                      ]
+                    {
+                      id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x231, 6),
+                      effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END' as const,
+                      savingThrow: {
+                        id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x232, 6),
+                        dcMethod: 'SOURCE_SAVE_DC' as const,
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+                      },
+                      attempts: {
+                        kind: 'THRESHOLDS' as const,
+                        successesToEnd: 3,
+                        failuresToResolve: 3,
+                        consecutive: false
+                      },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: {
+                        kind: 'OUTCOMES' as const,
+                        endCurrent: true,
+                        resultKind: 'SINGLE' as const,
+                        outcomes: [
+                          {
+                            id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x233, 6),
+                            effectKind: EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('PETRIFIED')
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             },
             {
               id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x220, 7),
               order: 7,
               rollValue: 7,
               resolutionKind: 'RESULT' as const,
-              resultBlock: {
-                id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x221, 7),
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x230, 7),
-                    effectKind: EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('BLINDED')
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x231, 7),
-                    effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'SOURCE_NEXT_TURN_START' as const,
-                    savingThrow: {
-                      id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x232, 7),
-                      dcMethod: 'SOURCE_SAVE_DC' as const,
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+              resultBlocks: [
+                {
+                  id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x221, 7),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x230, 7),
+                      effectKind: EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('BLINDED')
                     },
-                    attempts: { kind: 'ONCE' as const },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: {
-                      kind: 'OUTCOMES' as const,
-                      endCurrent: true,
-                      resultKind: 'SEQUENCE' as const,
-                      outcomes: [
-                        {
-                          id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x233, 7),
-                          effectKind: EFFECT_KIND.TELEPORT,
-                          targetKind: 'TARGET' as const,
-                          destinationKind: 'SPECIAL' as const
-                        },
-                        {
-                          id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x234, 7),
-                          effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                          label: 'Choose destination plane',
-                          reasonCode: 'GM_CHOICE' as const,
-                          instructions:
-                            "If it fails that save, the creature is transported to another plane of existence of the GM's choosing and is no longer blinded."
-                        }
-                      ]
+                    {
+                      id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x231, 7),
+                      effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'SOURCE_NEXT_TURN_START' as const,
+                      savingThrow: {
+                        id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x232, 7),
+                        dcMethod: 'SOURCE_SAVE_DC' as const,
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                      },
+                      attempts: { kind: 'ONCE' as const },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: {
+                        kind: 'OUTCOMES' as const,
+                        endCurrent: true,
+                        resultKind: 'SEQUENCE' as const,
+                        outcomes: [
+                          {
+                            id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x233, 7),
+                            effectKind: EFFECT_KIND.TELEPORT,
+                            targetKind: 'TARGET' as const,
+                            destinationKind: 'SPECIAL' as const
+                          },
+                          {
+                            id: spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x234, 7),
+                            effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                            label: 'Choose destination plane',
+                            reasonCode: 'GM_CHOICE' as const,
+                            instructions:
+                              "If it fails that save, the creature is transported to another plane of existence of the GM's choosing and is no longer blinded."
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             },
             createRepeatTableRow(0x220)
           ]
@@ -239,7 +248,7 @@ export const prismaticSpray: SpellAuthored = {
           selectionKind: 'ROLL_TABLE' as const,
           rollTableKind: 'EXACT' as const,
           dieConfig: '1d8',
-          rows: [
+          results: [
             createDamageTableRow(0x240, 0x250, 1, 'FIRE', true),
             createDamageTableRow(0x240, 0x250, 2, 'ACID', true),
             createDamageTableRow(0x240, 0x250, 3, 'LIGHTNING', true),
@@ -251,11 +260,14 @@ export const prismaticSpray: SpellAuthored = {
               order: rollValue,
               rollValue,
               resolutionKind: 'RESULT' as const,
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x240, rollValue)}__result`,
-                resultKind: 'SINGLE' as const,
-                outcomes: []
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.PRISMATIC_SPRAY, 0x240, rollValue)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: []
+                }
+              ]
             })),
             createRepeatTableRow(0x240)
           ]

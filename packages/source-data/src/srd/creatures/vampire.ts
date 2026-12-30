@@ -125,21 +125,24 @@ export const vampire: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(277, 209),
-                resultKind: 'SINGLE',
-                gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
-                suppressedByDamageTypeIds: [S.damageTypeId('RADIANT')],
-                outcomes: [
-                  {
-                    id: S.actionId(277, 210),
-                    effectKind: S.EFFECT_KIND.HEAL,
-                    valueKind: 'FIXED',
-                    scalingKind: S.SCALING.NONE,
-                    amount: 20
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(277, 209),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
+                  suppressedByDamageTypeIds: [S.damageTypeId('RADIANT')],
+                  outcomes: [
+                    {
+                      id: S.actionId(277, 210),
+                      effectKind: S.EFFECT_KIND.HEAL,
+                      valueKind: 'FIXED',
+                      scalingKind: S.SCALING.NONE,
+                      amount: 20
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -204,20 +207,23 @@ export const vampire: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(277, 251),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(277, 253),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Harmed by Running Water',
-                    instructions:
-                      'The vampire takes 20 acid damage if it ends its turn in running water.',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(277, 251),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(277, 253),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Harmed by Running Water',
+                      instructions:
+                        'The vampire takes 20 acid damage if it ends its turn in running water.',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -255,20 +261,23 @@ export const vampire: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(277, 255),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(277, 256),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Sunlight Hypersensitivity',
-                    instructions:
-                      'The vampire takes 20 radiant damage when it starts its turn in sunlight.',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(277, 255),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(277, 256),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Sunlight Hypersensitivity',
+                      instructions:
+                        'The vampire takes 20 radiant damage when it starts its turn in sunlight.',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -333,39 +342,45 @@ export const vampire: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.CHOICE,
               originKind: 'SOURCE',
               selectionKind: 'CHOICE',
-              options: [
+              results: [
                 {
                   id: S.actionId(277, 229),
                   order: 1,
                   label: 'Damage',
                   description: 'Deals 8 (1d8 + 4) bludgeoning damage.',
-                  resultBlock: {
-                    id: S.actionId(277, 227),
-                    resultKind: 'SINGLE',
-                    outcomes: [
-                      {
-                        id: S.actionId(277, 228),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('BLUDGEONING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '1d8+4'
-                      }
-                    ]
-                  }
+                  resultBlocks: [
+                    {
+                      id: S.actionId(277, 227),
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      outcomes: [
+                        {
+                          id: S.actionId(277, 228),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('BLUDGEONING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '1d8+4'
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   id: S.actionId(277, 258),
                   order: 2,
                   label: 'Grapple',
                   description: 'Instead of dealing damage, grapples the target (escape DC 18).',
-                  resultBlock: {
-                    id: S.actionId(277, 259),
-                    resultKind: 'SINGLE',
-                    outcomes: [
-                      S.grappledOutcome(277, { localIndex: 1, escapeDc: 18, heldAtOnce: 1 })
-                    ]
-                  }
+                  resultBlocks: [
+                    {
+                      id: S.actionId(277, 259),
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      outcomes: [
+                        S.grappledOutcome(277, { localIndex: 1, escapeDc: 18, heldAtOnce: 1 })
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -406,36 +421,39 @@ export const vampire: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(277, 233),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(277, 234),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+4'
-                  },
-                  {
-                    id: S.actionId(277, 235),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('NECROTIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d6'
-                  },
-                  {
-                    id: S.actionId(277, 236),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Life drain',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      "The bite works only on a willing creature or one that is grappled, incapacitated, or restrained by the vampire. The target's hit point maximum is reduced by the necrotic damage taken, and the vampire regains hit points equal to that amount. The reduction lasts until the target finishes a long rest, and the target dies if its hit point maximum drops to 0."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(277, 233),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(277, 234),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+4'
+                    },
+                    {
+                      id: S.actionId(277, 235),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('NECROTIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d6'
+                    },
+                    {
+                      id: S.actionId(277, 236),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Life drain',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        "The bite works only on a willing creature or one that is grappled, incapacitated, or restrained by the vampire. The target's hit point maximum is reduced by the necrotic damage taken, and the vampire regains hit points equal to that amount. The reduction lasts until the target finishes a long rest, and the target dies if its hit point maximum drops to 0."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -480,39 +498,44 @@ export const vampire: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(277, 261),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(277, 262),
-                  durationKind: DURATION_KIND.HOUR,
-                  amount: 24
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(277, 263),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('CHARMED')
+              results: [
+                {
+                  id: S.actionId(277, 261),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(277, 262),
+                    durationKind: DURATION_KIND.HOUR,
+                    amount: 24
                   },
-                  {
-                    // Each time the vampire or its companions do anything harmful to the target,
-                    // it repeats the save; no save at the end of its turns.
-                    id: S.actionId(277, 264),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.ON_TRIGGERS_ONLY,
-                    repeatTriggers: [{ kind: 'DAMAGE_TAKEN' as const, by: 'SOURCE_SIDE' as const }],
-                    savingThrow: {
-                      id: S.actionId(277, 265),
-                      dcMethod: 'FIXED_DC' as const,
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 17
+                  outcomes: [
+                    {
+                      id: S.actionId(277, 263),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('CHARMED')
                     },
-                    attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: { kind: 'CONTINUE' as const }
-                  }
-                ]
-              }
+                    {
+                      // Each time the vampire or its companions do anything harmful to the target,
+                      // it repeats the save; no save at the end of its turns.
+                      id: S.actionId(277, 264),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.ON_TRIGGERS_ONLY,
+                      repeatTriggers: [
+                        { kind: 'DAMAGE_TAKEN' as const, by: 'SOURCE_SIDE' as const }
+                      ],
+                      savingThrow: {
+                        id: S.actionId(277, 265),
+                        dcMethod: 'FIXED_DC' as const,
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 17
+                      },
+                      attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: { kind: 'CONTINUE' as const }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

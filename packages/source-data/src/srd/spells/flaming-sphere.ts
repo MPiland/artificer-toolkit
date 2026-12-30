@@ -91,86 +91,95 @@ export const flamingSphere: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x214, 1),
-              durationKind: 'MINUTE',
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Flaming Sphere',
-                shape: reach(0x220),
-                move: {
-                  activation: ACTIVATION_CODE.BONUS_ACTION,
-                  maxDistance: { amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x221, 1),
-                    order: 1,
-                    label: 'End a turn beside the sphere',
-                    interactionKinds: ['END_TURN_IN_SPACE' as const],
-                    behaviors: [
-                      {
-                        id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x222, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: TRIGGER.SAVING_THROW,
-                          savingThrow: {
-                            id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x223, 1),
-                            dcMethod: 'SOURCE_SAVE_DC' as const,
-                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
-                          },
-                          range: {
-                            id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x224, 1),
-                            rangeKind: RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x225, 1),
-                            order: 1,
-                            pathCode: PATH_CODE.ON_SAVE_FAIL,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x225, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [sphereDamage(0x226)]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x214, 1),
+                durationKind: 'MINUTE',
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Flaming Sphere',
+                  shape: reach(0x220),
+                  move: {
+                    activation: ACTIVATION_CODE.BONUS_ACTION,
+                    maxDistance: { amount: 30, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x221, 1),
+                      order: 1,
+                      label: 'End a turn beside the sphere',
+                      interactionKinds: ['END_TURN_IN_SPACE' as const],
+                      behaviors: [
+                        {
+                          id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x222, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: TRIGGER.SAVING_THROW,
+                            savingThrow: {
+                              id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x223, 1),
+                              dcMethod: 'SOURCE_SAVE_DC' as const,
+                              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+                            },
+                            range: {
+                              id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x224, 1),
+                              rangeKind: RANGE_KIND.SELF
                             }
                           },
-                          {
-                            id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x227, 1),
-                            order: 2,
-                            pathCode: PATH_CODE.ON_SAVE_SUCCESS,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x227, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [
-                                { ...sphereDamage(0x228), amountKind: SCALING_AMOUNT_KIND.HALF }
+                          paths: [
+                            {
+                              id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x225, 1),
+                              order: 1,
+                              pathCode: PATH_CODE.ON_SAVE_FAIL,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x225, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [sphereDamage(0x226)]
+                                }
+                              ]
+                            },
+                            {
+                              id: spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x227, 1),
+                              order: 2,
+                              pathCode: PATH_CODE.ON_SAVE_SUCCESS,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${spellChildId(SPELL_IDS.FLAMING_SPHERE, 0x227, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [
+                                    { ...sphereDamage(0x228), amountKind: SCALING_AMOUNT_KIND.HALF }
+                                  ]
+                                }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

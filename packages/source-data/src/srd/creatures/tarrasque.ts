@@ -155,26 +155,29 @@ export const tarrasque: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(2982, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(2982, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d12+10'
-                  },
-                  S.grappledOutcome(268, {
-                    localIndex: 1,
-                    escapeDc: 20,
-                    heldAtOnce: 1,
-                    untilEnds: ['RESTRAINED']
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(2982, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(2982, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d12+10'
+                    },
+                    S.grappledOutcome(268, {
+                      localIndex: 1,
+                      escapeDc: 20,
+                      heldAtOnce: 1,
+                      untilEnds: ['RESTRAINED']
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -213,20 +216,23 @@ export const tarrasque: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(268, 212),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(268, 213),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d8+10'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(268, 212),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(268, 213),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d8+10'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -265,20 +271,23 @@ export const tarrasque: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(268, 217),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(268, 218),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d10+10'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(268, 217),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(268, 218),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d10+10'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -317,29 +326,32 @@ export const tarrasque: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(268, 222),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(268, 223),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d6+10'
-                  },
-                  S.conditionSave({
-                    id: S.actionId(268, 224),
-                    savingThrowId: S.actionId(268, 1301),
-                    ability: 'STRENGTH',
-                    dc: 20,
-                    conditionOutcomeId: S.actionId(268, 1302),
-                    conditionId: conditionTypeId('PRONE'),
-                    repeatsAtTurnEnd: false
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(268, 222),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(268, 223),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d6+10'
+                    },
+                    S.conditionSave({
+                      id: S.actionId(268, 224),
+                      savingThrowId: S.actionId(268, 1301),
+                      ability: 'STRENGTH',
+                      dc: 20,
+                      conditionOutcomeId: S.actionId(268, 1302),
+                      conditionId: conditionTypeId('PRONE'),
+                      repeatsAtTurnEnd: false
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -397,20 +409,23 @@ export const tarrasque: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(268, 231) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(268, 231),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d12+10'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(268, 231) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(268, 231),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d12+10'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(268, 230),
@@ -419,21 +434,24 @@ export const tarrasque: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(268, 230) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  swallowedOutcome(268, {
-                    localIndex: 10,
-                    damageOutcomeId: S.actionId(268, 232),
-                    escapeDc: 20,
-                    heldAtOnce: 1,
-                    largestTarget: S.SIZE_CODE.LARGE,
-                    damageType: 'ACID',
-                    diceConfig: '16d6'
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(268, 230) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    swallowedOutcome(268, {
+                      localIndex: 10,
+                      damageOutcomeId: S.actionId(268, 232),
+                      escapeDc: 20,
+                      heldAtOnce: 1,
+                      largestTarget: S.SIZE_CODE.LARGE,
+                      damageType: 'ACID',
+                      diceConfig: '16d6'
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

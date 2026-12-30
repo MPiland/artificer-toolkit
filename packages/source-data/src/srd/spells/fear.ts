@@ -73,47 +73,50 @@ export const fear: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FEAR, 0x217, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FEAR, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FEAR, 0x213, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('FRIGHTENED'),
-                recordsSource: true,
-                fleesSource: true
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FEAR, 0x217, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FEAR, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.FEAR, 0x215, 1),
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END' as const,
-                savingThrow: {
-                  id: spellChildId(SPELL_IDS.FEAR, 0x216, 1),
-                  dcMethod: 'SOURCE_SAVE_DC' as const,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FEAR, 0x213, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('FRIGHTENED'),
+                  recordsSource: true,
+                  fleesSource: true
                 },
-                attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                onSuccess: { kind: 'END' as const },
-                onFailure: { kind: 'CONTINUE' as const },
-                // The save is made only at the end of a turn the Frightened creature can't see the caster.
-                repeatAttemptGate: {
-                  allow: 'WHEN_UNMET' as const,
-                  when: {
-                    kind: 'PERCEPTION' as const,
-                    observer: 'TARGET' as const,
-                    subject: 'SOURCE' as const,
-                    requirement: 'SEE' as const
+                {
+                  id: spellChildId(SPELL_IDS.FEAR, 0x215, 1),
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END' as const,
+                  savingThrow: {
+                    id: spellChildId(SPELL_IDS.FEAR, 0x216, 1),
+                    dcMethod: 'SOURCE_SAVE_DC' as const,
+                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                  },
+                  attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                  onSuccess: { kind: 'END' as const },
+                  onFailure: { kind: 'CONTINUE' as const },
+                  // The save is made only at the end of a turn the Frightened creature can't see the caster.
+                  repeatAttemptGate: {
+                    allow: 'WHEN_UNMET' as const,
+                    when: {
+                      kind: 'PERCEPTION' as const,
+                      observer: 'TARGET' as const,
+                      subject: 'SOURCE' as const,
+                      requirement: 'SEE' as const
+                    }
                   }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

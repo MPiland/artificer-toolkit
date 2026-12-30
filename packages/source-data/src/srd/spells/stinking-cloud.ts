@@ -47,17 +47,20 @@ const stinkingCloudSave: ManifestBehaviorAuthored = {
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${spellChildId(SPELL_IDS.STINKING_CLOUD, 0x413, 1)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x414, 1),
-            effectKind: EFFECT_KIND.ACTION_ECONOMY_RULE,
-            ruleKind: ACTION_ECONOMY_RULE_KIND.LOSE_ACTION
-          }
-        ]
-      }
+      results: [
+        {
+          id: `${spellChildId(SPELL_IDS.STINKING_CLOUD, 0x413, 1)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x414, 1),
+              effectKind: EFFECT_KIND.ACTION_ECONOMY_RULE,
+              ruleKind: ACTION_ECONOMY_RULE_KIND.LOSE_ACTION
+            }
+          ]
+        }
+      ]
     }
   ]
 }
@@ -107,40 +110,43 @@ export const stinkingCloud: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.STINKING_CLOUD, 0x213, 1)}__result`,
-            resultKind: 'SINGLE',
-            duration: {
-              id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x400, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Stinking Cloud',
-                shape: {
-                  id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x401, 1),
-                  shapeKind: SHAPE_KIND.SPHERE,
-                  radius: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x402, 1),
-                    order: 1,
-                    label: 'Nauseating Gas',
-                    interactionKinds: ['START_TURN_IN_SPACE'],
-                    requiresFullyWithin: true,
-                    automaticSaveSuccessImmunityDamageTypeId: damageTypeId('POISON'),
-                    behaviors: [stinkingCloudSave]
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.STINKING_CLOUD, 0x213, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE',
+              duration: {
+                id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x400, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Stinking Cloud',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x401, 1),
+                    shapeKind: SHAPE_KIND.SPHERE,
+                    radius: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x402, 1),
+                      order: 1,
+                      label: 'Nauseating Gas',
+                      interactionKinds: ['START_TURN_IN_SPACE'],
+                      requiresFullyWithin: true,
+                      automaticSaveSuccessImmunityDamageTypeId: damageTypeId('POISON'),
+                      behaviors: [stinkingCloudSave]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

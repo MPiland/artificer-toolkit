@@ -133,20 +133,23 @@ export const youngBronzeDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(304, 23)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(304, 24),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('LIGHTNING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '10d10'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(304, 23)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(304, 24),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('LIGHTNING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '10d10'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(304, 25),
@@ -155,21 +158,24 @@ export const youngBronzeDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(304, 25)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(304, 26),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('LIGHTNING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '10d10',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(304, 25)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(304, 26),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('LIGHTNING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '10d10',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -196,21 +202,24 @@ export const youngBronzeDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(304, 33)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(304, 34),
-                    effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
-                    direction: 'AWAY_FROM_SOURCE',
-                    actionEconomy: 'NONE',
-                    distanceMode: 'EXACT',
-                    amount: 40,
-                    unit: S.MEASUREMENT_UNIT_CODE.FEET
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(304, 33)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(304, 34),
+                      effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
+                      direction: 'AWAY_FROM_SOURCE',
+                      actionEconomy: 'NONE',
+                      distanceMode: 'EXACT',
+                      amount: 40,
+                      unit: S.MEASUREMENT_UNIT_CODE.FEET
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

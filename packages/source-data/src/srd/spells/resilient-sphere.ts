@@ -70,41 +70,44 @@ export const resilientSphere: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PRIMARY_TARGET',
-                label: 'Resilient Sphere',
-                // A Scene zone on a token reaches this far past the token's edge: enough to take in
-                // the corners of a Medium or Large creature's space.
-                shape: {
-                  id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x212, 1),
-                  shapeKind: SHAPE_KIND.SPHERE,
-                  radius: { amount: 2.5, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                // "Nothing ... can pass through the barrier, in or out"; it moves with the creature
-                // it encloses.
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x216, 1),
-                    order: 1,
-                    label: 'Resilient Sphere',
-                    blockingRules: ['CREATURE_MOVEMENT']
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PRIMARY_TARGET',
+                  label: 'Resilient Sphere',
+                  // A Scene zone on a token reaches this far past the token's edge: enough to take in
+                  // the corners of a Medium or Large creature's space.
+                  shape: {
+                    id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x212, 1),
+                    shapeKind: SHAPE_KIND.SPHERE,
+                    radius: { amount: 2.5, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  // "Nothing ... can pass through the barrier, in or out"; it moves with the creature
+                  // it encloses.
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.RESILIENT_SPHERE, 0x216, 1),
+                      order: 1,
+                      label: 'Resilient Sphere',
+                      blockingRules: ['CREATURE_MOVEMENT']
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -116,47 +116,50 @@ export const waterElemental: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(285, 208),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(285, 209),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8+4'
-                  },
-                  S.grappledOutcome(285, {
-                    localIndex: 1,
-                    escapeDc: 14,
-                    heldAtOnce: 2,
-                    largestTarget: S.SIZE_CODE.LARGE,
-                    untilEnds: ['RESTRAINED'],
-                    // "At the start of each of the elemental's turns": counted on the holder's turns.
-                    recurrence: {
-                      turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
-                      outcome: {
-                        id: S.actionId(285, 214),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('BLUDGEONING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '2d8+4'
+              results: [
+                {
+                  id: S.actionId(285, 208),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(285, 209),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8+4'
+                    },
+                    S.grappledOutcome(285, {
+                      localIndex: 1,
+                      escapeDc: 14,
+                      heldAtOnce: 2,
+                      largestTarget: S.SIZE_CODE.LARGE,
+                      untilEnds: ['RESTRAINED'],
+                      // "At the start of each of the elemental's turns": counted on the holder's turns.
+                      recurrence: {
+                        turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
+                        outcome: {
+                          id: S.actionId(285, 214),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('BLUDGEONING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '2d8+4'
+                        }
                       }
+                    }),
+                    {
+                      id: S.actionId(285, 210),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Resolve the whelm',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'The held target is unable to breathe unless it can breathe water. The elemental can grapple one Large creature or up to two Medium or smaller creatures at one time. A creature within 5 feet of the elemental can pull a creature or object out of it by taking an action to make a DC 14 Strength check and succeeding.'
                     }
-                  }),
-                  {
-                    id: S.actionId(285, 210),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Resolve the whelm',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'The held target is unable to breathe unless it can breathe water. The elemental can grapple one Large creature or up to two Medium or smaller creatures at one time. A creature within 5 feet of the elemental can pull a creature or object out of it by taking an action to make a DC 14 Strength check and succeeding.'
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(285, 211),
@@ -165,19 +168,22 @@ export const waterElemental: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(285, 212),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(285, 213),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Push the target out',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions: "The target is pushed out of the elemental's space."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(285, 212),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(285, 213),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Push the target out',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions: "The target is pushed out of the elemental's space."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -219,20 +225,23 @@ export const waterElemental: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(6023, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(6023, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8+4'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(6023, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(6023, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8+4'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

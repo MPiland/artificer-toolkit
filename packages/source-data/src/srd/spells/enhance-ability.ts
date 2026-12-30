@@ -76,7 +76,7 @@ export const enhanceAbility: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: enhancements.map((enhancement, index) => {
+          results: enhancements.map((enhancement, index) => {
             const option = index + 1
             const duration = {
               id: spellChildId(SPELL_IDS.ENHANCE_ABILITY, 0x222, option),

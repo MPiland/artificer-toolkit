@@ -73,78 +73,81 @@ export const cockatrice: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(67, 906),
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(67, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4+1'
-                  },
-                  {
-                    id: S.actionId(67, 907),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Petrified for 24 hours',
-                    reasonCode: 'GM_CHOICE' as const,
-                    instructions:
-                      'A creature that fails both saving throws is petrified for 24 hours. The game applies that petrified condition with no end: the GM removes it after 24 hours.'
-                  },
-                  {
-                    id: S.actionId(67, 4),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(67, 901),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 11
+              results: [
+                {
+                  id: S.actionId(67, 906),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(67, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4+1'
                     },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SEQUENCE',
-                      outcomes: [
-                        {
-                          id: S.actionId(67, 902),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('RESTRAINED')
-                        },
-                        {
-                          id: S.actionId(67, 903),
-                          effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                          timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-                          savingThrow: {
-                            id: S.actionId(67, 904),
-                            dcMethod: 'FIXED_DC',
-                            abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                            baseDc: 11
+                    {
+                      id: S.actionId(67, 907),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Petrified for 24 hours',
+                      reasonCode: 'GM_CHOICE' as const,
+                      instructions:
+                        'A creature that fails both saving throws is petrified for 24 hours. The game applies that petrified condition with no end: the GM removes it after 24 hours.'
+                    },
+                    {
+                      id: S.actionId(67, 4),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(67, 901),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 11
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SEQUENCE',
+                        outcomes: [
+                          {
+                            id: S.actionId(67, 902),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('RESTRAINED')
                           },
-                          attempts: { kind: 'ONCE' },
-                          onSuccess: { kind: 'END' },
-                          onFailure: {
-                            kind: 'OUTCOMES',
-                            endCurrent: true,
-                            resultKind: 'SINGLE',
-                            outcomes: [
-                              {
-                                id: S.actionId(67, 905),
-                                effectKind: S.EFFECT_KIND.CONDITION,
-                                conditionId: conditionTypeId('PETRIFIED')
-                              }
-                            ]
+                          {
+                            id: S.actionId(67, 903),
+                            effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                            timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                            savingThrow: {
+                              id: S.actionId(67, 904),
+                              dcMethod: 'FIXED_DC',
+                              abilityDefinitionId: S.SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                              baseDc: 11
+                            },
+                            attempts: { kind: 'ONCE' },
+                            onSuccess: { kind: 'END' },
+                            onFailure: {
+                              kind: 'OUTCOMES',
+                              endCurrent: true,
+                              resultKind: 'SINGLE',
+                              outcomes: [
+                                {
+                                  id: S.actionId(67, 905),
+                                  effectKind: S.EFFECT_KIND.CONDITION,
+                                  conditionId: conditionTypeId('PETRIFIED')
+                                }
+                              ]
+                            }
                           }
-                        }
-                      ]
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

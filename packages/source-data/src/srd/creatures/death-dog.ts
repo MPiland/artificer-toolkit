@@ -98,61 +98,64 @@ export const deathDog: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(77, 207),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(77, 208),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(77, 209),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(77, 220),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(77, 221),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 12
-                    },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SEQUENCE',
-                      outcomes: [
+              results: [
+                {
+                  id: S.actionId(77, 207),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(77, 208),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6',
+                      bonuses: [
                         {
-                          id: S.actionId(77, 222),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('POISONED')
-                        },
-                        {
-                          id: S.actionId(77, 223),
-                          effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                          label: 'Death Dog disease',
-                          instructions:
-                            'The poisoned target is also infected with a disease. Until the disease is cured the target is poisoned, and every 24 hours that elapse it repeats the Constitution saving throw; on a failure its hit point maximum is reduced by 1d10, and the target dies if that reduces its hit point maximum to 0. The reduction lasts until the disease is cured.',
-                          reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
+                          id: S.actionId(77, 209),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
                         }
                       ]
+                    },
+                    {
+                      id: S.actionId(77, 220),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(77, 221),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 12
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SEQUENCE',
+                        outcomes: [
+                          {
+                            id: S.actionId(77, 222),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('POISONED')
+                          },
+                          {
+                            id: S.actionId(77, 223),
+                            effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                            label: 'Death Dog disease',
+                            instructions:
+                              'The poisoned target is also infected with a disease. Until the disease is cured the target is poisoned, and every 24 hours that elapse it repeats the Constitution saving throw; on a failure its hit point maximum is reduced by 1d10, and the target dies if that reduces its hit point maximum to 0. The reduction lasts until the disease is cured.',
+                            reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

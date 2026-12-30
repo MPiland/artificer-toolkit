@@ -113,67 +113,70 @@ export const quasit: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(228, 933),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(228, 934),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(2663, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4',
-                    bonuses: [
-                      {
-                        id: S.actionId(2663, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
+              results: [
+                {
+                  id: S.actionId(228, 933),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(228, 934),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(228, 930),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    repeatTiming: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-                    savingThrow: {
-                      id: S.actionId(228, 603),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 10
-                    },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SEQUENCE',
-                      outcomes: [
+                  outcomes: [
+                    {
+                      id: S.actionId(2663, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4',
+                      bonuses: [
                         {
-                          id: S.actionId(228, 931),
-                          effectKind: S.EFFECT_KIND.DAMAGE,
-                          damageTypeId: S.damageTypeId('POISON'),
-                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                          scalingKind: S.SCALING.NONE,
-                          diceConfig: '2d4'
-                        },
-                        {
-                          id: S.actionId(228, 932),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('POISONED')
+                          id: S.actionId(2663, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
                         }
                       ]
+                    },
+                    {
+                      id: S.actionId(228, 930),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      repeatTiming: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                      savingThrow: {
+                        id: S.actionId(228, 603),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 10
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SEQUENCE',
+                        outcomes: [
+                          {
+                            id: S.actionId(228, 931),
+                            effectKind: S.EFFECT_KIND.DAMAGE,
+                            damageTypeId: S.damageTypeId('POISON'),
+                            valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                            scalingKind: S.SCALING.NONE,
+                            diceConfig: '2d4'
+                          },
+                          {
+                            id: S.actionId(228, 932),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('POISONED')
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -219,47 +222,50 @@ export const quasit: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(228, 955),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(228, 947),
-                  durationKind: 'ROUND',
-                  amount: 10
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(228, 940),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('FRIGHTENED'),
-                    recordsSource: true
+              results: [
+                {
+                  id: S.actionId(228, 955),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(228, 947),
+                    durationKind: 'ROUND',
+                    amount: 10
                   },
-                  {
-                    id: S.actionId(228, 948),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-                    savingThrow: {
-                      id: S.actionId(228, 624),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 10
+                  outcomes: [
+                    {
+                      id: S.actionId(228, 940),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('FRIGHTENED'),
+                      recordsSource: true
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    repeatRollInfluence: {
-                      influence: 'DISADVANTAGE',
-                      when: {
-                        kind: 'PERCEPTION',
-                        observer: 'TARGET',
-                        subject: 'SOURCE',
-                        requirement: 'SEE'
-                      }
-                    },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' },
-                    onDurationComplete: { kind: 'END' }
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(228, 948),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                      savingThrow: {
+                        id: S.actionId(228, 624),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 10
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      repeatRollInfluence: {
+                        influence: 'DISADVANTAGE',
+                        when: {
+                          kind: 'PERCEPTION',
+                          observer: 'TARGET',
+                          subject: 'SOURCE',
+                          requirement: 'SEE'
+                        }
+                      },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' },
+                      onDurationComplete: { kind: 'END' }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

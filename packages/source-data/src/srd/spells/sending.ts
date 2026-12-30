@@ -53,20 +53,23 @@ export const sending: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SENDING, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SENDING, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Compose the Message',
-                reasonCode: 'PLAYER_DECLARATION' as const,
-                instructions:
-                  'You send a short message of twenty-five words or less to a creature with which you are familiar.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SENDING, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SENDING, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Compose the Message',
+                  reasonCode: 'PLAYER_DECLARATION' as const,
+                  instructions:
+                    'You send a short message of twenty-five words or less to a creature with which you are familiar.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

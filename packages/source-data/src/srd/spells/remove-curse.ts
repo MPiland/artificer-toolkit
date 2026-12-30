@@ -54,24 +54,27 @@ export const removeCurse: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.REMOVE_CURSE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.REMOVE_CURSE, 0x213, 1),
-              durationKind: DURATION_KIND.INSTANTANEOUS
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.REMOVE_CURSE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'End the Curses',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "All curses affecting the target creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner's attunement to the object so it can be removed or discarded."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.REMOVE_CURSE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.REMOVE_CURSE, 0x213, 1),
+                durationKind: DURATION_KIND.INSTANTANEOUS
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.REMOVE_CURSE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'End the Curses',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "All curses affecting the target creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner's attunement to the object so it can be removed or discarded."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

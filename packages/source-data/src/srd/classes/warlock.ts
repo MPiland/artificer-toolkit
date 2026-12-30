@@ -1171,17 +1171,20 @@ export const warlock: ClassAuthored = {
                   groupType: PATH_GROUP_TYPE.SINGLE,
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: classRowId(W, 0x81, 16),
-                    resultKind: 'SINGLE',
-                    duration: { id: classRowId(W, 0x83, 16), durationKind: 'ROUND', amount: 1 },
-                    lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
-                    outcomes: (['BLINDED', 'DEAFENED'] as const).map((code, index) => ({
-                      id: classRowId(W, 0x82, 16 + index),
-                      effectKind: EFFECT_KIND.CONDITION,
-                      conditionId: conditionTypeId(code)
-                    }))
-                  }
+                  results: [
+                    {
+                      id: classRowId(W, 0x81, 16),
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      duration: { id: classRowId(W, 0x83, 16), durationKind: 'ROUND', amount: 1 },
+                      lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                      outcomes: (['BLINDED', 'DEAFENED'] as const).map((code, index) => ({
+                        id: classRowId(W, 0x82, 16 + index),
+                        effectKind: EFFECT_KIND.CONDITION,
+                        conditionId: conditionTypeId(code)
+                      }))
+                    }
+                  ]
                 }
               ]
             }

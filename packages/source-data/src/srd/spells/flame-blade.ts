@@ -64,34 +64,37 @@ export const flameBlade: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLAME_BLADE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FLAME_BLADE, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            // The blade lasts for the duration: on each of your turns you can use your action to attack with it.
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLAME_BLADE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FLAME_BLADE, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              // The blade lasts for the duration: on each of your turns you can use your action to attack with it.
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH' as const,
+                    offeredTo: 'SOURCE' as const,
+                    activation: ACTIVATION_CODE.ACTION,
+                    effectId: ATTACK_EFFECT_ID,
+                    target: 'INVOCATION' as const
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH' as const,
-                  offeredTo: 'SOURCE' as const,
-                  activation: ACTIVATION_CODE.ACTION,
-                  effectId: ATTACK_EFFECT_ID,
-                  target: 'INVOCATION' as const
+                  id: spellChildId(SPELL_IDS.FLAME_BLADE, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLAME_BLADE, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -122,27 +125,30 @@ export const flameBlade: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FLAME_BLADE, ATTACK_PATH_KEY, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FLAME_BLADE, ATTACK_PATH_KEY, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                // 3d6, and 1d6 more for every two slot levels above 2nd.
-                levels: [2, 3, 4, 5, 6, 7, 8, 9].map((level, index) => ({
-                  id: spellChildId(SPELL_IDS.FLAME_BLADE, ATTACK_PATH_KEY, 2 + index),
-                  level,
-                  order: index + 1,
-                  diceConfig: `${3 + Math.floor((level - 2) / 2)}d6`
-                }))
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FLAME_BLADE, ATTACK_PATH_KEY, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FLAME_BLADE, ATTACK_PATH_KEY, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  // 3d6, and 1d6 more for every two slot levels above 2nd.
+                  levels: [2, 3, 4, 5, 6, 7, 8, 9].map((level, index) => ({
+                    id: spellChildId(SPELL_IDS.FLAME_BLADE, ATTACK_PATH_KEY, 2 + index),
+                    level,
+                    order: index + 1,
+                    diceConfig: `${3 + Math.floor((level - 2) / 2)}d6`
+                  }))
+                }
+              ]
+            }
+          ]
         }
       ]
     }

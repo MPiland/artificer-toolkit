@@ -66,49 +66,56 @@ export const sanctuary: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SANCTUARY, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SANCTUARY, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // The ward ends when the warded creature attacks or casts a spell that affects an enemy.
-            lifecycle: {
-              endTriggers: [
-                { event: 'ACTION_TRAIT' as const, trait: 'ATTACK_ROLL', against: 'ENEMY' as const },
-                { event: 'ACTION_TRAIT' as const, trait: 'SPELL_CAST', against: 'ENEMY' as const }
-              ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SANCTUARY, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.SANCTUARY, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.INCOMING_ATTACK_GATE,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ENABLE,
-                      payload: {
-                        savingThrow: {
-                          id: spellChildId(SPELL_IDS.SANCTUARY, 0x215, 1),
-                          dcMethod: 'SOURCE_SAVE_DC' as const,
-                          abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
-                        }
-                      },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SANCTUARY, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SANCTUARY, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // The ward ends when the warded creature attacks or casts a spell that affects an enemy.
+              lifecycle: {
+                endTriggers: [
+                  {
+                    event: 'ACTION_TRAIT' as const,
+                    trait: 'ATTACK_ROLL',
+                    against: 'ENEMY' as const
+                  },
+                  { event: 'ACTION_TRAIT' as const, trait: 'SPELL_CAST', against: 'ENEMY' as const }
+                ]
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SANCTUARY, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.SANCTUARY, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.INCOMING_ATTACK_GATE,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ENABLE,
+                        payload: {
+                          savingThrow: {
+                            id: spellChildId(SPELL_IDS.SANCTUARY, 0x215, 1),
+                            dcMethod: 'SOURCE_SAVE_DC' as const,
+                            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                          }
+                        },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

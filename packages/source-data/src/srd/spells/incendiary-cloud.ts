@@ -99,90 +99,99 @@ export const incendiaryCloud: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x214, 1),
-              durationKind: 'MINUTE',
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Incendiary Cloud',
-                shape: {
-                  id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x220, 1),
-                  shapeKind: SHAPE_KIND.SPHERE,
-                  radius: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x221, 1),
-                    order: 1,
-                    label: 'Enter the burning cloud',
-                    interactionKinds: [
-                      'ENTER_OR_PASS_THROUGH' as const,
-                      'END_TURN_IN_SPACE' as const
-                    ],
-                    maxApplicationsPerTurn: 1,
-                    behaviors: [
-                      {
-                        id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x222, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: TRIGGER.SAVING_THROW,
-                          savingThrow: {
-                            id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x223, 1),
-                            dcMethod: 'SOURCE_SAVE_DC' as const,
-                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
-                          },
-                          range: {
-                            id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x224, 1),
-                            rangeKind: RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x225, 1),
-                            order: 1,
-                            pathCode: PATH_CODE.ON_SAVE_FAIL,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x225, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [zoneDamage(0x226)]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x214, 1),
+                durationKind: 'MINUTE',
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Incendiary Cloud',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x220, 1),
+                    shapeKind: SHAPE_KIND.SPHERE,
+                    radius: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x221, 1),
+                      order: 1,
+                      label: 'Enter the burning cloud',
+                      interactionKinds: [
+                        'ENTER_OR_PASS_THROUGH' as const,
+                        'END_TURN_IN_SPACE' as const
+                      ],
+                      maxApplicationsPerTurn: 1,
+                      behaviors: [
+                        {
+                          id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x222, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: TRIGGER.SAVING_THROW,
+                            savingThrow: {
+                              id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x223, 1),
+                              dcMethod: 'SOURCE_SAVE_DC' as const,
+                              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+                            },
+                            range: {
+                              id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x224, 1),
+                              rangeKind: RANGE_KIND.SELF
                             }
                           },
-                          {
-                            id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x227, 1),
-                            order: 2,
-                            pathCode: PATH_CODE.ON_SAVE_SUCCESS,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x227, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [
-                                { ...zoneDamage(0x228), amountKind: SCALING_AMOUNT_KIND.HALF }
+                          paths: [
+                            {
+                              id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x225, 1),
+                              order: 1,
+                              pathCode: PATH_CODE.ON_SAVE_FAIL,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x225, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [zoneDamage(0x226)]
+                                }
+                              ]
+                            },
+                            {
+                              id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x227, 1),
+                              order: 2,
+                              pathCode: PATH_CODE.ON_SAVE_SUCCESS,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x227, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [
+                                    { ...zoneDamage(0x228), amountKind: SCALING_AMOUNT_KIND.HALF }
+                                  ]
+                                }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x231, 1),
@@ -191,11 +200,14 @@ export const incendiaryCloud: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x231, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [zoneDamage(0x232)]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x231, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [zoneDamage(0x232)]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x233, 1),
@@ -204,11 +216,14 @@ export const incendiaryCloud: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x233, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [{ ...zoneDamage(0x234), amountKind: SCALING_AMOUNT_KIND.HALF }]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.INCENDIARY_CLOUD, 0x233, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [{ ...zoneDamage(0x234), amountKind: SCALING_AMOUNT_KIND.HALF }]
+            }
+          ]
         }
       ]
     }

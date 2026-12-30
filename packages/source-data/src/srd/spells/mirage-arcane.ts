@@ -57,30 +57,33 @@ export const mirageArcane: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x202, 1),
-              durationKind: DURATION_KIND.DAY,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Mirage Arcane',
-                // "terrain in an area up to 1 mile square"
-                shape: {
-                  id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x214, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 1, unit: MEASUREMENT_UNIT_CODE.MILES }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x202, 1),
+                durationKind: DURATION_KIND.DAY,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Mirage Arcane',
+                  // "terrain in an area up to 1 mile square"
+                  shape: {
+                    id: spellChildId(SPELL_IDS.MIRAGE_ARCANE, 0x214, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 1, unit: MEASUREMENT_UNIT_CODE.MILES }
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -55,24 +55,27 @@ export const arcaneLock: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ARCANE_LOCK, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ARCANE_LOCK, 0x213, 1),
-              durationKind: DURATION_KIND.UNTIL_DISPELLED
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ARCANE_LOCK, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Lock the Entryway',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'You touch a closed door, window, gate, chest, or other entryway, and it becomes locked for the duration.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ARCANE_LOCK, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ARCANE_LOCK, 0x213, 1),
+                durationKind: DURATION_KIND.UNTIL_DISPELLED
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ARCANE_LOCK, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Lock the Entryway',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'You touch a closed door, window, gate, chest, or other entryway, and it becomes locked for the duration.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

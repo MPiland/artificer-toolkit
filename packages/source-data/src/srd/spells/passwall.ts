@@ -60,31 +60,34 @@ export const passwall: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PASSWALL, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PASSWALL, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PASSWALL, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Passwall',
-                // The passage is an inert placed zone; the GM rules which surface it opens in.
-                shape: {
-                  id: spellChildId(SPELL_IDS.PASSWALL, 0x2f0, 1),
-                  shapeKind: SHAPE_KIND.LINE,
-                  length: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  width: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PASSWALL, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PASSWALL, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PASSWALL, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Passwall',
+                  // The passage is an inert placed zone; the GM rules which surface it opens in.
+                  shape: {
+                    id: spellChildId(SPELL_IDS.PASSWALL, 0x2f0, 1),
+                    shapeKind: SHAPE_KIND.LINE,
+                    length: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    width: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

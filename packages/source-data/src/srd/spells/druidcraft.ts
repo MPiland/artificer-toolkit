@@ -63,20 +63,23 @@ export const druidcraft: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.DRUIDCRAFT, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.DRUIDCRAFT, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Predict the Weather',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'You create a tiny, harmless sensory effect that predicts what the weather will be at your location for the next 24 hours.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.DRUIDCRAFT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.DRUIDCRAFT, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Predict the Weather',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'You create a tiny, harmless sensory effect that predicts what the weather will be at your location for the next 24 hours.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -57,36 +57,39 @@ export const barkskin: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.BARKSKIN, 0x212, 1)}__result`,
-            resultKind: 'SINGLE',
-            duration: {
-              id: spellChildId(SPELL_IDS.BARKSKIN, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.BARKSKIN, 0x214, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.BARKSKIN, 0x215, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.MINIMUM_VALUE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { amount: 16 },
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.BARKSKIN, 0x212, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE',
+              duration: {
+                id: spellChildId(SPELL_IDS.BARKSKIN, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.BARKSKIN, 0x214, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.BARKSKIN, 0x215, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.MINIMUM_VALUE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { amount: 16 },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }
