@@ -878,6 +878,7 @@ function zoneHeldCondition(
     return {
       conditionId: entry.outcome.conditionId,
       holderTurns: durationTurns,
+      ...(entry.maintenanceDefinitionId ? { maintained: true as const } : {}),
       ...(entry.outcome.recordsSource ? { recordsSource: true as const } : {})
     }
   }

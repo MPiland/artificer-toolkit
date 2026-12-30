@@ -7,6 +7,12 @@ export const MAX_ACTIVE_EFFECT_TURNS = 14_400
 
 /** The effects beside an action's own that it creates on one target: a failed save's band of up to four conditions holds one effect each. */
 export const MAX_ACTION_RIDERS = 3
+/** The lasting effects one outcome leaves on one target: its lead effect and the ones beside it (riders, and the other result blocks' effects, RULES-6.1). */
+export const MAX_ACTION_LASTING_EFFECTS = 1 + MAX_ACTION_RIDERS
+/** The timed grants the rules an outcome meets give its target beside the action's own effects (its damage triggers, a passed ward's immunity, a mark). */
+export const MAX_ACTION_GRANT_EFFECTS = 4
+/** Every effect one outcome creates on one target: one state effect, its lasting effects and those grants. */
+export const MAX_ACTION_CREATED_EFFECTS = 1 + MAX_ACTION_LASTING_EFFECTS + MAX_ACTION_GRANT_EFFECTS
 /** A grant made on its anchor's own turn is stored one tick longer, so storage allows one more turn. */
 export const MAX_ACTIVE_EFFECT_STORED_TICKS = MAX_ACTIVE_EFFECT_TURNS + 1
 /** The uses an authored effect counts before it ends, at most 255 (Mirror Image duplicates). */

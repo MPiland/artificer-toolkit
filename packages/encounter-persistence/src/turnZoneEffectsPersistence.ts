@@ -260,13 +260,15 @@ export async function persistEncounterTurnZoneEffects(
         sourceCommandId: input.rootCommandId,
         targetActorId: target.id
       })
-      if (held)
+      if (held) {
+        const { endsWithZone, ...effect } = held
         await effectStore.create({
-          ...held,
+          ...effect,
           owner,
-          maintainedEffectStateId: zone.maintainedEffectStateId,
+          maintainedEffectStateId: endsWithZone ? zone.maintainedEffectStateId : null,
           occurredAt: input.occurredAt
         })
+      }
     }
     let settledActor = applied.updatedActor
     for (const { actionEconomy } of targetExecutions)

@@ -10,6 +10,7 @@ import { prepareEncounterActionMechanics } from './encounterActionMechanicsPrepa
 import { advanceNativeActionGraphs } from './encounterActionAdvance.js'
 import { encounterAttackActionAttacks } from './encounterAttackAction.js'
 import type { EncounterAttackActionTransitionDto } from '@artificer-toolkit/schema/projections/encounterAttackAction'
+import { MAX_ACTION_LASTING_EFFECTS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { encounterActionSourceLabel } from './encounterActionSources.js'
 import { readEncounterActorConditionState } from './encounterCharacterMechanicsBatch.js'
 import type { EncounterGrantTrigger } from './encounterEndedEffectRelease.js'
@@ -338,6 +339,11 @@ export function prepareNativeActionEffectsPlan<
     ...primary.riderEffects,
     ...beside.map(({ recurringEffect }) => recurringEffect)
   ]
+  // A Character's action is refused this at compile time; a Creature's plans are read here.
+  if (riderEffects.filter(Boolean).length >= MAX_ACTION_LASTING_EFFECTS)
+    throw new Error(`One outcome leaves at most ${MAX_ACTION_LASTING_EFFECTS} lasting effects.`)
+  // The state effect and a worn-down item are read from the settled cast, not from a plan, so every
+  // plan's result holds the same ones and the lead's copy is all of them.
   return {
     ...primary,
     riderEffects,
@@ -521,7 +527,7 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     recurringEffect ?? (hold ? { definition: hold.definition, lifecycle: hold.lifecycle } : null)
   const maintenance = recurringEffect
     ? (plan?.maintenance ?? null)
-    : hold
+    : holdingZone && hold?.endsWithZone
       ? holdingZone.maintenance
       : null
   return {

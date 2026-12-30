@@ -1,9 +1,14 @@
+import { MAX_ACTION_LASTING_EFFECTS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { compileEffect } from '@artificer-toolkit/shared/compilers'
 import { SRD_CONDITION_TYPES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { describe, expect, it } from 'vitest'
 
 import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
-import { buildCompiledActionCompilerSource } from '../encounterActionEntryPointCompiler.js'
+import { CharacterRuleActionUnsupportedCompilationError } from '../characterRuleActionSystemAdapter.js'
+import {
+  buildCompiledActionCompilerSource,
+  compileCastChoicePlans
+} from '../encounterActionEntryPointCompiler.js'
 import { dnd5eCharacterRuleActionSystemAdapter as adapter } from '../systems/dnd5e/effectActionCompiler.js'
 import {
   ACTION_EFFECT_ID,
@@ -417,5 +422,84 @@ describe('a Character’s hit or failed save whose results end at different time
         }
       ])
     }
+  })
+})
+
+describe('the lasting effects one outcome may leave (RULES-6.1)', () => {
+  /** Lasting result blocks that each end on their own: the nth lasts n rounds. */
+  const lastingBlocks = (count: number, pathCode?: DreadStrikeBlock['pathCode']) =>
+    Array.from({ length: count }, (_, index): DreadStrikeBlock => ({
+      ...NO_REACTIONS_UNTIL_ITS_TURN,
+      duration: { durationKind: 'ROUND', amount: index + 1 },
+      ...(pathCode && { pathCode })
+    }))
+
+  /** The Dread Mace's attack compiled as the product compiles a Character's action. */
+  function compileMaceAction(blocks: readonly DreadStrikeBlock[]) {
+    const [effect] = dreadMace(blocks).effects ?? []
+    if (!effect) throw new Error('The Dread Mace has no effect.')
+    return compileCastChoicePlans(adapter, {
+      ...characterActionDescriptor(compileEffect({ ...effect, id: ACTION_EFFECT_ID })),
+      conditionDefinitionIds: SRD_CONDITION_TYPES.map(({ id }) => id).sort()
+    })
+  }
+
+  it('compiles as many lasting result blocks of a hit as an outcome may hold', () => {
+    const { activeEffectPlans } = compileMaceAction(lastingBlocks(MAX_ACTION_LASTING_EFFECTS))
+    expect(activeEffectPlans.map(({ initialRemaining }) => initialRemaining)).toEqual([1, 2, 3, 4])
+  })
+
+  it('refuses one more, with the reason', () => {
+    expect(() => compileMaceAction(lastingBlocks(MAX_ACTION_LASTING_EFFECTS + 1))).toThrow(
+      new CharacterRuleActionUnsupportedCompilationError(
+        'One outcome leaves at most 4 lasting effects.'
+      )
+    )
+  })
+
+  it('counts each outcome on its own: a hit and a miss never leave their results together', () => {
+    const { activeEffectPlans } = compileMaceAction([
+      ...lastingBlocks(MAX_ACTION_LASTING_EFFECTS),
+      ...lastingBlocks(MAX_ACTION_LASTING_EFFECTS, 'ON_MISS')
+    ])
+    expect(activeEffectPlans).toHaveLength(2 * MAX_ACTION_LASTING_EFFECTS)
+  })
+
+  it('counts a critical hit’s own results with the hit’s, which it also leaves', () => {
+    expect(() =>
+      compileMaceAction([
+        ...lastingBlocks(MAX_ACTION_LASTING_EFFECTS),
+        ...lastingBlocks(1, 'ON_CRIT')
+      ])
+    ).toThrow('One outcome leaves at most 4 lasting effects.')
+  })
+
+  it('leaves a creature’s hit that many effects, each with its own end, and refuses one more', async () => {
+    const result = await biteLeaves(lastingBlocks(MAX_ACTION_LASTING_EFFECTS), HIT)
+    expect(
+      result.effects
+        .map(({ ticks }) => (ticks.kind === 'TICKS' ? ticks.initialRemaining : null))
+        .sort()
+    ).toEqual([1, 2, 3, 4])
+    await expect(biteLeaves(lastingBlocks(MAX_ACTION_LASTING_EFFECTS + 1), HIT)).rejects.toThrow(
+      'One outcome leaves at most 4 lasting effects.'
+    )
+  })
+
+  // One block is one effect, whatever it holds, so the limit counts blocks, not what they leave.
+  it('holds every condition and grant of one block in one effect', async () => {
+    const result = await biteLeaves(
+      [
+        {
+          ...FRIGHTENED_FOR_A_MINUTE,
+          conditions: ['Frightened', 'Poisoned', 'Blinded', 'Deafened'],
+          grants: ['NO_REACTIONS', 'ATTACKED_WITH_ADVANTAGE']
+        }
+      ],
+      HIT
+    )
+    expect(result.effects).toHaveLength(1)
+    // Its grants are one contribution, and each condition one more.
+    expect(result.effects[0]?.contributions).toHaveLength(5)
   })
 })

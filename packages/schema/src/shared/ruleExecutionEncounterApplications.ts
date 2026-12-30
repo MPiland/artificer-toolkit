@@ -20,6 +20,10 @@ import { d20RolledAddedDiceDtoSchema, type D20RolledAddedDieDto } from './d20Add
 import { d20CheckTotal, d20MinimumRollDtoSchema, type D20MinimumRollDto } from './d20MinimumRoll.js'
 
 import { MAX_ENCOUNTER_ACTORS, authoredIdentifierSchema } from './authoredLimits.js'
+import {
+  MAX_ACTION_GRANT_EFFECTS,
+  MAX_ACTION_LASTING_EFFECTS
+} from './activeRuleEffectLifecycle.js'
 import { MAX_ACTIVE_RULE_EFFECTS_PER_OWNER } from './activeRuleEffects.js'
 import { MAX_SPATIAL_RULE_EFFECTS_PER_SCENE } from './spatial.js'
 import { MAX_ZONE_LAYERS } from './spatialFacts.js'
@@ -583,15 +587,19 @@ export const encounterActorMechanicsBatchApplicationOutputDtoSchema = lazySchema
       ),
       d20: z.nullable(serverRuleExecutionD20EvidenceDtoSchema),
       nestedD20: z._default(z.nullable(serverRuleExecutionNestedD20EvidenceDtoSchema), null),
-      /** The action's recurring effect and, beside it, a failure-margin rider's effect. */
+      /** The action's lasting effects: its lead effect, then its riders and the other result blocks' effects. */
       activeEffectTransitions: z._default(
-        z.array(encounterActorActiveEffectCreateReceiptDtoSchema).check(z.maxLength(2)),
+        z
+          .array(encounterActorActiveEffectCreateReceiptDtoSchema)
+          .check(z.maxLength(MAX_ACTION_LASTING_EFFECTS)),
         []
       ),
       maintenanceTransition: z.optional(z.nullable(maintainedEffectTransitionDtoSchema)),
       /** Timed grants the target's own passive damage triggers created on it from this hit; undo deletes them. */
       grantEffectTransitions: z._default(
-        z.array(encounterActorActiveEffectCreateReceiptDtoSchema).check(z.maxLength(4)),
+        z
+          .array(encounterActorActiveEffectCreateReceiptDtoSchema)
+          .check(z.maxLength(MAX_ACTION_GRANT_EFFECTS)),
         []
       ),
       stateEffectTransitions: z._default(

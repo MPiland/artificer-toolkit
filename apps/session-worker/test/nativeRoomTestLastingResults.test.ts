@@ -1,10 +1,12 @@
 import {
   characterActor,
+  creatureFeature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import {
   DREAD_GAZE_LABEL,
   dreadGazeEffect,
+  dreadGazeLegend,
   dreadGazeWolf,
   dreadMace,
   dreadWolf,
@@ -12,16 +14,21 @@ import {
   type DreadStrikeBlock
 } from '@artificer-toolkit/rules-runtime/testing/dreadStrike'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
+import { MAX_ACTION_LASTING_EFFECTS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
+import { ancientRedDragon } from '@artificer-toolkit/source-data/srd/creatures/ancient-red-dragon.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { runInDurableObject } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
+import { plainWolf } from '../src/testing/movementPlannerFixture.js'
 import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
 import { actionRoom } from './actionRoomFixture.js'
-import { vitalsOf } from './areaRoomReads.js'
+import { answerAllSaves, vitalsOf } from './areaRoomReads.js'
+import { readLegendaryChoice, respondToLegendaryChoice } from './legendaryRoomReads.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
+import { movementRoom } from './movementRoomFixture.js'
 import { readRoomHistory } from './roomHistoryReads.js'
 
 /**
@@ -54,6 +61,13 @@ const UNTIL_ITS_USERS_NEXT_TURN_ENDS: DreadStrikeBlock[] = [
     duration: A_ROUND,
     turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' }
   }
+]
+/** As many blocks as one outcome may leave, the nth lasting until the end of the holder's nth turn. */
+const AS_MANY_AS_AN_OUTCOME_HOLDS: DreadStrikeBlock[] = [
+  { grants: ['NO_REACTIONS'], duration: A_ROUND },
+  { grants: ['ATTACKED_WITH_ADVANTAGE'], duration: { durationKind: 'ROUND', amount: 2 } },
+  { conditions: ['Poisoned'], duration: { durationKind: 'ROUND', amount: 3 } },
+  { conditions: ['Frightened'], duration: { durationKind: 'ROUND', amount: 4 } }
 ]
 type Test = 'ATTACK' | 'SAVE'
 
@@ -224,6 +238,32 @@ describe.each([
     120000
   )
 
+  // The limit of one outcome passes through the receipt and the stored effects, and each of its
+  // effects still ends on its own: one at the end of each of the holder's next four turns.
+  it.each([
+    { name: 'a Character leaves a Creature', holder: WOLF_ID },
+    { name: 'a Creature leaves a Character', holder: CHARACTER_ACTOR_ID }
+  ])(
+    '$name as many lasting results as one outcome may hold',
+    async ({ holder }) => {
+      expect(AS_MANY_AS_AN_OUTCOME_HOLDS).toHaveLength(MAX_ACTION_LASTING_EFFECTS)
+      const room = await lastingRoom(AS_MANY_AS_AN_OUTCOME_HOLDS, test)
+
+      await (holder === WOLF_ID ? room.characterActs() : room.wolfActs())
+
+      // The holder's turn starts at the first turn change after the action and ends at the second.
+      for (let left = MAX_ACTION_LASTING_EFFECTS; left > 0; left -= 1) {
+        expect(await room.held()).toEqual({
+          frightened: [holder],
+          effectHolders: Array.from({ length: left }, () => holder)
+        })
+        await room.advanceTurns(2)
+      }
+      expect(await room.held()).toEqual(NOTHING_HELD)
+    },
+    120000
+  )
+
   // One block is one effect: its condition and its grant end at the same turn change, the end of
   // the next turn of the creature that used it.
   it('a Character’s turn-anchored block ends its condition and its grant together', async () => {
@@ -252,5 +292,142 @@ describe.each([
     expect(await room.held()).toEqual(held)
     await room.advanceTurns(1)
     expect(await room.held()).toEqual(NOTHING_HELD)
+  }, 120000)
+})
+
+const FIRST_ID = testUuid(0xd723)
+const SECOND_ID = testUuid(0xd724)
+
+/** How many active effects each of `holders` holds. */
+async function effectCounts(stub: DurableObjectStub, holders: readonly string[]) {
+  const { activeEffects } = await readRoomHistory(stub)
+  return holders.map(
+    (holder) => activeEffects.filter(({ targetActorId }) => targetActorId === holder).length
+  )
+}
+
+describe('an area whose failed save leaves lasting results that end at different times (RULES-6.1)', () => {
+  it('leaves each creature it catches each result, and each ends on its holder’s own turns', async () => {
+    // Unable to take reactions for a round and frightened for two, counted at the end of each
+    // holder's own turns.
+    const burst = dreadGazeWolf(
+      [
+        { grants: ['NO_REACTIONS'], duration: A_ROUND },
+        { conditions: ['Frightened'], duration: { durationKind: 'ROUND', amount: 2 } }
+      ],
+      true
+    )
+    const room = await actionRoom({
+      actors: [
+        srdCreatureActor({ id: WOLF_ID, creature: burst }),
+        srdCreatureActor({ id: FIRST_ID, creature: plainWolf }),
+        srdCreatureActor({ id: SECOND_ID, creature: plainWolf })
+      ],
+      ownerFeatureId: creatureFeature(burst, DREAD_GAZE_LABEL).id
+    })
+    const { stub } = room.room.base
+    const counts = () => effectCounts(stub, [FIRST_ID, SECOND_ID])
+    const turns = async (count: number) => {
+      for (let turn = 0; turn < count; turn += 1) await room.advanceTurn()
+    }
+
+    const { answer } = await room.startAreaAction({ x: 250, y: 150 })
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    await answerAllSaves(room)
+
+    expect(await counts()).toEqual([2, 2])
+    // The first creature's turn ends at the second turn change, the second's at the third.
+    await turns(1)
+    expect(await counts()).toEqual([2, 2])
+    await turns(1)
+    expect(await counts()).toEqual([1, 2])
+    await turns(1)
+    expect(await counts()).toEqual([1, 1])
+    // Their second turns end at the fifth and the sixth.
+    await turns(1)
+    expect(await counts()).toEqual([1, 1])
+    await turns(1)
+    expect(await counts()).toEqual([0, 1])
+    await turns(1)
+    expect(await counts()).toEqual([0, 0])
+  }, 120000)
+})
+
+describe('a Legendary option whose failed save leaves lasting results that end at different times (RULES-6.1)', () => {
+  it('leaves its target each result, and each ends on its own', async () => {
+    // Unable to take reactions until the start of the target's next turn, and frightened until the
+    // start of the one after.
+    const anchor = { actor: 'TARGET', boundary: 'START_OF_TURN' } as const
+    const gazer = dreadGazeLegend(
+      [
+        { grants: ['NO_REACTIONS'], duration: A_ROUND, turnAnchor: anchor },
+        {
+          conditions: ['Frightened'],
+          duration: { durationKind: 'ROUND', amount: 2 },
+          turnAnchor: anchor
+        }
+      ],
+      creatureFeature(ancientRedDragon, 'Legendary Actions')
+    )
+    const room = await movementRoom({
+      actors: [
+        srdCreatureActor({ id: FIRST_ID, creature: plainWolf }),
+        srdCreatureActor({ id: WOLF_ID, creature: gazer })
+      ],
+      moverActorId: FIRST_ID,
+      positions: { [FIRST_ID]: { x: 150, y: 150 }, [WOLF_ID]: { x: 250, y: 150 } },
+      autoRoll: 'BOTH',
+      // Zero-based face: a natural 2 fails the DC 15 save.
+      rolls: [],
+      fallbackRoll: 1
+    })
+    const { stub } = room.base
+    /** Ends the current turn; the gazer answers a window it is offered with its gaze, or declines. */
+    const endTurn = async (gaze: boolean) => {
+      const commandId = crypto.randomUUID()
+      const { runs } = await readRoomHistory(stub)
+      await room.send(commandId, {
+        scope: 'ENCOUNTER',
+        command: {
+          type: 'ADVANCE_TURN',
+          encounterId: room.encounterId,
+          commandId,
+          expectedVersion: runs[0]!.version
+        }
+      })
+      for (let held = await readLegendaryChoice(stub); held;) {
+        const option = held.options.find(({ label }) => label === DREAD_GAZE_LABEL)
+        if (gaze && !option) throw new Error('The window offers the Dread Gaze.')
+        const { answer } = await respondToLegendaryChoice(
+          room,
+          gaze && option
+            ? { kind: 'LEGENDARY_OPTION', optionId: option.optionId, targetActorId: FIRST_ID }
+            : { kind: 'DECLINE' }
+        )
+        expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+        held = await readLegendaryChoice(stub)
+      }
+    }
+    const held = async () => ({
+      effects: (await effectCounts(stub, [FIRST_ID]))[0],
+      frightened: vitalsOf(await readRoomHistory(stub))
+        .filter(({ conditions }) =>
+          ((conditions ?? []) as { conditionTypeId: string }[]).some(
+            (condition) => condition.conditionTypeId === FRIGHTENED
+          )
+        )
+        .map(({ id }) => id)
+    })
+
+    // The Wolf's turn ends and the gazer uses its gaze on it.
+    await endTurn(true)
+    expect(await held()).toEqual({ effects: 2, frightened: [FIRST_ID] })
+    // The Wolf's next turn starts at the second turn change, and the one after at the fourth.
+    await endTurn(false)
+    expect(await held()).toEqual({ effects: 1, frightened: [FIRST_ID] })
+    await endTurn(false)
+    expect(await held()).toEqual({ effects: 1, frightened: [FIRST_ID] })
+    await endTurn(false)
+    expect(await held()).toEqual({ effects: 0, frightened: [] })
   }, 120000)
 })

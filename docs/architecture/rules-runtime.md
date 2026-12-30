@@ -1609,7 +1609,11 @@ damage ends", D220).
 A zone condition the zone does not hold may author a timed duration (`conditionDurationTurns`, MINUTE 1 = 10 turns) or
 `turnAnchor { TARGET, END_OF_TURN }` with a one-turn duration: it compiles to `heldCondition.holderTurns`, and
 `planSpatialHeldCondition` plans a ticking effect whose remaining count the holder's own turn-end decrement runs down,
-independent of the zone's lifetime. `recordsSource` names the zone's source on the condition. This is the held condition's
+independent of the zone's lifetime: such an effect carries no maintenance, so it runs on when the zone's Concentration
+ends (current, RULES-6.T1d; `planSpatialHeldCondition` returns `endsWithZone`, which the movement, turn and area
+commits read). A timed condition whose own result block names the maintenance (`maintenanceDefinitionId`:
+"Concentration, up to 1 minute") compiles `heldCondition.maintained` beside `holderTurns` and ends at whichever
+comes first, its turns or the zone's Concentration; `heldConditionEndsWithZone` is the one rule both read. `recordsSource` names the zone's source on the condition. This is the held condition's
 own expiry; QUALITY-15.T3ag's zone duration, set by `withZoneSettings`, is the separate zone-duration mechanism.
 The multiplier applies to every mover for the footprint share of the walk inside the zone: `preparedMovementCost`
 gives `measureScenePathMovementCost` a segment multiplier (`spatialSegmentMovementMultiplier`), so each stretch of
@@ -1651,6 +1655,25 @@ temporary hit point carriers. Two plans may hold the same condition (RULES-6.T1c
 the target's state before the use, so the condition stays until the last of them ends
 (`turnEffectRetainedConditions`, `endedMaintenanceConditions`).
 
+**The lasting effects of one outcome (current, RULES-6.T1d).** One outcome leaves one target at most
+`MAX_ACTION_LASTING_EFFECTS` (4) lasting effects: each selected plan is one, and each failure-margin rider, source
+immunity or repeat carrier one more. A block's conditions and grants share its one effect, so the limit counts
+result blocks, not what they leave. The receipts (`activeEffectTransitions`), the Legendary evidence and
+`classifyCreatedEffects` in persistence read the same constants in `activeRuleEffectLifecycle.ts`
+(`MAX_ACTION_GRANT_EFFECTS`, and their derived total `MAX_ACTION_CREATED_EFFECTS`), so a single-target action, an
+area child and a Legendary option hold the same number. `compileActionPlans` counts each outcome (one tier, one
+table row, one result path) and refuses a Character's action over the limit with "One outcome leaves at most 4
+lasting effects."; a Creature's plans are read at use, where `prepareNativeActionEffectsPlan` throws the same
+message. Results that never meet (a hit and a miss) are counted apart.
+
+**Legendary options and Concentration (current, RULES-6.T1d).** A Legendary turn window cannot start a
+maintained effect, so `optionForCandidate` leaves out a non-area option any of whose plans has a `maintenance`
+(read from the plans, never by name; a pick is read by its first option, the one a window runs). The owner's
+other options are still offered, and the feature behind the option still runs as a normal action on its own
+turn, where it starts the Concentration. An area option is delegated to the area coordinator, which starts
+Concentration as any area action does. No SRD Legendary option names Concentration
+(`encounterLegendaryAction.test.ts`). A left-out option carries no reason to the GM (deferred edge case).
+
 **Several lasting results of a hit or a failed save (current, RULES-6.T1c).** A rolled test whose results hold
 two or more lasting result blocks compiles to a plan per block: `testResultBlocks`
 (`effectActionResultSequences`) splits the action into one block action per lasting block, the first keeping
@@ -1660,6 +1683,13 @@ alike on a hit and a miss compile as before. A turn-anchored block that holds a 
 one plan with one boundary: a holder anchor is counted by the turn-effect kernel and a source anchor by grant
 ticks, exactly as the conditions alone are (`countedByTurnEffects`). `hitLastingResults.test.ts` and the room's
 `nativeRoomTestLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack and save.
+
+**Results that fire again each turn (current, RULES-6.T1d).** A lone recurring result (`dnd5eRecurringPlan`) is held for
+any duration `conditionDurationTurns` can count (turns, rounds, minutes, hours, up to `MAX_ACTIVE_EFFECT_TURNS`); a
+recurrence with no duration, or one the encounter cannot count, is refused at compile instead of firing once. A rolled
+test holds one result that fires again each turn or conceals: the graph has one outcome node per path for it to bind,
+so `compileEffectActionGraph` refuses a second with a reason. A recurrence beside a lasting condition or grant stays
+two plans.
 
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
