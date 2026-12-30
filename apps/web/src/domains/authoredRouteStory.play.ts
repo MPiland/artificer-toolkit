@@ -78,7 +78,7 @@ export async function expectCreateGuidedSpellRoute(canvasElement: HTMLElement) {
   await expectCreateEmptyAuthoringRoute(canvasElement)
   await expect(canvas.getByRole('heading', { name: 'Start with the basics' })).toBeVisible()
   await expect(canvas.getByRole('textbox', { name: 'Spell name' })).toBeVisible()
-  await expect(canvas.getByRole('combobox', { name: 'Level' })).toHaveValue('Cantrip')
+  await expect(canvas.getByRole('combobox', { name: 'Level' })).toHaveValue('')
   await expect(canvas.getByRole('button', { name: /switch to advanced/i })).toBeVisible()
   await expect(canvas.getByRole('button', { name: /save draft/i })).toBeInTheDocument()
   await expect(canvas.queryByRole('button', { name: /activate/i })).not.toBeInTheDocument()

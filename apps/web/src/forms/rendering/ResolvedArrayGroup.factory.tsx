@@ -21,11 +21,12 @@ import {
 } from './authoringPresentationAdapter'
 import { useAuthoringPresentationContext } from './useAuthoringPresentationContext'
 import {
-  getCollectionItemIdentity,
   moveAndRenumberCollectionRows,
   getRowOrderPath,
   restateRowOrder
 } from './collectionOrdering'
+import { getListedRowIdentity, isMissingRowIdentity } from './rowIdentity'
+import { MissingRowIdentityNotice } from './MissingRowIdentityNotice'
 import {
   ManualCollectionOrderingProvider,
   ManualCollectionOrderingRow
@@ -93,7 +94,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                 toAuthoringFieldName(fieldPathPrefix, [...node.path, index])
               )
             const orderingItems = rows.map((row, index) => ({
-              id: getCollectionItemIdentity(row, index, ordering),
+              id: getListedRowIdentity(row, index, ordering),
               label: getCollectionRowLabel(node, row, index, rowScopeOf(index))
             }))
             const moveRow = (fromIndex: number, toIndex: number) => {
@@ -235,7 +236,38 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                           })
                         }
 
-                        const rowContent = (
+                        const isUnidentified = isMissingRowIdentity(rowScopeOf(index), row)
+                        const removeControl =
+                          canRemoveRow && collection.removeAction ? (
+                            <AuthoringActionControl
+                              action={{
+                                ...collection.removeAction,
+                                label: collection.removeAction.label || `Remove ${rowLabel}`
+                              }}
+                              className={styles.inlineArrayRemoveAction}
+                              icon={<Trash2 size={16} aria-hidden='true' />}
+                              onClick={(event) =>
+                                dispatchCollectionAction(collection.removeAction!, event, {
+                                  'collection.remove': () =>
+                                    setGroupRemoval({
+                                      fieldName: String(fieldName),
+                                      kind: collection.itemLabel,
+                                      label: rowLabel,
+                                      rowIndex: index
+                                    })
+                                })
+                              }
+                            />
+                          ) : null
+
+                        const rowContent = isUnidentified ? (
+                          <div className={classSet.item}>
+                            <div className={classSet.itemHeader}>
+                              <MissingRowIdentityNotice />
+                              {removeControl}
+                            </div>
+                          </div>
+                        ) : (
                           <Fragment>
                             {index > 0 && collection.join ? (
                               <div
@@ -306,27 +338,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                                     </span>
                                   </button>
                                 )}
-                                {canRemoveRow && collection.removeAction ? (
-                                  <AuthoringActionControl
-                                    action={{
-                                      ...collection.removeAction,
-                                      label: collection.removeAction.label || `Remove ${rowLabel}`
-                                    }}
-                                    className={styles.inlineArrayRemoveAction}
-                                    icon={<Trash2 size={16} aria-hidden='true' />}
-                                    onClick={(event) =>
-                                      dispatchCollectionAction(collection.removeAction!, event, {
-                                        'collection.remove': () =>
-                                          setGroupRemoval({
-                                            fieldName: String(fieldName),
-                                            kind: collection.itemLabel,
-                                            label: rowLabel,
-                                            rowIndex: index
-                                          })
-                                      })
-                                    }
-                                  />
-                                ) : null}
+                                {removeControl}
                               </div>
                               {!usesDrawerEditor ? (
                                 <Collapse

@@ -97,7 +97,11 @@ const ATTACK_SLOT_NODE_MAP = slot.define('attackSlot', ({ map, nodes }) => {
   map
     .set(
       'count',
-      number(['count'], 'Attacks', { order: 1, constraints: { minimum: 1, maximum: 10 } })
+      number(['count'], 'Attacks', {
+        order: 1,
+        requiredIf: true,
+        constraints: { minimum: 1, maximum: 10 }
+      })
     )
     .set(
       'fillers',

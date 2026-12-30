@@ -117,11 +117,13 @@ describe('Authoring a Multiattack attack slot set (ATTACK-11.3)', () => {
 
     await user.click(await screen.findByRole('button', { name: /^add attack slots$/i }))
     await screen.findByRole('button', { name: /^add slots$/i })
+    await user.type(screen.getByRole('textbox', { name: /^attacks/i }), '1')
     await pick(user, /^filled by/i, 0, 'One of this Creature’s actions')
     await pick(user, /^action/i, 0, bite.label)
 
     await user.click(screen.getByRole('button', { name: /^add slots$/i }))
     await user.click(await screen.findByRole('button', { name: /^slot 2/i }))
+    await user.type(screen.getByRole('textbox', { name: /^attacks/i }), '1')
     await pick(user, /^filled by/i, 0, 'One of this Creature’s actions')
     await pick(user, /^action/i, 0, claws.label)
 

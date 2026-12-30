@@ -11,7 +11,7 @@ import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { createDefaultAuthoringObjectItem } from './authoringNodeDefaults'
 
 describe('attack slot default factory', () => {
-  it('creates a slot set that the contract accepts, so adding one is publishable at once', async () => {
+  it('creates an open slot and filler for the author to complete before publishing', async () => {
     const set = createDefaultAuthoringObjectItem(
       findObjectGroup(
         await resolveFixtureNodeRuntime({
@@ -23,12 +23,19 @@ describe('attack slot default factory', () => {
       )
     )
 
-    expect(attackSlotSetDtoSchema.safeParse(set).error?.issues).toBeUndefined()
+    const [alternative] = (set as unknown as { alternatives: { slots: object[] }[] }).alternatives
+    expect(alternative?.slots).toEqual([{ fillers: [{}] }])
+    expect(attackSlotSetDtoSchema.safeParse(set).success).toBe(false)
+    expect(
+      attackSlotSetDtoSchema.safeParse({
+        alternatives: [{ slots: [{ count: 1, fillers: [{ kind: 'ANY_ATTACK' }] }] }]
+      }).success
+    ).toBe(true)
   })
 })
 
 describe('check default factories', () => {
-  it('creates an invocation check whose DC parses and whose checks await the author', async () => {
+  it('creates an invocation check whose DC and checks await the author', async () => {
     const check = createDefaultAuthoringObjectItem(
       findObjectGroup(
         await resolveFixtureNodeRuntime({
@@ -41,19 +48,18 @@ describe('check default factories', () => {
     const skill = srdSystemRecord.skills[0]
     if (!skill) throw new Error('Expected an SRD skill.')
 
-    expect(checkDcDtoSchema.safeParse(check.dc).success).toBe(true)
-    expect(checkDtoSchema.safeParse(check).error?.issues.map((issue) => issue.message)).toEqual([
-      'Name at least one allowed check.'
-    ])
+    expect(check.dc).toEqual({})
+    expect(checkDtoSchema.safeParse(check).success).toBe(false)
     expect(
       checkDtoSchema.safeParse({
         ...check,
+        dc: { kind: 'FIXED', value: 13 },
         checks: { skillIds: [skill.id], abilityDefinitionIds: [] }
       }).success
     ).toBe(true)
   })
 
-  it('creates an actor relationship escape DC that parses', async () => {
+  it('creates a blank actor relationship escape DC', async () => {
     const dc = createDefaultAuthoringObjectItem(
       findObjectGroup(
         await resolveFixtureNodeRuntime({
@@ -64,7 +70,8 @@ describe('check default factories', () => {
       )
     )
 
-    expect(checkDcDtoSchema.safeParse(dc).success).toBe(true)
+    expect(dc).toEqual({})
+    expect(checkDcDtoSchema.safeParse(dc).success).toBe(false)
   })
 })
 

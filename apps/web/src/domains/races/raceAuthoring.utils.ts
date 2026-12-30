@@ -1,4 +1,3 @@
-import { defaultSize } from '@artificer-toolkit/rules-runtime/systemSizes'
 import type { DetailDto } from '@artificer-toolkit/schema/shared'
 import type { FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import type {
@@ -6,11 +5,7 @@ import type {
   RaceAuthoredDto
 } from '@artificer-toolkit/schema/subjects/race'
 import type { SpeedDto } from '@artificer-toolkit/schema/shared'
-import {
-  MEASUREMENT_UNIT_CODE,
-  RACE_CATEGORY_CODE,
-  RACE_SELECTION_MODE
-} from '@artificer-toolkit/shared/core'
+import { RACE_CATEGORY_CODE } from '@artificer-toolkit/shared/core'
 
 type BaseRaceDto = Extract<RaceAuthoringInputDto, { category: 'BASE' }>
 type SubraceDto = Extract<RaceAuthoringInputDto, { category: 'SUBRACE' }>
@@ -21,7 +16,7 @@ export type RaceFormValues = {
   quote?: string
   description?: string
   status?: RaceAuthoredDto['status']
-  category: BaseRaceDto['category'] | SubraceDto['category']
+  category?: BaseRaceDto['category'] | SubraceDto['category']
   selectionMode?: BaseRaceDto['selectionMode']
   ancestry?: BaseRaceDto['ancestry']
   heritageIds?: string[]
@@ -34,6 +29,13 @@ export type RaceFormValues = {
   systemId: string
 }
 
+type RaceUnsetKey = 'category' | 'selectionMode' | 'size'
+
+/** A saved draft may leave these blank; activation requires them. */
+export type RaceDraftPayload =
+  | SubraceDto
+  | (Omit<BaseRaceDto, RaceUnsetKey> & Partial<Pick<BaseRaceDto, RaceUnsetKey>>)
+
 interface CreateEmptyRaceInput {
   systemId: string
 }
@@ -45,13 +47,10 @@ export function createEmptyBaseRace({ systemId }: CreateEmptyRaceInput): RaceFor
     quote: '',
     description: '',
     status: 'DRAFT',
-    category: RACE_CATEGORY_CODE.BASE,
-    selectionMode: RACE_SELECTION_MODE.DIRECT,
     heritageIds: [],
     details: [],
     features: [],
-    size: systemId ? defaultSize(systemId) : '',
-    speeds: [createEmptySpeed()],
+    speeds: [],
     systemId
   }
 }
@@ -60,16 +59,8 @@ export function createEmptyRace(input: CreateEmptyRaceInput): RaceFormValues {
   return createEmptyBaseRace(input)
 }
 
-function createEmptySpeed(): SpeedDto {
-  return {
-    speedId: '',
-    amount: 30,
-    unit: MEASUREMENT_UNIT_CODE.FEET
-  }
-}
-
 export function toRaceFormValues(
-  race: RaceAuthoringInputDto | RaceAuthoredDto | RaceFormValues
+  race: RaceDraftPayload | RaceAuthoredDto | RaceFormValues
 ): RaceFormValues {
   if (race.category === RACE_CATEGORY_CODE.SUBRACE) {
     return {
@@ -93,7 +84,7 @@ export function toRaceFormValues(
   }
 }
 
-export function normalizeRaceForSubmit(race: RaceFormValues): RaceAuthoringInputDto {
+export function normalizeRaceForSubmit(race: RaceFormValues): RaceDraftPayload {
   const common = {
     id: race.id,
     label: race.label.trim(),
@@ -116,11 +107,11 @@ export function normalizeRaceForSubmit(race: RaceFormValues): RaceAuthoringInput
 
   return {
     ...common,
-    category: RACE_CATEGORY_CODE.BASE,
-    selectionMode: race.selectionMode ?? RACE_SELECTION_MODE.DIRECT,
+    category: race.category,
+    selectionMode: race.selectionMode,
     ancestry: normalizeAncestry(race.ancestry),
     heritageIds: race.heritageIds ?? [],
-    size: race.size ?? defaultSize(race.systemId),
+    size: race.size,
     speeds: race.speeds ?? []
   }
 }

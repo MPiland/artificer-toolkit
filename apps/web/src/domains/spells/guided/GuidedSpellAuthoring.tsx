@@ -9,8 +9,10 @@ import { useAuthoringFormStatus } from '#forms/layout/useAuthoringFormStatus'
 import { GuidedAuthoringFrame } from '#forms/guided/GuidedAuthoringFrame'
 import { AuthoringArtworkControl } from '#forms/AuthoringArtworkControl'
 import type { GuidedAuthoringStateHandler } from '#forms/guided/guidedAuthoring.types'
-import { createDefaultEffect } from '#app/forms/rendering/authoringNodeDefaults'
-import { mapGuidedSpellEffect } from '#forms/guided/guidedSimpleEffect.mapping'
+import {
+  createGuidedBaseEffect,
+  mapGuidedSpellEffect
+} from '#forms/guided/guidedSimpleEffect.mapping'
 import {
   createGuidedEffectIds,
   createGuidedSpellDraft,
@@ -63,7 +65,7 @@ export const GuidedSpellAuthoring = withForm({
     const hasEffects = Boolean(effects?.length)
     const [hadEffects, setHadEffects] = useState(hasEffects)
     const { canFinalize } = useAuthoringFormStatus()
-    const canContinueBasics = Boolean(label && magicSchoolId)
+    const canContinueBasics = Boolean(label && magicSchoolId && values.level !== undefined)
 
     useEffect(() => {
       onStateChange({ isReview: screen === 3, showPreview: isExistingDraft || screen >= 2 })
@@ -85,7 +87,11 @@ export const GuidedSpellAuthoring = withForm({
         conditionTypeId: system.defaults?.conditionTypeId ?? system.conditionTypes[0]?.id
       })
       const nextEffectIds = createGuidedEffectIds()
-      const nextEffect = mapGuidedSpellEffect(nextDraft, createDefaultEffect(1), nextEffectIds)
+      const nextEffect = mapGuidedSpellEffect(nextDraft, createGuidedBaseEffect(), nextEffectIds)
+      // Guided never asks for a casting time: choosing a simple outcome states an ordinary cast.
+      if (!values.castingTime) {
+        form.setFieldValue(guidedField('spell', 'castingTime'), { amount: 1, unit: 'ROUND' })
+      }
       form.setFieldValue(guidedField('spell', 'effects'), [nextEffect])
       setLocalDraft(nextDraft)
       setPendingIntent(null)

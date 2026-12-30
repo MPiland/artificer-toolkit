@@ -23,7 +23,7 @@ import {
   VALUE_DOMAIN_OPTIONS
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
-import { EFFECT_ID_NODE_MAP } from '../../shared/maps/effectId.js'
+import { EFFECT_ID_NODE_MAP, EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
 import {
@@ -502,7 +502,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       )
       .set(
         'optionEffectId',
-        text(['optionEffectId'], 'Option Effect ID', {
+        selectSingle(['optionEffectId'], 'Option Effect', EFFECT_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION'),
           requiredIf: true
         })
@@ -1193,6 +1193,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
           'Stacking',
           { kind: 'INLINE_OPTIONS', options: [{ code: 'ADDITIVE', label: 'Additive' }] },
           {
+            description:
+              'Leave blank and the same effect on a creature more than once counts only once, the strongest. Choose Additive if each use should add to the last.',
             section: MODIFIER_GRANT_SECTIONS.value,
             order: 20,
             hiddenBehavior: 'CLEAR',
