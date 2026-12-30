@@ -115,11 +115,16 @@ export const FocusedEffectsAndSummaryOverlay: Story = {
     await userEvent.click(within(navigation).getByRole('link', { name: /^effects/i }))
     await userEvent.click(await story.findByRole('button', { name: /add effect/i }))
 
-    await expect(await story.findByRole('combobox', { name: /trigger/i })).toBeVisible()
+    const trigger = await story.findByRole('combobox', { name: /trigger/i })
+    await expect(trigger).toBeVisible()
     await expect(story.queryByRole('dialog', { name: /add effect/i })).not.toBeInTheDocument()
     await expect(
       canvasElement.ownerDocument.querySelector('.mantine-Drawer-overlay')
     ).not.toBeInTheDocument()
+    // A new effect starts with no trigger; the rail names it once one is chosen.
+    await expect(trigger).toHaveValue('')
+    await userEvent.click(trigger)
+    await userEvent.click(await story.findByRole('option', { name: 'Activated' }))
     await expect(await within(effects).findByRole('button', { name: /^activated/i })).toBeVisible()
 
     const savingThrow = await expandAuthoringBranch(canvasElement, /^saving throw/i)

@@ -3,10 +3,7 @@ import type {
   ClassAuthoringInputDto,
   ClassSpellcastingDto
 } from '@artificer-toolkit/schema/subjects/class'
-import type {
-  ClassMulticlassDto,
-  ClassStartingGoldDto
-} from '@artificer-toolkit/schema/subjects/shared'
+import type { ClassMulticlassDto } from '@artificer-toolkit/schema/subjects/shared'
 import {
   CHARGE_LIMIT_KIND,
   CHARGE_RESET_KIND,
@@ -15,7 +12,13 @@ import {
 import type { ClassAuthoredDto } from '@artificer-toolkit/schema/subjects/class'
 import { createEmptyStartingEquipment } from '#app/forms/rendering/startingEquipmentDefaults'
 
-export type ClassFormValues = ClassAuthoringInputDto
+type BaseClassDto = Extract<ClassAuthoringInputDto, { category: 'BASE' }>
+type ClassUnsetKey = 'startingGold' | 'hitpoint'
+
+/** A Class being written: starting gold and hit die stay blank until the author sets them. */
+export type ClassFormValues =
+  | Exclude<ClassAuthoringInputDto, BaseClassDto>
+  | (Omit<BaseClassDto, ClassUnsetKey> & Partial<Pick<BaseClassDto, ClassUnsetKey>>)
 
 interface CreateEmptyClassInput {
   systemId: string
@@ -37,7 +40,7 @@ export function createEmptyClass({
 }
 
 export function toClassFormValues(
-  classRecord: ClassAuthoringInputDto | ClassAuthoredDto
+  classRecord: ClassFormValues | ClassAuthoredDto
 ): ClassFormValues {
   return {
     ...classRecord,
@@ -48,7 +51,7 @@ export function toClassFormValues(
   }
 }
 
-export function normalizeClassForSubmit(classRecord: ClassFormValues): ClassAuthoringInputDto {
+export function normalizeClassForSubmit(classRecord: ClassFormValues): ClassFormValues {
   const common = {
     id: classRecord.id,
     label: classRecord.label.trim(),
@@ -68,9 +71,9 @@ export function normalizeClassForSubmit(classRecord: ClassFormValues): ClassAuth
       category: CLASS_CATEGORY.BASE,
       attributes: classRecord.attributes ?? [],
       subclassSelectionLevel: classRecord.subclassSelectionLevel,
-      startingGold: classRecord.startingGold ?? createEmptyStartingGold(),
+      startingGold: classRecord.startingGold,
       startingEquipment: classRecord.startingEquipment ?? createEmptyStartingEquipment(),
-      hitpoint: classRecord.hitpoint ?? { dieConfig: '1d8' },
+      hitpoint: classRecord.hitpoint,
       multiclass: classRecord.multiclass ?? createEmptyMulticlass()
     }
   }
@@ -90,14 +93,6 @@ export function normalizeClassForSubmit(classRecord: ClassFormValues): ClassAuth
   return {
     ...common,
     attributes: classRecord.attributes ?? []
-  }
-}
-
-function createEmptyStartingGold(): ClassStartingGoldDto {
-  return {
-    multiplier: 1,
-    currencyId: '',
-    dieConfig: '1d4'
   }
 }
 

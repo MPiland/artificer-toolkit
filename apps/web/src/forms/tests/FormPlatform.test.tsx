@@ -1243,7 +1243,8 @@ describe('authoring form platform', () => {
     await user.click(screen.getByRole('button', { name: /^add grants$/i }))
     await user.click(await screen.findByRole('button', { name: /^add modifier grants$/i }))
 
-    expect(screen.getByRole('button', { name: /^\+1 maximum hit points$/i })).toBeInTheDocument()
+    // The grant has no amount yet, so the row is named by its position.
+    expect(screen.getByRole('button', { name: /^modifier grant 1$/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /edit grants/i })).not.toBeInTheDocument()
   })
 
@@ -1430,8 +1431,7 @@ describe('authoring form platform', () => {
         0
       )
     ).toEqual({
-      senseDefinitionId: '',
-      range: { id: expect.any(String), rangeKind: 'DISTANCE', amount: 30, unit: 'FEET' }
+      senseDefinitionId: ''
     })
     expect(
       createDefaultAuthoringObjectItem(
@@ -1449,7 +1449,6 @@ describe('authoring form platform', () => {
         })
       )
     ).toEqual({
-      amount: 0,
       currencyId: ''
     })
     expect(
@@ -1475,8 +1474,7 @@ describe('authoring form platform', () => {
         {
           id: expect.any(String),
           order: 1,
-          kind: 'PREDICATE',
-          constraint: 'INCLUDE'
+          kind: 'PREDICATE'
         }
       ]
     })
@@ -1499,8 +1497,7 @@ describe('authoring form platform', () => {
     ).toEqual({
       id: expect.any(String),
       order: 1,
-      kind: 'PREDICATE',
-      constraint: 'INCLUDE'
+      kind: 'PREDICATE'
     })
   })
 })

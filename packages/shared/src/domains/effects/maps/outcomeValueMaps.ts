@@ -5,7 +5,7 @@ import type {
   TelepathicLinkAbilityFloorAuthored
 } from '#authored'
 import { buildNodeMap } from '#utils'
-
+import { damageOutcomeSource } from './damageOutcomeSource.js'
 const hitPointMaximumReductionAmountSource =
   buildNodeMap<HitPointMaximumReductionAuthored['amountSource']>()
 const degradeEquipmentDestroyWhen = buildNodeMap<DegradeEquipmentDestroyWhenAuthored>()
@@ -18,8 +18,8 @@ const CODE_COLUMNS = ['id', 'label', 'description'] as const
 export const HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP =
   hitPointMaximumReductionAmountSource.define(
     'hitPointMaximumReductionAmountSource',
-    ({ map, nodes }) => {
-      const { text, selectSingle } = nodes
+    ({ map, nodes, data }) => {
+      const { selectSingle } = nodes
       map
         .set(
           'kind',
@@ -28,7 +28,10 @@ export const HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP =
             options: [{ code: 'DAMAGE_TAKEN', label: 'Damage Taken' }]
           })
         )
-        .set('damageOutcomeId', text(['damageOutcomeId'], 'Damage Outcome ID'))
+        .set(
+          'damageOutcomeId',
+          selectSingle(['damageOutcomeId'], 'Damage Outcome', damageOutcomeSource(data, 2))
+        )
     }
   )
 
@@ -63,7 +66,7 @@ export const SCALAR_REDUCTION_AMOUNT_NODE_MAP = scalarReductionAmount.define(
           options: [{ code: 'DICE', label: 'Dice' }]
         })
       )
-      .set('diceConfig', text(['diceConfig'], 'Dice Config', { constraints: { format: 'DICE' } }))
+      .set('diceConfig', text(['diceConfig'], 'Dice', { constraints: { format: 'DICE' } }))
   }
 )
 

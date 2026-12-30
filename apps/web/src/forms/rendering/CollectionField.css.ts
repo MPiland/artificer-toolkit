@@ -1,4 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css'
+import { labelRowSize } from './LabelHelp.css'
 import * as inputStyles from '../../ui/primitives/Select/Select.css.ts'
 import { foundationVars } from '../../css/foundations.css.ts'
 import { app } from '../../css/layers.css.ts'
@@ -803,6 +804,15 @@ globalStyle(`${groupEditorContent} ${inputStyles.root} > :not(${inputStyles.labe
   gridColumn: '2',
   minInlineSize: 0,
   inlineSize: '100%'
+})
+
+// Labels sit beside their controls above the width that stacks them.
+globalStyle(groupEditorContent, {
+  '@media': {
+    '(min-width: 769px)': {
+      vars: { [labelRowSize]: '34px' }
+    }
+  }
 })
 
 globalStyle(`${groupEditorContent} ${inputStyles.input}`, {

@@ -45,11 +45,12 @@ import {
 } from './authoringPresentationAdapter'
 import { useAuthoringPresentationContext } from './useAuthoringPresentationContext'
 import {
-  getCollectionItemIdentity,
   moveAndRenumberCollectionRows,
   getRowOrderPath,
   restateRowOrder
 } from './collectionOrdering'
+import { getListedRowIdentity, isMissingRowIdentity } from './rowIdentity'
+import { MissingRowIdentityNotice } from './MissingRowIdentityNotice'
 import {
   ManualCollectionOrderingProvider,
   ManualCollectionOrderingRow
@@ -132,6 +133,12 @@ export function createResolvedCollectionOverview<TValues extends object>(default
 
         const row = rows[drawerTarget.drawerRowIndex]
         if (row === undefined) return
+        const rowScope = getResolvedAuthoringScope(
+          model,
+          node.childMapId,
+          `${collectionFieldName}[${drawerTarget.drawerRowIndex}]`
+        )
+        if (isMissingRowIdentity(rowScope, row)) return
 
         const snapshot = captureGroupEditorSnapshot({
           collection: rows,
@@ -139,16 +146,7 @@ export function createResolvedCollectionOverview<TValues extends object>(default
           fieldMeta: form.state.fieldMeta,
           rowIndex: drawerTarget.drawerRowIndex
         })
-        const label = getCollectionRowLabel(
-          node,
-          row,
-          drawerTarget.drawerRowIndex,
-          getResolvedAuthoringScope(
-            model,
-            node.childMapId,
-            `${collectionFieldName}[${drawerTarget.drawerRowIndex}]`
-          )
-        )
+        const label = getCollectionRowLabel(node, row, drawerTarget.drawerRowIndex, rowScope)
         const opener = document.getElementById(
           `authoring-target-${toCollectionDomId(drawerTarget.id)}`
         )
@@ -182,7 +180,7 @@ export function createResolvedCollectionOverview<TValues extends object>(default
             const editorForField =
               groupEditor?.fieldName === collectionFieldName ? groupEditor : undefined
             const orderingItems = rows.map((row, index) => ({
-              id: getCollectionItemIdentity(row, index, ordering),
+              id: getListedRowIdentity(row, index, ordering),
               label: getCollectionRowLabel(
                 node,
                 row,
@@ -346,6 +344,14 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                               rowIndex: index
                             })
                         const isEditing = editorForField?.rowIndex === index
+                        const isUnidentified = isMissingRowIdentity(
+                          getResolvedAuthoringScope(
+                            model,
+                            node.childMapId,
+                            `${collectionFieldName}[${index}]`
+                          ),
+                          row
+                        )
 
                         const rowContent = (
                           <div
@@ -369,82 +375,88 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                                   <Box size={20} />
                                 )}
                               </span>
-                              <button
-                                id={
-                                  usesDrawer && targetId
-                                    ? `authoring-target-${toCollectionDomId(targetId)}`
-                                    : undefined
-                                }
-                                aria-label={usesDrawer ? `Open ${label}` : undefined}
-                                type='button'
-                                className={`${collectionStyles.collectionItemBodyTrigger} ${
-                                  rowCells.length > 0
-                                    ? collectionStyles.collectionLedgerTrigger
-                                    : ''
-                                }`}
-                                onClick={(event) => {
-                                  if (usesDrawer) {
-                                    const snapshot = captureGroupEditorSnapshot({
-                                      collection: rows,
-                                      collectionFieldName,
-                                      fieldMeta: form.state.fieldMeta,
-                                      rowIndex: index
-                                    })
-                                    setGroupEditor({
-                                      fieldName: collectionFieldName,
-                                      label: `Edit ${label}`,
-                                      mode: 'edit',
-                                      opener: event.currentTarget,
-                                      rowIndex: index,
-                                      ...snapshot
-                                    })
+                              {isUnidentified ? (
+                                <MissingRowIdentityNotice />
+                              ) : (
+                                <button
+                                  id={
+                                    usesDrawer && targetId
+                                      ? `authoring-target-${toCollectionDomId(targetId)}`
+                                      : undefined
                                   }
-                                  if (targetId) goToNavigationTarget(targetId)
-                                }}
-                              >
-                                {rowCells.length > 0 ? (
-                                  <span className={collectionStyles.collectionLedgerCells}>
-                                    {rowCells.map((cell, cellIndex) => (
-                                      <span
-                                        className={
-                                          cellIndex === 0
-                                            ? collectionStyles.collectionLedgerPrimaryCell
-                                            : collectionStyles.collectionLedgerCell
-                                        }
-                                        data-label={cell.label}
-                                        key={cell.key}
-                                      >
-                                        {cell.value}
-                                      </span>
-                                    ))}
-                                  </span>
-                                ) : (
-                                  <span>
-                                    <Text className={collectionStyles.collectionItemTitle}>
-                                      {label}
-                                    </Text>
-                                    {metadata.length > 0 ? (
-                                      <span className={collectionStyles.collectionCardMeta}>
-                                        {metadata.map((item) => (
-                                          <span
-                                            key={item}
-                                            className={collectionStyles.collectionCardChip}
-                                          >
-                                            {item}
-                                          </span>
-                                        ))}
-                                      </span>
-                                    ) : description ? (
-                                      <Text className={collectionStyles.collectionItemDescription}>
-                                        {description}
+                                  aria-label={usesDrawer ? `Open ${label}` : undefined}
+                                  type='button'
+                                  className={`${collectionStyles.collectionItemBodyTrigger} ${
+                                    rowCells.length > 0
+                                      ? collectionStyles.collectionLedgerTrigger
+                                      : ''
+                                  }`}
+                                  onClick={(event) => {
+                                    if (usesDrawer) {
+                                      const snapshot = captureGroupEditorSnapshot({
+                                        collection: rows,
+                                        collectionFieldName,
+                                        fieldMeta: form.state.fieldMeta,
+                                        rowIndex: index
+                                      })
+                                      setGroupEditor({
+                                        fieldName: collectionFieldName,
+                                        label: `Edit ${label}`,
+                                        mode: 'edit',
+                                        opener: event.currentTarget,
+                                        rowIndex: index,
+                                        ...snapshot
+                                      })
+                                    }
+                                    if (targetId) goToNavigationTarget(targetId)
+                                  }}
+                                >
+                                  {rowCells.length > 0 ? (
+                                    <span className={collectionStyles.collectionLedgerCells}>
+                                      {rowCells.map((cell, cellIndex) => (
+                                        <span
+                                          className={
+                                            cellIndex === 0
+                                              ? collectionStyles.collectionLedgerPrimaryCell
+                                              : collectionStyles.collectionLedgerCell
+                                          }
+                                          data-label={cell.label}
+                                          key={cell.key}
+                                        >
+                                          {cell.value}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  ) : (
+                                    <span>
+                                      <Text className={collectionStyles.collectionItemTitle}>
+                                        {label}
                                       </Text>
-                                    ) : null}
-                                  </span>
-                                )}
-                              </button>
+                                      {metadata.length > 0 ? (
+                                        <span className={collectionStyles.collectionCardMeta}>
+                                          {metadata.map((item) => (
+                                            <span
+                                              key={item}
+                                              className={collectionStyles.collectionCardChip}
+                                            >
+                                              {item}
+                                            </span>
+                                          ))}
+                                        </span>
+                                      ) : description ? (
+                                        <Text
+                                          className={collectionStyles.collectionItemDescription}
+                                        >
+                                          {description}
+                                        </Text>
+                                      ) : null}
+                                    </span>
+                                  )}
+                                </button>
+                              )}
                               {!nodeReadOnly ? (
                                 <div className={collectionStyles.collectionCardActions}>
-                                  {usesDrawer && collection.editAction ? (
+                                  {usesDrawer && collection.editAction && !isUnidentified ? (
                                     <AuthoringActionControl
                                       action={{
                                         ...collection.editAction,
@@ -477,7 +489,7 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                                       }
                                     />
                                   ) : null}
-                                  {collection.duplicateAction ? (
+                                  {collection.duplicateAction && !isUnidentified ? (
                                     <AuthoringActionControl
                                       action={{
                                         ...collection.duplicateAction,
@@ -545,7 +557,7 @@ export function createResolvedCollectionOverview<TValues extends object>(default
 
                         return usesManualOrdering ? (
                           <ManualCollectionOrderingRow
-                            disabled={nodeReadOnly || groupEditor !== undefined}
+                            disabled={nodeReadOnly || groupEditor !== undefined || isUnidentified}
                             id={orderingItems[index]?.id ?? String(index)}
                             index={index}
                             key={orderingItems[index]?.id ?? String(index)}

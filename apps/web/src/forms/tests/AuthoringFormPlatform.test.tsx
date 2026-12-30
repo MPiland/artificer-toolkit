@@ -859,7 +859,7 @@ describe('authoring form platform', () => {
     await user.click(damageOpener)
 
     let drawer = screen.getByRole('dialog', { name: /edit damage/i })
-    let diceConfig = within(drawer).getByRole('textbox', { name: /dice config/i })
+    let diceConfig = within(drawer).getByRole('textbox', { name: /^dice/i })
     await user.clear(diceConfig)
     await user.type(diceConfig, '9d9')
     expect(screen.getByRole('button', { name: /save draft/i })).toBeDisabled()
@@ -873,7 +873,7 @@ describe('authoring form platform', () => {
 
     await user.click(damageOpener)
     drawer = screen.getByRole('dialog', { name: /edit damage/i })
-    diceConfig = within(drawer).getByRole('textbox', { name: /dice config/i })
+    diceConfig = within(drawer).getByRole('textbox', { name: /^dice/i })
     expect(diceConfig).toHaveValue('1d6')
     await user.clear(diceConfig)
     await user.type(diceConfig, '2d8')
@@ -915,7 +915,7 @@ describe('authoring form platform', () => {
     const damageOpener = screen.getByRole('button', { name: /^damage$/i })
     await user.click(damageOpener)
     const drawer = screen.getByRole('dialog', { name: /edit damage/i })
-    const diceConfig = within(drawer).getByRole('textbox', { name: /dice config/i })
+    const diceConfig = within(drawer).getByRole('textbox', { name: /^dice/i })
     await user.clear(diceConfig)
     await user.type(diceConfig, '9d9')
     await user.click(within(drawer).getByRole('button', { name: /^cancel$/i }))
@@ -1424,7 +1424,6 @@ describe('authoring default value helpers', () => {
       expect.objectContaining({ label: '', order: 2 })
     )
     expect(createDefaultAuthoringObjectItem(objectNode)).toEqual({
-      amount: 0,
       currencyId: ''
     })
   })
