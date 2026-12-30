@@ -15,18 +15,17 @@ describe('SRD Creature limited-use audit (D244)', () => {
   if (!hellHound) throw new Error('The SRD Hell Hound is missing.')
   const fireBreath = hellHound.features.find((feature) => feature.label.startsWith('Fire Breath'))
   const breath = fireBreath?.effects?.[0]
-  if (!fireBreath || breath?.invocation.kind !== 'ACTION')
+  if (!fireBreath?.charges || breath?.invocation.kind !== 'ACTION')
     throw new Error('The SRD Fire Breath action is missing.')
+  const { charges } = fireBreath
   const { resourceUse, ...unspentInvocation } = breath.invocation
 
-  const auditWithBreath = (invocation: typeof breath.invocation) =>
+  const auditFireBreath = (edited: (typeof hellHound.features)[number]) =>
     auditCreatureLimitedUses([
       {
         ...hellHound,
         features: hellHound.features.map((feature) =>
-          feature.id === fireBreath.id
-            ? { ...feature, effects: [{ ...breath, invocation }] }
-            : feature
+          feature.id === fireBreath.id ? edited : feature
         )
       }
     ])
@@ -42,19 +41,21 @@ describe('SRD Creature limited-use audit (D244)', () => {
   ]
 
   it('passes the SRD Hell Hound, whose Fire Breath spends its own charge', () => {
-    expect(resourceUse).toEqual({ chargeId: fireBreath.charges?.id, cost: 1 })
+    expect(resourceUse).toEqual({ chargeId: charges.id, cost: 1 })
     expect(auditCreatureLimitedUses([hellHound])).toEqual([])
   })
 
   it('fails a limited-use action that spends nothing', () => {
-    expect(auditWithBreath(unspentInvocation)).toEqual(failing)
+    expect(
+      auditFireBreath({ ...fireBreath, effects: [{ ...breath, invocation: unspentInvocation }] })
+    ).toEqual(failing)
   })
 
   it('fails a limited-use action that spends another charge than its Feature’s', () => {
     expect(
-      auditWithBreath({
-        ...breath.invocation,
-        resourceUse: { chargeId: '00000000-0000-4000-8000-0000000d7101', cost: 1 }
+      auditFireBreath({
+        ...fireBreath,
+        charges: { ...charges, id: '00000000-0000-4000-8000-0000000d7101' }
       })
     ).toEqual(failing)
   })
