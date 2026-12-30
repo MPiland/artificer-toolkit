@@ -78,7 +78,7 @@ export const vampire: CreatureAuthored = {
         id: S.legendaryActionId(277, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 3
       },
       order: 2
@@ -552,7 +552,7 @@ export const vampire: CreatureAuthored = {
         id: S.legendaryActionId(277, 22),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 1
       },
       effects: [
@@ -561,6 +561,7 @@ export const vampire: CreatureAuthored = {
           id: S.actionId(277, 240),
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.legendaryActionId(277, 22), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
             range: { id: S.actionId(277, 241), rangeKind: S.RANGE_KIND.SELF }

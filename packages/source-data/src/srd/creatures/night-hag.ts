@@ -299,6 +299,7 @@ export const nightHag: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.actionId(4849, 14), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

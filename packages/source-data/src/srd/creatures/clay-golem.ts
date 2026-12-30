@@ -217,6 +217,7 @@ export const clayGolem: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(64, 8)).id, cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

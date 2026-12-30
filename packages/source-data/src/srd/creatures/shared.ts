@@ -883,6 +883,8 @@ export function minuteFearSaveEffect(
     dc: number
     reach: { chosenWithinFeet: number } | { radiusFeet: number }
     repeatRollInfluence?: FollowUpSaveAuthored['repeatRollInfluence']
+    /** The Feature charge one use spends, for a limited-use action. */
+    chargeId?: string
   }
 ): EffectAuthored {
   const id = (offset: number) => actionId(creatureIndex, input.localIndex + offset)
@@ -900,6 +902,7 @@ export function minuteFearSaveEffect(
       triggerCode: TRIGGER.SAVING_THROW,
       savingThrow: savingThrow(1),
       activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
+      ...(input.chargeId && { resourceUse: { chargeId: input.chargeId, cost: 1 } }),
       ...('chosenWithinFeet' in input.reach
         ? {
             range: {
