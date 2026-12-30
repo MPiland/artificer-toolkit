@@ -115,6 +115,7 @@ function authoredReactionBite(input: {
     results: [
       {
         id: crypto.randomUUID(),
+        order: 1,
         resultKind: 'SINGLE' as const,
         outcomes: [outcome],
         ...(input.save?.maintenanceDefinitionId

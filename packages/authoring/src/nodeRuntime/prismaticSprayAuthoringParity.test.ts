@@ -27,7 +27,7 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
 type SpellEffect = NonNullable<SpellAuthored['effects']>[number]
 type TablePath = Extract<SpellEffect['paths'][number], { selectionKind: 'ROLL_TABLE' }>
-type TableRow = TablePath['rows'][number]
+type TableRow = TablePath['results'][number]
 
 const idFor = (part: number) =>
   `7e57a000-0000-4000-8${part.toString(16).padStart(3, '0')}-0000000002d3`
@@ -97,7 +97,7 @@ function chromaticBurst(): SpellAuthored {
             ...failPath!,
             rollTableKind: 'RANGE',
             dieConfig: '1d6',
-            rows: [
+            results: [
               lastingRow(1, 1, 2, conditionId('DEAFENED')),
               lastingRow(2, 3, 4, conditionId('BLINDED')),
               {

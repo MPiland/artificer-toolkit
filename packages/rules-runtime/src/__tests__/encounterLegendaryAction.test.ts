@@ -105,6 +105,7 @@ function standInLegendaryActions(ruling: boolean): typeof srdLegendaryActions {
                 results: [
                   {
                     id: `${effect.id}-use__result`,
+                    order: 1,
                     resultKind: 'SINGLE' as const,
                     ...(ruling && {
                       duration: {

@@ -37,7 +37,7 @@ const DEAFENED = conditionId('DEAFENED')
 
 type SpellEffect = NonNullable<SpellAuthored['effects']>[number]
 type TablePath = Extract<SpellEffect['paths'][number], { selectionKind: 'ROLL_TABLE' }>
-type TableRow = TablePath['rows'][number]
+type TableRow = TablePath['results'][number]
 
 function lastingRow(order: number, rollRange: [number, number], condition: string): TableRow {
   return {

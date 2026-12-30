@@ -1269,6 +1269,7 @@ const sequentialPath = (
   results: [
     {
       id: testUuid(id + 1),
+      order: 1,
       resultKind: 'SEQUENCE',
       duration: { id: testUuid(id + 2), ...duration },
       ...(lifecycle && { lifecycle }),

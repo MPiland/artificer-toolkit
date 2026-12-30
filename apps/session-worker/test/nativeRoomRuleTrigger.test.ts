@@ -65,7 +65,7 @@ function lastingRow(order: number, rollRange: [number, number], condition: strin
         ]
       }
     ]
-  } satisfies TablePath['rows'][number]
+  } satisfies TablePath['results'][number]
 }
 
 const shockEffect = {

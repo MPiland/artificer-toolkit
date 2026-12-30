@@ -85,6 +85,7 @@ function selfEffect(input: {
         results: [
           {
             id: ids[2],
+            order: 1,
             resultKind: 'SINGLE',
             ...(input.timed && {
               duration: { id: ids[3], durationKind: 'ROUND', amount: 1 },
