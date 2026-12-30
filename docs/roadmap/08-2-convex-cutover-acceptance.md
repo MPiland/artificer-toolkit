@@ -1028,7 +1028,8 @@ One idempotent dev backfill/read-back reused all 1104 canonical records (1051 su
 preserving manifest checksum `a3b7dfea0de330e0c62952bc11d1c72a6b56c7f888baf040a867389662a7456a`.
 Authenticated real-development copy/get/save/get/discard now passes for all eight authored domains,
 with anonymous/foreign-user denial, master edit denial, stable aliases, and exact payload round trips.
-The actual deepest Class is 16 levels; equipment and spells exercise 21 and 22 levels. No public
+At that run the deepest Class was 16 levels, and equipment and spells exercised 21 and 22 levels; since
+ADR 0043 the deepest spell is 24 levels. No public
 transport flattening is needed for these cases. Web recovery, media cleanup, publication,
 owned-published copies, sharing and other capacities remain; no content case is accepted yet.
 

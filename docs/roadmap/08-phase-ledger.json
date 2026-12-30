@@ -6469,8 +6469,12 @@
             {
               "id": "RULES-5.1",
               "text": "A hit can deal damage and apply one or more conditions for a set time (hit, then frightened for 1 minute), for character and creature attacks.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/hitLastingResults.test.ts",
+                "apps/session-worker/test/nativeRoomHitLastingResults.test.ts",
+                "Merged m955 (03e6b1164)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6494,7 +6498,7 @@
           "tasks": [
             {
               "id": "RULES-5.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-5.1"],
               "wsjf": {
                 "bv": 13,
@@ -6506,7 +6510,7 @@
             },
             {
               "id": "RULES-5.T2",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-5.2"],
               "wsjf": {
                 "bv": 13,
