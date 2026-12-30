@@ -5,7 +5,7 @@ import {
   PATH_LIFECYCLE_RECURRING_KIND_OPTIONS,
   PATH_LIFECYCLE_RETURNS_ON_OPTIONS
 } from '#core'
-import { buildNodeMap, type NodeMap } from '#utils'
+import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
 import { inlineOptions } from './inlineOptions.js'
 import { PATH_LIFECYCLE_END_TRIGGER_NODE_MAP } from './lifecycleEndTrigger.js'
 import { PATH_LIFECYCLE_EFFECT_OFFER_NODE_MAP } from './pathLifecycleEffectOffer.js'
@@ -79,6 +79,26 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
       .set('weaponAttack', toggle(['weaponAttack'], 'Includes One Weapon Attack'))
   }
 )
+
+/** How a map draws a lifecycle group. "Add Ends early when" does not read, so it says its own. */
+export const ENDS_EARLY = {
+  presentation: 'inline',
+  authoring: {
+    actions: [
+      {
+        type: 'collection.add',
+        label: 'Add early ending',
+        presentation: AUTHORING_ACTION_PRESENTATIONS.button
+      },
+      {
+        type: 'collection.remove',
+        label: 'Remove early ending',
+        presentation: AUTHORING_ACTION_PRESENTATIONS.icon
+      }
+    ],
+    emptyLabel: 'No early ending has been configured yet.'
+  }
+} as const
 
 export const PATH_LIFECYCLE_NODE_MAP: NodeMap<PathLifecycleAuthored> = pathLifecycle.define(
   'pathLifecycle',

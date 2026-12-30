@@ -74,7 +74,7 @@ import {
   TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
 } from './outcomeValueMaps.js'
 import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
-import { PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
+import { ENDS_EARLY, PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
 import { MODIFIER_GRANT_NODE_MAP } from '../../grants/maps/modifier.js'
 import { PROFICIENCY_NODE_MAP } from '../../grants/maps/proficiency.js'
 import { SENSE_GRANT_NODE_MAP } from '../../grants/maps/sense.js'
@@ -473,7 +473,7 @@ const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRi
           ['lifecycle'],
           'Ends early when',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP,
-          { presentation: 'inline' }
+          ENDS_EARLY
         )
       )
   }
@@ -1793,9 +1793,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
       )
       .set(
         'lifecycle',
-        groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
-          presentation: 'inline'
-        })
+        groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
       )
       .set(
         'failureMarginRider',
@@ -1848,9 +1846,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
       )
       .set(
         'lifecycle',
-        groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
-          presentation: 'inline'
-        })
+        groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
       )
       .set(
         'failureMarginRider',
