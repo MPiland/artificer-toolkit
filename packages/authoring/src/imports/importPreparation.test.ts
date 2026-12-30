@@ -39,6 +39,59 @@ function createLookup(): ImportPreparationLookup {
 }
 
 describe('import preparation', () => {
+  it('refuses an export made before effect results changed, and says to export it again', async () => {
+    const entry = (entryId: string, envelope: object) => ({
+      entryId,
+      name: `${entryId}.json`,
+      text: JSON.stringify(envelope)
+    })
+    const prepared = await prepareImportBatch(
+      createLookup(),
+      {
+        source: 'ARTIFICER_JSON',
+        entries: [
+          entry('former', {
+            format: 'artificer-content',
+            version: 1,
+            item: { kind: 'SPELL', data: { id: 'spell-2', label: 'Ember', systemId: 'system-1' } },
+            references: []
+          }),
+          entry('other', { format: 'something-else' })
+        ]
+      },
+      'user-1',
+      new Map(),
+      new Map(),
+      { createId: () => 'generated-id' }
+    )
+
+    expect(prepared.items).toEqual([
+      {
+        kind: 'UNABLE',
+        entryId: 'former',
+        name: 'former.json',
+        issues: [
+          expect.objectContaining({
+            code: 'INVALID_ARTIFICER_CONTENT',
+            message:
+              'This file was exported before a change to how effects are saved. Export the item again and import the new file.'
+          })
+        ]
+      },
+      {
+        kind: 'UNABLE',
+        entryId: 'other',
+        name: 'other.json',
+        issues: [
+          expect.objectContaining({
+            code: 'INVALID_ARTIFICER_CONTENT',
+            message: 'The file is not a supported Artificer content export.'
+          })
+        ]
+      }
+    ])
+  })
+
   it('prepares a portable collision and preview using only the lookup contract', async () => {
     const lookup = createLookup()
     const prepared = await prepareImportBatch(
@@ -51,7 +104,7 @@ describe('import preparation', () => {
             name: 'spell.json',
             text: JSON.stringify({
               format: 'artificer-content',
-              version: 1,
+              version: 2,
               item: {
                 kind: 'SPELL',
                 data: { id: 'spell-1', label: 'Spark', systemId: 'system-1' }

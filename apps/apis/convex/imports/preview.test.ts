@@ -103,7 +103,7 @@ async function actor(t: TestBackend, email: string) {
 function portableSpell() {
   return JSON.stringify({
     format: 'artificer-content',
-    version: 1,
+    version: 2,
     item: {
       kind: 'SPELL',
       data: { id: 'spell-1', label: 'Spark', systemId: 'system-1' }

@@ -1,0 +1,151 @@
+# ADR 0043: Every effect path holds its results in one array
+
+- **Status:** accepted (RULES-4, D242). Slice 4a ships the shape, the conversion and the migration; slice 4b ships the merge and the duplicate-path validator
+- **Date:** 2026-12-29
+- **Scope:** `packages/schema/src/effects/path.ts`, `packages/shared/src/domains/effects/{authored,maps,compilers}`, the readers listed under "Readers", the SRD corpus in `packages/source-data`, stored authored records in local development data
+- **Verification:** `srdEffectCompile.golden.txt` (only the ten records with a repeat offer move); the path contract tests; `apps/apis/convex/content/pathResultsConversion.test.ts`, `pathResultsMigration.test.ts` and `pathResultsMigrationRuns.test.ts`
+
+## Context
+
+An effect path holds its results under a different property for each `selectionKind`: `resultBlock` (FIXED), `options` (CHOICE), `rows` (ROLL_TABLE) and `rows` again with another item type (HIT_POINT_TIERS). Each option, row and tier holds exactly one `resultBlock`.
+
+A result block owns one duration, one lifecycle, one gate and one maintenance definition. Because a path, option, row or tier holds one block, a rule whose results end at different times, or whose results are gated differently, needs a second path with the same path code (Guiding Bolt, the Ankheg Bite). 71 of the 83 repeated path codes in the SRD corpus differ in nothing but their results (effect audit, section E), and the corpus is inconsistent about it.
+
+The shared compiler already flattens every block into compiled entries keyed by block id (`compileResultBlock`), so the authored nesting is a data-shape question, not an engine one.
+
+## Decision
+
+1. **One property.** Every path has `results`, an ordered array. `resultBlock`, `options` and `rows` are removed; nothing reads the old names afterwards (pre-launch: no compatibility reader).
+2. **`selectionKind` says what an entry is and how the entries play.**
+
+   | `selectionKind`   | entry type            | play                                |
+   | ----------------- | --------------------- | ----------------------------------- |
+   | `FIXED`           | `ResultBlock`         | every block applies, in `order`     |
+   | `CHOICE`          | `PathChoiceOption`    | the user picks one option           |
+   | `ROLL_TABLE`      | `PathRollTableRow`    | the die picks one row               |
+   | `HIT_POINT_TIERS` | `PathHitPointTierRow` | the lowest satisfied tier is picked |
+
+3. **The four entry definitions stay separate types.** They share `id` and `order` and nothing else by inheritance.
+4. **A picked entry holds `resultBlocks`**, an ordered array in which every block applies. A roll-table row with `resolutionKind: 'REPEAT_TABLE'` holds `repeat` and no blocks, as today.
+5. **`ResultBlock` gains `order`** (int) so it can be a list element. Blocks apply sorted by `order`, and blocks of equal `order` in list position; nothing requires the numbers to be unique or without gaps. An author never fills it in: list position numbers it. Its other fields do not change: `resultKind`, `duration`, `lifecycle`, `gate`, `failureMarginRider`, `suppressedByDamageTypeIds`, `maintenanceDefinitionId` and `outcomes` stay per block.
+6. **One resolver.** The shared compiler turns a path into a plain list of `(entry metadata, result block)` pairs in one function, and one apply path compiles each pair. No other reader switches on `selectionKind` to reach a block.
+7. **The schema is a union on `selectionKind`** (`z.union`; ROLL_TABLE has one member per `rollTableKind`), with one entry schema per kind.
+8. **Validators.**
+   - Two `FIXED` paths of one effect that are equal in every path-level field (`pathCode`, `originKind`, `restrictions`, `usage`, `rangeOverride`, `targetingOverride`, `chosenItem`) are refused: they are one path with several blocks. Two paths are one path only when the same `REPEAT_SOURCE_PATH` offers also name both in `pathIds`: a path an offer names is separately addressable, and a carrier path equal at path level to the path its own offer names stays separate, because merged into it the carrier would be repeated and grant the offer again (Heat Metal and Vampiric Touch, the 4b proofs). This validator ships only when every stored and SRD record satisfies it with no exception list (slice 4b, expected after RULES-6).
+   - At most one block of a resolved list carries a `failureMarginRider`: the blocks of a FIXED path, or of one option, row or tier.
+   - A `REDUCED_TO_ZERO_BY` gate names a damage outcome of any block of the same resolved list.
+9. **No reader but the resolver branches on `selectionKind` to apply outcomes.** Authoring and display code may branch to show the choice.
+10. **Two slices.** 4a converts the shape with one block per list and a byte-identical SRD compile golden. 4b merges repeated paths: the same compile kind and the same play (dice, damage instances, save, conditions, durations, targets, order of application); only ids and order numbers of merged entries may differ, and nothing may become refused.
+
+### Shape
+
+```ts
+type ResultBlockAuthored = {
+  id: string
+  order: number
+  resultKind: 'SINGLE' | 'SEQUENCE'
+  // maintenanceDefinitionId, duration, lifecycle, failureMarginRider, gate,
+  // suppressedByDamageTypeIds: unchanged
+  outcomes: OutcomeAuthored[]
+}
+
+type PathChoiceOptionAuthored = PathEntryWithMetadata & {
+  initiatorCheckInfluence?: string
+  requiresOptionalRule?: { definitionId: string }
+  resultBlocks: ResultBlockAuthored[]
+}
+
+type PathHitPointTierRowAuthored = PathEntryBase & {
+  atMost: number
+  resultBlocks: ResultBlockAuthored[]
+}
+
+type PathRollTableRowAuthored = PathEntryBase & {
+  rollRange?: [number, number]
+  rollValue?: number
+} & (
+    | { resolutionKind: 'RESULT'; resultBlocks: ResultBlockAuthored[] }
+    | {
+        resolutionKind: 'REPEAT_TABLE'
+        repeat: { count: number; rerollValues: (PathEntryBase & { value: number })[] }
+      }
+  )
+
+type EffectPathAuthored = EffectPathBaseAuthored &
+  (
+    | { selectionKind: 'FIXED'; results: ResultBlockAuthored[] }
+    | { selectionKind: 'CHOICE'; results: PathChoiceOptionAuthored[] }
+    | {
+        selectionKind: 'ROLL_TABLE'
+        dieConfig: string
+        rollTableKind: PathRollTableKind
+        results: PathRollTableRowAuthored[]
+      }
+    | { selectionKind: 'HIT_POINT_TIERS'; results: PathHitPointTierRowAuthored[] }
+  )
+```
+
+`PathEntryBase` (`id`, `order`), `PathEntryWithMetadata` and `EffectPathBaseAuthored` do not change.
+
+### Compiled output
+
+The compiled entry shape does not change. For the first block of a list the compiler emits what it emits today. A later block of the same list takes `entryOrder` after the blocks before it, so entries of one path never share an order. `pathGroupId` stays the path id and `resultBlockId` the block id.
+
+One exception: a `REPEAT_SOURCE_PATH` offer stores the authored Effect it repeats (`packages/schema/src/effects/storedEffectOffer.ts`, written by `compileEffect`), and that Effect takes the new path shape. The offer is recompiled at play time, so the copy has to be authored data. The graph checksums in `srdEffectCompile.golden.txt` cover the embedded Effect, so in 4a the lines of the ten SRD records with such an offer move and no other line does.
+
+## Consequences
+
+- An author writes one On Hit path with several linked results; RULES-5 and RULES-6 then make more of those shapes run. This ADR adds no capability by itself: an action whose plan builder needs one block still refuses two.
+- `results` means "all apply" under FIXED and "one is picked" under the other three kinds. The type system forces narrowing before a block field is read; the resolver is the one place that narrows.
+- Repeated path codes remain legal where a path-level field differs (a restriction, a range or targeting override, a chosen item).
+- `REPEAT_SOURCE_PATH` offers stay path-granular (`pathIds`). Two blocks that a repeat offer must tell apart stay on separate paths, which the validator allows when a path-level field differs or when the repeat offers that name them differ.
+
+## Readers
+
+Contracts: `packages/schema/src/effects/path.ts`, `effect.ts`; `packages/shared/src/domains/effects/authored/path.ts`. Node map: `maps/path.ts`. Compiler: `compilers/effect.ts`. Builders: `dnd5eEquipmentBuilders.ts`, `packages/source-data/scripts/generateCreatureAttackDamage.ts`. Rules runtime: `encounterGrantedActions.ts`, `encounterEnvironmentalZone.ts`, `encounterForcedMovementCollision.ts`, `spellSummonFormCreature.ts`. Authoring: `nodeRuntime/authoredSourceFacts.ts`. Web: `forms/rendering/authoringNodeDefaults.ts`, `authoringNodeDefaultRegistry.ts`, `forms/guided/guidedSimpleEffect.mapping.ts`, `guidedSimpleEffect.rehydrate.ts`, `domains/spells/pages/SpellDetail.model.ts`, `domains/authoredRouteStory.fixtures.ts`.
+
+## Stored data
+
+Staging holds authored records and is never reset, so 4a carries a migration: `content/pathResultsMigration:run` (`apps/apis/convex/content/pathResultsMigration.ts`). There is no parse-time upcast: the content snapshot reader and the version reader compare stored bytes with their checksum, which a transforming parse breaks.
+
+**Where the former shape is stored.** Either as a whole authored document (versions, drafts, reusable definitions, the Creature snapshot of a Blueprint or of a carried Creature form) or as the authored Effect embedded in a repeat offer (a version's compilation, an active effect's definition, retained item rules). The second kind exists only because the offer embeds authored data, which is why a change to the authored path shape reaches play-state tables at all.
+
+**One conversion function** (`convertPathResults` in `content/pathResultsConversion.ts`) converts a value in every store; it walks by key, keeps an unfinished path as far as it goes, and changes nothing the second time. `scripts/convertEffectPathResults.mjs` did the same for the SRD source. Both are deleted once staging has migrated, like other finished migrations.
+
+**The runner** is one action and one batch mutation of its own. It reads every store first and writes nothing; it writes only when that pass refused no row, and `dryRun` stops after the reading pass. Its report gives, per store, the rows already current, converted and unconverted, and every refused row by table, id and reason. A second run converts nothing, and a run that stopped part-way is resumed by running it again: published versions are converted last, so a pin or a draft can still be matched to the version it was taken from.
+
+Every stored column that can hold free JSON is classified in `pathResultColumns`, and a test walks the Convex schema and fails when a column is missing from it. A column is one of:
+
+- **Converted.** User-owned `authoredVersions` with their compilation, source facts, catalogue and spell-class rows; `authoredDrafts`; user-owned `reusableDefinitions` and their drafts; `encounterBlueprints` (Creature snapshots and their pinned equipment compilations); retained item rules on `characterInventoryItems`, `characterDrafts` and `campaignPartyItems`; `characterActiveRuleEffects` with a carried Creature form, since a Character's effect outlives its Encounter; `encounterRuns.stateJson` of a finished Run.
+- **Left to the seed.** Canonical (SRD) versions and definitions: the seed replaces them, and a canonical version's id is derived from its checksum.
+- **Counted.** Run-scoped rows that only the commands of an unfinished Run parse (actor snapshots, spell pins, pending snapshot parts, Run-scoped effects, maintained effect states) and the derived `characterSheetSections`, which the Sheet store rewrites. With every Run finished nothing reads them in the former shape; the report counts them and they do not block.
+- **Scanned.** Stores that hold no effect path (Systems, Campaign events, Campaign Character state, finished actor state, projection facts, Blueprint update receipts, import stages and results). A row that does hold one is refused, so a wrong classification stops the run instead of skipping data. Nothing in the app clears such a row: it means this list is wrong and the conversion has to be extended.
+- **Not read.** Receipt ledgers: only the commands of an unfinished Run parse a receipt.
+
+**Refusals a person clears in the app:** a Run that is not `COMPLETED` (its GM ends the Encounter); a `campaignLiveAuthorities` row (the table is closed and its final checkpoint awaited); an import job that is not settled (its owner finishes or cancels it). The runner checks these itself and names each row. It deletes nothing.
+
+**Identity.** A converted version is rewritten in place: it keeps its row, `versionId`, `version` and creation time (the item's shown "last changed" time), and only its checksum changes, because a shape migration is not a publication. A draft's `basePublishedChecksum` follows its root only when it matched before, so a draft that could be published still can, and a draft that was behind stays behind. A pin that named a stored version at its stored checksum takes that version's converted identity: the same id for a user-owned version, and for a canonical one the id the seed derives from the converted document. So a pin that was current is current after the seed, unless the SRD record itself changed since the last seed, in which case it is outdated, which is true. A pin that was already behind matches no stored version, keeps its identity and stays behind; its payload is converted all the same.
+
+**Portable content files.** Exports write `artificer-content` version 2. Importing a version 1 file is refused with a message that tells the person to export the item again; there is no version 1 import path.
+
+**Deploy order, inside one maintenance window:**
+
+1. Close live tables and end running Encounters; take a snapshot export of the deployment.
+2. Deploy Convex. The deploy changes no stored validator, so it does not depend on the data. The dry run needs this code deployed.
+3. Run `content/pathResultsMigration:run` with `dryRun: true`. Clear what it refuses, or roll back.
+4. Run it with `dryRun: false`, then again: the second report converts nothing.
+5. Run the SRD seed, then `contentSnapshots/migrations:rebuild`; deploy the Session Worker; run the SRD audit.
+
+The migration runs before the seed: after the seed, a pin on canonical content can no longer be matched to the version it was taken from and would read as outdated.
+
+Between the deploy and the end of the runner the new code does not read former-shape records: an authored item shows as invalid, a read that parses one fails, content snapshot builds wait and retry, and play cannot start. Nothing is written wrongly in that gap, but the app is not usable, so it stays inside the window.
+
+**Rollback.** Before step 4, redeploying the previous Convex code is safe: nothing stored has changed. After step 4 it is not: the previous code cannot read the new shape, and there is no reverse conversion. Going back then means restoring the snapshot export from step 1.
+
+**Later authored changes should be additive** (RULES-5 to RULES-8): a new optional field or a new union member that rows stored before it still parse, so this migration is not repeated. RULES-8 follows it: an effect's `activation` becomes optional and is not removed; a stored casting effect that states one stays valid; homebrew whose stated activation disagrees with its casting time is reported by the RULES-8 migration, not refused on read; and the compiler resolves the activation before it embeds an Effect in an offer, since the embedded copy is compiled without its spell.
+
+## Open points
+
+- **Reduced-to-0 gates across several blocks in one save band (before 4b).** A follow-up save's band may hold a `REDUCED_TO_ZERO_BY` gate. The interpreter holds the band's gated outcomes back when the named damage did not take the target to 0, and the receipt check excuses exactly those proposals (`heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts`, paired with `nestedSaveBandGateNode` in `effectActionNestedSave.ts`). Today a band is one block with one gate, so "the band's proposals other than the named damage" is exact. Once a band can hold several ResultBlocks, one band can mix gated and ungated blocks, and the exemption must stay exact per block: an ungated block's proposal stays owed. The trace links a held proposal to its gate only through the result path the gate node hands on, which every block of the band shares. If the trace cannot tell the blocks apart, each gated band proposal has to bind the gate input itself, as a test path's gated proposal already does, and that change becomes part of RULES-4. To be settled with the architect before 4b.
+
+  Evidence read since (0db823b2f): a follow-up save band is not a ResultBlock. It is `{ kind: 'OUTCOMES', resultKind, gate?, outcomes }` on the save outcome (`packages/schema/src/effects/followUpSave.ts`), and this ADR gives `results` to paths, options, rows and tiers only. So within RULES-4 a band still holds one gate and the receipt check stays exact. Blocks of a test path are already exact per block, because each gated proposal binds `reducedToZeroByNodeId` itself (the `own` branch of `heldBackByReducedToZeroGate`). Recommendation: no change in RULES-4; if a later slice gives a band a block list, its gated proposals bind the gate input themselves and the band-wide branch of the receipt check is removed.

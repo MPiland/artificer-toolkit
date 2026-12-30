@@ -837,7 +837,7 @@ flowchart LR
     Export --> References["authoredRoots + owner-scoped authoredImportRefs"]
     Detail --> Portable["Shared portable metadata stripping and reference collection"]
     References --> Portable
-    Portable --> File["artificer-content v1 JSON"]
+    Portable --> File["artificer-content v2 JSON"]
 ```
 
 Background/Class/Feat/Equipment downloads use the current Convex client; a missing client or rejected query

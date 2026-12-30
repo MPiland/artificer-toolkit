@@ -23,7 +23,7 @@ describe('useAuthoredExportAction', () => {
   beforeEach(() => {
     mocks.exportAuthoredContent.mockResolvedValue({
       format: 'artificer-content',
-      version: 1,
+      version: 2,
       item: { kind: 'SPELL', data: {} },
       references: []
     })

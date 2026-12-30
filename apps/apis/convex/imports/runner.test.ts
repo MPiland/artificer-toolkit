@@ -22,7 +22,7 @@ function portableBackground(
 ) {
   return JSON.stringify({
     format: 'artificer-content',
-    version: 1,
+    version: 2,
     item: {
       kind: 'BACKGROUND',
       data: {

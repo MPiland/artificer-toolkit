@@ -1075,3 +1075,53 @@ describe('hit-point gate and tiers (SPELLS-4.T2i)', () => {
     ])
   })
 })
+
+describe('a result list of several blocks (ADR 0043)', () => {
+  const block = (id: string, order: number) => ({
+    id,
+    order,
+    resultKind: 'SINGLE' as const,
+    outcomes: [{ id: `${id}-kill`, effectKind: EFFECT_KIND.KILL }]
+  })
+  const compiled = (results: ReturnType<typeof block>[]) => {
+    const result = compileEffectResult({
+      id: 'effect',
+      order: 1,
+      invocation: {
+        triggerCode: TRIGGER.ACTIVATED,
+        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
+        range: { id: 'range', rangeKind: RANGE_KIND.SELF }
+      },
+      paths: [
+        {
+          id: 'path',
+          order: 1,
+          pathCode: PATH_CODE.ON_USE,
+          groupType: PATH_GROUP_TYPE.SINGLE,
+          selectionKind: 'FIXED',
+          results
+        }
+      ]
+    })
+    if (!result.ok) throw new Error('Expected compileEffectResult to succeed')
+    return result.value.entries.map(({ resultBlockId, entryOrder }) => ({
+      resultBlockId,
+      entryOrder
+    }))
+  }
+
+  it('applies its blocks in their order, each entry after the one before', () => {
+    expect(compiled([block('later', 2), block('earlier', 1)])).toEqual([
+      { resultBlockId: 'earlier', entryOrder: 1 },
+      { resultBlockId: 'later', entryOrder: 2 }
+    ])
+  })
+
+  it('keeps list position for blocks whose order repeats or skips', () => {
+    expect(compiled([block('a', 4), block('b', 4), block('c', 9)])).toEqual([
+      { resultBlockId: 'a', entryOrder: 1 },
+      { resultBlockId: 'b', entryOrder: 2 },
+      { resultBlockId: 'c', entryOrder: 3 }
+    ])
+  })
+})

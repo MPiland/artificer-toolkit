@@ -1196,6 +1196,15 @@ compiles before it stores, so a compile failure stores no version or compilation
 read path that needs only the effective Equipment calls `resolveCurrentEquipment`, never
 `compileCurrentEquipment` (party inventory commands, the snapshot builder projection, the search backfill check).
 
+**Path-results migration (transitional, RULES-4a; ADR 0043).** `content/pathResultsMigration:run` rewrites stored
+effect paths to the `results` shape with the one conversion in `content/pathResultsConversion.ts`: a reading pass
+over every store, then a writing pass only when nothing was refused (`dryRun` stops after the first). It refuses,
+by table, id and reason, an unfinished Run, a live table and an open import job, and deletes nothing. A user-owned
+version is rewritten in place and keeps its `versionId`, `version` and creation time; canonical content is left to
+the seed, so the migration runs before the seed. `pathResultColumns` classifies every stored column that can hold
+free JSON, and `pathResultsMigration.test.ts` fails when the schema gains one that is not listed. The module and
+the conversion are deleted once staging has migrated; the ADR holds the deploy order and the rollback rule.
+
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;
 a missing or stale projection is rejected; there is no payload fallback. Spell selector facts live in
