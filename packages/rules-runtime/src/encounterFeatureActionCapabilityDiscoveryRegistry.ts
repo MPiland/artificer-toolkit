@@ -81,6 +81,7 @@ export function discoverEncounterFeatureActions(
       if (!(error instanceof CharacterRuleActionUnsupportedCompilationError)) throw error
       unavailable.push({
         actionId: capability.actionId,
+        effectId: capability.effectId,
         ownerFeatureId: capability.ownerFeatureId,
         label: capability.label,
         reason: error.message

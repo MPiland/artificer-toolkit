@@ -1,5 +1,10 @@
+import type { NotificationData } from '@mantine/notifications'
 import { ConvexError } from 'convex/values'
-import { authoredPublicationNameErrorSchema } from '@artificer-toolkit/schema/api/authoredPublication'
+import {
+  authoredPublicationNameErrorSchema,
+  type AuthoredUnautomatedEffect
+} from '@artificer-toolkit/schema/api/authoredPublication'
+import { foundationVars } from '#css/foundations.css'
 import type {
   ActivatedAuthoringItem,
   CreateActivateActionArgs,
@@ -12,6 +17,25 @@ import type {
   DraftAuthoringResponse,
   DuplicateAuthoringResponse
 } from './authoringActionBuilders.types'
+
+const UNAUTOMATED_EFFECT_NAME_LIMIT = 4
+
+/**
+ * The activation notice for Effects the game cannot run: the sentence once, then one name a line.
+ * It stays until dismissed, and the name list is capped so it fits a phone screen.
+ */
+function unautomatedEffectsNotice(effects: readonly AuthoredUnautomatedEffect[]): NotificationData {
+  const names = effects.slice(0, UNAUTOMATED_EFFECT_NAME_LIMIT).map(({ label }) => label)
+  const hidden = effects.length - names.length
+  return {
+    autoClose: false,
+    closeButtonProps: { 'aria-label': 'Dismiss' },
+    color: foundationVars.color.status.warning,
+    message: (hidden > 0 ? [...names, `and ${hidden} more`] : names).join('\n'),
+    style: { whiteSpace: 'pre-line' },
+    title: "This will save, but the game can't run it automatically yet."
+  }
+}
 
 export function createCancelAction({ listPath, navigate }: CreateCancelActionArgs) {
   return async () => {
@@ -37,7 +61,12 @@ export function createActivateAction<
 
     try {
       const response = await activateMutation.mutateAsync(payload)
-      notifier.show({ color: 'green', message: messages.activateSuccess })
+      const unautomatedEffects = response?.unautomatedEffects ?? []
+      notifier.show(
+        unautomatedEffects.length > 0
+          ? unautomatedEffectsNotice(unautomatedEffects)
+          : { color: 'green', message: messages.activateSuccess }
+      )
 
       if (response?.item?.id) {
         await navigate({

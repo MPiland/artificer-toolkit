@@ -150,6 +150,7 @@ describe('encounter action discovery: attack rolls', () => {
     expect(discovery.unavailable).toEqual([
       {
         actionId: expect.stringContaining(QUILL_VOLLEY_ID),
+        effectId: attack.effects![0]!.id,
         ownerFeatureId: QUILL_VOLLEY_ID,
         label: 'Quill Volley',
         reason: missingAttackRoll
