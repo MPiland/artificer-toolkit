@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { Fragment, useContext } from 'react'
 import { Button } from '@mantine/core'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
@@ -22,11 +22,12 @@ import {
 import {
   getFieldGroupKey,
   getFieldGroups,
+  getRevealKey,
   isOwnList,
   isSectionedOptional,
   type CanvasFieldGroup
 } from './canvasFieldGroups'
-import { summarizeAuthoringValue } from './summarizeAuthoringValue'
+import { nameLoneValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
 import * as styles from './AuthoringCanvas.css'
 
 type FormValues = Record<string, unknown>
@@ -223,17 +224,48 @@ export const AuthoringCanvasFields = withForm({
       )
     }
 
-    const drawGroup = (block: CanvasBlock, group: CanvasFieldGroup) => {
-      const key = getFieldGroupKey(node, block, group.id)
-      const isOpen = expanded.has(key)
+    const groups = getFieldGroups(node)
+    const grouped = new Set(groups.flatMap((group) => group.members.map(({ field }) => field)))
+    const blocks = node.blocks.map((block) => {
+      const fields = block.fields.filter(
+        (field) => !field.opensDetail && !grouped.has(field) && (showsAll || isOnNode(block, field))
+      )
+      return {
+        block,
+        singles: fields.filter((field) => !isOwnList(field.node)),
+        lists: fields.filter((field) => isOwnList(field.node))
+      }
+    })
+
+    const drawGroup = (group: CanvasFieldGroup) => {
+      const key = getFieldGroupKey(node, group.id)
+      const reveal = group.members
+        .map(({ field }) => getRevealKey(field.fieldName))
+        .find((candidate) => expanded.has(candidate))
+      const isOpen = expanded.has(key) || reveal !== undefined
+      const toggle = () => {
+        if (reveal !== undefined) onToggle(reveal)
+        if (reveal === undefined || expanded.has(key)) onToggle(key)
+      }
       const hidden = missing.filter((entry) =>
-        group.fields.some((field) => isSameOrInside(entry.fieldName, field.fieldName))
+        group.members.some(({ field }) => isSameOrInside(entry.fieldName, field.fieldName))
       )
       const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
-      const summary = group.fields
-        .filter((field) => field.hasContent)
-        .map((field) => field.node.label)
-        .join(', ')
+      const set = group.members.filter(({ field }) => field.hasContent)
+      const [first] = set
+      const summary =
+        first && set.length === 1
+          ? nameLoneValue(
+              group.label,
+              first.field.node.label,
+              summarizeAuthoringValue(
+                first.field.node,
+                first.field.value,
+                first.field.fieldName,
+                first.block.scope
+              )
+            )
+          : set.map(({ field }) => field.node.label).join(', ')
 
       return (
         <div key={key}>
@@ -243,7 +275,7 @@ export const AuthoringCanvasFields = withForm({
             aria-expanded={isOpen}
             data-missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
             aria-invalid={isFailed || undefined}
-            onClick={() => onToggle(key)}
+            onClick={toggle}
           >
             <span className={styles.fieldRowLabel}>{group.label}</span>
             <span className={styles.fieldRowValue}>{summary || 'Nothing set'}</span>
@@ -256,7 +288,18 @@ export const AuthoringCanvasFields = withForm({
             {hidden.length ? <RequiredNote failed={isFailed} label={group.label} /> : null}
           </button>
           {isOpen ? (
-            <div className={styles.openGroup}>{drawFields(block, group.label, group.fields)}</div>
+            <div className={styles.openGroup}>
+              {node.blocks.map((block) => {
+                const fields = group.members
+                  .filter((member) => member.block === block)
+                  .map(({ field }) => field)
+                return fields.length ? (
+                  <Fragment key={block.fieldPathPrefix ?? ''}>
+                    {drawFields(block, group.label, fields)}
+                  </Fragment>
+                ) : null
+              })}
+            </div>
           ) : null}
         </div>
       )
@@ -264,30 +307,19 @@ export const AuthoringCanvasFields = withForm({
 
     return (
       <>
-        {node.blocks.map((block) => {
-          const groups = getFieldGroups(node, block)
-          const grouped = new Set(groups.flatMap((group) => group.fields))
-          const fields = block.fields.filter(
-            (field) =>
-              !field.opensDetail && !grouped.has(field) && (showsAll || isOnNode(block, field))
-          )
+        {blocks.map(({ block, singles }) => (
+          <div key={block.fieldPathPrefix ?? ''} className={styles.block}>
+            {/* Not the node's title, which changes, and would remount the field, as it is typed. */}
+            {drawFields(block, 'Fields', singles)}
+          </div>
+        ))}
+        {groups.map(drawGroup)}
+        {/* Last, so a long list does not push the box's single fields out of sight. */}
+        {blocks.map(({ block, lists }) => {
           const { removal } = block
-
           return (
-            <div key={block.fieldPathPrefix ?? ''} className={styles.block}>
-              {/* Not the node's title, which changes, and would remount the field, as it is typed. */}
-              {drawFields(
-                block,
-                'Fields',
-                fields.filter((field) => !isOwnList(field.node))
-              )}
-              {groups.map((group) => drawGroup(block, group))}
-              {/* Last, so a long list does not push the box's single fields out of sight. */}
-              {drawFields(
-                block,
-                'Lists',
-                fields.filter((field) => isOwnList(field.node))
-              )}
+            <div key={`lists:${block.fieldPathPrefix ?? ''}`} className={styles.block}>
+              {drawFields(block, 'Lists', lists)}
               {removal && showsAll ? (
                 <Button
                   type='button'

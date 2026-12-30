@@ -354,7 +354,8 @@ export const addButton = style({
 
 export const openGroup = style([
   openField,
-  { '@layer': { [app]: { paddingInline: foundationVars.space[2] } } }
+  // Rows in a group fill it like the box's own, which also keeps their help icons off their values.
+  { '@layer': { [app]: { alignItems: 'stretch', paddingInline: foundationVars.space[2] } } }
 ])
 
 export const settingsGroup = style({
@@ -425,6 +426,17 @@ globalStyle(`${canvas} [data-dnd-dragging]:not([data-dnd-placeholder]) > *`, {
   zoom: 'var(--canvas-zoom)'
 })
 
+// Where a dragged row will land: the library keeps a hidden copy there, which an outline marks out.
+globalStyle(`${canvas} [data-dnd-placeholder]`, { position: 'relative' })
+globalStyle(`${canvas} [data-dnd-placeholder]::after`, {
+  content: '""',
+  position: 'absolute',
+  inset: 0,
+  visibility: 'visible',
+  border: `1px dashed ${foundationVars.color.text.accent}`,
+  borderRadius: foundationVars.radius.sm
+})
+
 // An arranged row reads as one line: handle, chevron, name, action and bin, closely set. The handle
 // column follows its content, so the dragged copy, drawn at the view's scale, keeps the same shape.
 globalStyle(`${canvas} ${manualOrderingRow}`, {
@@ -437,8 +449,16 @@ globalStyle(`${canvas} ${manualOrderingHandle}`, {
   '@layer': { [app]: { inlineSize: '1.75rem' } }
 })
 
+// Every open list is set as closely as an arranged one. A list without handles keeps their room, so
+// the chevrons of neighbouring lists line up.
+globalStyle(`${canvas} ${collectionItem}`, {
+  '@layer': {
+    [app]: { gap: 0, paddingBlock: 0, paddingInlineStart: '1.75rem', borderBlockEnd: 0 }
+  }
+})
+
 globalStyle(`${canvas} ${manualOrderingRow} ${collectionItem}`, {
-  '@layer': { [app]: { gap: 0, paddingBlock: 0 } }
+  '@layer': { [app]: { paddingInlineStart: 0 } }
 })
 
 export const portLabel = style({

@@ -594,7 +594,7 @@ describe('non-character authored domain layout coverage', () => {
 
     render(<TestRouterProvider>{renderEditLayout('spell')}</TestRouterProvider>)
 
-    await user.click(await screen.findByRole('link', { name: /^casting/i }))
+    await user.click(await screen.findByRole('link', { name: /^school and components/i }))
     const components = await screen.findByRole('combobox', { name: /components/i })
     expect(screen.getAllByText('a tiny ball of bat guano and sulfur').length).toBeGreaterThan(0)
 
@@ -646,7 +646,7 @@ describe('non-character authored domain layout coverage', () => {
       </TestRouterProvider>
     )
 
-    await user.click(await screen.findByRole('link', { name: /^casting/i }))
+    await user.click(await screen.findByRole('link', { name: /^school and components/i }))
     const components = await screen.findByRole('combobox', { name: /components/i })
     expect(await screen.findByText('Material Description')).toBeInTheDocument()
 
@@ -666,7 +666,7 @@ describe('non-character authored domain layout coverage', () => {
 
     render(<TestRouterProvider>{renderEditLayout('spell')}</TestRouterProvider>)
 
-    await user.click(await screen.findByRole('link', { name: /^casting/i }))
+    await user.click(await screen.findByRole('link', { name: /^school and components/i }))
     const components = await screen.findByRole('combobox', { name: /components/i })
     await user.click(components)
     await user.keyboard('{Backspace}')

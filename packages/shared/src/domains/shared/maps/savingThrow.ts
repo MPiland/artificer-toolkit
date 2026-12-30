@@ -83,6 +83,7 @@ export const SAVING_THROW_NODE_MAP = savingThrow.define(
           },
           {
             order: 1,
+            description: 'The number the save has to meet or beat.',
             requiredIf: true
           }
         )
@@ -100,6 +101,7 @@ export const SAVING_THROW_NODE_MAP = savingThrow.define(
           },
           {
             order: 2,
+            description: 'The ability the target rolls to resist.',
             requiredIf: true,
             showIf: or([
               local.field(['dcMethod']).eq(SAVING_THROW_DC_METHOD.FIXED_DC),

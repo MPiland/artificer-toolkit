@@ -14,27 +14,41 @@ const checkDc = buildNodeMap<CheckDcNode>()
 const heldEscapeDc = buildNodeMap<AllUnionFields<HeldEscapeDcAuthored>>()
 const check = buildNodeMap<CheckAuthored>()
 
-export const CHECK_CHOICE_NODE_MAP = checkChoice.define('checkChoice', ({ map, nodes, data }) => {
-  const { selectMulti } = nodes
-  const { table } = data
-  map
-    .set(
-      'skillIds',
-      selectMulti(['skillIds'], 'Skill Checks', {
-        kind: 'DATA',
-        relationship: table('skills', { selectColumns: ['id', 'label', 'description'] })
-      })
-    )
-    .set(
-      'abilityDefinitionIds',
-      selectMulti(['abilityDefinitionIds'], 'Ability Checks', {
-        kind: 'DATA',
-        relationship: table('ability_definitions', {
-          selectColumns: ['id', 'label', 'description']
-        })
-      })
-    )
-})
+export const CHECK_CHOICE_NODE_MAP = checkChoice.define(
+  'checkChoice',
+  ({ map, nodes, data, cond }) => {
+    const { selectMulti } = nodes
+    const { table } = data
+    const local = cond.local()
+    map
+      .set(
+        'skillIds',
+        selectMulti(
+          ['skillIds'],
+          'Skill Checks',
+          {
+            kind: 'DATA',
+            relationship: table('skills', { selectColumns: ['id', 'label', 'description'] })
+          },
+          { requiredIf: local.field(['abilityDefinitionIds']).empty() }
+        )
+      )
+      .set(
+        'abilityDefinitionIds',
+        selectMulti(
+          ['abilityDefinitionIds'],
+          'Ability Checks',
+          {
+            kind: 'DATA',
+            relationship: table('ability_definitions', {
+              selectColumns: ['id', 'label', 'description']
+            })
+          },
+          { requiredIf: local.field(['skillIds']).empty() }
+        )
+      )
+  }
+)
 
 const CHECK_DC_KIND_OPTIONS = [
   { code: 'FIXED', label: 'Fixed DC' },
@@ -52,15 +66,21 @@ function defineCheckDcNodeMap(mapId: string, kinds: readonly CheckDcAuthored['ki
     map
       .set(
         'kind',
-        selectSingle(['kind'], 'DC', {
-          kind: 'INLINE_OPTIONS',
-          options: CHECK_DC_KIND_OPTIONS.filter(({ code }) => kinds.includes(code))
-        })
+        selectSingle(
+          ['kind'],
+          'DC',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: CHECK_DC_KIND_OPTIONS.filter(({ code }) => kinds.includes(code))
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'value',
         number(['value'], 'Fixed DC', {
           constraints: { minimum: 1 },
+          requiredIf: true,
           showIf: local.field(['kind']).eq('FIXED')
         })
       )
@@ -107,18 +127,24 @@ export const HELD_ESCAPE_DC_NODE_MAP = heldEscapeDc.define(
     map
       .set(
         'kind',
-        selectSingle(['kind'], 'DC', {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'FIXED', label: 'Fixed DC' },
-            { code: 'SOURCE_SAVE_DC', label: 'Source Save DC' }
-          ]
-        })
+        selectSingle(
+          ['kind'],
+          'DC',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: [
+              { code: 'FIXED', label: 'Fixed DC' },
+              { code: 'SOURCE_SAVE_DC', label: 'Source Save DC' }
+            ]
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'value',
         number(['value'], 'Fixed DC', {
           constraints: { minimum: 1 },
+          requiredIf: true,
           showIf: local.field(['kind']).eq('FIXED')
         })
       )

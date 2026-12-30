@@ -1,16 +1,6 @@
 import { Group, Text } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Box,
-  CircleHelp,
-  Copy,
-  Pencil,
-  Plus,
-  SlidersHorizontal,
-  Sparkles,
-  Sword,
-  Trash2
-} from 'lucide-react'
+import { Box, Copy, Pencil, Plus, SlidersHorizontal, Sparkles, Sword, Trash2 } from 'lucide-react'
 import { withForm } from '../app-form/AppForm'
 import { useAuthoringNavigation } from '../layout/AuthoringFormContext'
 import { getAuthoringFieldValue, toTypedAuthoringArrayFieldName } from '../utils/pathUtils'
@@ -272,13 +262,11 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                     mb='xs'
                   >
                     <Group gap='xs'>
-                      <span className={collectionStyles.collectionHeadingIcon} aria-hidden='true'>
-                        {collection.headingIcon === 'controls' ? (
+                      {collection.headingIcon === 'controls' ? (
+                        <span className={collectionStyles.collectionHeadingIcon} aria-hidden='true'>
                           <SlidersHorizontal size={19} />
-                        ) : (
-                          <CircleHelp size={18} />
-                        )}
-                      </span>
+                        </span>
+                      ) : null}
                       <Text
                         component='h3'
                         className={collectionStyles.collectionHeading}
@@ -289,11 +277,6 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                       >
                         {collection.heading}
                       </Text>
-                      <CircleHelp
-                        className={collectionStyles.collectionHeadingHelpIcon}
-                        size={15}
-                        aria-label={`About ${collection.heading}`}
-                      />
                     </Group>
                   </Group>
                 ) : null}

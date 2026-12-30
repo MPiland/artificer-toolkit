@@ -41,11 +41,28 @@ export function summarizeAuthoringValue(
     return summarizeList(node, Array.isArray(value) ? value : [], fieldName, model)
   }
 
+  const own = readOwnLabel(value)
+  if (own) return own
+
   const entries = summarizeEntries(node.childMapId, value, fieldName, model)
+  const [first] = entries
+  if (first && entries.length === 1) return nameLoneValue(node.label, first.node.label, first.text)
   return entries.every((entry) => isSingleValue(entry.node))
     ? entries.map((entry) => entry.text).join(' ')
     : entries.map((entry) => entry.node.label).join(', ')
 }
+
+/** A lone value under a title, named by its field where neither the title nor the value says it. */
+export function nameLoneValue(title: string, label: string, text: string): string {
+  if (!text) return label
+  const name = label.toLocaleLowerCase()
+  const isSaid = [title, text].some((said) => said.toLocaleLowerCase().includes(name))
+  return isSaid ? text : `${label} ${text}`
+}
+
+/** What a record calls itself. */
+const readOwnLabel = (value: unknown) =>
+  isRecord(value) && typeof value.label === 'string' ? value.label.trim() : ''
 
 const NAMED_IN_SUMMARY = 2
 
@@ -60,7 +77,7 @@ function summarizeList(
 
   const names = rows.slice(0, NAMED_IN_SUMMARY).flatMap((row, index) => {
     // The row's own label, without the level a list row shows beside it.
-    const own = isRecord(row) && typeof row.label === 'string' ? row.label.trim() : ''
+    const own = readOwnLabel(row)
     const scope = getResolvedAuthoringScope(model, node.childMapId, `${fieldName}[${index}]`)
     const name = own || getCollectionRowName(node, row, scope)
     return name ? [name] : []

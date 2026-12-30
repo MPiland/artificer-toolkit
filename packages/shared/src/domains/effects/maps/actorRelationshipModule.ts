@@ -32,27 +32,33 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
       .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'kind',
-        selectSingle(['kind'], 'Module', {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'TARGET_SIZE_RANGE', label: 'Target Size Range' },
-            { code: 'SOURCE_ACTION_TARGET_RESTRICTION', label: 'Source Action Restriction' },
-            { code: 'SOURCE_ATTACK_ROLL_INFLUENCE', label: 'Source Attack Influence' },
-            { code: 'SOURCE_FOLLOWS_TARGET', label: 'Source Follows Target' },
-            { code: 'SOURCE_OCCUPIES_HAND', label: 'Source Occupies Hand' },
-            { code: 'SOURCE_INDEPENDENT_HOLD', label: 'Source Independent Hold' },
-            { code: 'TARGET_DRAGGED', label: 'Target Dragged' },
-            { code: 'SOURCE_RELEASE_MOVEMENT_COST', label: 'Release Movement Cost' },
-            { code: 'ESCAPE_CHECK', label: 'Escape Check' },
-            { code: 'TARGET_CAPABILITY_SUPPRESSION', label: 'Capability Suppression' },
-            { code: 'CONDITIONAL_TARGET_STATE', label: 'Conditional Target State' }
-          ]
-        })
+        selectSingle(
+          ['kind'],
+          'Module',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: [
+              { code: 'TARGET_SIZE_RANGE', label: 'Target Size Range' },
+              { code: 'SOURCE_ACTION_TARGET_RESTRICTION', label: 'Source Action Restriction' },
+              { code: 'SOURCE_ATTACK_ROLL_INFLUENCE', label: 'Source Attack Influence' },
+              { code: 'SOURCE_FOLLOWS_TARGET', label: 'Source Follows Target' },
+              { code: 'SOURCE_OCCUPIES_HAND', label: 'Source Occupies Hand' },
+              { code: 'SOURCE_INDEPENDENT_HOLD', label: 'Source Independent Hold' },
+              { code: 'TARGET_DRAGGED', label: 'Target Dragged' },
+              { code: 'SOURCE_RELEASE_MOVEMENT_COST', label: 'Release Movement Cost' },
+              { code: 'ESCAPE_CHECK', label: 'Escape Check' },
+              { code: 'TARGET_CAPABILITY_SUPPRESSION', label: 'Capability Suppression' },
+              { code: 'CONDITIONAL_TARGET_STATE', label: 'Conditional Target State' }
+            ]
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'sizeRange',
         groupObject(['sizeRange'], 'Target Size', () => SIZE_RANGE_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['kind']).eq('TARGET_SIZE_RANGE'),
           hiddenBehavior: 'CLEAR'
         })
@@ -61,6 +67,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
         'actionEffectIds',
         groupArray(['actionEffectIds'], 'Action Effects', () => EFFECT_ID_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: isActionEffectModule
         })
       )
@@ -75,12 +82,16 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
               selectColumns: ['id', 'label', 'description']
             })
           },
-          { showIf: local.field(['kind']).eq('SOURCE_ATTACK_ROLL_INFLUENCE') }
+          { requiredIf: true, showIf: local.field(['kind']).eq('SOURCE_ATTACK_ROLL_INFLUENCE') }
         )
       )
       .set(
         'amount',
-        number(['amount'], 'Movement Cost', { constraints: { minimum: 0 }, showIf: releaseCost })
+        number(['amount'], 'Movement Cost', {
+          constraints: { minimum: 0 },
+          requiredIf: true,
+          showIf: releaseCost
+        })
       )
       .set(
         'unit',
@@ -88,13 +99,14 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
           ['unit'],
           'Unit',
           { kind: 'INLINE_OPTIONS', options: LENGTH_UNIT_OPTIONS },
-          { showIf: releaseCost }
+          { requiredIf: true, showIf: releaseCost }
         )
       )
       .set(
         'activation',
         groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['kind']).eq('ESCAPE_CHECK')
         })
       )
@@ -102,6 +114,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
         'checks',
         groupObject(['checks'], 'Escape Checks', () => CHECK_CHOICE_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['kind']).eq('ESCAPE_CHECK')
         })
       )
@@ -109,6 +122,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
         'dc',
         groupObject(['dc'], 'Escape DC', () => ESCAPE_DC_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['kind']).eq('ESCAPE_CHECK')
         })
       )
@@ -136,7 +150,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
               { code: 'CREATURE_WITHIN_REACH', label: 'Creature Within Reach' }
             ]
           },
-          { showIf: local.field(['kind']).eq('ESCAPE_CHECK') }
+          { requiredIf: true, showIf: local.field(['kind']).eq('ESCAPE_CHECK') }
         )
       )
       .set(
@@ -148,7 +162,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
             kind: 'DATA',
             relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
           },
-          { showIf: isCapabilityModule }
+          { requiredIf: true, showIf: isCapabilityModule }
         )
       )
       .set(
@@ -162,7 +176,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
               selectColumns: ['id', 'label', 'description']
             })
           },
-          { showIf: local.field(['kind']).eq('CONDITIONAL_TARGET_STATE') }
+          { requiredIf: true, showIf: local.field(['kind']).eq('CONDITIONAL_TARGET_STATE') }
         )
       )
       .set(
@@ -174,7 +188,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
             kind: 'DATA',
             relationship: table('roll_modes', { selectColumns: ['id', 'label', 'description'] })
           },
-          { showIf: local.field(['kind']).eq('CONDITIONAL_TARGET_STATE') }
+          { requiredIf: true, showIf: local.field(['kind']).eq('CONDITIONAL_TARGET_STATE') }
         )
       )
   }

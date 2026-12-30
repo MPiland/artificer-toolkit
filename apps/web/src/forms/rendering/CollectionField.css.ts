@@ -429,14 +429,6 @@ export const collectionHeadingIcon = style({
   }
 })
 
-export const collectionHeadingHelpIcon = style({
-  '@layer': {
-    [app]: {
-      color: foundationVars.color.text.muted
-    }
-  }
-})
-
 export const collectionCard = style({
   '@layer': {
     [app]: {

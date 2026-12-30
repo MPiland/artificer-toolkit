@@ -27,7 +27,7 @@ type CollectionPresentation = {
   editAction?: Extract<NodeRuntimeCollectionActionDto, { type: 'collection.edit' }>
   emptyLabel: string
   heading: string | null
-  headingIcon: 'help' | 'controls'
+  headingIcon?: 'controls'
   itemLabel: string
   join?: 'AND' | 'OR'
   removeAction?: Extract<NodeRuntimeCollectionActionDto, { type: 'collection.remove' }>
@@ -65,7 +65,7 @@ export function getCollectionPresentation(
     editAction: findCollectionAction(collection.actions, 'collection.edit'),
     emptyLabel: collection.emptyLabel ?? `No ${node.label.toLowerCase()} added yet.`,
     heading: collection.showHeading === false ? null : node.label,
-    headingIcon: collection.rowSummary === 'modifier' ? 'controls' : 'help',
+    headingIcon: collection.rowSummary === 'modifier' ? 'controls' : undefined,
     itemLabel,
     join: collection.join,
     removeAction: findCollectionAction(collection.actions, 'collection.remove'),

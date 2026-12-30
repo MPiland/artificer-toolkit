@@ -38,7 +38,11 @@ export function registerHealOutcomeFields(
         ['valueKind'],
         'Amount type',
         { kind: 'INLINE_OPTIONS', options: HEAL_VALUE_OPTIONS },
-        { requiredIf: true, showIf: isHeal }
+        {
+          requiredIf: true,
+          showIf: isHeal,
+          description: 'Whether the amount is rolled, a set number or taken from a pool.'
+        }
       )
     )
     .set(

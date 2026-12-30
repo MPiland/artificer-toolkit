@@ -58,7 +58,8 @@ export function createManifestCreatureFormNodeMap(
       .set(
         'speeds',
         groupArray(['speeds'], 'Speed Overrides', () => SPEED_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          description: "Replaces the creature's speeds while this form lasts."
         })
       )
   })

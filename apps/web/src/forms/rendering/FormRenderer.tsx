@@ -40,7 +40,6 @@ import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmatio
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import * as styles from './FormRenderer.css'
 import { Alert, Button, Loader, Stack, Text } from '@mantine/core'
-import { CircleHelp } from 'lucide-react'
 import { AuthoringArtworkControl } from '../AuthoringArtworkControl'
 
 type FormRendererOptions<TValues extends object> = {
@@ -476,7 +475,6 @@ export function FormRenderer<TValues extends object>({
                         >
                           {section.label}
                         </h3>
-                        <CircleHelp size={15} aria-label={`About ${section.label}`} />
                       </div>
                     ) : null}
                     <div className={isAdvancedBasics ? styles.basicsFieldGrid : styles.fieldGrid}>

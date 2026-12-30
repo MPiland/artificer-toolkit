@@ -4,10 +4,8 @@ import type {
   FailureMarginRiderAuthored,
   FollowUpSaveAuthored,
   FollowUpSaveBranchAuthored,
-  HitPointMaximumReductionAuthored,
   ManifestComponentAuthored,
   ManifestProximityRuleAuthored,
-  PathChosenItemAuthored,
   EffectPathAuthored,
   ManifestBehaviorAuthored,
   NonManifestOutcomeAuthored,
@@ -16,9 +14,7 @@ import type {
   PathHitPointTierRowAuthored,
   PathRollTableRowAuthored,
   ResultBlockAuthored,
-  DegradeEquipmentDestroyWhenAuthored,
-  ScalarReductionAuthored,
-  TelepathicLinkAbilityFloorAuthored
+  ScalarReductionAuthored
 } from '#authored'
 import {
   MANIFEST_BLOCKING_RULE_OPTIONS,
@@ -49,8 +45,6 @@ import {
   NON_MANIFEST_EFFECT_KIND_OPTIONS,
   SCALING_AMOUNT_OPTIONS,
   ACTION_ECONOMY_RULE_KIND_OPTIONS,
-  EQUIPMENT_CATEGORY_OPTIONS,
-  EQUIPMENT_PROPERTY_OPTIONS,
   type Trigger
 } from '#core'
 import {
@@ -84,6 +78,14 @@ import {
   FOLLOW_UP_SAVE_REPEAT_ROLL_INFLUENCE_NODE_MAP,
   FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP
 } from './followUpSaveRepeat.js'
+import {
+  HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP,
+  DEGRADE_EQUIPMENT_DESTROY_WHEN_NODE_MAP,
+  SCALAR_REDUCTION_AMOUNT_NODE_MAP,
+  TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
+} from './outcomeValueMaps.js'
+import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
+import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { MANIFEST_CAMOUFLAGE_NODE_MAP } from './manifestCamouflage.js'
 import { MANIFEST_ZONE_MOVE_NODE_MAP } from './manifestZoneMove.js'
@@ -146,9 +148,7 @@ const TELEPORT_DESTINATION_KIND_OPTIONS = [
   { code: 'SPECIAL', label: 'Special' }
 ] as const
 
-const pathChosenItem = buildNodeMap<PathChosenItemAuthored>()
 const applyGrants = buildNodeMap<ApplyGrantsNode>()
-const telepathicLinkAbilityFloor = buildNodeMap<TelepathicLinkAbilityFloorAuthored>()
 const outcome = buildNodeMap<OutcomeNode>()
 const nonManifestOutcome = buildNodeMap<NonManifestOutcomeNode>()
 const followUpSaveBranch = buildNodeMap<FollowUpSaveBranchNode>()
@@ -170,10 +170,6 @@ const rollTableRepeat = buildNodeMap<RollTableRepeatNode>()
 const effectPath = buildNodeMap<EffectPathAuthored>()
 const manifestNestedPath = buildNodeMap<EffectPathAuthored<Trigger, NonManifestOutcomeAuthored>>()
 const manifestBehavior = buildNodeMap<ManifestBehaviorAuthored>()
-const hitPointMaximumReductionAmountSource =
-  buildNodeMap<HitPointMaximumReductionAuthored['amountSource']>()
-const degradeEquipmentDestroyWhen = buildNodeMap<DegradeEquipmentDestroyWhenAuthored>()
-const scalarReductionAmount = buildNodeMap<ScalarReductionAuthored['amount']>()
 /** The rider's conditions are edited as outcome rows; the schema admits only CONDITION outcomes. */
 type FollowUpSaveFailureMarginRiderNode = Omit<FailureMarginRiderAuthored, 'outcomes'> & {
   outcomes: OutcomeNode[]
@@ -216,10 +212,15 @@ const MANIFEST_COMPONENT_REGION_NODE_MAP: NodeMap<ManifestComponentRegionNode> =
     map
       .set(
         'kind',
-        selectSingle(['kind'], 'Region', {
-          kind: 'INLINE_OPTIONS',
-          options: [{ code: 'SIDE_BAND', label: 'Band on the Chosen Side' }]
-        })
+        selectSingle(
+          ['kind'],
+          'Region',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: [{ code: 'SIDE_BAND', label: 'Band on the Chosen Side' }]
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'distance',
@@ -384,13 +385,18 @@ const MANIFEST_PROXIMITY_RULE_NODE_MAP: NodeMap<ManifestProximityRuleNode> =
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'events',
-        selectMulti(['events'], 'Events', {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'MOVE_WITHIN', label: 'Move Within Range' },
-            { code: 'START_TURN', label: 'Start Turn Within Range' }
-          ]
-        })
+        selectMulti(
+          ['events'],
+          'Events',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: [
+              { code: 'MOVE_WITHIN', label: 'Move Within Range' },
+              { code: 'START_TURN', label: 'Start Turn Within Range' }
+            ]
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'distance',
@@ -408,58 +414,6 @@ const MANIFEST_PROXIMITY_RULE_NODE_MAP: NodeMap<ManifestProximityRuleNode> =
         })
       )
   })
-
-const HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP =
-  hitPointMaximumReductionAmountSource.define(
-    'hitPointMaximumReductionAmountSource',
-    ({ map, nodes }) => {
-      const { text, selectSingle } = nodes
-      map
-        .set(
-          'kind',
-          selectSingle(['kind'], 'Amount Source', {
-            kind: 'INLINE_OPTIONS',
-            options: [{ code: 'DAMAGE_TAKEN', label: 'Damage Taken' }]
-          })
-        )
-        .set('damageOutcomeId', text(['damageOutcomeId'], 'Damage Outcome ID'))
-    }
-  )
-
-const DEGRADE_EQUIPMENT_DESTROY_WHEN_NODE_MAP = degradeEquipmentDestroyWhen.define(
-  'degradeEquipmentDestroyWhen',
-  ({ map, nodes }) => {
-    const { number, selectSingle } = nodes
-    map
-      .set(
-        'kind',
-        selectSingle(['kind'], 'Destroyed When', {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'ARMOR_CLASS_OFFERED_AT_MOST', label: 'Armor Class offered is at most' },
-            { code: 'PENALTY_REACHES', label: 'Penalty reaches' }
-          ]
-        })
-      )
-      .set('value', number(['value'], 'Value', { constraints: { minimum: 0 } }))
-  }
-)
-
-const SCALAR_REDUCTION_AMOUNT_NODE_MAP = scalarReductionAmount.define(
-  'scalarReductionAmount',
-  ({ map, nodes }) => {
-    const { text, selectSingle } = nodes
-    map
-      .set(
-        'kind',
-        selectSingle(['kind'], 'Amount Kind', {
-          kind: 'INLINE_OPTIONS',
-          options: [{ code: 'DICE', label: 'Dice' }]
-        })
-      )
-      .set('diceConfig', text(['diceConfig'], 'Dice', { constraints: { format: 'DICE' } }))
-  }
-)
 
 const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP =
   followUpSaveFailureMarginRiderLifecycle.define(
@@ -502,28 +456,6 @@ const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRi
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP,
           { presentation: 'inline', requiredIf: true }
         )
-      )
-  }
-)
-
-const TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP = telepathicLinkAbilityFloor.define(
-  'telepathicLinkAbilityFloor',
-  ({ map, nodes, data }) => {
-    const { number, selectSingle } = nodes
-
-    map
-      .set(
-        'ability',
-        selectSingle(
-          ['ability'],
-          'Ability',
-          { kind: 'DATA', relationship: data.table('abilities', { selectColumns: CODE_COLUMNS }) },
-          { requiredIf: true }
-        )
-      )
-      .set(
-        'score',
-        number(['score'], 'At or Below', { constraints: { minimum: 0 }, requiredIf: true })
       )
   }
 )
@@ -576,6 +508,7 @@ function registerOutcomeFields(
         () => HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP,
         {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION)
         }
       )
@@ -592,7 +525,10 @@ function registerOutcomeFields(
             { code: 'LONG_REST', label: 'Long Rest' }
           ]
         },
-        { showIf: local.field(['effectKind']).eq(EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION) }
+        {
+          requiredIf: true,
+          showIf: local.field(['effectKind']).eq(EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION)
+        }
       )
     )
     .set(
@@ -606,13 +542,14 @@ function registerOutcomeFields(
             selectColumns: ['id', 'label', 'description']
           })
         },
-        { showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
+        { requiredIf: true, showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
       )
     )
     .set(
       'scalarReductionAmount',
       scalarReductionGroupObject(['amount'], 'Reduction', () => SCALAR_REDUCTION_AMOUNT_NODE_MAP, {
         presentation: 'inline',
+        requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION)
       }) as unknown as NodeEntry<OutcomeNode>
     )
@@ -622,13 +559,14 @@ function registerOutcomeFields(
         ['stacking'],
         'Stacking',
         { kind: 'INLINE_OPTIONS', options: [{ code: 'ADDITIVE', label: 'Additive' }] },
-        { showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
+        { requiredIf: true, showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
       )
     )
     .set(
       'scalarReductionFloor',
       number(['floor'], 'Floor', {
         constraints: { minimum: 0, maximum: 0 },
+        requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION)
       })
     )
@@ -644,7 +582,7 @@ function registerOutcomeFields(
             { code: 'LONG_REST', label: 'Long Rest' }
           ]
         },
-        { showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
+        { requiredIf: true, showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
       )
     )
     .set(
@@ -653,7 +591,7 @@ function registerOutcomeFields(
         ['terminalConsequence'],
         'Terminal Consequence',
         { kind: 'INLINE_OPTIONS', options: [{ code: 'TARGET_DIED', label: 'Target Dies' }] },
-        { showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
+        { requiredIf: true, showIf: local.field(['effectKind']).eq(EFFECT_KIND.SCALAR_REDUCTION) }
       )
     )
     .set(
@@ -688,6 +626,7 @@ function registerOutcomeFields(
         () => FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP,
         {
           presentation: 'summary',
+          requiredIf: local.field(['timing']).eq('ON_TRIGGERS_ONLY'),
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -708,6 +647,7 @@ function registerOutcomeFields(
       'actorRelationshipHeldAtOnce',
       number(['heldAtOnce'], 'Held at Once', {
         constraints: { minimum: 1 },
+        requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.ACTOR_RELATIONSHIP)
       })
     )
@@ -722,6 +662,7 @@ function registerOutcomeFields(
       'actorRelationshipModules',
       groupArray(['modules'], 'Relationship Modules', () => ACTOR_RELATIONSHIP_MODULE_NODE_MAP, {
         presentation: 'summary',
+        requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.ACTOR_RELATIONSHIP)
       })
     )
@@ -790,6 +731,7 @@ function registerOutcomeFields(
       'valueKind',
       selectSingle(['valueKind'], 'Amount type', inlineOptions(DAMAGE_VALUE_OPTIONS), {
         requiredIf: true,
+        description: 'Whether the amount is rolled, a set number or taken from a pool.',
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
       })
     )
@@ -798,6 +740,7 @@ function registerOutcomeFields(
       text(['diceConfig'], 'Dice', {
         constraints: { format: 'DICE' },
         hiddenBehavior: 'CLEAR',
+        description: 'Dice to roll, such as 8d6.',
         requiredIf: true,
         showIf: and([damageOrHeal, untabled, valueKind.eq('DICE')])
       })
@@ -1211,6 +1154,10 @@ function registerOutcomeFields(
         // ON_TRIGGERS_ONLY is the last option and is never a repeat timing.
         { kind: 'INLINE_OPTIONS', options: FOLLOW_UP_SAVE_TIMING_OPTIONS.slice(0, -1) },
         {
+          requiredIf: and([
+            local.field(['timing']).eq('IMMEDIATE'),
+            local.field(['attempts', 'repeatOnFailure']).eq(true)
+          ]),
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -1267,6 +1214,7 @@ function registerOutcomeFields(
     .set(
       'actorKinds',
       selectMulti(['actorKinds'], 'Who Can Attempt', inlineOptions(FOLLOW_UP_CHECK_ACTOR_OPTIONS), {
+        requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_CHECK)
       })
     )
@@ -1425,6 +1373,7 @@ function registerOutcomeFields(
         () => TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP,
         {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
         }
       )
@@ -1828,6 +1777,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
     const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
     map
+      .sectionRest(EFFECT_FIELD_SECTIONS.details)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
@@ -1838,12 +1788,16 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
       )
       .set(
         'duration',
-        groupObject(['duration'], 'Duration', () => DURATION_NODE_MAP, { presentation: 'inline' })
+        groupObject(['duration'], 'Duration', () => DURATION_NODE_MAP, {
+          presentation: 'inline',
+          section: EFFECT_FIELD_SECTIONS.ending
+        })
       )
       .set(
         'lifecycle',
         groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          section: EFFECT_FIELD_SECTIONS.ending
         })
       )
       .set(
@@ -1852,7 +1806,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
           ['failureMarginRider'],
           'Failure Margin Rider',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          { presentation: 'inline' }
+          { presentation: 'inline', section: EFFECT_FIELD_SECTIONS.special }
         )
       )
       .set(
@@ -1863,10 +1817,17 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
       )
       .set(
         'suppressedByDamageTypeIds',
-        selectMulti(['suppressedByDamageTypeIds'], 'Suppressed By Damage Types', {
-          kind: 'DATA',
-          relationship: table('damage_types', { selectColumns: ['id', 'label', 'description'] })
-        })
+        selectMulti(
+          ['suppressedByDamageTypeIds'],
+          'Suppressed By Damage Types',
+          {
+            kind: 'DATA',
+            relationship: table('damage_types', { selectColumns: ['id', 'label', 'description'] })
+          },
+          {
+            section: EFFECT_FIELD_SECTIONS.special
+          }
+        )
       )
       .set(
         'outcomes',
@@ -1886,6 +1847,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
       const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
       map
+        .sectionRest(EFFECT_FIELD_SECTIONS.details)
         .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
         .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
         .set(
@@ -1896,12 +1858,16 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
         )
         .set(
           'duration',
-          groupObject(['duration'], 'Duration', () => DURATION_NODE_MAP, { presentation: 'inline' })
+          groupObject(['duration'], 'Duration', () => DURATION_NODE_MAP, {
+            presentation: 'inline',
+            section: EFFECT_FIELD_SECTIONS.ending
+          })
         )
         .set(
           'lifecycle',
           groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
-            presentation: 'inline'
+            presentation: 'inline',
+            section: EFFECT_FIELD_SECTIONS.ending
           })
         )
         .set(
@@ -1910,7 +1876,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
             ['failureMarginRider'],
             'Failure Margin Rider',
             () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-            { presentation: 'inline' }
+            { presentation: 'inline', section: EFFECT_FIELD_SECTIONS.special }
           )
         )
         .set(
@@ -1921,10 +1887,17 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
         )
         .set(
           'suppressedByDamageTypeIds',
-          selectMulti(['suppressedByDamageTypeIds'], 'Suppressed By Damage Types', {
-            kind: 'DATA',
-            relationship: table('damage_types', { selectColumns: ['id', 'label', 'description'] })
-          })
+          selectMulti(
+            ['suppressedByDamageTypeIds'],
+            'Suppressed By Damage Types',
+            {
+              kind: 'DATA',
+              relationship: table('damage_types', { selectColumns: ['id', 'label', 'description'] })
+            },
+            {
+              section: EFFECT_FIELD_SECTIONS.special
+            }
+          )
         )
         .set(
           'outcomes',
@@ -2216,43 +2189,6 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
   { part: RESULT_BRANCH_PART }
 )
 
-const PATH_CHOSEN_ITEM_NODE_MAP: NodeMap<PathChosenItemAuthored> = pathChosenItem.define(
-  'pathChosenItem',
-  ({ map, nodes, data }) => {
-    const { selectSingle, selectMulti } = nodes
-    const { table } = data
-
-    map
-      .set(
-        'category',
-        selectSingle(['category'], 'Category', inlineOptions(EQUIPMENT_CATEGORY_OPTIONS))
-      )
-      .set(
-        'requiredProperties',
-        selectMulti(
-          ['requiredProperties'],
-          'Required Properties',
-          inlineOptions(EQUIPMENT_PROPERTY_OPTIONS)
-        )
-      )
-      .set(
-        'excludedProperties',
-        selectMulti(
-          ['excludedProperties'],
-          'Excluded Properties',
-          inlineOptions(EQUIPMENT_PROPERTY_OPTIONS)
-        )
-      )
-      .set(
-        'equipmentIds',
-        selectMulti(['equipmentIds'], 'Equipment', {
-          kind: 'DATA',
-          relationship: table('equipment', { selectColumns: ['id', 'label'] })
-        })
-      )
-  }
-)
-
 /** The outcome codes the trigger of the effect above allows, by `PATH_CODES_BY_TRIGGER`. */
 function pathCodeSource<TPath extends object>(cond: ConditionIfBuilder<TPath>): NodeInlineSource {
   const trigger = cond
@@ -2295,6 +2231,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
     const local = cond.local()
 
     map
+      .sectionRest(EFFECT_FIELD_SECTIONS.details)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
@@ -2322,7 +2259,9 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       )
       .set(
         'originKind',
-        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
+        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS), {
+          section: EFFECT_FIELD_SECTIONS.reach
+        })
       )
       .set(
         'restrictions',
@@ -2332,19 +2271,24 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .set(
         'rangeOverride',
         groupObject(['rangeOverride'], 'Range Override', () => RANGE_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          section: EFFECT_FIELD_SECTIONS.reach,
+          description: 'Use a different range from the spell for this effect only.'
         })
       )
       .set(
         'targetingOverride',
         groupObject(['targetingOverride'], 'Targeting Override', () => TARGETING_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          section: EFFECT_FIELD_SECTIONS.reach,
+          description: 'Choose different targets or area for this effect only.'
         })
       )
       .set(
         'chosenItem',
         groupObject(['chosenItem'], 'Chosen Item', () => PATH_CHOSEN_ITEM_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          section: EFFECT_FIELD_SECTIONS.special
         })
       )
       .set(
@@ -2412,6 +2356,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
     const local = cond.local()
 
     map
+      .sectionRest(EFFECT_FIELD_SECTIONS.details)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
@@ -2439,7 +2384,9 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       )
       .set(
         'originKind',
-        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
+        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS), {
+          section: EFFECT_FIELD_SECTIONS.reach
+        })
       )
       .set(
         'restrictions',
@@ -2449,13 +2396,17 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       .set(
         'rangeOverride',
         groupObject(['rangeOverride'], 'Range Override', () => RANGE_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          section: EFFECT_FIELD_SECTIONS.reach,
+          description: 'Use a different range from the spell for this effect only.'
         })
       )
       .set(
         'targetingOverride',
         groupObject(['targetingOverride'], 'Targeting Override', () => TARGETING_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          section: EFFECT_FIELD_SECTIONS.reach,
+          description: 'Choose different targets or area for this effect only.'
         })
       )
       .set(
@@ -2526,13 +2477,15 @@ export const MANIFEST_BEHAVIOR_NODE_MAP: NodeMap<ManifestBehaviorAuthored> =
         .set(
           'invocation',
           groupObject(['invocation'], 'How It Starts', () => INVOCATION_NODE_MAP, {
-            presentation: 'inline'
+            presentation: 'inline',
+            requiredIf: true
           })
         )
         .set(
           'paths',
           groupArray(['paths'], 'Outcome Paths', () => MANIFEST_BEHAVIOR_PATH_NODE_MAP, {
-            presentation: 'inline'
+            presentation: 'inline',
+            requiredIf: true
           })
         )
     },

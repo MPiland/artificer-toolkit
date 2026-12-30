@@ -95,6 +95,7 @@ export const RESULT_BLOCK_GATE_NODE_MAP = resultBlockGate.define(
         'scaling',
         groupObject(['scaling'], 'Scaling', () => CHALLENGE_RATING_SCALING_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: isChallengeRatingGate
         })
       )

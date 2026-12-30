@@ -90,7 +90,7 @@ function withDice<Document>(document: Document, diceConfig: string): Document {
   const changed = structuredClone(document)
   const potion = changed as unknown as EquipmentAuthored
   const path = potion.effects?.[0]?.paths?.[0]
-  const outcome = path && 'resultBlock' in path ? path.resultBlock.outcomes[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0]?.outcomes[0] : undefined
   if (outcome?.effectKind !== 'HEAL') throw new Error('Expected the potion to heal.')
   Object.assign(outcome, { diceConfig })
   return changed
@@ -114,7 +114,7 @@ describe('native Equipment publication', () => {
       expect(reopened?.payload).toEqual(saved.payload)
       expect(JSON.stringify(reopened?.payload)).toContain(`"diceConfig":"${dice}"`)
       await expect(first.caller.mutation(publish, input(saved))).rejects.toThrow(
-        'Enter one kind of die, such as 2d8 or 1d4 + 1, with at most 31 dice. (at effects.0.paths.0.resultBlock.outcomes.0.diceConfig)'
+        'Enter one kind of die, such as 2d8 or 1d4 + 1, with at most 31 dice. (at effects.0.paths.0.results.0.outcomes.0.diceConfig)'
       )
     }
   )

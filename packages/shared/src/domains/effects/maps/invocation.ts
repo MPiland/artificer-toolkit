@@ -60,6 +60,7 @@ export const ACTIVATION_NODE_MAP = activation.define(
           },
           {
             order: 1,
+            description: 'What the creature spends to use this.',
             requiredIf: true
           }
         )
@@ -652,6 +653,7 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
           },
           {
             order: 2,
+            description: 'What makes this happen.',
             requiredIf: true
           }
         )
@@ -661,6 +663,7 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
         groupObject(['savingThrow'], 'Saving Throw', () => SAVING_THROW_NODE_MAP, {
           presentation: 'inline',
           order: 3,
+          requiredIf: true,
           showIf: or([
             local.field(['triggerCode']).eq('SAVING_THROW'),
             local.field(['triggerCode']).eq('HP_ZERO')

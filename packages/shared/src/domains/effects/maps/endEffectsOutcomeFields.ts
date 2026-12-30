@@ -16,14 +16,19 @@ const END_EFFECTS_SELECTOR_NODE_MAP = endEffectsSelector.define(
     map
       .set(
         'kind',
-        selectSingle(['kind'], 'Matches', {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'CONDITION', label: 'Effects Granting a Condition' },
-            { code: 'SPELL_LEVEL', label: 'Effects Cast at a Spell Level' },
-            { code: 'SAME_EFFECT', label: 'Earlier Effects From This Effect' }
-          ]
-        })
+        selectSingle(
+          ['kind'],
+          'Matches',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: [
+              { code: 'CONDITION', label: 'Effects Granting a Condition' },
+              { code: 'SPELL_LEVEL', label: 'Effects Cast at a Spell Level' },
+              { code: 'SAME_EFFECT', label: 'Earlier Effects From This Effect' }
+            ]
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'conditionIds',

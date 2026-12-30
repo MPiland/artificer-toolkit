@@ -157,6 +157,20 @@ describe('Authoring canvas graph', () => {
     expect(await quietness('CHOICE')).toEqual([false])
   })
 
+  it('keeps a stored value in a conditional field once its condition no longer applies', async () => {
+    const fields = async (stored: FormValues) => {
+      const model = await resolveFixtureNodeRuntime({ mapId: 'equipment', values: stored })
+      return buildAuthoringCanvasGraph({ model, values: stored, rootKindLabel: 'Equipment' })[0]!
+        .blocks.flatMap((block) => block.fields)
+        .map((field) => field.fieldName)
+    }
+
+    // Armor Class applies to a chosen category that is not a variant.
+    expect(await fields({ category: 'ARMOR' })).toContain('armorClass')
+    expect(await fields({})).not.toContain('armorClass')
+    expect(await fields({ armorClass: 12 })).toContain('armorClass')
+  })
+
   it('reads grouped values back with the labels of their fields', async () => {
     const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values })
     const summary = (nodeIndex: number, label: string) => {
@@ -662,7 +676,9 @@ describe('Authoring canvas', () => {
   it('keeps optional fields in their section, closed, and shows what is set inside', async () => {
     const { user } = await renderCanvas()
     const spell = node('Fireball')
-    const casting = await spell.findByRole('button', { name: /^casting ?magic school/i })
+    const casting = await spell.findByRole('button', {
+      name: /^school and components ?magic school/i
+    })
 
     // What is stored is said on the closed row, so nothing set is out of sight.
     expect(casting).toHaveAttribute('aria-expanded', 'false')

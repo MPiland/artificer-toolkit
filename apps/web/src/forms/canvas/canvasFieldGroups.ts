@@ -8,7 +8,11 @@ import {
 /** The section the resolver gives a node map that names none. */
 const UNNAMED_SECTION_ID = 'default'
 
-export type CanvasFieldGroup = { id: string; label: string; fields: readonly CanvasField[] }
+export type CanvasFieldGroup = {
+  id: string
+  label: string
+  members: readonly { block: CanvasBlock; field: CanvasField }[]
+}
 
 /** The node map's own section for a field, where it names one. */
 function getFieldSection(block: CanvasBlock, field: CanvasField) {
@@ -40,29 +44,41 @@ export function isSectionedOptional(node: CanvasNode, block: CanvasBlock, field:
   )
 }
 
-/** A block's collapsible groups. A section with one optional field leaves it on the box. */
-export function getFieldGroups(node: CanvasNode, block: CanvasBlock): CanvasFieldGroup[] {
-  const groups = new Map<string, { id: string; label: string; fields: CanvasField[] }>()
-  for (const field of block.fields) {
-    if (!isSectionedOptional(node, block, field)) continue
-    const { id, label } = getFieldSection(block, field)!
-    const group = groups.get(id) ?? { id, label, fields: [] }
-    group.fields.push(field)
-    groups.set(id, group)
+/**
+ * A node's collapsible groups, each holding its section's fields from every block. A section with one
+ * optional field leaves it on the box.
+ */
+export function getFieldGroups(node: CanvasNode): CanvasFieldGroup[] {
+  const sections = new Map<
+    string,
+    { order: number; group: CanvasFieldGroup & { members: CanvasFieldGroup['members'][number][] } }
+  >()
+  for (const block of node.blocks) {
+    for (const field of block.fields) {
+      if (!isSectionedOptional(node, block, field)) continue
+      const { id, label, order } = getFieldSection(block, field)!
+      const section = sections.get(id) ?? { order, group: { id, label, members: [] } }
+      section.group.members.push({ block, field })
+      sections.set(id, section)
+    }
   }
-  return [...groups.values()].filter((group) => group.fields.length > 1)
+  return [...sections.values()]
+    .sort((left, right) => left.order - right.order)
+    .map(({ group }) => group)
+    .filter((group) => group.members.length > 1)
 }
 
 /** Under which key a group is open. */
-export function getFieldGroupKey(node: CanvasNode, block: CanvasBlock, groupId: string) {
-  return `group:${node.id}:${block.fieldPathPrefix ?? ''}:${groupId}`
+export function getFieldGroupKey(node: CanvasNode, groupId: string) {
+  return `group:${node.id}:${groupId}`
 }
+
+/** Marks a field whose group stands open because the field was just added. */
+export const getRevealKey = (fieldName: string) => `reveal:${fieldName}`
 
 /** The keys of the groups that hold a field. */
 export function getGroupKeysHolding(node: CanvasNode, fieldName: string) {
-  return node.blocks.flatMap((block) =>
-    getFieldGroups(node, block)
-      .filter((group) => group.fields.some((field) => field.fieldName === fieldName))
-      .map((group) => getFieldGroupKey(node, block, group.id))
-  )
+  return getFieldGroups(node)
+    .filter((group) => group.members.some(({ field }) => field.fieldName === fieldName))
+    .map((group) => getFieldGroupKey(node, group.id))
 }

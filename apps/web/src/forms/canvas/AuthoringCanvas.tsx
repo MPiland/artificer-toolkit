@@ -58,7 +58,7 @@ import {
 } from './authoringCanvasLayout'
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
-import { getGroupKeysHolding } from './canvasFieldGroups'
+import { getGroupKeysHolding, getRevealKey } from './canvasFieldGroups'
 import { useRowStableKeys } from './useRowStableKeys'
 import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
@@ -310,7 +310,7 @@ export const AuthoringCanvas = withForm({
         if (field.node.kind === 'GROUP' && field.node.groupKind === 'OBJECT') {
           canvasForm.setFieldValue(fieldName, createDefaultAuthoringObjectItem(field.node))
         }
-        setExpanded((keys) => new Set([...keys, fieldName]))
+        setExpanded((keys) => new Set([...keys, fieldName, getRevealKey(fieldName)]))
         return `${id}.${relative(list)}[0]`
       })
     const resolveCurrent = () =>
