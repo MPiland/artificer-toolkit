@@ -4,8 +4,7 @@ import { levelScaledValueLevelDtoSchema } from '../shared/scaling.js'
 import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema,
-  authoredNonnegativeNumberSchema,
-  authoredDiceSchema
+  authoredNonnegativeNumberSchema
 } from '../shared/authoredLimits.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 
@@ -99,8 +98,8 @@ const damageFixedDtoSchema = lazySchema(() =>
 const damageDiceDtoSchema = lazySchema(() =>
   z.union([
     z.object({
-      diceConfig: authoredDiceSchema,
-      halfHitPointsDiceConfig: z.optional(authoredDiceSchema),
+      diceConfig: authoredIdentifierSchema,
+      halfHitPointsDiceConfig: z.optional(authoredIdentifierSchema),
       valueKind: z.literal('DICE'),
       scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE)
     }),
@@ -110,7 +109,7 @@ const damageDiceDtoSchema = lazySchema(() =>
         scalingKind: z.literal(scalingKindSchema._zod.def.entries.PER_LEVEL),
         levels: authoredNestedCollectionSchema(
           z.extend(levelScaledValueLevelDtoSchema, {
-            diceConfig: authoredDiceSchema
+            diceConfig: authoredIdentifierSchema
           })
         ),
         scalingSource: scalingSourceSchema,
@@ -133,7 +132,7 @@ const damageDiceDtoSchema = lazySchema(() =>
         breakpoints: authoredNestedCollectionSchema(
           z.extend(levelScaledValueLevelDtoSchema, {
             value: z.object({
-              diceConfig: authoredDiceSchema
+              diceConfig: authoredIdentifierSchema
             })
           })
         ),

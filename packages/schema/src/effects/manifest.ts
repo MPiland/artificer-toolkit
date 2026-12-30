@@ -21,8 +21,7 @@ import {
   authoredPlainTextSchema,
   authoredPositiveLengthAmountSchema,
   authoredReferenceCollectionSchema,
-  authoredShortTextSchema,
-  authoredDiceSchema
+  authoredShortTextSchema
 } from '../shared/authoredLimits.js'
 
 /**
@@ -190,7 +189,7 @@ const summonAttackDtoSchema = lazySchema(() =>
     attackBonus: z.number().check(z.int()),
     reachFeet: z.number().check(z.int()).check(z.positive()),
     damageTypeId: authoredIdentifierSchema,
-    diceConfig: authoredDiceSchema
+    diceConfig: authoredShortTextSchema
   })
 )
 

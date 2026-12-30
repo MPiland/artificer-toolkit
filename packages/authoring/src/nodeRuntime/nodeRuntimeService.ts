@@ -42,6 +42,7 @@ import {
   type SectionedNodeGroup,
   type SteppedNodeGroup
 } from '@artificer-toolkit/shared/utils'
+import { diceConfigurationError } from '@artificer-toolkit/shared/rolls'
 import {
   executeRelationshipPlan,
   restrictPlanToOptionValues,
@@ -57,6 +58,11 @@ type NormalizedValues = {
   clearedPaths: RuntimePath[]
   refusedPaths: RuntimePath[]
 }
+
+/** Dice text a node map holds to `DICE`: an editor keeps it for the author, ingress refuses it. */
+type DiceError = { path: RuntimePath; message: string }
+
+type NormalizedDocument = NormalizedValues & { diceErrors: DiceError[] }
 
 const coreCodeTables = new Set<string>(systemCoreCodeTables)
 
@@ -331,23 +337,25 @@ export async function normalizeNodeRuntimeValues(
   db: NodeRuntimeReader,
   request: NodeRuntimeNormalizeValuesRequestDto
 ): Promise<NodeRuntimeNormalizeValuesResponseDto> {
-  return normalizeParsedValues(
+  const { values, clearedPaths, refusedPaths } = await normalizeParsedValues(
     db,
     nodeRuntimeNormalizeValuesRequestDtoSchema.parse(request),
     'EDITOR'
   )
+  return { values, clearedPaths, refusedPaths }
 }
 
 /**
  * Normalizes an authored document at ingress (publication, import staging): it refuses a value that
- * names a System core code the System does not list, where an editor's normalization clears it.
+ * names a System core code the System does not list, where an editor's normalization clears it,
+ * and dice text the rules engine cannot roll.
  * It reads only the options a document's values can be, so the result equals the editor's.
  */
 export async function normalizeIngressValues(
   db: NodeRuntimeReader,
   request: NodeRuntimeNormalizeValuesRequestDto
 ): Promise<NodeRuntimeNormalizeValuesResponseDto> {
-  const normalized = await normalizeParsedValues(
+  const { diceErrors, ...normalized } = await normalizeParsedValues(
     db,
     nodeRuntimeNormalizeValuesRequestDtoSchema.parse(request),
     'CHECK'
@@ -359,6 +367,8 @@ export async function normalizeIngressValues(
       `The Game System does not define ${JSON.stringify(value)} at ${refused.join('.')}.`
     )
   }
+  const [diceError] = diceErrors
+  if (diceError) throw new Error(`${diceError.message} (at ${diceError.path.join('.')})`)
   return normalized
 }
 
@@ -368,7 +378,7 @@ async function normalizeParsedValues(
   db: NodeRuntimeReader,
   parsedRequest: NodeRuntimeNormalizeValuesRequestDto,
   optionResolution: OptionResolution
-): Promise<NormalizedValues> {
+): Promise<NormalizedDocument> {
   const resolved = await resolveNodeRuntimeScope(db, parsedRequest, optionResolution)
   const keyedNormalized = normalizeKeyedEntries(
     parsedRequest.mapId,
@@ -397,8 +407,30 @@ async function normalizeParsedValues(
       ...keyedNormalized.refusedPaths,
       ...optionNormalized.refusedPaths,
       ...nestedNormalized.refusedPaths
+    ],
+    diceErrors: [
+      ...findDiceErrors(hiddenNormalized.values, resolved.steps),
+      ...nestedNormalized.diceErrors
     ]
   }
+}
+
+function findDiceErrors(
+  values: Record<string, unknown>,
+  steps: readonly NodeRuntimeStepDto[]
+): DiceError[] {
+  return steps.flatMap((step) =>
+    step.sections.flatMap((section) =>
+      section.nodes.flatMap((node) => {
+        if (!node.visible || node.kind !== 'INPUT' || node.constraints?.format !== 'DICE') return []
+        const value = getValueAtPath(values, node.path)
+        // A blank value is the publish schema's business.
+        const message =
+          typeof value === 'string' && value.trim() ? diceConfigurationError(value) : undefined
+        return message ? [{ path: node.path, message }] : []
+      })
+    )
+  )
 }
 
 // A keyed map's keys are its table's rows: a key the System does not list is cleared, and refused
@@ -490,10 +522,11 @@ async function normalizeVisibleGroups(
   steps: readonly NodeRuntimeStepDto[],
   request: NodeRuntimeNormalizeValuesRequestDto,
   optionResolution: OptionResolution
-): Promise<NormalizedValues> {
+): Promise<NormalizedDocument> {
   let nextValues = values
   const clearedPaths: RuntimePath[] = []
   const refusedPaths: RuntimePath[] = []
+  const diceErrors: DiceError[] = []
 
   for (const step of steps) {
     for (const section of step.sections) {
@@ -521,6 +554,12 @@ async function normalizeVisibleGroups(
           nextValues = setValueAtPath(nextValues, node.path, child.values)
           clearedPaths.push(...child.clearedPaths.map((path) => [...node.path, ...path]))
           refusedPaths.push(...child.refusedPaths.map((path) => [...node.path, ...path]))
+          diceErrors.push(
+            ...child.diceErrors.map(({ path, message }) => ({
+              path: [...node.path, ...path],
+              message
+            }))
+          )
           continue
         }
 
@@ -541,13 +580,19 @@ async function normalizeVisibleGroups(
                   },
                   optionResolution
                 )
-              : { values: row, clearedPaths: [], refusedPaths: [] }
+              : { values: row, clearedPaths: [], refusedPaths: [], diceErrors: [] }
           )
         )
         // Rows normalize concurrently; their paths join in row order so the first refusal is stable.
         for (const [index, child] of normalizedRows.entries()) {
           clearedPaths.push(...child.clearedPaths.map((path) => [...node.path, index, ...path]))
           refusedPaths.push(...child.refusedPaths.map((path) => [...node.path, index, ...path]))
+          diceErrors.push(
+            ...child.diceErrors.map(({ path, message }) => ({
+              path: [...node.path, index, ...path],
+              message
+            }))
+          )
         }
 
         nextValues = setValueAtPath(
@@ -559,7 +604,7 @@ async function normalizeVisibleGroups(
     }
   }
 
-  return { values: nextValues, clearedPaths, refusedPaths }
+  return { values: nextValues, clearedPaths, refusedPaths, diceErrors }
 }
 
 function setValueAtPath(

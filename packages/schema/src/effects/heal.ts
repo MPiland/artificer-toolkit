@@ -5,8 +5,7 @@ import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema,
-  authoredNonnegativeNumberSchema,
-  authoredDiceSchema
+  authoredNonnegativeNumberSchema
 } from '../shared/authoredLimits.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 
@@ -95,7 +94,7 @@ const healFixedDtoSchema = lazySchema(() =>
 const healDiceDtoSchema = lazySchema(() =>
   z.union([
     z.object({
-      diceConfig: authoredDiceSchema,
+      diceConfig: authoredIdentifierSchema,
       valueKind: z.literal('DICE'),
       scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE)
     }),
@@ -104,7 +103,7 @@ const healDiceDtoSchema = lazySchema(() =>
         valueKind: z.literal('DICE'),
         scalingKind: z.literal(scalingKindSchema._zod.def.entries.PER_LEVEL),
         levels: authoredNestedCollectionSchema(
-          z.extend(levelScaledValueLevelDtoSchema, { diceConfig: authoredDiceSchema })
+          z.extend(levelScaledValueLevelDtoSchema, { diceConfig: authoredIdentifierSchema })
         ),
         scalingSource: scalingSourceSchema,
         classId: z.optional(authoredIdentifierSchema)
@@ -125,7 +124,7 @@ const healDiceDtoSchema = lazySchema(() =>
         scalingKind: z.literal('BREAKPOINTS'),
         breakpoints: authoredNestedCollectionSchema(
           z.extend(levelScaledValueLevelDtoSchema, {
-            value: z.object({ diceConfig: authoredDiceSchema })
+            value: z.object({ diceConfig: authoredIdentifierSchema })
           })
         ),
         scalingSource: scalingSourceSchema,

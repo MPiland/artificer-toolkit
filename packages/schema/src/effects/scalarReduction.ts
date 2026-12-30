@@ -1,4 +1,3 @@
-import { readBoundedDice } from '@artificer-toolkit/shared/rolls'
 import { z, lazySchema } from '../zod.js'
 
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
@@ -17,12 +16,7 @@ export const scalarReductionDtoSchema = lazySchema(() =>
       diceConfig: z
         .string()
         .check(z.trim())
-        .check(
-          z.refine((value) => {
-            const read = readBoundedDice(value)
-            return read.ok && read.dice.modifier === 0
-          }, 'Enter dice without a modifier, such as 1d4.')
-        )
+        .check(z.regex(/^[1-9]\d{0,1}d(?:[2-9]|[1-9]\d{1,3})$/i))
     }),
     stacking: z.literal('ADDITIVE'),
     floor: z.literal(0),
