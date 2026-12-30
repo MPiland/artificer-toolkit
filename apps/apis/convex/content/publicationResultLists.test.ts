@@ -33,7 +33,7 @@ describe('a path with no result', () => {
       subjectKind: 'SPELL',
       subjectId: heatMetal.id
     })
-    const publishDraft = (draft: { updatedAt: string }) =>
+    const publishDraft = (draft: { updatedAt?: string }) =>
       first.caller.mutation(
         publish,
         authoredPublishDraftInputSchema.parse({
@@ -42,9 +42,10 @@ describe('a path with no result', () => {
           expectedDraftUpdatedAt: draft.updatedAt
         })
       )
-    const [effect, ...laterEffects] = heatMetal.effects
+    const [effect, ...laterEffects] = heatMetal.effects ?? []
+    if (!effect) throw new Error('SRD Heat Metal has no effect.')
     const [path, ...laterPaths] = effect.paths
-    expect(path.selectionKind).toBe('FIXED')
+    if (path?.selectionKind !== 'FIXED') throw new Error('SRD Heat Metal opens on a fixed path.')
     const save = (results: typeof path.results) =>
       first.caller.mutation(api.content.drafts.save, {
         subjectKind: 'SPELL',
