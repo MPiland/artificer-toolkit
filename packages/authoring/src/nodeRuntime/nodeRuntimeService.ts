@@ -530,6 +530,10 @@ function pathsWithNewEntryMap(
     .map((node) => node.path)
 }
 
+function isPopulatedRuntimeRecord(value: unknown): value is Record<string, unknown> {
+  return isRuntimeRecord(value) && Object.keys(value).length > 0
+}
+
 function findDiceErrors(
   values: Record<string, unknown>,
   steps: readonly NodeRuntimeStepDto[]

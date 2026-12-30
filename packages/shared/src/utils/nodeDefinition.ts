@@ -34,7 +34,7 @@ type NKey<T extends object> = Extract<keyof NormalizeForAccess<T>, string>
  * Shared: Path model (shallow)
  * ────────────────────────────────────────────────────────────── */
 
-export type ShallowPath = readonly [string] | readonly [string, number]
+export type ShallowPath = readonly [string] | readonly [string, number] | readonly [string, string]
 
 type IsArrayLike<T> = T extends readonly unknown[] ? true : T extends unknown[] ? true : false
 type IsObjectLike<T> = T extends object ? (T extends readonly unknown[] ? false : true) : false

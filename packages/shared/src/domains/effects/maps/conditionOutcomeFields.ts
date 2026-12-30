@@ -1,6 +1,6 @@
 import { EFFECT_KIND } from '#core'
 import { DURATION_NODE_MAP } from '../../shared/maps/index.js'
-import type { NodeLocalCollectionSource } from '#utils'
+import type { NodeLocalCollectionSource } from '../../../utils/nodeDefinition.js'
 import type { OutcomeNodeMapApi } from './path.js'
 
 /**
