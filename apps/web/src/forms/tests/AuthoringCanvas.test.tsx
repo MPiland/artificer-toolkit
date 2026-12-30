@@ -454,6 +454,76 @@ describe('Authoring canvas', () => {
     expect(within(kept).getByRole('combobox', { name: /^outcome path/i })).toHaveValue('On Hit')
   }, 120_000)
 
+  it("asks for a box's empty fields once a box follows it, or activation is refused", async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const { user, pressSave, saved } = await renderCanvas(blank, 'Spell')
+    const addEffect = async (trigger: RegExp) => {
+      await user.click(await screen.findByRole('button', { name: /^Add effect/ }))
+      // With portals off, the list sits on the pane, where jsdom cannot take a mouse press.
+      fireEvent.click(await screen.findByRole('option', { name: trigger }, { timeout: 20_000 }))
+    }
+    const spell = 'Ember Burst'
+    const saving = /^Saving Throw, under Ember Burst$/
+    const melee = /^Melee Spell Attack, under Ember Burst$/
+    await user.type(node('Spell').getByRole('textbox', { name: /^name/i }), spell)
+    const level = await within(await findGroup(spell)).findByRole(
+      'combobox',
+      { name: /^level/i },
+      { timeout: 20_000 }
+    )
+    const castingTime = node(spell).getByRole('button', { name: /^casting time/i })
+    const quietBox = async (title: RegExp) => {
+      const box = await findGroup(title)
+      await within(box).findByRole('button', { name: /^range/i }, { timeout: 20_000 })
+      expect(within(box).queryByText(/To fill in|Required/)).not.toBeInTheDocument()
+      expect(box.querySelector('[data-missing]')).toBeNull()
+      expect(within(box).queryByPlaceholderText('To fill in')).not.toBeInTheDocument()
+    }
+    const expectQuietSpell = () => {
+      expect(level).not.toHaveAttribute('placeholder', 'To fill in')
+      expect(castingTime).not.toHaveAttribute('data-missing')
+    }
+
+    expectQuietSpell()
+    await addEffect(/^Saving Throw/)
+    await quietBox(saving)
+    expect(level).toHaveAttribute('placeholder', 'To fill in')
+    expect(castingTime).toHaveAttribute('data-missing', 'to-fill')
+
+    // A second box after the spell does not make its other box ask.
+    await addEffect(/^Melee Spell Attack/)
+    await quietBox(melee)
+    await quietBox(saving)
+
+    await select(user, spell, /^level/i, /^Cantrip/)
+    expect(level).not.toHaveAttribute('placeholder', 'To fill in')
+    expect(castingTime).toHaveAttribute('data-missing', 'to-fill')
+
+    for (const trigger of ['Saving Throw', 'Melee Spell Attack']) {
+      await user.click(screen.getByRole('button', { name: `Remove ${trigger}` }))
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
+      )
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    }
+    // Nothing follows the spell again, so it is quiet again.
+    await waitFor(() => expect(castingTime).not.toHaveAttribute('data-missing'))
+
+    await addEffect(/^Saving Throw/)
+    await quietBox(saving)
+    await pressSave()
+    await waitFor(() => expect(castingTime).toHaveAttribute('data-missing', 'failed'))
+    const box = await findGroup(saving)
+    await waitFor(() => expect(box.querySelector('[data-missing="failed"]')).not.toBeNull())
+    expect(within(box).getByRole('combobox', { name: /^save dc/i })).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    )
+    expect(saved).toHaveLength(0)
+  }, 180_000)
+
   it('marks what is left to fill in, and opens scaling as a detail of the damage', async () => {
     const blank = authoredFormFactories.spell.createEmptyValues({
       systemId: srdSystemRecord.id
@@ -506,17 +576,16 @@ describe('Authoring canvas', () => {
       { name: /^save ability/i },
       { timeout: 20_000 }
     )
-    expect(saveAbility).toHaveAttribute('placeholder', 'To fill in')
+    // Nothing follows the save yet, so its blank fields do not ask.
+    expect(saveAbility).not.toHaveAttribute('placeholder', 'To fill in')
     expect(saveAbility).toBeRequired()
     expect(saveAbility).not.toHaveAttribute('aria-invalid', 'true')
 
     expect(
       await screen.findByRole('button', { name: 'Add to On Save Success' })
     ).toBeInTheDocument()
-    // The save needs a result, not each of them, so it is asked for once.
     const needed = within(await group(saving))
-    expect(needed.getByText('To fill in: at least one result')).toBeInTheDocument()
-    expect(needed.queryByText('To fill in', { selector: 'li span' })).not.toBeInTheDocument()
+    expect(needed.queryByText(/To fill in/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add to On Save Failure' }))
     await pickPart(/^Damage/)
     const damage = /^Damage, under On Save Failure$/
@@ -526,7 +595,9 @@ describe('Authoring canvas', () => {
       { name: /^damage type/i },
       { timeout: 20_000 }
     )
-    expect(damageType).toHaveAttribute('placeholder', 'To fill in')
+    // The save is now followed by a box and asks; the new box does not yet.
+    await waitFor(() => expect(saveAbility).toHaveAttribute('placeholder', 'To fill in'))
+    expect(damageType).not.toHaveAttribute('placeholder', 'To fill in')
     expect(screen.queryByText(/\d+ required/)).not.toBeInTheDocument()
 
     await pressSave()
