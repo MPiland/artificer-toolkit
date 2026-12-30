@@ -1104,9 +1104,9 @@ describe('a result list of several blocks (ADR 0043)', () => {
       ]
     })
     if (!result.ok) throw new Error('Expected compileEffectResult to succeed')
-    return result.value.entries.map(({ resultBlockId, entryOrder }) => ({
-      resultBlockId,
-      entryOrder
+    return result.value.entries.map((entry) => ({
+      resultBlockId: 'resultBlockId' in entry ? entry.resultBlockId : undefined,
+      entryOrder: entry.entryOrder
     }))
   }
 
