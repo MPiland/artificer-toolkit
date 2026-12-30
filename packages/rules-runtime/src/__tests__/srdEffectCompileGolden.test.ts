@@ -221,12 +221,12 @@ function outcomeOf(compile: () => Compiled): Outcome {
  * Effect, then the System plan. The Effect is compiled under the descriptor's fixed id, so a
  * checksum does not depend on the Effect's own id.
  */
-function characterOutcome(
+function characterAction(
   { effect, siblings, attributes }: Pick<Found, 'effect' | 'siblings' | 'attributes'>,
   spellCastLevel: number | undefined,
   characterLevel: number
 ) {
-  const action = {
+  return {
     ...characterActionDescriptor(
       compileSpellEffect(
         { attributes, effects: siblings },
@@ -240,9 +240,17 @@ function characterOutcome(
     ),
     conditionDefinitionIds
   }
+}
+
+function characterOutcome(
+  found: Pick<Found, 'effect' | 'siblings' | 'attributes'>,
+  spellCastLevel: number | undefined,
+  characterLevel: number
+) {
+  const action = characterAction(found, spellCastLevel, characterLevel)
   // The product places a zone or a summon before it plans a cast, so the golden pins the same
   // order. Only an activated action is discovered as a Character action at all.
-  if (isActivatedEffect(effect)) {
+  if (isActivatedEffect(found.effect)) {
     try {
       const placement = compileActionPlacement(dnd5eCharacterRuleActionSystemAdapter, action)
       if (placement)
@@ -399,6 +407,41 @@ describe('SRD effect compile golden', () => {
       .map((entry) => entry.text)
       .join('\n')
     await expect(`${text}\n`).toMatchFileSnapshot('./__golden__/srdEffectCompile.golden.txt')
+  })
+
+  // By the rules a Concentration spell ends as a whole. A lasting effect that names no maintenance
+  // runs on after the Concentration ends (RULES-6.1), so none of the SRD's may be left without it.
+  it('holds every lasting effect of an SRD Concentration spell to its Concentration', () => {
+    const found: Found[] = []
+    collectEffects(characterSubjects, { label: '', spellLevel: undefined, attributes: [] }, found)
+    const concentration = found.filter(
+      ({ attributes, effect }) =>
+        attributes.includes(SPELL_ATTRIBUTE.CONCENTRATION) && isActivatedEffect(effect)
+    )
+    const lasting = concentration.flatMap((entry) => {
+      const action = characterAction(entry, entry.spellLevel, BASE_CHARACTER_LEVEL)
+      let plans
+      try {
+        // A zone or a summon is itself what the Concentration maintains.
+        if (compileActionPlacement(dnd5eCharacterRuleActionSystemAdapter, action)) return []
+        const { executionPlan, choice } = compileCastChoicePlans(
+          dnd5eCharacterRuleActionSystemAdapter,
+          action
+        )
+        plans = choice
+          ? choice.options.flatMap(({ activeEffectPlans }) => activeEffectPlans)
+          : (dnd5eCharacterRuleActionSystemAdapter.activeEffectPlans?.({
+              action,
+              published: publishedOf(executionPlan)
+            }) ?? [])
+      } catch {
+        // A refused Effect holds nothing; the golden above pins each refusal.
+        return []
+      }
+      return plans.map(({ maintenance }) => ({ label: entry.label, held: Boolean(maintenance) }))
+    })
+    expect(lasting.length).toBeGreaterThan(0)
+    expect(lasting.filter(({ held }) => !held).map(({ label }) => label)).toEqual([])
   })
 
   it('refuses an SRD effect only for a classified reason (QUALITY-15.1)', () => {

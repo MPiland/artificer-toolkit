@@ -13,6 +13,7 @@ import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/author
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { assassin } from '@artificer-toolkit/source-data/srd/creatures/assassin.js'
 import { berserker } from '@artificer-toolkit/source-data/srd/creatures/berserker.js'
+import { minotaur } from '@artificer-toolkit/source-data/srd/creatures/minotaur.js'
 import { priest } from '@artificer-toolkit/source-data/srd/creatures/priest.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -21,8 +22,9 @@ import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
 
 /**
  * SPELLS-33.T5afp (D156, D187a): the Assassin's Evasion is the `INCOMING_DAMAGE` save-for-half
- * grant the Rogue's Evasion uses, and the Berserker's Reckless is a GM ruling, as the Barbarian's
- * Reckless Attack is, because its two grants end on different turn boundaries. The Priest's Divine
+ * grant the Rogue's Evasion uses, and the Berserker's Reckless is a free self use whose two grants
+ * each sit in their own path and end on their own turn boundary (RULES-6.1), as the
+ * Barbarian's Reckless Attack is. The Priest's Divine
  * Eminence is a GM ruling on its bonus action: a creature action cannot spend a spell slot. All are core
  * options a Builder author has on a creature feature, so each creature passes the creature node
  * map exactly as authored, as does a homebrew ward for another save.
@@ -76,21 +78,62 @@ describe('creature Evasion, Reckless and Divine Eminence from core options (SPEL
     expect(JSON.stringify(feature(priest, 'Divine Eminence'))).not.toContain('CLOSED_RULE')
   })
 
-  it.each([
-    ['Reckless', berserker, 'PASSIVE'],
-    ['Divine Eminence', priest, 'ACTION']
-  ] as const)('authors %s as a GM ruling', (label, creature, invocationKind) => {
-    const effect = feature(creature, label).effects?.[0]
-    expect(effect?.invocation.kind).toBe(invocationKind)
+  it('authors Divine Eminence as a GM ruling', () => {
+    const effect = feature(priest, 'Divine Eminence').effects?.[0]
+    expect(effect?.invocation.kind).toBe('ACTION')
     const path = effect?.paths[0]
     expect(path?.selectionKind === 'FIXED' && path.results[0].outcomes).toEqual([
-      expect.objectContaining({ effectKind: 'MANUAL_ADJUDICATION', label })
+      expect.objectContaining({ effectKind: 'MANUAL_ADJUDICATION', label: 'Divine Eminence' })
     ])
   })
 
   it.each([
+    ['Berserker', berserker],
+    ['Minotaur', minotaur]
+  ] as const)(
+    "authors the %s's Reckless as two grants that end on different turn boundaries",
+    (_label, creature) => {
+      const effect = feature(creature, 'Reckless').effects?.[0]
+      expect(effect?.invocation).toMatchObject({ kind: 'ACTION', activation: { code: 'FREE' } })
+      const results = (effect?.paths ?? []).flatMap((path) =>
+        path.selectionKind === 'FIXED' ? path.results : []
+      )
+      expect(
+        results.map((result) => [
+          result.duration?.durationKind,
+          result.lifecycle?.turnAnchor,
+          result.outcomes.flatMap((outcome) =>
+            outcome.effectKind === 'APPLY_GRANT'
+              ? (outcome.grants.modifiers ?? []).map((modifier) => [
+                  modifier.valueDomainCode,
+                  modifier.domain
+                ])
+              : []
+          )
+        ])
+      ).toEqual([
+        // Every melee weapon attack: no ability narrows it, unlike the Barbarian's.
+        [
+          'TURN',
+          { actor: 'TARGET', boundary: 'END_OF_TURN' },
+          [['ATTACK_ROLL', { attackDomain: 'MELEE' }]]
+        ],
+        [
+          'ROUND',
+          { actor: 'SOURCE', boundary: 'START_OF_TURN' },
+          ['MELEE', 'RANGED', 'SPELL', 'UNARMED'].map((attackDomain) => [
+            'ATTACKS_AGAINST',
+            { attackDomain, requiresHolderSeesAttacker: false }
+          ])
+        ]
+      ])
+    }
+  )
+
+  it.each([
     ['Assassin', assassin],
     ['Berserker', berserker],
+    ['Minotaur', minotaur],
     ['Priest', priest],
     ['homebrew ward Assassin', stalwartAssassin()]
   ] as const)('keeps the %s exactly as authored', async (_label, creature) => {

@@ -178,7 +178,8 @@ export function prepareNativeIncomingDamageGrantTriggers(input: {
 }
 
 /**
- * The active-effect plan an action's capability carries, selected by the definition that ran. An
+ * The active-effect plans an action's capability carries, selected by the definition that ran: every
+ * plan the outcome selects makes its own effect (RULES-6.1). An
  * action tiered on hit points carries one plan per tier; the target's current hit points pick it.
  * An action whose result is a roll table carries one plan per row that holds an effect; the
  * table's roll, an output of the settled execution, picks it. Read before the execution settles
@@ -211,17 +212,12 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
   if (tiers.length > 0 && !target) throw new Error('Encounter action effect target is stale.')
   // One filter: a plan tied to a tier or a row is kept when that tier or row is the outcome's, and
   // a plan tied to neither always.
-  const selected = (
-    target ? selectHitPointTierPlans(tiers, plans, target.state.current) : plans
-  ).filter(
+  return (target ? selectHitPointTierPlans(tiers, plans, target.state.current) : plans).filter(
     ({ rollTableRow: row }) =>
       !row ||
       !faces ||
       faces.some((face) => typeof face === 'number' && face >= row.min && face <= row.max)
   )
-  if (selected.length > 1 && !selected.some((plan) => plan.rollTableRow))
-    throw new Error('Encounter action selected multiple active-effect plans.')
-  return selected
 }
 /** A Creature snapshot's size, else null. */
 export function creatureSnapshotSize({ snapshot }: { snapshot: unknown }): string | null {
@@ -303,10 +299,11 @@ export async function readCampaignClockForEffects<
 }
 
 /**
- * The effects one outcome leaves on its target. A roll table that landed in several rows (a ray
- * struck the target twice) holds one plan per row: each plan makes its own effect from the same
- * settled cast, and the effects beyond the first ride beside it as riders, unlinked, since the rows
- * share nothing (a row's plan carries no rider of its own, and its effect ends on its own terms).
+ * The effects one outcome leaves on its target: one per plan the outcome selects (RULES-6.1), each
+ * made from the same settled cast and ending on its own terms. One of them leads, as the recurring
+ * effect: the one that carries riders, else the one that owns the cast's temporary hit points
+ * (D156), else the first. The others ride beside it after its riders, unlinked, and each says
+ * whether it depends on the Concentration the action holds.
  */
 export function prepareNativeActionEffectsPlan<
   TCharacterFacts extends CharacterActionMovementFacts
@@ -322,31 +319,45 @@ export function prepareNativeActionEffectsPlan<
   const lead = prepareNativeActionEffectsForPlan(input, first)
   if (rest.length === 0) return lead
   const all = [lead, ...rest.map((plan) => prepareNativeActionEffectsForPlan(input, plan))]
-  const leadIndex = Math.max(
-    0,
-    all.findIndex(({ recurringEffect }) => recurringEffect)
-  )
-  const primary = all[leadIndex]!
-  const beside = all.flatMap((effects, index) => {
-    if (effects.riderEffects.some(Boolean))
-      throw new Error('A roll-table row plan carries no riders.')
-    return index !== leadIndex && effects.recurringEffect ? [effects.recurringEffect] : []
-  })
-  const recurringEffect = primary.recurringEffect
+  const ownsTemporaryHitPoints = ({ recurringEffect }: (typeof all)[number]) =>
+    recurringEffect?.definition.stateContributions.some(
+      ({ kind }) => kind === 'TEMPORARY_HIT_POINTS_OWNERSHIP'
+    ) ?? false
+  const carriers = all.filter(({ riderEffects }) => riderEffects.some(Boolean))
+  const primary =
+    carriers[0] ??
+    all.find(ownsTemporaryHitPoints) ??
+    all.find(({ recurringEffect }) => recurringEffect) ??
+    lead
+  const beside = all.filter((effects) => effects !== primary && effects.recurringEffect)
+  if (carriers.length > 1 || beside.some(ownsTemporaryHitPoints))
+    throw new Error(
+      'One outcome holds at most one lasting effect with riders or temporary hit points.'
+    )
+  const riderEffects = [
+    ...primary.riderEffects,
+    ...beside.map(({ recurringEffect }) => recurringEffect)
+  ]
   return {
     ...primary,
-    riderEffects: beside,
+    riderEffects,
+    riderMaintained: [
+      ...primary.riderMaintained,
+      ...beside.map(({ maintenance }) => maintenance !== null)
+    ],
     hitPointMaximumRaise: createdHitPointMaximumRaise(
-      [primary.stateEffect, recurringEffect, ...beside].flatMap((effect) =>
+      [primary.stateEffect, primary.recurringEffect, ...riderEffects].flatMap((effect) =>
         effect ? [effect] : []
       )
     ),
     relationshipConditionApplications: all.flatMap(
       ({ relationshipConditionApplications }) => relationshipConditionApplications
-    )
+    ),
+    releasedItemInstanceId: all.find((effects) => effects.releasedItemInstanceId)
+      ?.releasedItemInstanceId,
+    maintenance: all.find(({ maintenance }) => maintenance)?.maintenance ?? null
   }
 }
-
 function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActionMovementFacts>(
   input: NativeActionEffectsInput<TCharacterFacts>,
   plan: CharacterRuleActionActiveEffectPlan | null
@@ -507,6 +518,11 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     })
   const finalRecurringEffect =
     recurringEffect ?? (hold ? { definition: hold.definition, lifecycle: hold.lifecycle } : null)
+  const maintenance = recurringEffect
+    ? (plan?.maintenance ?? null)
+    : hold
+      ? holdingZone.maintenance
+      : null
   return {
     ...effects,
     recurringEffect: finalRecurringEffect,
@@ -527,13 +543,11 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     /** The weapon the source hit with that the target's passive corrodes; absent when it corrodes none. */
     sourceDegradedItem:
       sourceDegradation?.kind === 'DEGRADE' ? degradationChange(sourceDegradation) : undefined,
+    /** Whether the recurring effect depends on the Concentration the action holds. */
+    recurringMaintained: maintenance !== null,
     // A source immunity outlasts the Concentration its action's effect depends on.
-    riderMaintained: !immune,
-    maintenance: recurringEffect
-      ? (plan?.maintenance ?? null)
-      : hold
-        ? holdingZone.maintenance
-        : null
+    riderMaintained: riderEffects.map(() => !immune && maintenance !== null),
+    maintenance
   }
 }
 

@@ -2,6 +2,8 @@ import { compileEffect } from '@artificer-toolkit/shared/compilers'
 import { SRD_CONDITION_TYPES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { describe, expect, it } from 'vitest'
 
+import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
+
 import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
 import { compileCastChoicePlans } from '../encounterActionEntryPointCompiler.js'
 import { dnd5eCharacterRuleActionSystemAdapter as adapter } from '../systems/dnd5e/effectActionCompiler.js'
@@ -49,6 +51,20 @@ const UNTIL_THE_HOWLERS_NEXT_TURN_ENDS = {
   turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' }
 } as const
 
+/** How long one effect lasts and what it holds. */
+function heldBy({ definition }: { definition: ActiveRuleEffectRecord['definition'] }) {
+  return {
+    ticks: definition.recurrence.expiration,
+    contributions: definition.stateContributions.map((contribution) =>
+      contribution.kind === 'CONDITION_OWNERSHIP'
+        ? contribution.conditionId
+        : contribution.kind === 'MODIFIER_GRANT'
+          ? `${contribution.modifiers.length} granted`
+          : contribution.kind
+    )
+  }
+}
+
 /** The homebrew Wolf howls at itself or at the Ogre, and the room plans what the howl leaves. */
 async function howl(blocks: readonly WardingHowlBlock[], target: 'SELF' | 'ANOTHER') {
   const wolf = howlingWolf(blocks, target)
@@ -71,17 +87,9 @@ async function howl(blocks: readonly WardingHowlBlock[], target: 'SELF' | 'ANOTH
     applied: settled.execution.applications.map((application) =>
       application.kind === 'CONDITION_APPLY' ? application.conditionId : application.kind
     ),
-    held: recurringEffect && {
-      ticks: recurringEffect.definition.recurrence.expiration,
-      contributions: recurringEffect.definition.stateContributions.map((contribution) =>
-        contribution.kind === 'CONDITION_OWNERSHIP'
-          ? contribution.conditionId
-          : contribution.kind === 'MODIFIER_GRANT'
-            ? `${contribution.modifiers.length} granted`
-            : contribution.kind
-      )
-    },
-    riders: riderEffects.filter(Boolean).length
+    held: recurringEffect && heldBy(recurringEffect),
+    riders: riderEffects.filter(Boolean).length,
+    beside: riderEffects.flatMap((effect) => (effect ? [heldBy(effect)] : []))
   }
 }
 
@@ -104,7 +112,8 @@ describe('a creature’s ability with no attack or save (RULES-5.2)', () => {
         ticks: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' },
         contributions: ['1 granted', INVISIBLE]
       },
-      riders: 0
+      riders: 0,
+      beside: []
     })
   })
 
@@ -126,7 +135,8 @@ describe('a creature’s ability with no attack or save (RULES-5.2)', () => {
         ticks: { kind: 'TICKS', initialRemaining: 2, decrementStage: 'END_OF_TURN' },
         contributions: [BLINDED, DEAFENED]
       },
-      riders: 0
+      riders: 0,
+      beside: []
     })
   })
 
@@ -154,7 +164,8 @@ describe('a creature’s ability with no attack or save (RULES-5.2)', () => {
         ticks: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' },
         contributions: ['1 granted', INVISIBLE]
       },
-      riders: 0
+      riders: 0,
+      beside: []
     })
   })
 
@@ -165,6 +176,46 @@ describe('a creature’s ability with no attack or save (RULES-5.2)', () => {
   })
 })
 
+describe('a creature’s ability whose results end at different times (RULES-6.1)', () => {
+  it('holds each result block in its own effect, with its own end', async () => {
+    const result = await howl(
+      [INVISIBLE_AND_RESISTANT, { conditions: ['Blinded'], ...UNTIL_THE_HOWLERS_NEXT_TURN_ENDS }],
+      'SELF'
+    )
+    expect(result).toEqual({
+      applied: [INVISIBLE, BLINDED],
+      held: {
+        ticks: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' },
+        contributions: ['1 granted', INVISIBLE]
+      },
+      riders: 1,
+      beside: [
+        {
+          ticks: { kind: 'TICKS', initialRemaining: 2, decrementStage: 'END_OF_TURN' },
+          contributions: [BLINDED]
+        }
+      ]
+    })
+  })
+
+  it('holds two grants that end at different times', async () => {
+    const result = await howl(
+      [
+        { resistances: ['FIRE'], duration: A_MINUTE },
+        { resistances: ['COLD'], duration: { durationKind: 'ROUND', amount: 1 } }
+      ],
+      'ANOTHER'
+    )
+    expect(result.applied).toEqual([])
+    expect(result.held).toMatchObject({
+      ticks: { initialRemaining: 10 },
+      contributions: ['1 granted']
+    })
+    expect(result.beside).toMatchObject([
+      { ticks: { initialRemaining: 1 }, contributions: ['1 granted'] }
+    ])
+  })
+})
 describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
   it('compiles each condition as its own proposal and one plan that holds the block', () => {
     const { executionPlan, activeEffectPlans } = compileHowl([
@@ -202,21 +253,24 @@ describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
     })
   })
 
-  it('refuses lasting results that end at different times, naming why', () => {
-    expect(() =>
-      compileHowl([
-        INVISIBLE_AND_RESISTANT,
-        { conditions: ['Blinded'], ...UNTIL_THE_HOWLERS_NEXT_TURN_ENDS }
-      ])
-    ).toThrow('D&D direct results that last must share one result block, so they end together.')
-    expect(() =>
-      compileHowl([
-        { resistances: ['FIRE'], duration: A_MINUTE },
-        { resistances: ['COLD'], duration: { durationKind: 'ROUND', amount: 1 } }
-      ])
-    ).toThrow('D&D direct results that last must share one result block, so they end together.')
-  })
+  it('compiles lasting results that end at different times as one plan each', () => {
+    const { activeEffectPlans } = compileHowl([
+      INVISIBLE_AND_RESISTANT,
+      { conditions: ['Blinded'], ...UNTIL_THE_HOWLERS_NEXT_TURN_ENDS }
+    ])
+    expect(activeEffectPlans).toHaveLength(2)
+    expect(activeEffectPlans).toMatchObject([
+      { initialRemaining: 10, conditionContributions: [{ conditionId: INVISIBLE }] },
+      { initialRemaining: 1, conditionContributions: [{ conditionId: BLINDED }] }
+    ])
 
+    const grants = compileHowl([
+      { resistances: ['FIRE'], duration: A_MINUTE },
+      { resistances: ['COLD'], duration: { durationKind: 'ROUND', amount: 1 } }
+    ])
+    expect(grants.activeEffectPlans).toHaveLength(2)
+    expect(grants.activeEffectPlans.map((plan) => plan.initialRemaining)).toEqual([10, 1])
+  })
   it('refuses a grant beside conditions counted on another creature’s turns, naming why', () => {
     expect(() =>
       compileHowl([
@@ -227,9 +281,30 @@ describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
     )
   })
 
-  it('refuses conditions in more than one result block, naming why', () => {
+  it('compiles conditions of several result blocks, each held by its own plan', () => {
+    const { executionPlan, activeEffectPlans } = compileHowl([
+      { conditions: ['Blinded', 'Deafened'], duration: A_MINUTE },
+      { conditions: ['Invisible'], duration: { durationKind: 'ROUND', amount: 1 } }
+    ])
+    if (executionPlan.kind !== 'SINGLE_GRAPH') throw new Error('The howl is one graph.')
+    expect(activeEffectPlans).toHaveLength(2)
+    expect(activeEffectPlans).toMatchObject([
+      {
+        initialRemaining: 10,
+        conditionContributions: [{ conditionId: BLINDED }, { conditionId: DEAFENED }]
+      },
+      { initialRemaining: 1, conditionContributions: [{ conditionId: INVISIBLE }] }
+    ])
+  })
+
+  it('refuses one condition held by two lasting effects of one use, naming why', () => {
     expect(() =>
-      compileHowl([{ conditions: ['Blinded', 'Deafened'] }, { conditions: ['Invisible'] }])
-    ).toThrow('D&D direct results apply their conditions in one result block.')
+      compileHowl([
+        { conditions: ['Blinded'], duration: A_MINUTE },
+        { conditions: ['Blinded'], duration: { durationKind: 'ROUND', amount: 1 } }
+      ])
+    ).toThrow(
+      'Two lasting effects of one outcome cannot hold the same condition: put it in one result block.'
+    )
   })
 })

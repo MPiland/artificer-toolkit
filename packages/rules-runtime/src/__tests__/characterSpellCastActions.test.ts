@@ -2613,6 +2613,30 @@ describe('the save each creature in the area makes as a zone appears (SPELLS-4.T
     }
   })
 
+  it('plans one lasting effect per hit point tier of a zone’s appear save (RULES-6.1)', () => {
+    const grease = structuredClone(spell('Grease'))
+    const paths = grease.effects?.[0]?.paths
+    const tiered = spell('Divine Word').effects?.[0]?.paths?.find(
+      ({ selectionKind }) => selectionKind === 'HIT_POINT_TIERS'
+    )
+    const failure = paths?.findIndex(({ pathCode }) => pathCode === 'ON_SAVE_FAIL') ?? -1
+    if (!paths || !tiered || failure < 0)
+      throw new Error('Grease must author its appear save and Divine Word its tiers.')
+    paths[failure] = { ...tiered, order: paths[failure]!.order }
+
+    const cast = compiledCast(grease)
+
+    expect(cast?.zonePlacement).not.toBeNull()
+    expect(cast?.hitPointTiers).toEqual([20, 30, 40, 50])
+    expect(
+      cast?.activeEffectPlans.map((plan) => [plan.hitPointTier?.atMost, plan.initialRemaining])
+    ).toEqual([
+      [50, 10],
+      [40, 100],
+      [30, 600]
+    ])
+  })
+
   it('refuses a zone with components whose appear save holds its condition', () => {
     const grease = structuredClone(spell('Grease'))
     const failure = grease.effects?.[0]?.paths?.find(({ pathCode }) => pathCode === 'ON_SAVE_FAIL')

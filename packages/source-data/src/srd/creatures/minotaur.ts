@@ -1,4 +1,5 @@
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
+import { recklessAttackEffect } from '../classes/mechanics.js'
 import * as S from './shared.js'
 export const minotaur: CreatureAuthored = {
   id: S.CREATURE_IDS.MINOTAUR,
@@ -59,6 +60,8 @@ export const minotaur: CreatureAuthored = {
       label: 'Reckless',
       description:
         'Reckless. At the start of its turn, the minotaur can gain advantage on all melee weapon attack rolls it makes during that turn, but attack rolls against it have advantage until the start of its next turn.',
+      // Used at the start of its turn; every melee weapon attack gains advantage.
+      effects: [recklessAttackEffect({ id: (entry) => S.actionId(198, 100 + entry) })],
       order: 3
     },
     {
