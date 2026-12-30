@@ -91,6 +91,8 @@ export interface EncounterFeatureActionCapabilityDescriptor extends EffectAction
 /** A Creature action whose authored mechanics cannot run; it is listed unavailable, not thrown. */
 interface EncounterFeatureActionUnavailable {
   actionId: string
+  /** The Effect the action would run. */
+  effectId: string
   ownerFeatureId: string
   label: string
   reason: string
@@ -538,6 +540,7 @@ function creatureSpellCastActions(input: {
       if (attackKind !== null && spellcasting === null)
         return {
           actionId: action.actionId,
+          effectId: action.compiledEffect.id,
           ownerFeatureId: action.ownerFeature.id,
           label: action.label,
           reason: 'A Creature spell attack needs the spell save DC its grant states.'
@@ -1113,6 +1116,7 @@ export function discoverUncompiledEncounterFeatureActions(input: {
         if (passive) continue
         unavailable.push({
           actionId: exactActionId,
+          effectId,
           ownerFeatureId,
           label,
           reason: error instanceof Error ? error.message : 'Its authored mechanics are invalid.'

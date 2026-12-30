@@ -113,7 +113,13 @@ export function canonicalEndTriggers(
         event: trigger.event,
         actionDefinitionIds: [...new Set(trigger.actionDefinitionIds)].sort()
       }
-    if (trigger.event !== 'DAMAGE_TAKEN') return trigger
+    // Each arm is rebuilt in the stored key order: the canonical order sorts serialized triggers, and
+    // a document read from a stored compilation carries its keys in another order.
+    if (trigger.event === 'ACTION_TRAIT')
+      return { event: trigger.event, trait: trigger.trait, against: trigger.against }
+    if (trigger.event === 'INCAPACITATED') return { event: trigger.event, of: trigger.of }
+    if (trigger.event === 'SEPARATED')
+      return { event: trigger.event, from: trigger.from, beyondFeet: trigger.beyondFeet }
     const { event, by, damageTypeIds } = trigger
     return {
       event,

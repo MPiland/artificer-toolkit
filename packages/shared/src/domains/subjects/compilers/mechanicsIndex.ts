@@ -633,7 +633,8 @@ function addRaceNodes(nodes: CompiledSubjectMechanicsNode[], compiled: CompiledR
   }
 }
 
-function buildMechanicsIndex(
+/** The mechanics audit index of a compiled subject: a walk of the projection, not a compile. */
+export function indexCompiledSubjectMechanics(
   subjectKind: CompiledSubjectKind,
   compiled: CompiledSubjectProjection
 ): CompiledSubjectMechanicsIndex {
@@ -702,7 +703,10 @@ export function compileSubjectWithMechanicsIndex(input: {
     input.effectiveAuthored === undefined
       ? sourceCompiled
       : compileSubject(input.subjectKind, input.effectiveAuthored, false)
-  return { compiled, mechanicsIndex: buildMechanicsIndex(input.subjectKind, sourceCompiled) }
+  return {
+    compiled,
+    mechanicsIndex: indexCompiledSubjectMechanics(input.subjectKind, sourceCompiled)
+  }
 }
 
 /** Guards the reproducible audit artifact before publication or source auditing consumes it. */
