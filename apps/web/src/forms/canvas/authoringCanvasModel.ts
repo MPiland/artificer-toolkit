@@ -45,7 +45,7 @@ export type CanvasField = {
   node: NodeRuntimeNodeDto
   value: unknown
   hasContent: boolean
-  /** Bookkeeping the author rarely reads: behind "More fields" even while it has a value. */
+  /** Bookkeeping the author rarely reads: in its section's group even though it has a value. */
   isQuiet: boolean
   /** A select whose choice opens settings of its own, drawn as a row with its own connector. */
   opensDetail: boolean

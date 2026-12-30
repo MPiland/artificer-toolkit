@@ -293,7 +293,7 @@ export const openField = style({
   }
 })
 
-export const moreFields = style({
+export const linkAction = style({
   '@layer': {
     [app]: {
       alignSelf: 'flex-start',
@@ -357,23 +357,6 @@ export const openGroup = style([
   // Rows in a group fill it like the box's own, which also keeps their help icons off their values.
   { '@layer': { [app]: { alignItems: 'stretch', paddingInline: foundationVars.space[2] } } }
 ])
-
-export const settingsGroup = style({
-  '@layer': {
-    [app]: { display: 'flex', flexDirection: 'column' }
-  }
-})
-
-export const settingsCaption = style({
-  '@layer': {
-    [app]: {
-      paddingBlockStart: foundationVars.space[2],
-      paddingInline: foundationVars.space[1],
-      fontSize: '0.75rem',
-      color: foundationVars.color.text.secondary
-    }
-  }
-})
 
 export const ports = style({
   '@layer': {

@@ -163,7 +163,10 @@ describe('arranging a list on the canvas', () => {
       .map((handle) => handle.getAttribute('aria-label')!.replace('Reorder ', ''))
     const box = (title: string) =>
       screen.getByRole('group', { name: (name) => name.startsWith(`${title},`) })
-    await userEvent.click(await within(box(first!)).findByRole('button', { name: /^more fields/i }))
+    const group = (title: string) =>
+      within(box(title)).getByRole('button', { name: /^activation/i })
+    await within(box(first!)).findByRole('button', { name: /^activation/i })
+    await userEvent.click(group(first!))
 
     act(() =>
       drops.get('list')!({
@@ -175,10 +178,8 @@ describe('arranging a list on the canvas', () => {
       })
     )
 
-    expect(within(box(first!)).getByRole('button', { name: /^fewer fields/i })).toBeInTheDocument()
-    expect(
-      within(box(second!)).queryByRole('button', { name: /^fewer fields/i })
-    ).not.toBeInTheDocument()
+    expect(group(first!)).toHaveAttribute('aria-expanded', 'true')
+    expect(group(second!)).toHaveAttribute('aria-expanded', 'false')
   }, 60_000)
 
   it("drags a feature's row and keeps each order equal to its position", async () => {

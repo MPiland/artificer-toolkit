@@ -33,8 +33,6 @@ import * as styles from './AuthoringCanvas.css'
 type FormValues = Record<string, unknown>
 
 type AuthoringCanvasFieldsProps = {
-  /** Fields edited here stay on the node, so clearing a value does not take its control away. */
-  editedFieldNames: ReadonlySet<string>
   /** Grouped fields open for editing, by form field name. */
   expanded: ReadonlySet<string>
   guard: StructuralChangeGuard
@@ -46,8 +44,6 @@ type AuthoringCanvasFieldsProps = {
   onSplit: (field: CanvasField) => void
   onRemove: (removal: { fieldName: string; label: string }) => void
   onToggle: (key: string) => void
-  showsAll: boolean
-  onToggleAll: () => void
   systemId: string
 }
 
@@ -58,7 +54,6 @@ export const AuthoringCanvasFields = withForm({
   defaultValues: {} as FormValues,
   props: {} as AuthoringCanvasFieldsProps,
   render: function AuthoringCanvasFields({
-    editedFieldNames,
     expanded,
     form,
     guard,
@@ -68,8 +63,6 @@ export const AuthoringCanvasFields = withForm({
     onRemove,
     onSplit,
     onToggle,
-    onToggleAll,
-    showsAll,
     systemId
   }) {
     const canvasForm: CanvasForm = form
@@ -83,20 +76,7 @@ export const AuthoringCanvasFields = withForm({
       )
     }
 
-    const isOnNode = (block: CanvasBlock, field: CanvasField) =>
-      node.isDetail ||
-      isSectionedOptional(node, block, field) ||
-      isOwnList(field.node) ||
-      expanded.has(field.fieldName) ||
-      editedFieldNames.has(field.fieldName) ||
-      (field.isQuiet
-        ? field.node.required && !field.hasContent
-        : field.node.required || field.hasContent || isMergedPart(field.node))
     const { sharedRecord } = node
-    const hiddenCount =
-      node.blocks.flatMap((block) =>
-        block.fields.filter((field) => !field.opensDetail && !isOnNode(block, field))
-      ).length + (sharedRecord ? sharedRecord.fields.length + 1 : 0)
 
     // Only these nodes, under one section of their own: the canvas draws the headings itself.
     const renderFields = (block: CanvasBlock, label: string, nodes: NodeRuntimeNodeDto[]) => {
@@ -227,9 +207,7 @@ export const AuthoringCanvasFields = withForm({
     const groups = getFieldGroups(node)
     const grouped = new Set(groups.flatMap((group) => group.members.map(({ field }) => field)))
     const blocks = node.blocks.map((block) => {
-      const fields = block.fields.filter(
-        (field) => !field.opensDetail && !grouped.has(field) && (showsAll || isOnNode(block, field))
-      )
+      const fields = block.fields.filter((field) => !field.opensDetail && !grouped.has(field))
       return {
         block,
         singles: fields.filter((field) => !isOwnList(field.node)),
@@ -305,6 +283,59 @@ export const AuthoringCanvasFields = withForm({
       )
     }
 
+    const sharedSettingsLink = sharedRecord ? (
+      <button
+        type='button'
+        className={styles.linkAction}
+        onClick={() => onOpenShared(sharedRecord.recordId)}
+      >
+        Shared settings
+      </button>
+    ) : null
+
+    // What this effect could have to itself, closed like any other group.
+    const drawResultSettings = (fields: readonly CanvasField[]) => {
+      const key = getFieldGroupKey(node, 'result-settings')
+      const isOpen = expanded.has(key)
+      return (
+        <div>
+          <button
+            type='button'
+            className={styles.fieldRow}
+            aria-expanded={isOpen}
+            onClick={() => onToggle(key)}
+          >
+            <span className={styles.fieldRowLabel}>Result settings</span>
+            <span className={styles.fieldRowValue}>Nothing set</span>
+            <ChevronDown
+              size={16}
+              className={styles.chevron}
+              data-open={isOpen || undefined}
+              aria-hidden='true'
+            />
+          </button>
+          {isOpen ? (
+            <div role='group' aria-label='Result settings' className={styles.openGroup}>
+              {fields.map((field) => (
+                <button
+                  key={field.fieldName}
+                  type='button'
+                  className={styles.fieldRow}
+                  disabled={guard.blocked}
+                  onClick={() => onSplit(field)}
+                >
+                  <span className={styles.fieldRowLabel}>{field.node.label}</span>
+                  <span className={styles.fieldRowValue}>Add</span>
+                  <Plus size={16} aria-hidden='true' />
+                </button>
+              ))}
+              {sharedSettingsLink}
+            </div>
+          ) : null}
+        </div>
+      )
+    }
+
     return (
       <>
         {blocks.map(({ block, singles }) => (
@@ -320,7 +351,7 @@ export const AuthoringCanvasFields = withForm({
           return (
             <div key={`lists:${block.fieldPathPrefix ?? ''}`} className={styles.block}>
               {drawFields(block, 'Lists', lists)}
-              {removal && showsAll ? (
+              {removal ? (
                 <Button
                   type='button'
                   size='compact-sm'
@@ -335,47 +366,8 @@ export const AuthoringCanvasFields = withForm({
             </div>
           )
         })}
-        {sharedRecord && showsAll ? (
-          <>
-            {sharedRecord.fields.length ? (
-              <div role='group' aria-label='Result settings' className={styles.settingsGroup}>
-                <span className={styles.settingsCaption} aria-hidden='true'>
-                  Result settings
-                </span>
-                {sharedRecord.fields.map((field) => (
-                  <button
-                    key={field.fieldName}
-                    type='button'
-                    className={styles.fieldRow}
-                    disabled={guard.blocked}
-                    onClick={() => onSplit(field)}
-                  >
-                    <span className={styles.fieldRowLabel}>{field.node.label}</span>
-                    <span className={styles.fieldRowValue}>Add</span>
-                    <Plus size={16} aria-hidden='true' />
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <button
-              type='button'
-              className={styles.moreFields}
-              onClick={() => onOpenShared(sharedRecord.recordId)}
-            >
-              Shared settings
-            </button>
-          </>
-        ) : null}
-        {hiddenCount || showsAll ? (
-          <button
-            type='button'
-            className={styles.moreFields}
-            aria-expanded={showsAll}
-            onClick={onToggleAll}
-          >
-            {showsAll ? 'Fewer fields' : `More fields (${hiddenCount})`}
-          </button>
-        ) : null}
+        {sharedRecord?.fields.length ? drawResultSettings(sharedRecord.fields) : null}
+        {sharedRecord && !sharedRecord.fields.length ? sharedSettingsLink : null}
       </>
     )
   }

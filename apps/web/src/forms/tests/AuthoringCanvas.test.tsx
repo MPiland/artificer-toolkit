@@ -378,7 +378,7 @@ describe('Authoring canvas', () => {
     )
 
     const added = within(conditions()[1]!)
-    await user.click(added.getByRole('button', { name: /^more fields/i }))
+    await user.click(added.getByRole('button', { name: /^result settings/i }))
     const settings = within(added.getByRole('group', { name: 'Result settings' }))
     await user.click(settings.getByRole('button', { name: /^duration/i }))
 
@@ -693,8 +693,8 @@ describe('Authoring canvas', () => {
     expect(spell.getByRole('combobox', { name: /^magic school/i })).toBeInTheDocument()
 
     // A part's title says its kind, so it is not a field anywhere on the part.
-    for (const button of screen.queryAllByRole('button', { name: /^more fields/i }))
-      await user.click(button)
+    for (const group of screen.queryAllByRole('button', { name: /^special cases/i }))
+      await user.click(group)
     expect(screen.queryByText(/^(effect kind|outcome path|order|id)$/i)).not.toBeInTheDocument()
   }, 180_000)
 

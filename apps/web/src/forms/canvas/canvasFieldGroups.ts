@@ -32,11 +32,11 @@ export const isOwnList = (node: CanvasField['node']) =>
   node.groupKind === 'ARRAY' &&
   (node.presentation === 'branch' || node.presentation === 'focused')
 
-/** An optional field of a sectioned map has one home: its section's group, or the box itself. */
+/** An optional or bookkeeping field of a sectioned map has one home: its group, or the box. */
 export function isSectionedOptional(node: CanvasNode, block: CanvasBlock, field: CanvasField) {
   return (
     !node.isDetail &&
-    !field.node.required &&
+    (!field.node.required || (field.isQuiet && field.hasContent)) &&
     !field.opensDetail &&
     !isOwnList(field.node) &&
     !isMergedPart(field.node) &&
@@ -46,7 +46,7 @@ export function isSectionedOptional(node: CanvasNode, block: CanvasBlock, field:
 
 /**
  * A node's collapsible groups, each holding its section's fields from every block. A section with one
- * optional field leaves it on the box.
+ * such field leaves it on the box.
  */
 export function getFieldGroups(node: CanvasNode): CanvasFieldGroup[] {
   const sections = new Map<

@@ -80,7 +80,7 @@ type PendingRemoval = {
 }
 
 const nodeTypes = { authoring: AuthoringCanvasNode }
-const ALL_FIELDS = 'all:'
+
 /** Marks a record whose shared settings were asked for. */
 const SHARED = 'shared:'
 
@@ -463,15 +463,12 @@ export const AuthoringCanvas = withForm({
             <MissingFieldMarking value={isAsking ? failedNames : null}>
               <AuthoringCanvasFields
                 form={form}
-                editedFieldNames={editedFieldNames}
                 expanded={expanded}
                 guard={guard}
                 missing={nodeMissing}
                 node={node}
                 onOpenShared={(recordId) => {
-                  setExpanded(
-                    (keys) => new Set([...keys, `${SHARED}${recordId}`, `${ALL_FIELDS}${recordId}`])
-                  )
+                  setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
                   setSelectedId(recordId)
                   setFocus({ nodeId: recordId })
                 }}
@@ -480,8 +477,6 @@ export const AuthoringCanvas = withForm({
                   setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
                 }
                 onToggle={toggleExpanded}
-                onToggleAll={() => toggleExpanded(`${ALL_FIELDS}${node.id}`)}
-                showsAll={expanded.has(`${ALL_FIELDS}${node.id}`)}
                 systemId={systemId}
               />
             </MissingFieldMarking>
@@ -583,11 +578,7 @@ export const AuthoringCanvas = withForm({
                   if (target.rowIndex === undefined)
                     setExpanded(
                       (keys) =>
-                        new Set(
-                          [...keys].filter(
-                            (key) => !isSameOrInside(key.replace(ALL_FIELDS, ''), target.fieldName)
-                          )
-                        )
+                        new Set([...keys].filter((key) => !isSameOrInside(key, target.fieldName)))
                     )
                   setRemoval(undefined)
                   setSelectedId(nextSelectedId)

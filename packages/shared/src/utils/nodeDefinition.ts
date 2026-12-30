@@ -1658,6 +1658,8 @@ export type NodeMapBuilder<NLocal extends object> = {
    * nodes, so one that sections some fields must say where the rest belong.
    */
   sectionRest(section: NodeSectionSpec): NodeMapBuilder<NLocal>
+  /** Puts the named nodes in a section, for a map that lists its sections in one place. */
+  inSection(section: NodeSectionSpec, nodeIds: readonly NodeId[]): NodeMapBuilder<NLocal>
   build(): Record<NodeId, NodeEntry<NLocal>>
 }
 
@@ -1665,6 +1667,7 @@ function createNodeMapBuilder<NLocal extends object>(): NodeMapBuilder<NLocal> {
   const acc: Record<NodeId, NodeEntry<NLocal>> = {}
 
   let rest: NodeSectionSpec | undefined
+  const placed: { section: NodeSectionSpec; nodeIds: readonly NodeId[] }[] = []
 
   const api: NodeMapBuilder<NLocal> = {
     set: (nodeId, node) => {
@@ -1683,7 +1686,17 @@ function createNodeMapBuilder<NLocal extends object>(): NodeMapBuilder<NLocal> {
       rest = section
       return api
     },
+    inSection: (section, nodeIds) => {
+      placed.push({ section, nodeIds })
+      return api
+    },
     build: () => {
+      for (const { section, nodeIds } of placed)
+        for (const id of nodeIds) {
+          const node = acc[id]
+          if (!node) throw new Error(`Unknown node id in section ${section.id}: ${id}`)
+          acc[id] = { ...node, section }
+        }
       if (rest)
         for (const [id, node] of Object.entries(acc))
           acc[id] = { ...node, section: node.section ?? rest }
