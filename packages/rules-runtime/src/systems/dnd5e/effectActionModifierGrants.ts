@@ -12,6 +12,9 @@ import {
 import { canonicalEndTriggers } from './effectActionBandConditions.js'
 import { buildCharacterGrantFoldModifierFacts } from '../../character/characterGrantFoldSourceFacts.js'
 import { dnd5eResultGate } from './effectActionOperationRegistry.js'
+import { authoredAlike } from './effectActionRepeatCarrier.js'
+import { DND5E_TEST_RESULT_PATHS, dnd5eTestKind } from './effectActionTest.js'
+import { outlastsItsUse } from './effectActionTestOutcomes.js'
 import type { Dnd5eCompiledEffectActionSource } from './effectActionContracts.js'
 import {
   durationPublishedGraph,
@@ -250,4 +253,72 @@ export const standingEffectPlan: NonNullable<
   if (!plan?.modifierGrantContribution)
     unsupported('D&D standing effect must give an untimed modifier grant that something ends.')
   return { ...plan, frozenGraph: durationPublishedGraph({ effectId: action.effectId, plan }) }
+}
+
+type OutcomeEntry = Extract<CompiledEffectGroup['entries'][number], { outcome: unknown }>
+
+/**
+ * The grants of one result block as one APPLY_GRANT entry. The block's duration and lifecycle time
+ * every grant in it, so one effect holds them as one grant and ends them together.
+ */
+export function blockGrantEntry(grantEntries: readonly OutcomeEntry[]): OutcomeEntry | undefined {
+  const [first] = grantEntries
+  if (first?.outcome.effectKind !== 'APPLY_GRANT' || grantEntries.length === 1) return first
+  const outcomes = grantEntries.flatMap(({ outcome }) =>
+    outcome.effectKind === 'APPLY_GRANT' ? [outcome] : []
+  )
+  const { bindsChosenItem, unlessChosenItemReleased } = first.outcome
+  if (
+    outcomes.some(
+      (outcome) =>
+        outcome.bindsChosenItem !== bindsChosenItem ||
+        outcome.unlessChosenItemReleased !== unlessChosenItemReleased
+    )
+  )
+    unsupported('D&D grants of one result block must treat the chosen item alike.')
+  return {
+    ...first,
+    outcome: {
+      ...first.outcome,
+      grants: {
+        modifiers: outcomes.flatMap(({ grants }) => grants.modifiers ?? []),
+        proficiencies: outcomes.flatMap(({ grants }) => grants.proficiencies ?? []),
+        senses: outcomes.flatMap(({ grants }) => grants.senses ?? [])
+      }
+    }
+  }
+}
+
+/**
+ * The grant an attack's result leaves on its target, read once from the attack's result blocks. One
+ * action holds one end time, so the conditions and grants that outlast an attack share one result
+ * block: its grants are one grant, held alone or beside its conditions (see `timedConditionPlan`).
+ * Results that last in more than one block are refused for it, never dropped; the one exception is
+ * a grant authored alike on the hit and the miss, which applies whatever the attack (as on a save).
+ */
+export function attackResultGrant(
+  action: Dnd5eCompiledEffectActionSource
+): { entry: OutcomeEntry; alikeOnBothResults: boolean } | null {
+  if (dnd5eTestKind(action.compiledEffect.invocation) !== 'ATTACK') return null
+  const resultPaths: readonly string[] = DND5E_TEST_RESULT_PATHS.ATTACK
+  const lasting = action.compiledEffect.entries.flatMap((entry) =>
+    'outcome' in entry &&
+    resultPaths.includes(entry.pathCode) &&
+    (entry.outcome.effectKind === 'APPLY_GRANT' ||
+      (entry.outcome.effectKind === 'CONDITION' && outlastsItsUse(entry)))
+      ? [entry]
+      : []
+  )
+  const grants = lasting.filter((entry) => entry.outcome.effectKind === 'APPLY_GRANT')
+  const [grant, otherGrant] = grants
+  const alikeOnBothResults =
+    grant !== undefined &&
+    otherGrant !== undefined &&
+    lasting.length === 2 &&
+    (grant.pathCode === 'ON_MISS') !== (otherGrant.pathCode === 'ON_MISS') &&
+    authoredAlike(grant) === authoredAlike(otherGrant)
+  if (new Set(lasting.map((entry) => entry.resultBlockId)).size > 1 && !alikeOnBothResults)
+    unsupported('D&D attack results that last must share one result block, so they end together.')
+  const entry = alikeOnBothResults ? grant : blockGrantEntry(grants)
+  return entry ? { entry, alikeOnBothResults } : null
 }

@@ -84,8 +84,8 @@ function encounterAction(character: SrdCharacter, index: number) {
     candidates: character.facts.actionCandidates,
     descriptors
   })[index]
-  if (!action || entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 4)
-    throw new Error('The attack must compile to a v4 Character action.')
+  if (!action || entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 5)
+    throw new Error('The attack must compile to a v5 Character action.')
   expect(entry.compilation.kind).toBe('COMPILED')
   const plan = dnd5eCharacterRuleActionSystemAdapter.compileExecutionPlan?.({
     action,

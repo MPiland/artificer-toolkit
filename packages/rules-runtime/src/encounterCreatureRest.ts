@@ -14,15 +14,17 @@ type CreatureRestActor = Parameters<typeof snapshotFeatureDefinitions>[0] & { re
 export type CreatureRestReset = { key: string; beforeUsed: number }
 
 /**
- * The spent feature charges, spell slot rows and spell grant charge pools a rest recovers on `actor`
- * (an X/day pool resets at dawn, not on a rest): those whose `resetKind`
- * the rest recovers, with how many were spent before. `resources` is the actor's resources after.
+ * The spent feature charges, spell slot rows and spell grant charge pools a rest recovers on
+ * `actor`: those whose `resetKind` the rest recovers, with how many were spent before. No Campaign clock
+ * reaches a Creature (D244), so its long rest also gives back `DAILY` uses. `resources` is the
+ * actor's resources after.
  */
 export function planCreatureRest(
   actor: CreatureRestActor,
   restKind: 'SHORT' | 'LONG'
 ): { resets: CreatureRestReset[]; resources: unknown } {
-  const triggers: ReadonlySet<string> = getRestRecoveryTriggers(restKind)
+  const triggers = new Set<string>(getRestRecoveryTriggers(restKind))
+  if (restKind === 'LONG') triggers.add('DAILY')
   const resets: CreatureRestReset[] = []
   let resources = actor.resources
   const recover = (key: string) => {

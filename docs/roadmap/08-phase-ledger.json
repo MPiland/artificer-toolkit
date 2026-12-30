@@ -6459,9 +6459,12 @@
         {
           "id": "RULES-5",
           "title": "Attack hits and abilities without a roll can apply lasting conditions and more than one result",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/session-worker/test/nativeRoomHitLastingResults.test.ts",
+            "apps/session-worker/test/nativeRoomNoTestResults.test.ts"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
           ],
@@ -6469,8 +6472,12 @@
             {
               "id": "RULES-5.1",
               "text": "A hit can deal damage and apply one or more conditions for a set time (hit, then frightened for 1 minute), for character and creature attacks.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/hitLastingResults.test.ts",
+                "apps/session-worker/test/nativeRoomHitLastingResults.test.ts",
+                "Merged m955 (03e6b1164)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6478,8 +6485,12 @@
             {
               "id": "RULES-5.2",
               "text": "An ability with no attack or save can apply several results at once (invisible and resistant; heal and a buff).",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/noTestResults.test.ts",
+                "apps/session-worker/test/nativeRoomNoTestResults.test.ts",
+                "Merged m956 (0abda0e94)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6494,7 +6505,7 @@
           "tasks": [
             {
               "id": "RULES-5.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-5.1"],
               "wsjf": {
                 "bv": 13,
@@ -6506,7 +6517,7 @@
             },
             {
               "id": "RULES-5.T2",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-5.2"],
               "wsjf": {
                 "bv": 13,
@@ -6516,13 +6527,12 @@
               },
               "text": "Let a use with no attack or save apply several results through the shared apply path."
             }
-          ],
-          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
+          ]
         },
         {
           "id": "RULES-6",
           "title": "One action can hold effects that end at different times",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -6548,7 +6558,7 @@
           "tasks": [
             {
               "id": "RULES-6.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-6.1"],
               "wsjf": {
                 "bv": 8,
@@ -6558,7 +6568,8 @@
               },
               "text": "Let a compiled action hold several active effect plans, and settle, count down and end each one separately. Barbarian Reckless Attack and the Berserker and Minotaur Reckless traits are GM rulings only because their two grants end on different turn boundaries; they become proofs here."
             }
-          ]
+          ],
+          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
         },
         {
           "id": "RULES-7",

@@ -366,12 +366,12 @@ export async function readEncounterActionChoices(
             value.effectId === candidate?.effectId
         )
         const targetPolicy = entry?.kind === 'CHARACTER_ACTION' ? entry.targetPolicy : undefined
-        const activeEffectPlan =
+        const activeEffectPlans =
           entry?.kind === 'CHARACTER_ACTION' &&
           entry.schemaVersion !== 1 &&
           entry.compilation.kind === 'COMPILED'
-            ? entry.compilation.activeEffectPlan
-            : undefined
+            ? entry.compilation.activeEffectPlans
+            : []
         const wieldConflict = candidate
           ? evaluateEncounterCharacterActionWieldConflict({
               gameSystemId: state.gameSystemId,
@@ -461,16 +461,17 @@ export async function readEncounterActionChoices(
           attackSlot: economy.attackSlot,
           target: encounterActionChoiceTarget(
             targetPolicy,
-            activeEffectPlan?.creatureFormContribution,
-            entry?.kind === 'CHARACTER_ACTION' && entry.schemaVersion === 4
+            activeEffectPlans.find((plan) => plan.creatureFormContribution)
+              ?.creatureFormContribution,
+            entry?.kind === 'CHARACTER_ACTION' && entry.schemaVersion === 5
               ? entry.compilation.zonePlacement
               : undefined,
-            entry?.kind === 'CHARACTER_ACTION' && entry.schemaVersion === 4
+            entry?.kind === 'CHARACTER_ACTION' && entry.schemaVersion === 5
               ? offeredCastChoice(entry.compilation.choice?.options)
               : undefined,
-            Boolean(activeEffectPlan?.chosenItem),
+            activeEffectPlans.some((plan) => plan.chosenItem),
             entry?.kind === 'CHARACTER_ACTION' &&
-              entry.schemaVersion === 4 &&
+              entry.schemaVersion === 5 &&
               entry.compilation.summonPlacement
               ? await summonChoice(tx, state.gameSystemId, entry.compilation.summonPlacement)
               : undefined
@@ -1061,7 +1062,8 @@ export async function readEncounterActionItemChoices(
   })
   const plan =
     prepared.source.kind === 'CHARACTER_ACTION'
-      ? prepared.source.entry.compilation.activeEffectPlan?.chosenItem
+      ? prepared.source.entry.compilation.activeEffectPlans.find(({ chosenItem }) => chosenItem)
+          ?.chosenItem
       : null
   if (!plan) throw new Error('This action is not used on an item.')
   const facts = prepared.targetFacts.characterFacts

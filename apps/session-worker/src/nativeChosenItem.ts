@@ -23,7 +23,8 @@ export function requireChosenItemInstance(input: {
   const refusal =
     source.kind === 'CHARACTER_ACTION' && targetMovement
       ? encounterChosenItemRefusal({
-          plan: source.entry.compilation.activeEffectPlan?.chosenItem,
+          plan: source.entry.compilation.activeEffectPlans.find(({ chosenItem }) => chosenItem)
+            ?.chosenItem,
           target: targetMovement,
           itemInstanceId
         })

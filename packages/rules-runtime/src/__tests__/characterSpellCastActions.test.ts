@@ -77,6 +77,7 @@ import { fixedHealSpell } from '../testing/fixedHealSpell.js'
 import { layeredZoneSpell, withOccupiedPlacement } from '../testing/layeredZoneSpell.js'
 import { plannedTimedCondition } from '../testing/plannedTimedCondition.js'
 import { evaluateSrdCharacter, srdFeature } from '../testing/dnd5eSrdCharacter.js'
+import { solePlan } from '../testing/solePlan.js'
 
 type BuildInput = Parameters<typeof buildCharacterSpellCastActions>[0]
 type EvaluateInput = Parameters<typeof evaluateDnd5e2014CharacterActions>[0]
@@ -542,7 +543,7 @@ function compiledCastEntry(
   })
   const [entry] = compiled
   return entry?.kind === 'CHARACTER_ACTION' &&
-    entry.schemaVersion === 4 &&
+    entry.schemaVersion === 5 &&
     entry.compilation.kind === 'COMPILED'
     ? entry
     : null
@@ -656,12 +657,12 @@ describe('what a leveled cast carries into the Encounter action', () => {
     const entry = compiled.find(
       (value) =>
         value.kind === 'CHARACTER_ACTION' &&
-        value.schemaVersion === 4 &&
+        value.schemaVersion === 5 &&
         value.compilation.kind === 'COMPILED' &&
         value.actionId === cast.actionId
     )
-    if (entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 4)
-      throw new Error('The spell cast must compile to a v4 entry.')
+    if (entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 5)
+      throw new Error('The spell cast must compile to a v5 entry.')
     if (entry.compilation.kind !== 'COMPILED') throw new Error('The spell cast must compile.')
     return prepareNativeCharacterActionState({
       entry: { ...entry, compilation: entry.compilation },
@@ -814,8 +815,8 @@ describe('a cast paid from a spell-source pool', () => {
         entryPoints: built.entryPoints
       })
     })
-    if (entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 4)
-      throw new Error('The spell cast must compile to a v4 entry.')
+    if (entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 5)
+      throw new Error('The spell cast must compile to a v5 entry.')
     if (entry.compilation.kind !== 'COMPILED') throw new Error('The spell cast must compile.')
     const [offered] = built.candidates
     if (!offered) throw new Error('The spell cast must be offered.')
@@ -1051,7 +1052,7 @@ describe('the Concentration a cast starts', () => {
   })
 
   it('derives the maintenance from the CONCENTRATION attribute when the author names none', () => {
-    const maintenance = compiledCast(DERIVED_FLY)?.activeEffectPlan?.maintenance
+    const maintenance = solePlan(compiledCast(DERIVED_FLY)?.activeEffectPlans)?.maintenance
     expect(maintenance).toEqual({
       definitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
       definitionChecksum: null,
@@ -1059,50 +1060,52 @@ describe('the Concentration a cast starts', () => {
       replacementPolicy: 'REPLACE_SAME_DEFINITION',
       emptyDependentPolicy: 'TERMINATE_WHEN_EMPTY'
     })
-    expect(maintenance).toEqual(compiledCast(FLY)?.activeEffectPlan?.maintenance)
+    expect(maintenance).toEqual(solePlan(compiledCast(FLY)?.activeEffectPlans)?.maintenance)
   })
 
   it('compiles Hold Person with the Concentration maintenance and the caster save DC', () => {
-    const plan = compiledCast(HOLD_PERSON)?.activeEffectPlan
+    const plan = solePlan(compiledCast(HOLD_PERSON)?.activeEffectPlans)
     expect(plan?.maintenance?.definitionId).toBe(SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID)
     expect(plan?.conditionContributions).toHaveLength(1)
   })
 
   it('plans the Frightened of SRD Fear as recording its caster; Hold Person records none (SPELLS-29)', () => {
-    expect(compiledCast(FEAR)?.activeEffectPlan?.conditionContributions).toMatchObject([
+    expect(solePlan(compiledCast(FEAR)?.activeEffectPlans)?.conditionContributions).toMatchObject([
       { recordsSource: true }
     ])
-    expect(compiledCast(HOLD_PERSON)?.activeEffectPlan?.conditionContributions).toMatchObject([
-      { recordsSource: false }
-    ])
+    expect(
+      solePlan(compiledCast(HOLD_PERSON)?.activeEffectPlans)?.conditionContributions
+    ).toMatchObject([{ recordsSource: false }])
   })
 
   it('plans the Frightened of SRD Fear as fleeing its caster; Hold Person flees none (SPELLS-29.T2)', () => {
-    expect(compiledCast(FEAR)?.activeEffectPlan?.conditionContributions).toMatchObject([
+    expect(solePlan(compiledCast(FEAR)?.activeEffectPlans)?.conditionContributions).toMatchObject([
       { fleesSource: true }
     ])
-    expect(compiledCast(HOLD_PERSON)?.activeEffectPlan?.conditionContributions).toMatchObject([
-      { fleesSource: false }
-    ])
+    expect(
+      solePlan(compiledCast(HOLD_PERSON)?.activeEffectPlans)?.conditionContributions
+    ).toMatchObject([{ fleesSource: false }])
   })
 
   it('stores a repeat save’s damage triggers canonically on the plan, and none when the save authors none', () => {
-    expect(compiledCast(DAMAGE_REPEATED_HOLD)?.activeEffectPlan?.lifecycle?.repeatTriggers).toEqual(
-      [
-        { event: 'DAMAGE_TAKEN', by: 'ANYONE', damageTypeIds: null, rollInfluence: 'ADVANTAGE' },
-        {
-          event: 'DAMAGE_TAKEN',
-          by: 'SOURCE_SIDE',
-          damageTypeIds: [FIRE_TYPE_ID],
-          rollInfluence: null
-        }
-      ]
-    )
-    expect(compiledCast(HOLD_PERSON)?.activeEffectPlan?.lifecycle?.repeatTriggers).toBeUndefined()
+    expect(
+      solePlan(compiledCast(DAMAGE_REPEATED_HOLD)?.activeEffectPlans)?.lifecycle?.repeatTriggers
+    ).toEqual([
+      { event: 'DAMAGE_TAKEN', by: 'ANYONE', damageTypeIds: null, rollInfluence: 'ADVANTAGE' },
+      {
+        event: 'DAMAGE_TAKEN',
+        by: 'SOURCE_SIDE',
+        damageTypeIds: [FIRE_TYPE_ID],
+        rollInfluence: null
+      }
+    ])
+    expect(
+      solePlan(compiledCast(HOLD_PERSON)?.activeEffectPlans)?.lifecycle?.repeatTriggers
+    ).toBeUndefined()
   })
 
   it('starts no Concentration for a spell that is not a Concentration spell', () => {
-    const plan = compiledCast(PLAIN_HOLD)?.activeEffectPlan
+    const plan = solePlan(compiledCast(PLAIN_HOLD)?.activeEffectPlans)
     expect(plan).toBeDefined()
     expect(plan?.maintenance).toBeNull()
   })
@@ -1130,7 +1133,7 @@ describe('the timed condition a cast owns with no save', () => {
   const invisibleId = SRD_CONDITION_TYPES.find(({ code }) => code === 'INVISIBLE')?.id
 
   it('owns Invisibility’s condition for 600 turns and carries its authored end events', () => {
-    const plan = compiledCast(INVISIBILITY)?.activeEffectPlan
+    const plan = solePlan(compiledCast(INVISIBILITY)?.activeEffectPlans)
     expect(plan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 600,
@@ -1146,7 +1149,7 @@ describe('the timed condition a cast owns with no save', () => {
   })
 
   it('carries authored end triggers with explicit filters, unique and in canonical order', () => {
-    const plan = compiledCast(SCORCHED_INVISIBILITY)?.activeEffectPlan
+    const plan = solePlan(compiledCast(SCORCHED_INVISIBILITY)?.activeEffectPlans)
     expect(plan?.lifecycle?.endTriggers).toEqual([
       { event: 'ACTION_TRAIT', trait: 'ATTACK_ROLL', against: 'ENEMY' },
       { event: 'ACTION_TRAIT', trait: 'SPELL_CAST', against: 'ENEMY' },
@@ -1161,7 +1164,7 @@ describe('the timed condition a cast owns with no save', () => {
 describe('the timed condition a save cast owns (SPELLS-27.T5)', () => {
   it('owns Charm Person’s one-hour charmed condition and ends it on damage from the caster’s side', () => {
     const charmedId = SRD_CONDITION_TYPES.find(({ code }) => code === 'CHARMED')?.id
-    expect(compiledCast(CHARM_PERSON)?.activeEffectPlan).toMatchObject({
+    expect(solePlan(compiledCast(CHARM_PERSON)?.activeEffectPlans)).toMatchObject({
       initialRemaining: 600,
       conditionContributions: [{ conditionId: charmedId }],
       lifecycle: {
@@ -1170,7 +1173,7 @@ describe('the timed condition a save cast owns (SPELLS-27.T5)', () => {
     })
   })
   it('owns Animal Friendship’s day-long charmed condition and ends it on harm from the caster’s side', () => {
-    expect(compiledCast(ANIMAL_FRIENDSHIP)?.activeEffectPlan).toMatchObject({
+    expect(solePlan(compiledCast(ANIMAL_FRIENDSHIP)?.activeEffectPlans)).toMatchObject({
       initialRemaining: 14_400,
       conditionContributions: [{ conditionId: conditionId('CHARMED') }],
       lifecycle: {
@@ -1187,7 +1190,7 @@ describe('the conditions and speed a save cast owns together (SPELLS-27.T9)', ()
   ]
 
   it('owns Hypnotic Pattern’s charmed, incapacitated and speed of 0 as one effect that ends on damage or a rousing', () => {
-    const plan = compiledCast(HYPNOTIC_PATTERN)?.activeEffectPlan
+    const plan = solePlan(compiledCast(HYPNOTIC_PATTERN)?.activeEffectPlans)
     expect(plan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 10,
@@ -1207,8 +1210,8 @@ describe('the conditions and speed a save cast owns together (SPELLS-27.T9)', ()
 
   // Parity: the same spell written out in core options alone (no SRD helper) compiles to this plan.
   it('compiles a spell authored from core options only to the same plan as the SRD data', () => {
-    const srd = compiledCast(HYPNOTIC_PATTERN)?.activeEffectPlan
-    const plan = compiledCast(HYPNOTIC_PATTERN_FROM_CORE_OPTIONS)?.activeEffectPlan
+    const srd = solePlan(compiledCast(HYPNOTIC_PATTERN)?.activeEffectPlans)
+    const plan = solePlan(compiledCast(HYPNOTIC_PATTERN_FROM_CORE_OPTIONS)?.activeEffectPlans)
     expect(plan).not.toBeNull()
     expect(plan).toMatchObject({
       recurrenceStage: srd?.recurrenceStage,
@@ -1429,7 +1432,7 @@ const ENHANCE_ABILITY_FROM_CORE_OPTIONS = touchSpellFromCoreOptions(
 const comparablePlan = (
   plan:
     | Pick<
-        NonNullable<NonNullable<ReturnType<typeof compiledCast>>['activeEffectPlan']>,
+        NonNullable<ReturnType<typeof compiledCast>>['activeEffectPlans'][number],
         | 'recurrenceStage'
         | 'initialRemaining'
         | 'castFactKeys'
@@ -1458,7 +1461,7 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
   it('compiles Heroism to one Concentration effect: frightened immunity and temporary hit points each turn, from the cast', () => {
     const compiled = compiledCast(HEROISM)
     expect(compiled?.executionPlan.kind).toBe('SINGLE_GRAPH')
-    expect(compiled?.activeEffectPlan).toMatchObject({
+    expect(solePlan(compiled?.activeEffectPlans)).toMatchObject({
       recurrenceStage: 'START_OF_TURN',
       initialRemaining: 10,
       castFactKeys: ['dnd5e.recurring-heal-amount'],
@@ -1470,7 +1473,7 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
       },
       maintenance: { definitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID }
     })
-    const graph = compiled?.activeEffectPlan?.frozenGraph.definition
+    const graph = solePlan(compiled?.activeEffectPlans)?.frozenGraph.definition
     expect(graph?.nodes.map(({ inputs }) => inputs.amount)).toEqual([
       { kind: 'FACT', factKey: 'dnd5e.recurring-heal-amount' }
     ])
@@ -1478,16 +1481,18 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
 
   it('compiles Regenerate to an immediate heal and a 1 hour effect healing 1 at the start of each turn, without Concentration', () => {
     const compiled = compiledCast(REGENERATE)
-    expect(compiled?.activeEffectPlan).toMatchObject({
+    expect(solePlan(compiled?.activeEffectPlans)).toMatchObject({
       recurrenceStage: 'START_OF_TURN',
       initialRemaining: 600,
       recurrenceDeferred: true,
       maintenance: null
     })
-    expect(compiled?.activeEffectPlan?.ownsTemporaryHitPoints).toBeUndefined()
-    expect(compiled?.activeEffectPlan?.modifierGrantContribution).toBeNull()
+    expect(solePlan(compiled?.activeEffectPlans)?.ownsTemporaryHitPoints).toBeUndefined()
+    expect(solePlan(compiled?.activeEffectPlans)?.modifierGrantContribution).toBeNull()
     expect(
-      compiled?.activeEffectPlan?.frozenGraph.definition.nodes.map(({ inputs }) => inputs.amount)
+      solePlan(compiled?.activeEffectPlans)?.frozenGraph.definition.nodes.map(
+        ({ inputs }) => inputs.amount
+      )
     ).toEqual([{ kind: 'LITERAL', value: 1 }])
   })
 
@@ -1509,7 +1514,7 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
       'INTELLIGENCE',
       'WISDOM'
     ].entries()) {
-      expect(options[index]?.activeEffectPlan, code).toMatchObject({
+      expect(solePlan(options[index]?.activeEffectPlans), code).toMatchObject({
         modifierGrantContribution: {
           modifiers: [
             {
@@ -1522,7 +1527,7 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
         },
         maintenance: { definitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID }
       })
-      expect(options[index]?.activeEffectPlan?.ownsTemporaryHitPoints, code).toBe(
+      expect(solePlan(options[index]?.activeEffectPlans)?.ownsTemporaryHitPoints, code).toBe(
         index === 0 ? true : undefined
       )
     }
@@ -1534,9 +1539,9 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
   ])(
     'compiles %s authored from core options only to the same plan as the SRD data',
     (_label, srd, core) => {
-      const plan = comparablePlan(compiledCast(core)?.activeEffectPlan)
+      const plan = comparablePlan(solePlan(compiledCast(core)?.activeEffectPlans))
       expect(plan).toBeTruthy()
-      expect(plan).toEqual(comparablePlan(compiledCast(srd)?.activeEffectPlan))
+      expect(plan).toEqual(comparablePlan(solePlan(compiledCast(srd)?.activeEffectPlans)))
     }
   )
 
@@ -1544,8 +1549,10 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
     const srd = compiledCast(ENHANCE_ABILITY)?.choice?.options ?? []
     const core = compiledCast(ENHANCE_ABILITY_FROM_CORE_OPTIONS)?.choice?.options ?? []
     expect(core).toHaveLength(2)
-    expect(core.map(({ activeEffectPlan }) => comparablePlan(activeEffectPlan))).toEqual(
-      srd.slice(0, 2).map(({ activeEffectPlan }) => comparablePlan(activeEffectPlan))
+    expect(
+      core.map(({ activeEffectPlans }) => comparablePlan(solePlan(activeEffectPlans)))
+    ).toEqual(
+      srd.slice(0, 2).map(({ activeEffectPlans }) => comparablePlan(solePlan(activeEffectPlans)))
     )
   })
 
@@ -1569,7 +1576,7 @@ describe('effect-owned temporary hit points and sequential effects (SPELLS-4.T2t
         )
       )
     ])
-    expect(compiledCast(twice)?.activeEffectPlan ?? null).toBeNull()
+    expect(solePlan(compiledCast(twice)?.activeEffectPlans) ?? null).toBeNull()
   })
 })
 
@@ -1588,14 +1595,14 @@ describe('a save its caster makes, whose failure holds a condition until a long 
   it('tests Contact Other Plane’s caster alone and owns its incapacitated until a long rest, with no Concentration', () => {
     const compiled = compiledCast(CONTACT_OTHER_PLANE)
     expect(compiled?.executionPlan.kind).toBe('TEST_OUTCOME')
-    expect(compiled?.activeEffectPlan).toMatchObject(madness)
+    expect(solePlan(compiled?.activeEffectPlans)).toMatchObject(madness)
   })
 
   // Parity: the same spell written out in core options alone (no SRD helper) compiles to this plan.
   it('compiles a spell authored from core options only to the same plan as the SRD data', () => {
     const compiled = compiledCast(CONTACT_OTHER_PLANE_FROM_CORE_OPTIONS)
     expect(compiled?.executionPlan.kind).toBe('TEST_OUTCOME')
-    expect(compiled?.activeEffectPlan).toMatchObject(madness)
+    expect(solePlan(compiled?.activeEffectPlans)).toMatchObject(madness)
   })
 
   it('ends the effect a failed save stores on a long rest, not a short one', () => {
@@ -1631,7 +1638,7 @@ describe('a cast that picks what it does to its targets (SPELLS-30.T1, D148)', (
       'Thunder'
     ])
     for (const [index, code] of ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER'].entries()) {
-      expect(options[index]?.activeEffectPlan, code).toMatchObject({
+      expect(solePlan(options[index]?.activeEffectPlans), code).toMatchObject({
         modifierGrantContribution: {
           modifiers: [
             { valueDomainCode: 'DAMAGE_RESISTANCE', payload: { damageTypeId: damageTypeId(code) } }
@@ -1646,7 +1653,9 @@ describe('a cast that picks what it does to its targets (SPELLS-30.T1, D148)', (
     const entry = compiledCastEntry(PROTECTION_FROM_ENERGY)
     const options = entry?.compilation.choice?.options ?? []
 
-    expect(entry?.compilation.activeEffectPlan).toEqual(options[0]?.activeEffectPlan)
+    expect(solePlan(entry?.compilation.activeEffectPlans)).toEqual(
+      solePlan(options[0]?.activeEffectPlans)
+    )
     expect(entry?.compilation.executionPlan).toEqual(options[0]?.executionPlan)
     expect(
       encounterActionChoiceTarget(entry?.targetPolicy, null, null, entry?.compilation.choice)
@@ -1662,7 +1671,7 @@ describe('a cast that picks what it does to its targets (SPELLS-30.T1, D148)', (
     expect(options.map(({ label }) => label)).toEqual(['Blindness', 'Deafness'])
     for (const [index, code] of ['BLINDED', 'DEAFENED'].entries()) {
       expect(options[index]?.executionPlan.kind, code).toBe('TEST_OUTCOME')
-      expect(options[index]?.activeEffectPlan, code).toMatchObject({
+      expect(solePlan(options[index]?.activeEffectPlans), code).toMatchObject({
         recurrenceStage: 'END_OF_TURN',
         initialRemaining: 10,
         conditionContributions: [{ conditionId: conditionId(code) }],
@@ -1705,7 +1714,7 @@ describe('a cast that picks what it does to its targets (SPELLS-30.T1, D148)', (
 
     expect(options.map(({ label }) => label)).toEqual(['Antipathy', 'Sympathy'])
     for (const option of options)
-      expect(option.activeEffectPlan?.rulingContribution, option.label).toMatchObject({
+      expect(solePlan(option.activeEffectPlans)?.rulingContribution, option.label).toMatchObject({
         label: option.label
       })
     expect(entry?.compilation.executionPlan).toEqual(options[0]?.executionPlan)
@@ -2310,7 +2319,7 @@ describe('a wall cast as a straight wall or a ring (SPELLS-4.T1b, D154)', () => 
 describe('a repeat save attempted only by what the target perceives (SPELLS-29.T1a)', () => {
   /** The d20 node of the frozen repeat-save graph, and the fact that enables it if it is gated. */
   function repeatD20(authored: SpellAuthored) {
-    const plan = compiledCast(authored)?.activeEffectPlan
+    const plan = solePlan(compiledCast(authored)?.activeEffectPlans)
     const node = plan?.frozenGraph.definition.nodes.find(({ id }) => id === 'repeat-save-d20')
     return { plan, node }
   }
@@ -2532,7 +2541,7 @@ describe('the scaling heal a cast carries', () => {
 
 describe('the timed condition a hit-point pool cast owns (SPELLS-27.T8)', () => {
   it('owns Sleep’s one-minute unconscious condition and ends it on anyone’s damage or a creature rousing it', () => {
-    expect(compiledCast(SLEEP)?.activeEffectPlan).toMatchObject({
+    expect(solePlan(compiledCast(SLEEP)?.activeEffectPlans)).toMatchObject({
       initialRemaining: 10,
       conditionContributions: [{ conditionId: conditionId('UNCONSCIOUS') }],
       lifecycle: {
@@ -2566,7 +2575,7 @@ describe('the save each creature in the area makes as a zone appears (SPELLS-4.T
       const cast = compiledCast(spell(label))
 
       expect(cast?.zonePlacement).not.toBeNull()
-      expect(cast?.activeEffectPlan).toBeNull()
+      expect(solePlan(cast?.activeEffectPlans)).toBeNull()
       expect(cast?.executionPlan.kind).toBe('TEST_OUTCOME')
       if (cast?.executionPlan.kind !== 'TEST_OUTCOME') return
       expect(cast.executionPlan.outcomes.map(({ pathCode }) => pathCode)).toEqual(paths)
@@ -2627,7 +2636,7 @@ describe('the save each creature in the area makes as a zone appears (SPELLS-4.T
 
 describe('a closed rule converted to a core option grant (SPELLS-4.T2a3, D156)', () => {
   it('compiles Mage Armor to an eight-hour 13 + Dexterity armor class formula for an unarmored target', () => {
-    const plan = compiledCast(MAGE_ARMOR)?.activeEffectPlan
+    const plan = solePlan(compiledCast(MAGE_ARMOR)?.activeEffectPlans)
     expect(plan).toMatchObject({
       initialRemaining: 4800,
       maintenance: null,
@@ -2655,7 +2664,7 @@ describe('a closed rule converted to a core option grant (SPELLS-4.T2a3, D156)',
   })
 
   it('compiles Guiding Bolt to advantage on the next attack against the target, until the end of the caster’s next turn', () => {
-    const plan = compiledCast(GUIDING_BOLT)?.activeEffectPlan
+    const plan = solePlan(compiledCast(GUIDING_BOLT)?.activeEffectPlans)
     expect(plan).toMatchObject({
       initialRemaining: 1,
       recurrenceStage: 'END_OF_TURN',
@@ -2734,7 +2743,7 @@ describe('a grant beside GM rulings, on a list of chosen creatures (SPELLS-4.T2a
     expect(
       encounterActionChoiceTarget(entry?.targetPolicy, null, null, entry?.compilation.choice)
     ).toEqual({ kind: 'ACTORS', area: null })
-    expect(entry?.compilation.activeEffectPlan).toMatchObject({
+    expect(solePlan(entry?.compilation.activeEffectPlans)).toMatchObject({
       initialRemaining: 600,
       modifierGrantContribution: {
         modifiers: [
@@ -2756,8 +2765,22 @@ describe('a grant beside GM rulings, on a list of chosen creatures (SPELLS-4.T2a
     expect(sourceEntryBindings).toEqual([expect.objectContaining({ nodeId: nodes[1]!.id })])
   })
 
-  it('refuses a sequence with two executable outcomes', () => {
-    expect(compiledCast(withRulingsAsGrants(PASS_WITHOUT_TRACE))).toBeNull()
+  it('holds the grants of one result block as one grant (RULES-5.2)', () => {
+    const entry = compiledCastEntry(withRulingsAsGrants(PASS_WITHOUT_TRACE))
+    expect(solePlan(entry?.compilation.activeEffectPlans)).toMatchObject({
+      initialRemaining: 600,
+      modifierGrantContribution: {
+        modifiers: [
+          { valueDomainCode: 'SKILL_MODIFIER', modifierKind: 'BONUS' },
+          { valueDomainCode: 'SKILL_MODIFIER', modifierKind: 'BONUS' }
+        ]
+      }
+    })
+    const plan = entry?.compilation.executionPlan
+    if (plan?.kind !== 'SINGLE_GRAPH') throw new Error('Expected one direct graph.')
+    expect(plan.published.definition.nodes.map((node) => node.operation.key)).toEqual([
+      'dnd5e.modifier-grant-proposal'
+    ])
   })
 
   it('refuses a list with no cap that names a creature more than once', () => {
@@ -2793,7 +2816,7 @@ const mindBlankForRounds = (rounds: number): SpellAuthored => ({
 describe('a day-long grant (SPELLS-4.T2a3, D156)', () => {
   it('compiles Mind Blank’s 24 hours as 14,400 turns, beside its ruling', () => {
     const entry = compiledCastEntry(MIND_BLANK)
-    expect(entry?.compilation.activeEffectPlan).toMatchObject({
+    expect(solePlan(entry?.compilation.activeEffectPlans)).toMatchObject({
       initialRemaining: MAX_ACTIVE_EFFECT_TURNS,
       modifierGrantContribution: {
         modifiers: [
@@ -2814,7 +2837,7 @@ describe('a day-long grant (SPELLS-4.T2a3, D156)', () => {
   it('compiles a grant of 14,400 turns and refuses one of 14,401', () => {
     expect(MAX_ACTIVE_EFFECT_TURNS).toBe(14_400)
     expect(
-      compiledCastEntry(mindBlankForRounds(14_400))?.compilation.activeEffectPlan
+      solePlan(compiledCastEntry(mindBlankForRounds(14_400))?.compilation.activeEffectPlans)
     ).toMatchObject({ initialRemaining: 14_400 })
     expect(compiledCast(mindBlankForRounds(14_401))).toBeNull()
   })
@@ -2863,7 +2886,7 @@ describe('a condition until dispelled that damage ends, beside a GM ruling (SPEL
   it('owns Sequester’s invisible on a willing creature with no end of turns, ending on anyone’s damage', () => {
     const entry = compiledCastEntry(spell('Sequester'))
     expect(entry?.targetPolicy?.targeting).toMatchObject({ dispositionKind: 'WILLING' })
-    expect(entry?.compilation.activeEffectPlan).toMatchObject({
+    expect(solePlan(entry?.compilation.activeEffectPlans)).toMatchObject({
       initialRemaining: null,
       conditionContributions: [{ conditionId: conditionId('INVISIBLE') }],
       lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE', damageTypeIds: null }] },
@@ -2879,7 +2902,7 @@ describe('a condition until dispelled that damage ends, beside a GM ruling (SPEL
 
 describe('a save cast that owns a bundle of modifiers, repeated at the end of each turn (SPELLS-4.T2a5, D156)', () => {
   it('owns Slow’s six modifiers for a minute under Concentration, with a plain-d20 turn-end save', () => {
-    const plan = compiledCast(spell('Slow'))?.activeEffectPlan
+    const plan = solePlan(compiledCast(spell('Slow'))?.activeEffectPlans)
     expect(plan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 10,
@@ -2903,7 +2926,7 @@ describe('a save cast that owns a bundle of modifiers, repeated at the end of ea
 
 describe('a timed grant authored as a sequence of one outcome', () => {
   it('compiles Haste to its minute of grants, extra action and lethargy under Concentration, as a single result would', () => {
-    const plan = compiledCast(spell('Haste'))?.activeEffectPlan
+    const plan = solePlan(compiledCast(spell('Haste'))?.activeEffectPlans)
     expect(plan).toMatchObject({
       initialRemaining: 10,
       modifierGrantContribution: {
@@ -2942,7 +2965,7 @@ describe('a cast that departs its travelers beside a GM ruling (SPELLS-4.T2a5, D
     )
     expect(keys).toContain('dnd5e.depart-proposal')
     expect(keys).toContain('dnd5e.manual-adjudication-proposal')
-    expect(compiled.activeEffectPlan).toBeNull()
+    expect(solePlan(compiled.activeEffectPlans)).toBeNull()
   })
 })
 
@@ -2960,7 +2983,7 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
   })
 
   it('compiles Shillelagh to a minute on a club or quarterstaff that ends when it is let go', () => {
-    const plan = compiledCast(SHILLELAGH)?.activeEffectPlan
+    const plan = solePlan(compiledCast(SHILLELAGH)?.activeEffectPlans)
     expect(plan).toMatchObject({
       initialRemaining: 10,
       chosenItem: {
@@ -3009,7 +3032,7 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
   ])(
     'compiles Magic Weapon cast at level %i to a +%i bonus on a nonmagical weapon',
     (level, bonus) => {
-      const plan = compiledCast(MAGIC_WEAPON, level)?.activeEffectPlan
+      const plan = solePlan(compiledCast(MAGIC_WEAPON, level)?.activeEffectPlans)
       expect(plan?.chosenItem).toEqual({
         category: 'WEAPON',
         requiredProperties: [],
@@ -3040,7 +3063,7 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
   it('compiles Heat Metal to a Constitution save on a metal item, dropped if held on a failure, with disadvantage otherwise', () => {
     const compiled = compiledCast(HEAT_METAL)
     expect(compiled?.executionPlan.kind).toBe('TEST_OUTCOME')
-    expect(compiled?.activeEffectPlan).toMatchObject({
+    expect(solePlan(compiled?.activeEffectPlans)).toMatchObject({
       initialRemaining: 1,
       chosenItem: {
         category: null,
@@ -3054,14 +3077,16 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
       maintenance: { definitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID }
     })
     // Owed on either save result, so no authored path narrows it.
-    expect(compiled?.activeEffectPlan?.adapterFacts).toEqual({})
+    expect(solePlan(compiled?.activeEffectPlans)?.adapterFacts).toEqual({})
     expect(
-      compiled?.activeEffectPlan?.modifierGrantContribution?.modifiers.map((modifier) => [
-        modifier.valueDomainCode,
-        modifier.modifierKind,
-        modifierRollInfluence(modifier),
-        modifier.scope
-      ])
+      solePlan(compiled?.activeEffectPlans)?.modifierGrantContribution?.modifiers.map(
+        (modifier) => [
+          modifier.valueDomainCode,
+          modifier.modifierKind,
+          modifierRollInfluence(modifier),
+          modifier.scope
+        ]
+      )
     ).toEqual([
       ...Array.from({ length: 4 }, () => [
         'ATTACK_ROLL',
@@ -3130,8 +3155,8 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
       { equipmentIds: [quarterstaff.id, club.id] },
       SHILLELAGH_MODIFIERS
     )
-    const plan = compiledCast(core)?.activeEffectPlan
-    const srd = compiledCast(SHILLELAGH)?.activeEffectPlan
+    const plan = solePlan(compiledCast(core)?.activeEffectPlans)
+    const srd = solePlan(compiledCast(SHILLELAGH)?.activeEffectPlans)
     expect(comparablePlan(plan)).toBeTruthy()
     expect(comparablePlan(plan)).toEqual(comparablePlan(srd))
     expect(plan?.chosenItem).toEqual(srd?.chosenItem)
@@ -3141,7 +3166,7 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
     const global = shillelaghFromCoreOptions({ equipmentIds: [club.id] }, [
       { ...SHILLELAGH_MODIFIERS[2], scope: 'GLOBAL' }
     ])
-    expect(compiledCast(global)?.activeEffectPlan ?? null).toBeNull()
+    expect(solePlan(compiledCast(global)?.activeEffectPlans) ?? null).toBeNull()
   })
 
   it('refuses a bound grant whose cast names no item', () => {
@@ -3153,13 +3178,13 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
         paths: effect.paths.map(({ chosenItem: _chosenItem, ...path }) => path)
       }))
     } as SpellAuthored
-    expect(compiledCast(withoutItem)?.activeEffectPlan ?? null).toBeNull()
+    expect(solePlan(compiledCast(withoutItem)?.activeEffectPlans) ?? null).toBeNull()
   })
 })
 
 describe('incoming-attack and perception spells from core options (SPELLS-4.T2k1, D156)', () => {
   it('holds Blur’s disadvantage on attacks against the caster for a minute under Concentration, except for Blindsight and Truesight', () => {
-    const plan = compiledCast(spell('Blur'))?.activeEffectPlan
+    const plan = solePlan(compiledCast(spell('Blur'))?.activeEffectPlans)
     expect(plan).toMatchObject({ recurrenceStage: 'END_OF_TURN', initialRemaining: 10 })
     expect(plan?.modifierGrantContribution?.modifiers).toHaveLength(4)
     for (const modifier of plan?.modifierGrantContribution?.modifiers ?? [])
@@ -3176,7 +3201,7 @@ describe('incoming-attack and perception spells from core options (SPELLS-4.T2k1
   })
 
   it('gives each creature that fails Enthrall’s save disadvantage on Perception checks for a minute', () => {
-    const plan = compiledCast(spell('Enthrall'))?.activeEffectPlan
+    const plan = solePlan(compiledCast(spell('Enthrall'))?.activeEffectPlans)
     expect(plan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 10,
@@ -3195,7 +3220,7 @@ describe('incoming-attack and perception spells from core options (SPELLS-4.T2k1
   })
 
   it('gives True Strike’s target advantage against the caster’s first attack on the caster’s next turn, under Concentration', () => {
-    const plan = compiledCast(spell('True Strike'))?.activeEffectPlan
+    const plan = solePlan(compiledCast(spell('True Strike'))?.activeEffectPlans)
     expect(plan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 1,
@@ -3219,7 +3244,7 @@ describe('incoming-attack and perception spells from core options (SPELLS-4.T2k1
 
   it('compiles Mirror Image into three attack decoys that end the effect after three uses, which the caster can dismiss with an Action', () => {
     const decoySpell = spell('Mirror Image')
-    const plan = compiledCast(decoySpell)?.activeEffectPlan
+    const plan = solePlan(compiledCast(decoySpell)?.activeEffectPlans)
     expect(plan).toMatchObject({
       initialRemaining: 10,
       modifierGrantContribution: { uses: 3, holderEnd: { activation: 'ACTION' } }
@@ -3271,7 +3296,7 @@ describe('a zone that acts per distance moved inside it (SPELLS-4.T1h, D156)', (
     const cast = compiledCast(SPIKE_GROWTH)
     const zone = cast?.zonePlacement
 
-    expect(cast?.activeEffectPlan).toBeNull()
+    expect(solePlan(cast?.activeEffectPlans)).toBeNull()
     expect(zone).toMatchObject({
       label: 'Spike Growth',
       triggerModes: ['ENTER', 'CROSS'],
@@ -4016,7 +4041,7 @@ describe('a maintained effect that offers its caster a repeat bolt (QUALITY-15.T
   const bolt = CALL_LIGHTNING.effects?.[1]
 
   it('holds the bolt as an Action offer, free once on the cast turn, under Concentration', () => {
-    const plan = compiledCast(CALL_LIGHTNING)?.activeEffectPlan
+    const plan = solePlan(compiledCast(CALL_LIGHTNING)?.activeEffectPlans)
     expect(plan?.maintenance?.definitionId).toBe(SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID)
     expect(plan?.modifierGrantContribution).toMatchObject({
       modifiers: [],
@@ -4248,8 +4273,8 @@ describe('a cost the caster may pay on a spell cast (SPELLS-31.T5g)', () => {
         entryPoints: built.entryPoints
       })
     })
-    if (entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 4)
-      throw new Error('The spell cast must compile to a v4 entry.')
+    if (entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 5)
+      throw new Error('The spell cast must compile to a v5 entry.')
     if (entry.compilation.kind !== 'COMPILED') throw new Error('The spell cast must compile.')
     if (!offer) throw new Error('The spell cast must be offered.')
     return prepareNativeCharacterActionState({

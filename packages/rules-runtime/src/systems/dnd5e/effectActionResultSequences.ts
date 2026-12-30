@@ -8,6 +8,7 @@ import {
   unsupported,
   type Dnd5eCompiledEffectActionSource
 } from './effectActionContracts.js'
+import { blockGrantEntry } from './effectActionModifierGrants.js'
 import { publishedGraph } from './effectActionPublishedGraph.js'
 
 export type CompiledOutcomeEntry = Extract<
@@ -16,7 +17,34 @@ export type CompiledOutcomeEntry = Extract<
 >
 
 /**
- * A cast of SEQUENTIAL entries held in one active effect (D156): at most one grant and at most one
+ * A result an action applies on its use with the others it states, whether its block is a single
+ * result or a sequence: no pick or hit-point tier selects it, and it names no reach of its own.
+ */
+function appliesOnUse(
+  entry: CompiledEffectGroup['entries'][number]
+): entry is CompiledOutcomeEntry {
+  return (
+    'outcome' in entry &&
+    entry.resolutionKind === 'DIRECT' &&
+    entry.groupKind !== 'CHOICE' &&
+    entry.pathCode === 'ON_USE' &&
+    !entry.hitPointTier &&
+    !entry.rangeOverride &&
+    !entry.targetingOverride
+  )
+}
+
+/** A result one timed effect holds with the others of its block: a condition or a grant. */
+function isHeldTogether({ outcome }: CompiledOutcomeEntry): boolean {
+  return outcome.effectKind === 'CONDITION' || outcome.effectKind === 'APPLY_GRANT'
+}
+
+function isActivatedAction({ invocation }: CompiledEffectGroup): boolean {
+  return invocation.kind === 'ACTION' && invocation.triggerCode === 'ACTIVATED'
+}
+
+/**
+ * A cast of ON_USE results held in one active effect (D156): at most one grant and at most one
  * recurring heal, the effect-bearing entries, with at most one immediate heal beside them. They
  * share the target, the duration and the maintenance, and no test decides them. Null for any other
  * action.
@@ -26,18 +54,9 @@ export function sequentialComposition(action: Dnd5eCompiledEffectActionSource): 
   recurring: CompiledOutcomeEntry | null
   immediate: CompiledOutcomeEntry | null
 } {
-  const { invocation, entries } = action.compiledEffect
-  if (entries.length < 2 || invocation.kind !== 'ACTION' || invocation.triggerCode !== 'ACTIVATED')
-    return null
-  const composed = entries.filter(
-    (entry): entry is CompiledOutcomeEntry =>
-      'outcome' in entry &&
-      entry.resolutionKind === 'DIRECT' &&
-      entry.groupKind === 'SEQUENTIAL' &&
-      entry.pathCode === 'ON_USE' &&
-      !entry.rangeOverride &&
-      !entry.targetingOverride
-  )
+  const { entries } = action.compiledEffect
+  if (entries.length < 2 || !isActivatedAction(action.compiledEffect)) return null
+  const composed = entries.filter(appliesOnUse)
   const [first] = composed
   const durationKey = (entry: CompiledOutcomeEntry) =>
     entry.duration
@@ -157,42 +176,64 @@ export function withRulingNodes(
 }
 
 /**
- * An ON_USE SEQUENCE of direct results (END_EFFECTS then APPLY_GRANT, RULES-2.T6h): each result is
- * the cast of that entry alone, with its own duration and plan, and the action runs them in authored
- * order in one commit. The cast of each is returned in that order; null for any other action,
- * including the sequences with a ruling or a composed heal and grant, which have homes of their own.
+ * The conditions and grants one ON_USE result block applies with no attack or save (invisible and
+ * resistant for 1 minute): one cast, whose conditions one timed effect holds with the block's grants
+ * and ends together. False for any other action.
+ */
+export function holdsOneResultBlock(action: Dnd5eCompiledEffectActionSource): boolean {
+  const { entries } = action.compiledEffect
+  const held = entries.filter(appliesOnUse).filter(isHeldTogether)
+  return (
+    entries.length > 1 &&
+    isActivatedAction(action.compiledEffect) &&
+    held.length === entries.length &&
+    held.every(({ resultBlockId }) => resultBlockId === held[0]?.resultBlockId) &&
+    held.some(({ outcome }) => outcome.effectKind === 'CONDITION')
+  )
+}
+
+/**
+ * The ON_USE results an action applies with no attack or save, each the cast of that result alone
+ * (END_EFFECTS then APPLY_GRANT, RULES-2.T6h; a heal beside a buff), in authored order in one commit.
+ * The conditions and grants of one result block are one result, since they end together (see
+ * `holdsOneResultBlock`); only one result may hold a lasting effect, so every lasting result shares a
+ * block and an end time. The cast of each is returned in that order; null for any other action,
+ * including those with a ruling or a composed heal and grant, which have homes of their own.
  */
 export function directResultSequence(
   action: Dnd5eCompiledEffectActionSource,
   holdsLastingEffect: (action: Dnd5eCompiledEffectActionSource) => boolean
 ): Dnd5eCompiledEffectActionSource[] | null {
-  const { invocation, entries } = action.compiledEffect
+  const { entries } = action.compiledEffect
   if (
     entries.length < 2 ||
-    invocation.kind !== 'ACTION' ||
-    invocation.triggerCode !== 'ACTIVATED' ||
+    !isActivatedAction(action.compiledEffect) ||
     rulingSequence(action) ||
-    sequentialComposition(action)
+    sequentialComposition(action) ||
+    holdsOneResultBlock(action)
   )
     return null
-  const results = entries.filter(
-    (entry): entry is CompiledOutcomeEntry =>
-      'outcome' in entry &&
-      entry.resolutionKind === 'DIRECT' &&
-      entry.groupKind === 'SEQUENTIAL' &&
-      entry.pathCode === 'ON_USE' &&
-      // A follow-up save belongs to the effect it follows; that result's own plan carries it.
-      entry.outcome.effectKind !== 'FOLLOW_UP_SAVE' &&
-      !entry.rangeOverride &&
-      !entry.targetingOverride
-  )
+  // A follow-up save belongs to the effect it follows; that result's own plan carries it.
+  const results = entries
+    .filter(appliesOnUse)
+    .filter((entry) => entry.outcome.effectKind !== 'FOLLOW_UP_SAVE')
   if (results.length !== entries.length) return null
-  // The sequence's result block states one duration, lifecycle and chosen item for all its results,
-  // but only a result that holds a lasting effect has a use for them: the others (END_EFFECTS) are
-  // instant.
-  return results.map((entry) => {
+
+  const casts = results.flatMap((entry) => {
+    const held = results.filter(
+      (candidate) => isHeldTogether(candidate) && candidate.resultBlockId === entry.resultBlockId
+    )
+    if (isHeldTogether(entry) && held.length > 1) {
+      if (entry !== held[0]) return []
+      if (held.some(({ outcome }) => outcome.effectKind === 'CONDITION'))
+        return [{ ...action, compiledEffect: { ...action.compiledEffect, entries: held } }]
+      // Grants alone are one grant, as a failed save's or a hit's are.
+      return [singleEntryAction(action, blockGrantEntry(held)!)]
+    }
     const alone = singleEntryAction(action, entry)
-    if (holdsLastingEffect(alone)) return alone
+    if (holdsLastingEffect(alone)) return [alone]
+    // The result block states one duration, lifecycle and chosen item for all its results, but only
+    // a result that holds a lasting effect has a use for them: the others (END_EFFECTS) are instant.
     const {
       duration: _duration,
       lifecycle: _lifecycle,
@@ -200,10 +241,21 @@ export function directResultSequence(
       maintenanceDefinitionId: _maintenance,
       ...instant
     } = entry
-    return singleEntryAction(action, instant)
+    return [singleEntryAction(action, instant)]
   })
+  if (casts.filter(holdsLastingEffect).length > 1)
+    unsupported('D&D direct results that last must share one result block, so they end together.')
+  // Each condition's immunity fact is numbered within the one cast that applies it.
+  if (
+    casts.filter(({ compiledEffect }) =>
+      compiledEffect.entries.some(
+        (entry) => 'outcome' in entry && entry.outcome.effectKind === 'CONDITION'
+      )
+    ).length > 1
+  )
+    unsupported('D&D direct results apply their conditions in one result block.')
+  return casts
 }
-
 /**
  * The graph of a direct result sequence: the compiled graphs of its results side by side in
  * authored order. Results that would share a node or an output port (two heals) are refused, since the commit

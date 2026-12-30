@@ -42,8 +42,8 @@ export function encounterSourceImmunityLabel(input: {
     holderEffects: input.holderEffects,
     immuneToId:
       source.kind === 'CHARACTER_ACTION'
-        ? (source.entry.compilation.activeEffectPlan?.sourceImmunity?.immuneToId ??
-          source.entry.effectId)
+        ? (source.entry.compilation.activeEffectPlans.find(({ sourceImmunity }) => sourceImmunity)
+            ?.sourceImmunity?.immuneToId ?? source.entry.effectId)
         : source.capability.effectId,
     sourceActorId: source.actor.id,
     sourceCharacterId: source.actor.kind === 'CHARACTER' ? source.actor.sourceId : null

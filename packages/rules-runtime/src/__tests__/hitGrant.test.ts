@@ -167,9 +167,9 @@ describe('an attack’s hit applies its grant (SPELLS-5.5)', () => {
     expect(plannedGrant('ON_CRIT', { grantPaths: ['ON_MISS'] })).toBeNull()
   })
 
-  it('refuses an attack that applies more than one grant on a hit', () => {
+  it('refuses an attack whose grants on a hit sit in more than one result block', () => {
     expect(() => compileGauntlet({ grantPaths: ['ON_HIT', 'ON_CRIT'] })).toThrow(
-      'D&D attacks apply at most one grant on a hit.'
+      'D&D attack results that last must share one result block, so they end together.'
     )
   })
 })

@@ -25,6 +25,7 @@ import {
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
 import { srdCreatureActor, srdCreatureTarget, testUuid } from '../testing/dnd5eSrdEncounter.js'
+import { solePlan } from '../testing/solePlan.js'
 
 type AuthoredEffect = NonNullable<ReturnType<typeof parseEffect>>
 
@@ -147,10 +148,10 @@ function describeActiveEffectPlans({ action, plan, choice }: Compiled) {
   // A pick compiles one plan pair per option; the action's own plans are its first option's.
   if (choice)
     return `[${choice.options
-      .map(
-        ({ label, activeEffectPlan }) =>
-          `${label}:${activeEffectPlan ? describe(activeEffectPlan) : 'NONE'}`
-      )
+      .map(({ label, activeEffectPlans }) => {
+        const activeEffectPlan = solePlan(activeEffectPlans)
+        return `${label}:${activeEffectPlan ? describe(activeEffectPlan) : 'NONE'}`
+      })
       .join(',')}]`
   const plans =
     dnd5eCharacterRuleActionSystemAdapter.activeEffectPlans?.({
@@ -375,8 +376,6 @@ const REFUSAL_CLASSES: Readonly<Record<string, 'GAME_RULE' | 'INVALID_INPUT' | '
   // Rows whose maintained effect has no plan type yet (QUALITY-15.T3n): Tree Stride.
   'D&D Concentration spell has no supported maintained effect.': 'UNBUILT',
   'D&D Effect action must have one fixed direct result without lifecycle overrides. Its duration, lifecycle or maintenance has no plan that holds it.':
-    'UNBUILT',
-  'D&D Effect action must have one fixed direct result without lifecycle overrides. It applies more than one result.':
     'UNBUILT',
   'D&D test action paths must be unique direct outcomes. Its duration, lifecycle or maintenance has no plan that holds it.':
     'UNBUILT',

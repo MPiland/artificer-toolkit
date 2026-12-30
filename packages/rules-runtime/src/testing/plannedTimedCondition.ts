@@ -20,6 +20,7 @@ import { discoverCharacterActionCapabilities } from '../characterActionCapabilit
 import { prepareEncounterActionEffectPlans } from '../encounterActionEffectPlans.js'
 import { compileCharacterActionEntryPoints } from '../encounterActionEntryPointCompiler.js'
 import { testUuid } from './dnd5eSrdEncounter.js'
+import { solePlan } from './solePlan.js'
 
 type SpellCastCandidate = CharacterRulePolicyInput['spellCastCandidates'][number]
 type SpellAccessCandidate = CharacterRulePolicyInput['spellAccessCandidates'][number]
@@ -110,7 +111,7 @@ export function compiledTestSpellCast(input: {
   )
   if (
     entry?.kind !== 'CHARACTER_ACTION' ||
-    entry.schemaVersion !== 4 ||
+    entry.schemaVersion !== 5 ||
     entry.compilation.kind !== 'COMPILED'
   )
     throw new Error(`${spell.label} does not compile to an Encounter action.`)
@@ -185,7 +186,8 @@ export function plannedCastEffects(input: {
   /** The Campaign clock's minute at the cast, null for no clock; required for a Campaign-minute effect. */
   campaignClockMinute?: number | null
 }) {
-  const { executionPlan, activeEffectPlan } = input.entry.compilation
+  const { executionPlan, activeEffectPlans } = input.entry.compilation
+  const activeEffectPlan = solePlan(activeEffectPlans)
   const published =
     executionPlan.kind === 'SINGLE_GRAPH' ? executionPlan.published : executionPlan.test.published
   const execution = {

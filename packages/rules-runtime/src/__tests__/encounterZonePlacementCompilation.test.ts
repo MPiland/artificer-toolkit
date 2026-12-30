@@ -44,11 +44,12 @@ import {
   type ZoneParts
 } from '../testing/authoredZoneFixture.js'
 import { discoverEncounterEventHooks } from '../events/encounterEventHooks.js'
+import { solePlan } from '../testing/solePlan.js'
 
 describe('placed-space zone compilation from real SRD Caltrops', () => {
   it('compiles the manifest zone to a point-placed 5-foot square that triggers on entering or passing through', () => {
     const { entry, compilation } = compileCaltropsEntry()
-    expect(compilation.activeEffectPlan).toBeNull()
+    expect(solePlan(compilation.activeEffectPlans)).toBeNull()
     const zone =
       compilation.zonePlacement && chosenZonePlacement(compilation.zonePlacement, undefined)
     expect(zone?.maintenance).toBeNull()

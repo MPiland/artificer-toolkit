@@ -130,12 +130,12 @@ describe('room creature rest', () => {
     expect(await used(room, CASTER_ID)).toMatchObject(spent)
   })
 
-  it('a long rest also restores the slot row but leaves the daily charge, and undoes', async () => {
+  it('a long rest also restores the slot row and the daily charge (D244), and undoes', async () => {
     const room = await restRoom()
     expect((await rest(room, 'LONG', [CASTER_ID])).type).toBe('COMMAND_COMMITTED')
     expect(await used(room, CASTER_ID)).toMatchObject({
       [SHORT_FEATURE_ID]: 0,
-      [DAILY_FEATURE_ID]: 1,
+      [DAILY_FEATURE_ID]: 0,
       [SLOT_ROW_ID]: 0
     })
 

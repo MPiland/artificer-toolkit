@@ -9,6 +9,7 @@ import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
 import { testUuid } from './dnd5eSrdEncounter.js'
 import { compiledTestSpellCast } from './plannedTimedCondition.js'
+import { solePlan } from './solePlan.js'
 
 const CONSTITUTION = SRD_ABILITIES.find(({ code }) => code === 'CONSTITUTION')!.id
 
@@ -103,7 +104,8 @@ export async function plannedSourceTurnStartEffect(input: {
   sourceActorId: string
   holderActorId: string
 }) {
-  const { executionPlan, activeEffectPlan } = compiledSourceTurnStartSpell(input.spell)
+  const { executionPlan, activeEffectPlans } = compiledSourceTurnStartSpell(input.spell)
+  const activeEffectPlan = solePlan(activeEffectPlans)
   if (executionPlan.kind !== 'SINGLE_GRAPH') throw new Error('Expected one graph.')
   const cast = await executeNativeActionGraphs({
     runtime: createPlatformRulesRuntime({

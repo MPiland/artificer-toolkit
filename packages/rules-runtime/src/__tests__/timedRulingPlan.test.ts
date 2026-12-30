@@ -5,6 +5,8 @@ import { cleric } from '@artificer-toolkit/source-data/srd/classes/cleric.js'
 import { arcaneLock } from '@artificer-toolkit/source-data/srd/spells/arcane-lock.js'
 import { calmEmotions } from '@artificer-toolkit/source-data/srd/spells/calm-emotions.js'
 import { geas } from '@artificer-toolkit/source-data/srd/spells/geas.js'
+import { hypnoticPattern } from '@artificer-toolkit/source-data/srd/spells/hypnotic-pattern.js'
+import { sunbeam } from '@artificer-toolkit/source-data/srd/spells/sunbeam.js'
 import { continualFlame } from '@artificer-toolkit/source-data/srd/spells/continual-flame.js'
 import { light } from '@artificer-toolkit/source-data/srd/spells/light.js'
 import { locateCreature } from '@artificer-toolkit/source-data/srd/spells/locate-creature.js'
@@ -22,6 +24,7 @@ import {
 import { testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { compiledTestSpellCast, plannedCastEffects } from '../testing/plannedTimedCondition.js'
 import { spellWithDuration } from '../testing/spellWithDuration.js'
+import { solePlan } from '../testing/solePlan.js'
 
 const SOURCE_ID = testUuid(0xd701)
 const HOLDER_ID = testUuid(0xd702)
@@ -89,7 +92,8 @@ const rulingOf = (effect: ReturnType<typeof landed>['recurringEffect']) =>
 
 describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)', () => {
   it('holds a failed Suggestion for 8 hours under Concentration, carrying the ruling text', () => {
-    const { activeEffectPlan } = castOf(suggestion).compilation
+    const { activeEffectPlans } = castOf(suggestion).compilation
+    const activeEffectPlan = solePlan(activeEffectPlans)
     expect(activeEffectPlan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       // 8 hours of 6-second turns.
@@ -111,7 +115,8 @@ describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)'
   })
 
   it('holds a failed Calm Emotions for 1 minute under Concentration, on humanoids in its sphere (QUALITY-15.T3n)', () => {
-    const { activeEffectPlan } = castOf(calmEmotions).compilation
+    const { activeEffectPlans } = castOf(calmEmotions).compilation
+    const activeEffectPlan = solePlan(activeEffectPlans)
     expect(activeEffectPlan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       // 1 minute of 6-second turns.
@@ -130,7 +135,8 @@ describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)'
   })
 
   it('holds an Arcane Lock until dispelled: never ticked, never expiring, no Concentration', () => {
-    const { activeEffectPlan } = castOf(arcaneLock).compilation
+    const { activeEffectPlans } = castOf(arcaneLock).compilation
+    const activeEffectPlan = solePlan(activeEffectPlans)
     expect(activeEffectPlan).toMatchObject({
       recurrenceStage: 'NONE',
       initialRemaining: null,
@@ -148,7 +154,8 @@ describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)'
   ])(
     'holds $spell.label on its caster under Concentration, carrying what the caster senses',
     ({ spell, turns, sensed }) => {
-      const { activeEffectPlan } = castOf(spell).compilation
+      const { activeEffectPlans } = castOf(spell).compilation
+      const activeEffectPlan = solePlan(activeEffectPlans)
       expect(activeEffectPlan).toMatchObject({
         recurrenceStage: 'END_OF_TURN',
         initialRemaining: turns,
@@ -177,7 +184,8 @@ describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)'
   )
 
   it('holds Geas for 30 days by the Campaign clock, counting no turns (QUALITY-15.T3i, D222)', () => {
-    const { activeEffectPlan } = castOf(geas).compilation
+    const { activeEffectPlans } = castOf(geas).compilation
+    const activeEffectPlan = solePlan(activeEffectPlans)
     expect(activeEffectPlan).toMatchObject({
       recurrenceStage: 'NONE',
       initialRemaining: null,
@@ -213,14 +221,34 @@ describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)'
 
   it('keeps counting turns for a ruling that fits the bound, and refuses a calendar month', () => {
     const oneDay = spellWithDuration(geas, { durationKind: 'DAY', amount: 1 })
-    expect(castOf(oneDay).compilation.activeEffectPlan).toMatchObject({
+    expect(solePlan(castOf(oneDay).compilation.activeEffectPlans)).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 14_400
     })
-    expect(castOf(oneDay).compilation.activeEffectPlan).not.toHaveProperty('campaignMinutes')
+    expect(solePlan(castOf(oneDay).compilation.activeEffectPlans)).not.toHaveProperty(
+      'campaignMinutes'
+    )
     expect(compileDirect(spellWithDuration(geas, { durationKind: 'MONTH', amount: 1 }))).toThrow(
       LIFETIME_REFUSAL
     )
+  })
+})
+
+describe("a save's lasting results land only on a failed save (RULES-5.T1)", () => {
+  it("holds Hypnotic Pattern's conditions and speed grant on a failed save and nothing on a success", () => {
+    expect(solePlan(castOf(hypnoticPattern).compilation.activeEffectPlans)).toMatchObject({
+      initialRemaining: 10,
+      resultGate: { paths: ['ON_SAVE_FAIL'] }
+    })
+    expect(landed(hypnoticPattern, 'ON_SAVE_FAIL').recurringEffect).not.toBeNull()
+    expect(landed(hypnoticPattern, 'ON_SAVE_SUCCESS').recurringEffect).toBeNull()
+  })
+
+  it("times Sunbeam's Blinded to its caster's next turn beside the damage of either result", () => {
+    expect(solePlan(castOf(sunbeam).compilation.activeEffectPlans)).toMatchObject({
+      recurrenceStage: 'START_OF_TURN',
+      initialRemaining: 1
+    })
   })
 })
 
@@ -263,7 +291,8 @@ const manifestationsOf = (effect: ReturnType<typeof landed>['recurringEffect']) 
 describe('an object manifestation with a duration is held (QUALITY-15.T3j)', () => {
   it('holds Light for 1 hour, carrying the object, its light and attachment, beside the ruling', () => {
     expect(compileDirect(light)).not.toThrow()
-    const { activeEffectPlan } = castOf(light).compilation
+    const { activeEffectPlans } = castOf(light).compilation
+    const activeEffectPlan = solePlan(activeEffectPlans)
     expect(activeEffectPlan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       // 1 hour of 6-second turns.
@@ -288,7 +317,8 @@ describe('an object manifestation with a duration is held (QUALITY-15.T3j)', () 
   })
 
   it('holds Continual Flame until dispelled, never ticked, with every authored property', () => {
-    const { activeEffectPlan } = castOf(continualFlame).compilation
+    const { activeEffectPlans } = castOf(continualFlame).compilation
+    const activeEffectPlan = solePlan(activeEffectPlans)
     expect(activeEffectPlan).toMatchObject({
       recurrenceStage: 'NONE',
       initialRemaining: null,

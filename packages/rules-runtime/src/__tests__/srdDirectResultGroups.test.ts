@@ -11,6 +11,7 @@ import {
 } from '../testing/characterActionDescriptor.js'
 import { SRD, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { solePlan } from '../testing/solePlan.js'
 
 /**
  * QUALITY-15 T3c: SRD spells whose direct results the compiler used to refuse compile through the
@@ -63,7 +64,7 @@ describe('a cast pick whose options each grant', () => {
     expect(choice?.options.length).toBeGreaterThan(1)
     for (const option of choice?.options ?? []) {
       expect(option.executionPlan.kind).toBe('SINGLE_GRAPH')
-      expect(option.activeEffectPlan).toBeDefined()
+      expect(solePlan(option.activeEffectPlans)).toBeDefined()
     }
   })
 })

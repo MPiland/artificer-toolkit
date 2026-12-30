@@ -47,6 +47,15 @@ export function hasLifecycleOverride(entry: {
   )
 }
 
+/** An entry some plan must hold past its use: one with a lifetime of its own, or one its caster maintains. */
+export function outlastsItsUse(entry: {
+  lifecycle?: unknown
+  duration?: { durationKind: string }
+  maintenanceDefinitionId?: string
+}): boolean {
+  return hasLifecycleOverride(entry) || entry.maintenanceDefinitionId !== undefined
+}
+
 export function boundedTestOutcome(entry: CompiledEffectGroup['entries'][number]): Outcome {
   if (!('outcome' in entry)) unsupported('D&D test actions require direct authored outcomes.')
   // An instant kill is admitted as a hit-point tier's result, behind a reduced-to-0 gate, or on the

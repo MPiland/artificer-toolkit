@@ -59,8 +59,8 @@ export function compileItemEntry(equipment?: EquipmentAuthored, effectId?: strin
 
 export function compileCaltropsEntry(equipment?: EquipmentAuthored) {
   const entry = compileItemEntry(equipment)
-  if (entry.schemaVersion !== 4)
-    throw new Error('Caltrops must compile to a v4 Character action entry.')
+  if (entry.schemaVersion !== 5)
+    throw new Error('Caltrops must compile to a v5 Character action entry.')
   if (entry.compilation.kind !== 'COMPILED')
     throw new Error('Caltrops must compile, not go manual.')
   return { entry, compilation: entry.compilation }

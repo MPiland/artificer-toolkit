@@ -110,7 +110,7 @@ export async function prepareEncounterActionMaintenance<TOwners extends object>(
     prepared.plan.kind === 'SINGLE_GRAPH' ? prepared.plan.published : prepared.plan.test.published
   const plans =
     prepared.source.kind === 'CHARACTER_ACTION'
-      ? [prepared.source.entry.compilation.activeEffectPlan]
+      ? prepared.source.entry.compilation.activeEffectPlans
       : (prepared.adapter.activeEffectPlans?.({
           action: prepared.source.capability,
           published
@@ -130,7 +130,7 @@ export async function prepareEncounterActionMaintenance<TOwners extends object>(
   // The creature effects, the zone and the summon of one cast name one Concentration, not several.
   const policies = [
     ...new Map(
-      [...plans.map((plan) => plan?.maintenance), zoneMaintenance, summonMaintenance].flatMap(
+      [...plans.map((plan) => plan.maintenance), zoneMaintenance, summonMaintenance].flatMap(
         (policy) => (policy ? [[checksumCanonicalJson(policy), policy] as const] : [])
       )
     ).values()
