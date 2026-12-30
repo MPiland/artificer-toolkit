@@ -136,7 +136,6 @@ export function summarizeFirstRow(
     : ''
 }
 
-/** A record's filled values as text, in reading order. */
 /** A group's authored line, or nothing while a field it names is blank. */
 function fillSummaryPattern(
   pattern: string,
@@ -152,6 +151,7 @@ function fillSummaryPattern(
   return isWhole ? filled : ''
 }
 
+/** A record's filled values as text, in reading order. */
 function summarizeEntries(
   mapId: string,
   value: unknown,

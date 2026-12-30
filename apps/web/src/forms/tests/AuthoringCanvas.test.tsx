@@ -770,6 +770,40 @@ describe('Authoring canvas', () => {
     expect(saved).not.toHaveBeenCalled()
   }, 180_000)
 
+  it('marks a closed group that hides a missing value once a node is added after it', async () => {
+    const blank = authoredFormFactories.equipment.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const user = userEvent.setup()
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...blank, cost: { currencyId: srdSystemRecord.id }, weight: {} }}
+          mapId='equipment'
+          rootKindLabel='Equipment'
+          onSave={vi.fn()}
+        />
+      </TestRouterProvider>
+    )
+    const item = await screen.findByRole('group', { name: 'Equipment' }, { timeout: 20_000 })
+    const group = await within(item).findByRole(
+      'button',
+      { name: /^cost and weight/i },
+      { timeout: 20_000 }
+    )
+    expect(group).not.toHaveAttribute('data-missing')
+
+    await user.click(screen.getByRole('button', { name: /^add effect/i }))
+    fireEvent.click(await screen.findByRole('option', { name: /^Activated/ }, { timeout: 20_000 }))
+
+    // Something follows the box now, so it asks, without opening what the author closed.
+    await waitFor(() => expect(group).toHaveAttribute('data-missing', 'to-fill'), {
+      timeout: 20_000
+    })
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    expect(within(group).getByText(/required/i)).toBeInTheDocument()
+  }, 180_000)
+
   it('reads a stored "no growth" as blank and saves the record unchanged', async () => {
     const stored = JSON.parse(
       JSON.stringify(values, (_, value) => {
