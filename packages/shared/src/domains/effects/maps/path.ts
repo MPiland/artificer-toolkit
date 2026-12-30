@@ -887,10 +887,7 @@ function registerOutcomeFields(
           showIf: and([
             damageOrHeal,
             or([
-              and([
-                local.field(['scalingKind']).eq('PER_LEVEL'),
-                not(local.field(['valueKind']).eq('POOL'))
-              ]),
+              local.field(['scalingKind']).eq('PER_LEVEL'),
               local.field(['scalingKind']).eq('BREAKPOINTS')
             ])
           ])
@@ -913,10 +910,7 @@ function registerOutcomeFields(
           showIf: and([
             damageOrHeal,
             or([
-              and([
-                local.field(['scalingKind']).eq('PER_LEVEL'),
-                not(local.field(['valueKind']).eq('POOL'))
-              ]),
+              local.field(['scalingKind']).eq('PER_LEVEL'),
               local.field(['scalingKind']).eq('BREAKPOINTS')
             ]),
             local.field(['scalingSource']).eq('CLASS_LEVEL')
