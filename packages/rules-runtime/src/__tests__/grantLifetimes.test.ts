@@ -52,6 +52,7 @@ import {
 } from '../systems/dnd5e/lifecycleVocabulary.js'
 
 import { prepareActiveRuleEffectRecord } from '../activeRuleEffectRecords.js'
+import { activeAbilityCheckDice } from '../character/activeEffectGrantTotals.js'
 import { activeEffectEndsOnRest } from '../character/sheetRestEndedEffects.js'
 import { prepareEncounterActionEffectPlans } from '../encounterActionEffectPlans.js'
 import { resumeCharacterForm } from '../encounterActorForm.js'
@@ -97,7 +98,7 @@ import {
   ACTION_EFFECT_ID,
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
-import { grantPublishedIdentity } from '../testing/modifierGrantFixture.js'
+import { grantPublishedIdentity, withGrantModifiers } from '../testing/modifierGrantFixture.js'
 import { plannedTimedCondition } from '../testing/plannedTimedCondition.js'
 import { grantOnly, protectionFromEnergyChoice } from './antitoxinEffectFixture.js'
 import { activeEffect, scalarReduction } from './encounterActiveEffectFixtures.js'
@@ -1702,6 +1703,52 @@ describe('discoverEncounterEventHooks for an ability check (D156)', () => {
         }).ended
       )
     ).toEqual([wholly.id])
+  })
+
+  /** Guidance held twice from separate casts, each die of the size given, in held order. */
+  const heldTwice = (faces: readonly [number, number]) =>
+    faces.map((size, index) =>
+      grantRecord(
+        storedGrant({
+          lifecycle: {},
+          currentActorId: null,
+          effect: withGrantModifiers(onlyEffect(guidance.effects), {
+            payload: { count: 1, faces: size, sign: 'ADD' }
+          })
+        }),
+        { id: 0xc370 + index, holderId: TARGET_ID }
+      )
+    )
+  const spentOnStrengthCheck = (effects: readonly ActiveRuleEffectRecord[]) =>
+    idsOf(
+      discoverEncounterEventHooks({
+        effects,
+        events: [{ kind: 'TEST', test: 'CHECK', ability: { code: 'STRENGTH' } }]
+      }).ended
+    )
+
+  it.each([
+    ['held first', [8, 6]],
+    ['held second', [6, 8]]
+  ] as const)(
+    'spends only the die that was rolled, the stronger of two copies, %s',
+    (_order, faces) => {
+      const dice = heldTwice(faces)
+      const [stronger] = dice.filter((_die, index) => faces[index] === 8)
+      const [weaker] = dice.filter((_die, index) => faces[index] === 6)
+      expect(activeAbilityCheckDice(dice, 'STRENGTH')).toMatchObject([{ count: 1, faces: 8 }])
+      expect(spentOnStrengthCheck(dice)).toEqual([stronger!.id])
+      // The weaker die is then the one the next check rolls and spends.
+      expect(activeAbilityCheckDice([weaker!], 'STRENGTH')).toMatchObject([{ count: 1, faces: 6 }])
+      expect(spentOnStrengthCheck([weaker!])).toEqual([weaker!.id])
+    }
+  )
+
+  it('spends the first held of two equal dice and leaves the other for the next check', () => {
+    const [first, second] = heldTwice([4, 4])
+    expect(activeAbilityCheckDice([first!, second!], 'STRENGTH')).toHaveLength(1)
+    expect(spentOnStrengthCheck([first!, second!])).toEqual([first!.id])
+    expect(spentOnStrengthCheck([second!])).toEqual([second!.id])
   })
 })
 

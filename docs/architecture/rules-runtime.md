@@ -3706,6 +3706,46 @@ rest preview all use it. Hit points clamp to the reduced maximum. The Character 
 (`projectCharacterSheetForViewer`). A Creature at a 0 maximum has 0 hit points and is defeated; a
 Character only drops to unconscious.
 
+## One effect held more than once (current, RULES-7)
+
+The same effect on a holder more than once from separate uses does not add to itself: only the most
+potent copy counts, and another takes over when it ends. Nothing is stored. Every row stays, and
+`countingModifierGrants` (`character/activeEffectGrantTotals`) decides at read time which modifiers
+count, so the takeover needs no event.
+
+- **What competes.** `BONUS`, `PENALTY`, `MULTIPLY` and `ADD_BONUS_DIE` modifiers of a `GLOBAL` grant,
+  or of a grant bound to an item. Other kinds already resolve without adding (the widest speed, one
+  advantage, the highest movement cost multiplier) and are untouched. Scalar reductions (Life Drain,
+  Strength Drain, corrosion) are not modifier grants and stay cumulative.
+- **What a copy is.** The same authored Effect's same modifier on the same bound item, alike in
+  everything but its strength: grant id, kind, value domain, domain, restrictions, scope and the rest
+  of its payload. So the two picks of one grant (two skills, two damage types) both count, the
+  several modifiers of one grant never compete with each other, and two copies always apply to the
+  same rolls: a stronger copy cannot hide a weaker one that applies where it does not. A row's own
+  modifiers never compete; its nth copy of a modifier meets another row's nth.
+- **Most potent.** A flat amount or length by its size, a fraction by how far it is from 1, dice by
+  their average. Equal copies keep the first held.
+- **Where it is read.** Each fold passes the filter it reads by, so the comparison comes after the
+  fold's own applicability: Creature and Character totals (`activeBonusGrants`,
+  `withCharacterActiveGrants`), speed fractions (`withActiveGrantSpeeds`), rolled dice
+  (`activeRolledDieGrants`) and critical rules. A read that is relative to a source (Hunter's Mark's
+  die for its own Ranger) filters the rows to that source first, so each source's copy counts for
+  that source.
+- **Dice spent on use.** The die that is rolled is the row that is spent. A die rolled with the
+  check (Guidance) is spent by `testSpends` (`events/encounterEventHooks`), which reads the same
+  rule over the holder's effects; a die offered after the roll (Bardic Inspiration) is spent by the
+  offer's effect id. The weaker die is then the one offered.
+- **Hit points.** `createdHitPointMaximumRaise` raises current hit points only by what a new grant
+  adds to the maximum: nothing for an equal second Aid, the difference for a stronger one. When the
+  stronger ends, the maximum drops to the weaker and current is capped.
+- **Authored to add up.** A Modifier Grant's optional `stacking: 'ADDITIVE'` ("Stacking: Additive" in
+  the node map, shown for the four kinds above and cleared elsewhere) makes every use count. It is
+  never filled by default; absent means the rule above.
+
+Not covered: an end trigger on an attack roll or a hit (`ON_ATTACK_ROLL`, `ON_HIT`, `ON_ATTACKED`)
+ends every copy that names it, and `ABILITY_MODIFIER_BONUS` and `MODIFY_CHARGE_LIMIT` copies still
+add.
+
 ## Portable live preparation
 
 `rules-runtime/character/builderPreparation` and `character/sheetPreparation` own reconciliation,

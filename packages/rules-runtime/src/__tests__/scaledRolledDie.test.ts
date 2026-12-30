@@ -86,6 +86,32 @@ describe('Bardic Inspiration die (D168)', () => {
   })
 })
 
+describe('Bardic Inspiration held twice (two Bards)', () => {
+  const fromBard = (id: number, bardLevel: number) => ({
+    ...grantedTo(bardicInspiration, { [CLASS_IDS.BARD]: bardLevel })[0]!,
+    id: testUuid(id)
+  })
+
+  it.each([
+    ['held first', [5, 1]],
+    ['held second', [1, 5]]
+  ] as const)('offers and spends the stronger die, %s, then the weaker', (_order, levels) => {
+    const dice = levels.map((level, index) => fromBard(0xb010 + index, level))
+    const [stronger] = dice.filter((_die, index) => levels[index] === 5)
+    const [weaker] = dice.filter((_die, index) => levels[index] === 1)
+    // The offer names the row its die ends when the holder adds it.
+    for (const offers of [
+      activeAfterRollAbilityCheckDice(dice, 'STRENGTH'),
+      activeAfterRollSavingThrowDice(dice, 'STRENGTH'),
+      activeAfterRollAttackRollDice(dice, 'MELEE', 'STRENGTH')
+    ])
+      expect(offers).toMatchObject([{ effectId: stronger!.id, count: 1, faces: 8 }])
+    expect(activeAfterRollAbilityCheckDice([weaker!], 'STRENGTH')).toMatchObject([
+      { effectId: weaker!.id, count: 1, faces: 6 }
+    ])
+  })
+})
+
 describe('homebrew scaled die through the same path', () => {
   it('rolls two dice that grow with a Cleric, on a save only', () => {
     const homebrew = structuredClone(bardicInspiration)

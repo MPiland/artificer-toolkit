@@ -43,6 +43,8 @@ export type CompiledModifierGrant = CompiledGrantBase & {
    *   cast spell or the attacking item (e.g. Eldritch Blast only)
    */
   restrictions?: FacetAuthored
+  /** Set when the modifier adds to itself across separate uses of its effect. */
+  stacking?: 'ADDITIVE'
 }
 
 /* ──────────────────────────────────────────────
@@ -72,7 +74,8 @@ export function compileModifierGrantResult(
     scope: authored.scope,
     domain: authored.domain,
     ...(authored.payload === undefined ? {} : { payload: authored.payload }),
-    ...(authored.restrictions === undefined ? {} : { restrictions: authored.restrictions })
+    ...(authored.restrictions === undefined ? {} : { restrictions: authored.restrictions }),
+    ...(authored.stacking === undefined ? {} : { stacking: authored.stacking })
   })
 }
 

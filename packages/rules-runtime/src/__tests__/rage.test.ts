@@ -156,6 +156,22 @@ describe('the Rage damage bonus', () => {
     }
   )
 
+  it('adds its bonus once while the holder carries two Rage rows', () => {
+    const character = barbarian({ level: 9, items: [{ label: 'Greataxe' }] })
+    const { candidate } = itemAction(character, 'Greataxe', { attackKind: 'MELEE' })
+    const decision = resolveCharacterRulePolicyRollModes(
+      evaluateDnd5e2014CharacterPolicy(
+        withCharacterActiveGrants(character.facts, [
+          rage(),
+          rageEffect({ id: '00000000-0000-4000-8000-00000000b905', holderActorId: HOLDER_ID })
+        ])
+      ),
+      vocabulary
+    ).actionDecisions.find((entry) => entry.actionId === candidate.actionId)
+    if (!decision) throw new Error('No decision for the Greataxe.')
+    expect(damageExpression(decision)).toBe('1d12 + 6')
+  })
+
   it('adds nothing to a Dexterity finesse attack', () => {
     const character = barbarian({
       level: 9,

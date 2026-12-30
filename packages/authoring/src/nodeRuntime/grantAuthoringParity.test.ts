@@ -76,3 +76,52 @@ describe('a spell authored from core Modifier Grants through the effect node map
     )
   })
 })
+
+describe('the Stacking option of a Modifier Grant', () => {
+  /** Every Modifier Grant under `value`, in authored order. */
+  function modifierGrants(value: unknown): Record<string, unknown>[] {
+    if (Array.isArray(value)) return value.flatMap(modifierGrants)
+    if (typeof value !== 'object' || value === null) return []
+    const row = value as Record<string, unknown>
+    return [
+      ...(row.grantKind === 'MODIFIER_GRANT' ? [row] : []),
+      ...Object.values(row).flatMap(modifierGrants)
+    ]
+  }
+  /** The SRD Slow effect through the equipment effect list, its Modifier Grants given `stacking`. */
+  async function normalizedSlow(stacking?: 'ADDITIVE') {
+    const effects = structuredClone(slow.effects)
+    if (stacking) for (const grant of modifierGrants(effects)) grant.stacking = stacking
+    const result = await normalizeNodeRuntimeValues(reader, {
+      mapId: 'equipment',
+      systemId: srdSystemRecord.id,
+      values: { ...structuredClone(caltropsBagOf20), effects } as Record<string, unknown>
+    })
+    return {
+      clearedPaths: result.clearedPaths,
+      grants: modifierGrants(getValueAtPath(result.values, ['effects']))
+    }
+  }
+
+  it('stays blank on a modifier authored without it, though it offers one option', async () => {
+    const { clearedPaths, grants } = await normalizedSlow()
+    expect(clearedPaths).toEqual([])
+    expect(grants.length).toBeGreaterThan(0)
+    expect(grants.filter((grant) => 'stacking' in grant)).toEqual([])
+  })
+
+  it('keeps Additive on a bonus, penalty, multiplier or rolled die and clears it elsewhere', async () => {
+    const { grants } = await normalizedSlow('ADDITIVE')
+    const kept = grants.filter((grant) => grant.stacking === 'ADDITIVE')
+    expect(kept.map((grant) => grant.modifierKind).sort()).toEqual([
+      'MULTIPLY',
+      'PENALTY',
+      'PENALTY'
+    ])
+    expect(grants.filter((grant) => !kept.includes(grant)).map((grant) => grant.stacking)).toEqual([
+      undefined,
+      undefined,
+      undefined
+    ])
+  })
+})

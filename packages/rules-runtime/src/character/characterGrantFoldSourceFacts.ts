@@ -191,7 +191,8 @@ export function buildCharacterGrantFoldModifierFacts(
         context.resourceIds.length > 0
           ? [...context.resourceIds]
           : []
-      )
+      ),
+    ...(grant.stacking === undefined ? {} : { stacking: grant.stacking })
   }))
 }
 

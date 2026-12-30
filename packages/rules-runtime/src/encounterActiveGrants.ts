@@ -32,6 +32,7 @@ import {
   activeAfterRollSavingThrowDice,
   activeSavingThrowDice,
   activeSpeedGrantFeet,
+  countingModifierGrants,
   listActiveEffectGrants,
   record
 } from './character/activeEffectGrantTotals.js'
@@ -1657,16 +1658,13 @@ export function withActiveGrantSpeeds(
   ].map((speed) => {
     const replacement = replacements.get(speed.speedId)
     const bonusFeet = activeSpeedGrantFeet(effects, (domain) => domain.speedId === speed.speedId)
-    const fractions = listActiveEffectGrants(effects).flatMap(({ modifiers }) =>
-      modifiers.flatMap((modifier) => {
-        const { speedId } = modifier.domain
-        return modifier.valueDomainCode === 'SPEED' &&
-          modifier.modifierKind === 'MULTIPLY' &&
-          modifier.scope === 'GLOBAL' &&
-          (speedId === undefined || speedId === speed.speedId)
-          ? [modifier.payload]
-          : []
-      })
+    const multiplies = (modifier: CharacterGrantFoldModifier) =>
+      modifier.valueDomainCode === 'SPEED' &&
+      modifier.modifierKind === 'MULTIPLY' &&
+      modifier.scope === 'GLOBAL' &&
+      (modifier.domain.speedId === undefined || modifier.domain.speedId === speed.speedId)
+    const fractions = countingModifierGrants(effects, multiplies).flatMap(({ modifiers }) =>
+      modifiers.filter(multiplies).map(({ payload }) => payload)
     )
     return {
       ...speed,
