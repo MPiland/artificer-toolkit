@@ -26,7 +26,7 @@ import {
   isOwnList,
   type CanvasFieldGroup
 } from './canvasFieldGroups'
-import { nameValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
+import { readGroupSummary, nameValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
 import * as styles from './AuthoringCanvas.css'
 
 type FormValues = Record<string, unknown>
@@ -228,21 +228,18 @@ export const AuthoringCanvasFields = withForm({
         group.members.some(({ field }) => isSameOrInside(entry.fieldName, field.fieldName))
       )
       const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
-      const set = group.members.filter(({ field }) => field.hasContent)
-      const [first] = set
-      const summary =
-        first && set.length === 1
-          ? nameValue(
+      // What the node map fills in by itself is not something the author set.
+      const summary = readGroupSummary(
+        group.members
+          .filter(({ field }) => field.hasContent && !field.isQuiet)
+          .map(({ block, field }) =>
+            nameValue(
               group.label,
-              first.field.node,
-              summarizeAuthoringValue(
-                first.field.node,
-                first.field.value,
-                first.field.fieldName,
-                first.block.scope
-              )
+              field.node,
+              summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
             )
-          : set.map(({ field }) => field.node.label).join(', ')
+          )
+      )
 
       return (
         <div key={key}>

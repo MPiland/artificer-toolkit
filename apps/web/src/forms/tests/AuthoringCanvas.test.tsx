@@ -10,7 +10,7 @@ import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { buildAuthoringCanvasGraph, CANVAS_ROOT_ID } from '../canvas/authoringCanvasGraph'
 import { layoutAuthoringCanvas } from '../canvas/authoringCanvasLayout'
 import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
-import { summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
+import { readGroupSummary, summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
 
 // The client is read when the hook runs; awaiting the harness inside the factory would deadlock,
 // because the harness imports `convex/react` itself.
@@ -701,13 +701,13 @@ describe('Authoring canvas', () => {
     const { user } = await renderCanvas()
     const spell = node('Fireball')
     const casting = await spell.findByRole('button', {
-      name: /^school and components ?magic school/i
+      name: /^school and components ?3 set/i
     })
 
     // What is stored is said on the closed row, so nothing set is out of sight.
     expect(casting).toHaveAttribute('aria-expanded', 'false')
-    // The group is named by what is set in it, not by the values themselves.
-    expect(casting).toHaveTextContent(/Magic School.*Components/)
+    // Three fields are set, more than the row reads out.
+    expect(casting.textContent).toBe('School and components3 set')
     expect(spell.queryByRole('combobox', { name: /^magic school/i })).not.toBeInTheDocument()
     // A section with one optional field leaves it on the box, and no box hides anything else.
     expect(spell.getByRole('button', { name: /^description/i })).toBeInTheDocument()
@@ -721,6 +721,20 @@ describe('Authoring canvas', () => {
       await user.click(group)
     expect(screen.queryByText(/^(effect kind|outcome path|order|id)$/i)).not.toBeInTheDocument()
   }, 180_000)
+
+  it('says nothing is set on a group that holds only what the node map fills in', async () => {
+    await renderCanvas()
+
+    const groups = await screen.findAllByRole('button', { name: /^special cases/i })
+
+    for (const group of groups) expect(group.textContent).toBe('Special casesNothing set')
+  }, 180_000)
+
+  it('counts the set fields of a closed group past two', () => {
+    expect(readGroupSummary(['Evocation', 'Verbal', 'Somatic'])).toBe('3 set')
+    expect(readGroupSummary(['Evocation', 'Verbal'])).toBe('Evocation, Verbal')
+    expect(readGroupSummary([])).toBe('')
+  })
 
   it('marks a closed group that hides a missing value, and opens it when activation is refused', async () => {
     const blank = authoredFormFactories.vehicle.createEmptyValues({

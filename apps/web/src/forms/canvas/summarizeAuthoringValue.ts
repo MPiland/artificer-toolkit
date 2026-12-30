@@ -81,6 +81,11 @@ const readOwnLabel = (value: unknown) =>
 
 const NAMED_IN_SUMMARY = 2
 
+/** A closed group's set values: read out while there are few, counted past that. */
+export function readGroupSummary(values: readonly string[]): string {
+  return values.length > NAMED_IN_SUMMARY ? `${values.length} set` : values.join(', ')
+}
+
 /** How many rows a list holds, and what the first of them call themselves. */
 function summarizeList(
   node: NodeRuntimeArrayGroupNodeDto,
