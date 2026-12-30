@@ -109,7 +109,10 @@ function creatureBonuses({ owner, effect, spellLevel }: FlatGrantEffect, bound: 
       }
     : planned
   const bonuses = resolveDnd5eCreatureActiveBonuses({ abilityScores: scores, effects: [held] })
-  const attack = (attackKind: 'MELEE' | 'RANGED' | 'SPELL', loadoutEntryId: string | null) => {
+  const attack = (
+    attackKind: 'MELEE' | 'RANGED' | 'RANGED_SPELL',
+    loadoutEntryId: string | null
+  ) => {
     const { attack: toHit, damage } = bonuses.attack({
       attackKind,
       attackAbility: 'STRENGTH',
@@ -126,7 +129,7 @@ function creatureBonuses({ owner, effect, spellLevel }: FlatGrantEffect, bound: 
     'melee weapon attack, damage': attack('MELEE', club!.id),
     'melee natural attack, damage': attack('MELEE', null),
     'ranged attack, damage': attack('RANGED', null),
-    'spell attack, damage': attack('SPELL', null)
+    'ranged spell attack, damage': attack('RANGED_SPELL', null)
   }).filter(([, values]) => values.some((value) => value !== 0))
   return Object.fromEntries(changed.map(([roll, values]) => [roll, values.join(' ')]))
 }
