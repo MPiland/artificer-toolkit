@@ -126,13 +126,13 @@ describe('native Feat publication', () => {
       level: 'FULL'
     }
     const switched = { ...chosen, selectionKind: 'GRANTED' }
-    const save = (payload: unknown) =>
+    const save = (payload: Record<string, unknown>) =>
       first.caller.mutation(api.content.drafts.save, {
         subjectKind: 'FEAT',
         subjectId: draft.subjectId,
         systemId: draft.systemId,
         label: draft.label,
-        payload: jsonValueSchema.parse(payload)
+        payload
       })
     const withGrant = (grant: object) => ({
       ...draft.payload,
