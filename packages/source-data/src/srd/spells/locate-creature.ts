@@ -4,7 +4,6 @@ import {
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
   EFFECT_KIND,
-  MEASUREMENT_UNIT_CODE,
   RANGE_KIND,
   SUBJECT,
   TRIGGER,
@@ -47,9 +46,7 @@ export const locateCreature: SpellAuthored = {
         },
         range: {
           id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x211, 1),
-          rangeKind: RANGE_KIND.DISTANCE,
-          amount: 1000,
-          unit: MEASUREMENT_UNIT_CODE.FEET
+          rangeKind: RANGE_KIND.SELF
         },
         targeting: {
           selectionKind: 'SELF'
@@ -63,28 +60,25 @@ export const locateCreature: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          results: [
-            {
-              id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x212, 1) + '__result',
-              order: 1,
-              resultKind: 'SINGLE' as const,
-              duration: {
-                id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x213, 1),
-                durationKind: 'HOUR',
-                amount: 1
-              },
-              outcomes: [
-                {
-                  id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x212, 1),
-                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                  label: 'Reveal the Creature\u0027s Direction',
-                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                  instructions:
-                    'The spell can locate a specific creature known to you, or the nearest creature of a specific kind (such as a human or a unicorn), so long as you have seen such a creature up close-within 30 feet-at least once.'
-                }
-              ]
-            }
-          ]
+          resultBlock: {
+            id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x212, 1) + '__result',
+            resultKind: 'SINGLE' as const,
+            duration: {
+              id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x213, 1),
+              durationKind: 'HOUR',
+              amount: 1
+            },
+            outcomes: [
+              {
+                id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x212, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Reveal the Creature\u0027s Direction',
+                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                instructions:
+                  "You sense the direction to the creature's location, as long as that creature is within 1,000 feet of you. The spell can locate a specific creature known to you, or the nearest creature of a specific kind (such as a human or a unicorn), so long as you have seen such a creature up close-within 30 feet-at least once."
+              }
+            ]
+          }
         }
       ]
     }

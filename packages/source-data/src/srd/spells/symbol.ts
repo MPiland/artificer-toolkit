@@ -7,6 +7,7 @@ import {
   EFFECT_KIND,
   RANGE_KIND,
   SUBJECT,
+  TARGET_DISPOSITION_KIND,
   TARGET_SELECTION_KIND,
   TRIGGER,
   SPELL_COMPONENT,
@@ -43,7 +44,8 @@ export const symbol: SpellAuthored = {
           rangeKind: RANGE_KIND.TOUCH
         },
         targeting: {
-          selectionKind: TARGET_SELECTION_KIND.SELF
+          selectionKind: TARGET_SELECTION_KIND.SINGLE_TARGET,
+          dispositionKind: TARGET_DISPOSITION_KIND.ANY
         }
       },
       paths: [

@@ -6262,9 +6262,12 @@
         {
           "id": "RULES-3",
           "title": "A condition that simply lasts a while runs at the table, and SRD records carry their printed rules",
-          "status": "TODO",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/session-worker/test/nativeRoomTimedSaveCondition.test.ts",
+            "apps/web/src/forms/actions/activateUnautomatedEffects.test.tsx"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
           ],
@@ -6272,8 +6275,12 @@
             {
               "id": "RULES-3.1",
               "text": "A failed save that applies one or more conditions for a set time runs in an Encounter when nothing ends it early (blinded for 1 minute; blinded and deafened for 1 minute), and the conditions end when the time is up.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/encounterAreaActionCompilation.test.ts",
+                "apps/session-worker/test/nativeRoomTimedSaveCondition.test.ts",
+                "Merged m951 (9caba6e58)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6281,8 +6288,17 @@
             {
               "id": "RULES-3.2",
               "text": "The 20 confirmed SRD errors in the effect audit match the printed rule, and every SRD condition whose text prints a repeat save or an early end authors it, so no SRD record gains a longer condition than it prints.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/source-data/src/srd/creatureGrappleRiders.test.ts",
+                "packages/source-data/src/srd/spellCastingTimes.test.ts",
+                "packages/source-data/src/srd/creatureStatBlocks.test.ts",
+                "apps/session-worker/test/nativeRoomSrdBreathCondition.test.ts",
+                "apps/session-worker/test/nativeRoomHitRiders.test.ts",
+                "packages/rules-runtime/src/__tests__/srdCreatureRulingActions.test.ts",
+                "packages/rules-runtime/src/__tests__/timedRulingPlan.test.ts",
+                "Merged m951 (9caba6e58) and m952 (12b1220d9)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6290,8 +6306,11 @@
             {
               "id": "RULES-3.3",
               "text": "A CI check compares SRD text with SRD data and fails on a new mismatch; known exceptions are listed with a reason.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/source-data/src/srd/printedAccuracy.test.ts",
+                "Merged m951 (9caba6e58)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6299,8 +6318,14 @@
             {
               "id": "RULES-3.4",
               "text": "When an author activates an effect the game cannot run automatically, Activate still saves and says so: \"This will save, but the game can't run it automatically yet.\"",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/authoredEffectAutomation.srd.test.ts",
+                "apps/apis/convex/content/spellPublication.test.ts",
+                "apps/apis/convex/content/classPublication.test.ts",
+                "apps/web/src/forms/actions/activateUnautomatedEffects.test.tsx",
+                "Merged m950 (89afb6a7e)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6315,7 +6340,7 @@
           "tasks": [
             {
               "id": "RULES-3.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-3.2", "RULES-3.3"],
               "wsjf": {
                 "bv": 13,
@@ -6327,7 +6352,7 @@
             },
             {
               "id": "RULES-3.T2",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-3.1"],
               "wsjf": {
                 "bv": 13,
@@ -6339,7 +6364,7 @@
             },
             {
               "id": "RULES-3.T3",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-3.4"],
               "wsjf": {
                 "bv": 8,
@@ -6348,13 +6373,25 @@
                 "size": 5
               },
               "text": "Show the Activate warning from the same compiler the Encounter uses, for every authored domain with effects."
+            },
+            {
+              "id": "RULES-3.T4",
+              "status": "DONE",
+              "closes": ["RULES-3.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Correct the SRD records whose own data stops them running (such as Locate Creature, Locate Object, Dream, Symbol and Blink Dog Teleport) wherever the printed text supports a value, and leave the rest refused with a reason."
             }
           ]
         },
         {
           "id": "RULES-4",
           "title": "Every effect path holds its results in one array",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "internal",
           "origin": [
@@ -6389,7 +6426,7 @@
           "tasks": [
             {
               "id": "RULES-4.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-4.1", "RULES-4.2"],
               "wsjf": {
                 "bv": 5,
@@ -6400,7 +6437,8 @@
               "text": "Settle the exact shape and record it as an ADR; change the contracts, node maps, compiler and readers; convert the SRD data and local development data. The compiled SRD output stays identical."
             }
           ],
-          "internalReason": "Data shape change with identical compiled output; the existing effect journeys keep proving the user-visible flow."
+          "internalReason": "Data shape change with identical compiled output; the existing effect journeys keep proving the user-visible flow.",
+          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
         },
         {
           "id": "RULES-5",
@@ -6501,7 +6539,7 @@
                 "rr": 8,
                 "size": 8
               },
-              "text": "Let a compiled action hold several active effect plans, and settle, count down and end each one separately."
+              "text": "Let a compiled action hold several active effect plans, and settle, count down and end each one separately. Barbarian Reckless Attack and the Berserker and Minotaur Reckless traits are GM rulings only because their two grants end on different turn boundaries; they become proofs here."
             }
           ]
         },
@@ -6542,7 +6580,7 @@
                 "rr": 3,
                 "size": 5
               },
-              "text": "Add roll tables on a hit, follow-up saves on character attacks and restrictions on save paths, each as a generic option."
+              "text": "Add roll tables on a hit, follow-up saves on character attacks and restrictions on save paths, each as a generic option. Includes the Assassin and Bone Devil poison follow-up saves and a size limit on a follow-up save."
             }
           ]
         },
@@ -6610,7 +6648,7 @@
                 "rr": 5,
                 "size": 5
               },
-              "text": "Change the casting time contract, node map, compiler and readers; make a spell effect's activation optional and fill it from the spell when compiling; convert SRD data and stored spells, and check each SRD spell against its printed line."
+              "text": "Change the casting time contract, node map, compiler and readers; make a spell effect's activation optional and fill it from the spell when compiling; convert SRD data and stored spells, and check each SRD spell against its printed line. Includes a generic trigger for being damaged by a creature you can see within a range, so Hellish Rebuke is a correct reaction."
             },
             {
               "id": "RULES-8.T2",

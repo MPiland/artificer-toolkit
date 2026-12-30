@@ -4,7 +4,6 @@ import {
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
   EFFECT_KIND,
-  MEASUREMENT_UNIT_CODE,
   RANGE_KIND,
   SUBJECT,
   TRIGGER,
@@ -47,9 +46,7 @@ export const locateObject: SpellAuthored = {
         },
         range: {
           id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x211, 1),
-          rangeKind: RANGE_KIND.DISTANCE,
-          amount: 1000,
-          unit: MEASUREMENT_UNIT_CODE.FEET
+          rangeKind: RANGE_KIND.SELF
         },
         targeting: {
           selectionKind: 'SELF'
@@ -63,28 +60,25 @@ export const locateObject: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          results: [
-            {
-              id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x212, 1) + '__result',
-              order: 1,
-              resultKind: 'SINGLE' as const,
-              duration: {
-                id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x213, 1),
-                durationKind: 'MINUTE',
-                amount: 10
-              },
-              outcomes: [
-                {
-                  id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x212, 1),
-                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                  label: 'Reveal the Object\u0027s Direction',
-                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                  instructions:
-                    'The spell can locate a specific object known to you, as long as you have seen it up close-within 30 feet-at least once.'
-                }
-              ]
-            }
-          ]
+          resultBlock: {
+            id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x212, 1) + '__result',
+            resultKind: 'SINGLE' as const,
+            duration: {
+              id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x213, 1),
+              durationKind: 'MINUTE',
+              amount: 10
+            },
+            outcomes: [
+              {
+                id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x212, 1),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: 'Reveal the Object\u0027s Direction',
+                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                instructions:
+                  "You sense the direction to the object's location, as long as that object is within 1,000 feet of you. The spell can locate a specific object known to you, as long as you have seen it up close-within 30 feet-at least once."
+              }
+            ]
+          }
         }
       ]
     }

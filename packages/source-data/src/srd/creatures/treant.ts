@@ -87,12 +87,7 @@ export const treant: CreatureAuthored = {
             kind: 'ACTION',
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-            range: {
-              id: S.actionId(271, 206),
-              rangeKind: S.RANGE_KIND.DISTANCE,
-              amount: 60,
-              unit: S.MEASUREMENT_UNIT_CODE.FEET
-            }
+            range: { id: S.actionId(271, 206), rangeKind: S.RANGE_KIND.SELF }
           },
           label: 'Animate Trees',
           reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
