@@ -291,41 +291,51 @@ export const mummyLord: CreatureAuthored = {
     {
       id: S.featureId(202, 7),
       options: [
-        {
-          id: '00000000-0005-00c9-0070-00ca00000000',
+        S.legendaryRulingOption({
+          creatureIndex: 202,
+          order: 1,
+          chargeId: S.legendaryActionId(202, 500),
+          cost: 1,
           label: 'Attack',
           description:
-            'The mummy lord makes one attack with its rotting fist or uses its Dreadful Glare.',
-          order: 1
-        },
-        {
-          id: '00000000-0005-00ca-0070-00ca00000000',
+            'The mummy lord makes one attack with its rotting fist or uses its Dreadful Glare.'
+        }),
+        S.legendaryRulingOption({
+          creatureIndex: 202,
+          order: 2,
+          chargeId: S.legendaryActionId(202, 500),
+          cost: 1,
           label: 'Blinding Dust',
           description:
-            "Blinding dust and sand swirls magically around the mummy lord. Each creature within 5 feet of the mummy lord must succeed on a DC 16 Constitution saving throw or be blinded until the end of the creature's next turn.",
-          order: 2
-        },
-        {
-          id: '00000000-0005-00cb-0070-00ca00000000',
+            "Blinding dust and sand swirls magically around the mummy lord. Each creature within 5 feet of the mummy lord must succeed on a DC 16 Constitution saving throw or be blinded until the end of the creature's next turn."
+        }),
+        S.legendaryRulingOption({
+          creatureIndex: 202,
+          order: 3,
+          chargeId: S.legendaryActionId(202, 500),
+          cost: 2,
           label: 'Blasphemous Word (Costs 2 Actions)',
           description:
-            "The mummy lord utters a blasphemous word. Each non-undead creature within 10 feet of the mummy lord that can hear the magical utterance must succeed on a DC 16 Constitution saving throw or be stunned until the end of the mummy lord's next turn.",
-          order: 3
-        },
-        {
-          id: '00000000-0005-00cc-0070-00ca00000000',
+            "The mummy lord utters a blasphemous word. Each non-undead creature within 10 feet of the mummy lord that can hear the magical utterance must succeed on a DC 16 Constitution saving throw or be stunned until the end of the mummy lord's next turn."
+        }),
+        S.legendaryRulingOption({
+          creatureIndex: 202,
+          order: 4,
+          chargeId: S.legendaryActionId(202, 500),
+          cost: 2,
           label: 'Channel Negative Energy (Costs 2 Actions)',
           description:
-            "The mummy lord magically unleashes negative energy. Creatures within 60 feet of the mummy lord, including ones behind barriers and around corners, can't regain hit points until the end of the mummy lord's next turn.",
-          order: 4
-        },
-        {
-          id: '00000000-0005-00cd-0070-00ca00000000',
+            "The mummy lord magically unleashes negative energy. Creatures within 60 feet of the mummy lord, including ones behind barriers and around corners, can't regain hit points until the end of the mummy lord's next turn."
+        }),
+        S.legendaryRulingOption({
+          creatureIndex: 202,
+          order: 5,
+          chargeId: S.legendaryActionId(202, 500),
+          cost: 2,
           label: 'Whirlwind of Sand (Costs 2 Actions)',
           description:
-            'The mummy lord magically transforms into a whirlwind of sand, moves up to 60 feet, and reverts to its normal form.',
-          order: 5
-        }
+            'The mummy lord magically transforms into a whirlwind of sand, moves up to 60 feet, and reverts to its normal form.'
+        })
       ],
       ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',

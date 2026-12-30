@@ -989,8 +989,12 @@ only what the record authors: each action Effect of a Feature with `charges` car
 Effect without one spends nothing. So one use is one Effect: alternatives of one Feature (a dragon's two Breath
 Weapons) each spend from the shared charge, and an option that runs another action states its cost on the
 `actionReference` instead. `auditCreatureLimitedUses` (`packages/source-data/src/srd/audit.ts`) fails any charged
-Feature with an action Effect, its own or an option's, that does not spend that charge; it holds no exception
-list. A Feature with charges and no action Effect (Legendary Resistance, Relentless, a description-only option)
+Feature with an action Effect, its own or an option's, that does not spend that charge, and any option of a
+charged Feature that neither names an `actionReference` nor has an action Effect spending that charge (RULES-7);
+it holds no exception list. An option the GM runs from its book text (a dragon's Detect, the Mummy Lord's
+Blinding Dust) is a free action whose one outcome is a GM ruling carrying that text, built by
+`legendaryRulingOption` (`packages/source-data/src/srd/creatures/shared.ts`), so the window offers it and taking
+it spends its cost. A Feature with charges and no action Effect and no options (Legendary Resistance, Relentless)
 is spent by its own mechanism or by the GM. What gives a use back is the charge's reset: a Recharge Feature keeps
 a `MANUAL` charge and names its Recharge lifecycle definition, so the turn-start roll restores it; a printed
 N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's

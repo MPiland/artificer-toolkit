@@ -391,12 +391,14 @@ export const adultGreenDragon: CreatureAuthored = {
     {
       id: S.featureId(9, 9),
       options: [
-        {
-          id: '00000000-0005-00c9-0070-000900000000',
+        S.legendaryRulingOption({
+          creatureIndex: 9,
+          order: 1,
+          chargeId: S.legendaryActionId(9, 21),
+          cost: 1,
           label: 'Detect',
-          description: 'The dragon makes a Wisdom (Perception) check.',
-          order: 1
-        },
+          description: 'The dragon makes a Wisdom (Perception) check.'
+        }),
         {
           id: '00000000-0005-00ca-0070-000900000000',
           label: 'Tail Attack',

@@ -72,7 +72,8 @@ import {
 
 export { SRD_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 
-export { manualAdjudicationEffect } from '../srd-effect-builders.js'
+import { manualAdjudicationEffect } from '../srd-effect-builders.js'
+export { manualAdjudicationEffect }
 
 export {
   DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
@@ -735,6 +736,44 @@ export function legendaryActionId(creatureIndex: number, localIndex: number) {
   return localId(5, creatureIndex, localIndex)
 }
 
+/**
+ * A Legendary Action option the GM runs from its book text. Taking it spends `cost` of the
+ * Feature's legendary actions, as every option of a limited-use Feature does (D244). The option
+ * uses local index 200 + `order`, its Effect 400 + `order` and that Effect's range 420 + `order`.
+ */
+export function legendaryRulingOption(input: {
+  creatureIndex: number
+  order: number
+  chargeId: string
+  cost: number
+  label: string
+  description: string
+}) {
+  return {
+    id: legendaryActionId(input.creatureIndex, 200 + input.order),
+    label: input.label,
+    description: input.description,
+    order: input.order,
+    effects: [
+      manualAdjudicationEffect({
+        id: legendaryActionId(input.creatureIndex, 400 + input.order),
+        invocation: {
+          kind: 'ACTION',
+          triggerCode: TRIGGER.ACTIVATED,
+          activation: { code: ACTIVATION_CODE.FREE },
+          range: {
+            id: legendaryActionId(input.creatureIndex, 420 + input.order),
+            rangeKind: RANGE_KIND.SELF
+          },
+          resourceUse: { chargeId: input.chargeId, cost: input.cost }
+        },
+        label: input.label,
+        reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+        instructions: input.description
+      })
+    ]
+  }
+}
 function proficiencyId(creatureIndex: number, localIndex: number) {
   return localId(7, creatureIndex, localIndex)
 }

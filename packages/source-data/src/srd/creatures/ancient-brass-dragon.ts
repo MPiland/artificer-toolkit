@@ -485,12 +485,14 @@ export const ancientBrassDragon: CreatureAuthored = {
     {
       id: S.featureId(16, 11),
       options: [
-        {
-          id: '00000000-0005-00c9-0070-001000000000',
+        S.legendaryRulingOption({
+          creatureIndex: 16,
+          order: 1,
+          chargeId: S.legendaryActionId(16, 21),
+          cost: 1,
           label: 'Detect',
-          description: 'The dragon makes a Wisdom (Perception) check.',
-          order: 1
-        },
+          description: 'The dragon makes a Wisdom (Perception) check.'
+        }),
         {
           id: '00000000-0005-00ca-0070-001000000000',
           label: 'Tail Attack',

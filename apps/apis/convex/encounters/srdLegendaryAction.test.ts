@@ -174,9 +174,9 @@ describe('seeded SRD Legendary Actions in the room (D51 option B)', () => {
     const before = await characterAfter(base)
     const choice = await executeInRoom(base.owner.caller, advance(base))
     const { pending, option } = tailAttack(choice)
-    // Detect has no executable effect, and Wing Attack's area centers on a token the dragon lacks
-    // here, so only the Tail runs.
-    expect(pending.options.map((entry) => entry.label)).toEqual(['Tail Attack'])
+    // Detect is a GM ruling that spends 1 (RULES-7). Wing Attack's area centers on a token the
+    // dragon lacks here, so it is not offered.
+    expect(pending.options.map((entry) => entry.label).sort()).toEqual(['Detect', 'Tail Attack'])
     expect(option).toMatchObject({ featureCost: 1, targetActorIds: [base.characterActor.id] })
     // An ungranted Creature's choice stays with the GM.
     await expect(pendingFor(base, base.player.caller)).resolves.toBeNull()
@@ -233,7 +233,7 @@ describe('seeded SRD Legendary Actions in the room (D51 option B)', () => {
         command: { ...advance(base).command, expectedVersion: granted.projection.version }
       }
       const choice = await executeInRoom(base.owner.caller, advanceInput)
-      const { option } = tailAttack(choice)
+      const { pending, option } = tailAttack(choice)
       const pick = respond(base, choice, {
         kind: 'LEGENDARY_OPTION',
         optionId: option.optionId,
@@ -243,7 +243,7 @@ describe('seeded SRD Legendary Actions in the room (D51 option B)', () => {
       // the choice nor allowed to answer it, and the refusal leaves the choice pending.
       await expect(pendingFor(base, base.dragonController.caller)).resolves.toMatchObject({
         kind: 'LEGENDARY_ACTION_CHOICE',
-        options: [option]
+        options: pending.options
       })
       await expect(pendingFor(base, base.player.caller)).resolves.toBeNull()
       await expect(executeInRoom(base.player.caller, pick)).rejects.toThrow()

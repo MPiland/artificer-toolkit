@@ -577,29 +577,14 @@ export const vampire: CreatureAuthored = {
     {
       id: S.featureId(277, 17),
       options: [
-        {
-          id: '00000000-0005-00c9-0070-011500000000',
-          label: 'Move',
-          description: 'The vampire moves up to its speed without provoking opportunity attacks.',
+        S.legendaryRulingOption({
+          creatureIndex: 277,
           order: 1,
-          // A legendary action's cost and window are the Feature's own economy, which no granted
-          // action expresses, so the GM runs the move (D187a).
-          effects: [
-            S.manualAdjudicationEffect({
-              id: '00000000-0002-00f2-0070-011500000000',
-              invocation: {
-                kind: 'PASSIVE',
-                triggerCode: 'ACTIVATED',
-                range: { id: '00000000-0002-00f3-0070-011500000000', rangeKind: 'SELF' },
-                targeting: { selectionKind: 'SELF' }
-              },
-              label: 'Move without provoking opportunity attacks',
-              reasonCode: 'GM_CHOICE',
-              instructions:
-                'The vampire moves up to its speed without provoking opportunity attacks.'
-            })
-          ]
-        },
+          chargeId: S.legendaryActionId(277, 23),
+          cost: 1,
+          label: 'Move',
+          description: 'The vampire moves up to its speed without provoking opportunity attacks.'
+        }),
         {
           id: '00000000-0005-00ca-0070-011500000000',
           label: 'Unarmed Strike',
