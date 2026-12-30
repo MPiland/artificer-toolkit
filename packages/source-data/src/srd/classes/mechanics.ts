@@ -221,6 +221,111 @@ export function gmRulingEffect(input: {
  * Land's Stride (Circle of the Land, Ranger): the engine has no terrain-cost option or plant-source
  * save qualifier, so the whole feature is a GM ruling (D187a).
  */
+/**
+ * A reckless attack, as a free use on the holder's own turn: advantage on its melee weapon attack
+ * rolls this turn (those using `ability`, when one is named), and advantage on every attack roll
+ * against it until the start of its next turn. Each grant sits in its own path and result block, so
+ * each ends on its own (RULES-6.1).
+ */
+export function recklessAttackEffect(input: {
+  /** Ids for the effect's rows; entries 1 to 15 are used. */
+  id: (entry: number) => string
+  ability?: SrdAbilityCode
+}): EffectAuthored {
+  const { id } = input
+  const grant = { grantKind: GRANT_KIND.MODIFIER_GRANT, modifierKind: MODIFIER_KIND.ROLL_INFLUENCE }
+  const granted = {
+    payload: { influence: 'ADVANTAGE' as const },
+    scope: MODIFIER_SCOPE_KIND.GLOBAL,
+    selectionKind: AUTHORING_SELECTION_KIND.GRANTED
+  }
+  const path = {
+    pathCode: PATH_CODE.ON_USE,
+    groupType: PATH_GROUP_TYPE.SINGLE,
+    originKind: 'SOURCE' as const,
+    selectionKind: 'FIXED' as const
+  }
+  return {
+    id: id(1),
+    order: 1,
+    invocation: {
+      kind: 'ACTION',
+      triggerCode: TRIGGER.ACTIVATED,
+      activation: { code: ACTIVATION_CODE.FREE },
+      range: { id: id(2), rangeKind: RANGE_KIND.SELF },
+      targeting: { selectionKind: TARGET_SELECTION_KIND.SELF }
+    },
+    paths: [
+      {
+        ...path,
+        id: id(3),
+        order: 1,
+        results: [
+          {
+            id: id(4),
+            order: 1,
+            resultKind: 'SINGLE',
+            // "During this turn": the turn it is used on.
+            duration: { id: id(5), durationKind: DURATION_KIND.TURN, amount: 1 },
+            lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } },
+            outcomes: [
+              {
+                id: id(6),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: [
+                    {
+                      ...grant,
+                      ...granted,
+                      id: id(7),
+                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                      domain: {
+                        attackDomain: ATTACK_DOMAIN_CODE.MELEE,
+                        ...(input.ability && { ability: input.ability })
+                      },
+                      order: 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        ...path,
+        id: id(15),
+        order: 2,
+        results: [
+          {
+            id: id(8),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: id(9), durationKind: DURATION_KIND.ROUND, amount: 1 },
+            lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' } },
+            outcomes: [
+              {
+                id: id(10),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
+                    ...grant,
+                    ...granted,
+                    id: id(11 + index),
+                    valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
+                    domain: { attackDomain, requiresHolderSeesAttacker: false },
+                    order: index + 1
+                  }))
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+
 export const landsStrideRuling =
   'Nonmagical difficult terrain costs you no extra movement, and nonmagical plants neither slow nor harm you. You have advantage on saving throws against plants magically created or manipulated to impede movement, such as those of entangle. The GM applies the movement and the advantage.'
 

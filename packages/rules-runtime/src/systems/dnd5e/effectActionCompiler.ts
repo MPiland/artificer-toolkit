@@ -80,6 +80,7 @@ import {
   relationshipStateGraph
 } from './effectActionRelationshipGraphs.js'
 import {
+  appliedConditions,
   directResultSequence,
   holdsOneResultBlock,
   mergeDirectResultGraphs,
@@ -546,18 +547,6 @@ function compileSequentialComposition(
 
 function holdsLastingEffect(action: Dnd5eCompiledEffectActionSource): boolean {
   return dnd5eLifetime(action, LIFETIME_CANDIDATES) !== null
-}
-
-function compileDirectResultSequence(
-  results: readonly Dnd5eCompiledEffectActionSource[]
-): ServerPublishedRuleDefinitionDto {
-  return mergeDirectResultGraphs(
-    results.map((result) => {
-      // The sequence's own maintained effect was checked once for the whole action.
-      const { requiresConcentration: _concentration, ...effect } = result.compiledEffect
-      return compileEffectActionGraph({ ...result, compiledEffect: effect }).definition
-    })
-  )
 }
 
 export function relationshipPlan(action: Dnd5eCompiledEffectActionSource):
@@ -2380,7 +2369,19 @@ function compileEffectActionGraph(
     return compileSequentialComposition(action, composition)
   }
   const results = directResultSequence(action, holdsLastingEffect)
-  if (results) return compileDirectResultSequence(results)
+  if (results)
+    return mergeDirectResultGraphs(
+      action,
+      results.map((result) => {
+        // The sequence's own maintained effect was checked once for the whole action.
+        const { requiresConcentration: _concentration, ...effect } = result.compiledEffect
+        return {
+          definition: compileEffectActionGraph({ ...result, compiledEffect: effect }).definition,
+          conditions: appliedConditions(result, supported),
+          lasting: holdsLastingEffect(result)
+        }
+      })
+    )
   if (isExactImmediateFollowUpSaveAction(action) || repeatingDirectFollowUpSavePlan(action)) {
     refuseDirectGates(gates)
     return compileDnd5eEffectActionTestTemplate({ action }).published
@@ -2413,12 +2414,7 @@ function compileEffectActionGraph(
         'D&D conditions and grants of one result block need one effect that holds them all until they end.'
       )
     // The plan holds the grants; each condition is applied as a failed save's or a hit's is.
-    const conditions = action.compiledEffect.entries.flatMap((entry) =>
-      'outcome' in entry && entry.outcome.effectKind === 'CONDITION'
-        ? [{ entry, outcome: supported(singleEntryAction(action, entry)) }]
-        : []
-    )
-    const definition = conditionBlockGraphDefinition(action, conditions)
+    const definition = conditionBlockGraphDefinition(action, appliedConditions(action, supported))
     return bindMovementInterruptionOutput({ action, published: publishedGraph(definition) })
   }
   const outcome = supported(action)

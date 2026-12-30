@@ -18,6 +18,7 @@ import type {
 } from './characterActionCapabilityDiscovery.js'
 import {
   CharacterRuleActionUnsupportedCompilationError,
+  type CharacterRuleActionActiveEffectPlan,
   type CharacterRuleActionExecutionPlan,
   type CharacterRuleActionSystemAdapter
 } from './characterRuleActionSystemAdapter.js'
@@ -229,10 +230,25 @@ function assertDescriptorAlignment(input: {
   }
 }
 
+/** The plan fields that read an input the cast supplies once, or a state an actor holds once. */
+const PER_CAST_CONTRIBUTIONS = [
+  'chosenItem',
+  'concealmentContribution',
+  'actorLinkContribution',
+  'creatureFormContribution',
+  'actorRelationshipContribution',
+  'playAbsenceContribution',
+  'objectManifestationContribution'
+] as const satisfies readonly (keyof CharacterRuleActionActiveEffectPlan)[]
+
+const carriesRiders = (plan: CharacterRuleActionActiveEffectPlan) =>
+  plan.marginRiders.length > 0 || Boolean(plan.sourceImmunity || plan.repeatCarrier)
+
 /**
- * The plans that run an action: its execution plan and its active-effect plans. An action holds at
- * most one plan for every target, or one plan per hit-point tier (a tiered result), or one plan per
- * roll-table row that holds an effect (a table result), and no other.
+ * The plans that run an action: its execution plan and its active-effect plans. An action holds any
+ * number of plans (RULES-6.1): each makes its own effect, which ends on its own terms. The limits
+ * are counted per outcome, over the plans one outcome can select together: plans of different
+ * hit-point tiers, different roll-table rows or result paths that share none never meet.
  */
 function compileActionPlans(
   adapter: CharacterRuleActionSystemAdapter,
@@ -251,23 +267,50 @@ function compileActionPlans(
   const activeEffectPlans = adapter.activeEffectPlans?.({ action: descriptor, published }) ?? []
   const hitPointTiers = hitPointTierCeilings(descriptor.compiledEffect.entries)
   const tiered = hitPointTiers.length > 0
-  const rowed = activeEffectPlans.some((plan) => plan.rollTableRow)
   if (
-    tiered
-      ? activeEffectPlans.some(
-          (plan) => !plan.hitPointTier || !hitPointTiers.includes(plan.hitPointTier.atMost)
-        ) ||
-        new Set(activeEffectPlans.map((plan) => plan.hitPointTier?.atMost)).size !==
-          activeEffectPlans.length
-      : rowed
-        ? activeEffectPlans.some((plan) => !plan.rollTableRow || plan.hitPointTier) ||
-          new Set(activeEffectPlans.map((plan) => plan.rollTableRow?.min)).size !==
-            activeEffectPlans.length
-        : activeEffectPlans.length > 1 || activeEffectPlans.some((plan) => plan.hitPointTier)
+    activeEffectPlans.some(
+      (plan) => plan.hitPointTier && !hitPointTiers.includes(plan.hitPointTier.atMost)
+    )
   ) {
     throw new CharacterRuleActionUnsupportedCompilationError(
-      'Character actions support at most one active-effect plan, or one per hit-point tier or roll-table row.'
+      'An active-effect plan names a hit-point tier its action does not have.'
     )
+  }
+  for (const [index, plan] of activeEffectPlans.entries()) {
+    for (const other of activeEffectPlans.slice(index + 1)) {
+      // Plans of different tiers, different table rows or result paths that share none never meet.
+      if (
+        (plan.hitPointTier &&
+          other.hitPointTier &&
+          other.hitPointTier.atMost !== plan.hitPointTier.atMost) ||
+        (plan.rollTableRow &&
+          other.rollTableRow &&
+          other.rollTableRow.min !== plan.rollTableRow.min) ||
+        (plan.resultGate &&
+          other.resultGate &&
+          !plan.resultGate.paths.some((path) => other.resultGate!.paths.includes(path)))
+      )
+        continue
+      if (
+        plan.conditionContributions?.some(({ conditionId }) =>
+          other.conditionContributions?.some((held) => held.conditionId === conditionId)
+        )
+      ) {
+        throw new CharacterRuleActionUnsupportedCompilationError(
+          'Two lasting effects of one outcome cannot hold the same condition: put it in one result block.'
+        )
+      }
+      if (carriesRiders(plan) && carriesRiders(other)) {
+        throw new CharacterRuleActionUnsupportedCompilationError(
+          'Only one lasting effect of an outcome can carry riders or a source immunity.'
+        )
+      }
+      if (PER_CAST_CONTRIBUTIONS.some((key) => plan[key] && other[key])) {
+        throw new CharacterRuleActionUnsupportedCompilationError(
+          'One outcome holds at most one chosen item, concealment, link, form, relationship, removal from play or object.'
+        )
+      }
+    }
   }
   // A grant freezes its own graph and reads only the TEST's hit path, a condition's repeated
   // save is its own graph that reads only the cast's save DC, and a creature form, GM ruling,

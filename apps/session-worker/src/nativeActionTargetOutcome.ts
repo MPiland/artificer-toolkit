@@ -109,17 +109,19 @@ export function planNativeActionTargetOutcome(input: {
     effects.recurringEffect &&
     createNativeActiveEffect(effects.recurringEffect, {
       ...effectInput,
-      maintainedEffectStateId: input.maintainedState?.id,
+      maintainedEffectStateId: effects.recurringMaintained ? input.maintainedState?.id : undefined,
       id: input.recurringEffectId
     })
   const riderEffects = createLinkedRiders(
     effects.riderEffects,
     recurringEffect,
-    (plan) =>
+    (plan, index) =>
       plan &&
       createNativeActiveEffect(plan, {
         ...effectInput,
-        maintainedEffectStateId: effects.riderMaintained ? input.maintainedState?.id : undefined
+        maintainedEffectStateId: effects.riderMaintained[index]
+          ? input.maintainedState?.id
+          : undefined
       })
   )
   const create = ({ id, plan }: PlannedEffect) =>

@@ -173,7 +173,7 @@ describe('immunity to a source after a successful save (SPELLS-31.T5l, D156)', (
   it('makes a target that saves immune to this roarer’s Roar for its hour, outliving the action', async () => {
     const saved = await roar(19)
     expect(saved.conditionIds).toEqual([])
-    expect(saved.effects.riderMaintained).toBe(false)
+    expect(saved.effects.riderMaintained).toEqual([false])
     expect(saved.effects.riderEffects[0]?.definition).toMatchObject({
       origin: { sourceActorId: SOURCE_ID },
       recurrence: { expiration: { kind: 'TICKS', initialRemaining: 600 } },

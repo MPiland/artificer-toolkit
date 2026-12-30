@@ -1634,9 +1634,20 @@ list: the plans of the tier the target's hit points pick (`selectHitPointTierPla
 roll landed in, plus every plan tied to neither. The entry version changed with the shape, and no stored row
 holds a compiled plan (Character entries are compiled on each load, Creature plans on each use), so nothing is
 migrated; an action paused across the deploy is refused by its currentness checksum, which is why the deploy
-belongs in a window with no unfinished Run ([ADR 0043](../adr/0043-effect-path-results-array.md)). Until the
-later RULES-6 slices the compiler still emits at most one plan outside tiers and rows, and the selector still
-refuses several plans outside a table.
+belongs in a window with no unfinished Run ([ADR 0043](../adr/0043-effect-path-results-array.md)).
+
+**Several plans of one outcome (current, RULES-6.T1b).** One outcome may select several plans, and each becomes
+its own active effect that counts down and ends alone. `prepareNativeActionEffectsPlan` prepares every selected
+plan and names one the lead: the plan that carries riders, else the one that owns the cast's temporary hit
+points (D156), else the first. The others are created beside it, unlinked, so ending one leaves the rest. Each
+plan keeps its own maintenance: a plan that names the Concentration ends with it and a plan that names none
+runs on, so the SRD data test in `srdEffectCompileGolden.test.ts` requires every lasting plan of an SRD
+Concentration spell to name it. The entry compiler checks each pair of plans one outcome can select together
+(plans of different tiers, rows or result paths are exclusive and are not compared): two plans cannot hold the
+same condition ("put it in one result block"), only one can carry riders or a source immunity, and only one can
+hold a chosen item, concealment, link, form, relationship, removal from play or object. Creature plans are
+planned at use, where `prepareNativeActionEffectsPlan` refuses two rider or temporary hit point carriers. A hit
+or a failed save still keeps one end time until RULES-6.T1c.
 
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
@@ -2768,11 +2779,14 @@ side in authored order in one commit. The conditions and grants of one result bl
 (`holdsOneResultBlock`): each condition is a proposal on the `ON_USE` path with its own immunity fact, as a
 failed save's or a hit's conditions are (`conditionBlockGraphDefinition`), and the same `timedConditionPlan`
 holds them with the block's grants and ends them together. Grants alone in a block are one grant
-(`blockGrantEntry`). One end time per action holds here too until RULES-6: more than one result that holds a
-lasting effect is refused with "D&D direct results that last must share one result block, so they end
-together.", conditions in more than one block with "D&D direct results apply their conditions in one result
-block.", and a block the plan cannot hold (a grant beside conditions counted on another creature's turns) with
-"D&D conditions and grants of one result block need one effect that holds them all until they end." The
+(`blockGrantEntry`). Result blocks with different durations are separate lasting effects, each ending on its own
+(RULES-6.T1b): `mergeDirectResultGraphs` runs the conditions of every block as one set of `ON_USE` proposals, so
+each keeps its own immunity fact, and keeps one grant marker node however many blocks grant. A block the plan
+cannot hold (a grant beside conditions counted on another creature's turns) is still refused with
+"D&D conditions and grants of one result block need one effect that holds them all until they end." Barbarian
+Reckless Attack and the Berserker's and Minotaur's Reckless are authored this way (`recklessAttackEffect`, one `ON_USE` path per grant): a
+free use on the holder's own turn whose attack advantage ends with that turn and whose advantage for attackers
+ends at the start of its next. The
 sequential composition (D156) stays its own route: it is one active effect that holds a recurring heal, a grant
 and the temporary hit points it owns, and it takes a heal and a grant before the general split does.
 `noTestResults.test.ts` and the room's `nativeRoomNoTestResults.test.ts` prove it for a Character's and a

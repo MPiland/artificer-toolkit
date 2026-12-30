@@ -10,7 +10,6 @@ import {
   EQUIPMENT_PROPERTY_CODE,
   FEATURE_ATTRIBUTE,
   GRANT_KIND,
-  MANUAL_ADJUDICATION_REASON,
   PATH_CODE,
   PATH_GROUP_TYPE,
   PROFICIENCY_KIND,
@@ -42,7 +41,7 @@ import {
   abilityScoreImprovementOptions,
   attacksPerAttackActionGrant,
   equippedCategoryRestriction,
-  gmRulingEffect
+  recklessAttackEffect
 } from './mechanics.js'
 
 function skillId(code: string): string {
@@ -727,20 +726,11 @@ export const barbarian: ClassAuthored = {
       label: 'Reckless Attack',
       description:
         'Starting at 2nd level, you can throw aside all concern for defense to attack with fierce desperation. When you make your first attack on your turn, you can decide to attack recklessly. Doing so gives you advantage on melee weapon attack rolls using Strength during this turn, but attack rolls against you have advantage until your next turn.',
-      // Its two grants end on different turn boundaries, which one fixed self action cannot hold, so it is a GM ruling (D187a).
+      // Used before the first attack of the turn; only Strength melee weapon attacks gain advantage.
       effects: [
-        gmRulingEffect({
-          ids: {
-            effect: classRowId(B, 0x60, 4),
-            range: classRowId(B, 0x69, 4),
-            path: classRowId(B, 0x90, 1),
-            result: classRowId(B, 0x91, 1),
-            outcome: classRowId(B, 0x94, 1)
-          },
-          label: 'Reckless Attack',
-          instructions:
-            'When you make your first attack on your turn, you can attack recklessly. You then have advantage on melee weapon attack rolls using Strength this turn, and attack rolls against you have advantage until the start of your next turn. The GM applies both.',
-          reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE
+        recklessAttackEffect({
+          id: (entry) => classRowId(B, 0x95, entry),
+          ability: ABILITY_CODE.STRENGTH
         })
       ],
       availableAtLevel: 2,
