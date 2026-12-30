@@ -5,13 +5,20 @@ import { resolveNodeMapSteps, type RuntimeNodeEntry } from '#utils'
 
 type NodeMapEntries = Record<string, RuntimeNodeEntry>
 
+/** A group's map, which it may declare lazily. */
+function childMap(node: object | undefined): { nodes: NodeMapEntries } {
+  if (!node || !('nodes' in node)) throw new Error('Expected a group node.')
+  const { nodes } = node as Extract<RuntimeNodeEntry, { kind: 'GROUP' }>
+  return typeof nodes === 'function' ? nodes() : nodes
+}
+
 /** Every node map the effect editors open, from the effect down. */
 function reachableMaps(root: { nodes: NodeMapEntries }) {
   const maps = new Set<NodeMapEntries>()
   const visit = ({ nodes: map }: { nodes: NodeMapEntries }) => {
     if (maps.has(map)) return
     maps.add(map)
-    for (const node of Object.values(map)) if (node.kind === 'GROUP') visit(node.nodes())
+    for (const node of Object.values(map)) if (node.kind === 'GROUP') visit(childMap(node))
   }
   visit(root)
   const groups = new Set<unknown>(Object.values(EFFECT_FIELD_SECTIONS))
@@ -33,7 +40,7 @@ function dependentsOf(map: NodeMapEntries, field: string) {
     (node) =>
       readPaths(node.showIf, 'LOCAL').includes(field) ||
       (node.kind === 'GROUP' &&
-        Object.values(node.nodes().nodes).some((child) =>
+        Object.values(childMap(node).nodes).some((child) =>
           readPaths(child.showIf, 'PARENT').includes(field)
         ))
   )
@@ -57,7 +64,7 @@ function shownWith(
   return Object.entries(map).flatMap(([id, node]) => {
     if (node.kind !== 'GROUP') return []
     if (['branch', 'summary', 'focused'].includes(String(node.presentation))) return []
-    const nested = node.nodes().nodes
+    const nested = childMap(node).nodes
     if (open.has(nested)) return []
     const through = [...trail, id]
     return [
@@ -108,8 +115,8 @@ describe('effect editor field sections', () => {
 
   // Only the three pages' own headings are checked. Editors nested two levels down may still repeat.
   it("never repeats an effect, path or result page's own heading before a nested effect is chosen", () => {
-    const path = EFFECT_NODE_MAP.nodes.paths.nodes()
-    const pages = { effect: EFFECT_NODE_MAP, path, result: path.nodes.results.nodes() }
+    const path = childMap(EFFECT_NODE_MAP.nodes.paths)
+    const pages = { effect: EFFECT_NODE_MAP, path, result: childMap(path.nodes.results) }
     const repeats = Object.entries(pages).flatMap(([page, { nodes }]) => {
       const own = sectionLabels(nodes)
       return shownWith(nodes).flatMap((nested) =>
