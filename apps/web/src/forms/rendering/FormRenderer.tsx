@@ -68,6 +68,8 @@ function isSameAuthoringLabel(left: string, right: string) {
   return left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase()
 }
 
+const clearedFields = new Intl.ListFormat('en', { type: 'conjunction' })
+
 export function FormRenderer<TValues extends object>({
   defaultValues
 }: FormRendererOptions<TValues>) {
@@ -292,10 +294,10 @@ export function FormRenderer<TValues extends object>({
           closeOnClickOutside={false}
           opened={Boolean(structuralChangeGuard.confirmation)}
           onClose={structuralChangeGuard.cancel}
-          title='Clear hidden values?'
+          title='Clear values?'
         >
           <Text size='sm'>
-            {`Changing ${structuralChangeGuard.confirmation?.label ?? 'this field'} will remove configured values from fields that become hidden.`}
+            {`Changing ${structuralChangeGuard.confirmation?.label ?? 'this field'} will clear ${clearedFields.format(structuralChangeGuard.confirmation?.clearLabels ?? [])}.`}
           </Text>
           <Group justify='flex-end' mt='md'>
             <Button type='button' variant='default' onClick={structuralChangeGuard.cancel}>

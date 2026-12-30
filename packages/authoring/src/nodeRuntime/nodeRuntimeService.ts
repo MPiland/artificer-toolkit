@@ -343,13 +343,80 @@ export async function normalizeNodeRuntimeValues(
   request: NodeRuntimeNormalizeValuesRequestDto
 ): Promise<NodeRuntimeNormalizeValuesResponseDto> {
   const { previousValues, ...current } = nodeRuntimeNormalizeValuesRequestDtoSchema.parse(request)
-  const { values, clearedPaths, refusedPaths } = await normalizeParsedValues(
-    db,
-    current,
-    'EDITOR',
-    previousValues && { ...current, values: previousValues }
-  )
+  if (previousValues) return normalizeEdit(db, current, { ...current, values: previousValues })
+
+  const { values, clearedPaths, refusedPaths } = await normalizeParsedValues(db, current, 'EDITOR')
   return { values, clearedPaths, refusedPaths }
+}
+
+/**
+ * Clears only what the edit made inapplicable: a value the record already held out of place before
+ * the edit is left as it was, for publication to judge. The labels name what goes, so an editor can
+ * ask before it does.
+ */
+async function normalizeEdit(
+  db: NodeRuntimeReader,
+  request: NodeRuntimeResolveRequestDto,
+  previous: NodeRuntimeResolveRequestDto
+): Promise<NodeRuntimeNormalizeValuesResponseDto> {
+  const before = await normalizeParsedValues(db, previous, 'EDITOR')
+  const after = await normalizeParsedValues(db, request, 'EDITOR', previous)
+  const valueAt = (values: unknown, path: RuntimePath) =>
+    JSON.stringify(getValueAtPath(values, path))
+  const stale = new Set(before.clearedPaths.map((path) => JSON.stringify(path)))
+  const isNew = (path: RuntimePath) =>
+    !stale.has(JSON.stringify(path)) || valueAt(before.values, path) !== valueAt(after.values, path)
+  const clearedPaths = after.clearedPaths.filter(isNew)
+
+  const values = clearedPaths.reduce<Record<string, unknown>>(
+    (result, path) => {
+      const kept = getValueAtPath(after.values, path)
+      return kept === undefined
+        ? clearValuesAtPaths(result, [path]).values
+        : setValueAtPath(result, path, kept)
+    },
+    isRuntimeRecord(request.values) ? request.values : {}
+  )
+
+  return {
+    values,
+    clearedPaths,
+    refusedPaths: after.refusedPaths.filter(isNew),
+    clearedLabels: clearedPaths.length
+      ? await nameHeldPaths(db, previous, request.values, clearedPaths)
+      : []
+  }
+}
+
+/** What the fields holding a value at these paths were called where the author last saw them. */
+async function nameHeldPaths(
+  db: NodeRuntimeReader,
+  seen: NodeRuntimeResolveRequestDto,
+  values: unknown,
+  paths: readonly RuntimePath[]
+): Promise<string[]> {
+  const model = await resolveNodeRuntime(db, seen)
+  const nodes = [{ path: [] as RuntimePath, steps: model.steps }, ...model.scopes].flatMap((scope) =>
+    scope.steps.flatMap((step) =>
+      step.sections.flatMap((section) =>
+        section.nodes.map((node) => ({ ...node, path: [...scope.path, ...node.path] }))
+      )
+    )
+  )
+  const labels = paths
+    .filter((path) => holdsValue(getValueAtPath(values, path)))
+    .map((path) => {
+      const key = JSON.stringify(path)
+      const at = nodes.filter((node) => JSON.stringify(node.path) === key)
+      return (at.find((node) => node.visible) ?? at[0])?.label ?? String(path.at(-1))
+    })
+  return [...new Set(labels)]
+}
+
+function holdsValue(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0
+  if (isRuntimeRecord(value)) return Object.values(value).some(holdsValue)
+  return value !== undefined && value !== null && value !== ''
 }
 
 /**
