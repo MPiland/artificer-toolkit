@@ -79,7 +79,9 @@ function classDraftData(published: boolean) {
   ]
   return {
     ...loaderData,
-    draft: published ? draft : { ...draft, baseActiveUpdatedAt: null, draftState: 'DRAFT_ONLY' },
+    draft: published
+      ? draft
+      : { ...draft, baseActiveUpdatedAt: null, draftState: 'DRAFT_ONLY' as const },
     response: published ? loaderData.response : null
   }
 }

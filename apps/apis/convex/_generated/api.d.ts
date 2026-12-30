@@ -308757,6 +308757,7 @@ export declare const internal: {
               effect_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              effects?: Array<Record<string, string | number | boolean | null>>;
               equipment?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308916,6 +308917,7 @@ export declare const internal: {
               | "effect_paths"
               | "effect_result_block_outcomes"
               | "effect_result_blocks"
+              | "effects"
               | "equipment"
               | "equipment_effects"
               | "equipment_features"

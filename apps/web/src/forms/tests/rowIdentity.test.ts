@@ -15,7 +15,7 @@ function listMissing(mapId: string, value: unknown, at: string): string[] {
     )
     const rows = Array.isArray(stored) ? stored : stored ? [stored] : []
     return rows.flatMap((row) => [
-      ...(isMissingRowIdentity({ mapId: child.mapId, steps: [], clearPaths: [] }, row)
+      ...(isMissingRowIdentity({ mapId: child.mapId, steps: [], clearPaths: [], scopes: [] }, row)
         ? [`${at}.${node.path.join('.')}<${child.mapId}>`]
         : []),
       ...listMissing(child.mapId, row, `${at}.${node.path.join('.')}`)

@@ -64,6 +64,7 @@ import type {
   DamageBonusAuthored,
   DegradeEquipmentDestroyWhenAuthored,
   DurationAuthored,
+  EndEffectsSelectorAuthored,
   EquipmentEffectAuthored,
   ExistsConditionAuthored,
   FacetAuthored,
