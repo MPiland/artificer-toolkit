@@ -212,7 +212,7 @@ export const darkmantle: CreatureAuthored = {
             kind: 'ACTION' as const,
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
-              code: S.ACTIVATION_CODE.BONUS_ACTION,
+              code: S.ACTIVATION_CODE.ACTION,
               amount: 1
             },
             range: { id: S.actionId(6527, 8), rangeKind: S.RANGE_KIND.SELF },

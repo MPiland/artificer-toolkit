@@ -237,7 +237,7 @@ export const roper: CreatureAuthored = {
             },
             range: {
               id: S.actionId(7072, 10),
-              rangeKind: S.RANGE_KIND.SPECIAL
+              rangeKind: S.RANGE_KIND.SELF
             }
           },
           paths: [

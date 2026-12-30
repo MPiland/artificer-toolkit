@@ -161,7 +161,7 @@ export const duergar: CreatureAuthored = {
             kind: 'ACTION' as const,
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
-              code: S.ACTIVATION_CODE.BONUS_ACTION,
+              code: S.ACTIVATION_CODE.ACTION,
               amount: 1
             },
             range: {

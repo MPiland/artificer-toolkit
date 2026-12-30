@@ -4,7 +4,6 @@ import {
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
   EFFECT_KIND,
-  MEASUREMENT_UNIT_CODE,
   RANGE_KIND,
   SUBJECT,
   TRIGGER,
@@ -47,9 +46,7 @@ export const locateObject: SpellAuthored = {
         },
         range: {
           id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x211, 1),
-          rangeKind: RANGE_KIND.DISTANCE,
-          amount: 1000,
-          unit: MEASUREMENT_UNIT_CODE.FEET
+          rangeKind: RANGE_KIND.SELF
         },
         targeting: {
           selectionKind: 'SELF'
@@ -78,7 +75,7 @@ export const locateObject: SpellAuthored = {
                 label: 'Reveal the Object\u0027s Direction',
                 reasonCode: 'EXTERNAL_WORLD_STATE' as const,
                 instructions:
-                  'The spell can locate a specific object known to you, as long as you have seen it up close-within 30 feet-at least once.'
+                  "You sense the direction to the object's location, as long as that object is within 1,000 feet of you. The spell can locate a specific object known to you, as long as you have seen it up close-within 30 feet-at least once."
               }
             ]
           }

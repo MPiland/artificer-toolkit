@@ -4,7 +4,6 @@ import {
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
   EFFECT_KIND,
-  MEASUREMENT_UNIT_CODE,
   RANGE_KIND,
   SUBJECT,
   TRIGGER,
@@ -47,9 +46,7 @@ export const locateCreature: SpellAuthored = {
         },
         range: {
           id: spellChildId(SPELL_IDS.LOCATE_CREATURE, 0x211, 1),
-          rangeKind: RANGE_KIND.DISTANCE,
-          amount: 1000,
-          unit: MEASUREMENT_UNIT_CODE.FEET
+          rangeKind: RANGE_KIND.SELF
         },
         targeting: {
           selectionKind: 'SELF'
@@ -78,7 +75,7 @@ export const locateCreature: SpellAuthored = {
                 label: 'Reveal the Creature\u0027s Direction',
                 reasonCode: 'EXTERNAL_WORLD_STATE' as const,
                 instructions:
-                  'The spell can locate a specific creature known to you, or the nearest creature of a specific kind (such as a human or a unicorn), so long as you have seen such a creature up close-within 30 feet-at least once.'
+                  "You sense the direction to the creature's location, as long as that creature is within 1,000 feet of you. The spell can locate a specific creature known to you, or the nearest creature of a specific kind (such as a human or a unicorn), so long as you have seen such a creature up close-within 30 feet-at least once."
               }
             ]
           }

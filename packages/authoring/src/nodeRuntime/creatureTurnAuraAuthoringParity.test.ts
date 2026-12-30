@@ -162,14 +162,15 @@ describe('Creature start-of-turn auras and the rulings around them (D156)', () =
     await expectAuthoringParity(authored)
   })
 
-  it('keeps Darkness Aura a bonus-action concentration zone around the darkmantle, once a day', async () => {
+  it('keeps Darkness Aura an action holding a concentration zone around the darkmantle, once a day', async () => {
     const darkness = feature(darkmantle, 'Darkness Aura (1/Day)')
     const effect = darkness.effects?.[0]
     const path = effect?.paths[0]
     const block = path?.selectionKind === 'FIXED' ? path.resultBlock : undefined
     expect(effect?.invocation).toMatchObject({
       kind: 'ACTION',
-      activation: { code: 'BONUS_ACTION' }
+      // Printed under Actions.
+      activation: { code: 'ACTION' }
     })
     expect(darkness.charges).toMatchObject({ amount: 1, resetKind: 'LONG_REST' })
     expect(block).toMatchObject({
