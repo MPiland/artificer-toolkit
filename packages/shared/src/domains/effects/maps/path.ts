@@ -764,7 +764,7 @@ function registerOutcomeFields(
           ]
         },
         {
-          requiredIf: true,
+          blankMeans: 'NONE',
           showIf: damageOrHeal
         }
       )

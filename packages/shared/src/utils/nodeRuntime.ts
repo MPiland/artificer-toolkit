@@ -255,3 +255,28 @@ function clearValueAtPath(value: unknown, path: RuntimePath): { value: unknown; 
   nextRecord[head] = child.value
   return { value: nextRecord, cleared: true }
 }
+
+export function setValueAtPath(
+  source: Record<string, unknown>,
+  path: RuntimePath,
+  value: unknown
+): Record<string, unknown> {
+  const nextValue = setValueAtPathSegment(source, path, value)
+  return isRuntimeRecord(nextValue) ? nextValue : source
+}
+
+function setValueAtPathSegment(source: unknown, path: RuntimePath, value: unknown): unknown {
+  if (path.length === 0) return value
+
+  const [head, ...tail] = path
+
+  if (typeof head === 'number') {
+    const nextArray = Array.isArray(source) ? [...source] : []
+    nextArray[head] = setValueAtPathSegment(nextArray[head], tail, value)
+    return nextArray
+  }
+
+  const nextRecord = isRuntimeRecord(source) ? { ...source } : {}
+  nextRecord[head] = setValueAtPathSegment(nextRecord[head], tail, value)
+  return nextRecord
+}
