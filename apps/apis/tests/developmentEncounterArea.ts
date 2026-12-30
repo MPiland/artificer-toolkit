@@ -183,7 +183,16 @@ export async function verifyEncounterArea({
         value: pending.request.max
       }
     } else if (pending?.kind === 'INITIATIVE_ORDER') {
-      const entityId = pending.optionIds[0]
+      // Every roll is the die's maximum, so equal modifiers tie. The tie is settled in a fixed order,
+      // the enemy just before the caster, because step 6 ends the enemy's turn into the caster's.
+      const { actors } = encounterGmProjectionDtoSchema.parse(started.projection)
+      const rank = (actorId: string) => {
+        const sourceId = actors.find((actor) => actor.id === actorId)?.sourceId
+        return sourceId === enemyId ? 0 : sourceId === casterId ? 1 : 2
+      }
+      const [entityId] = [...pending.optionIds].sort(
+        (left, right) => rank(left) - rank(right) || left.localeCompare(right)
+      )
       if (!entityId) throw new Error('Area fixture has no initiative choice.')
       resolution = { kind: 'INITIATIVE_ENTITY', requestId: pending.requestId, entityId }
     } else {
@@ -451,27 +460,27 @@ export async function verifyEncounterArea({
       const last = await controls.answerSave('OWNER', enemy.label, 20)
       assert.equal(last.result.occurrence?.status, 'COMPLETE')
       await checkpoint()
-      // The caster spent its Acid Breath in step 1 (D244): when the next turn is its own, the turn
-      // start first asks the GM its Recharge roll, and a 1 leaves the breath spent.
+      // The caster spent its Acid Breath in step 1 (D244) and its turn is next, so the turn start
+      // first asks the GM its Recharge roll, and a 1 leaves the breath spent.
       const recharge = await owner.query(api.encounters.pendingReads.pendingRuleOccurrence, {
         encounterId: run.id
       })
-      if (recharge?.kind === 'RECHARGE_EVIDENCE') {
-        assert.equal(recharge.rollerActorId, caster.id)
-        await owner.mutation(executeEncounterCommand, {
-          command: {
-            type: 'RESOLVE_RULE_OCCURRENCE',
-            encounterId: run.id,
-            commandId: crypto.randomUUID(),
-            expectedVersion: recharge.encounterVersion,
-            correlationId: null,
-            occurrenceId: recharge.occurrenceId,
-            expectedOccurrenceVersion: recharge.occurrenceVersion,
-            resolution: { kind: 'ENTER_INTEGER', requestId: recharge.request.requestId, value: 1 }
-          }
-        })
-        await checkpoint()
-      }
+      if (recharge?.kind !== 'RECHARGE_EVIDENCE')
+        throw new Error('The caster turn must open on its Recharge roll.')
+      assert.equal(recharge.rollerActorId, caster.id)
+      await owner.mutation(executeEncounterCommand, {
+        command: {
+          type: 'RESOLVE_RULE_OCCURRENCE',
+          encounterId: run.id,
+          commandId: crypto.randomUUID(),
+          expectedVersion: recharge.encounterVersion,
+          correlationId: null,
+          occurrenceId: recharge.occurrenceId,
+          expectedOccurrenceVersion: recharge.occurrenceVersion,
+          resolution: { kind: 'ENTER_INTEGER', requestId: recharge.request.requestId, value: 1 }
+        }
+      })
+      await checkpoint()
       const ended = encounterGmProjectionDtoSchema.parse(
         await owner.query(api.encounters.projectionReads.get, { encounterId: run.id })
       )
