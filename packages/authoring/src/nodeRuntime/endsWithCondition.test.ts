@@ -28,7 +28,7 @@ const inputNamed = async (
   const node = (await resolveOutcome(values, ancestors)).find(
     (candidate) => candidate.path.join('.') === path
   )
-  if (node?.kind !== 'INPUT') throw new Error(`${path} is not an input.`)
+  if (node?.kind !== 'INPUT' || !('options' in node)) throw new Error(`${path} is not a select.`)
   return node
 }
 
@@ -65,7 +65,7 @@ describe('the condition another condition ends with', () => {
         .flatMap((step) => step.sections.flatMap((section) => section.nodes))
         .find((node) => node.path.join('.') === 'endsWithOutcomeId')
 
-      expect(picker?.kind === 'INPUT' && picker.options).toEqual([
+      expect(picker && 'options' in picker && picker.options).toEqual([
         { value: 'failed', label: first!.label }
       ])
     }

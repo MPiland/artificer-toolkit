@@ -11,7 +11,7 @@ export function StructuralChangeConfirmationModal({ guard }: { guard: Structural
       closeOnClickOutside={false}
       opened={Boolean(guard.confirmation)}
       onClose={guard.cancel}
-      title='Clear values?'
+      title='Clear hidden values?'
     >
       <Text size='sm'>
         {`Changing ${guard.confirmation?.label ?? 'this field'} will clear ${fields.format(guard.confirmation?.clearLabels ?? [])}.`}
