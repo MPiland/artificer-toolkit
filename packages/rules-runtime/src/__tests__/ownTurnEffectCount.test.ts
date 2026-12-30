@@ -27,13 +27,13 @@ import { plannedTimedCondition } from '../testing/plannedTimedCondition.js'
 const CASTER_ID = testUuid(0x7a01)
 const ALLY_ID = testUuid(0x7a02)
 
-type Result = SpellAuthored['effects'][number]['paths'][number]['results'][number]
+type Result = NonNullable<SpellAuthored['effects']>[number]['paths'][number]['results'][number]
 
 /** The spell with every result block rewritten by `rewrite`, as an author would from core options. */
 function authored(spell: SpellAuthored, rewrite: (result: Result) => Result): SpellAuthored {
   return {
     ...spell,
-    effects: spell.effects.map((effect) => ({
+    effects: (spell.effects ?? []).map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) => ({ ...path, results: path.results.map(rewrite) }))
     }))
