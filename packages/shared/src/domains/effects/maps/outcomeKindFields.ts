@@ -16,7 +16,7 @@ export function registerOutcomeKindFields(
   logic: OutcomeNodeMapApi['logic'],
   data: OutcomeNodeMapApi['data']
 ) {
-  registerConditionOutcomeFields(map, nodes, cond, logic)
+  registerConditionOutcomeFields(map, nodes, cond, logic, data)
   registerEndEffectsOutcomeFields(map, nodes, cond, data)
   registerHealOutcomeFields(map, nodes, cond, logic)
   registerImposeRollModeOutcomeFields(map, nodes, cond, data)

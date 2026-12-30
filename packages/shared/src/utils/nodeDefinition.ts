@@ -1233,8 +1233,15 @@ export type NodeLocalCollectionSource = {
   /** The ancestor (1 = parent) the collection path starts at; the authored document's root when unset. */
   up?: number
   rootCollectionPath: ShallowPath
+  /** Where the collection sits instead, for a child map that hangs off more than one kind of parent. */
+  fallbackCollectionPath?: ShallowPath
   valuePath: ShallowPath
   labelPath: ShallowPath
+  /** The row's label is a value of this source; a row is named by it and one without is no choice. */
+  labelSource?: NodeDataSource
+  /** A row is never offered to itself. */
+  omitSelf?: boolean
+  preserveUnknownOptions?: boolean
 }
 
 /**

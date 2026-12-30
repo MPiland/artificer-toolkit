@@ -98,8 +98,9 @@ import {
 } from './manifestOccupantAura.js'
 import { registerCreatureFormOutcomeFields } from './creatureFormOutcomeFields.js'
 import { SUMMON_STAT_BLOCK_NODE_MAP } from './summonStatBlock.js'
+import { endsWithConditionSource } from './conditionOutcomeFields.js'
 import { registerOutcomeKindFields } from './outcomeKindFields.js'
-import { PATH_LIFECYCLE_END_TRIGGER_NODE_MAP } from './lifecycleEndTrigger.js'
+import { FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP } from './lifecycleEndTrigger.js'
 import { RESULT_BLOCK_GATE_NODE_MAP } from './resultBlockGate.js'
 import { RESULT_BLOCK_LIST_GROUP } from './resultBlockList.js'
 import { CHOICE_OPTION_REQUIRED_RULE_NODE_MAP } from './choiceOptionRequiredRule.js'
@@ -177,8 +178,6 @@ type FollowUpSaveFailureMarginRiderNode = Omit<FailureMarginRiderAuthored, 'outc
   outcomes: OutcomeNode[]
 }
 const followUpSaveFailureMarginRider = buildNodeMap<FollowUpSaveFailureMarginRiderNode>()
-const followUpSaveFailureMarginRiderLifecycle =
-  buildNodeMap<FollowUpSaveFailureMarginRiderNode['lifecycle']>()
 
 const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
   outcomeBreakpointValue.define('outcomeBreakpointValue', ({ map, nodes, cond }) => {
@@ -445,23 +444,10 @@ const MANIFEST_PROXIMITY_RULE_NODE_MAP: NodeMap<ManifestProximityRuleNode> =
       )
   })
 
-const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP =
-  followUpSaveFailureMarginRiderLifecycle.define(
-    'followUpSaveFailureMarginRiderLifecycle',
-    ({ map, nodes }) => {
-      map.set(
-        'endTriggers',
-        nodes.groupArray(['endTriggers'], 'End On', () => PATH_LIFECYCLE_END_TRIGGER_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-    }
-  )
-
 const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRider.define(
   'followUpSaveFailureMarginRider',
-  ({ map, nodes }) => {
-    const { number, text, groupArray, groupObject } = nodes
+  ({ map, nodes, data }) => {
+    const { number, selectSingle, groupArray, groupObject } = nodes
     map
       .set(
         'failedBy',
@@ -477,7 +463,10 @@ const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRi
           requiredIf: true
         })
       )
-      .set('endsWithOutcomeId', text(['endsWithOutcomeId'], 'Ends With Condition Outcome ID'))
+      .set(
+        'endsWithOutcomeId',
+        selectSingle(['endsWithOutcomeId'], 'Ends With Condition', endsWithConditionSource(data))
+      )
       .set(
         'lifecycle',
         groupObject(
