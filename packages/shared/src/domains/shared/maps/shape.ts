@@ -27,10 +27,15 @@ export const SHAPE_MEASUREMENT_NODE_MAP = shapeMeasurement.define(
       )
       .set(
         'unit',
-        selectSingle(['unit'], 'Unit', {
-          kind: 'INLINE_OPTIONS',
-          options: LENGTH_UNIT_OPTIONS
-        })
+        selectSingle(
+          ['unit'],
+          'Unit',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: LENGTH_UNIT_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'scaling',
@@ -80,7 +85,8 @@ export const SHAPE_NODE_MAP = shape.define('shape', ({ map, cond, nodes, logic }
           local.field(['shapeKind']).eq('LINE'),
           local.field(['shapeKind']).eq('CONE'),
           local.field(['shapeKind']).eq('WALL')
-        ])
+        ]),
+        requiredIf: true
       })
     )
     .set(
@@ -88,7 +94,8 @@ export const SHAPE_NODE_MAP = shape.define('shape', ({ map, cond, nodes, logic }
       groupObject(['edgeLength'], 'Edge Length', () => SHAPE_MEASUREMENT_NODE_MAP, {
         presentation: 'inline',
         order: 2,
-        showIf: local.field(['shapeKind']).eq('CUBE')
+        showIf: local.field(['shapeKind']).eq('CUBE'),
+        requiredIf: true
       })
     )
     .set(

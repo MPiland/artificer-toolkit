@@ -102,6 +102,7 @@ export function createFacetConditionNodeMap(
             {
               order: 3,
               hiddenBehavior: 'CLEAR',
+              requiredIf: true,
               showIf: logic.or([isExists, logic.and([isPredicate, predicateUsesSelection])])
             }
           )

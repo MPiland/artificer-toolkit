@@ -212,21 +212,34 @@ export const CREATURE_EQUIPMENT_LOADOUT_NODE_MAP = creatureEquipmentLoadoutNode.
       .set('id', nodes.text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'equipmentId',
-        nodes.selectSingle(['equipmentId'], 'Equipment', {
-          kind: 'DATA',
-          relationship: data.table('equipment', { selectColumns: ['id', 'label'] })
-        })
+        nodes.selectSingle(
+          ['equipmentId'],
+          'Equipment',
+          {
+            kind: 'DATA',
+            relationship: data.table('equipment', { selectColumns: ['id', 'label'] })
+          },
+          { requiredIf: true }
+        )
       )
-      .set('quantity', nodes.number(['quantity'], 'Quantity', { constraints: { minimum: 1 } }))
+      .set(
+        'quantity',
+        nodes.number(['quantity'], 'Quantity', { constraints: { minimum: 1 }, requiredIf: true })
+      )
       .set(
         'useState',
-        nodes.selectSingle(['useState'], 'Use State', {
-          kind: 'INLINE_OPTIONS',
-          options: EQUIPMENT_SLOT_CODES.map((code) => ({
-            code,
-            label: EQUIPMENT_SLOT_LABELS[code]
-          }))
-        })
+        nodes.selectSingle(
+          ['useState'],
+          'Use State',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: EQUIPMENT_SLOT_CODES.map((code) => ({
+              code,
+              label: EQUIPMENT_SLOT_LABELS[code]
+            }))
+          },
+          { requiredIf: true }
+        )
       )
       .set('attuned', nodes.toggle(['attuned'], 'Attuned'))
       .set(
@@ -249,29 +262,44 @@ export const CREATURE_QUALIFIED_DAMAGE_DEFENSE_NODE_MAP = qualifiedDamageDefense
     map
       .set(
         'kind',
-        nodes.selectSingle(['kind'], 'Defense', {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'RESISTANCE', label: 'Resistance' },
-            { code: 'IMMUNITY', label: 'Immunity' }
-          ]
-        })
+        nodes.selectSingle(
+          ['kind'],
+          'Defense',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: [
+              { code: 'RESISTANCE', label: 'Resistance' },
+              { code: 'IMMUNITY', label: 'Immunity' }
+            ]
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'damageTypeIds',
-        nodes.selectMulti(['damageTypeIds'], 'Damage Types', {
-          kind: 'DATA',
-          relationship: data.table('damage_types', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        })
+        nodes.selectMulti(
+          ['damageTypeIds'],
+          'Damage Types',
+          {
+            kind: 'DATA',
+            relationship: data.table('damage_types', {
+              selectColumns: ['id', 'label', 'description']
+            })
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'bypassedBy',
-        nodes.selectMulti(['bypassedBy'], 'Except Attacks That Are', {
-          kind: 'INLINE_OPTIONS',
-          options: DAMAGE_DEFENSE_BYPASS_OPTIONS
-        })
+        nodes.selectMulti(
+          ['bypassedBy'],
+          'Except Attacks That Are',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: DAMAGE_DEFENSE_BYPASS_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
   }
 )
@@ -319,9 +347,9 @@ export const CREATURE_HIT_DICE_NODE_MAP = diceExpressionNode.define(
   'creatureHitDice',
   ({ map, nodes }) => {
     map
-      .set('count', nodes.number(['count'], 'Count'))
-      .set('die', nodes.number(['die'], 'Die'))
-      .set('modifier', nodes.number(['modifier'], 'Modifier'))
+      .set('count', nodes.number(['count'], 'Count', { requiredIf: true }))
+      .set('die', nodes.number(['die'], 'Die', { requiredIf: true }))
+      .set('modifier', nodes.number(['modifier'], 'Modifier', { requiredIf: true }))
   }
 )
 
@@ -413,7 +441,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
               { code: CREATURE_CATEGORY_CODE.SUMMON, label: 'Summon' }
             ]
           },
-          { section: CREATURE_SECTIONS.basics, order: 50 }
+          { section: CREATURE_SECTIONS.basics, order: 50, requiredIf: true }
         )
       )
       .set(
@@ -439,7 +467,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
             kind: 'DATA',
             relationship: table('sizes', { selectColumns: ['id', 'label', 'description'] })
           },
-          { section: CREATURE_SECTIONS.basics, order: 70 }
+          { section: CREATURE_SECTIONS.basics, order: 70, requiredIf: true }
         )
       )
       .set(
@@ -477,13 +505,18 @@ export const CREATURE_NODE_MAP = creatureNode.define(
       .set(
         'naturalArmorBonus',
         number(['naturalArmorBonus'], 'Natural Armor Bonus', {
+          requiredIf: true,
           section: CREATURE_SECTIONS.stats,
           order: 20
         })
       )
       .set(
         'hitPoints',
-        number(['hitPoints'], 'Hit Points', { section: CREATURE_SECTIONS.stats, order: 40 })
+        number(['hitPoints'], 'Hit Points', {
+          section: CREATURE_SECTIONS.stats,
+          order: 40,
+          requiredIf: true
+        })
       )
       .set(
         'hitDice',

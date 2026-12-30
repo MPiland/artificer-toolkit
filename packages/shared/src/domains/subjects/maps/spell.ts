@@ -29,12 +29,17 @@ export const CASTING_TIME_NODE_MAP = castingTimeNode.define('castingTime', ({ ma
   map
     .set(
       'unit',
-      selectSingle(['unit'], 'Unit', {
-        kind: 'INLINE_OPTIONS',
-        options: CASTING_TIME_UNIT_OPTIONS
-      })
+      selectSingle(
+        ['unit'],
+        'Unit',
+        {
+          kind: 'INLINE_OPTIONS',
+          options: CASTING_TIME_UNIT_OPTIONS
+        },
+        { requiredIf: true }
+      )
     )
-    .set('amount', number(['amount'], 'Amount'))
+    .set('amount', number(['amount'], 'Amount', { requiredIf: true }))
 })
 
 // Spell Node Map - Complete map with ALL SpellAuthored properties
@@ -65,6 +70,7 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
         'Level',
         { kind: 'INLINE_OPTIONS', options: SPELL_LEVEL_OPTIONS },
         {
+          requiredIf: true,
           constraints: { minimum: 0, maximum: 9 },
           section: SPELL_SECTIONS.basics,
           order: 30
@@ -139,7 +145,8 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
       groupObject(['castingTime'], 'Casting Time', () => CASTING_TIME_NODE_MAP, {
         presentation: 'inline',
         section: SPELL_SECTIONS.casting,
-        order: 5
+        order: 5,
+        requiredIf: true
       })
     )
     .set(

@@ -46,16 +46,22 @@ export const DURATION_NODE_MAP = duration.define('duration', ({ map, nodes, cond
   map
     .set(
       'durationKind',
-      selectSingle(['durationKind'], 'Duration Kind', {
-        kind: 'INLINE_OPTIONS',
-        options: DURATION_OPTIONS
-      })
+      selectSingle(
+        ['durationKind'],
+        'Duration Kind',
+        {
+          kind: 'INLINE_OPTIONS',
+          options: DURATION_OPTIONS
+        },
+        { requiredIf: true }
+      )
     )
     .set(
       'amount',
       number(['amount'], 'Amount', {
         order: 2,
-        showIf: timed(local.holds(['amount']))
+        showIf: timed(local.holds(['amount'])),
+        requiredIf: true
       })
     )
     .set(

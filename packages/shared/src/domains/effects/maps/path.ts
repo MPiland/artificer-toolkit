@@ -2415,7 +2415,8 @@ export const MANIFEST_BEHAVIOR_NODE_MAP: NodeMap<ManifestBehaviorAuthored> =
       .set(
         'paths',
         groupArray(['paths'], 'Outcome Paths', () => MANIFEST_BEHAVIOR_PATH_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          requiredIf: true
         })
       )
   })
