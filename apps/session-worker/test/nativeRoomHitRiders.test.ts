@@ -116,7 +116,10 @@ async function settledBatch(room: HitRiderRoom, commandId: string) {
       storedRuleExecutionResultDtoSchema
         .safeParse({
           ...result,
-          applicationOutputs: { ...batch, applications: batch.applications.toSpliced(index, 1) }
+          applicationOutputs: {
+            ...batch,
+            applications: batch.applications.filter((_, at) => at !== index)
+          }
         })
         .error?.issues.map(({ message }) => message) ?? [],
     damage: batch.applications.flatMap((application) =>
