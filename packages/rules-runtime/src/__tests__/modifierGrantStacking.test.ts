@@ -108,6 +108,13 @@ describe('one effect held twice from separate uses', () => {
     expect(characterArmorClass([twice[1]!])).toBe(characterArmorClass([]) + 2)
   })
 
+  it('counts once a creature that one use named twice', () => {
+    const caster = testUuid(0xd002)
+    const named = [held(52, shieldOfFaith, caster), held(53, shieldOfFaith, caster)]
+    expect(withCreatureActiveGrantArmorClass(12, named)).toBe(14)
+    expect(characterArmorClass(named)).toBe(characterArmorClass([]) + 2)
+  })
+
   it('counts every modifier of one row, and each once across two rows (Haste)', () => {
     const once = [held(3, haste)]
     const twice = [...once, held(4, haste)]
@@ -146,6 +153,32 @@ describe('one effect held twice from separate uses', () => {
       expect(characterWalk(effects)).toBe(Math.floor((characterWalk([]) ?? 0) / 3))
     }
     expect(withActiveGrantSpeeds(walking(30), [halved])).toEqual(walking(15))
+  })
+
+  it("adds the holder's ability modifier once under two copies of an ability modifier bonus", () => {
+    const hardy = (
+      id: number,
+      modifierKind: 'ABILITY_MODIFIER_BONUS' | 'OPTIONAL_ABILITY_MODIFIER_BONUS'
+    ) =>
+      plannedGrantEffect({
+        id: testUuid(id),
+        holderActorId: HOLDER_ID,
+        effect: withGrantModifiers(shieldOfFaith.effects?.[0], {
+          modifierKind,
+          payload:
+            modifierKind === 'ABILITY_MODIFIER_BONUS'
+              ? { ability: 'CONSTITUTION' }
+              : { abilities: ['CONSTITUTION'] }
+        }),
+        sourceLabel: 'Hardy Ward'
+      })
+    // The Fighter's Constitution is 14, a +2 modifier.
+    for (const kind of ['ABILITY_MODIFIER_BONUS', 'OPTIONAL_ABILITY_MODIFIER_BONUS'] as const) {
+      expect(characterArmorClass([hardy(50, kind)])).toBe(characterArmorClass([]) + 2)
+      expect(characterArmorClass([hardy(50, kind), hardy(51, kind)])).toBe(
+        characterArmorClass([]) + 2
+      )
+    }
   })
 
   it('rolls the dice with the highest average of two copies of a rolled die', () => {

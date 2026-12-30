@@ -3713,8 +3713,10 @@ potent copy counts, and another takes over when it ends. Nothing is stored. Ever
 `countingModifierGrants` (`character/activeEffectGrantTotals`) decides at read time which modifiers
 count, so the takeover needs no event.
 
-- **What competes.** `BONUS`, `PENALTY`, `MULTIPLY` and `ADD_BONUS_DIE` modifiers of a `GLOBAL` grant,
-  or of a grant bound to an item. Other kinds already resolve without adding (the widest speed, one
+- **What competes.** `BONUS`, `PENALTY`, `MULTIPLY`, `ADD_BONUS_DIE`, `ABILITY_MODIFIER_BONUS` and
+  `OPTIONAL_ABILITY_MODIFIER_BONUS` modifiers of a `GLOBAL` grant, or of a grant bound to an item. An
+  ability modifier bonus reads its value from the holder, so its copies are equal and the first held
+  counts. Other kinds already resolve without adding (the widest speed, one
   advantage, the highest movement cost multiplier) and are untouched. Scalar reductions (Life Drain,
   Strength Drain, corrosion) are not modifier grants and stay cumulative.
 - **What a copy is.** The same authored Effect's same modifier on the same bound item, alike in
@@ -3739,12 +3741,12 @@ count, so the takeover needs no event.
   adds to the maximum: nothing for an equal second Aid, the difference for a stronger one. When the
   stronger ends, the maximum drops to the weaker and current is capped.
 - **Authored to add up.** A Modifier Grant's optional `stacking: 'ADDITIVE'` ("Stacking: Additive" in
-  the node map, shown for the four kinds above and cleared elsewhere) makes every use count. It is
+  the node map, shown for `BONUS`, `PENALTY`, `MULTIPLY` and `ADD_BONUS_DIE` and cleared elsewhere) makes every use count. It is
   never filled by default; absent means the rule above.
 
 Not covered: an end trigger on an attack roll or a hit (`ON_ATTACK_ROLL`, `ON_HIT`, `ON_ATTACKED`)
-ends every copy that names it, and `ABILITY_MODIFIER_BONUS` and `MODIFY_CHARGE_LIMIT` copies still
-add.
+ends every copy that names it. `MODIFY_CHARGE_LIMIT` is left out because no fold reads the
+`CHARGE_LIMIT` domain yet: an active effect can carry one, and it changes nothing.
 
 ## Portable live preparation
 
