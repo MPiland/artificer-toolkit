@@ -108,7 +108,8 @@ export function useStructuralChangeGuard<TValues extends object>({
       const normalizationRequest = {
         mapId: rootMapId,
         systemId: rootSystemId,
-        values: prospectiveValues
+        values: prospectiveValues,
+        previousValues: rootValues
       }
       void Promise.resolve()
         .then(() => {

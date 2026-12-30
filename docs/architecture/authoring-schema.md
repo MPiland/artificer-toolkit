@@ -239,7 +239,15 @@ The web query selector validates and expands these into the existing full render
 subscription cache retains the compact response. No populated scope is omitted, and models are
 not cached across requests. At that intermediate point, the pure resolver and temporary SQL response
 were unchanged; the SQL response path is now removed. Normalization is read-only: it does not
-save a draft or authorize publication. The current Convex reader verifies the System document and
+save a draft or authorize publication. Besides hidden nodes, normalization clears a populated
+group whose entry map changed: when an interactive edit sends `previousValues` (the form before
+the edit) and the visible group node at a path now has a different child map than the visible
+group at the same path before, the outermost such path is cleared once, because entries of the old
+map are not entries of the new one. An effect path's `results` list changes map with its
+Selection Model, so changing the model starts the list empty after the editor's confirmation.
+Only the structural-change guard sends `previousValues`; load, activation and import do not, so
+they never clear on this rule. Rows are matched to their earlier selves by index, which holds
+because a guarded edit changes one field and never adds, removes or moves a row. The current Convex reader verifies the System document and
 serves its vocabulary, same-System visible reusable definitions, and published authored references.
 Content-source visibility is explicit: `PLATFORM` sources have no owner; `USER` sources belong
 to the authenticated owner. Indexed reads select only platform sources and that owner's sources.
