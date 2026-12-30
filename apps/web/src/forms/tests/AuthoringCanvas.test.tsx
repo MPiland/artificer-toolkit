@@ -423,6 +423,72 @@ describe('Authoring canvas', () => {
     ).toEqual([false, true])
   }, 120_000)
 
+  it('adds, edits and reopens two result blocks with their own durations on one path', async () => {
+    const first = await renderCanvas()
+    const conditions = () =>
+      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+    // A duration covers what lasts beside it, so the second condition needs a result of its own.
+    const addCondition = async (index: number, name: RegExp, unit: RegExp) => {
+      await first.user.click(
+        await screen.findByRole('button', { name: 'Add to On Save Failure' }, { timeout: 20_000 })
+      )
+      const [condition] = await screen.findAllByRole(
+        'option',
+        { name: /^condition/i },
+        { timeout: 20_000 }
+      )
+      await first.user.click(condition!)
+      await waitFor(() => expect(conditions()).toHaveLength(index + 1))
+      const box = () => within(conditions()[index]!)
+      await first.user.click(
+        await box().findByRole('combobox', { name: /^condition/i }, { timeout: 20_000 })
+      )
+      await first.user.click(await screen.findByRole('option', { name }, { timeout: 20_000 }))
+      await first.user.click(box().getByRole('button', { name: /^duration and ending/i }))
+      await first.user.click(box().getAllByRole('button', { name: /^duration ?add/i })[1]!)
+      await first.user.click(
+        await box().findByRole('combobox', { name: /^duration kind/i }, { timeout: 20_000 })
+      )
+      await first.user.click(await screen.findByRole('option', { name: unit }, { timeout: 20_000 }))
+      await first.user.type(await box().findByRole('textbox', { name: /^amount/i }), '1')
+    }
+    await addCondition(0, /^prone/i, /^Minute/)
+    await select(first.user, /^Shared settings: /, /^outcome type/i, /^Resolve In Order/)
+    await addCondition(1, /^poisoned/i, /^Round/)
+
+    const blocksOf = (spell: typeof fireball) => {
+      const path = spell.effects![0]!.paths![0]!
+      if (path.selectionKind !== 'FIXED') throw new Error('Fireball lost its result blocks')
+      return path.results!
+    }
+    const added = await first.save()
+    expect(
+      blocksOf(added).map((block) => [block.duration?.durationKind, block.duration])
+    ).toMatchObject([
+      ['MINUTE', { amount: 1 }],
+      ['ROUND', { amount: 1 }]
+    ])
+
+    cleanup()
+    const reopened = await renderCanvas(added as unknown as FormValues)
+    await waitFor(() => expect(conditions()).toHaveLength(2), { timeout: 20_000 })
+    const rounds = within(conditions()[1]!)
+    await reopened.user.click(
+      await rounds.findByRole('button', { name: /^duration and ending ?1 round/i })
+    )
+    await reopened.user.click(await rounds.findByRole('button', { name: /^duration ?1 round/i }))
+    const amount = await rounds.findByRole('textbox', { name: /^amount/i }, { timeout: 20_000 })
+    await reopened.user.clear(amount)
+    await reopened.user.type(amount, '3')
+
+    expect(
+      blocksOf(await reopened.save()).map((block) => [block.duration?.durationKind, block.duration])
+    ).toMatchObject([
+      ['MINUTE', { amount: 1 }],
+      ['ROUND', { amount: 3 }]
+    ])
+  }, 180_000)
+
   it('walks a new spell from its start to its damage, saves it, and marks a result that stops fitting', async () => {
     const blank = authoredFormFactories.spell.createEmptyValues({
       systemId: srdSystemRecord.id
