@@ -18,7 +18,13 @@ import {
   toAuthoringFieldName
 } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
-import { getScopeNodes, isMergedPart, isNodePart, type CanvasSlot } from './authoringCanvasModel'
+import {
+  getScopeNodes,
+  isBlockList,
+  isMergedPart,
+  isNodePart,
+  type CanvasSlot
+} from './authoringCanvasModel'
 
 type CreateCanvasPartOptions = {
   convex: Pick<ConvexReactClient, 'query'>
@@ -100,7 +106,18 @@ function completeMergedParts({
   let completed = values
   for (const node of getScopeNodes(getResolvedAuthoringScope(model, mapId, fieldPathPrefix))) {
     const fieldName = toAuthoringFieldName(fieldPathPrefix, node.path)
-    if (isMergedPart(node)) {
+    if (isBlockList(node)) {
+      const entries = getAuthoringFieldValue(completed, fieldName)
+      for (const index of Array.isArray(entries) ? entries.keys() : []) {
+        completed = completeMergedParts({
+          dropsChildParts,
+          fieldPathPrefix: `${fieldName}[${index}]`,
+          mapId: node.childMapId,
+          model,
+          values: completed
+        })
+      }
+    } else if (isMergedPart(node)) {
       completed = isRecord(getAuthoringFieldValue(completed, fieldName))
         ? completeMergedParts({
             dropsChildParts,

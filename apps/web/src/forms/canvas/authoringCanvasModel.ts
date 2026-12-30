@@ -79,13 +79,16 @@ export type CanvasRow = {
   slot?: CanvasSlot
   /** A choice that opens its own node. */
   choice?: CanvasField
-  /** Present on the row of one result, such as a failed save. */
+  /** Present on a row of effects: one result, such as a failed save, or a list of blocks. */
   result?: {
-    code: string
+    /** Which result the row is, where the holder keeps its records by result. */
+    code?: string
     /** Where the records of every result are kept. */
     records: CanvasSlot
     /** The list a new effect of this kind joins, or none when it needs a record of its own. */
     join: (kind: string | undefined) => CanvasSlot | undefined
+    /** The list of blocks that takes another one for an effect no block accepts. */
+    grow: () => CanvasSlot | undefined
   }
 }
 
@@ -126,7 +129,8 @@ export type CanvasNode = {
     recordId: string
     /** The result's list of records. */
     records: CanvasSlot
-    code: string
+    /** Which result a new record is for, where the records are kept by result. */
+    code?: string
     /** Where this effect is kept. */
     list: string
     listOrderPath?: CanvasSlot['orderPath']
@@ -185,6 +189,15 @@ export function isMergedPart(
   )
 }
 
+/** A list whose entries only wrap what the node holds, such as the blocks of a result. */
+export function isBlockList(
+  node: NodeRuntimeNodeDto
+): node is CanvasPart<NodeRuntimeArrayGroupNodeDto, 'merged'> {
+  return (
+    node.kind === 'GROUP' && node.groupKind === 'ARRAY' && node.authoring.part?.display === 'merged'
+  )
+}
+
 /** A group drawn apart from the node that holds it, as nodes of its own or as rows. */
 export function isNodePart(
   node: NodeRuntimeNodeDto
@@ -225,7 +238,7 @@ export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: strin
 
 /** The list every result row of a node draws from, which any one result satisfies. */
 export function sharedResultList(rows: readonly CanvasRow[]): string | undefined {
-  return rows.find((row) => row.result)?.result?.records.fieldName
+  return rows.find((row) => row.result?.code !== undefined)?.result?.records.fieldName
 }
 
 /** How a row is marked while what it requires has not been added. */

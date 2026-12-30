@@ -6,7 +6,6 @@ import type {
   FollowUpSaveBranchAuthored,
   HitPointMaximumReductionAuthored,
   ManifestComponentAuthored,
-  ManifestDestructionCriterionAuthored,
   ManifestProximityRuleAuthored,
   PathChosenItemAuthored,
   EffectPathAuthored,
@@ -25,7 +24,6 @@ import {
   MANIFEST_BLOCKING_RULE_OPTIONS,
   MANIFEST_PROPERTY_OPTIONS,
   MANIFEST_REQUIRED_SIGHT_OPTIONS,
-  MANIFEST_SPELL_CAPABILITY_OPTIONS,
   MANIFEST_SUPPRESSION_IMMUNITY_OPTIONS
 } from '#authored'
 import {
@@ -86,6 +84,7 @@ import {
   FOLLOW_UP_SAVE_REPEAT_ROLL_INFLUENCE_NODE_MAP,
   FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP
 } from './followUpSaveRepeat.js'
+import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { MANIFEST_CAMOUFLAGE_NODE_MAP } from './manifestCamouflage.js'
 import { MANIFEST_ZONE_MOVE_NODE_MAP } from './manifestZoneMove.js'
 import { MANIFEST_LIGHT_NODE_MAP } from './manifestLight.js'
@@ -114,7 +113,6 @@ type ApplyGrantsNode = ApplyGrantAuthored['grants']
 type RollTableRerollValueNode = { id: string; order: number; value: number }
 type FollowUpSaveBranchNode = AllUnionFields<FollowUpSaveBranchAuthored>
 type FollowUpSaveAttemptsNode = AllUnionFields<FollowUpSaveAuthored['attempts']>
-type ManifestDestructionCriterionNode = AllUnionFields<ManifestDestructionCriterionAuthored>
 type ManifestProximityRuleNode = ManifestProximityRuleAuthored
 type ManifestComponentRegionNode = NonNullable<ManifestComponentAuthored['region']>
 type RollTableRepeatNode = NonNullable<AllUnionFields<PathRollTableRowAuthored>['repeat']>
@@ -132,14 +130,6 @@ const CODE_COLUMNS = ['id', 'label', 'description'] as const
 const ROLL_TABLE_ROW_RESOLUTION_OPTIONS = [
   { code: 'RESULT', label: 'Result' },
   { code: 'REPEAT_TABLE', label: 'Repeat Table' }
-] as const
-
-const MANIFEST_DESTRUCTION_KIND_OPTIONS = [
-  { code: 'DAMAGE_THRESHOLD', label: 'Damage Threshold' },
-  { code: 'STRONG_WIND', label: 'Strong Wind' },
-  { code: 'WIND_SPEED', label: 'Wind Speed' },
-  { code: 'SPELL_CAPABILITY', label: 'Spell Capability' },
-  { code: 'NAMED_OBJECT', label: 'Named Object' }
 ] as const
 
 const TELEPORT_TARGET_KIND_OPTIONS = [
@@ -165,7 +155,6 @@ const followUpSaveBranch = buildNodeMap<FollowUpSaveBranchNode>()
 const followUpSaveAttempts = buildNodeMap<FollowUpSaveAttemptsNode>()
 const manifestComponent = buildNodeMap<ManifestComponentAuthored>()
 const manifestComponentRegion = buildNodeMap<ManifestComponentRegionNode>()
-const manifestDestructionCriterion = buildNodeMap<ManifestDestructionCriterionNode>()
 const manifestProximityRule = buildNodeMap<ManifestProximityRuleNode>()
 const resultBlock = buildNodeMap<ResultBlockAuthored>()
 const nonManifestResultBlock = buildNodeMap<ResultBlockAuthored<NonManifestOutcomeAuthored>>()
@@ -219,104 +208,6 @@ const APPLY_GRANTS_NODE_MAP: NodeMap<ApplyGrantsNode> = applyGrants.define(
       )
   }
 )
-
-const MANIFEST_DESTRUCTION_CRITERION_NODE_MAP: NodeMap<ManifestDestructionCriterionNode> =
-  manifestDestructionCriterion.define(
-    'manifestDestructionCriterion',
-    ({ map, nodes, cond, data }) => {
-      const { text, number, selectSingle, selectMulti } = nodes
-      const local = cond.local()
-      const { table } = data
-
-      map
-        .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
-        .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
-        .set(
-          'kind',
-          selectSingle(['kind'], 'Criterion', inlineOptions(MANIFEST_DESTRUCTION_KIND_OPTIONS), {
-            requiredIf: true
-          })
-        )
-        .set(
-          'damageTypeId',
-          selectSingle(
-            ['damageTypeId'],
-            'Damage Type',
-            {
-              kind: 'DATA',
-              relationship: table('damage_types', { selectColumns: ['id', 'label', 'description'] })
-            },
-            {
-              requiredIf: true,
-              showIf: local.field(['kind']).eq('DAMAGE_THRESHOLD')
-            }
-          )
-        )
-        .set(
-          'amount',
-          number(['amount'], 'Minimum Damage', {
-            constraints: { minimum: 0 },
-            requiredIf: true,
-            showIf: local.field(['kind']).eq('DAMAGE_THRESHOLD')
-          })
-        )
-        .set(
-          'minimumMilesPerHour',
-          number(['minimumMilesPerHour'], 'Minimum Wind Speed (mph)', {
-            constraints: { minimum: 0.01 },
-            requiredIf: true,
-            showIf: local.field(['kind']).eq('WIND_SPEED')
-          })
-        )
-        .set(
-          'afterRounds',
-          number(['afterRounds'], 'Disperses After Rounds', {
-            constraints: { minimum: 1 },
-            requiredIf: true,
-            showIf: local.field(['kind']).eq('WIND_SPEED')
-          })
-        )
-        .set(
-          'capability',
-          selectSingle(
-            ['capability'],
-            'Spell Capability',
-            inlineOptions(MANIFEST_SPELL_CAPABILITY_OPTIONS),
-            {
-              requiredIf: true,
-              showIf: local.field(['kind']).eq('SPELL_CAPABILITY')
-            }
-          )
-        )
-        .set(
-          'minimumSpellLevel',
-          number(['minimumSpellLevel'], 'Minimum Spell Level', {
-            constraints: { minimum: 0, maximum: 9 },
-            requiredIf: true,
-            showIf: local.field(['kind']).eq('SPELL_CAPABILITY')
-          })
-        )
-        .set(
-          'exampleSpellIds',
-          selectMulti(
-            ['exampleSpellIds'],
-            'Example Spells',
-            {
-              kind: 'DATA',
-              relationship: table('spells', { selectColumns: ['id', 'label'] })
-            },
-            { showIf: local.field(['kind']).eq('SPELL_CAPABILITY') }
-          )
-        )
-        .set(
-          'objectLabel',
-          text(['objectLabel'], 'Object', {
-            requiredIf: true,
-            showIf: local.field(['kind']).eq('NAMED_OBJECT')
-          })
-        )
-    }
-  )
 
 const MANIFEST_COMPONENT_REGION_NODE_MAP: NodeMap<ManifestComponentRegionNode> =
   manifestComponentRegion.define('manifestComponentRegion', ({ map, nodes }) => {
@@ -1934,10 +1825,11 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
   'resultBlock',
   ({ map, nodes, data }) => {
     const { table } = data
-    const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
+    const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
     map
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'resultKind',
         selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
@@ -1991,10 +1883,11 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
     'nonManifestResultBlock',
     ({ map, nodes, data }) => {
       const { table } = data
-      const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
+      const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
       map
         .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+        .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
         .set(
           'resultKind',
           selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {

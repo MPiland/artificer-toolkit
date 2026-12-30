@@ -171,19 +171,22 @@ export type AuthoringPartMeta = {
   /** While the `rows` list holds at most one row, `value` is the only choice `select` has. */
   soleChoice?: Readonly<{ select: string; rows: string; value: string }>
   /**
-   * For a `row` part: `list` holds what it applies, and its other values are settings of those.
+   * `list` holds what the part applies, and its other values are settings of those. Where `list`
+   * is itself a list of `merged` parts, each of those says what it applies in turn.
    * `lasting` names the settings that only govern entries whose `select` value is one of `values`,
    * unless `repeatsWith` has a value, which makes every entry happen again while they run.
    */
   applies?: Readonly<{
     list: string
-    lasting: Readonly<{
+    lasting?: Readonly<{
       select: string
       values: readonly string[]
       settings: readonly string[]
       repeatsWith: string
     }>
   }>
+  /** For a list of `merged` parts: what the one line over all of their entries is called. */
+  listLabel?: string
   /** Path, in this map's values, of the select that says which kind of part this is. */
   kindPath?: readonly string[]
   /** Paths of the selects whose chosen value names one part among others of its kind. */

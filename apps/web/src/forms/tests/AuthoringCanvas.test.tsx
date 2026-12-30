@@ -66,9 +66,9 @@ describe('Authoring canvas graph', () => {
       ['Fireball', undefined],
       ['Saving Throw', CANVAS_ROOT_ID],
       ['Damage', 'effects[0]'],
-      ['Per Level', `${failedSaveId}.resultBlock.outcomes[0]`],
+      ['Per Level', `${failedSaveId}.results[0].outcomes[0]`],
       ['Damage', 'effects[0]'],
-      ['Per Level', 'effects[0].paths[1].resultBlock.outcomes[0]']
+      ['Per Level', 'effects[0].paths[1].results[0].outcomes[0]']
     ])
     // Each damage hangs from the row of its result, and the results have no nodes of their own.
     expect(
@@ -89,7 +89,7 @@ describe('Authoring canvas graph', () => {
 
     expect(slots(CANVAS_ROOT_ID)).toEqual(['effects'])
     expect(slots('effects[0]')).toEqual([])
-    expect(slots(`${failedSaveId}.resultBlock.outcomes[0]`)).toEqual([])
+    expect(slots(`${failedSaveId}.results[0].outcomes[0]`)).toEqual([])
   })
 
   it('arranges the tree left to right without overlaps', async () => {
@@ -310,9 +310,9 @@ describe('Authoring canvas', () => {
     await user.click(condition)
     await user.click(await screen.findByRole('option', { name: /^prone/i }))
     const withCondition = await save()
-    expect(withCondition.effects?.[0]?.paths?.[0]).toHaveProperty('resultBlock.outcomes.length', 2)
+    expect(withCondition.effects?.[0]?.paths?.[0]).toHaveProperty('results.0.outcomes.length', 2)
     expect(withCondition.effects?.[0]?.paths?.[0]).toHaveProperty(
-      'resultBlock.outcomes[1].effectKind',
+      'results.0.outcomes[1].effectKind',
       'CONDITION'
     )
 
@@ -439,8 +439,8 @@ describe('Authoring canvas', () => {
     const saved = await save()
     // Fireball burns too, so it says which damage type "Fire" is.
     const burn = fireball.effects![0]!.paths![0]!
-    if (!('resultBlock' in burn)) throw new Error('Fireball lost its result block')
-    const { damageTypeId: fireDamageTypeId } = burn.resultBlock!.outcomes![0] as {
+    if (burn.selectionKind !== 'FIXED') throw new Error('Fireball lost its result block')
+    const { damageTypeId: fireDamageTypeId } = burn.results![0]!.outcomes![0] as {
       damageTypeId: string
     }
     expect(saved.effects?.[0]).toMatchObject({
@@ -448,10 +448,14 @@ describe('Authoring canvas', () => {
       paths: [
         {
           pathCode: 'ON_HIT',
-          resultBlock: {
-            resultKind: 'SINGLE',
-            outcomes: [{ effectKind: 'DAMAGE', damageTypeId: fireDamageTypeId, diceConfig: '1d10' }]
-          }
+          results: [
+            {
+              resultKind: 'SINGLE',
+              outcomes: [
+                { effectKind: 'DAMAGE', damageTypeId: fireDamageTypeId, diceConfig: '1d10' }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -945,10 +949,12 @@ describe('Authoring canvas', () => {
       paths: [
         {
           pathCode: 'ON_SAVE_FAIL',
-          resultBlock: {
-            resultKind: 'SINGLE',
-            outcomes: [{ effectKind: 'DAMAGE', diceConfig: '8d6' }]
-          }
+          results: [
+            {
+              resultKind: 'SINGLE',
+              outcomes: [{ effectKind: 'DAMAGE', diceConfig: '8d6' }]
+            }
+          ]
         }
       ]
     })
@@ -958,6 +964,6 @@ describe('Authoring canvas', () => {
     for (const key of ['scalingKind', 'scalingSource', 'levels', 'breakpoints']) {
       expect(kept).not.toContain(`"${key}"`)
     }
-    expect(activated).not.toHaveProperty('effects.0.paths.0.resultBlock.outcomes.0.levels.0')
+    expect(activated).not.toHaveProperty('effects.0.paths.0.results.0.outcomes.0.levels.0')
   }, 180_000)
 })

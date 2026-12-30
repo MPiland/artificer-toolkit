@@ -1,6 +1,7 @@
 import { FormApi } from '@tanstack/react-form'
 import { describe, expect, it } from 'vitest'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { bestowCurse } from '@artificer-toolkit/source-data/srd/spells/bestow-curse.js'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { guidingBolt } from '@artificer-toolkit/source-data/srd/spells/guiding-bolt.js'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
@@ -29,7 +30,7 @@ function storedEffects(value: unknown, name = ''): string[] {
   return Object.entries(value).flatMap(([key, entry]) => {
     const child = name ? `${name}.${key}` : key
     const own =
-      /^effects\[\d+\]\.paths\[\d+\]\.resultBlock$/.test(name) &&
+      /^effects\[\d+\]\.paths\[\d+\]\.results\[\d+\]$/.test(name) &&
       key === 'outcomes' &&
       Array.isArray(entry)
         ? entry.map((_, index) => `${child}[${index}]`)
@@ -72,17 +73,17 @@ describe('Authoring canvas over the SRD spells', () => {
     expect(onHit).toHaveLength(1)
     const children = graph.filter((node) => node.parentRow === onHit[0]!.id)
     expect(children.map((node) => node.id)).toEqual([
-      'effects[0].paths[0].resultBlock.outcomes[0]',
-      'effects[0].paths[1].resultBlock.outcomes[0]'
+      'effects[0].paths[0].results[0].outcomes[0]',
+      'effects[0].paths[1].results[0].outcomes[0]'
     ])
-    expect(fieldsOf(children[1])).toContain('effects[0].paths[1].resultBlock.duration')
+    expect(fieldsOf(children[1])).toContain('effects[0].paths[1].results[0].duration')
     expect(graph.some((node) => node.isShared)).toBe(false)
   }, 60_000)
 })
 
 describe('Authoring canvas outcome type', () => {
-  const list = 'effects[0].paths[0].resultBlock.outcomes'
-  const resultKind = 'effects[0].paths[0].resultBlock.resultKind'
+  const list = 'effects[0].paths[0].results[0].outcomes'
+  const resultKind = 'effects[0].paths[0].results[0].resultKind'
 
   async function open(chosen: 'SINGLE' | 'SEQUENCE') {
     const values = structuredClone(fireball) as unknown as Values
@@ -150,12 +151,54 @@ describe('Authoring canvas adding to a result', () => {
 
     const form = new FormApi({ defaultValues: values })
     form.mount()
-    form.setFieldValue('effects[0].paths[0].resultBlock.duration', {
+    form.setFieldValue('effects[0].paths[0].results[0].duration', {
       id: 'duration',
       durationKind: 'MINUTE',
       amount: 1
     })
 
     expect(await joinable(form.state.values)).toBeUndefined()
+  }, 60_000)
+})
+
+describe('Authoring canvas result blocks', () => {
+  it('gives each choice one Effects line over the blocks it holds', async () => {
+    const graph = await graphOf(bestowCurse as unknown as Values)
+    const option = graph.find((node) => node.id === 'effects[0].paths[0].results[0]')!
+    const effects = option.rows.filter((row) => row.label === 'Effects')
+
+    expect(effects.map((row) => row.id)).toEqual(['effects[0].paths[0].results[0].resultBlocks'])
+    expect(effects[0]!.result!.records.fieldName).toBe(effects[0]!.id)
+  }, 60_000)
+
+  it('draws the effects of two blocks on one result line, and offers a new block when none takes another', async () => {
+    const values = structuredClone(fireball) as unknown as Values
+    const results = 'effects[0].paths[0].results'
+    const [block] = getAuthoringFieldValue(values, results) as Record<string, unknown>[]
+    const form = new FormApi({ defaultValues: values })
+    form.mount()
+    form.setFieldValue(results, [
+      { ...block, duration: { id: 'duration', durationKind: 'MINUTE', amount: 1 } },
+      { ...structuredClone(block), id: 'second', order: 2 }
+    ])
+
+    const graph = await graphOf(form.state.values)
+    const line = graph
+      .find((node) => node.id === 'effects[0]')!
+      .rows.filter((row) => row.result?.code === 'ON_SAVE_FAIL')
+
+    expect(line).toHaveLength(1)
+    expect(graph.filter((node) => node.parentRow === line[0]!.id).map((node) => node.id)).toEqual([
+      `${results}[0].outcomes[0]`,
+      `${results}[1].outcomes[0]`
+    ])
+    expect(line[0]!.result!.join('CONDITION')?.fieldName).toBe(`${results}[1].outcomes`)
+
+    form.setFieldValue(`${results}[1].duration`, { id: 'other', durationKind: 'MINUTE', amount: 1 })
+    const full = (await graphOf(form.state.values))
+      .find((node) => node.id === 'effects[0]')!
+      .rows.find((row) => row.result?.code === 'ON_SAVE_FAIL')!
+    expect(full.result!.join('CONDITION')).toBeUndefined()
+    expect(full.result!.grow()?.fieldName).toBe(results)
   }, 60_000)
 })

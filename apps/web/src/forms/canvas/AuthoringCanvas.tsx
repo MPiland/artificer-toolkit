@@ -135,7 +135,7 @@ export const AuthoringCanvas = withForm({
     const resultSlots = read().flatMap((node) =>
       node.rows.flatMap((row) => {
         const slot = row.result?.records ?? row.slot
-        return slot?.group.authoring.part?.display === 'row' ? [slot] : []
+        return slot?.group.authoring.part?.applies ? [slot] : []
       })
     )
     // Holders of the same kind share a blank record, and so one query.
@@ -269,8 +269,10 @@ export const AuthoringCanvas = withForm({
 
         let list = result.join(kind)
         if (!list) {
-          const record = await build(result.records, result.code)
-          attachCanvasPart(canvasForm, result.records, record)
+          const blocks = result.grow()
+          const records = blocks ?? result.records
+          const record = await build(records, blocks ? undefined : result.code)
+          attachCanvasPart(canvasForm, records, record)
           list = buildAuthoringCanvasGraph({
             model: await resolveCurrent(),
             recordModels,
@@ -370,7 +372,7 @@ export const AuthoringCanvas = withForm({
       if (!parent) return undefined
       if (parent.isShared) return parentTitleOf(parent)
       const row = parent.rows.find((candidate) => candidate.id === node.parentRow)
-      return row?.result ? row.label : parent.title
+      return row?.result?.code === undefined ? parent.title : row.label
     }
     const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => {
       const nodeRemoval = node.removal
@@ -651,13 +653,16 @@ function collectIds(value: unknown, ids = new Set<string>()): ReadonlySet<string
 }
 
 /** A default part has new ids each time it is built, which would make every query a new one. */
+/** New ids on every render would make each blank record a new query. */
 function withoutIds(value: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(value).flatMap(([key, entry]) =>
-      key === 'id' ? [] : [[key, isRecord(entry) ? withoutIds(entry) : entry]]
+      key === 'id' ? [] : [[key, Array.isArray(entry) ? entry.map(strip) : strip(entry)]]
     )
   )
 }
+
+const strip = (entry: unknown) => (isRecord(entry) ? withoutIds(entry) : entry)
 
 function isInside(element: HTMLElement, container: HTMLElement | null) {
   if (!container) return false

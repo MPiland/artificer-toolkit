@@ -24,6 +24,7 @@ export function governedEffects({
   values: Record<string, unknown>
 }): number[] {
   const every = kinds.map((_, index) => index)
+  if (!applies.lasting) return every
   const { repeatsWith, settings, values: lastingKinds } = applies.lasting
   const settingPath = setting.fieldName.slice(recordName.length + 1)
   if (!settings.includes(settingPath)) return every
@@ -36,12 +37,12 @@ export function governedEffects({
 /** The kind of each effect a record applies. */
 export function effectKinds(applies: Applies, recordName: string, values: Record<string, unknown>) {
   const list = getAuthoringFieldValue(values, toAuthoringFieldName(recordName, [applies.list]))
+  const select = applies.lasting?.select
   return Array.isArray(list)
     ? list.map((_, index) =>
-        getAuthoringFieldValue(
-          values,
-          `${recordName}.${applies.list}[${index}].${applies.lasting.select}`
-        )
+        select
+          ? getAuthoringFieldValue(values, `${recordName}.${applies.list}[${index}].${select}`)
+          : undefined
       )
     : []
 }

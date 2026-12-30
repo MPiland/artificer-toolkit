@@ -290,12 +290,14 @@ const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
     applies: z.optional(
       z.strictObject({
         list: z.string().check(z.minLength(1)),
-        lasting: z.strictObject({
-          select: z.string().check(z.minLength(1)),
-          values: z.readonly(z.array(z.string().check(z.minLength(1)))),
-          settings: z.readonly(z.array(z.string().check(z.minLength(1)))),
-          repeatsWith: z.string().check(z.minLength(1))
-        })
+        lasting: z.optional(
+          z.strictObject({
+            select: z.string().check(z.minLength(1)),
+            values: z.readonly(z.array(z.string().check(z.minLength(1)))),
+            settings: z.readonly(z.array(z.string().check(z.minLength(1)))),
+            repeatsWith: z.string().check(z.minLength(1))
+          })
+        )
       })
     ),
     soleChoice: z.optional(
@@ -305,6 +307,7 @@ const nodeRuntimePartAuthoringDtoSchema = lazySchema(() =>
         value: z.string().check(z.minLength(1))
       })
     ),
+    listLabel: z.optional(z.string().check(z.minLength(1))),
     kindPath: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     nameFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),
     quietFields: z.optional(z.readonly(z.array(z.string().check(z.minLength(1))))),

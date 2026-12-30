@@ -32,15 +32,7 @@ const LASTING_EFFECT_KINDS: readonly EffectKind[] = [
 const RESULT_KIND_ALONE = { select: 'resultKind', rows: 'outcomes', value: 'SINGLE' } as const
 export const PATH_PART: AuthoringPartMeta = {
   display: 'row',
-  applies: {
-    list: 'resultBlock.outcomes',
-    lasting: {
-      select: 'effectKind',
-      values: LASTING_EFFECT_KINDS,
-      settings: ['resultBlock.duration', 'resultBlock.lifecycle'],
-      repeatsWith: 'resultBlock.lifecycle.recurringKind'
-    }
-  },
+  applies: { list: 'results' },
   kindPath: ['pathCode'],
   quietFields: ['groupType', 'originKind'],
   usualValues: { selectionKind: 'FIXED' }
@@ -48,7 +40,17 @@ export const PATH_PART: AuthoringPartMeta = {
 export const RESULT_BLOCK_PART: AuthoringPartMeta = {
   display: 'merged',
   quietFields: ['resultKind'],
-  soleChoice: RESULT_KIND_ALONE
+  soleChoice: RESULT_KIND_ALONE,
+  applies: {
+    list: 'outcomes',
+    lasting: {
+      select: 'effectKind',
+      values: LASTING_EFFECT_KINDS,
+      settings: ['duration', 'lifecycle'],
+      repeatsWith: 'lifecycle.recurringKind'
+    }
+  },
+  listLabel: 'Effects'
 }
 export const RESULT_BRANCH_PART: AuthoringPartMeta = {
   display: 'node',
