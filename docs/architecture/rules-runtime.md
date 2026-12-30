@@ -4192,6 +4192,15 @@ the compiler from the authored data, never by a named feature:
   `recurrenceDeferred` (the composed heal of a held grant). A repeated end-of-turn save is a lasting plan and
   takes the +1. A plan counted at `START_OF_TURN` needs none: its first count is its anchor's next turn.
 
+A zone's timed condition follows the same rule through the same predicate (`countsFromNextOwnTurnEnd`, current,
+RULES-7): `planSpatialHeldCondition` takes the `currentActorId` of the commit that applies the condition, so a
+creature that walks into the area on its own turn, or that an action catches in the area on its own turn, holds
+`holderTurns + 1`. A turn-boundary commit passes null: a start-of-turn condition has that whole turn ahead of its
+first count, and an end-of-turn one is planned after the turn's effects are counted. A zone condition authored for
+the turn (`durationKind: 'TURN'`) compiles `heldCondition.includesCurrentTurn` and takes no extra turn. A condition
+its holder repeats a save against keeps the count of that save. A placement stored before the flag existed carries
+none, so it is counted as a lasting duration.
+
 A Legendary turn window opens after the ending turn's effects and grants are counted (`persistEncounterTurnCommit`
 runs the turn effects and grant ticks before `persistEncounterTurnResources`), so an option's effects are planned
 with `afterTurnEnd` and never gain that turn: a minute left on the creature whose turn just ended is ten of its turns.

@@ -529,7 +529,8 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
       encounterId: prepared.state.id,
       occurrenceId: input.occurrenceId,
       sourceCommandId: input.commandId,
-      targetActorId: prepared.target.id
+      targetActorId: prepared.target.id,
+      currentActorId: input.afterTurnEnd ? null : prepared.state.currentActorId
     })
   const finalRecurringEffect =
     recurringEffect ?? (hold ? { definition: hold.definition, lifecycle: hold.lifecycle } : null)

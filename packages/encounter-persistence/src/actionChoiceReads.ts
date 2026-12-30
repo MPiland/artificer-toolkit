@@ -696,10 +696,7 @@ export async function readEncounterActionChoices(
         triggerCode: ''
       })
       const { available } = await discoverCreatureActions(delegate)
-      const delegateEffects = await listActiveRuleEffects(
-        tx,
-        turnEffectOwner(delegate, state.id)
-      )
+      const delegateEffects = await listActiveRuleEffects(tx, turnEffectOwner(delegate, state.id))
       for (const action of available.filter(({ attackMechanic }) => attackMechanic)) {
         const choice = creatureActionChoice(action, { actor: delegate, effects: delegateEffects })
         const forgone = await readEconomy(

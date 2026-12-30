@@ -97,7 +97,8 @@ const heldBlindness = ({ phase, holder }: Awaited<ReturnType<typeof startOfGobli
     encounterId: testUuid(0x3f0),
     occurrenceId: OCCURRENCE_ID,
     sourceCommandId: root.rootCommandId,
-    targetActorId: GOBLIN_ID
+    targetActorId: GOBLIN_ID,
+    currentActorId: null
   })
 
 describe('a zone that blinds a creature seeing it for a minute (QUALITY-15.T3v3, D223)', () => {
