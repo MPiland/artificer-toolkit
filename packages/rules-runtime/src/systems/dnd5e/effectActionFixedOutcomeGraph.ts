@@ -135,20 +135,21 @@ export function conditionBlockGraphDefinition(
   action: Dnd5eCompiledEffectActionSource,
   conditions: readonly {
     entry: CompiledEffectGroup['entries'][number]
-    outcome: Outcome | { kind: 'CONTEST_RELATIONSHIP' | 'CHECK_OUTCOME' }
+    /** What the entry compiles to alone; anything but a condition to apply is refused. */
+    outcome: { kind: string; conditionId?: string }
   }[]
 ): RuleGraphDefinition {
   if (conditions.length > MAX_CONDITIONS_PER_PATH)
     unsupported('D&D result block applies more conditions than one path holds.')
   return mergedOutcomeGraphDefinition({
     action,
-    definitions: conditions.map(({ entry, outcome }, index) => {
-      if (outcome.kind !== 'CONDITION_APPLY')
+    definitions: conditions.map(({ entry, outcome: { kind, conditionId } }, index) => {
+      if (kind !== 'CONDITION_APPLY' || conditionId === undefined)
         unsupported('D&D result block held by one effect applies conditions and grants only.')
       return fixedOutcomeGraphDefinition({
         action,
         entry,
-        outcome,
+        outcome: { kind: 'CONDITION_APPLY', conditionId },
         ...(conditions.length > 1 && { nodePrefix: `outcome${index + 1}-` }),
         conditionOrdinal: index + 1
       })
