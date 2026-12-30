@@ -203,7 +203,8 @@ describe('non-character authored domain layout coverage', () => {
       'Usage Limit',
       'Range Override',
       'Targeting Override',
-      'Chosen Item'
+      'Chosen Item',
+      'Limits and requirements'
     ])
     // An outcome row opens in a drawer, so it must not look already opened on the page.
     const damage = canvas().getAllByRole('button', { name: /Damage/ })[0]!

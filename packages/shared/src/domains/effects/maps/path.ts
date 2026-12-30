@@ -2230,7 +2230,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .set(
         'chosenItem',
         groupObject(['chosenItem'], 'Chosen Item', () => PATH_CHOSEN_ITEM_NODE_MAP, {
-          section: EFFECT_FIELD_SECTIONS.special,
+          section: EFFECT_FIELD_SECTIONS.limits,
           presentation: 'inline'
         })
       )
