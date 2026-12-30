@@ -266,7 +266,7 @@ async function resolveNestedScopes(
         if (!Array.isArray(groupValue)) continue
 
         for (const [index, row] of groupValue.entries()) {
-          if (!isPopulatedRuntimeRecord(row)) continue
+          if (!isRuntimeRecord(row)) continue
 
           const childPath = [...parentPath, ...node.path, index]
           const childRequest = {
@@ -293,10 +293,6 @@ async function resolveNestedScopes(
   }
 
   return scopes
-}
-
-function isPopulatedRuntimeRecord(value: unknown): value is Record<string, unknown> {
-  return isRuntimeRecord(value) && Object.keys(value).length > 0
 }
 
 function reconcileNodeClearPaths(

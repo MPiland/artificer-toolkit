@@ -4,34 +4,16 @@ import type {
   BackgroundAuthoringInputDto,
   BackgroundAuthoredDto
 } from '@artificer-toolkit/schema/subjects/background'
-import type {
-  ClassAuthoringInputDto,
-  ClassAuthoredDto
-} from '@artificer-toolkit/schema/subjects/class'
-import type {
-  CreatureAuthoringInputDto,
-  CreatureAuthoredDto
-} from '@artificer-toolkit/schema/subjects/creature'
-import type {
-  EquipmentAuthoringInputDto,
-  EquipmentAuthoredDto
-} from '@artificer-toolkit/schema/subjects/equipment'
+import type { ClassAuthoredDto } from '@artificer-toolkit/schema/subjects/class'
+import type { CreatureAuthoredDto } from '@artificer-toolkit/schema/subjects/creature'
+import type { EquipmentAuthoredDto } from '@artificer-toolkit/schema/subjects/equipment'
 import type {
   FeatAuthoringInputDto,
   FeatAuthoredDto
 } from '@artificer-toolkit/schema/subjects/feat'
-import type {
-  RaceAuthoringInputDto,
-  RaceAuthoredDto
-} from '@artificer-toolkit/schema/subjects/race'
-import type {
-  SpellAuthoringInputDto,
-  SpellAuthoredDto
-} from '@artificer-toolkit/schema/subjects/spell'
-import type {
-  VehicleAuthoringInputDto,
-  VehicleAuthoredDto
-} from '@artificer-toolkit/schema/subjects/vehicle'
+import type { RaceAuthoredDto } from '@artificer-toolkit/schema/subjects/race'
+import type { SpellAuthoredDto } from '@artificer-toolkit/schema/subjects/spell'
+import type { VehicleAuthoredDto } from '@artificer-toolkit/schema/subjects/vehicle'
 import { createAuthoredOperations } from '#app/data/authoredOperations'
 import { queryKeys as globalQueryKeys } from '#app/lib/queryKeys'
 import {
@@ -48,12 +30,14 @@ import {
   createEmptyCreature,
   normalizeCreatureForSubmit,
   toCreatureFormValues,
+  type CreatureDraftPayload,
   type CreatureFormValues
 } from '../../domains/creatures/creatureAuthoring.utils'
 import {
   createEmptyEquipment,
   normalizeEquipmentForSubmit,
   toEquipmentFormValues,
+  type EquipmentDraftPayload,
   type EquipmentFormValues
 } from '../../domains/equipment/equipmentAuthoring.utils'
 import { createEmptyFeat, normalizeFeatForSubmit } from '../../domains/feats/featAuthoring.utils'
@@ -61,16 +45,19 @@ import {
   createEmptyRace,
   normalizeRaceForSubmit,
   toRaceFormValues,
+  type RaceDraftPayload,
   type RaceFormValues
 } from '../../domains/races/raceAuthoring.utils'
 import {
   createEmptySpell,
-  normalizeSpellForSubmit
+  normalizeSpellForSubmit,
+  type SpellFormValues
 } from '../../domains/spells/spellAuthoring.utils'
 import {
   createEmptyVehicle,
   normalizeVehicleForSubmit,
   toVehicleFormValues,
+  type VehicleDraftPayload,
   type VehicleFormValues
 } from '../../domains/vehicles/vehicleAuthoring.utils'
 import type { AuthoredFormDomain } from './authoredFormFactories.types'
@@ -132,7 +119,7 @@ export const authoredFormFactories = {
     queryKeys: globalQueryKeys.content.backgrounds,
     toFormValues: normalizeBackgroundForSubmit
   }),
-  class: defineAuthoredForm<ClassFormValues, ClassAuthoringInputDto, ClassAuthoredDto>({
+  class: defineAuthoredForm<ClassFormValues, ClassFormValues, ClassAuthoredDto>({
     context: noAuthoredFormContext,
     createEmptyValues: createEmptyClass,
     createOperations: (client) => createAuthoredOperations('CLASS', client),
@@ -141,7 +128,7 @@ export const authoredFormFactories = {
     queryKeys: globalQueryKeys.content.classes,
     toFormValues: toClassFormValues
   }),
-  creature: defineAuthoredForm<CreatureFormValues, CreatureAuthoringInputDto, CreatureAuthoredDto>({
+  creature: defineAuthoredForm<CreatureFormValues, CreatureDraftPayload, CreatureAuthoredDto>({
     context: noAuthoredFormContext,
     createEmptyValues: createEmptyCreature,
     createOperations: (client) => createAuthoredOperations('CREATURE', client),
@@ -152,7 +139,7 @@ export const authoredFormFactories = {
   }),
   equipment: defineAuthoredForm<
     EquipmentFormValues,
-    EquipmentAuthoringInputDto,
+    EquipmentDraftPayload,
     EquipmentAuthoredDto,
     EquipmentFormEditData,
     EquipmentFormContext
@@ -193,7 +180,7 @@ export const authoredFormFactories = {
     queryKeys: globalQueryKeys.content.feats,
     toFormValues: normalizeFeatForSubmit
   }),
-  race: defineAuthoredForm<RaceFormValues, RaceAuthoringInputDto, RaceAuthoredDto>({
+  race: defineAuthoredForm<RaceFormValues, RaceDraftPayload, RaceAuthoredDto>({
     context: noAuthoredFormContext,
     createEmptyValues: createEmptyRace,
     createOperations: (client) => createAuthoredOperations('RACE', client),
@@ -202,11 +189,7 @@ export const authoredFormFactories = {
     queryKeys: globalQueryKeys.content.races,
     toFormValues: toRaceFormValues
   }),
-  spell: defineAuthoredForm<
-    SpellAuthoringInputDto | SpellAuthoredDto,
-    SpellAuthoringInputDto,
-    SpellAuthoredDto
-  >({
+  spell: defineAuthoredForm<SpellFormValues | SpellAuthoredDto, SpellFormValues, SpellAuthoredDto>({
     context: noAuthoredFormContext,
     createEmptyValues: ({ systemId }) => createEmptySpell({ systemId }),
     createOperations: (client) => createAuthoredOperations('SPELL', client),
@@ -215,7 +198,7 @@ export const authoredFormFactories = {
     queryKeys: globalQueryKeys.content.spells,
     toFormValues: (record) => record
   }),
-  vehicle: defineAuthoredForm<VehicleFormValues, VehicleAuthoringInputDto, VehicleAuthoredDto>({
+  vehicle: defineAuthoredForm<VehicleFormValues, VehicleDraftPayload, VehicleAuthoredDto>({
     context: noAuthoredFormContext,
     createEmptyValues: createEmptyVehicle,
     createOperations: (client) => createAuthoredOperations('VEHICLE', client),

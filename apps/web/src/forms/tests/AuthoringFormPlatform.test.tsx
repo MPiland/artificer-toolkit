@@ -1424,7 +1424,6 @@ describe('authoring default value helpers', () => {
       expect.objectContaining({ label: '', order: 2 })
     )
     expect(createDefaultAuthoringObjectItem(objectNode)).toEqual({
-      amount: 0,
       currencyId: ''
     })
   })

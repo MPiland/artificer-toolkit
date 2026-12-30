@@ -2,9 +2,6 @@ import type {
   CreatureAuthoringInputDto,
   CreatureAuthoredDto
 } from '@artificer-toolkit/schema/subjects/creature'
-import { defaultAbilityScores } from '@artificer-toolkit/rules-runtime/systemAbilities'
-import { defaultSize } from '@artificer-toolkit/rules-runtime/systemSizes'
-import { CREATURE_CATEGORY_CODE } from '@artificer-toolkit/shared/core'
 
 type CreatureStringFormValue = {
   value: string
@@ -20,8 +17,14 @@ type CreatureNpcProfileFormValues = Omit<
   personalityTraits?: CreatureStringFormValue[]
 }
 
+type CreatureUnsetKey = 'category' | 'size' | 'naturalArmorBonus' | 'hitPoints'
+
+/** A Creature being written: the values only its author can choose stay blank until chosen. */
+export type CreatureDraftPayload = Omit<CreatureAuthoringInputDto, CreatureUnsetKey> &
+  Partial<Pick<CreatureAuthoringInputDto, CreatureUnsetKey>>
+
 export type CreatureFormValues = Omit<
-  CreatureAuthoringInputDto,
+  CreatureDraftPayload,
   'tags' | 'logisticsNotes' | 'npcProfile'
 > & {
   tags?: CreatureStringFormValue[]
@@ -40,14 +43,10 @@ export function createEmptyCreature({ systemId }: CreateEmptyCreatureInput): Cre
     description: '',
     quote: '',
     status: 'DRAFT',
-    category: CREATURE_CATEGORY_CODE.MONSTER,
     creatureTypeId: '',
-    size: systemId ? defaultSize(systemId) : '',
     systemId,
     tags: [],
-    abilityScores: systemId ? defaultAbilityScores(systemId) : {},
-    naturalArmorBonus: 0,
-    hitPoints: 1,
+    abilityScores: {},
     speeds: [],
     senses: [],
     damageVulnerabilities: [],
@@ -62,9 +61,7 @@ export function createEmptyCreature({ systemId }: CreateEmptyCreatureInput): Cre
   }
 }
 
-export function normalizeCreatureForSubmit(
-  creature: CreatureFormValues
-): CreatureAuthoringInputDto {
+export function normalizeCreatureForSubmit(creature: CreatureFormValues): CreatureDraftPayload {
   return {
     ...creature,
     label: creature.label.trim(),
@@ -86,14 +83,14 @@ export function normalizeCreatureForSubmit(
 }
 
 export function toCreatureFormValues(
-  creature: CreatureAuthoringInputDto | CreatureAuthoredDto | CreatureFormValues
+  creature: CreatureDraftPayload | CreatureAuthoredDto | CreatureFormValues
 ): CreatureFormValues {
   return {
     ...creature,
     description: creature.description ?? '',
     quote: creature.quote ?? '',
     tags: toStringFormValues(creature.tags),
-    abilityScores: creature.abilityScores ?? defaultAbilityScores(creature.systemId),
+    abilityScores: creature.abilityScores ?? {},
     logisticsNotes: toStringFormValues(creature.logisticsNotes),
     npcProfile: creature.npcProfile
       ? {

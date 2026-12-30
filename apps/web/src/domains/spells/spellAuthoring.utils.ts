@@ -3,20 +3,21 @@ import type {
   SpellAuthoredDto
 } from '@artificer-toolkit/schema/subjects/spell'
 
-export function createEmptySpell({ systemId }: { systemId: string }): SpellAuthoringInputDto {
+/** A spell being written: level and casting time stay blank until the author chooses them. */
+export type SpellFormValues = Omit<SpellAuthoringInputDto, 'level' | 'castingTime'> & {
+  level?: SpellAuthoringInputDto['level']
+  castingTime?: Partial<SpellAuthoringInputDto['castingTime']>
+}
+
+export function createEmptySpell({ systemId }: { systemId: string }): SpellFormValues {
   return {
     kind: 'SPELL',
     id: crypto.randomUUID(),
     label: '',
     status: 'DRAFT',
     description: '',
-    level: 0,
     classIds: [],
     magicSchoolId: '',
-    castingTime: {
-      amount: 1,
-      unit: 'ROUND'
-    },
     attributes: [],
     components: [],
     effects: [],
@@ -25,17 +26,19 @@ export function createEmptySpell({ systemId }: { systemId: string }): SpellAutho
 }
 
 export function normalizeSpellForSubmit(
-  spell: SpellAuthoringInputDto | SpellAuthoredDto
-): SpellAuthoringInputDto {
+  spell: SpellFormValues | SpellAuthoredDto
+): SpellFormValues {
+  const amount = spell.castingTime?.amount
+
   return {
     ...spell,
     label: spell.label.trim(),
     description: spell.description ?? '',
     magicSchoolId: spell.magicSchoolId,
     systemId: spell.systemId,
-    castingTime: {
-      amount: Number(spell.castingTime?.amount ?? 1),
-      unit: spell.castingTime?.unit ?? 'ROUND'
+    castingTime: spell.castingTime && {
+      ...spell.castingTime,
+      amount: amount || amount === 0 ? Number(amount) : undefined
     },
     classIds: spell.classIds ?? [],
     attributes: spell.attributes ?? [],

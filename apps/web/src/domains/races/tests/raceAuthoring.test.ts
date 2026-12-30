@@ -9,16 +9,16 @@ describe('race authoring helpers', () => {
     vi.restoreAllMocks()
   })
 
-  it('creates editable base race drafts', () => {
+  it('creates base race drafts with no category, size or speed chosen', () => {
     vi.spyOn(crypto, 'randomUUID').mockReturnValue(generatedId)
 
-    expect(createEmptyBaseRace({ systemId: DND5E_SYSTEM_ID })).toMatchObject({
+    const draft = createEmptyBaseRace({ systemId: DND5E_SYSTEM_ID })
+    for (const key of ['category', 'selectionMode', 'size']) expect(draft).not.toHaveProperty(key)
+    expect(draft).toMatchObject({
       id: generatedId,
       label: '',
       status: 'DRAFT',
-      category: 'BASE',
-      selectionMode: 'DIRECT',
-      size: 'MEDIUM',
+      speeds: [],
       systemId: DND5E_SYSTEM_ID
     })
   })
@@ -47,9 +47,9 @@ describe('race authoring helpers', () => {
     ).toMatchObject({
       label: '',
       category: 'BASE',
-      selectionMode: 'DIRECT',
-      size: 'MEDIUM',
-      speeds: base.speeds
+      selectionMode: undefined,
+      size: undefined,
+      speeds: []
     })
     expect(
       normalizeRaceForSubmit({

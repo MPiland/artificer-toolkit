@@ -87,5 +87,6 @@ export function GuidedSpellReviewScreen({
 }
 
 function formatSpellLevel(level: number | undefined): string {
-  return level === 0 ? 'Cantrip' : `Level ${level ?? 0}`
+  if (level === undefined) return 'Not set'
+  return level === 0 ? 'Cantrip' : `Level ${level}`
 }

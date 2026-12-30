@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getRuntimeNodeMap } from '@artificer-toolkit/authoring/nodeRuntime'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
-import { findRowIdentityFills, isMissingRowIdentity } from './rowIdentity'
+import { findRowIdentityFills, isMissingRowIdentity } from '../rendering/rowIdentity'
 
 /** Every stored row and section of the record that would be treated as missing its id. */
 function listMissing(mapId: string, value: unknown, at: string): string[] {

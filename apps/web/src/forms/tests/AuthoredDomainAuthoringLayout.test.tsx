@@ -449,11 +449,13 @@ describe('non-character authored domain layout coverage', () => {
     await user.click(screen.getByRole('button', { name: /Start from scratch/i }))
     const basicsHeading = await screen.findByRole('heading', { name: 'Start with the basics' })
     expect(basicsHeading).toHaveFocus()
-    expect(screen.getByRole('combobox', { name: 'Level' })).toHaveValue('Cantrip')
+    expect(screen.getByRole('combobox', { name: 'Level' })).toHaveValue('')
 
     await user.type(screen.getByRole('textbox', { name: 'Spell name' }), 'Ember Thread')
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await chooseSpellSchool(user)
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await chooseSpellLevel(user)
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
     expect(screen.getByRole('heading', { level: 1, name: 'Ember Thread' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -579,6 +581,7 @@ describe('non-character authored domain layout coverage', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'Spell name' }), 'Ember Thread')
     await chooseSpellSchool(user)
+    await chooseSpellLevel(user)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: /Damage/ }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -602,6 +605,7 @@ describe('non-character authored domain layout coverage', () => {
     await user.click(await screen.findByRole('button', { name: /Start from scratch/i }))
     await user.type(await screen.findByRole('textbox', { name: 'Spell name' }), 'Ember Thread')
     await chooseSpellSchool(user)
+    await chooseSpellLevel(user)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: /Damage/ }))
     await user.click(screen.getByRole('button', { name: 'Test reset form' }))
@@ -815,12 +819,13 @@ describe('non-character authored domain layout coverage', () => {
     await user.click(screen.getByRole('button', { name: 'Save Draft' }))
 
     await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    // The range is not guessed: the author fills it in before activating.
+    expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).not.toHaveProperty('payload.senses.0.range')
     expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toMatchObject({
       payload: {
         senses: [
           {
-            senseDefinitionId: '00000000-0000-0000-000a-000100000000',
-            range: { rangeKind: 'DISTANCE', amount: 30, unit: 'FEET' }
+            senseDefinitionId: '00000000-0000-0000-000a-000100000000'
           }
         ]
       }
@@ -921,6 +926,11 @@ describe('non-character authored domain layout coverage', () => {
     })
   })
 })
+
+async function chooseSpellLevel(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('combobox', { name: 'Level' }))
+  await user.click(await screen.findByRole('option', { name: 'Cantrip' }))
+}
 
 async function chooseSpellSchool(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('combobox', { name: /School of magic/ }))

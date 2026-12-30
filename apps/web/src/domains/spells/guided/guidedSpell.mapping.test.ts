@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
-import { createDefaultEffect } from '#app/forms/rendering/authoringNodeDefaults'
-import { mapGuidedSpellEffect } from '#forms/guided/guidedSimpleEffect.mapping'
+import {
+  createGuidedBaseEffect,
+  mapGuidedSpellEffect
+} from '#forms/guided/guidedSimpleEffect.mapping'
 import {
   createGuidedSpellDraft,
   type GuidedEffectIds
@@ -16,7 +17,7 @@ const ids: GuidedEffectIds = {
 
 describe('guided spell effect mapping', () => {
   it('creates one fixed-path outcome for each guided intent', () => {
-    const base = createDefaultEffect(1) as EffectAuthored
+    const base = createGuidedBaseEffect()
 
     for (const intent of ['DAMAGE', 'CONDITION', 'HEALING', 'MOVEMENT'] as const) {
       const effect = mapGuidedSpellEffect(
@@ -45,7 +46,7 @@ describe('guided spell effect mapping', () => {
     draft.targetDistance = 90
     draft.saveAbilityDefinitionId = '00000000-0000-0000-0011-000200000000'
 
-    const effect = mapGuidedSpellEffect(draft, createDefaultEffect(1) as EffectAuthored, ids)
+    const effect = mapGuidedSpellEffect(draft, createGuidedBaseEffect(), ids)
 
     expect(effect.invocation.triggerCode).toBe('SAVING_THROW')
     if (effect.invocation.triggerCode !== 'SAVING_THROW') return
@@ -69,11 +70,7 @@ describe('guided spell effect mapping', () => {
   it('removes condition duration when changing to a different outcome', () => {
     const condition = createGuidedSpellDraft('CONDITION', { conditionTypeId: 'blinded' })
     condition.conditionDuration = 'MINUTE'
-    const conditionEffect = mapGuidedSpellEffect(
-      condition,
-      createDefaultEffect(1) as EffectAuthored,
-      ids
-    )
+    const conditionEffect = mapGuidedSpellEffect(condition, createGuidedBaseEffect(), ids)
 
     const damageEffect = mapGuidedSpellEffect(
       createGuidedSpellDraft('DAMAGE', { damageTypeId: 'fire' }),
@@ -89,7 +86,7 @@ describe('guided spell effect mapping', () => {
 
   it('rejects mechanics that Guided cannot represent without flattening', () => {
     const draft = createGuidedSpellDraft('DAMAGE', { damageTypeId: 'fire' })
-    const effect = mapGuidedSpellEffect(draft, createDefaultEffect(1) as EffectAuthored, ids)
+    const effect = mapGuidedSpellEffect(draft, createGuidedBaseEffect(), ids)
 
     expect(rehydrateGuidedSpell([effect], ids)).not.toBeNull()
     expect(
@@ -146,7 +143,7 @@ describe('guided spell effect mapping', () => {
   it('rejects incomplete Advanced mechanics instead of normalizing them', () => {
     const draft = createGuidedSpellDraft('DAMAGE', { damageTypeId: 'fire' })
     draft.saveAbilityDefinitionId = '00000000-0000-0000-0011-000200000000'
-    const effect = mapGuidedSpellEffect(draft, createDefaultEffect(1) as EffectAuthored, ids)
+    const effect = mapGuidedSpellEffect(draft, createGuidedBaseEffect(), ids)
     if (effect.invocation.triggerCode !== 'SAVING_THROW') {
       throw new Error('Expected a saving throw.')
     }
@@ -191,7 +188,7 @@ describe('guided spell effect mapping', () => {
         [
           mapGuidedSpellEffect(
             createGuidedSpellDraft('DAMAGE', { damageTypeId: '' }),
-            createDefaultEffect(1) as EffectAuthored,
+            createGuidedBaseEffect(),
             ids
           )
         ],
