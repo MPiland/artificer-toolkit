@@ -20,7 +20,12 @@ import {
   resolveAuthoringTextStyle
 } from './authoringPresentationAdapter'
 import { useAuthoringPresentationContext } from './useAuthoringPresentationContext'
-import { getCollectionItemIdentity, moveAndRenumberCollectionRows } from './collectionOrdering'
+import {
+  getCollectionItemIdentity,
+  moveAndRenumberCollectionRows,
+  getRowOrderPath,
+  restateRowOrder
+} from './collectionOrdering'
 import {
   ManualCollectionOrderingProvider,
   ManualCollectionOrderingRow
@@ -174,6 +179,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                                   typeof field.pushValue
                                 >[0]
                               )
+                              restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
                               if (usesDrawerEditor) {
                                 setGroupEditor({
                                   fieldName: String(fieldName),
@@ -399,6 +405,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                       onClick={() => {
                         if (groupRemoval?.rowIndex !== undefined) {
                           field.removeValue(groupRemoval.rowIndex)
+                          restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
                         }
                         setGroupRemoval(undefined)
                       }}

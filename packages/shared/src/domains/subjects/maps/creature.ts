@@ -28,7 +28,10 @@ import type {
   CreatureSenseAuthored,
   DetailAuthored
 } from '#authored'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 export const CREATURE_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -368,7 +371,8 @@ export const CREATURE_NODE_MAP = creatureNode.define(
         groupArray(['features'], 'Features', () => CREATURE_FEATURE_NODE_MAP, {
           presentation: 'branch',
           section: CREATURE_SECTIONS.features,
-          order: 10
+          order: 10,
+          authoring: ARRANGED_COLLECTION_AUTHORING
         })
       )
       .set(

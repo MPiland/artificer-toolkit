@@ -7,7 +7,10 @@ import type {
   RaceAncestryOptionAuthored,
   RaceAuthored
 } from '#authored'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const RACE_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -71,7 +74,8 @@ const RACE_ANCESTRY_OPTION_NODE_MAP = ancestryOptionNode.define(
         groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
           presentation: 'branch',
           section: RACE_ANCESTRY_OPTION_SECTIONS.features,
-          order: 10
+          order: 10,
+          authoring: ARRANGED_COLLECTION_AUTHORING
         })
       )
   }
@@ -159,7 +163,8 @@ export const RACE_NODE_MAP = raceNode.define('race', ({ map, nodes, cond, data }
       groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: RACE_SECTIONS.features,
-        order: 10
+        order: 10,
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
     .set('userId', text(['userId'], 'User ID'))

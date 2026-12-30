@@ -827,6 +827,50 @@ describe('non-character authored domain layout coverage', () => {
     })
   }, 20_000)
 
+  it('restates the order of the rows that stay after a row is removed', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const details = [1, 2, 3].map((order) => ({
+      id: `detail-${order}`,
+      order,
+      label: `Detail ${order}`,
+      description: `Description ${order}`
+    }))
+    render(
+      <TestRouterProvider>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: { ...authoringData.response, item: { ...creature, details } }
+          }}
+          domain='creature'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+
+    await user.click(await screen.findByRole('link', { name: /^details/i }))
+    const [removeFirst] = await screen.findAllByRole('button', { name: /remove detail/i })
+    await user.click(removeFirst!)
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /^remove/i })
+    )
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toMatchObject({
+      payload: {
+        details: [
+          { id: 'detail-2', order: 1 },
+          { id: 'detail-3', order: 2 }
+        ]
+      }
+    })
+  }, 20_000)
+
   it('renders a freshly added Creature sense editor while the root model has no scope for it', async () => {
     const user = userEvent.setup()
     const { authoringData } = authoredEditRouteLoaderData.creature

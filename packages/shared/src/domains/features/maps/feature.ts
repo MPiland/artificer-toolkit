@@ -12,7 +12,10 @@ import { ATTACK_SLOT_SET_NODE_MAP } from './attackSlots.js'
 import { CREATURE_OPTION_NODE_MAP, OPTION_NODE_MAP } from './option.js'
 import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
 import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const optionChoice = buildNodeMap<FeatureOptionChoice>()
 const FEATURE_OPTION_CHOICE_NODE_MAP = optionChoice.define(
@@ -160,7 +163,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
     const effects = {
       presentation: 'branch',
       section: FEATURE_SECTIONS.effects,
-      order: 10
+      order: 10,
+      authoring: ARRANGED_COLLECTION_AUTHORING
     } as const
     map.set(
       'effects',
@@ -260,7 +264,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           {
             presentation: 'branch',
             section: FEATURE_SECTIONS.options,
-            order: 20
+            order: 20,
+            authoring: ARRANGED_COLLECTION_AUTHORING
           }
         )
       )

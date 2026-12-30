@@ -32,7 +32,10 @@ import {
   buildRegistryOptionGroups,
   type NodeMap
 } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const weightNode = buildNodeMap<WeightAuthored>()
 
@@ -409,7 +412,8 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
         groupArray(['features'], 'Features', () => EQUIPMENT_FEATURE_NODE_MAP, {
           presentation: 'branch',
           section: EQUIPMENT_SECTIONS.features,
-          order: 10
+          order: 10,
+          authoring: ARRANGED_COLLECTION_AUTHORING
         })
       )
       .set(

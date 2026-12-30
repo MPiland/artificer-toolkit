@@ -1593,7 +1593,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
     }),
 
     groupArray: (path, label, child, meta) => {
-      if (meta.authoring?.collection) {
+      if (meta.authoring?.collection?.actions) {
         assertUniqueActionTypes(meta.authoring.collection.actions, `${label} collection`)
       }
       return {

@@ -31,7 +31,10 @@ import type {
   ClassSpecializationAuthored,
   DetailAuthored
 } from '#authored'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const CLASS_STEPS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -427,7 +430,8 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
       groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: CLASS_SECTIONS.advancement,
-        order: 10
+        order: 10,
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
     .set('userId', text(['userId'], 'User ID'))

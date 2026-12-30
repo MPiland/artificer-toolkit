@@ -44,7 +44,12 @@ import {
   resolveAuthoringTextStyle
 } from './authoringPresentationAdapter'
 import { useAuthoringPresentationContext } from './useAuthoringPresentationContext'
-import { getCollectionItemIdentity, moveAndRenumberCollectionRows } from './collectionOrdering'
+import {
+  getCollectionItemIdentity,
+  moveAndRenumberCollectionRows,
+  getRowOrderPath,
+  restateRowOrder
+} from './collectionOrdering'
 import {
   ManualCollectionOrderingProvider,
   ManualCollectionOrderingRow
@@ -485,13 +490,19 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                                           collection.duplicateAction!,
                                           event,
                                           {
-                                            'collection.duplicate': () =>
+                                            'collection.duplicate': () => {
                                               field.pushValue(
                                                 cloneAuthoringGroupValue(
                                                   row,
                                                   rows.length + 1
                                                 ) as Parameters<typeof field.pushValue>[0]
                                               )
+                                              restateRowOrder(
+                                                form,
+                                                String(fieldName),
+                                                getRowOrderPath(model, node)
+                                              )
+                                            }
                                           }
                                         )
                                       }
@@ -516,6 +527,11 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                                               goToNavigationTarget(overviewTargetId)
                                             }
                                             field.removeValue(index)
+                                            restateRowOrder(
+                                              form,
+                                              String(fieldName),
+                                              getRowOrderPath(model, node)
+                                            )
                                           }
                                         })
                                       }
@@ -568,6 +584,7 @@ export function createResolvedCollectionOverview<TValues extends object>(default
                                 typeof field.pushValue
                               >[0]
                             )
+                            restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
                             const usesDrawer = node.presentation === 'focused'
                             if (usesDrawer) {
                               setGroupEditor({

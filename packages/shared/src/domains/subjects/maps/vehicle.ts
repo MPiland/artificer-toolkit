@@ -2,7 +2,10 @@ import { VEHICLE_CATEGORY_OPTIONS } from '#core'
 import { COST_NODE_MAP, FEATURE_NODE_MAP, WEIGHT_NODE_MAP } from '#maps'
 import { AUTHORED_LIMITS, buildNodeMap } from '#utils'
 import type { DetailAuthored, VehicleAuthored } from '#authored'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const VEHICLE_STEPS = {
   overview: { id: 'overview', label: 'Overview', order: 10 },
@@ -166,7 +169,8 @@ export const VEHICLE_NODE_MAP = vehicleNode.define('vehicle', ({ map, nodes, dat
       groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: VEHICLE_SECTIONS.features,
-        order: 10
+        order: 10,
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
     .set(
