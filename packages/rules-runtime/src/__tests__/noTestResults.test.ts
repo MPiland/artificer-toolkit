@@ -118,7 +118,8 @@ describe('a creature’s ability with no attack or save (RULES-5.2)', () => {
     expect(await howl([INVISIBLE_AND_RESISTANT], 'SELF')).toEqual({
       applied: [INVISIBLE],
       held: {
-        ticks: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' },
+        // Howled on its own turn, which is not one of the ten: that turn's end is counted too.
+        ticks: { kind: 'TICKS', initialRemaining: 11, decrementStage: 'END_OF_TURN' },
         contributions: ['1 granted', INVISIBLE]
       },
       riders: 0,
@@ -126,10 +127,15 @@ describe('a creature’s ability with no attack or save (RULES-5.2)', () => {
     })
   })
 
-  it('does the same to another creature', async () => {
-    expect(await howl([INVISIBLE_AND_RESISTANT], 'ANOTHER')).toEqual(
-      await howl([INVISIBLE_AND_RESISTANT], 'SELF')
-    )
+  it('does the same to another creature, whose own ten turns it lasts', async () => {
+    const onItself = await howl([INVISIBLE_AND_RESISTANT], 'SELF')
+    expect(await howl([INVISIBLE_AND_RESISTANT], 'ANOTHER')).toEqual({
+      ...onItself,
+      held: {
+        ...onItself.held,
+        ticks: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' }
+      }
+    })
   })
 
   it('applies two conditions of one block and ends them together', async () => {
@@ -194,7 +200,7 @@ describe('a creature’s ability whose results end at different times (RULES-6.1
     expect(result).toEqual({
       applied: [INVISIBLE, BLINDED],
       held: {
-        ticks: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' },
+        ticks: { kind: 'TICKS', initialRemaining: 11, decrementStage: 'END_OF_TURN' },
         contributions: ['1 granted', INVISIBLE]
       },
       riders: 1,

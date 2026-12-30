@@ -270,6 +270,11 @@ type NativeActionEffectsInput<TCharacterFacts extends CharacterActionMovementFac
   /** The target Creature's passives that wear down the weapon that hits it. */
   weaponHits?: readonly EncounterPassiveWeaponHit[]
   /**
+   * The action runs after the current actor's turn-end counts (a Legendary turn window), so no
+   * effect it makes is made on a turn still to be counted.
+   */
+  afterTurnEnd?: true
+  /**
    * The zone the action places when it holds the condition the action's failed save applies
    * (D146): the hold is the creature's effect, under the Concentration the zone depends on.
    */
@@ -424,7 +429,7 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     sourceLabel: encounterActionSourceLabel(prepared.source),
     sourceCharacterId: prepared.actor.kind === 'CHARACTER' ? prepared.actor.sourceId : null,
     sourceHidden: !prepared.actor.public,
-    currentActorId: prepared.state.currentActorId,
+    currentActorId: input.afterTurnEnd ? null : prepared.state.currentActorId,
     target: effectTarget(target),
     activeEffectsByActorId: input.activeEffectsByActorId,
     activeEffectPlan: plan,

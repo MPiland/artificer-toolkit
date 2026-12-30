@@ -375,8 +375,8 @@ export async function prepareTurnLegendaryActions<
       }).length
     )
       throw new Error('Legendary Action requires the complete contextual action coordinator.')
-    // An option that starts a grant or state effect creates it on its target. The owner's window
-    // falls on another creature's turn, so a timed grant is never given an extra tick.
+    // An option that starts a grant or state effect creates it on its target. The window opens after
+    // the ending turn's effects and grants are counted, so no effect it makes gains that turn.
     const activeEffectsByActorId = new Map(
       [...prepared.movementTargets].map(([actorId, entry]) => [actorId, entry.activeEffects])
     )
@@ -386,6 +386,7 @@ export async function prepareTurnLegendaryActions<
       occurrenceId,
       commandId: root.rootCommandId,
       activeEffectsByActorId,
+      afterTurnEnd: true,
       campaignClockMinute: await readCampaignClockForEffects({
         prepared,
         execution: result,

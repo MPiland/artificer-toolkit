@@ -4192,6 +4192,10 @@ the compiler from the authored data, never by a named feature:
   `recurrenceDeferred` (the composed heal of a held grant). A repeated end-of-turn save is a lasting plan and
   takes the +1. A plan counted at `START_OF_TURN` needs none: its first count is its anchor's next turn.
 
+A Legendary turn window opens after the ending turn's effects and grants are counted (`persistEncounterTurnCommit`
+runs the turn effects and grant ticks before `persistEncounterTurnResources`), so an option's effects are planned
+with `afterTurnEnd` and never gain that turn: a minute left on the creature whose turn just ended is ten of its turns.
+
 Compiled plans are never stored (Character entries compile on each load, Creature plans on each use), so these
 optional plan facts need no compiled entry version change.
 **Source-anchored recurrences (current, SPELLS-33.T6n2).** Every stored recurrence names a required `anchor`
