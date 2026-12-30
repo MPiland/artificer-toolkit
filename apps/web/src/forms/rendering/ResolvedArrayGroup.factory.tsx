@@ -35,6 +35,7 @@ import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoring
 import { createResolvedShortRows } from './ResolvedShortRows.factory'
 import { ShortRows } from './shortRows'
 import { isRecord } from '../utils/valueGuards'
+import { toRowIdKey } from '../utils/rowStableKeys'
 import { toCollectionDomId } from './collectionPresentation'
 
 type ResolvedArrayGroupProps = {
@@ -257,7 +258,8 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                           ...node.path,
                           index
                         ])
-                        const rowId = `${rowPrefix}:${getGroupRowKey(row, index)}`
+                        // Stays with the row when the list, or one above it, is rearranged.
+                        const rowId = `${toRowIdKey(rowPrefix, form.state.values)}:${getGroupRowKey(row, index)}`
                         const isRowExpanded =
                           collection.rowExpansion === 'expanded' ||
                           expandedInlineRowIds.has(rowId) ||

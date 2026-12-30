@@ -59,6 +59,7 @@ import {
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getGroupKeysHolding } from './canvasFieldGroups'
+import { useRowStableKeys } from './useRowStableKeys'
 import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
 
@@ -97,14 +98,18 @@ export const AuthoringCanvas = withForm({
     const colorScheme = useComputedColorScheme('dark')
     const containerRef = useRef<HTMLDivElement>(null)
     const [flow, setFlow] = useState<ReactFlowInstance<AuthoringCanvasFlowNode>>()
-    const [selectedId, setSelectedId] = useState<string>()
+    const readValues = () => form.state.values
+    const [expanded, setExpanded] = useRowStableKeys(values, readValues)
+    const [selection, setSelection] = useRowStableKeys(values, readValues)
+    const [selectedId] = selection
+    const setSelectedId = (id: string | undefined) =>
+      setSelection(() => (id === undefined ? [] : [id]))
     const [menuId, setMenuId] = useState<string>()
-    const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
     const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
     const [focus, setFocus] = useState<CanvasFocus>()
     const [removal, setRemoval] = useState<PendingRemoval>()
     const [isBusy, setIsBusy] = useState(false)
-    const [failedNames, setFailedNames] = useState<ReadonlySet<string>>(new Set())
+    const [failedNames, setFailedNames] = useRowStableKeys(values, readValues)
     const handledFocus = useRef(focus)
     const hasFitted = useRef(false)
     const anchor = useRef<{ id: string; position: CanvasPosition }>(undefined)
@@ -321,7 +326,7 @@ export const AuthoringCanvas = withForm({
         const currentModel = await resolveCurrent()
         const stillMissing = listMissing(currentModel, current)
         const [first] = stillMissing
-        setFailedNames(new Set(stillMissing.map((entry) => entry.fieldName)))
+        setFailedNames(() => stillMissing.map((entry) => entry.fieldName))
         if (!first) {
           await form.handleSubmit()
           return
@@ -572,15 +577,16 @@ export const AuthoringCanvas = withForm({
                   if (!removal) return
                   const { nextSelectedId, target } = removal
                   removeCanvasPart(canvasForm, target)
-                  // Later rows move up, so what was open under this collection no longer matches.
-                  setExpanded(
-                    (keys) =>
-                      new Set(
-                        [...keys].filter(
-                          (key) => !isSameOrInside(key.replace(ALL_FIELDS, ''), target.fieldName)
+                  // A removed row drops its own open keys; a removed object has to be told.
+                  if (target.rowIndex === undefined)
+                    setExpanded(
+                      (keys) =>
+                        new Set(
+                          [...keys].filter(
+                            (key) => !isSameOrInside(key.replace(ALL_FIELDS, ''), target.fieldName)
+                          )
                         )
-                      )
-                  )
+                    )
                   setRemoval(undefined)
                   setSelectedId(nextSelectedId)
                   if (nextSelectedId !== undefined) setFocus({ nodeId: nextSelectedId })

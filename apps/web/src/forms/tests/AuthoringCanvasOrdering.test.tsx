@@ -94,6 +94,93 @@ describe('arranging a list on the canvas', () => {
     expect(published.map((effect) => effect.order)).toEqual([1, 2])
   }, 60_000)
 
+  it("keeps a feature's row open through a drag", async () => {
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={barbarian as unknown as Record<string, unknown>}
+          mapId='class'
+          rootKindLabel='Class'
+          onSave={vi.fn()}
+        />
+      </TestRouterProvider>
+    )
+    const root = await screen.findByRole('group', { name: barbarian.label })
+    const rowOf = (label: string) =>
+      within(root).getByRole('button', {
+        name: (name) => name.endsWith(`· ${label}`) && !/^(Reorder|Remove|Edit)/.test(name)
+      })
+    const first = features[0]!
+    const last = features.length - 1
+    await vi.waitFor(() => expect(rowOf(first.label)).toBeInTheDocument())
+    // The feature list's own drop, taken before the open row mounts lists of its own.
+    const drop = drops.get('list')!
+    await userEvent.click(rowOf(first.label))
+    expect(rowOf(first.label)).toHaveAttribute('aria-expanded', 'true')
+
+    act(() =>
+      drop({
+        canceled: false,
+        operation: {
+          source: { id: features[last]!.id, index: 0, initialIndex: last },
+          target: { id: features[0]!.id, index: 0, initialIndex: 0 }
+        }
+      })
+    )
+
+    await vi.waitFor(() =>
+      expect(
+        within(root)
+          .getAllByRole('button', { name: /^Reorder / })[0]!
+          .getAttribute('aria-label')
+      ).toContain(features[last]!.label)
+    )
+    expect(rowOf(first.label)).toHaveAttribute('aria-expanded', 'true')
+    expect(rowOf(features[last]!.label)).toHaveAttribute('aria-expanded', 'false')
+  }, 60_000)
+
+  it("keeps a box's fields open with their part when parts are reordered", async () => {
+    const [damage] = fireball.effects!
+    const effects = [
+      { ...damage!, label: 'Blast' },
+      { ...holdPerson.effects![0]!, label: 'Grip', order: 2 }
+    ]
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...fireball, effects } as unknown as Record<string, unknown>}
+          onSave={vi.fn()}
+        />
+      </TestRouterProvider>
+    )
+    const root = await screen.findByRole('group', { name: fireball.label })
+    await vi.waitFor(() =>
+      expect(within(root).getAllByRole('button', { name: /^Reorder / })).toHaveLength(2)
+    )
+    // Each effect's box goes by the name its connector row does.
+    const [first, second] = within(root)
+      .getAllByRole('button', { name: /^Reorder / })
+      .map((handle) => handle.getAttribute('aria-label')!.replace('Reorder ', ''))
+    const box = (title: string) =>
+      screen.getByRole('group', { name: (name) => name.startsWith(`${title},`) })
+    await userEvent.click(await within(box(first!)).findByRole('button', { name: /^more fields/i }))
+
+    act(() =>
+      drops.get('list')!({
+        canceled: false,
+        operation: {
+          source: { id: effects[1]!.id!, index: 0, initialIndex: 1 },
+          target: { id: effects[0]!.id!, index: 0, initialIndex: 0 }
+        }
+      })
+    )
+
+    expect(within(box(first!)).getByRole('button', { name: /^fewer fields/i })).toBeInTheDocument()
+    expect(
+      within(box(second!)).queryByRole('button', { name: /^fewer fields/i })
+    ).not.toBeInTheDocument()
+  }, 60_000)
+
   it("drags a feature's row and keeps each order equal to its position", async () => {
     const saved = vi.fn()
     render(
