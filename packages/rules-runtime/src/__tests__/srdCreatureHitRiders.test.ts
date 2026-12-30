@@ -985,9 +985,12 @@ describe('SRD Creature hits that force a saving throw', () => {
 
 describe('a follow-up save on its own hit path (RULES-7)', () => {
   const gladiator = srdByLabel(SRD.creatures, 'Gladiator')
-  type HitPath = NonNullable<
-    NonNullable<(typeof gladiator)['features']>[number]['effects']
-  >[number]['paths'][number]
+  type HitPath = Extract<
+    NonNullable<
+      NonNullable<(typeof gladiator)['features']>[number]['effects']
+    >[number]['paths'][number],
+    { selectionKind: 'FIXED' }
+  >
   /** The seeded Gladiator with its Shield Bash paths rewritten by `rewrite`. */
   const withShieldBashPaths = (rewrite: (paths: HitPath[]) => HitPath[]) => ({
     ...gladiator,
@@ -996,7 +999,12 @@ describe('a follow-up save on its own hit path (RULES-7)', () => {
         ? feature
         : {
             ...feature,
-            effects: feature.effects?.map((effect) => ({ ...effect, paths: rewrite(effect.paths) }))
+            effects: feature.effects?.map((effect) => ({
+              ...effect,
+              paths: rewrite(
+                effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? [path] : []))
+              )
+            }))
           }
     )
   })
@@ -1011,10 +1019,12 @@ describe('a follow-up save on its own hit path (RULES-7)', () => {
           ...group,
           contexts: group.contexts.map((context) => ({
             ...context,
-            conditions: context.conditions.map((condition) => ({
-              ...condition,
-              constraint: 'EXCLUDE' as const
-            }))
+            ...(context.conditions && {
+              conditions: context.conditions.map((condition) => ({
+                ...condition,
+                constraint: 'EXCLUDE' as const
+              }))
+            })
           }))
         }))
       }

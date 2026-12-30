@@ -125,6 +125,7 @@ function riderOwed(rider: EffectAuthored, bindingEffectIds: readonly string[]) {
         moveToward: null,
         targetCreatureTypeId: null,
         targetBelowMaximumHitPoints: false,
+        targetSize: null,
         attackItemBindingEffectIds: bindingEffectIds
       })
   )
