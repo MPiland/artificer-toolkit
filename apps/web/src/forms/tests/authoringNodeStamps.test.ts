@@ -48,7 +48,7 @@ describe('a value the app maintains', () => {
         (node) =>
           node.kind === 'INPUT' &&
           node.path.join('.') === 'id' &&
-          node.authoring.exposure === 'system' &&
+          node.authoring?.exposure === 'system' &&
           node.requiredIf === true
       )
     )!

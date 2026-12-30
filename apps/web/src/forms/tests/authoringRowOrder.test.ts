@@ -18,7 +18,14 @@ describe('the order of a row', () => {
     const form = new FormApi({ defaultValues: { features: [] as unknown[] } })
     form.mount()
     const orderPath = getRowOrderPath(model, group)
-    const slot = { fieldName: 'features', group, orderPath, label: group.label, context: {} }
+    const slot = {
+      fieldName: 'features',
+      group,
+      orderPath,
+      label: group.label,
+      context: {},
+      ownerMapId: 'class'
+    }
     const add = () =>
       attachCanvasPart(
         form as unknown as Parameters<typeof attachCanvasPart>[0],

@@ -37,6 +37,11 @@ import {
 } from './authoringCanvasRecords'
 import { summarizeFirstRow } from './summarizeAuthoringValue'
 
+/** The same node, drawn: generic, so it stays the kind of node it was. */
+function exposeToAuthor<Node extends { authoring?: object }>(node: Node): Node {
+  return { ...node, authoring: { ...node.authoring, exposure: 'author' } }
+}
+
 /** Not an empty path: React Flow treats an empty node id as a missing one. */
 export const CANVAS_ROOT_ID = 'root'
 /** The one row of a shared settings node, which its effects hang from. */
@@ -136,9 +141,7 @@ export function buildAuthoringCanvasGraph({
     for (const held of listNodes(scope)) {
       const fieldName = toAuthoringFieldName(prefix, held.path)
       const value = getAuthoringFieldValue(values, fieldName)
-      const node = isBlockingSystemField(held, value)
-        ? { ...held, authoring: { ...held.authoring, exposure: 'author' as const } }
-        : held
+      const node = isBlockingSystemField(held, value) ? exposeToAuthor(held) : held
       if (!isRenderableNode(node)) continue
       const alone = part?.soleChoice
 
