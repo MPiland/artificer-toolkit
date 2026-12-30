@@ -1,0 +1,36 @@
+import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
+import { describe, expect, it } from 'vitest'
+import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
+
+const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
+// A field the node maps already clear, holding a value an older editor left on a damage outcome.
+const stale = { effectKind: 'DAMAGE', endsWithOutcomeId: 'stale' }
+
+const edit = (previousValues: Record<string, unknown>, values: Record<string, unknown>) =>
+  normalizeNodeRuntimeValues(reader, {
+    mapId: 'outcome',
+    systemId: srdSystemRecord.id,
+    values,
+    previousValues
+  })
+
+describe('what an edit clears', () => {
+  it('leaves a value that was already inapplicable before the edit', async () => {
+    const after = await edit(stale, { ...stale, label: 'Burn' })
+
+    expect(after.clearedPaths).toEqual([])
+    expect(after.clearedLabels).toEqual([])
+    expect(after.values).toEqual({ ...stale, label: 'Burn' })
+  })
+
+  it('clears and names what this edit made inapplicable', async () => {
+    const condition = { effectKind: 'CONDITION', endsWithOutcomeId: 'sibling' }
+    const after = await edit(condition, { ...condition, effectKind: 'DAMAGE' })
+
+    expect(after.clearedPaths).toEqual([['endsWithOutcomeId']])
+    expect(after.clearedLabels).toEqual(['Ends With Condition Outcome ID'])
+    expect(after.values).toEqual({ effectKind: 'DAMAGE' })
+  })
+})

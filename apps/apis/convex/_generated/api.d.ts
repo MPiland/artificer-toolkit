@@ -166,6 +166,7 @@ export declare const api: {
           values?: Record<string, any>;
         },
         {
+          clearedLabels?: Array<string>;
           clearedPaths: Array<Array<string | number>>;
           refusedPaths: Array<Array<string | number>>;
           values: any;

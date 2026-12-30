@@ -465,7 +465,9 @@ export const nodeRuntimeNormalizeValuesResponseDtoSchema = lazySchema(() =>
     values: z.unknown(),
     clearedPaths: z.array(nodeRuntimePathDtoSchema),
     /** The cleared paths whose node refuses an unknown value; ingress fails on any. */
-    refusedPaths: z.array(nodeRuntimePathDtoSchema)
+    refusedPaths: z.array(nodeRuntimePathDtoSchema),
+    /** What an edit is about to remove, by field label; only an edit's normalization says. */
+    clearedLabels: z.optional(z.array(z.string()))
   })
 )
 

@@ -1,6 +1,8 @@
 import { Button, Group, Modal, Text } from '@mantine/core'
 import type { StructuralChangeGuard } from './useStructuralChangeGuard'
 
+const fields = new Intl.ListFormat('en', { type: 'conjunction' })
+
 /** Asks before an edit clears configured values from fields it would hide. */
 export function StructuralChangeConfirmationModal({ guard }: { guard: StructuralChangeGuard }) {
   return (
@@ -9,10 +11,10 @@ export function StructuralChangeConfirmationModal({ guard }: { guard: Structural
       closeOnClickOutside={false}
       opened={Boolean(guard.confirmation)}
       onClose={guard.cancel}
-      title='Clear hidden values?'
+      title='Clear values?'
     >
       <Text size='sm'>
-        {`Changing ${guard.confirmation?.label ?? 'this field'} will remove configured values from fields that become hidden.`}
+        {`Changing ${guard.confirmation?.label ?? 'this field'} will clear ${fields.format(guard.confirmation?.clearLabels ?? [])}.`}
       </Text>
       <Group justify='flex-end' mt='md'>
         <Button type='button' variant='default' onClick={guard.cancel}>
