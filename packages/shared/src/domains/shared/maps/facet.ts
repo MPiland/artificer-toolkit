@@ -470,11 +470,7 @@ function createFacetPredicateNodeMap(
                   )
                   .mapValues('effect_invocations', {
                     whereColumn: 'effect_id',
-                    valueColumn: 'range_characteristic_id'
-                  })
-                  .mapValues('characteristic_ranges', {
-                    whereColumn: 'characteristic_id',
-                    valueColumn: 'kind'
+                    valueColumn: 'range_kind'
                   })
                   .end()
               )
@@ -566,11 +562,7 @@ function createFacetPredicateNodeMap(
                   })
                   .mapValues('effect_result_blocks', {
                     whereColumn: 'id',
-                    valueColumn: 'duration_id'
-                  })
-                  .mapValues('characteristic_durations', {
-                    whereColumn: 'characteristic_id',
-                    valueColumn: 'kind'
+                    valueColumn: 'duration_kind'
                   })
                   .end()
               })
@@ -803,22 +795,6 @@ function createFacetPredicateNodeMap(
                                 whereColumn: 'class_id',
                                 valueColumn: 'proficiency_grant_id',
                                 input: p.id(['subclassIds'])
-                              })
-                              .mapValues('proficiency_grant_save_abilities', {
-                                whereColumn: 'proficiency_grant_id',
-                                valueColumn: 'ability_code'
-                              })
-                              .end()
-                          )
-                        )
-                        .elseIf(p.field(['subject']).eq('BACKGROUND'))
-                        .then((o2) =>
-                          o2.chain((s) =>
-                            s
-                              .input('background_proficiency_grants', {
-                                whereColumn: 'background_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['backgroundIds'])
                               })
                               .mapValues('proficiency_grant_save_abilities', {
                                 whereColumn: 'proficiency_grant_id',
@@ -1626,7 +1602,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('equipment', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_limit_kind',
                           input: p.id(['equipmentIds'])
                         })
                       )
@@ -1634,7 +1610,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('feats', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_limit_kind',
                           input: p.id(['featIds'])
                         })
                       )
@@ -1647,7 +1623,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('features', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_limit_kind',
                           input: p.id(['featureIds'])
                         })
                       )
@@ -1660,7 +1636,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('options', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_limit_kind',
                           input: p.id(['optionIds'])
                         })
                       )
@@ -1673,16 +1649,12 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('class_resources', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_limit_kind',
                           input: p.id(['resourceIds'])
                         })
                       )
                       .end()
                   )
-                  .mapValues('charge_limits', {
-                    whereColumn: 'charge_id',
-                    valueColumn: 'limit_kind'
-                  })
                   .end()
               )
             }
@@ -1714,7 +1686,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('equipment', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_reset_kind',
                           input: p.id(['equipmentIds'])
                         })
                       )
@@ -1722,7 +1694,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('feats', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_reset_kind',
                           input: p.id(['featIds'])
                         })
                       )
@@ -1735,7 +1707,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('features', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_reset_kind',
                           input: p.id(['featureIds'])
                         })
                       )
@@ -1748,7 +1720,7 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('options', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_reset_kind',
                           input: p.id(['optionIds'])
                         })
                       )
@@ -1761,16 +1733,12 @@ function createFacetPredicateNodeMap(
                       .then((o) =>
                         o.mapValues('class_resources', {
                           whereColumn: 'id',
-                          valueColumn: 'charge_id',
+                          valueColumn: 'charge_reset_kind',
                           input: p.id(['resourceIds'])
                         })
                       )
                       .end()
                   )
-                  .mapValues('charges', {
-                    whereColumn: 'id',
-                    valueColumn: 'reset_kind'
-                  })
                   .end()
               )
             }
