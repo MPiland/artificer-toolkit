@@ -6,10 +6,9 @@ import {
   FORCED_MOVEMENT_DISTANCE_MODE_OPTIONS,
   LENGTH_UNIT_OPTIONS
 } from '#core'
-import { buildNodeMap, type BuildNodeMap } from '#utils'
+import { buildNodeMap, type BuildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import { FORCED_MOVEMENT_COLLISION_NODE_MAP } from './forcedMovementCollision.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type ForcedMovementNode = AllUnionFields<ForcedMovementAuthored>
 type ForcedMovementNodeMapApi = Parameters<BuildNodeMap<ForcedMovementNode>['define']>[1] extends (

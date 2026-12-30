@@ -78,6 +78,66 @@ function compiledTrait(
   return { actor, published: executionPlan.published, activeEffectPlan }
 }
 
+/** The effect the real planner stores for the trait, used on the turn of `turnOf` (its own by default). */
+function plannedTrait(creatureLabel: string, featureLabel: string, turnOf?: string) {
+  const { actor, published, activeEffectPlan } = compiledTrait(creatureLabel, featureLabel)
+  const execution = {
+    status: 'COMPLETE',
+    outputs: {},
+    evidence: {
+      source: {
+        definitionId: published.id,
+        gameSystemId: SRD_SYSTEM_ID,
+        definitionFamilyKey: published.definitionFamilyKey,
+        checksum: published.checksum
+      },
+      capabilityContractVersion: 1,
+      facts: {},
+      trace: [],
+      outputs: {}
+    }
+  } satisfies ServerCompletedRuleExecutionDto
+  const { recurringEffect } = prepareEncounterActionEffectPlans({
+    encounterId: ENCOUNTER_ID,
+    occurrenceId: testUuid(0x2001),
+    commandId: testUuid(0x2002),
+    sourceActorId: actor.id,
+    sourceLabel: featureLabel,
+    sourceHidden: false,
+    currentActorId: turnOf ?? actor.id,
+    target: {
+      actorId: actor.id,
+      conditionIds: [],
+      effectiveSize: 'SMALL',
+      lifetimeScope: 'ENCOUNTER',
+      activeEffects: []
+    },
+    activeEffectsByActorId: new Map(),
+    activeEffectPlan,
+    published,
+    execution,
+    d20: null,
+    applications: []
+  })
+  if (!recurringEffect) throw new Error('The trait planned no effect.')
+  return { actor, recurringEffect }
+}
+describe('a Creature trait that turns it invisible for a duration (RULES-7)', () => {
+  const DUERGAR_INVISIBILITY = 'Invisibility (Recharges after a Short or Long Rest)'
+
+  it('lasts the Duergar its full hour when it turns invisible on its own turn', () => {
+    expect(
+      plannedTrait('Duergar', DUERGAR_INVISIBILITY).recurringEffect.lifecycle.remainingTicks
+    ).toBe(601)
+  })
+
+  it('gains the Duergar nothing when it turns invisible off its turn', () => {
+    expect(
+      plannedTrait('Duergar', DUERGAR_INVISIBILITY, testUuid(0x2004)).recurringEffect.lifecycle
+        .remainingTicks
+    ).toBe(600)
+  })
+})
 describe('a Creature trait that turns it invisible with no duration (SPELLS-27.T10)', () => {
   it.each(TRAITS)(
     '$creature’s $feature owns Invisible indefinitely, ends on $events, and is kept by Concentration',
@@ -100,46 +160,7 @@ describe('a Creature trait that turns it invisible with no duration (SPELLS-27.T
   )
 
   it('plans an indefinite effect that an attack or a cast ends, and nothing else does', () => {
-    const { actor, published, activeEffectPlan } = compiledTrait('Sprite', 'Invisibility')
-    const execution = {
-      status: 'COMPLETE',
-      outputs: {},
-      evidence: {
-        source: {
-          definitionId: published.id,
-          gameSystemId: SRD_SYSTEM_ID,
-          definitionFamilyKey: published.definitionFamilyKey,
-          checksum: published.checksum
-        },
-        capabilityContractVersion: 1,
-        facts: {},
-        trace: [],
-        outputs: {}
-      }
-    } satisfies ServerCompletedRuleExecutionDto
-    const { recurringEffect } = prepareEncounterActionEffectPlans({
-      encounterId: ENCOUNTER_ID,
-      occurrenceId: testUuid(0x2001),
-      commandId: testUuid(0x2002),
-      sourceActorId: actor.id,
-      sourceLabel: 'Invisibility',
-      sourceHidden: false,
-      currentActorId: actor.id,
-      target: {
-        actorId: actor.id,
-        conditionIds: [],
-        effectiveSize: 'SMALL',
-        lifetimeScope: 'ENCOUNTER',
-        activeEffects: []
-      },
-      activeEffectsByActorId: new Map(),
-      activeEffectPlan,
-      published,
-      execution,
-      d20: null,
-      applications: []
-    })
-    if (!recurringEffect) throw new Error('The trait planned no effect.')
+    const { actor, recurringEffect } = plannedTrait('Sprite', 'Invisibility')
     expect(recurringEffect.definition.recurrence.expiration).toEqual({ kind: 'INDEFINITE' })
 
     const [placeholder] = [

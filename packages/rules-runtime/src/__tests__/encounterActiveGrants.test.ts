@@ -46,7 +46,7 @@ import { buildMovementTarget } from '../encounterMovementTargets.js'
 import { checkAbilityCode } from '../encounterMovementPassagePreparation.js'
 import { evaluateDnd5e2014CharacterPolicy } from '../systems/dnd5e/characterPolicy.js'
 import { dnd5eAttackRollContributors } from '../systems/dnd5e/characterRollModes.js'
-import { selectDnd5eTargetSavingThrow } from '../systems/dnd5e/effectActionCompiler.js'
+import { selectDnd5eTargetSavingThrow } from '../systems/dnd5e/targetSavingThrow.js'
 import { DND5E_CHARACTER_WIDE_TARGET } from '../systems/dnd5e/modifierApplicability.js'
 import { DND5E_ABILITY_DEFINITION_ID_BY_CODE, DND5E_SYSTEM_ID } from '../systems/dnd5e/identity.js'
 import { ENCOUNTER_ID, creatureActor, creatureRuleFacts } from '../testing/dnd5eSrdEncounter.js'
@@ -879,7 +879,7 @@ describe('active grants on a System that does not install their policy', () => {
     expect(() => encounterActiveGrantCapabilitySuppressions(unknownSystemId, [])).toThrow(
       'The Game System does not provide action-economy policy.'
     )
-    expect(() => withCreatureActiveGrantSaves(unknownSystemId, [], 'holder', [], [])).toThrow(
+    expect(() => withCreatureActiveGrantSaves(unknownSystemId, [], 'holder', [], [], {})).toThrow(
       'The Game System does not provide ability-score policy.'
     )
     expect(() =>

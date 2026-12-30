@@ -1,8 +1,7 @@
 import { type ForcedMovementCollisionAuthored } from '#authored'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/index.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const forcedMovementCollision = buildNodeMap<ForcedMovementCollisionAuthored>()
 

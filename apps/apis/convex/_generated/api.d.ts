@@ -206,10 +206,12 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -223,10 +225,12 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -240,10 +244,12 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -257,10 +263,12 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -272,12 +280,15 @@ export declare const api: {
               }
             | {
                 authoring: { exposure: "author" | "system" };
+                blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -298,12 +309,15 @@ export declare const api: {
               }
             | {
                 authoring: { exposure: "author" | "system" };
+                blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -324,12 +338,15 @@ export declare const api: {
               }
             | {
                 authoring: { exposure: "author" | "system" };
+                blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -526,6 +543,7 @@ export declare const api: {
                 };
                 childMapId: string;
                 clearPaths: Array<Array<string | number>>;
+                description?: string;
                 groupKind: "OBJECT";
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -826,6 +844,7 @@ export declare const api: {
                 };
                 childMapId: string;
                 clearPaths: Array<Array<string | number>>;
+                description?: string;
                 groupKind: "ARRAY";
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -308682,6 +308701,9 @@ export declare const internal: {
               background_features?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              background_proficiency_grants?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               backgrounds?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308699,6 +308721,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               class_specializations?: Array<
+                Record<string, string | number | boolean | null>
+              >;
+              class_spellcasting?: Array<
                 Record<string, string | number | boolean | null>
               >;
               classes?: Array<Record<string, string | number | boolean | null>>;
@@ -308727,10 +308752,10 @@ export declare const internal: {
               effect_end_events?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              effect_path_choice_options?: Array<
+              effect_invocations?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              effect_path_roll_table_rows?: Array<
+              effect_path_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
               effect_paths?: Array<
@@ -308739,6 +308764,10 @@ export declare const internal: {
               effect_result_block_outcomes?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              effect_result_blocks?: Array<
+                Record<string, string | number | boolean | null>
+              >;
+              effects?: Array<Record<string, string | number | boolean | null>>;
               equipment?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308761,6 +308790,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               feats?: Array<Record<string, string | number | boolean | null>>;
+              feature_charges?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               feature_effects?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308782,6 +308814,9 @@ export declare const internal: {
               magic_schools?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              option_charges?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               option_effects?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308799,6 +308834,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               proficiency_grant_languages?: Array<
+                Record<string, string | number | boolean | null>
+              >;
+              proficiency_grant_save_abilities?: Array<
                 Record<string, string | number | boolean | null>
               >;
               proficiency_grant_skills?: Array<
@@ -308865,6 +308903,7 @@ export declare const internal: {
               | "action_traits"
               | "alignments"
               | "background_features"
+              | "background_proficiency_grants"
               | "backgrounds"
               | "challenge_ratings"
               | "charges"
@@ -308872,6 +308911,7 @@ export declare const internal: {
               | "class_proficiency_grants"
               | "class_resources"
               | "class_specializations"
+              | "class_spellcasting"
               | "classes"
               | "condition_types"
               | "conditions"
@@ -308882,10 +308922,12 @@ export declare const internal: {
               | "damages"
               | "effect_consume_events"
               | "effect_end_events"
-              | "effect_path_choice_options"
-              | "effect_path_roll_table_rows"
+              | "effects"
+              | "effect_invocations"
+              | "effect_path_result_blocks"
               | "effect_paths"
               | "effect_result_block_outcomes"
+              | "effect_result_blocks"
               | "equipment"
               | "equipment_effects"
               | "equipment_features"
@@ -308894,6 +308936,7 @@ export declare const internal: {
               | "feat_features"
               | "feat_proficiency_grants"
               | "feats"
+              | "feature_charges"
               | "feature_effects"
               | "feature_options"
               | "feature_proficiency_grants"
@@ -308901,6 +308944,7 @@ export declare const internal: {
               | "heritages"
               | "languages"
               | "magic_schools"
+              | "option_charges"
               | "option_effects"
               | "option_proficiency_grants"
               | "options"
@@ -308908,6 +308952,7 @@ export declare const internal: {
               | "proficiency_grant_equipment"
               | "proficiency_grant_equipment_properties"
               | "proficiency_grant_languages"
+              | "proficiency_grant_save_abilities"
               | "proficiency_grant_skills"
               | "race_ancestries"
               | "race_ancestry_option_features"

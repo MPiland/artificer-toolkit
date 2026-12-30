@@ -325,7 +325,8 @@ describe('native Convex authoring resolver', () => {
       values: {
         ...skillInput.values,
         skillIds: [srdSystemRecord.skills[0].id, 'invalid-skill'],
-        count: 9
+        count: 9,
+        selectionDuplicatePolicy: 'UNIQUE'
       }
     }
     const before = structuredClone(input)
@@ -340,8 +341,19 @@ describe('native Convex authoring resolver', () => {
       ...skillInput.values,
       skillIds: [srdSystemRecord.skills[0].id]
     })
-    // This existing map retains hidden count; only explicit CLEAR fields may be removed.
-    expect(result.values).toHaveProperty('count', 9)
+    // A granted grant refuses a selection policy, so the hidden one is cleared.
+    expect(result.values).not.toHaveProperty('count')
+    expect(result.values).not.toHaveProperty('selectionDuplicatePolicy')
+    expect(result.clearedPaths).toContainEqual(['count'])
+    expect(result.clearedPaths).toContainEqual(['selectionDuplicatePolicy'])
+    // Only explicit CLEAR fields may be removed: a charge keeps the scaling it hides.
+    const retained = await caller.query(normalize, {
+      mapId: 'charges',
+      systemId: srdSystemRecord.id,
+      values: { limitKind: 'CLASS_LEVEL', scalingKind: 'NONE' }
+    })
+    expect(retained.values).toHaveProperty('scalingKind', 'NONE')
+    expect(retained.clearedPaths).not.toContainEqual(['scalingKind'])
     const cleared = await caller.query(normalize, {
       mapId: 'facetCondition',
       systemId: srdSystemRecord.id,

@@ -24,6 +24,7 @@ import {
   featureModifiersReadHolderLight,
   featureModifiersReadTargetTurn,
   creatureAttackAbility,
+  withCreatureActiveGrantAttackBonuses,
   itemBindingEffectIds,
   encounterAttackAddedDice,
   conditionImmunityIdsAgainstSource,
@@ -843,7 +844,14 @@ export async function prepareEncounterActionMechanics<
     source.kind === 'CHARACTER_ACTION'
       ? null
       : {
-          ...featureActionMechanic(source.capability),
+          ...featureActionMechanic({
+            ...source.capability,
+            attackMechanic: withCreatureActiveGrantAttackBonuses({
+              capability: source.capability,
+              actor: sourceFacts.actor,
+              effects: sourceFacts.activeEffects
+            })
+          }),
           // A repeat of a Character's spell scales by the levels it has when the repeat is made.
           ...(sourceFacts.characterFacts && {
             classLevels: characterClassLevels(sourceFacts.characterFacts)

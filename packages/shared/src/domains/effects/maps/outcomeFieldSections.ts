@@ -3,7 +3,7 @@ import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 
 /**
  * The groups of an outcome's optional fields. The fields that say what the outcome does (its
- * conditions, damage type, distance, grants, forms and so on) are left out, so they stay on the box.
+ * conditions, damage type, distance, grants, forms and so on) are left out, so they stay under details.
  */
 const OUTCOME_SECTION_NODES = {
   amount: ['amountKind', 'damageMultiplier', 'multiplier', 'bonuses'],
@@ -39,7 +39,6 @@ const OUTCOME_SECTION_NODES = {
   special: [
     'followUpSaveFailureMarginRider',
     'actorRelationshipAppliesWhen',
-    'usesTriggeringWeaponDamageType',
     'recordsSource',
     'fleesSource',
     'endEffectsLevelCheck',
@@ -80,7 +79,7 @@ const OUTCOME_SECTION_NODES = {
   ]
 } as const
 
-const { details, amount, reach, ending, special } = EFFECT_FIELD_SECTIONS
+const { details, amount, reach, ending, special, limits } = EFFECT_FIELD_SECTIONS
 
 /** Which group each optional field of the effect path's maps sits in; the rest stay under details. */
 export const PathSections = {
@@ -94,7 +93,10 @@ export const PathSections = {
   followUpSaveBranch: <L extends object>(map: NodeMapBuilder<L>) =>
     map.sectionRest(details).inSection(ending, ['endCurrent']).inSection(special, ['gate']),
   resultBlock: <L extends object>(map: NodeMapBuilder<L>) =>
-    map.sectionRest(details).inSection(special, ['gate']),
+    map
+      .sectionRest(details)
+      .inSection(ending, ['duration', 'lifecycle'])
+      .inSection(special, ['gate', 'failureMarginRider', 'suppressedByDamageTypeIds']),
   choiceOption: <L extends object>(map: NodeMapBuilder<L>) =>
     map
       .sectionRest(details)
@@ -102,5 +104,6 @@ export const PathSections = {
   path: <L extends object>(map: NodeMapBuilder<L>) =>
     map
       .sectionRest(details)
-      .inSection(special, ['groupType', 'selectionKind', 'restrictions', 'usage'])
+      .inSection(reach, ['rangeOverride', 'targetingOverride'])
+      .inSection(limits, ['restrictions', 'usage'])
 }

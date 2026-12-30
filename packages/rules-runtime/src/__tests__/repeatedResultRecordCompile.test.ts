@@ -13,14 +13,11 @@ import {
 } from '../testing/characterActionDescriptor.js'
 import { testUuid } from '../testing/dnd5eSrdEncounter.js'
 
-/**
- * Two records of one result (two "On Hit" records, say) compile only where the runtime can tell
- * their settings apart. These pin what it accepts today, so that a change to it is seen.
- */
+/** What two records of one result (two "On Hit" records, say) hold on the target. */
 
 type Path = EffectAuthored['paths'][number]
 type FixedPath = Extract<Path, { selectionKind: 'FIXED' }>
-type Block = FixedPath['resultBlock']
+type Block = FixedPath['results'][number]
 type Outcome = Block['outcomes'][number]
 
 const conditionDefinitionIds = srdSystemRecord.conditionTypes.map(({ id }) => id)
@@ -30,7 +27,7 @@ const conditionId = (code: string) =>
 const attack = guidingBolt.effects![0]!
 const save = holdPerson.effects![0]!
 
-const damage = (attack.paths[0] as FixedPath).resultBlock.outcomes[0]!
+const damage = (attack.paths[0] as FixedPath).results[0]!.outcomes[0]!
 const condition = (code: string, id: number) =>
   ({
     id: testUuid(id),
@@ -39,7 +36,10 @@ const condition = (code: string, id: number) =>
   }) as Outcome
 
 /** The effect with one record of its first result for each block, in order. */
-function withRecords(effect: EffectAuthored, ...blocks: Omit<Block, 'id'>[]): EffectAuthored {
+function withRecords(
+  effect: EffectAuthored,
+  ...blocks: Omit<Block, 'id' | 'order'>[]
+): EffectAuthored {
   const first = effect.paths[0] as FixedPath
   return {
     ...effect,
@@ -48,7 +48,7 @@ function withRecords(effect: EffectAuthored, ...blocks: Omit<Block, 'id'>[]): Ef
       id: testUuid(0x100 + index),
       order: index + 1,
       groupType: 'SEQUENTIAL',
-      resultBlock: { ...block, id: testUuid(0x200 + index) }
+      results: [{ ...block, id: testUuid(0x200 + index), order: 1 }]
     }))
   }
 }
@@ -63,8 +63,11 @@ function compile(effect: EffectAuthored) {
     action,
     compilerSource: buildCompiledActionCompilerSource(action)
   })
-  if (plan?.kind !== 'SINGLE_GRAPH') return plan?.kind
-  return adapter.activeEffectPlans?.({ action, published: plan.published })
+  if (plan?.kind !== 'TEST_OUTCOME') throw new Error(`Compiled ${plan?.kind}.`)
+  return {
+    paths: plan.outcomes.map(({ pathCode }) => pathCode),
+    plans: adapter.activeEffectPlans?.({ action, published: plan.test.published })
+  }
 }
 
 const single = (outcome: Outcome) => ({ resultKind: 'SINGLE' as const, outcomes: [outcome] })
@@ -85,50 +88,86 @@ const minute = (...outcomes: Outcome[]) => ({
   lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const }] }
 })
 
-function outcomeOf(effect: EffectAuthored) {
-  try {
-    compile(effect)
-    return 'compiles'
-  } catch (error) {
-    return (error as Error).message
-  }
-}
-
-const refused =
-  'D&D test action paths must be unique direct outcomes. Its duration, lifecycle or maintenance has no plan that holds it.'
 const prone = condition('PRONE', 1)
 const poisoned = condition('POISONED', 2)
 
-describe('effects of a failed save', () => {
-  it.each([
-    ['one round', round],
-    ['one minute, ending on damage', minute]
-  ] as const)('compiles damage and a condition lasting %s in one record', (_, timed) => {
-    expect(outcomeOf(withRecords(save, timed(damage, prone)))).toBe('compiles')
-  })
+const endsOnDamage = [{ event: 'DAMAGE_TAKEN', by: 'ANYONE', damageTypeIds: null }]
 
-  // Refused today. Scoping the fix belongs to the compiler's owner; these show when it lands.
+/** One held condition, ticked at the end of the holder's turn. */
+function held(
+  entry: number,
+  code: string,
+  initialRemaining: number,
+  { endTriggers = [] as typeof endsOnDamage, gatedOn = undefined as string[] | undefined } = {}
+) {
+  return {
+    authoredEffectId: ACTION_EFFECT_ID,
+    compiledEntryId: testUuid(entry),
+    frozenGraphNodeId: 'condition-duration',
+    frozenGraph: expect.anything(),
+    capabilityContractVersion: 1,
+    recurrenceStage: 'END_OF_TURN',
+    initialRemaining,
+    tickAnchor: 'HOLDER',
+    conditionContributions: [
+      { conditionId: conditionId(code), recordsSource: false, fleesSource: false }
+    ],
+    lifecycle: { endTriggers },
+    adapterFacts: { 'dnd5e.active-effect-timed-condition': true },
+    perceptionContributions: [],
+    maintenance: null,
+    marginRiders: [],
+    ...(gatedOn ? { resultGate: { paths: gatedOn } } : {})
+  }
+}
+
+describe('effects of a failed save', () => {
+  const onFail = { gatedOn: ['ON_SAVE_FAIL'] }
+
   it.each([
-    ['damage, then a timed condition', [single(damage), round(prone)]],
-    ['damage, then a condition ending on damage', [single(damage), minute(prone)]],
-    ['two conditions of the same duration', [round(prone), round(poisoned)]],
-    ['two conditions of different durations', [round(prone), minute(poisoned)]]
-  ])('refuses %s in two records', (_, blocks) => {
-    expect(outcomeOf(withRecords(save, ...blocks))).toBe(refused)
+    ['damage, then a timed condition', [single(damage), round(prone)], [held(1, 'PRONE', 1)]],
+    [
+      'damage, then a condition ending on damage',
+      [single(damage), minute(prone)],
+      [held(1, 'PRONE', 10, { endTriggers: endsOnDamage })]
+    ],
+    [
+      'two conditions of the same duration',
+      [round(prone), round(poisoned)],
+      [held(1, 'PRONE', 1, onFail), held(2, 'POISONED', 1, onFail)]
+    ],
+    [
+      'two conditions of different durations',
+      [round(prone), minute(poisoned)],
+      [
+        held(1, 'PRONE', 1, onFail),
+        held(2, 'POISONED', 10, { ...onFail, endTriggers: endsOnDamage })
+      ]
+    ]
+  ])('holds %s in two records', (_, blocks, plans) => {
+    expect(compile(withRecords(save, ...blocks))).toEqual({ paths: ['ON_SAVE_FAIL'], plans })
   })
 })
 
 describe('effects of a hit', () => {
-  // A timed condition on a hit has no plan in any shape, so records are not what decides it.
-  it.each([
-    ['one record with damage and a condition', [round(damage, prone)]],
-    ['damage and a condition in two records', [single(damage), round(prone)]],
-    ['two conditions of different durations', [round(prone), minute(poisoned)]]
-  ])('refuses %s', (_, blocks) => {
-    expect(outcomeOf(withRecords(guidingBolt.effects![0]!, ...blocks))).toBe(refused)
-  })
+  const onHit = { gatedOn: ['ON_HIT', 'ON_CRIT'] }
 
-  it('compiles the two On Hit records of Guiding Bolt as the SRD authors it', () => {
-    expect(outcomeOf(guidingBolt.effects![0]!)).toBe('compiles')
+  it.each([
+    ['one record with damage and a condition', [round(damage, prone)], [held(1, 'PRONE', 1)]],
+    [
+      'damage and a condition in two records',
+      [single(damage), round(prone)],
+      [held(1, 'PRONE', 1)]
+    ],
+    [
+      'two conditions of different durations in two records',
+      [round(prone), minute(poisoned)],
+      [held(1, 'PRONE', 1, onHit), held(2, 'POISONED', 10, { ...onHit, endTriggers: endsOnDamage })]
+    ]
+  ])('holds %s', (_, blocks, plans) => {
+    expect(compile(withRecords(attack, ...blocks))).toEqual({
+      paths: ['ON_CRIT', 'ON_HIT'],
+      plans
+    })
   })
 })

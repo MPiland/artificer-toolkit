@@ -163,9 +163,8 @@ describe('arranging a list on the canvas', () => {
       .map((handle) => handle.getAttribute('aria-label')!.replace('Reorder ', ''))
     const box = (title: string) =>
       screen.getByRole('group', { name: (name) => name.startsWith(`${title},`) })
-    const group = (title: string) =>
-      within(box(title)).getByRole('button', { name: /^activation/i })
-    await within(box(first!)).findByRole('button', { name: /^activation/i })
+    const group = (title: string) => within(box(title)).getByRole('button', { name: /^range/i })
+    await within(box(first!)).findByRole('button', { name: /^range/i })
     await userEvent.click(group(first!))
 
     act(() =>

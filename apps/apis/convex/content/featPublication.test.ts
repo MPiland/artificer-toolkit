@@ -20,6 +20,11 @@ import type {
   AuthoredCatalogueScope,
   AuthoredCatalogueCounts
 } from '@artificer-toolkit/schema/api/authoredCatalogue'
+import {
+  nodeRuntimeValuesDtoSchema,
+  type NodeRuntimeNormalizeValuesResponseDto,
+  type NodeRuntimeResolveRequestDto
+} from '@artificer-toolkit/schema/api/nodeRuntime'
 import { featAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/feat'
 import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import { authoredSourceFacts } from '@artificer-toolkit/authoring/nodeRuntime'
@@ -40,6 +45,11 @@ const publish = makeFunctionReference<
   AuthoredPublishDraftInput,
   AuthoredPublicationResult
 >('content/publication:publishDraft')
+const normalize = makeFunctionReference<
+  'query',
+  NodeRuntimeResolveRequestDto,
+  NodeRuntimeNormalizeValuesResponseDto
+>('authoring/nodeRuntime:normalizeValues')
 const deleteActive = makeFunctionReference<'mutation', AuthoredDeleteActiveInput, null>(
   'content/deletion:deleteActive'
 )
@@ -99,6 +109,48 @@ function publicationInput(draft: AuthoredDraftResult) {
 const scope = { subjectKind: 'FEAT' as const, systemId: srdSystemRecord.id }
 
 describe('native Feat publication', () => {
+  it('publishes a grant switched from chosen to granted once its hidden selection is cleared', async () => {
+    const { first } = await fixture()
+    const draft = await copyDraft(first.caller)
+    const chosen = {
+      id: '00000000-0000-4000-8000-0000000000f1',
+      order: 1,
+      grantKind: 'PROFICIENCY_GRANT',
+      scalingKind: 'NONE',
+      selectionKind: 'CHOSEN',
+      count: 1,
+      selectionDuplicatePolicy: 'UNIQUE',
+      proficiencyKind: 'SKILL',
+      authoringModeKind: 'SELECTED',
+      skillIds: [srdSystemRecord.skills[0].id],
+      level: 'FULL'
+    }
+    const switched = { ...chosen, selectionKind: 'GRANTED' }
+    const save = (payload: Record<string, unknown>) =>
+      first.caller.mutation(api.content.drafts.save, {
+        subjectKind: 'FEAT',
+        subjectId: draft.subjectId,
+        systemId: draft.systemId,
+        label: draft.label,
+        payload
+      })
+    const withGrant = (grant: object) => ({
+      ...draft.payload,
+      grants: { proficiencies: [grant] }
+    })
+    const uncleared = await save(withGrant(switched))
+    await expect(first.caller.mutation(publish, publicationInput(uncleared))).rejects.toThrow()
+
+    const normalized = await first.caller.query(normalize, {
+      mapId: 'feat',
+      systemId: draft.systemId,
+      values: nodeRuntimeValuesDtoSchema.parse(withGrant(switched))
+    })
+    const cleared = await save(nodeRuntimeValuesDtoSchema.parse(normalized.values))
+    await expect(first.caller.mutation(publish, publicationInput(cleared))).resolves.toMatchObject({
+      subjectId: draft.subjectId
+    })
+  })
   it('publishes Grappler with exact compiled mechanics, private detail, route, counter, and consumed draft', async () => {
     const { t, first, second } = await fixture()
     const draft = await copyDraft(first.caller)

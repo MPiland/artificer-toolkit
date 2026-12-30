@@ -3,10 +3,9 @@ import type {
   ManifestCreatureFormFilterAuthored,
   SummonStatBlockAuthored
 } from '#authored'
-import { buildNodeMap, type NodeMap } from '#utils'
+import { buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { createBreakpointScalingNodeMap, SPEED_NODE_MAP } from '../../shared/maps/index.js'
 import { TARGET_COUNT_SCALING_NODE_MAP } from './targeting.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const manifestCreatureForm = buildNodeMap<ManifestCreatureFormAuthored>()
 const manifestCreatureFormFilter = buildNodeMap<ManifestCreatureFormFilterAuthored>()

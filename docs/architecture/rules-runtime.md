@@ -1609,7 +1609,11 @@ damage ends", D220).
 A zone condition the zone does not hold may author a timed duration (`conditionDurationTurns`, MINUTE 1 = 10 turns) or
 `turnAnchor { TARGET, END_OF_TURN }` with a one-turn duration: it compiles to `heldCondition.holderTurns`, and
 `planSpatialHeldCondition` plans a ticking effect whose remaining count the holder's own turn-end decrement runs down,
-independent of the zone's lifetime. `recordsSource` names the zone's source on the condition. This is the held condition's
+independent of the zone's lifetime: such an effect carries no maintenance, so it runs on when the zone's Concentration
+ends (current, RULES-6.T1d; `planSpatialHeldCondition` returns `endsWithZone`, which the movement, turn and area
+commits read). A timed condition whose own result block names the maintenance (`maintenanceDefinitionId`:
+"Concentration, up to 1 minute") compiles `heldCondition.maintained` beside `holderTurns` and ends at whichever
+comes first, its turns or the zone's Concentration; `heldConditionEndsWithZone` is the one rule both read. `recordsSource` names the zone's source on the condition. This is the held condition's
 own expiry; QUALITY-15.T3ag's zone duration, set by `withZoneSettings`, is the separate zone-duration mechanism.
 The multiplier applies to every mover for the footprint share of the walk inside the zone: `preparedMovementCost`
 gives `measureScenePathMovementCost` a segment multiplier (`spatialSegmentMovementMultiplier`), so each stretch of
@@ -1634,9 +1638,58 @@ list: the plans of the tier the target's hit points pick (`selectHitPointTierPla
 roll landed in, plus every plan tied to neither. The entry version changed with the shape, and no stored row
 holds a compiled plan (Character entries are compiled on each load, Creature plans on each use), so nothing is
 migrated; an action paused across the deploy is refused by its currentness checksum, which is why the deploy
-belongs in a window with no unfinished Run ([ADR 0043](../adr/0043-effect-path-results-array.md)). Until the
-later RULES-6 slices the compiler still emits at most one plan outside tiers and rows, and the selector still
-refuses several plans outside a table.
+belongs in a window with no unfinished Run ([ADR 0043](../adr/0043-effect-path-results-array.md)).
+
+**Several plans of one outcome (current, RULES-6.T1b).** One outcome may select several plans, and each becomes
+its own active effect that counts down and ends alone. `prepareNativeActionEffectsPlan` prepares every selected
+plan and names one the lead: the plan that carries riders, else the one that owns the cast's temporary hit
+points (D156), else the first. The others are created beside it, unlinked, so ending one leaves the rest. Each
+plan keeps its own maintenance: a plan that names the Concentration ends with it and a plan that names none
+runs on, so the SRD data test in `srdEffectCompileGolden.test.ts` requires every lasting plan of an SRD
+Concentration spell to name it, and everything an SRD Concentration zone or summon leaves on creatures to be an
+appear-save plan that names it or a condition the zone holds. The entry compiler checks each pair of plans one outcome can select together
+(plans of different tiers, rows or result paths are exclusive and are not compared): only one can carry riders
+or a source immunity, and only one can hold a chosen item, concealment, link, form, relationship, removal from
+play or object. Creature plans are planned at use, where `prepareNativeActionEffectsPlan` refuses two rider or
+temporary hit point carriers. Two plans may hold the same condition (RULES-6.T1c): each effect owns it against
+the target's state before the use, so the condition stays until the last of them ends
+(`turnEffectRetainedConditions`, `endedMaintenanceConditions`).
+
+**The lasting effects of one outcome (current, RULES-6.T1d).** One outcome leaves one target at most
+`MAX_ACTION_LASTING_EFFECTS` (4) lasting effects: each selected plan is one, and each failure-margin rider, source
+immunity or repeat carrier one more. A block's conditions and grants share its one effect, so the limit counts
+result blocks, not what they leave. The receipts (`activeEffectTransitions`), the Legendary evidence and
+`classifyCreatedEffects` in persistence read the same constants in `activeRuleEffectLifecycle.ts`
+(`MAX_ACTION_GRANT_EFFECTS`, and their derived total `MAX_ACTION_CREATED_EFFECTS`), so a single-target action, an
+area child and a Legendary option hold the same number. `compileActionPlans` counts each outcome (one tier, one
+table row, one result path) and refuses a Character's action over the limit with "One outcome leaves at most 4
+lasting effects."; a Creature's plans are read at use, where `prepareNativeActionEffectsPlan` throws the same
+message. Results that never meet (a hit and a miss) are counted apart.
+
+**Legendary options and Concentration (current, RULES-6.T1d).** A Legendary turn window cannot start a
+maintained effect, so `optionForCandidate` leaves out a non-area option any of whose plans has a `maintenance`
+(read from the plans, never by name; a pick is read by its first option, the one a window runs). The owner's
+other options are still offered, and the feature behind the option still runs as a normal action on its own
+turn, where it starts the Concentration. An area option is delegated to the area coordinator, which starts
+Concentration as any area action does. No SRD Legendary option names Concentration
+(`encounterLegendaryAction.test.ts`). A left-out option carries no reason to the GM (deferred edge case).
+
+**Several lasting results of a hit or a failed save (current, RULES-6.T1c).** A rolled test whose results hold
+two or more lasting result blocks compiles to a plan per block: `testResultBlocks`
+(`effectActionResultSequences`) splits the action into one block action per lasting block, the first keeping
+everything outside the others, and each plan carries the `resultGate` of its block's path (`entryResultGate`),
+so a block on `ON_CRIT` alone is made only on a critical hit. One block, a tiered action, and a grant authored
+alike on a hit and a miss compile as before. A turn-anchored block that holds a grant beside its conditions is
+one plan with one boundary: a holder anchor is counted by the turn-effect kernel and a source anchor by grant
+ticks, exactly as the conditions alone are (`countedByTurnEffects`). `hitLastingResults.test.ts` and the room's
+`nativeRoomTestLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack and save.
+
+**Results that fire again each turn (current, RULES-6.T1d).** A lone recurring result (`dnd5eRecurringPlan`) is held for
+any duration `conditionDurationTurns` can count (turns, rounds, minutes, hours, up to `MAX_ACTIVE_EFFECT_TURNS`); a
+recurrence with no duration, or one the encounter cannot count, is refused at compile instead of firing once. A rolled
+test holds one result that fires again each turn or conceals: the graph has one outcome node per path for it to bind,
+so `compileEffectActionGraph` refuses a second with a reason. A recurrence beside a lasting condition or grant stays
+two plans.
 
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
@@ -2755,10 +2808,8 @@ lifecycle end everything in it together: one or more conditions, and any number 
 `blockGrantEntry` merges into the plan's one grant. The block compiles to one plan. A plan that
 holds a grant on a rolled test carries `resultGate` (the test's hold paths), so a miss or a successful save
 leaves no effect behind; the condition itself was already a test outcome of its path. Other blocks of the test
-may deal damage or apply a condition that stays, on any result. Until RULES-6 an action keeps one end time:
-lasting attack results in more than one result block are refused with "D&D attack results that last must share
-one result block, so they end together." (`attackResultGrant`), which replaces the former limit of one grant on
-a hit. A grant authored alike on a hit and a miss still compiles as before. `hitLastingResults.test.ts` and the
+may deal damage or apply a condition that stays, on any result. Lasting results in more than one result block
+are a plan each (RULES-6.T1c, above). A grant authored alike on a hit and a miss still compiles as before. `hitLastingResults.test.ts` and the
 room's `nativeRoomHitLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack.
 
 **Several results with no attack or save (current, RULES-5.T2).** An activated action that rolls no test applies
@@ -2768,13 +2819,18 @@ side in authored order in one commit. The conditions and grants of one result bl
 (`holdsOneResultBlock`): each condition is a proposal on the `ON_USE` path with its own immunity fact, as a
 failed save's or a hit's conditions are (`conditionBlockGraphDefinition`), and the same `timedConditionPlan`
 holds them with the block's grants and ends them together. Grants alone in a block are one grant
-(`blockGrantEntry`). One end time per action holds here too until RULES-6: more than one result that holds a
-lasting effect is refused with "D&D direct results that last must share one result block, so they end
-together.", conditions in more than one block with "D&D direct results apply their conditions in one result
-block.", and a block the plan cannot hold (a grant beside conditions counted on another creature's turns) with
-"D&D conditions and grants of one result block need one effect that holds them all until they end." The
+(`blockGrantEntry`). Result blocks with different durations are separate lasting effects, each ending on its own
+(RULES-6.T1b): `mergeDirectResultGraphs` runs the conditions of every block as one set of `ON_USE` proposals, so
+each keeps its own immunity fact, and keeps one grant marker node however many blocks grant. A block the plan
+cannot hold (a turn-anchored block with no duration to count) is still refused with
+"D&D conditions and grants of one result block need one effect that holds them all until they end." Barbarian
+Reckless Attack and the Berserker's and Minotaur's Reckless are authored this way (`recklessAttackEffect`, one `ON_USE` path per grant): a
+free use on the holder's own turn whose attack advantage ends with that turn and whose advantage for attackers
+ends at the start of its next. The
 sequential composition (D156) stays its own route: it is one active effect that holds a recurring heal, a grant
-and the temporary hit points it owns, and it takes a heal and a grant before the general split does.
+and the temporary hit points it owns, and it takes a heal and a grant before the general split does. It claims
+only parts that share one end (RULES-6.T1c): the same duration with its scaling, turn anchor and end triggers.
+A heal and a grant that end on different terms are separate plans.
 `noTestResults.test.ts` and the room's `nativeRoomNoTestResults.test.ts` prove it for a Character's and a
 Creature's homebrew ability, on its user and on another creature.
 
@@ -3117,7 +3173,7 @@ the dnd5e effect compiler and run through `RESOLVE_ACTION` as the third action s
   aggregate snapshot, or for a creature moved twice fails closed (future-enhancements, Deferred edge cases).
 - **Disengage** is an `APPLY_GRANT` on SELF for one `TURN` with an `OPPORTUNITY_ATTACK_IMMUNITY` modifier of the flag kind `ENABLE`
   (empty domain, no payload), anchored to the holder's `END_OF_TURN`. The room reads it with `encounterGrantsEnabledDomain(effects, 'OPPORTUNITY_ATTACK_IMMUNITY')`.
-  A `TURN` duration counts the turn in progress (`includesCurrentTurn`, no own-turn +1); `ROUND` and longer keep the +1. Like every
+  A `TURN` duration counts the turn in progress (the plan's `includesCurrentTurn`, no own-turn +1); `ROUND` and longer keep the +1. Like every
   grant it ends only at a real turn end (START or ADVANCE_TURN); GM cursor corrections do not tick grants (product-owner ruling, ATTACK-18.2).
 - **Free opportunity reaction (ATTACK-13.T2)** is a `FREE_OPPORTUNITY_REACTION` `ENABLE` modifier (empty domain) on the creature a
   reactor may attack without its reaction. `encounterGrantsFreeOpportunityReaction` reads it within each effect's event scope, so a
@@ -3650,6 +3706,78 @@ rest preview all use it. Hit points clamp to the reduced maximum. The Character 
 (`projectCharacterSheetForViewer`). A Creature at a 0 maximum has 0 hit points and is defeated; a
 Character only drops to unconscious.
 
+## One effect held more than once (current, RULES-7)
+
+The same effect on a holder more than once from separate uses does not add to itself: only the most
+potent copy counts, and another takes over when it ends. Nothing is stored. Every row stays, and
+`countingModifierGrants` (`character/activeEffectGrantTotals`) decides at read time which modifiers
+count, so the takeover needs no event.
+
+- **What competes.** `BONUS`, `PENALTY`, `MULTIPLY`, `ADD_BONUS_DIE`, `ABILITY_MODIFIER_BONUS` and
+  `OPTIONAL_ABILITY_MODIFIER_BONUS` modifiers of a `GLOBAL` grant, or of a grant bound to an item. An
+  ability modifier bonus reads its value from the holder, so its copies are equal and the first held
+  counts. Other kinds already resolve without adding (the widest speed, one
+  advantage, the highest movement cost multiplier) and are untouched. Scalar reductions (Life Drain,
+  Strength Drain, corrosion) are not modifier grants and stay cumulative.
+- **What a copy is.** The same authored Effect's same modifier on the same bound item, alike in
+  everything but its strength: grant id, kind, value domain, domain, restrictions, scope and the rest
+  of its payload. So the two picks of one grant (two skills, two damage types) both count, the
+  several modifiers of one grant never compete with each other, and two copies always apply to the
+  same rolls: a stronger copy cannot hide a weaker one that applies where it does not. A row's own
+  modifiers never compete; its nth copy of a modifier meets another row's nth.
+- **Most potent.** A flat amount or length by its size, a fraction by how far it is from 1, dice by
+  their average. Equal copies keep the first held.
+- **Where it is read.** Each fold passes the filter it reads by, so the comparison comes after the
+  fold's own applicability: Creature and Character totals (`activeBonusGrants`,
+  `withCharacterActiveGrants`), speed fractions (`withActiveGrantSpeeds`), rolled dice
+  (`activeRolledDieGrants`) and critical rules. A read that is relative to a source (Hunter's Mark's
+  die for its own Ranger) filters the rows to that source first, so each source's copy counts for
+  that source.
+- **Dice spent on use.** The die that is rolled is the row that is spent. A die rolled with the
+  check (Guidance) is spent by `testSpends` (`events/encounterEventHooks`), which reads the same
+  rule over the holder's effects; a die offered after the roll (Bardic Inspiration) is spent by the
+  offer's effect id. The weaker die is then the one offered.
+- **Hit points.** `createdHitPointMaximumRaise` raises current hit points only by what a new grant
+  adds to the maximum: nothing for an equal second Aid, the difference for a stronger one. When the
+  stronger ends, the maximum drops to the weaker and current is capped.
+- **Authored to add up.** A Modifier Grant's optional `stacking: 'ADDITIVE'` ("Stacking: Additive" in
+  the node map, shown for `BONUS`, `PENALTY`, `MULTIPLY` and `ADD_BONUS_DIE` and cleared elsewhere) makes every use count. It is
+  never filled by default; absent means the rule above.
+
+Not covered: an end trigger on an attack roll or a hit (`ON_ATTACK_ROLL`, `ON_HIT`, `ON_ATTACKED`)
+ends every copy that names it. `MODIFY_CHARGE_LIMIT` is left out because no fold reads the
+`CHARGE_LIMIT` domain yet: an active effect can carry one, and it changes nothing.
+
+## Flat roll bonuses a Creature holds (current, RULES-7)
+
+A flat bonus or penalty an active effect gives to saving throws, ability checks, attack rolls or
+damage reaches a Creature's rolls through the fold a Character's take. There is one source builder
+and one set of readers:
+
+- `buildActiveEffectGrantFoldSources` (`character/characterGrantFoldSourceFacts`) turns held effects
+  into fold sources for both: counting copies only, bound to the grant's item, and without rolled
+  dice (`ADD_BONUS_DIE`) or hit point maximums, which their own readers apply.
+- `foldDnd5eCreatureGrants` folds them with the Creature's own Feature grants.
+  `resolveDnd5eCreatureActiveBonuses` (`systems/dnd5e/creatureFeatureGrantFold`) folds the held
+  effects alone, since a stat block already prints the Creature's own bonuses, and reads the result
+  with the Character's readers: `modifierBonuses` and `abilityCheckBonuses`
+  (`character/modifierBonusGroups`), `dnd5eCharacterWideBonuses` and `dnd5eAttackBonusTotal`. Domain
+  filters, restrictions, item-bound grants and source scope are the fold's, so they cannot differ.
+- The Encounter reads it through `modifierScopeCapabilityRegistry.creatureActiveBonuses`, which the
+  Encounter tier supplies (`systems/dnd5e/modifierScopeAdapter`, ADR 0042): saves in
+  `withCreatureActiveGrantSaves`, every ability check in `actorContestFacts`, attack and damage in
+  `withCreatureActiveGrantAttackBonuses` at preparation, on top of the mechanic discovery printed.
+
+Armor class, speed, skill totals and hit point maximums keep their own readers
+(`activeFixedGrantTotal`), and rolled dice theirs; the reader above asks only for the four roll
+domains, so nothing counts twice (`creatureActiveBonuses.test.ts`).
+
+Not covered: a save bonus authored with no ability adds nothing for a Character or a Creature (saves
+read per-ability groups). A Creature's fixed-amount damage takes no flat damage bonus, the same as
+from a magic weapon. A Creature has no proficiency facts, so a bonus authored for unproficient
+checks only applies to all of its checks. A Creature's initiative, the defender's check in a
+disarm, and the save rows of a Character in a Creature's form read no held flat bonus.
+
 ## Portable live preparation
 
 `rules-runtime/character/builderPreparation` and `character/sheetPreparation` own reconciliation,
@@ -4047,6 +4175,29 @@ never selects them. A timed condition with a `SOURCE` turn anchor (Color Spray's
 the caster's next turn") is stored and counted the same way, extra turn included; the kernel counts other timed
 conditions on the holder's turns.
 
+**Own-turn counting rule (current, RULES-7).** `prepareRecurringActiveEffect` decides the first count for every
+plan, whichever counter runs it (grant ticks or the turn-effect kernel). A plan counted at `END_OF_TURN` that is
+made on its anchor actor's own turn (the holder, or the source for a `SOURCE` anchor) counts one more turn, so the
+end of the turn it is made in takes none of its duration: a one-minute effect an actor puts on itself on its own
+turn is held through its next ten turns, and "until the end of its next turn" does not end on the turn it lands
+(a readied spell or a reaction that lands on the holder during the holder's own turn included). An effect made on
+another actor's turn, on the holder or on anyone else, gains nothing. Two plan facts opt out, and both are set by
+the compiler from the authored data, never by a named feature:
+
+- `includesCurrentTurn`: the duration is authored for the turn (`durationKind: 'TURN'`), which already counts the
+  turn in progress. The grant, condition and band-condition plans all carry it at plan level.
+- `firesAtCountedTurnEnd` (the predicate beside the +1): the plan gives a result at the end of each counted turn,
+  so its authored count is the number of results. That is an `END_OF_TURN` plan with a `turnEndGate` (Blink: ten
+  rolls in its minute), `recurringResult` (an authored recurring heal or damage, an attached object's damage) or
+  `recurrenceDeferred` (the composed heal of a held grant). A repeated end-of-turn save is a lasting plan and
+  takes the +1. A plan counted at `START_OF_TURN` needs none: its first count is its anchor's next turn.
+
+A Legendary turn window opens after the ending turn's effects and grants are counted (`persistEncounterTurnCommit`
+runs the turn effects and grant ticks before `persistEncounterTurnResources`), so an option's effects are planned
+with `afterTurnEnd` and never gain that turn: a minute left on the creature whose turn just ended is ten of its turns.
+
+Compiled plans are never stored (Character entries compile on each load, Creature plans on each use), so these
+optional plan facts need no compiled entry version change.
 **Source-anchored recurrences (current, SPELLS-33.T6n2).** Every stored recurrence names a required `anchor`
 (`HOLDER` or `SOURCE`): the actor whose turns time it. The D&D compiler maps an authored `turnAnchor.actor` to the
 plan's `tickAnchor` in one place, `planTickAnchor` (`TARGET` or none to `HOLDER`, `SOURCE` to `SOURCE`), and a

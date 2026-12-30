@@ -21,6 +21,7 @@ import {
   resolveAuthoringSurfaceStyle,
   resolveAuthoringTextStyle
 } from './authoringPresentationAdapter'
+import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import { useAuthoringPresentationContext } from './useAuthoringPresentationContext'
 
 type ResolvedObjectGroupProps = {
@@ -70,15 +71,20 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
                   mb={hideHeading && hasValue ? 0 : 'xs'}
                 >
                   {hideHeading ? null : (
-                    <Text
-                      fw={700}
-                      style={resolveAuthoringTextStyle(
-                        node.authoring.appearance?.heading,
-                        presentationContext
-                      )}
-                    >
-                      {node.label}
-                    </Text>
+                    <Group gap={4}>
+                      <Text
+                        fw={700}
+                        style={resolveAuthoringTextStyle(
+                          node.authoring.appearance?.heading,
+                          presentationContext
+                        )}
+                      >
+                        {node.label}
+                      </Text>
+                      {node.description ? (
+                        <HelpIcon label={node.label}>{node.description}</HelpIcon>
+                      ) : null}
+                    </Group>
                   )}
                   {!nodeReadOnly ? (
                     canRemoveValue && groupPresentation.removeAction ? (

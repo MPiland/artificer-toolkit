@@ -1,5 +1,10 @@
 import { FEATURE_ATTRIBUTE_OPTIONS, FEATURE_SECTION_OPTIONS } from '#core'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import type { FeatureAuthored, FeatureOptionChoice } from '#authored'
 import {
   EFFECT_NODE_MAP,
@@ -12,10 +17,6 @@ import { ATTACK_SLOT_SET_NODE_MAP } from './attackSlots.js'
 import { CREATURE_OPTION_NODE_MAP, OPTION_NODE_MAP } from './option.js'
 import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
 import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
-import {
-  ARRANGED_COLLECTION_AUTHORING,
-  SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
 
 const optionChoice = buildNodeMap<FeatureOptionChoice>()
 const FEATURE_OPTION_CHOICE_NODE_MAP = optionChoice.define(

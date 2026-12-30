@@ -5,11 +5,12 @@ import {
   STARTING_EQUIPMENT_ITEM_NODE_MAP,
   STARTING_EQUIPMENT_NODE_MAP
 } from '#maps'
-import { buildNodeMap, type NodeMap } from '#utils'
 import {
+  buildNodeMap,
+  type NodeMap,
   ARRANGED_COLLECTION_AUTHORING,
   SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
+} from '#utils'
 
 const BACKGROUND_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },

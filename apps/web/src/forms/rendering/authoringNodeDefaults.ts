@@ -64,6 +64,7 @@ import type {
   DamageBonusAuthored,
   DegradeEquipmentDestroyWhenAuthored,
   DurationAuthored,
+  EndEffectsSelectorAuthored,
   EquipmentEffectAuthored,
   ExistsConditionAuthored,
   FacetAuthored,
@@ -182,7 +183,7 @@ export function createDefaultAuthoringArrayItem(
 }
 
 export function createDefaultAuthoringObjectItem(
-  node: NodeRuntimeObjectGroupNodeDto
+  node: Pick<NodeRuntimeObjectGroupNodeDto, 'childMapId'>
 ): AuthoringGroupValues {
   return createDefaultAuthoringNodeValue(node.childMapId, 1)
 }
@@ -831,7 +832,7 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
     case 'damageLevelScalingEntry':
       return { id: crypto.randomUUID(), order }
     case 'endEffectsSelector':
-      return { id: crypto.randomUUID(), order }
+      return {} satisfies Unfinished<EndEffectsSelectorAuthored>
     case 'weight':
       return {} satisfies Unfinished<WeightDto>
     default:
@@ -856,10 +857,10 @@ export function createEmptyResultBlock(order: number) {
   return { id: crypto.randomUUID(), order, outcomes: [] } satisfies Unfinished<ResultBlockAuthored>
 }
 
-// Record shape, not rules content: the node maps never ask for these, and the save contract needs
-// them. Everything else starts blank.
+// Record shape, not rules content: the node maps keep these quiet, and without them a new
+// record offers no activation and nowhere to add an outcome. Everything else starts blank.
 const PLAIN_INVOCATION_SHAPE = { kind: 'ACTION' } as const
-const PLAIN_PATH_SHAPE = { groupType: 'SINGLE' } as const
+const PLAIN_PATH_SHAPE = { groupType: 'SINGLE', selectionKind: 'FIXED' } as const
 
 /** A new effect is identity and empty containers: every rules value waits for the author. */
 export function createDefaultEffect(order: number) {
@@ -876,7 +877,7 @@ function createDefaultPath(order: number) {
     id: crypto.randomUUID(),
     order,
     ...PLAIN_PATH_SHAPE,
-    results: []
+    results: [createEmptyResultBlock(1)]
   }
 }
 

@@ -1,7 +1,6 @@
 import type { FeatureRollDefinitionAuthored } from '#authored'
 import type { DiceExpression } from '#core'
-import { buildNodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 const diceExpression = buildNodeMap<DiceExpression>()
 

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { mocked } from 'storybook/test'
-import { useConvex } from 'convex/react'
+import { ConvexReactClient, useConvex } from 'convex/react'
 import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
@@ -18,7 +18,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   beforeEach: () => {
     mocked(useConvex).mockReturnValue(
-      fixtureNodeRuntimeClient as unknown as ReturnType<typeof useConvex>
+      Object.assign(new ConvexReactClient('https://fixture.invalid'), fixtureNodeRuntimeClient)
     )
   }
 } satisfies Meta<typeof AuthoringCanvasHarness>
@@ -28,25 +28,27 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Fireball: Story = {
-  args: { initialValues: fireball as unknown as Record<string, unknown> }
+  args: { initialValues: { ...fireball } }
 }
 
 export const NewSpell: Story = {
   args: {
-    initialValues: authoredFormFactories.spell.createEmptyValues({
-      systemId: srdSystemRecord.id
-    }) as unknown as Record<string, unknown>
+    initialValues: {
+      ...authoredFormFactories.spell.createEmptyValues({
+        systemId: srdSystemRecord.id
+      })
+    }
   }
 }
 
 export const GuidingBolt: Story = {
-  args: { initialValues: guidingBolt as unknown as Record<string, unknown> }
+  args: { initialValues: { ...guidingBolt } }
 }
 
 /** A class, whose features are a list the author arranges. */
 export const Barbarian: Story = {
   args: {
-    initialValues: barbarian as unknown as Record<string, unknown>,
+    initialValues: { ...barbarian },
     mapId: 'class',
     rootKindLabel: 'Class'
   }
@@ -79,5 +81,5 @@ function withFailedSaveCondition(spell: SpellAuthored, timed: SpellAuthored) {
       conditionId: conditionTypeId('PRONE')
     })
   }
-  return copy as unknown as Record<string, unknown>
+  return { ...copy }
 }

@@ -11,6 +11,7 @@ import type {
   ResourceUseAuthored,
   SparesCreaturesAuthored
 } from '#authored'
+import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 import { ACTIVATION_OPTIONS, EQUIPMENT_CATEGORY_OPTIONS, TRIGGER_OPTIONS } from '#core'
 import { buildNodeMap, type NodeMap, type NodeSelectSource } from '#utils'
 import {
@@ -20,7 +21,6 @@ import {
   SHAPE_NODE_MAP
 } from '../../shared/maps/index.js'
 import { CHECK_NODE_MAP } from './check.js'
-import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 import { SIZE_RANGE_NODE_MAP } from './sizeRange.js'
 import { TARGETING_NODE_MAP } from './targeting.js'
 
@@ -651,7 +651,6 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
 
     map
       .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.activation, ['kind', 'reactionTrigger', 'resourceUse'])
       .inSection(EFFECT_FIELD_SECTIONS.special, [
         'sparesCreatures',
         'ridesFeatureId',

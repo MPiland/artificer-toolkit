@@ -4,6 +4,7 @@ import { buildNodeMap, type NodeMap } from '#utils'
 import { inlineOptions } from './inlineOptions.js'
 
 const pathChosenItem = buildNodeMap<PathChosenItemAuthored>()
+
 export const PATH_CHOSEN_ITEM_NODE_MAP: NodeMap<PathChosenItemAuthored> = pathChosenItem.define(
   'pathChosenItem',
   ({ map, nodes, data }) => {

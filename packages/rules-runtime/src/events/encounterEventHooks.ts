@@ -3,7 +3,10 @@ import type { EncounterActorDispositionDto } from '@artificer-toolkit/schema/api
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { ActiveEffectRepeatTrigger } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { withLinkedDependents } from '../activeEffectLinks.js'
-import { listActiveEffectGrants } from '../character/activeEffectGrantTotals.js'
+import {
+  countingModifierGrants,
+  listActiveEffectGrants
+} from '../character/activeEffectGrantTotals.js'
 import {
   encounterActorRelationship,
   measuredDistance,
@@ -111,10 +114,12 @@ export function sourceActorIdOf({ definition }: HookedEffect) {
  * never spends a die held for one that does. A test with an ability spends the effect when it has no
  * grants to the subscription's value domain (the test alone ends it) or one of them applies to that
  * ability; a die held for after the roll is spent through the roll's window instead, so the test
- * alone never spends an effect that holds only those.
+ * alone never spends an effect that holds only those. Of the copies of one effect `held` carries, the
+ * test spends the one whose grant counted (`countingModifierGrants`): the die that was rolled.
  */
 function testSpends(
   effect: HookedEffect,
+  held: readonly HookedEffect[],
   valueDomainCode: string,
   ability: Extract<EncounterEvent, { kind: 'TEST' }>['ability']
 ) {
@@ -132,9 +137,14 @@ function testSpends(
           .require(effect.definition.frozenGraph.source.gameSystemId)
           .abilityCode(ability.definitionId)
       : ability.code
+  const applies = (modifier: (typeof grants)[number]) =>
+    withRoll.includes(modifier) &&
+    (modifier.domain.ability === undefined || modifier.domain.ability === abilityCode)
   return (
     withRoll.length === 0 ||
-    withRoll.some(({ domain }) => domain.ability === undefined || domain.ability === abilityCode)
+    countingModifierGrants(held, (modifier) => modifier.valueDomainCode === valueDomainCode).some(
+      (grant) => grant.effect === effect && grant.modifiers.some(applies)
+    )
   )
 }
 
@@ -200,11 +210,15 @@ export function answersDamage(effect: HookedEffect): boolean {
   )
 }
 
-/** `effect` is null for a maintenance link, which has no effect record: effect-bound filters are unmet. */
+/**
+ * `effect` is null for a maintenance link, which has no effect record: effect-bound filters are unmet.
+ * `held` are the effects its holder carries, `effect` among them.
+ */
 function subscriptionMet(
   effect: HookedEffect | null,
   subscription: EncounterEventSubscription,
-  event: EncounterEvent
+  event: EncounterEvent,
+  held: readonly HookedEffect[] = []
 ): boolean {
   switch (subscription.event) {
     case 'ACTION':
@@ -229,7 +243,7 @@ function subscriptionMet(
         effect !== null &&
         event.kind === 'TEST' &&
         event.test === subscription.test &&
-        testSpends(effect, subscription.valueDomainCode, event.ability)
+        testSpends(effect, held, subscription.valueDomainCode, event.ability)
       )
     case 'DAMAGED':
       return (
@@ -557,7 +571,7 @@ export function discoverEncounterEventHooks<
   for (const effect of input.effects ?? []) {
     const hooks = effectHooks(effect)
     const met = (hook: EncounterEffectHook) =>
-      input.events.some((event) => subscriptionMet(effect, hook.subscription, event))
+      input.events.some((event) => subscriptionMet(effect, hook.subscription, event, input.effects))
     // The ticks a met count takes one off; an effect that stores no count counts no tick.
     const remaining = hooks.some((hook) => hook.hook === 'COUNT_DOWN' && met(hook))
       ? effect.lifecycle.remainingTicks

@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import * as selectStyles from '#ui/primitives/Select/Select.css'
+import { isRecord } from '../utils/valueGuards'
 import { findScopeNode, type CanvasShapes, type CanvasSlot } from './authoringCanvasModel'
 import { getCanvasPartIcon } from './canvasPartIcons'
 import { createDefaultCanvasPart } from './createCanvasPart'
@@ -49,15 +50,14 @@ export function AuthoringCanvasAddMenu({
       withinPortal
       classNames={{ dropdown: selectStyles.dropdown, option: selectStyles.option }}
       onOptionSubmit={(value) => {
-        const { fieldName, kind, shape } = JSON.parse(value) as {
-          fieldName?: string
-          kind?: string
-          shape?: string
-        }
+        const picked: unknown = JSON.parse(value)
+        if (!isRecord(picked)) return
+        const { fieldName, shape } = picked
+        const kind = typeof picked.kind === 'string' ? picked.kind : undefined
         const slot = slots.find((candidate) => candidate.fieldName === fieldName)
         onOpenedChange(false)
         if (slot) onAdd(slot, kind)
-        if (shapes && shape) onShape?.({ [shapes.path]: shape })
+        if (shapes && typeof shape === 'string') onShape?.({ [shapes.path]: shape })
       }}
     >
       <Combobox.Target withAriaAttributes={false}>

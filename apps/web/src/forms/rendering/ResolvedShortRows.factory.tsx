@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react'
 import { ActionIcon } from '@mantine/core'
 import { Trash2 } from 'lucide-react'
-import type { DeepKeys } from '@tanstack/react-form'
 import type { NodeRuntimeArrayGroupNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { useNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
-import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
+import {
+  getAuthoringFieldValue,
+  toAuthoringFieldName,
+  toTypedAuthoringFieldName
+} from '../utils/pathUtils'
+import { isRecord } from '../utils/valueGuards'
 import { createDefaultAuthoringArrayItem } from './authoringNodeDefaults'
 import * as styles from './CollectionField.css'
 import { useAuthoringRendererScope } from './FormRenderer.context'
@@ -82,10 +86,7 @@ export function createResolvedShortRows<TValues extends object>(defaultValues: T
           {rows.map((row, index) => {
             const rowPrefix = `${fieldPrefix}[${index}]`
             const key = keyColumn
-              ? getAuthoringFieldValue(
-                  { row },
-                  toAuthoringFieldName('row', keyColumn.path as (string | number)[])
-                )
+              ? getAuthoringFieldValue({ row }, toAuthoringFieldName('row', keyColumn.path))
               : undefined
             // Named by what the row itself says, never by where it happens to sit.
             const rowName =
@@ -95,7 +96,7 @@ export function createResolvedShortRows<TValues extends object>(defaultValues: T
 
             return (
               <div
-                key={(row as { id?: string } | undefined)?.id ?? index}
+                key={isRecord(row) && typeof row.id === 'string' ? row.id : index}
                 className={styles.shortRow}
                 style={template}
               >
@@ -107,7 +108,7 @@ export function createResolvedShortRows<TValues extends object>(defaultValues: T
                         ? column.node.label
                         : `${column.node.label}, ${rowName}`
                     }
-                    fieldName={toAuthoringFieldName(rowPrefix, column.path) as DeepKeys<TValues>}
+                    fieldName={toTypedAuthoringFieldName<TValues>(rowPrefix, column.path)}
                     form={form}
                     node={column.node}
                     readOnly={Boolean(readOnly)}

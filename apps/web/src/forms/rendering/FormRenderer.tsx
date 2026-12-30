@@ -36,10 +36,11 @@ import { createResolvedObjectGroup } from './ResolvedObjectGroup.factory'
 import { createResolvedCollectionOverview } from './ResolvedCollectionOverview.factory'
 import { captureGroupEditorSnapshot } from './groupEditorTransaction'
 import { AuthoringValidationAlert } from './AuthoringValidationAlert'
-import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmationModal'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
+import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmationModal'
 import * as styles from './FormRenderer.css'
 import { Alert, Button, Loader, Stack, Text } from '@mantine/core'
+import { CircleHelp } from 'lucide-react'
 import { AuthoringArtworkControl } from '../AuthoringArtworkControl'
 
 type FormRendererOptions<TValues extends object> = {
@@ -475,6 +476,7 @@ export function FormRenderer<TValues extends object>({
                         >
                           {section.label}
                         </h3>
+                        <CircleHelp size={15} aria-label={`About ${section.label}`} />
                       </div>
                     ) : null}
                     <div className={isAdvancedBasics ? styles.basicsFieldGrid : styles.fieldGrid}>

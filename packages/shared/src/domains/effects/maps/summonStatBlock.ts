@@ -1,8 +1,7 @@
 import type { SummonAttackAuthored, SummonStatBlockAuthored } from '#authored'
 import { SUMMON_DAMAGEABILITY_KIND, SUMMON_VISIBILITY_KIND } from '#authored'
-import { AUTHORED_LIMITS, buildNodeMap, type NodeMap } from '#utils'
+import { AUTHORED_LIMITS, buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { NUMERIC_EXPR_NODE_MAP, SPEED_NODE_MAP } from '../../shared/maps/index.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type SummonAbilityScoresNode = NonNullable<SummonStatBlockAuthored['abilityScores']>
 

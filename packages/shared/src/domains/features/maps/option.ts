@@ -7,13 +7,14 @@ import {
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
-import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
-import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
 import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
   ARRANGED_COLLECTION_AUTHORING,
   SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
+} from '#utils'
+import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
+import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
 
 const actionReference = buildNodeMap<FeatureOptionActionReferenceAuthored>()
 

@@ -8,8 +8,7 @@ import {
 } from '#core'
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 type FeatGrantProgression = Extract<FeatGrantAuthored, { scalingKind: 'PER_LEVEL' }>['progression']
 type FeatGrantLevel = FeatGrantProgression['levels'][number]

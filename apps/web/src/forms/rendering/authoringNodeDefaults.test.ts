@@ -8,16 +8,7 @@ import { attackSlotSetDtoSchema } from '@artificer-toolkit/schema/features/attac
 import { brownBear } from '@artificer-toolkit/source-data/srd/creatures/brown-bear.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
-import { createDefaultAuthoringObjectItem, createDefaultEffect } from './authoringNodeDefaults'
-
-describe('effect default factory', () => {
-  it('leaves how a result is picked, and so the results, for the author', () => {
-    const [path] = createDefaultEffect(1).paths
-
-    expect(path).not.toHaveProperty('selectionKind')
-    expect(path?.results).toEqual([])
-  })
-})
+import { createDefaultAuthoringObjectItem } from './authoringNodeDefaults'
 
 describe('attack slot default factory', () => {
   it('creates an open slot and filler for the author to complete before publishing', async () => {

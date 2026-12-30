@@ -61,17 +61,24 @@ function expectDescriptions(
 
 /** Every relationship plan a node map declares, wherever the builder nested it. */
 function collectTablePlans(value: unknown, seen = new WeakSet<object>()) {
-  const plans: { table: string; selectColumns?: readonly string[] }[] = []
+  const plans: {
+    table: string
+    selectColumns?: readonly string[]
+    whereColumn?: string
+    valueColumn?: string
+  }[] = []
   if (typeof value !== 'object' || value === null || seen.has(value)) return plans
   seen.add(value)
   const record = value as Record<string, unknown>
   if (
-    (record.kind === 'TABLE' || record.kind === 'MAP_VALUES') &&
+    (record.kind === 'TABLE' || record.kind === 'MAP_VALUES' || record.kind === 'SEED') &&
     typeof record.table === 'string'
   ) {
     plans.push({
       table: record.table,
-      selectColumns: record.selectColumns as readonly string[] | undefined
+      selectColumns: record.selectColumns as readonly string[] | undefined,
+      whereColumn: record.whereColumn as string | undefined,
+      valueColumn: record.valueColumn as string | undefined
     })
   }
   for (const child of Object.values(record)) plans.push(...collectTablePlans(child, seen))
@@ -177,6 +184,21 @@ describe('System vocabulary option descriptions', () => {
     for (const plan of selects) expect(plan.selectColumns, plan.table).toContain('description')
   })
 
+  it('reads only tables and columns the node runtime source manifest serves, on every node map', () => {
+    const plans = listRuntimeNodeMapIds().flatMap((mapId) =>
+      collectTablePlans(getRuntimeNodeMap(mapId))
+    )
+    const unserved = plans.flatMap((plan) => {
+      const served: readonly string[] | undefined =
+        nodeRuntimeSourceManifest[plan.table as keyof typeof nodeRuntimeSourceManifest]
+      if (!served) return [plan.table]
+      return [plan.whereColumn, plan.valueColumn]
+        .filter((column) => column !== undefined && !served.includes(column))
+        .map((column) => `${plan.table}.${column}`)
+    })
+
+    expect([...new Set(unserved)].sort()).toEqual([])
+  })
   it('selects only columns the node runtime source manifest serves, on every node map select', () => {
     const selects = listRuntimeNodeMapIds()
       .flatMap((mapId) => collectTablePlans(getRuntimeNodeMap(mapId)))

@@ -2,6 +2,7 @@ import type {
   CharacterGrantFoldInput,
   CharacterGrantFoldSource
 } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
+import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { equipmentCategoryCodeSchema } from '@artificer-toolkit/schema/shared/enums'
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
 import type {
@@ -27,6 +28,7 @@ import {
   type CharacterProvenance
 } from '@artificer-toolkit/shared/subjects/authored'
 
+import { countingModifierGrants } from './activeEffectGrantTotals.js'
 import { normalizeCharacterGrantRestrictions } from './characterGrantFoldRestrictionFacts.js'
 
 type GrantBearingDefinition = {
@@ -191,7 +193,8 @@ export function buildCharacterGrantFoldModifierFacts(
         context.resourceIds.length > 0
           ? [...context.resourceIds]
           : []
-      )
+      ),
+    ...(grant.stacking === undefined ? {} : { stacking: grant.stacking })
   }))
 }
 
@@ -348,4 +351,35 @@ export function getCharacterGrantFoldSelectedOptionIds(
     }
   }
   return ids
+}
+
+/**
+ * A holder's Active Effect grants as `ACTIVE_EFFECT` grant fold sources, for a Character or a
+ * Creature. The fold's readers each sum what applies to their own roll, so copies of one effect are
+ * settled here: copies are alike in scope, domain, restrictions and bound item, so they apply to
+ * the same rolls. Rolled dice are read from the effects, by the reads that know their source.
+ */
+export function buildActiveEffectGrantFoldSources(
+  effects: readonly Pick<ActiveRuleEffectRecord, 'id' | 'definition'>[]
+): CharacterGrantFoldSource[] {
+  return countingModifierGrants(
+    effects,
+    ({ modifierKind }) => modifierKind !== 'ADD_BONUS_DIE'
+  ).map(({ effect, contribution: { senses, boundItem }, modifiers }) => {
+    const mechanicSource = { kind: 'ACTIVE_EFFECT', activeEffectId: effect.id } as const
+    return {
+      sourceId: createCharacterMechanicSourceKey(mechanicSource),
+      mechanicSource,
+      ...(boundItem && { boundSourceId: createCharacterMechanicSourceKey(boundItem) }),
+      sourceState: null,
+      restrictions: normalizeCharacterGrantRestrictions(undefined),
+      proficiencies: [],
+      senses: [...senses],
+      // A held hit point maximum grant stays out of the evaluated maximum: every reader
+      // layers it, with maximum reductions, through `effectiveHitPointMaximum`.
+      modifiers: modifiers.filter(({ valueDomainCode }) => valueDomainCode !== 'HIT_POINTS_MAX'),
+      feats: [],
+      spells: []
+    }
+  })
 }

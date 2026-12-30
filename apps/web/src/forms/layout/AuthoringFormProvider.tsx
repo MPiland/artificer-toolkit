@@ -374,6 +374,7 @@ export function AuthoringFormProvider({
   const { navigation: authoredNavigation, resolution } = useAuthoredFormDerivedState({
     enabled: Boolean(authoredSession) && session.resolveModel,
     form,
+    makesRowIds: !authoredSession?.activeRecord,
     mapId: session.mapId,
     stepWarnings: session.stepWarnings,
     systemId: session.systemId,

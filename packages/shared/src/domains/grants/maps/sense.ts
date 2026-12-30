@@ -9,8 +9,7 @@ import {
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { SENSE_RANGE_NODE_MAP } from '../../shared/maps/range.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 type SenseGrantProgression = Extract<
   SenseGrantAuthored,

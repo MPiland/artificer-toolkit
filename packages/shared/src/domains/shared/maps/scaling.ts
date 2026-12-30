@@ -1,7 +1,6 @@
 import type { ScalableValueAuthored, ScalingBreakpoint } from '#core'
 import { SCALING_SOURCE_OPTIONS } from '#core'
-import { buildNodeMap, type NodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 export function createBreakpointScalingNodeMap(
   mapId: string,

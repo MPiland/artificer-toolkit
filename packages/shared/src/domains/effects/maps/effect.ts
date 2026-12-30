@@ -1,9 +1,8 @@
 import type { EffectAuthored } from '#authored'
 import { TRIGGER } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { INVOCATION_NODE_MAP } from './invocation.js'
 import { PATH_NODE_MAP } from './path.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 export const effect = buildNodeMap<EffectAuthored>()
 
@@ -24,8 +23,7 @@ export const EFFECT_NODE_MAP = effect.define(
       .set(
         'paths',
         groupArray(['paths'], 'Outcome Paths', () => PATH_NODE_MAP, {
-          presentation: 'branch',
-          requiredIf: true
+          presentation: 'branch'
         })
       )
   },

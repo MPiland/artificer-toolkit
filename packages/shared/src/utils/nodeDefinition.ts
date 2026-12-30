@@ -34,7 +34,6 @@ type NKey<T extends object> = Extract<keyof NormalizeForAccess<T>, string>
  * Shared: Path model (shallow)
  * ────────────────────────────────────────────────────────────── */
 
-/** One field, one of its rows, or one field of the object it holds. */
 export type ShallowPath = readonly [string] | readonly [string, number] | readonly [string, string]
 
 type IsArrayLike<T> = T extends readonly unknown[] ? true : T extends unknown[] ? true : false
@@ -1681,7 +1680,6 @@ export type NodeMapBuilder<NLocal extends object> = {
 
 function createNodeMapBuilder<NLocal extends object>(): NodeMapBuilder<NLocal> {
   const acc: Record<NodeId, NodeEntry<NLocal>> = {}
-
   let rest: NodeSectionSpec | undefined
   const cleared: NodeId[] = []
   const placed: { section: NodeSectionSpec; nodeIds: readonly NodeId[] }[] = []

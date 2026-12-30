@@ -35,7 +35,7 @@ import { evaluateDnd5e2014CharacterActions } from '../systems/dnd5e/characterAct
 import { evaluateDnd5e2014CharacterPolicy } from '../systems/dnd5e/characterPolicy.js'
 import { dnd5eAttackRollContributors } from '../systems/dnd5e/characterRollModes.js'
 import { resolveDnd5eActiveShield } from '../systems/dnd5e/characterVitals.js'
-import { selectDnd5eTargetSavingThrow } from '../systems/dnd5e/effectActionCompiler.js'
+import { selectDnd5eTargetSavingThrow } from '../systems/dnd5e/targetSavingThrow.js'
 import {
   DND5E_CHARACTER_WIDE_TARGET,
   dnd5eCharacterActionTarget,

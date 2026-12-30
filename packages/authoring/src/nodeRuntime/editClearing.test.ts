@@ -2,7 +2,7 @@ import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/d
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
 import { describe, expect, it } from 'vitest'
-import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
+import { normalizeNodeRuntimeValues, resolveNodeRuntime } from './nodeRuntimeService.js'
 
 const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 // A field the node maps already clear, holding a value an older editor left on a damage outcome.
@@ -33,4 +33,25 @@ describe('what an edit clears', () => {
     expect(after.clearedLabels).toEqual(['Ends With Condition'])
     expect(after.values).toEqual({ effectKind: 'DAMAGE' })
   })
+
+  it.each(['PER_LEVEL', 'BREAKPOINTS'])(
+    'asks for the dice before %s scaling is chosen, then clears them for its table',
+    async (scalingKind) => {
+      const before = { effectKind: 'DAMAGE', valueKind: 'DICE', diceConfig: '2d6' }
+      const model = await resolveNodeRuntime(reader, {
+        mapId: 'outcome',
+        systemId: srdSystemRecord.id,
+        values: before
+      })
+      const shown = model.steps
+        .flatMap((step) => step.sections.flatMap((section) => section.nodes))
+        .filter((node) => node.visible)
+        .map((node) => node.path.join('.'))
+      expect(shown).toContain('diceConfig')
+
+      const after = await edit(before, { ...before, scalingKind })
+      expect(after.clearedPaths).toEqual([['diceConfig']])
+      expect(after.values).not.toHaveProperty('diceConfig')
+    }
+  )
 })

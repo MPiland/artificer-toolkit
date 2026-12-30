@@ -1,8 +1,7 @@
 import type { AllUnionFields } from 'type-fest'
 import type { ManifestDestructionCriterionAuthored } from '#authored'
 import { MANIFEST_SPELL_CAPABILITY_OPTIONS } from '#authored'
-import { buildNodeMap, type NodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { inlineOptions } from './inlineOptions.js'
 
 type ManifestDestructionCriterionNode = AllUnionFields<ManifestDestructionCriterionAuthored>

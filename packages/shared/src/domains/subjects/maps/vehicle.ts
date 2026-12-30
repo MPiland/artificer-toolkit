@@ -1,11 +1,12 @@
 import { VEHICLE_CATEGORY_OPTIONS } from '#core'
 import { COST_NODE_MAP, FEATURE_NODE_MAP, WEIGHT_NODE_MAP } from '#maps'
-import { AUTHORED_LIMITS, buildNodeMap } from '#utils'
-import type { DetailAuthored, VehicleAuthored } from '#authored'
 import {
+  AUTHORED_LIMITS,
+  buildNodeMap,
   ARRANGED_COLLECTION_AUTHORING,
   SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
+} from '#utils'
+import type { DetailAuthored, VehicleAuthored } from '#authored'
 
 const VEHICLE_STEPS = {
   overview: { id: 'overview', label: 'Overview', order: 10 },

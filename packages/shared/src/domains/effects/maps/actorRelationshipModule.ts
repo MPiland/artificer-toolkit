@@ -1,13 +1,12 @@
 import type { ActorRelationshipModuleAuthored } from '#authored'
 import { LENGTH_UNIT_OPTIONS } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import { CHECK_CHOICE_NODE_MAP, ESCAPE_DC_NODE_MAP } from './check.js'
 import { EFFECT_ID_NODE_MAP } from '../../shared/maps/index.js'
 import { FORCED_MOVEMENT_NODE_MAP } from './forcedMovement.js'
 import { ACTIVATION_NODE_MAP } from './invocation.js'
 import { SIZE_RANGE_NODE_MAP } from './sizeRange.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const actorRelationshipModule = buildNodeMap<AllUnionFields<ActorRelationshipModuleAuthored>>()
 

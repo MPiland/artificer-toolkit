@@ -31,12 +31,10 @@ import {
   buildNodeMap,
   buildRegistryOptionGroups,
   type NodeMap,
-  type ConditionIfExpr
-} from '#utils'
-import {
+  type ConditionIfExpr,
   ARRANGED_COLLECTION_AUTHORING,
   SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
+} from '#utils'
 
 const weightNode = buildNodeMap<WeightAuthored>()
 

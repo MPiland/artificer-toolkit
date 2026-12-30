@@ -213,7 +213,7 @@ async function expandKeyedNodes(
   }
 }
 
-/** The scopes of every populated nested group under `steps`, as `resolveNodeRuntime` returns them. */
+/** The scopes of every held nested group under `steps`, as `resolveNodeRuntime` returns them. */
 export async function resolveNestedRuntimeScopes(
   db: NodeRuntimeReader,
   request: NodeRuntimeResolveRequestDto,
@@ -239,7 +239,7 @@ async function resolveNestedScopes(
         const childAncestors = [request.values, ...(request.ancestors ?? [])]
 
         if (node.groupKind === 'OBJECT') {
-          // A blank object was added by the author and still needs its fields.
+          // A blank object still needs its fields.
           if (!isRuntimeRecord(groupValue)) continue
 
           const childPath = [...parentPath, ...node.path]
@@ -498,24 +498,6 @@ async function normalizeParsedValues(
   }
 }
 
-function findDiceErrors(
-  values: Record<string, unknown>,
-  steps: readonly NodeRuntimeStepDto[]
-): DiceError[] {
-  return steps.flatMap((step) =>
-    step.sections.flatMap((section) =>
-      section.nodes.flatMap((node) => {
-        if (!node.visible || node.kind !== 'INPUT' || node.constraints?.format !== 'DICE') return []
-        const value = getValueAtPath(values, node.path)
-        // A blank value is the publish schema's business.
-        const message =
-          typeof value === 'string' && value.trim() ? diceConfigurationError(value) : undefined
-        return message ? [{ path: node.path, message }] : []
-      })
-    )
-  )
-}
-
 /**
  * The populated paths whose visible group reads its entries through a different map than the group
  * that showed there before the edit: entries written for one map do not fit another. A path with no
@@ -542,12 +524,32 @@ function pathsWithNewEntryMap(
       return (
         previousMap !== undefined &&
         previousMap !== node.childMapId &&
-        (Array.isArray(value)
-          ? value.length > 0
-          : isRuntimeRecord(value) && Object.keys(value).length > 0)
+        (Array.isArray(value) ? value.length > 0 : isPopulatedRuntimeRecord(value))
       )
     })
     .map((node) => node.path)
+}
+
+function isPopulatedRuntimeRecord(value: unknown): value is Record<string, unknown> {
+  return isRuntimeRecord(value) && Object.keys(value).length > 0
+}
+
+function findDiceErrors(
+  values: Record<string, unknown>,
+  steps: readonly NodeRuntimeStepDto[]
+): DiceError[] {
+  return steps.flatMap((step) =>
+    step.sections.flatMap((section) =>
+      section.nodes.flatMap((node) => {
+        if (!node.visible || node.kind !== 'INPUT' || node.constraints?.format !== 'DICE') return []
+        const value = getValueAtPath(values, node.path)
+        // A blank value is the publish schema's business.
+        const message =
+          typeof value === 'string' && value.trim() ? diceConfigurationError(value) : undefined
+        return message ? [{ path: node.path, message }] : []
+      })
+    )
+  )
 }
 
 // A keyed map's keys are its table's rows: a key the System does not list is cleared, and refused

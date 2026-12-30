@@ -22,13 +22,20 @@ type Subject = {
     'subjectKind' | 'document' | 'checksum'
   >
 }[AuthoredDocumentVersion['subjectKind']]
-type EffectFacts = { id: string; paths: readonly EffectPathAuthored[] }
+type ChargeFacts = { limitKind?: string; resetKind?: string }
+type EffectFacts = {
+  id: string
+  invocation: { kind?: string; range?: { rangeKind: string }; resourceUse?: object | null }
+  paths: readonly EffectPathAuthored[]
+}
 type ProficiencyGrantFacts = { proficiencies?: readonly ProficiencyGrantAuthored[] }
 type FeatureOptionFacts = {
   id: string
   label: string
   effects?: readonly EffectFacts[]
   grants?: ProficiencyGrantFacts
+  charges?: ChargeFacts
+  actionReference?: object
 }
 type FeatureFacts = FeatureOptionFacts & { options?: readonly FeatureOptionFacts[] }
 
@@ -49,20 +56,24 @@ export const authoredSourceKindsByTable: Readonly<
   Partial<Record<NodeRuntimeSourceTable, readonly Subject['subjectKind'][]>>
 > = {
   background_features: ['BACKGROUND'],
+  background_proficiency_grants: ['BACKGROUND'],
   backgrounds: ['BACKGROUND'],
   charges: effectSubjectKinds.filter((kind) => kind !== 'VEHICLE'),
   class_features: ['CLASS'],
   class_proficiency_grants: ['CLASS'],
   class_resources: ['CLASS'],
   class_specializations: ['CLASS'],
+  class_spellcasting: ['CLASS'],
   classes: ['CLASS'],
   conditions: effectSubjectKinds,
   creatures: ['CREATURE'],
   damages: effectSubjectKinds,
+  effect_invocations: effectSubjectKinds,
   effect_path_result_blocks: effectSubjectKinds,
   effect_paths: effectSubjectKinds,
   effect_result_block_outcomes: effectSubjectKinds,
   effects: effectSubjectKinds.filter((kind) => kind !== 'VEHICLE'),
+  effect_result_blocks: effectSubjectKinds,
   equipment: ['EQUIPMENT'],
   equipment_effects: ['EQUIPMENT'],
   equipment_features: ['EQUIPMENT'],
@@ -71,16 +82,19 @@ export const authoredSourceKindsByTable: Readonly<
   feat_features: ['FEAT'],
   feat_proficiency_grants: ['FEAT'],
   feats: ['FEAT'],
+  feature_charges: featureSubjectKinds,
   feature_effects: featureSubjectKinds,
   feature_options: featureSubjectKinds,
   feature_proficiency_grants: featureSubjectKinds,
   features: featureSubjectKinds,
+  option_charges: featureSubjectKinds,
   option_effects: featureSubjectKinds,
   option_proficiency_grants: featureSubjectKinds,
   options: featureSubjectKinds,
   proficiency_grant_equipment: featureSubjectKinds,
   proficiency_grant_equipment_properties: featureSubjectKinds,
   proficiency_grant_languages: featureSubjectKinds,
+  proficiency_grant_save_abilities: featureSubjectKinds,
   proficiency_grant_skills: featureSubjectKinds,
   race_ancestries: ['RACE'],
   race_ancestry_option_features: ['RACE'],
@@ -101,12 +115,14 @@ export const authoredRootKeyColumns: Readonly<
   Partial<Record<NodeRuntimeSourceTable, { id: string; category?: string; rootRow?: true }>>
 > = {
   background_features: { id: 'background_id' },
+  background_proficiency_grants: { id: 'background_id' },
   backgrounds: { id: 'id', rootRow: true },
   charges: { id: 'document_id' },
   class_features: { id: 'class_id' },
   class_proficiency_grants: { id: 'class_id' },
   class_resources: { id: 'class_id' },
   class_specializations: { id: 'class_id' },
+  class_spellcasting: { id: 'class_id' },
   effects: { id: 'document_id' },
   classes: { id: 'id', category: 'category', rootRow: true },
   creatures: { id: 'id', rootRow: true },
@@ -173,6 +189,29 @@ function pinnedStrings(
   return [...new Set(values.filter((value): value is string => typeof value === 'string'))].sort()
 }
 
+const grantOwnerColumns = {
+  background_proficiency_grants: 'background_id',
+  class_proficiency_grants: 'class_id',
+  feat_proficiency_grants: 'feat_id',
+  feature_proficiency_grants: 'feature_id',
+  option_proficiency_grants: 'option_id'
+} as const
+
+const chargeColumns = (charges: ChargeFacts | undefined) => ({
+  charge_limit_kind: charges?.limitKind ?? null,
+  charge_reset_kind: charges?.resetKind ?? null
+})
+
+// An option without a pool of its own can only spend its owner Feature's, never a granted record's.
+const optionCharges = (option: FeatureOptionFacts, feature: FeatureFacts) => {
+  const spendsOwnerPool =
+    option.actionReference !== undefined ||
+    option.effects?.some(
+      ({ invocation }) => invocation.kind === 'ACTION' && Boolean(invocation.resourceUse)
+    )
+  return option.charges ?? (spendsOwnerPool ? feature.charges : undefined)
+}
+
 function projectionRows() {
   const rows: Partial<Record<NodeRuntimeSourceTable, Row[]>> = {}
   const identities = new Map<NodeRuntimeSourceTable, Map<string, string>>()
@@ -219,6 +258,11 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
   }
 
   const addEffect = (effect: EffectFacts) => {
+    if (effect.invocation.range)
+      add('effect_invocations', {
+        effect_id: effect.id,
+        range_kind: effect.invocation.range.rangeKind
+      })
     for (const path of effect.paths) {
       add('effect_paths', { effect_id: effect.id, id: path.id })
       // A choice option, a roll table row and a hit point tier each hold their own blocks.
@@ -228,6 +272,11 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
           : path.results.flatMap((result) => ('resultBlocks' in result ? result.resultBlocks : []))
       for (const resultBlock of resultBlocks) {
         add('effect_path_result_blocks', { path_id: path.id, result_block_id: resultBlock.id })
+        if (resultBlock.duration)
+          add('effect_result_blocks', {
+            id: resultBlock.id,
+            duration_kind: resultBlock.duration.durationKind
+          })
         addResultBlock(resultBlock)
       }
     }
@@ -236,6 +285,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
   const addGrant = (
     grant: ProficiencyGrantAuthored,
     table:
+      | 'background_proficiency_grants'
       | 'class_proficiency_grants'
       | 'feat_proficiency_grants'
       | 'feature_proficiency_grants'
@@ -243,16 +293,17 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     ownerId: string
   ) => {
     add(table, {
-      [table === 'class_proficiency_grants'
-        ? 'class_id'
-        : table === 'feat_proficiency_grants'
-          ? 'feat_id'
-          : table === 'feature_proficiency_grants'
-            ? 'feature_id'
-            : 'option_id']: ownerId,
-      proficiency_grant_id: grant.id
+      [grantOwnerColumns[table]]: ownerId,
+      proficiency_grant_id: grant.id,
+      proficiency_kind: grant.proficiencyKind
     })
     if (grant.authoringModeKind !== 'SELECTED') return
+    if (grant.proficiencyKind === 'SAVE_ABILITY')
+      for (const abilityCode of grant.abilities)
+        add('proficiency_grant_save_abilities', {
+          proficiency_grant_id: grant.id,
+          ability_code: abilityCode
+        })
     if (grant.proficiencyKind === 'SKILL')
       for (const skillId of grant.skillIds)
         add('proficiency_grant_skills', { proficiency_grant_id: grant.id, skill_id: skillId })
@@ -291,6 +342,9 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     } | null
   ) => {
     add('features', { id: feature.id, label: feature.label })
+    // Most Features and options hold no pool, so a pool has a row of its own.
+    if (feature.charges)
+      add('feature_charges', { feature_id: feature.id, ...chargeColumns(feature.charges) })
     if (owner) add(owner.table, { [owner.key]: owner.id, feature_id: feature.id })
     for (const effect of feature.effects ?? []) {
       add('feature_effects', { feature_id: feature.id, effect_id: effect.id })
@@ -300,6 +354,8 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       addGrant(grant, 'feature_proficiency_grants', feature.id)
     for (const option of feature.options ?? []) {
       add('options', { id: option.id, label: option.label })
+      const pool = optionCharges(option, feature)
+      if (pool) add('option_charges', { option_id: option.id, ...chargeColumns(pool) })
       add('feature_options', { feature_id: feature.id, option_id: option.id })
       for (const effect of option.effects ?? []) {
         add('option_effects', { option_id: option.id, effect_id: effect.id })
@@ -314,6 +370,8 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     case 'BACKGROUND': {
       const { document } = subject
       add('backgrounds', { id: document.id, label: document.label })
+      for (const grant of document.proficiencies ?? [])
+        addGrant(grant, 'background_proficiency_grants', document.id)
       for (const feature of document.features ?? [])
         addFeature(feature, { table: 'background_features', key: 'background_id', id: document.id })
       break
@@ -328,12 +386,16 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       })
       for (const feature of document.features ?? [])
         addFeature(feature, { table: 'class_features', key: 'class_id', id: document.id })
-      if (document.resources)
+      const ability = document.spellcasting?.ability
+      if (ability) add('class_spellcasting', { class_id: document.id, ability_code: ability })
+      if (document.resources) {
         add('class_resources', {
           class_id: document.id,
           id: document.resources.id,
-          label: document.resources.label
+          label: document.resources.label,
+          ...chargeColumns(document.resources.charges)
         })
+      }
       const specializations = document.category === 'SUBCLASS' ? document.specializations : []
       for (const specialization of specializations ?? [])
         add('class_specializations', {
@@ -356,7 +418,12 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     }
     case 'EQUIPMENT': {
       const { document } = subject
-      add('equipment', { id: document.id, label: document.label, category: document.category })
+      add('equipment', {
+        id: document.id,
+        label: document.label,
+        category: document.category,
+        ...chargeColumns(document.charges)
+      })
       for (const property of document.properties ?? [])
         add('equipment_properties', { equipment_id: document.id, property_code: property })
       for (const feature of document.features ?? [])
@@ -369,7 +436,11 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     }
     case 'FEAT': {
       const { document } = subject
-      add('feats', { id: document.id, label: document.label })
+      add('feats', {
+        id: document.id,
+        label: document.label,
+        ...chargeColumns(document.charges)
+      })
       for (const feature of document.features ?? [])
         addFeature(feature, { table: 'feat_features', key: 'feat_id', id: document.id })
       for (const effect of document.effects ?? []) {

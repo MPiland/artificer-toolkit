@@ -161,6 +161,65 @@ describe('non-character authored domain layout coverage', () => {
     expect(await screen.findByRole('textbox', { name: /name/i })).toBeInTheDocument()
   })
 
+  it('keeps every effect editor field on its Details page, with Kind first', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    render(
+      <TestRouterProvider user={createAdvancedAuthoringUser()}>
+        {renderEditLayout('spell')}
+      </TestRouterProvider>
+    )
+    const rail = async () => screen.findByLabelText('Authoring steps navigation', { exact: false })
+    const open = async (name: string) => {
+      const items = await within(await rail()).findAllByText(name, {}, { timeout: 10000 })
+      await user.click(items.at(-1)!)
+    }
+    const canvas = () => within(screen.getByTestId('authoring-form-canvas'))
+    const expectFields = async (labels: readonly string[]) => {
+      for (const label of labels) {
+        expect(await canvas().findAllByText(label, {}, { timeout: 10000 }), label).not.toHaveLength(
+          0
+        )
+      }
+    }
+
+    await open('Effects')
+    const effects = await canvas().findAllByRole('button', { name: 'Saving Throw' })
+    await user.click(effects.at(-1)!)
+    await expectFields(['Kind', 'Trigger', 'Action used', 'Targeting'])
+    const [kind, trigger] = ['Kind', 'Trigger'].map(
+      (label) => canvas().getAllByText(label, { selector: 'label' })[0]!
+    )
+    expect(kind!.compareDocumentPosition(trigger!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    const paths = await canvas().findAllByText('On Save Failure', {}, { timeout: 10000 })
+    await user.click(paths.at(-1)!)
+    await expectFields([
+      'Outcome Path',
+      'Selection Model',
+      'Starts From',
+      'Outcome Group',
+      'Restrictions',
+      'Usage Limit',
+      'Range Override',
+      'Targeting Override',
+      'Chosen Item',
+      'Limits and requirements'
+    ])
+    // An outcome row opens in a drawer, so it must not look already opened on the page.
+    const damage = canvas().getAllByRole('button', { name: /Damage/ })[0]!
+    expect(damage).toHaveTextContent('Edit')
+    expect(damage).not.toHaveTextContent('Close')
+    await user.click(damage)
+    const drawer = within(await screen.findByRole('dialog', { name: /edit damage/i }))
+    for (const label of ['Damage Type', 'Damage Dice']) {
+      expect(await drawer.findAllByText(label), label).not.toHaveLength(0)
+    }
+    const pages = within(await rail())
+    expect(pages.queryAllByText('Range and targets')).toHaveLength(0)
+    expect(pages.queryAllByText('Special cases')).toHaveLength(0)
+  }, 30_000)
+
   it('shows Back after advancing from the first create step', async () => {
     const user = userEvent.setup()
     useFixtureNodeRuntimeResolver()
@@ -768,6 +827,50 @@ describe('non-character authored domain layout coverage', () => {
           {
             senseDefinitionId: '00000000-0000-0000-000a-000100000000'
           }
+        ]
+      }
+    })
+  }, 20_000)
+
+  it('restates the order of the rows that stay after a row is removed', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const details = [1, 2, 3].map((order) => ({
+      id: `detail-${order}`,
+      order,
+      label: `Detail ${order}`,
+      description: `Description ${order}`
+    }))
+    render(
+      <TestRouterProvider>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: { ...authoringData.response, item: { ...creature, details } }
+          }}
+          domain='creature'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+
+    await user.click(await screen.findByRole('link', { name: /^details/i }))
+    const [removeFirst] = await screen.findAllByRole('button', { name: /remove detail/i })
+    await user.click(removeFirst!)
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /^remove/i })
+    )
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toMatchObject({
+      payload: {
+        details: [
+          { id: 'detail-2', order: 1 },
+          { id: 'detail-3', order: 2 }
         ]
       }
     })

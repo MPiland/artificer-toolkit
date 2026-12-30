@@ -10,8 +10,12 @@ import {
 } from '#core'
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  type NodeMap,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 
 type SpellGrantProgression = Extract<
   SpellGrantAuthored,

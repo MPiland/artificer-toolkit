@@ -28,7 +28,11 @@ export type ModifierGrantAuthoredFor<
             ? { payload?: undefined }
             : { payload: P }
           : never) &
-          GrantBaseAuthored<N> & { selectionKind: typeof AUTHORING_SELECTION_KIND.GRANTED }
+          GrantBaseAuthored<N> & {
+            selectionKind: typeof AUTHORING_SELECTION_KIND.GRANTED
+            /** Set when the modifier adds to itself across separate uses of its effect. */
+            stacking?: 'ADDITIVE'
+          }
       : never
     : never
 

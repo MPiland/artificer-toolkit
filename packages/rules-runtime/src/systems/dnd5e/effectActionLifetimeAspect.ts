@@ -7,7 +7,7 @@ import {
   unsupported,
   type Dnd5eCompiledEffectActionSource
 } from './effectActionContracts.js'
-import { dnd5eRepeatSave } from './effectActionFollowUp.js'
+import { conditionDurationTurns, dnd5eRepeatSave } from './effectActionFollowUp.js'
 import {
   activeEffectGraphNodeId,
   isGrantEndTrigger,
@@ -104,29 +104,20 @@ export function holdsWholeGraph(
 }
 
 /**
- * A result that fires again at the start or end of each of its holder's turns for a counted number of
- * rounds: a failed save's (repeated against the same DC) or a use's.
+ * A result that fires again at the start or end of each of its holder's turns for a duration counted
+ * in turns: a failed save's (repeated against the same DC) or a use's. A duration the encounter
+ * cannot count is refused.
  */
 function dnd5eRecurringPlan(action: Dnd5eCompiledEffectActionSource): LifetimePlan | null {
   const { invocation, entries } = action.compiledEffect
   const entry = entries[0]
   if (!entry || !('outcome' in entry)) return null
-  const duration = entry.duration
   const lifecycle = entry.lifecycle
   const recurringStage =
     lifecycle?.recurringKind === 'START_OF_TURN' || lifecycle?.recurringKind === 'END_OF_TURN'
       ? lifecycle.recurringKind
       : null
-  const recurringAmount =
-    duration?.durationKind === 'ROUND' &&
-    Number.isSafeInteger(duration.amount) &&
-    duration.amount > 0
-      ? duration.amount
-      : null
-  const recurringScaling = duration?.durationKind === 'ROUND' ? duration.scaling : true
   if (
-    recurringAmount === null ||
-    recurringScaling ||
     !lifecycle ||
     recurringStage === null ||
     (lifecycle.endTriggers?.length ?? 0) !== 0 ||
@@ -152,6 +143,12 @@ function dnd5eRecurringPlan(action: Dnd5eCompiledEffectActionSource): LifetimePl
       : null
   if (!repeatSave && (invocation.triggerCode !== 'ACTIVATED' || entry.pathCode !== 'ON_USE'))
     return null
+  // Uncounted, the recurrence would be dropped and its result would fire once.
+  const recurringAmount =
+    (entry.duration && conditionDurationTurns(entry.duration)) ??
+    unsupported(
+      'D&D recurring results need a duration counted in turns, at most an encounter can hold.'
+    )
   if (!UUID.test(entry.resultBlockId))
     unsupported('D&D recurring active-effect result blocks require a UUID-backed identity.')
   return {
@@ -162,6 +159,7 @@ function dnd5eRecurringPlan(action: Dnd5eCompiledEffectActionSource): LifetimePl
       : activeEffectGraphNodeId(entry.resultBlockId),
     capabilityContractVersion: DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
     recurrenceStage: recurringStage,
+    recurringResult: true,
     initialRemaining: recurringAmount,
     ...(repeatSave ?? { adapterFacts: {} }),
     perceptionContributions: [],

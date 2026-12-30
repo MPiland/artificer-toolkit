@@ -49,6 +49,7 @@ import {
   encounterRuleWarningsDtoSchema,
   type EncounterRuleWarningDto
 } from '../shared/encounterRuleWarnings.js'
+import { MAX_ACTION_CREATED_EFFECTS } from '../shared/activeRuleEffectLifecycle.js'
 import { authoredIdentifierSchema, MAX_ENCOUNTER_ACTORS } from '../shared/authoredLimits.js'
 import {
   MAX_ZONE_LAYERS,
@@ -262,8 +263,9 @@ export const liveSessionEncounterActionCommitInputSchema: z.ZodMiniType<LiveSess
       spellConsumption: z.nullable(liveSessionCharacterSpellConsumptionSchema),
       label: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(160)),
       ruleOverrides: encounterRuleWarningsDtoSchema,
-      // The action's state and recurring effects.
-      createdEffects: z.array(activeRuleEffectRecordSchema).check(z.maxLength(3)),
+      createdEffects: z
+        .array(activeRuleEffectRecordSchema)
+        .check(z.maxLength(MAX_ACTION_CREATED_EFFECTS)),
       maintainedState: z.nullable(encounterMaintainedEffectStateRecordSchema),
       ...liveSessionEncounterConcentrationFields(),
       cleaving: z.nullable(serverRuleExecutionPendingSnapshotDtoSchema),

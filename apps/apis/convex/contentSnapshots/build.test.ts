@@ -233,7 +233,8 @@ function withDice<Document>(document: Document, diceConfig: string): Document {
   const changed = structuredClone(document)
   const potion = changed as unknown as EquipmentAuthored
   const path = potion.effects?.[0]?.paths?.[0]
-  const outcome = path && 'resultBlock' in path ? path.resultBlock.outcomes[0] : undefined
+  const block = path && 'results' in path ? path.results[0] : undefined
+  const outcome = block && 'outcomes' in block ? block.outcomes[0] : undefined
   if (outcome?.effectKind !== 'HEAL') throw new Error('Expected the potion to heal.')
   Object.assign(outcome, { diceConfig })
   return changed

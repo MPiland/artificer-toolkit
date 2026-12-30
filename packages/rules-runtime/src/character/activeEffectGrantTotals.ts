@@ -16,6 +16,7 @@ import type {
 } from '@artificer-toolkit/schema/shared/d20AddedDice'
 import type { D20MinimumRollDto } from '@artificer-toolkit/schema/shared/d20MinimumRoll'
 import type { HitPointMaximumFractionDto } from '@artificer-toolkit/schema/shared/hitPointMaximumFraction'
+import { canonicalizeJson } from '@artificer-toolkit/shared/canonicalJson'
 
 import { applyHitPointMaximumFraction } from '../hitPointMaximumFraction.js'
 import { modifierLengthFeet } from '../modifierLength.js'
@@ -70,22 +71,109 @@ export function record(value: unknown): Record<string, unknown> | null {
 
 type DomainFilter = (domain: CharacterGrantFoldModifier['domain']) => boolean
 
+/**
+ * How hard a modifier of a kind that adds up pulls its value, and what it is apart from that pull;
+ * null for one that never competes: a kind that does not add, one authored to add to itself
+ * (`stacking`), or one scoped to its own effect row. A flat amount or length pulls by its size, a
+ * fraction by how far it is from 1, dice by their average. Any other value is read from the holder
+ * (its ability modifier), so copies of it are equal.
+ */
+function modifierPotency(modifier: CharacterGrantFoldModifier, bound: boolean) {
+  if (
+    modifier.stacking === 'ADDITIVE' ||
+    ![
+      'BONUS',
+      'PENALTY',
+      'ADD_BONUS_DIE',
+      'MULTIPLY',
+      'ABILITY_MODIFIER_BONUS',
+      'OPTIONAL_ABILITY_MODIFIER_BONUS'
+    ].includes(modifier.modifierKind) ||
+    (modifier.scope !== 'GLOBAL' && !bound)
+  )
+    return null
+  const { payload, ...identity } = modifier
+  const { amount, numerator, denominator, count, faces, ...rest } = record(payload) ?? {}
+  const strength =
+    typeof count === 'number' && typeof faces === 'number'
+      ? count * (faces + 1)
+      : typeof numerator === 'number' && typeof denominator === 'number'
+        ? Math.max(numerator, denominator) / Math.min(numerator, denominator)
+        : typeof amount !== 'number'
+          ? 0
+          : 'unit' in rest
+            ? modifierLengthFeet(payload)
+            : amount
+  return { strength, identity: { ...identity, payload: rest } }
+}
+
+/**
+ * The modifier grants `effects` hold, each with the modifiers that count. The same effect held
+ * more than once from separate uses does not add to itself: of the copies of one modifier, only
+ * the most potent counts, and the next takes over when its effect ends, since nothing is stored.
+ * Copies are the same authored Effect's same modifier on the same bound item, alike in everything
+ * but strength (its domain, restrictions and what a pick resolved it to), so copies apply to the
+ * same rolls and a stronger one never hides a weaker one that applies where it does not. A row's
+ * own modifiers never compete: its nth copy meets another row's nth. Equal copies keep the first
+ * in `effects` order. Only the modifiers `competes` accepts are compared, so a fold passes the
+ * filter it reads by; the rest pass through.
+ */
+export function countingModifierGrants<T extends Pick<ActiveRuleEffectRecord, 'definition'>>(
+  effects: readonly T[],
+  competes: (modifier: CharacterGrantFoldModifier) => boolean
+) {
+  const strongest = new Map<string, { strength: number; ordinal: number }>()
+  let ordinal = 0
+  const grants = effects.flatMap((effect) => {
+    const copies = new Map<string, number>()
+    return effect.definition.stateContributions.flatMap((contribution) => {
+      if (contribution.kind !== 'MODIFIER_GRANT') return []
+      const { boundItem } = contribution
+      const entries = contribution.modifiers.map((modifier) => {
+        const potency = competes(modifier)
+          ? modifierPotency(modifier, boundItem !== undefined)
+          : null
+        if (potency === null) return null
+        const identity = canonicalizeJson([
+          effect.definition.authoredEffectId,
+          boundItem ?? null,
+          potency.identity
+        ])
+        const copy = copies.get(identity) ?? 0
+        copies.set(identity, copy + 1)
+        const entry = { key: `${copy}:${identity}`, ordinal: ordinal++ }
+        const held = strongest.get(entry.key)
+        if (held === undefined || potency.strength > held.strength)
+          strongest.set(entry.key, { strength: potency.strength, ordinal: entry.ordinal })
+        return entry
+      })
+      return [{ effect, contribution, entries }]
+    })
+  })
+  return grants.map(({ effect, contribution, entries }) => ({
+    effect,
+    contribution,
+    modifiers: contribution.modifiers.filter((_, index) => {
+      const entry = entries[index]
+      return !entry || strongest.get(entry.key)?.ordinal === entry.ordinal
+    })
+  }))
+}
+
 /** The global active bonuses and penalties to one value domain whose domain `applies` accepts. */
 function* activeBonusGrants(
   effects: readonly Pick<ActiveRuleEffectRecord, 'definition'>[],
   valueDomainCode: string,
   applies: DomainFilter
 ) {
-  for (const { definition } of effects) {
-    for (const modifier of definition.stateContributions.flatMap((contribution) =>
-      contribution.kind === 'MODIFIER_GRANT' ? contribution.modifiers : []
-    )) {
-      if (
-        modifier.valueDomainCode === valueDomainCode &&
-        (modifier.modifierKind === 'BONUS' || modifier.modifierKind === 'PENALTY') &&
-        modifier.scope === 'GLOBAL' &&
-        applies(modifier.domain)
-      )
+  const reads = (modifier: CharacterGrantFoldModifier) =>
+    modifier.valueDomainCode === valueDomainCode &&
+    (modifier.modifierKind === 'BONUS' || modifier.modifierKind === 'PENALTY') &&
+    modifier.scope === 'GLOBAL' &&
+    applies(modifier.domain)
+  for (const { modifiers } of countingModifierGrants(effects, reads)) {
+    for (const modifier of modifiers) {
+      if (reads(modifier))
         yield { sign: modifier.modifierKind === 'PENALTY' ? -1 : 1, payload: modifier.payload }
     }
   }
@@ -119,8 +207,9 @@ type RolledDieGrant = {
 
 /**
  * A holder's active global rolled-die grants to one value domain (D156), for the grants whose
- * domain `applies` accepts. Dice from different sources stack; one authored grant gives one die
- * however many of its effects the holder carries (two casters' Bless). A hidden source reads as
+ * domain `applies` accepts. Dice from different sources stack; one authored grant gives its most
+ * potent die however many of its effects the holder carries (two casters' Bless), and that die's
+ * row is the one an after-roll die spends (`countingModifierGrants`). A hidden source reads as
  * "Unseen source". Sorted by label, then grant, so every roll site and replay sees one order.
  * `timing` picks the dice that roll with the d20 or the after-roll dice a roller may add once the
  * d20 is seen.
@@ -131,41 +220,34 @@ function activeRolledDieGrants(
   applies: DomainFilter,
   timing: 'WITH_ROLL' | 'AFTER_ROLL' = 'WITH_ROLL'
 ): RolledDieGrant[] {
-  const dice = new Map<string, RolledDieGrant>()
-  for (const { effectId, modifiers, sourceLabel, sourceHidden } of listActiveEffectGrants(
-    effects
-  )) {
+  const reads = (modifier: CharacterGrantFoldModifier) =>
+    modifier.valueDomainCode === valueDomainCode &&
+    modifier.modifierKind === 'ADD_BONUS_DIE' &&
+    modifier.scope === 'GLOBAL' &&
+    applies(modifier.domain) &&
+    (record(modifier.payload)?.timing === 'AFTER_ROLL') === (timing === 'AFTER_ROLL')
+  const dice: RolledDieGrant[] = []
+  for (const { effect, contribution, modifiers } of countingModifierGrants(effects, reads)) {
     for (const modifier of modifiers) {
       const { payload } = modifier
-      if (
-        modifier.valueDomainCode !== valueDomainCode ||
-        modifier.modifierKind !== 'ADD_BONUS_DIE' ||
-        modifier.scope !== 'GLOBAL' ||
-        dice.has(modifier.grantId) ||
-        !applies(modifier.domain)
-      )
-        continue
+      if (!reads(modifier)) continue
       if (payload === undefined || !('count' in payload) || 'incomingDamageKind' in payload)
         throw new Error('An active rolled-die grant must carry its dice.')
       if ('facesScaling' in payload)
         throw new Error('An active rolled-die grant must have its die size settled when applied.')
-      if (('timing' in payload && payload.timing === 'AFTER_ROLL') !== (timing === 'AFTER_ROLL'))
-        continue
-      dice.set(modifier.grantId, {
-        effectId,
+      dice.push({
+        effectId: effect.id,
         grantId: modifier.grantId,
-        label: sourceHidden ? 'Unseen source' : sourceLabel,
+        label: contribution.sourceHidden ? 'Unseen source' : contribution.sourceLabel,
         payload
       })
     }
   }
-  return [...dice]
-    .sort(([leftGrant, left], [rightGrant, right]) =>
-      left.label === right.label
-        ? leftGrant.localeCompare(rightGrant)
-        : left.label.localeCompare(right.label)
-    )
-    .map(([, die]) => die)
+  return dice.sort((left, right) =>
+    left.label === right.label
+      ? left.grantId.localeCompare(right.grantId)
+      : left.label.localeCompare(right.label)
+  )
 }
 
 /** The dice a holder's active grants add to, or subtract from, one d20 test of a value domain. */
@@ -516,12 +598,11 @@ export function activeAttackCriticalRules(
   effects: readonly Pick<ActiveRuleEffectRecord, 'id' | 'definition'>[],
   attackDomain: string
 ): AttackCriticalRulesDto {
-  const applying = listActiveEffectGrants(effects)
-    .flatMap(({ modifiers }) => modifiers)
-    .filter(
-      (modifier) => modifier.scope === 'GLOBAL' && modifier.domain.attackDomain === attackDomain
-    )
-  return attackCriticalRules(applying)
+  const reads = (modifier: CharacterGrantFoldModifier) =>
+    modifier.scope === 'GLOBAL' && modifier.domain.attackDomain === attackDomain
+  return attackCriticalRules(
+    countingModifierGrants(effects, reads).flatMap(({ modifiers }) => modifiers.filter(reads))
+  )
 }
 
 /**
@@ -549,10 +630,16 @@ export function effectiveHitPointMaximum(
  * How far the effects an outcome leaves on its target raise that target's maximum hit points. The
  * outcome's own later results already see the raise (a SEQUENTIAL grant then heal, D156), though the
  * effects are written after the target's mechanics batch, so the batch takes it as an input
- * (`grantedMaximumHitPoints`). Only a raise counts.
+ * (`grantedMaximumHitPoints`). Only a raise counts, and only past what the effects the target
+ * already `held` give it: a second equal Aid raises nothing, a stronger one the difference.
  */
 export function createdHitPointMaximumRaise(
+  held: readonly Pick<ActiveRuleEffectRecord, 'definition'>[],
   created: readonly Pick<ActiveRuleEffectRecord, 'definition'>[]
 ): number {
-  return Math.max(0, activeFixedGrantTotal(created, 'HIT_POINTS_MAX'))
+  return Math.max(
+    0,
+    activeFixedGrantTotal([...held, ...created], 'HIT_POINTS_MAX') -
+      activeFixedGrantTotal(held, 'HIT_POINTS_MAX')
+  )
 }

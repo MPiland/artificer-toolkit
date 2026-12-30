@@ -3,8 +3,7 @@ import type {
   ManifestOccupantConditionImmunityAuthored,
   ManifestOccupantSaveBonusAuthored
 } from '#authored'
-import { buildNodeMap, type NodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 /** The D155 occupant aura options a zone component lends whoever stands inside it. */
 

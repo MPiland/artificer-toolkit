@@ -6,6 +6,7 @@ import {
 import { compileSpellEffect } from '@artificer-toolkit/shared/compilers'
 import { SPELL_ATTRIBUTE, type SpellAttribute } from '@artificer-toolkit/shared/core'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import { compileSpell } from '@artificer-toolkit/shared/subjects/compilers'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -18,6 +19,7 @@ import {
 } from '../encounterActionEntryPointCompiler.js'
 import { castChoiceOptions } from '../encounterCastChoice.js'
 import { discoverUncompiledEncounterFeatureActions } from '../encounterFeatureActionCapabilityDiscovery.js'
+import { heldConditionEndsWithZone } from '../encounterSpatialHeldCondition.js'
 import { isActivatedEffect } from '../spellCastCandidates.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
 import {
@@ -25,6 +27,7 @@ import {
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
 import { srdCreatureActor, srdCreatureTarget, testUuid } from '../testing/dnd5eSrdEncounter.js'
+import { compiledTestSpellCast } from '../testing/plannedTimedCondition.js'
 import { solePlan } from '../testing/solePlan.js'
 
 type AuthoredEffect = NonNullable<ReturnType<typeof parseEffect>>
@@ -221,12 +224,12 @@ function outcomeOf(compile: () => Compiled): Outcome {
  * Effect, then the System plan. The Effect is compiled under the descriptor's fixed id, so a
  * checksum does not depend on the Effect's own id.
  */
-function characterOutcome(
+function characterAction(
   { effect, siblings, attributes }: Pick<Found, 'effect' | 'siblings' | 'attributes'>,
   spellCastLevel: number | undefined,
   characterLevel: number
 ) {
-  const action = {
+  return {
     ...characterActionDescriptor(
       compileSpellEffect(
         { attributes, effects: siblings },
@@ -240,9 +243,17 @@ function characterOutcome(
     ),
     conditionDefinitionIds
   }
+}
+
+function characterOutcome(
+  found: Pick<Found, 'effect' | 'siblings' | 'attributes'>,
+  spellCastLevel: number | undefined,
+  characterLevel: number
+) {
+  const action = characterAction(found, spellCastLevel, characterLevel)
   // The product places a zone or a summon before it plans a cast, so the golden pins the same
   // order. Only an activated action is discovered as a Character action at all.
-  if (isActivatedEffect(effect)) {
+  if (isActivatedEffect(found.effect)) {
     try {
       const placement = compileActionPlacement(dnd5eCharacterRuleActionSystemAdapter, action)
       if (placement)
@@ -399,6 +410,119 @@ describe('SRD effect compile golden', () => {
       .map((entry) => entry.text)
       .join('\n')
     await expect(`${text}\n`).toMatchFileSnapshot('./__golden__/srdEffectCompile.golden.txt')
+  })
+
+  // By the rules a Concentration spell ends as a whole. A lasting effect that names no maintenance
+  // runs on after the Concentration ends (RULES-6.1), so none of the SRD's may be left without it.
+  it('holds every lasting effect of an SRD Concentration spell to its Concentration', () => {
+    const found: Found[] = []
+    collectEffects(characterSubjects, { label: '', spellLevel: undefined, attributes: [] }, found)
+    const concentration = found.filter(
+      ({ attributes, effect }) =>
+        attributes.includes(SPELL_ATTRIBUTE.CONCENTRATION) && isActivatedEffect(effect)
+    )
+    const lasting = concentration.flatMap((entry) => {
+      const action = characterAction(entry, entry.spellLevel, BASE_CHARACTER_LEVEL)
+      let plans
+      try {
+        // A zone or a summon is itself what the Concentration maintains.
+        if (compileActionPlacement(dnd5eCharacterRuleActionSystemAdapter, action)) return []
+        const { executionPlan, choice } = compileCastChoicePlans(
+          dnd5eCharacterRuleActionSystemAdapter,
+          action
+        )
+        plans = choice
+          ? choice.options.flatMap(({ activeEffectPlans }) => activeEffectPlans)
+          : (dnd5eCharacterRuleActionSystemAdapter.activeEffectPlans?.({
+              action,
+              published: publishedOf(executionPlan)
+            }) ?? [])
+      } catch {
+        // A refused Effect holds nothing; the golden above pins each refusal.
+        return []
+      }
+      return plans.map(({ maintenance }) => ({ label: entry.label, held: Boolean(maintenance) }))
+    })
+    expect(lasting.length).toBeGreaterThan(0)
+    expect(lasting.filter(({ held }) => !held).map(({ label }) => label)).toEqual([])
+  })
+
+  // A zone or a summon is what its Concentration maintains, and a creature keeps what it put on
+  // them only through a record that names the same Concentration: the appear save's own effects, or
+  // the condition the zone holds. A grant or a condition with neither runs on after the zone.
+  it('ties what an SRD Concentration zone or summon leaves on creatures to its Concentration', () => {
+    const untied: string[] = []
+    let placements = 0
+    for (const spell of srdBaselineContent.subjects.spells) {
+      if (!(spell.attributes ?? []).includes(SPELL_ATTRIBUTE.CONCENTRATION)) continue
+      let compilation
+      try {
+        compilation = compiledTestSpellCast({
+          spell,
+          cast: {
+            sequence: 0,
+            candidateId: `CLASS:class:${spell.id}:level:${spell.level}`,
+            spellId: spell.id,
+            source: { spellId: spell.id, sourceKind: 'CLASS', sourceInstanceId: 'class' },
+            spellLevel: spell.level,
+            castMode: 'SPELL_SLOT',
+            castLevel: spell.level,
+            baseEntry: true,
+            resourceOwnerKey: null,
+            slotPoolCode: null
+          },
+          decision: {
+            status: 'AVAILABLE',
+            reasonCode: 'SPELL_SLOT_REMAINING',
+            slotKey: `STANDARD:${spell.level}`
+          }
+        }).entry.compilation
+      } catch {
+        // A refused spell places nothing; the golden above pins each refusal.
+        continue
+      }
+      const { zonePlacement, summonPlacement, activeEffectPlans } = compilation
+      if (summonPlacement) {
+        placements += 1
+        if (!summonPlacement.entry.maintenance) untied.push(`${spell.label}: summon`)
+        if (activeEffectPlans.length > 0) untied.push(`${spell.label}: summon cast effect`)
+      }
+      if (!zonePlacement) continue
+      placements += 1
+      const zones =
+        'options' in zonePlacement ? zonePlacement.options.map(({ zone }) => zone) : [zonePlacement]
+      const tiedConditionIds = new Set(
+        activeEffectPlans.flatMap(({ maintenance, conditionContributions }) =>
+          maintenance ? conditionContributions.map(({ conditionId }) => conditionId) : []
+        )
+      )
+      if (activeEffectPlans.some(({ maintenance }) => !maintenance))
+        untied.push(`${spell.label}: appear save effect`)
+      for (const zone of zones) {
+        if (!zone.maintenance) untied.push(`${spell.label}: zone`)
+        if (zone.sourceGrant) untied.push(`${spell.label}: placer grant`)
+        for (const component of [
+          zone,
+          ...(zone.regionComponents ?? []),
+          ...(zone.layerComponents ?? []),
+          ...(zone.proximityComponent ? [zone.proximityComponent] : [])
+        ]) {
+          if (component.grant) untied.push(`${spell.label}: entry grant`)
+          if (component.heldCondition && heldConditionEndsWithZone(component.heldCondition))
+            tiedConditionIds.add(component.heldCondition.conditionId)
+        }
+      }
+      for (const { entries } of compileSpell(spell).effects ?? [])
+        for (const entry of entries)
+          if (
+            'outcome' in entry &&
+            entry.outcome.effectKind === 'CONDITION' &&
+            !tiedConditionIds.has(entry.outcome.conditionId)
+          )
+            untied.push(`${spell.label}: condition ${entry.outcome.conditionId}`)
+    }
+    expect(placements).toBeGreaterThan(0)
+    expect(untied).toEqual([])
   })
 
   it('refuses an SRD effect only for a classified reason (QUALITY-15.1)', () => {

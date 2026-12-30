@@ -297,7 +297,8 @@ export const AuthoringCanvas = withForm({
       change('The setting was not added', async () => {
         const { code, index, list, listOrderPath, recordId, records, soleChoice } =
           node.sharedRecord!
-        const effects = getAuthoringFieldValue(form.state.values, list) as unknown[]
+        const held = getAuthoringFieldValue(form.state.values, list)
+        const effects: unknown[] = Array.isArray(held) ? held : []
         const relative = (fieldName: string) => fieldName.slice(recordId.length + 1)
         let record = setAuthoringFieldValue(await build(records, code), relative(list), [
           effects[index]

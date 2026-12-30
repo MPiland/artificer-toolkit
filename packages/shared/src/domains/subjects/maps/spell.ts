@@ -1,11 +1,7 @@
 import { CASTING_TIME_UNIT_OPTIONS, SPELL_COMPONENT_OPTIONS, SPELL_ATTRIBUTE_OPTIONS } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, ARRANGED_COLLECTION_AUTHORING, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { EFFECT_NODE_MAP } from '#maps'
 import type { SpellAuthored, CastingTimeAuthored } from '#authored'
-import {
-  ARRANGED_COLLECTION_AUTHORING,
-  SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
 
 const SPELL_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },

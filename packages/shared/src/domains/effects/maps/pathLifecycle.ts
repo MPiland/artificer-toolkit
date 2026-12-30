@@ -1,20 +1,20 @@
 import type { PathLifecycleAuthored } from '#authored'
 import {
-  PATH_LIFECYCLE_RECURRING_KIND_OPTIONS,
+  ACTIVATION_OPTIONS,
   PATH_LIFECYCLE_EXCLUSIVITY_OPTIONS,
-  PATH_LIFECYCLE_RETURNS_ON_OPTIONS,
-  ACTIVATION_OPTIONS
+  PATH_LIFECYCLE_RECURRING_KIND_OPTIONS,
+  PATH_LIFECYCLE_RETURNS_ON_OPTIONS
 } from '#core'
-import { buildNodeMap, type NodeMap } from '#utils'
-import { PATH_LIFECYCLE_EFFECT_OFFER_NODE_MAP } from './pathLifecycleEffectOffer.js'
+import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
+import { inlineOptions } from './inlineOptions.js'
 import { PATH_LIFECYCLE_END_TRIGGER_NODE_MAP } from './lifecycleEndTrigger.js'
+import { PATH_LIFECYCLE_EFFECT_OFFER_NODE_MAP } from './pathLifecycleEffectOffer.js'
 import {
   PATH_LIFECYCLE_ESCAPE_NODE_MAP,
   PATH_LIFECYCLE_ON_END_NODE_MAP,
   PATH_LIFECYCLE_TURN_END_GATE_NODE_MAP
 } from './pathLifecycleEnds.js'
 import { PATH_LIFECYCLE_TURN_ANCHOR_NODE_MAP } from './pathLifecycleTurnAnchor.js'
-import { inlineOptions } from './inlineOptions.js'
 import { EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
 
 const pathLifecycle = buildNodeMap<PathLifecycleAuthored>()
@@ -36,10 +36,12 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
   NonNullable<PathLifecycleAuthored['grantedActions']>[number]
 > = pathLifecycleGrantedAction.define(
   'pathLifecycleGrantedAction',
-  ({ map, nodes, data, cond }) => {
+  ({ map, nodes, data, cond, logic }) => {
     const { selectSingle, selectMulti, number, toggle } = nodes
     const { table } = data
     const isFree = cond.local().field(['activation']).eq('FREE')
+    // An offer that includes a weapon attack may name no other action.
+    const offersNoWeaponAttack = logic.not(cond.local().field(['weaponAttack']).eq(true))
 
     map
       .set(
@@ -71,12 +73,32 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
             kind: 'DATA',
             relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
           },
-          { requiredIf: true }
+          { requiredIf: offersNoWeaponAttack }
         )
       )
       .set('weaponAttack', toggle(['weaponAttack'], 'Includes One Weapon Attack'))
   }
 )
+
+/** How a map draws a lifecycle group. "Add Ends early when" does not read, so it says its own. */
+export const ENDS_EARLY = {
+  presentation: 'inline',
+  authoring: {
+    actions: [
+      {
+        type: 'collection.add',
+        label: 'Add early ending',
+        presentation: AUTHORING_ACTION_PRESENTATIONS.button
+      },
+      {
+        type: 'collection.remove',
+        label: 'Remove early ending',
+        presentation: AUTHORING_ACTION_PRESENTATIONS.icon
+      }
+    ],
+    emptyLabel: 'No early ending has been configured yet.'
+  }
+} as const
 
 export const PATH_LIFECYCLE_NODE_MAP: NodeMap<PathLifecycleAuthored> = pathLifecycle.define(
   'pathLifecycle',

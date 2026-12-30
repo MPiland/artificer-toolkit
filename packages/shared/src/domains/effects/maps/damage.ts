@@ -1,10 +1,5 @@
-import {
-  type DamageAuthored,
-  type DamageDicePayload,
-  type DamageFixedPayload,
-  type OutcomeAuthored
-} from '#authored'
-import { buildNodeMap, type NodeMap } from '#utils'
+import { type DamageAuthored, type DamageDicePayload, type DamageFixedPayload } from '#authored'
+import { buildNodeMap } from '#utils'
 import { type AllUnionFields } from 'type-fest'
 
 // Helper type to extract element type from array property
@@ -16,13 +11,6 @@ type DamageArrayElement = ArrayElementAt<
 >
 
 type DamageUnioned = AllUnionFields<DamageAuthored>
-
-type OutcomeNode = AllUnionFields<OutcomeAuthored>
-type OutcomeBreakpointNode = NonNullable<OutcomeNode['breakpoints']>[number]
-type OutcomeBreakpointValueNode = AllUnionFields<OutcomeBreakpointNode['value']>
-
-const outcomeBreakpoint = buildNodeMap<OutcomeBreakpointNode>()
-const outcomeBreakpointValue = buildNodeMap<OutcomeBreakpointValueNode>()
 
 const damageLevelScalingEntry = buildNodeMap<DamageArrayElement>()
 
@@ -59,46 +47,6 @@ export const DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP = damageLevelScalingEntry.defin
           showIf: parent.field(['valueKind']).eq('FIXED')
         })
       )
-  },
-  { collection: { keyLabelFrom: 'scalingSource' } }
-)
-
-const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
-  outcomeBreakpointValue.define('outcomeBreakpointValue', ({ map, nodes, cond }) => {
-    const { number, text } = nodes
-    const outcome = cond.ancestor<OutcomeNode>(2)
-
-    map
-      .set(
-        'amount',
-        number(['amount'], 'Amount', {
-          constraints: { minimum: 0 },
-          requiredIf: true,
-          showIf: outcome.field(['valueKind']).eq('FIXED')
-        })
-      )
-      .set(
-        'diceConfig',
-        text(['diceConfig'], 'Dice', {
-          constraints: { format: 'DICE' },
-          requiredIf: true,
-          showIf: outcome.field(['valueKind']).eq('DICE')
-        })
-      )
-  })
-
-export const OUTCOME_BREAKPOINT_NODE_MAP: NodeMap<OutcomeBreakpointNode> = outcomeBreakpoint.define(
-  'outcomeBreakpoint',
-  ({ map, nodes }) => {
-    const { number, groupObject } = nodes
-
-    map.set('level', number(['level'], 'Level', { requiredIf: true })).set(
-      'value',
-      groupObject(['value'], 'Value', () => OUTCOME_BREAKPOINT_VALUE_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true
-      })
-    )
   },
   { collection: { keyLabelFrom: 'scalingSource' } }
 )

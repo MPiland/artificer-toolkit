@@ -22,11 +22,12 @@ import {
 } from './authoringPresentationAdapter'
 import { useAuthoringPresentationContext } from './useAuthoringPresentationContext'
 import {
-  getCollectionItemIdentity,
   moveAndRenumberCollectionRows,
   getRowOrderPath,
   restateRowOrder
 } from './collectionOrdering'
+import { getListedRowIdentity, isMissingRowIdentity } from './rowIdentity'
+import { MissingRowIdentityNotice } from './MissingRowIdentityNotice'
 import {
   ManualCollectionOrderingProvider,
   ManualCollectionOrderingRow
@@ -100,7 +101,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                 toAuthoringFieldName(fieldPathPrefix, [...node.path, index])
               )
             const orderingItems = rows.map((row, index) => ({
-              id: getCollectionItemIdentity(row, index, ordering),
+              id: getListedRowIdentity(row, index, ordering),
               label: getCollectionRowLabel(node, row, index, rowScopeOf(index))
             }))
             const moveRow = (fromIndex: number, toIndex: number) => {
@@ -117,6 +118,14 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                 )
               }
             }
+            const pushRow = () => {
+              field.pushValue(
+                createDefaultAuthoringArrayItem(node, rows.length) as Parameters<
+                  typeof field.pushValue
+                >[0]
+              )
+              restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
+            }
             const addRow = (opener: HTMLElement) => {
               if (!addAction) return
               const rowIndex = rows.length
@@ -126,12 +135,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                 fieldMeta: form.state.fieldMeta,
                 rowIndex
               })
-              field.pushValue(
-                createDefaultAuthoringArrayItem(node, rowIndex) as Parameters<
-                  typeof field.pushValue
-                >[0]
-              )
-              restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
+              pushRow()
               if (!usesDrawerEditor) return
               setGroupEditor({
                 fieldName: String(fieldName),
@@ -259,11 +263,14 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                           index
                         ])
                         // Stays with the row when the list, or one above it, is rearranged.
-                        const rowId = `${toRowIdKey(rowPrefix, form.state.values as Record<string, unknown>)}:${getGroupRowKey(row, index)}`
+                        const rowId = `${toRowIdKey(rowPrefix, form.state.values)}:${getGroupRowKey(row, index)}`
+                        // A drawer row has no inline body, so it is never open on the page.
+
                         const isRowExpanded =
-                          collection.rowExpansion === 'expanded' ||
-                          expandedInlineRowIds.has(rowId) ||
-                          (renderAllSteps && rows.length === 1 && !usesCompactTable)
+                          !usesDrawerEditor &&
+                          (collection.rowExpansion === 'expanded' ||
+                            expandedInlineRowIds.has(rowId) ||
+                            (renderAllSteps && rows.length === 1 && !usesCompactTable))
                         const rowLabel = getCollectionRowLabel(node, row, index, rowScopeOf(index))
                         const rowBodyId = `authoring-group-row-${toCollectionDomId(rowId)}`
                         const usesFlatRow = usesFlatRows || usesCompactRows
@@ -278,7 +285,38 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                           })
                         }
 
-                        const rowContent = (
+                        const isUnidentified = isMissingRowIdentity(rowScopeOf(index), row)
+                        const removeControl =
+                          canRemoveRow && collection.removeAction ? (
+                            <AuthoringActionControl
+                              action={{
+                                ...collection.removeAction,
+                                label: collection.removeAction.label || `Remove ${rowLabel}`
+                              }}
+                              className={styles.inlineArrayRemoveAction}
+                              icon={<Trash2 size={16} aria-hidden='true' />}
+                              onClick={(event) =>
+                                dispatchCollectionAction(collection.removeAction!, event, {
+                                  'collection.remove': () =>
+                                    setGroupRemoval({
+                                      fieldName: String(fieldName),
+                                      kind: collection.itemLabel,
+                                      label: rowLabel,
+                                      rowIndex: index
+                                    })
+                                })
+                              }
+                            />
+                          ) : null
+
+                        const rowContent = isUnidentified ? (
+                          <div className={classSet.item}>
+                            <div className={classSet.itemHeader}>
+                              <MissingRowIdentityNotice />
+                              {removeControl}
+                            </div>
+                          </div>
+                        ) : (
                           <Fragment>
                             {index > 0 && collection.join ? (
                               <div
@@ -349,27 +387,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                                     </span>
                                   </button>
                                 )}
-                                {canRemoveRow && collection.removeAction ? (
-                                  <AuthoringActionControl
-                                    action={{
-                                      ...collection.removeAction,
-                                      label: collection.removeAction.label || `Remove ${rowLabel}`
-                                    }}
-                                    className={styles.inlineArrayRemoveAction}
-                                    icon={<Trash2 size={16} aria-hidden='true' />}
-                                    onClick={(event) =>
-                                      dispatchCollectionAction(collection.removeAction!, event, {
-                                        'collection.remove': () =>
-                                          setGroupRemoval({
-                                            fieldName: String(fieldName),
-                                            kind: collection.itemLabel,
-                                            label: rowLabel,
-                                            rowIndex: index
-                                          })
-                                      })
-                                    }
-                                  />
-                                ) : null}
+                                {removeControl}
                               </div>
                               {!usesDrawerEditor ? (
                                 <Collapse
@@ -444,18 +462,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                   form={form}
                   itemLabel={collection.itemLabel}
                   node={node}
-                  onAdd={
-                    canAdd
-                      ? () => {
-                          field.pushValue(
-                            createDefaultAuthoringArrayItem(node, rows.length) as Parameters<
-                              typeof field.pushValue
-                            >[0]
-                          )
-                          restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
-                        }
-                      : undefined
-                  }
+                  onAdd={canAdd ? pushRow : undefined}
                   onRemove={
                     !nodeReadOnly && collection.removeAction
                       ? (rowIndex, label) =>

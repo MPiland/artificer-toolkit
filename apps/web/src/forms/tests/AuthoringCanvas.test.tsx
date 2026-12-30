@@ -163,7 +163,7 @@ describe('Authoring canvas graph', () => {
         .map((field) => field.isQuiet)
     }
 
-    expect(await quietness('FIXED')).toEqual([true])
+    expect(await quietness('FIXED')).toEqual([])
     expect(await quietness('CHOICE')).toEqual([false])
   })
 
@@ -757,7 +757,7 @@ describe('Authoring canvas', () => {
     expect(node('Spell').queryByText('Required')).not.toBeInTheDocument()
   }, 180_000)
 
-  it('asks for results and rows in both states, on the boxes and their connector rows', async () => {
+  it('asks for rows in both states, on the boxes and their connector rows', async () => {
     const blank = authoredFormFactories.spell.createEmptyValues({
       systemId: srdSystemRecord.id
     }) as unknown as FormValues
@@ -773,11 +773,9 @@ describe('Authoring canvas', () => {
       { name: /^Saving Throw, under/ },
       { timeout: 20_000 }
     )
-    await within(save).findByText('Required: at least one result', {}, { timeout: 20_000 })
     await pressSave()
-    expect(
-      await within(save).findByText('At least one result is required.', {}, { timeout: 20_000 })
-    ).toBeInTheDocument()
+    // Publication accepts an effect with no results, so its box asks for none.
+    expect(within(save).queryByText(/at least one result/i)).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add to On Save Failure' }))
     fireEvent.click(await screen.findByRole('option', { name: /^Damage/ }, { timeout: 20_000 }))

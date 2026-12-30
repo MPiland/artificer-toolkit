@@ -1,6 +1,5 @@
 import type { DamageBonusAuthored, HealBonusAuthored } from '#authored'
-import { buildNodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 type OutcomeBonusAuthored = DamageBonusAuthored | HealBonusAuthored
 

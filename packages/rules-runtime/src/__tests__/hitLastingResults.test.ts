@@ -1,9 +1,14 @@
+import { MAX_ACTION_LASTING_EFFECTS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { compileEffect } from '@artificer-toolkit/shared/compilers'
 import { SRD_CONDITION_TYPES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { describe, expect, it } from 'vitest'
 
 import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
-import { buildCompiledActionCompilerSource } from '../encounterActionEntryPointCompiler.js'
+import { CharacterRuleActionUnsupportedCompilationError } from '../characterRuleActionSystemAdapter.js'
+import {
+  buildCompiledActionCompilerSource,
+  compileCastChoicePlans
+} from '../encounterActionEntryPointCompiler.js'
 import { dnd5eCharacterRuleActionSystemAdapter as adapter } from '../systems/dnd5e/effectActionCompiler.js'
 import {
   ACTION_EFFECT_ID,
@@ -17,6 +22,9 @@ import {
   testUuid
 } from '../testing/dnd5eSrdEncounter.js'
 import {
+  DREAD_GAZE_LABEL,
+  dreadGazeEffect,
+  dreadGazeWolf,
   dreadMace,
   dreadWolf,
   FRIGHTENED_FOR_A_MINUTE,
@@ -48,14 +56,28 @@ const NO_REACTIONS_UNTIL_ITS_TURN: DreadStrikeBlock = {
 
 /** The homebrew Wolf bites the Ogre, and the room plans what the bite leaves on it. */
 async function bite(blocks: readonly DreadStrikeBlock[], attackFace: number) {
-  const wolf = dreadWolf(blocks)
+  const { applied, held, riders } = await biteLeaves(blocks, attackFace)
+  return { applied, held, riders }
+}
+
+/** The same bite, with every effect it leaves. */
+function biteLeaves(blocks: readonly DreadStrikeBlock[], attackFace: number) {
+  return wolfActs(dreadWolf(blocks), 'Bite', attackFace)
+}
+
+/** The homebrew Wolf turns its Dread Gaze on the Ogre, whose Wisdom save rolls `saveFace` against DC 15. */
+function gazeLeaves(blocks: readonly DreadStrikeBlock[], saveFace: number) {
+  return wolfActs(dreadGazeWolf(blocks), DREAD_GAZE_LABEL, saveFace)
+}
+
+async function wolfActs(wolf: ReturnType<typeof dreadWolf>, featureLabel: string, face: number) {
   const prepared = await prepareCreatureAction({
     actor: srdCreatureActor({ id: ATTACKER_ID, creature: wolf }),
     target: srdCreatureActor({ id: TARGET_ID, creature: OGRE }),
-    featureId: creatureFeature(wolf, 'Bite').id,
+    featureId: creatureFeature(wolf, featureLabel).id,
     overridable: true
   })
-  const settled = await settleCreatureAction({ prepared, rolls: [attackFace] })
+  const settled = await settleCreatureAction({ prepared, rolls: [face] })
   const { recurringEffect, riderEffects } = prepareNativeActionEffectsPlan({
     prepared,
     execution: settled.execution,
@@ -73,7 +95,23 @@ async function bite(blocks: readonly DreadStrikeBlock[], attackFace: number) {
         contribution.kind === 'CONDITION_OWNERSHIP' ? contribution.conditionId : contribution.kind
       )
     },
-    riders: riderEffects.filter(Boolean).length
+    riders: riderEffects.filter(Boolean).length,
+    /** Every effect the action leaves: whose turns count it, how long, and what it holds. */
+    effects: [recurringEffect, ...riderEffects].flatMap((effect) =>
+      effect
+        ? [
+            {
+              anchor: effect.definition.recurrence.anchor,
+              ticks: effect.definition.recurrence.expiration,
+              contributions: effect.definition.stateContributions.map((contribution) =>
+                contribution.kind === 'CONDITION_OWNERSHIP'
+                  ? contribution.conditionId
+                  : contribution.kind
+              )
+            }
+          ]
+        : []
+    )
   }
 }
 
@@ -81,6 +119,15 @@ async function bite(blocks: readonly DreadStrikeBlock[], attackFace: number) {
 function compileMace(blocks: readonly DreadStrikeBlock[]) {
   const [effect] = dreadMace(blocks).effects ?? []
   if (!effect) throw new Error('The Dread Mace has no effect.')
+  return compileTest(effect)
+}
+
+/** The Dread Gaze as a Character's action: its two-phase plan and the plans its failed save carries. */
+function compileGaze(blocks: readonly DreadStrikeBlock[]) {
+  return compileTest(dreadGazeEffect(blocks))
+}
+
+function compileTest(effect: Parameters<typeof compileEffect>[0]) {
   const action = {
     ...characterActionDescriptor(compileEffect({ ...effect, id: ACTION_EFFECT_ID })),
     conditionDefinitionIds: SRD_CONDITION_TYPES.map(({ id }) => id).sort()
@@ -89,7 +136,7 @@ function compileMace(blocks: readonly DreadStrikeBlock[]) {
     action,
     compilerSource: buildCompiledActionCompilerSource(action)
   })
-  if (executionPlan?.kind !== 'TEST_OUTCOME') throw new Error('The mace is not a TEST/OUTCOME.')
+  if (executionPlan?.kind !== 'TEST_OUTCOME') throw new Error('The action is not a TEST/OUTCOME.')
   return {
     executionPlan,
     plans: adapter.activeEffectPlans?.({ action, published: executionPlan.test.published }) ?? []
@@ -188,16 +235,271 @@ describe('a Character’s hit that leaves lasting results (RULES-5.1)', () => {
       }
     ])
   })
+})
 
-  it('refuses lasting results of one hit that end at different times, naming why', () => {
-    expect(() => compileMace([FRIGHTENED_FOR_A_MINUTE, NO_REACTIONS_UNTIL_ITS_TURN])).toThrow(
-      'D&D attack results that last must share one result block, so they end together.'
+const A_MINUTE_HELD = {
+  anchor: 'HOLDER',
+  ticks: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' },
+  contributions: [FRIGHTENED]
+}
+const A_ROUND_WITHOUT_REACTIONS = {
+  anchor: 'HOLDER',
+  ticks: { kind: 'TICKS', initialRemaining: 1, decrementStage: 'START_OF_TURN' },
+  contributions: ['MODIFIER_GRANT']
+}
+const FAILED = 0
+const SAVED = 19
+const POISONED_FOR_A_ROUND: DreadStrikeBlock = {
+  conditions: ['Poisoned'],
+  duration: { durationKind: 'ROUND', amount: 1 }
+}
+/** Frightened and without reactions, both until the start of the target's next turn. */
+const SHAKEN_UNTIL_ITS_TURN: DreadStrikeBlock = {
+  ...NO_REACTIONS_UNTIL_ITS_TURN,
+  conditions: ['Frightened']
+}
+const SHAKEN_UNTIL_THE_WOLFS_TURN_ENDS: DreadStrikeBlock = {
+  ...SHAKEN_UNTIL_ITS_TURN,
+  turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' }
+}
+
+describe('a creature’s hit or failed save whose results end at different times (RULES-6.1)', () => {
+  it('holds each result block of a hit in its own effect, with its own end', async () => {
+    const result = await biteLeaves([FRIGHTENED_FOR_A_MINUTE, NO_REACTIONS_UNTIL_ITS_TURN], HIT)
+    expect(result.applied).toEqual(['DAMAGE', FRIGHTENED])
+    expect(result.effects).toHaveLength(2)
+    expect(result.effects).toEqual(
+      expect.arrayContaining([A_MINUTE_HELD, A_ROUND_WITHOUT_REACTIONS])
     )
-    expect(() =>
-      compileMace([
-        NO_REACTIONS_UNTIL_ITS_TURN,
-        { ...NO_REACTIONS_UNTIL_ITS_TURN, pathCode: 'ON_CRIT' }
+  })
+
+  it('holds two conditions of a hit that end at different times', async () => {
+    const result = await biteLeaves([FRIGHTENED_FOR_A_MINUTE, POISONED_FOR_A_ROUND], HIT)
+    expect(result.applied).toEqual(['DAMAGE', FRIGHTENED, POISONED])
+    expect(result.effects).toHaveLength(2)
+    expect(result.effects).toEqual(
+      expect.arrayContaining([
+        A_MINUTE_HELD,
+        {
+          ...A_MINUTE_HELD,
+          ticks: { ...A_MINUTE_HELD.ticks, initialRemaining: 1 },
+          contributions: [POISONED]
+        }
       ])
-    ).toThrow('D&D attack results that last must share one result block, so they end together.')
+    )
+  })
+
+  it('leaves none of them on a miss', async () => {
+    const result = await biteLeaves([FRIGHTENED_FOR_A_MINUTE, NO_REACTIONS_UNTIL_ITS_TURN], MISS)
+    expect(result).toMatchObject({ applied: [], effects: [] })
+  })
+
+  it('adds a critical hit’s own lasting result to the hit’s', async () => {
+    const blocks = [
+      NO_REACTIONS_UNTIL_ITS_TURN,
+      {
+        grants: ['ATTACKED_WITH_ADVANTAGE'],
+        duration: { durationKind: 'MINUTE', amount: 1 },
+        pathCode: 'ON_CRIT'
+      }
+    ] satisfies DreadStrikeBlock[]
+    expect((await biteLeaves(blocks, HIT)).effects).toEqual([A_ROUND_WITHOUT_REACTIONS])
+    const crit = await biteLeaves(blocks, CRIT)
+    expect(crit.effects).toHaveLength(2)
+    expect(crit.effects).toEqual(
+      expect.arrayContaining([
+        A_ROUND_WITHOUT_REACTIONS,
+        { ...A_MINUTE_HELD, contributions: ['MODIFIER_GRANT'] }
+      ])
+    )
+  })
+
+  it('holds each result block of a failed save in its own effect, and none on a success', async () => {
+    const failed = await gazeLeaves([FRIGHTENED_FOR_A_MINUTE, NO_REACTIONS_UNTIL_ITS_TURN], FAILED)
+    expect(failed.applied).toEqual(['DAMAGE', FRIGHTENED])
+    expect(failed.effects).toHaveLength(2)
+    expect(failed.effects).toEqual(
+      expect.arrayContaining([A_MINUTE_HELD, A_ROUND_WITHOUT_REACTIONS])
+    )
+    const saved = await gazeLeaves([FRIGHTENED_FOR_A_MINUTE, NO_REACTIONS_UNTIL_ITS_TURN], SAVED)
+    expect(saved).toMatchObject({ applied: [], effects: [] })
+  })
+
+  it('ends a condition and a grant of one block at the one turn boundary the block names', async () => {
+    const untilItsTurn = {
+      ...A_ROUND_WITHOUT_REACTIONS,
+      contributions: ['MODIFIER_GRANT', FRIGHTENED]
+    }
+    expect((await biteLeaves([SHAKEN_UNTIL_ITS_TURN], HIT)).effects).toEqual([untilItsTurn])
+    expect((await gazeLeaves([SHAKEN_UNTIL_ITS_TURN], FAILED)).effects).toEqual([untilItsTurn])
+    // Counted on the Wolf's turns: the turn it acts in is counted too, so it ends with its next.
+    const untilTheWolfsTurnEnds = {
+      anchor: 'SOURCE',
+      ticks: { kind: 'TICKS', initialRemaining: 2, decrementStage: 'END_OF_TURN' },
+      contributions: ['MODIFIER_GRANT', FRIGHTENED]
+    }
+    expect((await biteLeaves([SHAKEN_UNTIL_THE_WOLFS_TURN_ENDS], HIT)).effects).toEqual([
+      untilTheWolfsTurnEnds
+    ])
+    expect((await gazeLeaves([SHAKEN_UNTIL_THE_WOLFS_TURN_ENDS], FAILED)).effects).toEqual([
+      untilTheWolfsTurnEnds
+    ])
+  })
+})
+
+describe('a Character’s hit or failed save whose results end at different times (RULES-6.1)', () => {
+  it('compiles each lasting result block of a hit as its own plan, made on the hit', () => {
+    const { executionPlan, plans } = compileMace([
+      FRIGHTENED_FOR_A_MINUTE,
+      NO_REACTIONS_UNTIL_ITS_TURN
+    ])
+    expect(executionPlan.outcomes.map(({ pathCode }) => pathCode)).toEqual(['ON_CRIT', 'ON_HIT'])
+    expect(plans).toHaveLength(2)
+    expect(plans).toMatchObject([
+      {
+        recurrenceStage: 'END_OF_TURN',
+        initialRemaining: 10,
+        conditionContributions: [{ conditionId: FRIGHTENED }],
+        resultGate: { paths: ['ON_HIT', 'ON_CRIT'] }
+      },
+      {
+        recurrenceStage: 'START_OF_TURN',
+        initialRemaining: 1,
+        modifierGrantContribution: {},
+        resultGate: { paths: ['ON_HIT', 'ON_CRIT'] }
+      }
+    ])
+    expect(plans[0]?.modifierGrantContribution).toBeUndefined()
+    expect(plans[1]?.conditionContributions ?? []).toEqual([])
+  })
+
+  it('makes a critical hit’s own lasting result only on a critical hit', () => {
+    const { plans } = compileMace([
+      NO_REACTIONS_UNTIL_ITS_TURN,
+      { ...NO_REACTIONS_UNTIL_ITS_TURN, pathCode: 'ON_CRIT' }
+    ])
+    expect(plans.map(({ resultGate }) => resultGate)).toEqual([
+      { paths: ['ON_HIT', 'ON_CRIT'] },
+      { paths: ['ON_CRIT'] }
+    ])
+  })
+
+  it('compiles each lasting result block of a failed save as its own plan', () => {
+    const { plans } = compileGaze([FRIGHTENED_FOR_A_MINUTE, NO_REACTIONS_UNTIL_ITS_TURN])
+    expect(plans).toHaveLength(2)
+    expect(plans).toMatchObject([
+      {
+        initialRemaining: 10,
+        conditionContributions: [{ conditionId: FRIGHTENED }],
+        resultGate: { paths: ['ON_SAVE_FAIL'] }
+      },
+      {
+        initialRemaining: 1,
+        modifierGrantContribution: {},
+        resultGate: { paths: ['ON_SAVE_FAIL'] }
+      }
+    ])
+  })
+
+  it('holds a condition and a grant of one block in one plan counted on the turns the block names', () => {
+    for (const compile of [compileMace, compileGaze]) {
+      expect(compile([SHAKEN_UNTIL_ITS_TURN]).plans).toMatchObject([
+        {
+          recurrenceStage: 'START_OF_TURN',
+          tickAnchor: 'HOLDER',
+          initialRemaining: 1,
+          conditionContributions: [{ conditionId: FRIGHTENED }],
+          modifierGrantContribution: { countedByTurnEffects: true }
+        }
+      ])
+      expect(compile([SHAKEN_UNTIL_THE_WOLFS_TURN_ENDS]).plans).toMatchObject([
+        {
+          recurrenceStage: 'END_OF_TURN',
+          tickAnchor: 'SOURCE',
+          initialRemaining: 1,
+          conditionContributions: [{ conditionId: FRIGHTENED }],
+          modifierGrantContribution: { countedByTurnEffects: false }
+        }
+      ])
+    }
+  })
+})
+
+describe('the lasting effects one outcome may leave (RULES-6.1)', () => {
+  /** Lasting result blocks that each end on their own: the nth lasts n rounds. */
+  const lastingBlocks = (count: number, pathCode?: DreadStrikeBlock['pathCode']) =>
+    Array.from({ length: count }, (_, index): DreadStrikeBlock => ({
+      ...NO_REACTIONS_UNTIL_ITS_TURN,
+      duration: { durationKind: 'ROUND', amount: index + 1 },
+      ...(pathCode && { pathCode })
+    }))
+
+  /** The Dread Mace's attack compiled as the product compiles a Character's action. */
+  function compileMaceAction(blocks: readonly DreadStrikeBlock[]) {
+    const [effect] = dreadMace(blocks).effects ?? []
+    if (!effect) throw new Error('The Dread Mace has no effect.')
+    return compileCastChoicePlans(adapter, {
+      ...characterActionDescriptor(compileEffect({ ...effect, id: ACTION_EFFECT_ID })),
+      conditionDefinitionIds: SRD_CONDITION_TYPES.map(({ id }) => id).sort()
+    })
+  }
+
+  it('compiles as many lasting result blocks of a hit as an outcome may hold', () => {
+    const { activeEffectPlans } = compileMaceAction(lastingBlocks(MAX_ACTION_LASTING_EFFECTS))
+    expect(activeEffectPlans.map(({ initialRemaining }) => initialRemaining)).toEqual([1, 2, 3, 4])
+  })
+
+  it('refuses one more, with the reason', () => {
+    expect(() => compileMaceAction(lastingBlocks(MAX_ACTION_LASTING_EFFECTS + 1))).toThrow(
+      new CharacterRuleActionUnsupportedCompilationError(
+        'One outcome leaves at most 4 lasting effects.'
+      )
+    )
+  })
+
+  it('counts each outcome on its own: a hit and a miss never leave their results together', () => {
+    const { activeEffectPlans } = compileMaceAction([
+      ...lastingBlocks(MAX_ACTION_LASTING_EFFECTS),
+      ...lastingBlocks(MAX_ACTION_LASTING_EFFECTS, 'ON_MISS')
+    ])
+    expect(activeEffectPlans).toHaveLength(2 * MAX_ACTION_LASTING_EFFECTS)
+  })
+
+  it('counts a critical hit’s own results with the hit’s, which it also leaves', () => {
+    expect(() =>
+      compileMaceAction([
+        ...lastingBlocks(MAX_ACTION_LASTING_EFFECTS),
+        ...lastingBlocks(1, 'ON_CRIT')
+      ])
+    ).toThrow('One outcome leaves at most 4 lasting effects.')
+  })
+
+  it('leaves a creature’s hit that many effects, each with its own end, and refuses one more', async () => {
+    const result = await biteLeaves(lastingBlocks(MAX_ACTION_LASTING_EFFECTS), HIT)
+    expect(
+      result.effects
+        .map(({ ticks }) => (ticks.kind === 'TICKS' ? ticks.initialRemaining : null))
+        .sort()
+    ).toEqual([1, 2, 3, 4])
+    await expect(biteLeaves(lastingBlocks(MAX_ACTION_LASTING_EFFECTS + 1), HIT)).rejects.toThrow(
+      'One outcome leaves at most 4 lasting effects.'
+    )
+  })
+
+  // One block is one effect, whatever it holds, so the limit counts blocks, not what they leave.
+  it('holds every condition and grant of one block in one effect', async () => {
+    const result = await biteLeaves(
+      [
+        {
+          ...FRIGHTENED_FOR_A_MINUTE,
+          conditions: ['Frightened', 'Poisoned', 'Blinded', 'Deafened'],
+          grants: ['NO_REACTIONS', 'ATTACKED_WITH_ADVANTAGE']
+        }
+      ],
+      HIT
+    )
+    expect(result.effects).toHaveLength(1)
+    // Its grants are one contribution, and each condition one more.
+    expect(result.effects[0]?.contributions).toHaveLength(5)
   })
 })

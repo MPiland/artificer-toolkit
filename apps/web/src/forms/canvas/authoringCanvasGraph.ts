@@ -195,6 +195,8 @@ export function buildAuthoringCanvasGraph({
       const value = getAuthoringFieldValue(values, fieldName)
       const node = isBlockingSystemField(held, value) ? exposeToAuthor(held) : held
       if (!isRenderableNode(node)) continue
+      // A part's usual value needs no field: another is picked from the + menu, and then it shows.
+      if (value !== undefined && part?.usualValues?.[held.path.join('.')] === value) continue
       const alone = part?.soleChoice
 
       if (alone?.select === node.path.join('.')) {
@@ -359,9 +361,7 @@ export function buildAuthoringCanvasGraph({
           node,
           value,
           hasContent: hasContent(value) && !('blankMeans' in node && node.blankMeans === value),
-          isQuiet:
-            (!isKind && Boolean(part?.quietFields?.includes(node.path.join('.')))) ||
-            (value !== undefined && part?.usualValues?.[node.path.join('.')] === value),
+          isQuiet: !isKind && Boolean(part?.quietFields?.includes(node.path.join('.'))),
           opensDetail: false
         })
       }
@@ -588,7 +588,7 @@ export function buildAuthoringCanvasGraph({
       .flatMap((entry) => ('row' in entry ? [entry] : []))
       .find((entry) => entry.row.id === listName)
     if (!list) return { children: [], fieldNames: [recordName], join: () => undefined }
-    const effects = list.children as Visit[]
+    const effects = list.children.flatMap((child) => ('node' in child ? [] : [child]))
 
     const settings = draft.blocks.flatMap((block) => block.fields)
     const kinds = effectKinds(applies, blockName, values)
@@ -818,13 +818,14 @@ export function buildAuthoringCanvasGraph({
     rowIndex: number
     slot: CanvasSlot
   }): Placed & { grow?: CanvasSlot } => {
-    const group = slot.group
+    const { group } = slot
+    if (group.groupKind !== 'ARRAY') throw new Error('A record is a row of a list.')
     const part = group.authoring.part!
     const recordName = `${slot.fieldName}[${rowIndex}]`
     const listName = toAuthoringFieldName(recordName, part.applies!.list.split('.'))
     const kindFieldName = toAuthoringFieldName(recordName, part.kindPath!)
     const draft: Draft = { blocks: [], rows: [], kindUnlisted: false }
-    const childMapId = group.groupKind === 'ARRAY' ? group.childMapId : ''
+    const { childMapId } = group
     readPart(draft, nodeId, depth, recordName, childMapId, slot.context, part, kindFieldName)
 
     const held = draft.rows
@@ -835,7 +836,7 @@ export function buildAuthoringCanvasGraph({
     if (!held || code === undefined) {
       const resolved = draft.blocks.length > 0
       return {
-        children: (resolved
+        children: resolved
           ? [
               {
                 id: recordName,
@@ -846,7 +847,7 @@ export function buildAuthoringCanvasGraph({
                 group,
                 context: slot.context,
                 title: getCollectionRowLabel(
-                  group as Extract<CanvasGroup, { groupKind: 'ARRAY' }>,
+                  group,
                   getAuthoringFieldValue(values, recordName),
                   rowIndex,
                   getResolvedAuthoringScope(model, childMapId, recordName)
@@ -854,7 +855,7 @@ export function buildAuthoringCanvasGraph({
                 removal
               } satisfies Visit
             ]
-          : []) as Pending[],
+          : [],
         fieldNames: [recordName],
         join: () => undefined
       }

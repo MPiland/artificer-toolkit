@@ -39,10 +39,9 @@ import { solePlan } from '@artificer-toolkit/rules-runtime/testing/solePlan'
 /**
  * SPELLS-31.T5f1 (D187a): Mindless Rage and Reckless Attack are authored from the core options a
  * Builder author has. Mindless Rage's immunities are restricted by the holder carrying the Rage
- * effect (HOLDER_ACTIVE_EFFECT), and its suspension clause is a GM ruling. Reckless Attack is a GM
- * ruling: its two grants end on different turn boundaries, which the compiler's one fixed self
- * action refuses. A homebrew feature bound to its own effect passes the class node map unchanged and
- * resolves the same way.
+ * effect (HOLDER_ACTIVE_EFFECT), and its suspension clause is a GM ruling. Reckless Attack is a free
+ * self use whose two grants each end on their own turn boundary (RULES-6.1). A homebrew feature
+ * bound to its own effect passes the class node map unchanged and resolves the same way.
  */
 
 const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)

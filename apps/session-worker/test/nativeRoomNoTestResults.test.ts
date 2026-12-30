@@ -41,6 +41,11 @@ const HEALED_AND_INVISIBLE: WardingHowlBlock[] = [
   { heal: 3 },
   { conditions: ['Invisible'], duration: A_MINUTE }
 ]
+/** Invisible for 1 minute, and resistant to fire only until the end of the holder's turn. */
+const INVISIBLE_LONGER_THAN_RESISTANT: WardingHowlBlock[] = [
+  { conditions: ['Invisible'], duration: A_MINUTE },
+  { resistances: ['FIRE'], duration: { durationKind: 'ROUND', amount: 1 } }
+]
 
 afterEach(() => {
   closeTrackedSockets()
@@ -189,9 +194,9 @@ describe('an ability with no attack or save that applies several results (RULES-
       effectHolders: [CHARACTER_ACTOR_ID]
     }
     expect(await room.held()).toMatchObject(warded)
-    // Two actors: the Character ends the turn it howled in at the first turn change, its ninth
-    // turn at the 17th and its tenth at the 19th.
-    await room.advanceTurns(18)
+    // Two actors: the Character ends the turn it howled in at the first turn change, which is not
+    // one of the ten, and its tenth turn after it at the 21st.
+    await room.advanceTurns(20)
     expect(await room.held()).toMatchObject(warded)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)
@@ -218,8 +223,8 @@ describe('an ability with no attack or save that applies several results (RULES-
 
     const warded = { invisible: [WOLF_ID], resistant: [WOLF_ID], effectHolders: [WOLF_ID] }
     expect(await room.held()).toMatchObject(warded)
-    // The Wolf ends the turn it howled in at the next turn change, and its tenth at the 19th.
-    await room.advanceTurns(18)
+    // The Wolf ends the turn it howled in at the next turn change, and its tenth after it at the 21st.
+    await room.advanceTurns(20)
     expect(await room.held()).toMatchObject(warded)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)
@@ -253,7 +258,12 @@ describe('an ability with no attack or save that applies several results (RULES-
       effectHolders: [CHARACTER_ACTOR_ID],
       hitPoints: { [CHARACTER_ACTOR_ID]: 8, [WOLF_ID]: 5 }
     })
-    await room.advanceTurns(19)
+    await room.advanceTurns(20)
+    expect(await room.held()).toMatchObject({
+      invisible: [CHARACTER_ACTOR_ID],
+      effectHolders: [CHARACTER_ACTOR_ID]
+    })
+    await room.advanceTurns(1)
     expect(await room.held()).toMatchObject({
       ...NOTHING_HELD,
       hitPoints: { [CHARACTER_ACTOR_ID]: 8 }
@@ -270,5 +280,100 @@ describe('an ability with no attack or save that applies several results (RULES-
       effectHolders: [CHARACTER_ACTOR_ID],
       hitPoints: { [CHARACTER_ACTOR_ID]: 8, [WOLF_ID]: 5 }
     })
+  }, 120000)
+})
+
+describe('an ability with no attack or save whose results end at different times (RULES-6.1)', () => {
+  it("a Character's own invisibility outlasts its resistance, and each ends on its own", async () => {
+    const room = await howlRoom(INVISIBLE_LONGER_THAN_RESISTANT, 'SELF')
+
+    await room.characterHowls()
+
+    const both = {
+      invisible: [CHARACTER_ACTOR_ID],
+      resistant: [CHARACTER_ACTOR_ID],
+      effectHolders: [CHARACTER_ACTOR_ID, CHARACTER_ACTOR_ID]
+    }
+    expect(await room.held()).toMatchObject(both)
+    // A grant made on its holder's own turn does not count that turn: the round of resistance
+    // ends with the Character's next turn, at the third turn change.
+    await room.advanceTurns(2)
+    expect(await room.held()).toMatchObject(both)
+    await room.advanceTurns(1)
+    const invisibleOnly = {
+      invisible: [CHARACTER_ACTOR_ID],
+      resistant: [],
+      effectHolders: [CHARACTER_ACTOR_ID]
+    }
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    // Nor does the invisibility: its tenth turn after the howl ends at the 21st change.
+    await room.advanceTurns(17)
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    await room.advanceTurns(1)
+    expect(await room.held()).toMatchObject(NOTHING_HELD)
+  }, 120000)
+
+  it("a Creature's own invisibility outlasts its resistance, and each ends on its own", async () => {
+    const room = await howlRoom(INVISIBLE_LONGER_THAN_RESISTANT, 'SELF')
+
+    await room.wolfHowls()
+
+    const both = { invisible: [WOLF_ID], resistant: [WOLF_ID], effectHolders: [WOLF_ID, WOLF_ID] }
+    expect(await room.held()).toMatchObject(both)
+    await room.advanceTurns(2)
+    expect(await room.held()).toMatchObject(both)
+    await room.advanceTurns(1)
+    const invisibleOnly = { invisible: [WOLF_ID], resistant: [], effectHolders: [WOLF_ID] }
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    await room.advanceTurns(17)
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    await room.advanceTurns(1)
+    expect(await room.held()).toMatchObject(NOTHING_HELD)
+  }, 120000)
+
+  it('a Character gives a Creature both, and each ends on its own', async () => {
+    const room = await howlRoom(INVISIBLE_LONGER_THAN_RESISTANT, 'ANOTHER')
+
+    await room.characterHowls()
+
+    const both = { invisible: [WOLF_ID], resistant: [WOLF_ID], effectHolders: [WOLF_ID, WOLF_ID] }
+    expect(await room.held()).toMatchObject(both)
+    // The Wolf's turn starts at the first turn change and ends at the second.
+    await room.advanceTurns(1)
+    expect(await room.held()).toMatchObject(both)
+    await room.advanceTurns(1)
+    const invisibleOnly = { invisible: [WOLF_ID], resistant: [], effectHolders: [WOLF_ID] }
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    await room.advanceTurns(16)
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    await room.advanceTurns(2)
+    expect(await room.held()).toMatchObject(NOTHING_HELD)
+  }, 120000)
+
+  it('a Creature gives a Character both, and each ends on its own', async () => {
+    const room = await howlRoom(INVISIBLE_LONGER_THAN_RESISTANT, 'ANOTHER')
+
+    await room.wolfHowls()
+
+    const both = {
+      invisible: [CHARACTER_ACTOR_ID],
+      resistant: [CHARACTER_ACTOR_ID],
+      effectHolders: [CHARACTER_ACTOR_ID, CHARACTER_ACTOR_ID]
+    }
+    expect(await room.held()).toMatchObject(both)
+    // The Character's turn starts at the first turn change after the howl and ends at the second.
+    await room.advanceTurns(1)
+    expect(await room.held()).toMatchObject(both)
+    await room.advanceTurns(1)
+    const invisibleOnly = {
+      invisible: [CHARACTER_ACTOR_ID],
+      resistant: [],
+      effectHolders: [CHARACTER_ACTOR_ID]
+    }
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    await room.advanceTurns(17)
+    expect(await room.held()).toMatchObject(invisibleOnly)
+    await room.advanceTurns(1)
+    expect(await room.held()).toMatchObject(NOTHING_HELD)
   }, 120000)
 })

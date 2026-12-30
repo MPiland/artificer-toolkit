@@ -32,9 +32,13 @@ import {
   activeAfterRollSavingThrowDice,
   activeSavingThrowDice,
   activeSpeedGrantFeet,
+  countingModifierGrants,
   listActiveEffectGrants,
   record
 } from './character/activeEffectGrantTotals.js'
+import type { EffectActionCapabilityDescriptor } from './characterActionCapabilityDiscovery.js'
+import { snapshotAbilityScores } from './encounterActorState.js'
+import { snapshotCreatureEquipmentItems } from './encounterCreatureEquipmentSources.js'
 import {
   effectEventScope,
   isInEffectEventScope,
@@ -126,15 +130,18 @@ export function itemBindingEffectIds(
  * Folds a Creature holder's active saving-throw advantage and disadvantage grants into its save
  * rows. A grant scoped to a condition (Antitoxin against poison) adds a condition-scoped row beside
  * the base ones, so a save against that condition reads it. A grant scoped to no condition or rule
- * (Weakening Breath's Strength saves) joins every row of its ability. A Character folds the same
- * grants through its own policy instead.
+ * (Weakening Breath's Strength saves) joins every row of its ability. Each row's modifier takes the
+ * flat bonuses and penalties its Active Effects give that ability's saves (Warding Bond's +1), from
+ * the Creature's `abilityScores` by ability code. A Character folds the same grants through its
+ * own policy instead.
  */
 export function withCreatureActiveGrantSaves(
   gameSystemId: string,
-  savingThrowDefinitions: readonly unknown[],
+  unadjustedSavingThrowDefinitions: readonly unknown[],
   holderActorId: string,
   effects: readonly ActiveRuleEffectRecord[],
-  featureModifiers: CharacterGrantFoldOutput['modifiers']
+  featureModifiers: CharacterGrantFoldOutput['modifiers'],
+  abilityScores: Readonly<Record<string, number>>
 ): unknown[] {
   const scoped = new Map<
     string,
@@ -147,6 +154,17 @@ export function withCreatureActiveGrantSaves(
   const plain = new Map<string, EncounterRelationshipD20Contributor[]>()
   const { abilityDefinitionIdByCode } = abilityScoreCapabilityRegistry.require(gameSystemId)
   const scope = modifierScopeCapabilityRegistry.require(gameSystemId)
+  const activeBonuses = scope.creatureActiveBonuses({ abilityScores, effects })
+  const savingThrowDefinitions = unadjustedSavingThrowDefinitions.map((definition) => {
+    const row = record(definition)
+    const abilityCode = Object.keys(abilityDefinitionIdByCode).find(
+      (code) => abilityDefinitionIdByCode[code] === row?.abilityDefinitionId
+    )
+    const modifier = row?.modifier
+    if (abilityCode === undefined || typeof modifier !== 'number') return definition
+    const bonus = activeBonuses.savingThrow(abilityCode)
+    return bonus === 0 ? definition : { ...row, modifier: modifier + bonus }
+  })
   const grants = [
     ...listActiveEffectGrants(effects).flatMap(({ effectId, modifiers }) =>
       modifiers.map((modifier) => ({
@@ -1421,6 +1439,54 @@ export function creatureActiveGrantAttackContributors(
   )
 }
 
+/**
+ * A Creature attack's roll and damage bonuses with the flat bonuses and penalties its Active Effects
+ * give that attack (RULES-7), read as a Character's attack is: by attack kind, the ability it
+ * attacks with, its activation and its bound loadout weapon. Another actor's attack, and an action
+ * that makes no attack roll, is returned as it is.
+ */
+export function withCreatureActiveGrantAttackBonuses(input: {
+  capability: Pick<EffectActionCapabilityDescriptor, 'gameSystemId' | 'mechanicFacts'> & {
+    attackMechanic?: { attackBonus: number; damageBonus?: number; rollMode: string } | null
+    grip?: 'ONE_HANDED' | 'TWO_HANDED' | null
+    equipmentBinding?: { loadoutEntryId: string } | null
+  }
+  actor: Parameters<typeof snapshotCreatureEquipmentItems>[0] &
+    Parameters<typeof snapshotAbilityScores>[0]
+  effects: readonly ActiveRuleEffectRecord[]
+}) {
+  const { capability, actor, effects } = input
+  const mechanic = capability.attackMechanic ?? null
+  const abilityScores = snapshotAbilityScores(actor)
+  const { invocation, outcomes } = capability.mechanicFacts
+  const attackKind = attackProfileCapabilityRegistry
+    .require(capability.gameSystemId)
+    .attackKind(invocation.triggerCode)
+  if (mechanic === null || abilityScores === null || attackKind === null) return mechanic
+  const bonuses = modifierScopeCapabilityRegistry
+    .require(capability.gameSystemId)
+    .creatureActiveBonuses({ abilityScores, effects })
+    .attack({
+      attackKind,
+      attackAbility: creatureAttackAbility(outcomes),
+      activation: invocation.activation?.code ?? null,
+      grip: capability.grip ?? null,
+      equipment: snapshotCreatureEquipmentItems(actor).map(({ entry, source }) => ({
+        id: entry.id,
+        useState: entry.useState,
+        compiled: source.compiled
+      })),
+      loadoutEntryId: capability.equipmentBinding?.loadoutEntryId ?? null
+    })
+  return bonuses.attack === 0 && bonuses.damage === 0
+    ? mechanic
+    : {
+        ...mechanic,
+        attackBonus: mechanic.attackBonus + bonuses.attack,
+        damageBonus: (mechanic.damageBonus ?? 0) + bonuses.damage
+      }
+}
+
 type FeatureModifiers = CharacterGrantFoldOutput['modifiers']
 
 type DeferredGroup = FeatureModifiers[number]['deferredRequirements'][number]
@@ -1657,16 +1723,13 @@ export function withActiveGrantSpeeds(
   ].map((speed) => {
     const replacement = replacements.get(speed.speedId)
     const bonusFeet = activeSpeedGrantFeet(effects, (domain) => domain.speedId === speed.speedId)
-    const fractions = listActiveEffectGrants(effects).flatMap(({ modifiers }) =>
-      modifiers.flatMap((modifier) => {
-        const { speedId } = modifier.domain
-        return modifier.valueDomainCode === 'SPEED' &&
-          modifier.modifierKind === 'MULTIPLY' &&
-          modifier.scope === 'GLOBAL' &&
-          (speedId === undefined || speedId === speed.speedId)
-          ? [modifier.payload]
-          : []
-      })
+    const multiplies = (modifier: CharacterGrantFoldModifier) =>
+      modifier.valueDomainCode === 'SPEED' &&
+      modifier.modifierKind === 'MULTIPLY' &&
+      modifier.scope === 'GLOBAL' &&
+      (modifier.domain.speedId === undefined || modifier.domain.speedId === speed.speedId)
+    const fractions = countingModifierGrants(effects, multiplies).flatMap(({ modifiers }) =>
+      modifiers.filter(multiplies).map(({ payload }) => payload)
     )
     return {
       ...speed,

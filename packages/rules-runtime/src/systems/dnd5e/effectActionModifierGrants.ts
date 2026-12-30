@@ -182,11 +182,11 @@ export function modifierGrantEntryPlan(input: {
     initialRemaining,
     ...(endsWithHeldEffectId !== undefined && { endsWithHeldEffectId }),
     tickAnchor: planTickAnchor(turnAnchor),
+    ...(entry.duration?.durationKind === 'TURN' && { includesCurrentTurn: true as const }),
     modifierGrantContribution: {
       applyGrantOutcomeId: entry.outcome.id,
       modifiers: buildCharacterGrantFoldModifierFacts(modifiers.map(compileModifierGrant)),
       senses: grantedSenses,
-      includesCurrentTurn: entry.duration?.durationKind === 'TURN',
       endTriggers: canonicalEndTriggers(endTriggers),
       endOnConditionIds: [...new Set(endOnConditionIds)].sort(),
       holderEnd,
@@ -290,11 +290,10 @@ export function blockGrantEntry(grantEntries: readonly OutcomeEntry[]): OutcomeE
 }
 
 /**
- * The grant an attack's result leaves on its target, read once from the attack's result blocks. One
- * action holds one end time, so the conditions and grants that outlast an attack share one result
- * block: its grants are one grant, held alone or beside its conditions (see `timedConditionPlan`).
- * Results that last in more than one block are refused for it, never dropped; the one exception is
- * a grant authored alike on the hit and the miss, which applies whatever the attack (as on a save).
+ * The grant an attack's result leaves on its target, read from the one result block of `action`
+ * that outlasts the attack (see `testResultBlocks`): the block's grants are one grant, held alone or
+ * beside its conditions (see `timedConditionPlan`). A grant authored alike on the hit and the miss
+ * applies whatever the attack (as on a save).
  */
 export function attackResultGrant(
   action: Dnd5eCompiledEffectActionSource
@@ -317,8 +316,6 @@ export function attackResultGrant(
     lasting.length === 2 &&
     (grant.pathCode === 'ON_MISS') !== (otherGrant.pathCode === 'ON_MISS') &&
     authoredAlike(grant) === authoredAlike(otherGrant)
-  if (new Set(lasting.map((entry) => entry.resultBlockId)).size > 1 && !alikeOnBothResults)
-    unsupported('D&D attack results that last must share one result block, so they end together.')
   const entry = alikeOnBothResults ? grant : blockGrantEntry(grants)
   return entry ? { entry, alikeOnBothResults } : null
 }
