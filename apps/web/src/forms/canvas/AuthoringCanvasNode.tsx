@@ -73,6 +73,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
                   {row.description ? (
                     <HelpIcon label={row.label}>{row.description}</HelpIcon>
                   ) : null}
+                  {row.value ? <span className={styles.portValue}>{row.value}</span> : null}
                   {row.unlisted ? (
                     <span className={styles.warningBadge}>Not offered here</span>
                   ) : null}

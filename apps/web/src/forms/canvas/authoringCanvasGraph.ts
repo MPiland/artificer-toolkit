@@ -375,20 +375,16 @@ export function buildAuthoringCanvasGraph({
       for (const field of held) fields.splice(fields.indexOf(field), 1)
       const choice = select.node.options.find((option) => option.value === select.value)
       const opens = held.length > 0 && select.hasContent
-      // Rows the choice holds are read from where they start: "4d6 at level 1, per level".
+      // Rows the choice holds are read from where they start: "4d6 at level 1".
       const base = held
         .map((field) => summarizeFirstRow(field.node, field.value, field.fieldName, source))
         .find(Boolean)
-      // A choice that opens its own box is named by itself; one that does not needs its question.
-      const chosenLabel = !choice
-        ? select.node.label
-        : opens
-          ? choice.label
-          : `${select.node.label}: ${choice.label}`
       draft.rows.push({
         row: {
           id: select.fieldName,
-          label: base && choice ? `${base}, ${choice.label.toLocaleLowerCase()}` : chosenLabel,
+          label: select.node.label,
+          // What the chosen kind starts from says more than its name.
+          value: choice && ((opens && base) || choice.label),
           description: select.node.description,
           fieldNames: [select.fieldName],
           connected: opens,
@@ -402,7 +398,7 @@ export function buildAuthoringCanvasGraph({
                   parentId: nodeId,
                   parentRow: select.fieldName,
                   depth: depth + 1,
-                  title: choice?.label ?? String(select.value),
+                  title: select.node.label,
                   description: select.node.description,
                   isDetail: true,
                   kindUnlisted: false,

@@ -66,9 +66,9 @@ describe('Authoring canvas graph', () => {
       ['Fireball', undefined],
       ['Saving Throw', CANVAS_ROOT_ID],
       ['Damage', 'effects[0]'],
-      ['Per Level', `${failedSaveId}.results[0].outcomes[0]`],
+      ['Scaling', `${failedSaveId}.results[0].outcomes[0]`],
       ['Damage', 'effects[0]'],
-      ['Per Level', 'effects[0].paths[1].results[0].outcomes[0]']
+      ['Scaling', 'effects[0].paths[1].results[0].outcomes[0]']
     ])
     // Each damage hangs from the row of its result, and the results have no nodes of their own.
     expect(
@@ -131,8 +131,13 @@ describe('Authoring canvas graph', () => {
     const graph = await fireballGraph()
 
     expect(
-      graph.filter((node) => node.title === 'Damage').map((node) => node.rows[0]!.label)
-    ).toEqual(['8d6 at level 3, per level', '8d6 at level 3, per level'])
+      graph
+        .filter((node) => node.title === 'Damage')
+        .map((node) => [node.rows[0]!.label, node.rows[0]!.value])
+    ).toEqual([
+      ['Scaling', '8d6 at level 3'],
+      ['Scaling', '8d6 at level 3']
+    ])
   })
 
   it('keeps a Direct selection model out of the way, and only a Direct one', async () => {
@@ -877,7 +882,7 @@ describe('Authoring canvas', () => {
     )
 
     await chooseScaling(damage, 'Per Level')
-    const perLevel = await group(/^Per Level, detail of Damage$/)
+    const perLevel = await group(/^Scaling, detail of Damage$/)
     const amounts = within(perLevel)
     const source = amounts.getByRole('combobox', { name: /^which level/i })
     // Added after the refused activation, so it is still only to fill in.
@@ -914,7 +919,7 @@ describe('Authoring canvas', () => {
       within(await group(damage)).queryByRole('textbox', { name: /^dice/i })
     ).not.toBeInTheDocument()
 
-    await user.click(amounts.getByRole('button', { name: /^remove per level/i }))
+    await user.click(amounts.getByRole('button', { name: /^remove scaling/i }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
     )
@@ -926,7 +931,7 @@ describe('Authoring canvas', () => {
     expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
 
     await chooseScaling(damage, 'Breakpoints')
-    const breakpoints = await group(/^Breakpoints, detail of Damage$/)
+    const breakpoints = await group(/^Scaling, detail of Damage$/)
     // Any list of short rows is drawn the same way, the amount of a value object included.
     await user.click(
       await within(breakpoints).findByRole(
@@ -942,8 +947,8 @@ describe('Authoring canvas', () => {
     expect(within(breakpoints).queryByText('Details')).not.toBeInTheDocument()
 
     await user.click(
-      within(await group(/^Breakpoints, detail of Damage$/)).getByRole('button', {
-        name: /^remove breakpoints/i
+      within(await group(/^Scaling, detail of Damage$/)).getByRole('button', {
+        name: /^remove scaling/i
       })
     )
     const confirm = screen.queryByRole('dialog')

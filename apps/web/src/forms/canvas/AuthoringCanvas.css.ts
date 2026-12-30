@@ -454,6 +454,18 @@ export const portLabel = style({
   }
 })
 
+export const portValue = style({
+  '@layer': {
+    [app]: {
+      overflow: 'hidden',
+      marginInlineStart: 'auto',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      color: foundationVars.color.text.secondary
+    }
+  }
+})
+
 export const menuOptions = style({
   '@layer': {
     [app]: { maxBlockSize: '20rem', overflowY: 'auto' }

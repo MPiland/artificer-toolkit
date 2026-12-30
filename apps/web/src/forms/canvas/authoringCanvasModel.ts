@@ -66,6 +66,8 @@ export type CanvasRow = {
   /** Unique within its node. */
   id: string
   label: string
+  /** What the row's field holds, read beside its name. */
+  value?: string
   /** The help of the field the row stands for. */
   description?: string
   /** Form fields this row stands for, used to show and find what is still missing. */
