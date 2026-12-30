@@ -205,6 +205,7 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
@@ -222,6 +223,7 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
@@ -239,6 +241,7 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
@@ -256,6 +259,7 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
@@ -273,6 +277,7 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
@@ -299,6 +304,7 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
@@ -325,6 +331,7 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
                   minimum?: number;
@@ -308725,10 +308732,7 @@ export declare const internal: {
               effect_end_events?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              effect_path_choice_options?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              effect_path_roll_table_rows?: Array<
+              effect_path_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
               effect_paths?: Array<
@@ -308880,8 +308884,7 @@ export declare const internal: {
               | "damages"
               | "effect_consume_events"
               | "effect_end_events"
-              | "effect_path_choice_options"
-              | "effect_path_roll_table_rows"
+              | "effect_path_result_blocks"
               | "effect_paths"
               | "effect_result_block_outcomes"
               | "equipment"
