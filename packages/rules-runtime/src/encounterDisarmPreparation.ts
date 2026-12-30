@@ -36,6 +36,7 @@ import type { FacingRule } from './optionalCombatPolicyCapability.js'
 import {
   creatureActiveGrantAttackContributors,
   creatureAttackAbility,
+  withCreatureActiveGrantAttackBonuses,
   creatureActiveGrantCheckContributors,
   mergedRollContributors
 } from './encounterActiveGrants.js'
@@ -255,7 +256,12 @@ export function readEncounterDisarmSelection(input: {
           : null,
       size: size.success ? size.data : null,
       attack: {
-        modifier: source.capability.attackMechanic?.attackBonus ?? null,
+        modifier:
+          withCreatureActiveGrantAttackBonuses({
+            capability: source.capability,
+            actor,
+            effects: sourceFacts.activeEffects
+          })?.attackBonus ?? null,
         rollMode: source.capability.attackMechanic?.rollMode ?? null,
         baseContributors:
           source.capability.attackMechanic?.rollMode === 'NORMAL'

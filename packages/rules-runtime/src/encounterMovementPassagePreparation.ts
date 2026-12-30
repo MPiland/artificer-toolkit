@@ -38,12 +38,14 @@ import {
 import { createEncounterMovementPassageChoice } from './encounterMovementPassageChoice.js'
 import type { EncounterActionEconomyConsumption } from './encounterActionEconomyConsumption.js'
 import type { CharacterMovementFacts, MovementTarget } from './encounterMovementTargets.js'
+import { snapshotAbilityScores } from './encounterActorState.js'
 import { EncounterValidationError } from './encounterErrors.js'
 import { prepareEncounterContestPendingContext } from './encounterContestPendingContext.js'
 import { sizeRank } from './systemSizes.js'
 import type { OptionalMovementContributor } from './optionalCombatPolicyCapability.js'
 import {
   contestCheckCapabilityRegistry,
+  modifierScopeCapabilityRegistry,
   optionalCombatPolicyCapabilityRegistry
 } from './platformEncounterPolicy.js'
 import { abilityScoreCapabilityRegistry } from './platformPolicyModules.js'
@@ -236,7 +238,7 @@ export function actorContestFacts<TCharacterFacts extends CharacterMovementFacts
     if (ruleFacts.gameSystemId !== input.gameSystemId)
       throw new Error('Movement passage Creature facts are stale.')
     const abilityScore = ruleFacts.abilityScores[input.checkDefinitionId]
-    const modifier =
+    const stated =
       input.checkKind === 'SKILL'
         ? withCreatureActiveGrantSkillTotal(
             ruleFacts.checkTotals?.[input.checkDefinitionId],
@@ -246,14 +248,22 @@ export function actorContestFacts<TCharacterFacts extends CharacterMovementFacts
         : abilityScore === undefined
           ? undefined
           : abilityScoreCapabilityRegistry.require(input.gameSystemId).abilityModifier(abilityScore)
+    // Its Active Effects' flat check bonuses add as a Character's do.
+    const modifier =
+      stated === undefined
+        ? undefined
+        : stated +
+          modifierScopeCapabilityRegistry
+            .require(input.gameSystemId)
+            .creatureActiveBonuses({
+              abilityScores: snapshotAbilityScores(creature) ?? {},
+              effects: target.activeEffects
+            })
+            .abilityCheck(abilityCode)
     const granted = mergedRollContributors(
       input.gameSystemId,
       [],
-      creatureActiveGrantCheckContributors(
-        creature.id,
-        checkAbilityCode(input.system, input.checkKind, input.checkDefinitionId),
-        target.activeEffects
-      )
+      creatureActiveGrantCheckContributors(creature.id, abilityCode, target.activeEffects)
     )
     return withConditions({
       controllerCharacterId: target.actor.kind === 'CHARACTER' ? target.actor.sourceId : null,

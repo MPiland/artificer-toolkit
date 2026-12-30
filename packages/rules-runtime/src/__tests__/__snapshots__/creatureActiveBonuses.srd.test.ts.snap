@@ -1,0 +1,57 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SRD effects that grant a flat roll bonus, held by a Creature > lists what each adds to a Creature with 14 in every ability 1`] = `
+[
+  {
+    "boundToItsWeapon": {},
+    "owner": "Barbarian > Rage",
+    "unbound": {},
+  },
+  {
+    "boundToItsWeapon": {
+      "melee weapon attack, damage": "2 0",
+    },
+    "owner": "Oath of Devotion > Channel Divinity: Sacred Weapon",
+    "unbound": {},
+  },
+  {
+    "boundToItsWeapon": {
+      "checks": "4 0 0 0 0 0",
+    },
+    "owner": "Portable Ram",
+    "unbound": {
+      "checks": "4 0 0 0 0 0",
+    },
+  },
+  {
+    "boundToItsWeapon": {
+      "melee weapon attack, damage": "1 1",
+    },
+    "owner": "Magic Weapon",
+    "unbound": {},
+  },
+  {
+    "boundToItsWeapon": {},
+    "owner": "Shillelagh",
+    "unbound": {},
+  },
+  {
+    "boundToItsWeapon": {
+      "saves": "1 1 1 1 1 1",
+    },
+    "owner": "Warding Bond",
+    "unbound": {
+      "saves": "1 1 1 1 1 1",
+    },
+  },
+  {
+    "boundToItsWeapon": {
+      "saves": "0 -2 0 0 0 0",
+    },
+    "owner": "Slow",
+    "unbound": {
+      "saves": "0 -2 0 0 0 0",
+    },
+  },
+]
+`;

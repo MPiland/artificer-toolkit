@@ -131,7 +131,13 @@ const tracerModifierScopeAdapter: ModifierScopeCapabilityAdapter = {
   gameSystemId: TRACER_SYSTEM_ID,
   appliesCharacterWide: (modifier) =>
     modifier.scope === 'GLOBAL' && modifier.deferredRequirements.length === 0,
-  saveRequiresSourceSight: () => false
+  saveRequiresSourceSight: () => false,
+  // The tracer authors no flat bonus grants.
+  creatureActiveBonuses: () => ({
+    savingThrow: () => 0,
+    abilityCheck: () => 0,
+    attack: () => ({ attack: 0, damage: 0 })
+  })
 }
 
 /** The tracer's Encounter tier: actors, initiative and approach checks, nothing D&D-shaped (ADR 0042). */

@@ -1,18 +1,15 @@
 import type { CompiledSpell } from '@artificer-toolkit/shared/subjects/compilers'
-import type { CharacterGrantFoldSource } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type {
   CharacterRulePolicyInput,
   CharacterRulePolicyOutput
 } from '@artificer-toolkit/schema/api/characterRules'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { SystemVocabularySnapshot } from '@artificer-toolkit/schema/projections/systemVocabulary'
-import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
 import {
   evaluateInstalledCharacterPolicy,
   resolveInstalledCharacterRollModes
 } from '../platformCharacterPolicy.js'
-import { countingModifierGrants } from './activeEffectGrantTotals.js'
-import { normalizeCharacterGrantRestrictions } from './characterGrantFoldRestrictionFacts.js'
+import { buildActiveEffectGrantFoldSources } from './characterGrantFoldSourceFacts.js'
 import {
   composeCharacterRulePolicyFacts,
   type CharacterRulePolicyFactsInput,
@@ -86,29 +83,7 @@ export function withCharacterActiveGrants(
   facts: CharacterRulePolicyInput,
   effects: readonly ActiveRuleEffectRecord[]
 ): CharacterRulePolicyInput {
-  // The policy's readers each sum what applies to their own roll, so copies of one effect are
-  // settled here: copies are alike in scope, domain, restrictions and bound item, so they apply to
-  // the same rolls. Rolled dice are read from the effects, by the reads that know their source.
-  const activeEffects = countingModifierGrants(
-    effects,
-    ({ modifierKind }) => modifierKind !== 'ADD_BONUS_DIE'
-  ).map(({ effect, contribution: { senses, boundItem }, modifiers }): CharacterGrantFoldSource => {
-    const mechanicSource = { kind: 'ACTIVE_EFFECT', activeEffectId: effect.id } as const
-    return {
-      sourceId: createCharacterMechanicSourceKey(mechanicSource),
-      mechanicSource,
-      ...(boundItem && { boundSourceId: createCharacterMechanicSourceKey(boundItem) }),
-      sourceState: null,
-      restrictions: normalizeCharacterGrantRestrictions(undefined),
-      proficiencies: [],
-      senses: [...senses],
-      // A held hit point maximum grant stays out of the evaluated maximum: every reader
-      // layers it, with maximum reductions, through `effectiveHitPointMaximum`.
-      modifiers: modifiers.filter(({ valueDomainCode }) => valueDomainCode !== 'HIT_POINTS_MAX'),
-      feats: [],
-      spells: []
-    }
-  })
+  const activeEffects = buildActiveEffectGrantFoldSources(effects)
   // Re-folding replaces earlier grants, so facts folded once fold again to the holder's current set.
   return activeEffects.length || facts.grantFoldFacts.activeEffects.length
     ? { ...facts, grantFoldFacts: { ...facts.grantFoldFacts, activeEffects } }

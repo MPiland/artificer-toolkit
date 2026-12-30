@@ -3748,6 +3748,36 @@ Not covered: an end trigger on an attack roll or a hit (`ON_ATTACK_ROLL`, `ON_HI
 ends every copy that names it. `MODIFY_CHARGE_LIMIT` is left out because no fold reads the
 `CHARGE_LIMIT` domain yet: an active effect can carry one, and it changes nothing.
 
+## Flat roll bonuses a Creature holds (current, RULES-7)
+
+A flat bonus or penalty an active effect gives to saving throws, ability checks, attack rolls or
+damage reaches a Creature's rolls through the fold a Character's take. There is one source builder
+and one set of readers:
+
+- `buildActiveEffectGrantFoldSources` (`character/characterGrantFoldSourceFacts`) turns held effects
+  into fold sources for both: counting copies only, bound to the grant's item, and without rolled
+  dice (`ADD_BONUS_DIE`) or hit point maximums, which their own readers apply.
+- `foldDnd5eCreatureGrants` folds them with the Creature's own Feature grants.
+  `resolveDnd5eCreatureActiveBonuses` (`systems/dnd5e/creatureFeatureGrantFold`) folds the held
+  effects alone, since a stat block already prints the Creature's own bonuses, and reads the result
+  with the Character's readers: `modifierBonuses` and `abilityCheckBonuses`
+  (`character/modifierBonusGroups`), `dnd5eCharacterWideBonuses` and `dnd5eAttackBonusTotal`. Domain
+  filters, restrictions, item-bound grants and source scope are the fold's, so they cannot differ.
+- The Encounter reads it through `modifierScopeCapabilityRegistry.creatureActiveBonuses`, which the
+  Encounter tier supplies (`systems/dnd5e/modifierScopeAdapter`, ADR 0042): saves in
+  `withCreatureActiveGrantSaves`, every ability check in `actorContestFacts`, attack and damage in
+  `withCreatureActiveGrantAttackBonuses` at preparation, on top of the mechanic discovery printed.
+
+Armor class, speed, skill totals and hit point maximums keep their own readers
+(`activeFixedGrantTotal`), and rolled dice theirs; the reader above asks only for the four roll
+domains, so nothing counts twice (`creatureActiveBonuses.test.ts`).
+
+Not covered: a save bonus authored with no ability adds nothing for a Character or a Creature (saves
+read per-ability groups). A Creature's fixed-amount damage takes no flat damage bonus, the same as
+from a magic weapon. A Creature has no proficiency facts, so a bonus authored for unproficient
+checks only applies to all of its checks. A Creature's initiative, the defender's check in a
+disarm, and the save rows of a Character in a Creature's form read no held flat bonus.
+
 ## Portable live preparation
 
 `rules-runtime/character/builderPreparation` and `character/sheetPreparation` own reconciliation,
