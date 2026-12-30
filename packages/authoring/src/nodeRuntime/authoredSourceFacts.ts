@@ -81,10 +81,12 @@ export const authoredSourceKindsByTable: Readonly<
   feat_features: ['FEAT'],
   feat_proficiency_grants: ['FEAT'],
   feats: ['FEAT'],
+  feature_charges: featureSubjectKinds,
   feature_effects: featureSubjectKinds,
   feature_options: featureSubjectKinds,
   feature_proficiency_grants: featureSubjectKinds,
   features: featureSubjectKinds,
+  option_charges: featureSubjectKinds,
   option_effects: featureSubjectKinds,
   option_proficiency_grants: featureSubjectKinds,
   options: featureSubjectKinds,
@@ -337,11 +339,10 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       id: string
     } | null
   ) => {
-    add('features', {
-      id: feature.id,
-      label: feature.label,
-      ...chargeColumns(feature.charges)
-    })
+    add('features', { id: feature.id, label: feature.label })
+    // Most Features and options hold no pool, so a pool has a row of its own.
+    if (feature.charges)
+      add('feature_charges', { feature_id: feature.id, ...chargeColumns(feature.charges) })
     if (owner) add(owner.table, { [owner.key]: owner.id, feature_id: feature.id })
     for (const effect of feature.effects ?? []) {
       add('feature_effects', { feature_id: feature.id, effect_id: effect.id })
@@ -350,11 +351,9 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     for (const grant of feature.grants?.proficiencies ?? [])
       addGrant(grant, 'feature_proficiency_grants', feature.id)
     for (const option of feature.options ?? []) {
-      add('options', {
-        id: option.id,
-        label: option.label,
-        ...chargeColumns(optionCharges(option, feature))
-      })
+      add('options', { id: option.id, label: option.label })
+      const pool = optionCharges(option, feature)
+      if (pool) add('option_charges', { option_id: option.id, ...chargeColumns(pool) })
       add('feature_options', { feature_id: feature.id, option_id: option.id })
       for (const effect of option.effects ?? []) {
         add('option_effects', { option_id: option.id, effect_id: effect.id })

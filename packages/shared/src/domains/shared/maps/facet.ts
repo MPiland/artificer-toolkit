@@ -1621,8 +1621,8 @@ function createFacetPredicateNodeMap(
                         ])
                       )
                       .then((o) =>
-                        o.mapValues('features', {
-                          whereColumn: 'id',
+                        o.mapValues('feature_charges', {
+                          whereColumn: 'feature_id',
                           valueColumn: 'charge_limit_kind',
                           input: p.id(['featureIds'])
                         })
@@ -1634,8 +1634,8 @@ function createFacetPredicateNodeMap(
                         ])
                       )
                       .then((o) =>
-                        o.mapValues('options', {
-                          whereColumn: 'id',
+                        o.mapValues('option_charges', {
+                          whereColumn: 'option_id',
                           valueColumn: 'charge_limit_kind',
                           input: p.id(['optionIds'])
                         })
@@ -1705,8 +1705,8 @@ function createFacetPredicateNodeMap(
                         ])
                       )
                       .then((o) =>
-                        o.mapValues('features', {
-                          whereColumn: 'id',
+                        o.mapValues('feature_charges', {
+                          whereColumn: 'feature_id',
                           valueColumn: 'charge_reset_kind',
                           input: p.id(['featureIds'])
                         })
@@ -1718,8 +1718,8 @@ function createFacetPredicateNodeMap(
                         ])
                       )
                       .then((o) =>
-                        o.mapValues('options', {
-                          whereColumn: 'id',
+                        o.mapValues('option_charges', {
+                          whereColumn: 'option_id',
                           valueColumn: 'charge_reset_kind',
                           input: p.id(['optionIds'])
                         })

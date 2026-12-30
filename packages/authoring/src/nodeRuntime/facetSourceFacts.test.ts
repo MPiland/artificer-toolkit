@@ -54,7 +54,8 @@ const classFacts = facts('CLASS', {
         },
         { id: 'free-option', label: 'Spends nothing' }
       ]
-    }
+    },
+    { id: 'plain-feature', label: 'No pool' }
   ]
 })
 
@@ -102,6 +103,7 @@ describe('facet filters read from stored source facts', () => {
   const ofFeature = { subject: 'FEATURE', featureIds: ['homebrew-feature'] }
   const ofSpendingOption = { subject: 'OPTION', optionIds: ['spending-option'] }
   const ofFreeOption = { subject: 'OPTION', optionIds: ['free-option'] }
+  const ofPlainFeature = { subject: 'FEATURE', featureIds: ['plain-feature'] }
 
   it.each([
     ['SPELLCASTING_ABILITY', ofClass, 'predicateAbilities', [ABILITY_CODE.INTELLIGENCE]],
@@ -110,7 +112,11 @@ describe('facet filters read from stored source facts', () => {
     ['CHARGE_LIMIT_KIND', ofResource, 'predicateChargeLimitKind', ['FIXED_AMOUNT']],
     ['CHARGE_RESET_KIND', ofFeature, 'predicateChargeResetKind', ['DAWN']],
     ['CHARGE_RESET_KIND', ofSpendingOption, 'predicateChargeResetKind', ['DAWN']],
-    ['CHARGE_RESET_KIND', ofFreeOption, 'predicateChargeResetKind', []]
+    ['CHARGE_RESET_KIND', ofFreeOption, 'predicateChargeResetKind', []],
+    ['CHARGE_LIMIT_KIND', ofFeature, 'predicateChargeLimitKind', ['FIXED_AMOUNT']],
+    ['CHARGE_LIMIT_KIND', ofSpendingOption, 'predicateChargeLimitKind', ['FIXED_AMOUNT']],
+    ['CHARGE_LIMIT_KIND', ofFreeOption, 'predicateChargeLimitKind', []],
+    ['CHARGE_RESET_KIND', ofPlainFeature, 'predicateChargeResetKind', []]
   ])('offers what %s can match for %o', async (code, context, nodeId, held) => {
     expect(await offered(context, predicate(code), nodeId)).toEqual(held)
   })
