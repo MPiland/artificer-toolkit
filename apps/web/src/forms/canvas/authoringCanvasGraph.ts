@@ -286,15 +286,16 @@ export function buildAuthoringCanvasGraph({
             (option) => option.disabled && option.value === value
           )
         }
+        // The part's title and slot already say its kind, so no box draws it while it has one.
+        if (isKind && !part?.showsKind && !draft.kindUnlisted && hasContent(value)) continue
         fields.push({
           fieldName,
           node,
           value,
           hasContent: hasContent(value) && !('blankMeans' in node && node.blankMeans === value),
-          isQuiet: isKind
-            ? !part?.showsKind && !draft.kindUnlisted
-            : Boolean(part?.quietFields?.includes(node.path.join('.'))) ||
-              (value !== undefined && part?.usualValues?.[node.path.join('.')] === value),
+          isQuiet:
+            (!isKind && Boolean(part?.quietFields?.includes(node.path.join('.')))) ||
+            (value !== undefined && part?.usualValues?.[node.path.join('.')] === value),
           opensDetail: false
         })
       }

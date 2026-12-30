@@ -633,6 +633,62 @@ describe('Authoring canvas', () => {
     expect(within(spell).queryByRole('button', { name: 'About Name' })).not.toBeInTheDocument()
   }, 180_000)
 
+  it('keeps optional fields in their section, closed, and shows what is set inside', async () => {
+    const { user } = await renderCanvas()
+    const spell = node('Fireball')
+    const casting = await spell.findByRole('button', { name: /^casting ?magic school/i })
+
+    // What is stored is said on the closed row, so nothing set is out of sight.
+    expect(casting).toHaveAttribute('aria-expanded', 'false')
+    expect(casting).toHaveTextContent(/Evocation.*Components/)
+    expect(spell.queryByRole('combobox', { name: /^magic school/i })).not.toBeInTheDocument()
+    // A section with one optional field leaves it on the box, and no box hides anything else.
+    expect(spell.getByRole('button', { name: /^description/i })).toBeInTheDocument()
+    expect(spell.queryByRole('button', { name: /more fields/i })).not.toBeInTheDocument()
+
+    await user.click(casting)
+    expect(spell.getByRole('combobox', { name: /^magic school/i })).toBeInTheDocument()
+
+    // A part's title says its kind, so it is not a field anywhere on the part.
+    for (const button of screen.queryAllByRole('button', { name: /^more fields/i }))
+      await user.click(button)
+    expect(screen.queryByText(/^(effect kind|outcome path|order|id)$/i)).not.toBeInTheDocument()
+  }, 180_000)
+
+  it('marks a closed group that hides a missing value, and opens it when activation is refused', async () => {
+    const blank = authoredFormFactories.vehicle.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const user = userEvent.setup()
+    const saved = vi.fn()
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...blank, cost: { currencyId: srdSystemRecord.id } }}
+          mapId='vehicle'
+          rootKindLabel='Vehicle'
+          onSave={saved}
+        />
+      </TestRouterProvider>
+    )
+    const vehicle = await screen.findByRole('group', { name: 'Vehicle' }, { timeout: 20_000 })
+    const group = await within(vehicle).findByRole(
+      'button',
+      { name: /^cost and properties/i },
+      { timeout: 20_000 }
+    )
+    // A box nothing follows asks for nothing until activation is tried.
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    expect(group).not.toHaveAttribute('data-missing')
+
+    await user.click(screen.getByRole('button', { name: 'Activate' }))
+
+    await waitFor(() => expect(group).toHaveAttribute('aria-expanded', 'true'), { timeout: 10_000 })
+    expect(group).toHaveAttribute('data-missing', 'failed')
+    expect(within(vehicle).getByRole('button', { name: /^cost \b/i })).toBeInTheDocument()
+    expect(saved).not.toHaveBeenCalled()
+  }, 180_000)
+
   it('reads a stored "no growth" as blank and saves the record unchanged', async () => {
     const stored = JSON.parse(
       JSON.stringify(values, (_, value) => {

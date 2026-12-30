@@ -108,7 +108,8 @@ describe('arranging a list on the canvas', () => {
     )
 
     const root = await screen.findByRole('group', { name: barbarian.label })
-    await userEvent.click(await within(root).findByRole('button', { name: /^Features/ }))
+    await userEvent.click(await within(root).findByRole('button', { name: /^Advancement/ }))
+    await userEvent.click(within(root).getByRole('button', { name: /^Features/ }))
     const handles = () =>
       within(root)
         .getAllByRole('button', { name: /^Reorder / })

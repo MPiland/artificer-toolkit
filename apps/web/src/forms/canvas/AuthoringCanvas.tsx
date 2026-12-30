@@ -57,6 +57,7 @@ import {
 } from './authoringCanvasLayout'
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
+import { getGroupKeysHolding } from './canvasFieldGroups'
 import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
 
@@ -333,10 +334,14 @@ export const AuthoringCanvas = withForm({
         })
         // Open every grouped field that hides something still empty.
         const hiding = listMissing(currentModel, current).flatMap((entry) => {
-          const field = locateCanvasField(currentGraph, entry.fieldName)?.field
-          return field && (field.node.kind === 'GROUP' || field.node.type === 'RICH_TEXT')
-            ? [field.fieldName]
-            : []
+          const place = locateCanvasField(currentGraph, entry.fieldName)
+          if (!place?.field) return []
+          const { field, node } = place
+          const opensItself = field.node.kind === 'GROUP' || field.node.type === 'RICH_TEXT'
+          return [
+            ...getGroupKeysHolding(node, field.fieldName),
+            ...(opensItself ? [field.fieldName] : [])
+          ]
         })
         setExpanded((keys) => new Set([...keys, ...hiding]))
         const place = locateCanvasField(currentGraph, first.fieldName)

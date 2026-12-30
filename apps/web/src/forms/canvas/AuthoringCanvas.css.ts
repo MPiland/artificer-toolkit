@@ -347,6 +347,11 @@ export const addButton = style({
   }
 })
 
+export const openGroup = style([
+  openField,
+  { '@layer': { [app]: { paddingInline: foundationVars.space[2] } } }
+])
+
 export const settingsGroup = style({
   '@layer': {
     [app]: { display: 'flex', flexDirection: 'column' }
