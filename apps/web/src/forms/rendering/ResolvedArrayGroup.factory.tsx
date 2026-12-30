@@ -209,10 +209,12 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                           index
                         ])
                         const rowId = `${rowPrefix}:${getGroupRowKey(row, index)}`
+                        // A drawer row has no inline body, so it is never open on the page.
                         const isRowExpanded =
-                          collection.rowExpansion === 'expanded' ||
-                          expandedInlineRowIds.has(rowId) ||
-                          (renderAllSteps && rows.length === 1 && !usesCompactTable)
+                          !usesDrawerEditor &&
+                          (collection.rowExpansion === 'expanded' ||
+                            expandedInlineRowIds.has(rowId) ||
+                            (renderAllSteps && rows.length === 1 && !usesCompactTable))
                         const rowLabel = getCollectionRowLabel(node, row, index, rowScopeOf(index))
                         const rowBodyId = `authoring-group-row-${toCollectionDomId(rowId)}`
                         const usesFlatRow = usesFlatRows || usesCompactRows

@@ -205,9 +205,15 @@ describe('non-character authored domain layout coverage', () => {
       'Targeting Override',
       'Chosen Item'
     ])
-    // The outcome editor opens inside the path's result, on the same page.
-    await user.click(canvas().getAllByRole('button', { name: /Damage/ })[0]!)
-    await expectFields(['Damage Type', 'Outcome Group'])
+    // An outcome row opens in a drawer, so it must not look already opened on the page.
+    const damage = canvas().getAllByRole('button', { name: /Damage/ })[0]!
+    expect(damage).toHaveTextContent('Edit')
+    expect(damage).not.toHaveTextContent('Close')
+    await user.click(damage)
+    const drawer = within(await screen.findByRole('dialog', { name: /edit damage/i }))
+    for (const label of ['Damage Type', 'Damage Dice']) {
+      expect(await drawer.findAllByText(label), label).not.toHaveLength(0)
+    }
     const pages = within(await rail())
     expect(pages.queryAllByText('Range and targets')).toHaveLength(0)
     expect(pages.queryAllByText('Special cases')).toHaveLength(0)
