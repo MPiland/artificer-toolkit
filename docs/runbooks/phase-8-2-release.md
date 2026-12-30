@@ -179,7 +179,10 @@ below holds the target list, the read-only rollback captures to run first, and t
 (`scripts/managedSmoke.mjs`) with its signed-in SSR CPU outcome check (D75, D233, gate C2). Then:
 
 1. Confirm every target before deployment and preserve its current deployment identifier for rollback.
-   Staging upgrades in place and is never reset or reseeded (RELEASE-3.3). Before the first promotion,
+   Staging upgrades in place: its data is never emptied and loaded again (RELEASE-3.3). When a promotion
+   changes the SRD corpus, the owner runs the internal action `content/seed:seed` with `{}` from the
+   Convex dashboard after `Deploy Convex`; it replaces only the changed SRD records (D120), leaves
+   everything users made alone, and audits the result. Rehearse it on local data first. Before the first promotion,
    confirm read-only in the Convex dashboard that staging has no deployed functions and no tables (system
    tables aside), as RELEASE-3.T4 requires. If either is not empty, stop and run a narrowing diff of the
    stored schema first. Record the Convex source commit
