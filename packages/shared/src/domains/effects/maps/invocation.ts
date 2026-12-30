@@ -628,7 +628,6 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
 
     map
       .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.activation, ['kind', 'reactionTrigger', 'resourceUse'])
       .inSection(EFFECT_FIELD_SECTIONS.special, [
         'sparesCreatures',
         'ridesFeatureId',

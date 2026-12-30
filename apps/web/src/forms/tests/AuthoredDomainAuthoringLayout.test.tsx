@@ -161,6 +161,58 @@ describe('non-character authored domain layout coverage', () => {
     expect(await screen.findByRole('textbox', { name: /name/i })).toBeInTheDocument()
   })
 
+  it('keeps every effect editor field on its Details page, with Kind first', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    render(
+      <TestRouterProvider user={createAdvancedAuthoringUser()}>
+        {renderEditLayout('spell')}
+      </TestRouterProvider>
+    )
+    const rail = async () => screen.findByLabelText('Authoring steps navigation', { exact: false })
+    const open = async (name: string) => {
+      const items = await within(await rail()).findAllByText(name, {}, { timeout: 10000 })
+      await user.click(items.at(-1)!)
+    }
+    const canvas = () => within(screen.getByTestId('authoring-form-canvas'))
+    const expectFields = async (labels: readonly string[]) => {
+      for (const label of labels) {
+        expect(await canvas().findAllByText(label, {}, { timeout: 10000 }), label).not.toHaveLength(
+          0
+        )
+      }
+    }
+
+    await open('Effects')
+    const effects = await canvas().findAllByRole('button', { name: 'Saving Throw' })
+    await user.click(effects.at(-1)!)
+    await expectFields(['Kind', 'Trigger', 'Activation', 'Targeting'])
+    const [kind, trigger] = ['Kind', 'Trigger'].map(
+      (label) => canvas().getAllByText(label, { selector: 'label' })[0]!
+    )
+    expect(kind!.compareDocumentPosition(trigger!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    const paths = await canvas().findAllByText('On Save Failure', {}, { timeout: 10000 })
+    await user.click(paths.at(-1)!)
+    await expectFields([
+      'Outcome Path',
+      'Selection Model',
+      'Starts From',
+      'Outcome Group',
+      'Restrictions',
+      'Usage Limit',
+      'Range Override',
+      'Targeting Override',
+      'Chosen Item'
+    ])
+    // The outcome editor opens inside the path's result, on the same page.
+    await user.click(canvas().getAllByRole('button', { name: /Damage/ })[0]!)
+    await expectFields(['Damage Type', 'Outcome Group'])
+    const pages = within(await rail())
+    expect(pages.queryAllByText('Range and targets')).toHaveLength(0)
+    expect(pages.queryAllByText('Special cases')).toHaveLength(0)
+  }, 30_000)
+
   it('shows Back after advancing from the first create step', async () => {
     const user = userEvent.setup()
     useFixtureNodeRuntimeResolver()

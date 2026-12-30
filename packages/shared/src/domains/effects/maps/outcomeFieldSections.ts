@@ -39,7 +39,6 @@ const OUTCOME_SECTION_NODES = {
   special: [
     'followUpSaveFailureMarginRider',
     'actorRelationshipAppliesWhen',
-    'usesTriggeringWeaponDamageType',
     'recordsSource',
     'fleesSource',
     'endEffectsLevelCheck',
@@ -106,5 +105,5 @@ export const PathSections = {
     map
       .sectionRest(details)
       .inSection(reach, ['rangeOverride', 'targetingOverride'])
-      .inSection(special, ['groupType', 'restrictions', 'usage'])
+      .inSection(special, ['restrictions', 'usage'])
 }
