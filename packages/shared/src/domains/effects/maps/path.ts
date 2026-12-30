@@ -879,10 +879,17 @@ function registerOutcomeFields(
       'diceConfig',
       text(['diceConfig'], 'Dice Config', {
         constraints: { format: 'DICE' },
+        hiddenBehavior: 'CLEAR',
         requiredIf: true,
+        // A table's rows hold the dice; until scaling is chosen there is no table.
         showIf: and([
           damageOrHeal,
-          local.field(['scalingKind']).eq('NONE'),
+          not(
+            or([
+              local.field(['scalingKind']).eq('PER_LEVEL'),
+              local.field(['scalingKind']).eq('BREAKPOINTS')
+            ])
+          ),
           local.field(['valueKind']).eq('DICE')
         ])
       })
