@@ -242,7 +242,9 @@ export function dreadGazeEffect(
               radius: { amount: 20, unit: 'FEET' as const }
             }
           }
-        : { targeting: { selectionKind: 'SINGLE_TARGET' as const, dispositionKind: 'ANY' as const } })
+        : {
+            targeting: { selectionKind: 'SINGLE_TARGET' as const, dispositionKind: 'ANY' as const }
+          })
     },
     paths: dreadStrikePaths(blocks, 'SAVE')
   }
