@@ -6262,7 +6262,7 @@
         {
           "id": "RULES-3",
           "title": "A condition that simply lasts a while runs at the table, and SRD records carry their printed rules",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [
             "apps/session-worker/test/nativeRoomTimedSaveCondition.test.ts",
             "apps/web/src/forms/actions/activateUnautomatedEffects.test.tsx"
@@ -6288,8 +6288,17 @@
             {
               "id": "RULES-3.2",
               "text": "The 20 confirmed SRD errors in the effect audit match the printed rule, and every SRD condition whose text prints a repeat save or an early end authors it, so no SRD record gains a longer condition than it prints.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/source-data/src/srd/creatureGrappleRiders.test.ts",
+                "packages/source-data/src/srd/spellCastingTimes.test.ts",
+                "packages/source-data/src/srd/creatureStatBlocks.test.ts",
+                "apps/session-worker/test/nativeRoomSrdBreathCondition.test.ts",
+                "apps/session-worker/test/nativeRoomHitRiders.test.ts",
+                "packages/rules-runtime/src/__tests__/srdCreatureRulingActions.test.ts",
+                "packages/rules-runtime/src/__tests__/timedRulingPlan.test.ts",
+                "Merged m951 (9caba6e58) and m952 (12b1220d9)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6367,7 +6376,7 @@
             },
             {
               "id": "RULES-3.T4",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-3.2"],
               "wsjf": {
                 "bv": 8,
@@ -6377,8 +6386,7 @@
               },
               "text": "Correct the SRD records whose own data stops them running (such as Locate Creature, Locate Object, Dream, Symbol and Blink Dog Teleport) wherever the printed text supports a value, and leave the rest refused with a reason."
             }
-          ],
-          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
+          ]
         },
         {
           "id": "RULES-4",

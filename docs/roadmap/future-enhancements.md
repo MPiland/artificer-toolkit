@@ -517,7 +517,7 @@ The Fear Aura is authored as a start-of-turn save aura (the closed rule is delet
 
 ### SRD effects with no engine support yet (RULES-3 coverage check, 2026-12-29)
 
-These 18 SRD effects save and show their text, but the GM runs them. Activate says so for homebrew built the same way.
+These 19 SRD effects save and show their text, but the GM runs them. Activate says so for homebrew built the same way.
 
 - Falling: Slow Fall, Feather Fall.
 - Creating an ally or an animated object: Animate Dead, Simulacrum, Chain Devil Animate Chains.
@@ -530,8 +530,11 @@ These 18 SRD effects save and show their text, but the GM runs them. Activate sa
 - A freely arranged area of several cubes: Fire Storm.
 - A lasting plant portal: Transport via Plants.
 - A coating that later fire ignites: Oil (flask).
+- A wall or zone placed by a creature's action: Ice Devil Wall of Ice. Only Character actions reach zone placement.
 
 The Net's limit of one attack per turn is also unenforced for a wielder with Extra Attack.
+
+The limited uses printed on Night Hag Nightmare Haunting, Darkmantle Darkness Aura and Treant Animate Trees show on the creature, but using the action does not spend them.
 
 ### Margin-of-failure riders on direct saves (D149)
 
