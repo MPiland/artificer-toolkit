@@ -291264,7 +291264,7 @@ export declare const api: {
               | "VEHICLE";
             label: string;
           }>;
-          version: 1;
+          version: 2;
         }
       >;
     };
