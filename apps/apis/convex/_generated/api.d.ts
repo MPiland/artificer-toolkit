@@ -308927,7 +308927,6 @@ export declare const internal: {
               | "effect_paths"
               | "effect_result_block_outcomes"
               | "effect_result_blocks"
-              | "effects"
               | "equipment"
               | "equipment_effects"
               | "equipment_features"
