@@ -28,6 +28,7 @@ import {
   SELECTABLE_PREDICATE_CODES
 } from '#core'
 import { EFFECT_ID_NODE_MAP } from './effectId.js'
+import { createFacetAmountShowIf } from './facetAmounts.js'
 import { createFacetConditionNodeMap } from './facetCondition.js'
 import { createFacetExistsNodeMap, type FacetExistMin } from './facetExists.js'
 import { createFacetScopedNodeMap } from './facetScoped.js'
@@ -238,44 +239,10 @@ function createFacetPredicateNodeMap(
   ownerScope: 'PARENT' | 'BODY'
 ): NodeMap<PredicateConditionAuthored> {
   return facetPredicateNode.define(mapId, ({ map, logic, cond, data, nodes }) => {
-    const { and, or, not } = logic
+    const { and, or } = logic
     const local = cond.local()
     const predicateCode = local.field(['predicateCode'])
-    /** Predicates whose Min and Max amounts are plain numbers. */
-    const numericCodes = [
-      'SPELL_LEVEL',
-      'SAVING_THROW_DC',
-      'ARMOR_CLASS',
-      'HOLDER_CONCENTRATION_COUNT',
-      'CHARACTER_LEVEL',
-      'CLASS_LEVEL',
-      'ABILITY_SCORE',
-      'SAVING_THROW_ABILITY_BONUS'
-    ] as const
-    const numericPredicates = numericCodes.map((code) => predicateCode.eq(code))
-    const amountShowIf = or([
-      and([
-        predicateCode.eq('RANGE'),
-        or([
-          and([
-            local.field(['rangeKind']).contains(['DISTANCE']),
-            local.field(['authoringModeKind']).eq('SELECTED')
-          ]),
-          local.field(['authoringModeKind']).eq('ALL')
-        ])
-      ]),
-      and([
-        predicateCode.eq('DURATION'),
-        or([
-          and([
-            not(local.field(['durationKind']).onlyValues(['INSTANTANEOUS'])),
-            local.field(['authoringModeKind']).eq('SELECTED')
-          ]),
-          local.field(['authoringModeKind']).eq('ALL')
-        ])
-      ]),
-      ...numericPredicates
-    ])
+    const amountShowIf = createFacetAmountShowIf(cond, logic)
     const owner =
       ownerScope === 'PARENT' ? cond.parent<FacetExistMin>() : cond.ancestor<FacetExistMin>(3)
     const selection =
@@ -623,13 +590,13 @@ function createFacetPredicateNodeMap(
         number(['min'], 'Min Amount', {
           order: 3,
           requiredIf: true,
-          showIf: amountShowIf
+          showIf: amountShowIf('min')
         })
       )
       .set(
         'max',
         number(['max'], 'Max Amount', {
-          showIf: amountShowIf
+          showIf: amountShowIf('max')
         })
       )
       .set(

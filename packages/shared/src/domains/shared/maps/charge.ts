@@ -7,7 +7,7 @@ import {
   CHARGE_LIMIT_KIND,
   SOURCE_CHARGE_LIMIT_OPTION
 } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, type ConditionIfExpr } from '#utils'
 import { AllUnionFields } from 'type-fest'
 
 const chargeBonus = buildNodeMap<ChargeBonusAuthored>()
@@ -132,6 +132,11 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
     })
   )
 
+  // A "not equals" rule holds while its control is blank, so these also wait for a chosen limit
+  // kind. A field that already holds a value stays shown.
+  const limitKindChosenOr = (held: ConditionIfExpr) =>
+    or([not(local.field(['limitKind']).empty()), held])
+
   map
     .set(
       'resetKind',
@@ -145,7 +150,7 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
         {
           order: 1,
           requiredIf: true,
-          showIf: not(isSourceCharges),
+          showIf: and([not(isSourceCharges), limitKindChosenOr(local.holds(['resetKind']))]),
           hiddenBehavior: 'CLEAR'
         }
       )
@@ -179,7 +184,7 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
       groupArray(['bonuses'], 'Bonuses', () => CHARGE_BONUS_NODE_MAP, {
         presentation: 'inline',
         order: 2,
-        showIf: not(isSourceCharges),
+        showIf: and([not(isSourceCharges), limitKindChosenOr(local.holds(['bonuses']))]),
         hiddenBehavior: 'CLEAR'
       })
     )
@@ -277,7 +282,8 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
         order: 5,
         showIf: and([
           not(local.field(['limitKind']).eq(CHARGE_LIMIT_KIND.FIXED_AMOUNT)),
-          not(isSourceCharges)
+          not(isSourceCharges),
+          limitKindChosenOr(local.holds(['min']))
         ]),
         hiddenBehavior: 'CLEAR'
       })
@@ -288,7 +294,8 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
         order: 6,
         showIf: and([
           not(local.field(['limitKind']).eq(CHARGE_LIMIT_KIND.FIXED_AMOUNT)),
-          not(isSourceCharges)
+          not(isSourceCharges),
+          limitKindChosenOr(local.holds(['max']))
         ]),
         hiddenBehavior: 'CLEAR'
       })

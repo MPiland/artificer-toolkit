@@ -22,6 +22,7 @@ export type {
   NodeSelectSource,
   BuildNodeMap,
   EmptyObject,
+  NormalizeForAccess,
   CondPathFor,
   ConditionIfBuilder,
   ConditionIfExpr,
