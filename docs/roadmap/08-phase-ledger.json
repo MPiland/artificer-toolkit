@@ -6391,7 +6391,7 @@
         {
           "id": "RULES-4",
           "title": "Every effect path holds its results in one array",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "journeyTests": [],
           "journeyStatus": "internal",
           "origin": [
@@ -6415,8 +6415,14 @@
             {
               "id": "RULES-4.2",
               "text": "The rules engine turns selectionKind into a plain list of result blocks in one place, then applies them through one shared path; a validator refuses two paths that differ in nothing but their results.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/srdEffectCompileGolden.test.ts",
+                "packages/schema/src/__tests__/effect-schema-parsing.test.ts",
+                "apps/apis/convex/content/pathResultsConversion.test.ts",
+                "packages/rules-runtime/src/__tests__/reducedToZeroGate.test.ts",
+                "Merged m967 (bbaa73d62)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6443,7 +6449,7 @@
             },
             {
               "id": "RULES-4.T2",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-4.2"],
               "wsjf": {
                 "bv": 5,
