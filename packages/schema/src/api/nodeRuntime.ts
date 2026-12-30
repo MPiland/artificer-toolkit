@@ -94,8 +94,9 @@ export const nodeRuntimeNormalizeValuesRequestDtoSchema = lazySchema(() =>
       ...nodeRuntimeContextShape(),
       /**
        * The values before an interactive edit, sent only by an editor checking one field change.
-       * A path whose owning node differs between the two is cleared, so entries of the old node do
-       * not carry into the new one. Loading, activation and import do not send it.
+       * A populated group whose visible node has a different entry map than the visible group at
+       * the same path before is cleared, so entries of the old map do not carry into the new one.
+       * Loading, activation and import do not send it.
        */
       previousValues: z.optional(nodeRuntimeValuesDtoSchema)
     })
