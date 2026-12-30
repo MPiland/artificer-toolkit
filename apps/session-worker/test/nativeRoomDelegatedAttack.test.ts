@@ -80,16 +80,22 @@ const summonForm = () => {
   return form
 }
 
-/** Homebrew: Bless authored as a flat +2 where the spell rolls a d4, so no rolled die could carry it. */
-const WAR_CHANT = {
-  ...bless,
-  effects: [
-    withGrantModifiers(bless.effects?.[0], {
-      modifierKind: 'BONUS',
-      payload: { valueKind: 'FIXED', amount: 2 }
-    })
-  ]
-}
+/**
+ * Homebrew: Bless's attack bonus authored as a flat +2 where the spell rolls a d4, so no rolled die
+ * could carry it. Its bonus to saving throws is left out: a flat one names an ability.
+ */
+const warChantEffect = withGrantModifiers(bless.effects?.[0], {
+  modifierKind: 'BONUS',
+  payload: { valueKind: 'FIXED', amount: 2 }
+})
+for (const path of warChantEffect.paths)
+  if (path.selectionKind === 'FIXED')
+    for (const outcome of path.results[0].outcomes)
+      if (outcome.effectKind === 'APPLY_GRANT')
+        outcome.grants.modifiers = outcome.grants.modifiers?.filter(
+          ({ valueDomainCode }) => valueDomainCode === 'ATTACK_ROLL'
+        )
+const WAR_CHANT = { ...bless, effects: [warChantEffect] }
 
 /** The face the attack's d20 shows. */
 const NATURAL = 19
