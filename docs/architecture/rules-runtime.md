@@ -995,7 +995,8 @@ is spent by its own mechanism or by the GM. What gives a use back is the charge'
 a `MANUAL` charge and names its Recharge lifecycle definition, so the turn-start roll restores it; a printed
 N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's
 Creature long rest restores it; the GM restores anything else by hand. A Creature's X/day innate spell pool is a
-spell-grant charge, not a Feature charge, and stays `DAILY`, which no Creature rest restores.
+spell-grant charge authored `DAILY`. No Campaign clock reaches a Creature, so `planCreatureRest` gives every
+`DAILY` use back on a Creature long rest, and on no short rest.
 
 The command proceeds only when `acknowledgedWarnings` (part of its fingerprint) covers every current
 code; otherwise it is refused with `RULE_WARNINGS`. An override spends only what remains and
