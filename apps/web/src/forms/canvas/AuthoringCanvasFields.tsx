@@ -6,6 +6,7 @@ import { withForm } from '../app-form/AppForm'
 import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
 import { canRemoveObjectGroup } from '../rendering/collectionPresentation'
 import { FormRenderer } from '../rendering/FormRenderer'
+import { LabelHelp } from '../rendering/LabelHelp'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import { RequiredNote } from '../rendering/RequiredNote'
 import type { StructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
@@ -146,50 +147,57 @@ export const AuthoringCanvasFields = withForm({
 
                 return (
                   <div key={fieldName} data-field-name={fieldName}>
-                    <button
-                      type='button'
-                      className={styles.fieldRow}
-                      aria-expanded={isAbsentObject ? undefined : isOpen}
-                      data-missing={isMissing ? (isFailed ? 'failed' : 'to-fill') : undefined}
-                      aria-invalid={isFailed || undefined}
-                      disabled={isAbsentObject && guard.blocked}
-                      onClick={() => {
-                        if (isAbsentObject) {
-                          canvasForm.setFieldValue(
-                            fieldName,
-                            createDefaultAuthoringObjectItem(fieldNode)
-                          )
-                        }
-                        // A merged map's fields join the node, so there is nothing to open.
-                        if (!isMergedPart(fieldNode)) onToggle(fieldName)
-                      }}
+                    <LabelHelp
+                      at='row'
+                      help={fieldNode.description}
+                      label={fieldNode.label}
+                      required={fieldNode.required}
                     >
-                      <span className={styles.fieldRowLabel}>
-                        {fieldNode.label}
-                        {fieldNode.required ? <span aria-hidden='true'> *</span> : null}
-                      </span>
-                      <span className={styles.fieldRowValue}>
-                        {isMissing
-                          ? isInvalid
-                            ? 'Check value'
-                            : null
-                          : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
-                            (isAbsentObject ? 'Add' : 'Not set')}
-                      </span>
-                      {isAbsentObject ? (
-                        <Plus size={16} aria-hidden='true' />
-                      ) : (
-                        <ChevronDown
-                          size={16}
-                          className={styles.chevron}
-                          data-open={isOpen || undefined}
-                          aria-hidden='true'
-                        />
-                      )}
-                      {isMissing && !isInvalid ? (
-                        <RequiredNote failed={isFailed} label={fieldNode.label} />
-                      ) : null}
-                    </button>
+                      <button
+                        type='button'
+                        className={styles.fieldRow}
+                        aria-expanded={isAbsentObject ? undefined : isOpen}
+                        data-missing={isMissing ? (isFailed ? 'failed' : 'to-fill') : undefined}
+                        aria-invalid={isFailed || undefined}
+                        disabled={isAbsentObject && guard.blocked}
+                        onClick={() => {
+                          if (isAbsentObject) {
+                            canvasForm.setFieldValue(
+                              fieldName,
+                              createDefaultAuthoringObjectItem(fieldNode)
+                            )
+                          }
+                          // A merged map's fields join the node, so there is nothing to open.
+                          if (!isMergedPart(fieldNode)) onToggle(fieldName)
+                        }}
+                      >
+                        <span className={styles.fieldRowLabel}>
+                          {fieldNode.label}
+                          {fieldNode.required ? <span aria-hidden='true'> *</span> : null}
+                        </span>
+                        <span className={styles.fieldRowValue}>
+                          {isMissing
+                            ? isInvalid
+                              ? 'Check value'
+                              : null
+                            : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
+                              (isAbsentObject ? 'Add' : 'Not set')}
+                        </span>
+                        {isAbsentObject ? (
+                          <Plus size={16} aria-hidden='true' />
+                        ) : (
+                          <ChevronDown
+                            size={16}
+                            className={styles.chevron}
+                            data-open={isOpen || undefined}
+                            aria-hidden='true'
+                          />
+                        )}
+                        {isMissing && !isInvalid ? (
+                          <RequiredNote failed={isFailed} label={fieldNode.label} />
+                        ) : null}
+                      </button>
+                    </LabelHelp>
                     {isOpen && !isAbsentObject ? (
                       <div className={styles.openField}>
                         {renderFields(block, fieldNode.label, [fieldNode])}

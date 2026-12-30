@@ -110,7 +110,7 @@ function AddMenuOptions({
             .map(({ description, label, value }) => ({ description, label, kind: value }))
         : kindPath
           ? []
-          : [{ label: slot.label, description: undefined, kind: undefined }]
+          : [{ label: slot.label, description: slot.group.description, kind: undefined }]
     const usual = slot.group.authoring.part?.usualKinds?.[slot.ownerMapId] ?? []
     const rank = (kind?: string) => {
       const index = kind === undefined ? -1 : usual.indexOf(kind)

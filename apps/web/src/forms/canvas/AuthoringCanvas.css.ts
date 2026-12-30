@@ -111,10 +111,21 @@ export const nodeHeader = style({
   }
 })
 
+export const titleCell = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flex: 1,
+      alignItems: 'center',
+      gap: foundationVars.space[1],
+      minInlineSize: 0
+    }
+  }
+})
+
 export const nodeTitle = style({
   '@layer': {
     [app]: {
-      flex: 1,
       minInlineSize: 0,
       margin: 0,
       fontSize: foundationVars.typography.body.fontSize,

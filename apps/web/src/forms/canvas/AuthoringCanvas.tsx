@@ -369,6 +369,7 @@ export const AuthoringCanvas = withForm({
         return {
           id: row.id,
           label: row.label,
+          description: row.description,
           fieldNames: row.fieldNames,
           connected: row.connected,
           unlisted: row.unlisted,
@@ -414,6 +415,7 @@ export const AuthoringCanvas = withForm({
         zIndex: node.id === selectedId ? 1 : 0,
         data: {
           title: node.title,
+          description: node.description,
           parentTitle: parentTitleOf(node),
           kind: node.kind,
           kindUnlisted: node.kindUnlisted,

@@ -66,6 +66,7 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
         'Level',
         { kind: 'INLINE_OPTIONS', options: SPELL_LEVEL_OPTIONS },
         {
+          description: 'The lowest spell slot that can cast it. Cantrips use none.',
           requiredIf: true,
           constraints: { minimum: 0, maximum: 9 },
           section: SPELL_SECTIONS.basics,
@@ -93,7 +94,11 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
           kind: 'INLINE_OPTIONS',
           options: SPELL_ATTRIBUTE_OPTIONS
         },
-        { section: SPELL_SECTIONS.casting, order: 20 }
+        {
+          description: 'Special rules it follows, such as concentration or ritual casting.',
+          section: SPELL_SECTIONS.casting,
+          order: 20
+        }
       )
     )
     .set(
@@ -105,7 +110,11 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
           kind: 'INLINE_OPTIONS',
           options: SPELL_COMPONENT_OPTIONS
         },
-        { section: SPELL_SECTIONS.casting, order: 30 }
+        {
+          description: 'What the caster needs to say, do or hold to cast it.',
+          section: SPELL_SECTIONS.casting,
+          order: 30
+        }
       )
     )
     .set(
@@ -119,7 +128,11 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
             selectColumns: ['id', 'label']
           })
         },
-        { section: SPELL_SECTIONS.relationships, order: 10 }
+        {
+          description: 'Which classes can learn or prepare this spell.',
+          section: SPELL_SECTIONS.relationships,
+          order: 10
+        }
       )
     )
     .set(
@@ -133,12 +146,17 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
             selectColumns: ['id', 'label', 'description']
           })
         },
-        { section: SPELL_SECTIONS.casting, order: 10 }
+        {
+          description: 'Its school of magic, which some features and items react to.',
+          section: SPELL_SECTIONS.casting,
+          order: 10
+        }
       )
     )
     .set(
       'castingTime',
       groupObject(['castingTime'], 'Casting Time', () => CASTING_TIME_NODE_MAP, {
+        description: 'How long the caster spends casting before the spell happens.',
         presentation: 'inline',
         section: SPELL_SECTIONS.casting,
         order: 5,

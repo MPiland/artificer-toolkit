@@ -45,7 +45,15 @@ type PartMeta = NonNullable<CanvasGroup['authoring']['part']>
 /** A node still to be read from its map, with its place in the tree. */
 type Visit = Pick<
   CanvasNode,
-  'id' | 'parentId' | 'parentRow' | 'depth' | 'title' | 'removal' | 'isDetail' | 'sharedRecord'
+  | 'id'
+  | 'parentId'
+  | 'parentRow'
+  | 'depth'
+  | 'title'
+  | 'description'
+  | 'removal'
+  | 'isDetail'
+  | 'sharedRecord'
 > & {
   mapId: string
   group?: CanvasGroup
@@ -213,6 +221,7 @@ export function buildAuthoringCanvasGraph({
                     group: node,
                     context: childContext,
                     title: node.label,
+                    description: node.description,
                     removal: canRemoveObjectGroup(node, prefix || undefined)
                       ? { fieldName }
                       : undefined
@@ -279,6 +288,7 @@ export function buildAuthoringCanvasGraph({
         row: {
           id: select.fieldName,
           label: base && choice ? `${base}, ${choice.label.toLocaleLowerCase()}` : chosenLabel,
+          description: select.node.description,
           fieldNames: [select.fieldName],
           connected: opens,
           choice: select
@@ -292,6 +302,7 @@ export function buildAuthoringCanvasGraph({
                   parentRow: select.fieldName,
                   depth: depth + 1,
                   title: choice?.label ?? String(select.value),
+                  description: select.node.description,
                   isDetail: true,
                   kindUnlisted: false,
                   blocks: [{ fieldPathPrefix: prefix || undefined, scope, context, fields: held }],

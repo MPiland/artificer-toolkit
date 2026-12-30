@@ -11,6 +11,7 @@ import {
   ToggleField
 } from '../fields/AppFormFields'
 import { useAuthoringSession } from '../layout/AuthoringFormContext'
+import { LabelHelp } from './LabelHelp'
 import { toAuthoringFieldName } from '../utils/pathUtils'
 import { isMissingRequiredValue } from '../validation/authoringProgress'
 import { getFormatError } from '../validation/formValidation'
@@ -62,80 +63,90 @@ export function ResolvedInputControl({
     readOnly
   }
 
-  switch (node.type) {
-    case 'TEXT':
-      return <TextField {...commonProps} />
-    case 'NUMBER':
-      return <NumberField {...commonProps} />
-    case 'TOGGLE':
-      return (
-        <ToggleField
-          {...commonProps}
-          changePending={structuralChangeGuard.blocked}
-          onChangeRequest={(nextValue, commit) =>
-            structuralChangeGuard.request({
-              commit,
-              fieldName,
-              label: node.label,
-              nextValue
-            })
-          }
-        />
-      )
-    case 'RICH_TEXT':
-      return (
-        <div className={styles.wideField}>
-          <RichTextField {...commonProps} />
-        </div>
-      )
-    case 'SELECT_SINGLE':
-      return (
-        <SelectField
-          {...commonProps}
-          changePending={structuralChangeGuard.blocked}
-          data={node.options}
-          blankMeans={node.blankMeans}
-          onChangeRequest={(nextValue, commit) =>
-            structuralChangeGuard.request({
-              commit,
-              fieldName,
-              label: node.label,
-              nextValue
-            })
-          }
-        />
-      )
-    case 'SELECT_NUMBER':
-      return (
-        <NumberSelectField
-          {...commonProps}
-          changePending={structuralChangeGuard.blocked}
-          data={node.options}
-          onChangeRequest={(nextValue, commit) =>
-            structuralChangeGuard.request({
-              commit,
-              fieldName,
-              label: node.label,
-              nextValue
-            })
-          }
-        />
-      )
-    case 'SELECT_MULTI':
-      return (
-        <MultiSelectField
-          {...commonProps}
-          changePending={structuralChangeGuard.blocked}
-          data={node.options}
-          onChangeRequest={(nextValue, commit) =>
-            structuralChangeGuard.request({
-              commit,
-              fieldName,
-              label: node.label,
-              nextValue
-            })
-          }
-        />
-      )
+  const renderControl = () => {
+    switch (node.type) {
+      case 'TEXT':
+        return <TextField {...commonProps} />
+      case 'NUMBER':
+        return <NumberField {...commonProps} />
+      case 'TOGGLE':
+        return (
+          <ToggleField
+            {...commonProps}
+            changePending={structuralChangeGuard.blocked}
+            onChangeRequest={(nextValue, commit) =>
+              structuralChangeGuard.request({
+                commit,
+                fieldName,
+                label: node.label,
+                nextValue
+              })
+            }
+          />
+        )
+      case 'RICH_TEXT':
+        return <RichTextField {...commonProps} />
+      case 'SELECT_SINGLE':
+        return (
+          <SelectField
+            {...commonProps}
+            changePending={structuralChangeGuard.blocked}
+            data={node.options}
+            blankMeans={node.blankMeans}
+            onChangeRequest={(nextValue, commit) =>
+              structuralChangeGuard.request({
+                commit,
+                fieldName,
+                label: node.label,
+                nextValue
+              })
+            }
+          />
+        )
+      case 'SELECT_NUMBER':
+        return (
+          <NumberSelectField
+            {...commonProps}
+            changePending={structuralChangeGuard.blocked}
+            data={node.options}
+            onChangeRequest={(nextValue, commit) =>
+              structuralChangeGuard.request({
+                commit,
+                fieldName,
+                label: node.label,
+                nextValue
+              })
+            }
+          />
+        )
+      case 'SELECT_MULTI':
+        return (
+          <MultiSelectField
+            {...commonProps}
+            changePending={structuralChangeGuard.blocked}
+            data={node.options}
+            onChangeRequest={(nextValue, commit) =>
+              structuralChangeGuard.request({
+                commit,
+                fieldName,
+                label: node.label,
+                nextValue
+              })
+            }
+          />
+        )
+    }
   }
+  if (columnName) return renderControl()
+  const control = (
+    <LabelHelp
+      at={node.type === 'TOGGLE' ? 'toggle' : 'field'}
+      help={node.description}
+      label={node.label}
+      required={node.required}
+    >
+      {renderControl()}
+    </LabelHelp>
+  )
+  return node.type === 'RICH_TEXT' ? <div className={styles.wideField}>{control}</div> : control
 }

@@ -597,9 +597,40 @@ describe('Authoring canvas', () => {
     )
     await pressSave()
     await waitFor(() => expect(damageType).toHaveAttribute('aria-invalid', 'true'))
+    // Its help sits beside the row's label, and asking for it opens no menu.
+    await user.click(within(connector()).getByRole('button', { name: 'About Scaling' }))
+    expect(await screen.findByText('How the amount goes up at higher levels.')).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument()
     // An optional row is never asked for, not even by a refused activation.
     expect(connector()).not.toHaveAttribute('data-missing')
     expect(within(connector()).queryByText(/required/i)).not.toBeInTheDocument()
+  }, 180_000)
+
+  it('explains a field from its node map without opening the row it sits on', async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const { user } = await renderCanvas(blank, 'Spell')
+    const spell = await screen.findByRole('group', { name: 'Spell' }, { timeout: 20_000 })
+    const row = await within(spell).findByRole(
+      'button',
+      { name: /^casting time/i },
+      { timeout: 20_000 }
+    )
+    const about = within(spell).getByRole('button', { name: 'About Casting Time' })
+    expect(row).not.toContainElement(about)
+
+    await user.click(about)
+    expect(
+      await screen.findByText('How long the caster spends casting before the spell happens.')
+    ).toBeInTheDocument()
+    // The row is still only offered: nothing was added by asking about it.
+    expect(row).toHaveTextContent('Add')
+    expect(within(spell).queryByRole('combobox', { name: /^unit/i })).not.toBeInTheDocument()
+
+    // A dropdown says it the same way, and a name that says enough has no icon.
+    expect(within(spell).getByRole('button', { name: 'About Level' })).toBeInTheDocument()
+    expect(within(spell).queryByRole('button', { name: 'About Name' })).not.toBeInTheDocument()
   }, 180_000)
 
   it('reads a stored "no growth" as blank and saves the record unchanged', async () => {

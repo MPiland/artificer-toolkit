@@ -650,6 +650,7 @@ async function resolveNode(
     label: node.label,
     visible,
     required,
+    description: node.description,
     hiddenBehavior: node.hiddenBehavior ?? 'KEEP',
     clearPaths: nodeClearPaths
   }

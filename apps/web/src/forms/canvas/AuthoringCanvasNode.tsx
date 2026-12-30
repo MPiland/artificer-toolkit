@@ -1,3 +1,4 @@
+import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import { useEffect } from 'react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { ActionIcon } from '@mantine/core'
@@ -8,7 +9,7 @@ import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import * as styles from './AuthoringCanvas.css'
 
 export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowNode>) {
-  const { isDetail, kindUnlisted, onRemove, parentTitle, rows, title } = data
+  const { description, isDetail, kindUnlisted, onRemove, parentTitle, rows, title } = data
   const { Icon, tone } = data.isRoot ? ROOT_PART_ICON : getCanvasPartIcon(data.kind)
 
   // Lines start at the rows' connectors, which React Flow only measures again when asked.
@@ -39,7 +40,10 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
       />
       <div className={styles.nodeHeader}>
         <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
-        <h2 className={styles.nodeTitle}>{title}</h2>
+        <div className={styles.titleCell}>
+          <h2 className={styles.nodeTitle}>{title}</h2>
+          {description ? <HelpIcon label={title}>{description}</HelpIcon> : null}
+        </div>
         {kindUnlisted ? <span className={styles.warningBadge}>Not offered here</span> : null}
         {onRemove ? (
           <ActionIcon
@@ -65,6 +69,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
               data-row-fields={row.fieldNames.join(' ')}
             >
               <span className={styles.portLabel}>{row.label}</span>
+              {row.description ? <HelpIcon label={row.label}>{row.description}</HelpIcon> : null}
               {row.unlisted ? <span className={styles.warningBadge}>Not offered here</span> : null}
               {row.missing ? (
                 <RequiredNote failed={row.missing === 'failed'} label={row.label} />

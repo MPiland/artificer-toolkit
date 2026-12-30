@@ -3,6 +3,8 @@ import type { Node } from '@xyflow/react'
 
 export type AuthoringCanvasNodeData = {
   title: string
+  /** The help of what the title names. */
+  description?: string
   parentTitle?: string
   kind?: string
   kindUnlisted: boolean
@@ -13,6 +15,7 @@ export type AuthoringCanvasNodeData = {
   rows: readonly {
     id: string
     label: string
+    description?: string
     fieldNames: readonly string[]
     connected: boolean
     unlisted?: boolean

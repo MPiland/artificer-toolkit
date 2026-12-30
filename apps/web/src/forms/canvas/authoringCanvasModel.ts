@@ -63,6 +63,8 @@ export type CanvasRow = {
   /** Unique within its node. */
   id: string
   label: string
+  /** The help of the field the row stands for. */
+  description?: string
   /** Form fields this row stands for, used to show and find what is still missing. */
   fieldNames: readonly string[]
   connected: boolean
@@ -98,6 +100,8 @@ export type CanvasNode = {
   parentRow?: string
   depth: number
   title: string
+  /** The help of what the title names. */
+  description?: string
   /** Settings that describe the parent, not something that happens after it. */
   isDetail?: boolean
   /** Settings several effects of one result share. */
