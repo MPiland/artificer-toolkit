@@ -2756,8 +2756,22 @@ describe('a grant beside GM rulings, on a list of chosen creatures (SPELLS-4.T2a
     expect(sourceEntryBindings).toEqual([expect.objectContaining({ nodeId: nodes[1]!.id })])
   })
 
-  it('refuses a sequence with two executable outcomes', () => {
-    expect(compiledCast(withRulingsAsGrants(PASS_WITHOUT_TRACE))).toBeNull()
+  it('holds the grants of one result block as one grant (RULES-5.2)', () => {
+    const entry = compiledCastEntry(withRulingsAsGrants(PASS_WITHOUT_TRACE))
+    expect(entry?.compilation.activeEffectPlan).toMatchObject({
+      initialRemaining: 600,
+      modifierGrantContribution: {
+        modifiers: [
+          { valueDomainCode: 'SKILL_MODIFIER', modifierKind: 'BONUS' },
+          { valueDomainCode: 'SKILL_MODIFIER', modifierKind: 'BONUS' }
+        ]
+      }
+    })
+    const plan = entry?.compilation.executionPlan
+    if (plan?.kind !== 'SINGLE_GRAPH') throw new Error('Expected one direct graph.')
+    expect(plan.published.definition.nodes.map((node) => node.operation.key)).toEqual([
+      'dnd5e.modifier-grant-proposal'
+    ])
   })
 
   it('refuses a list with no cap that names a creature more than once', () => {
