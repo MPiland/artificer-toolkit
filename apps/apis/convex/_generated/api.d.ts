@@ -276,6 +276,7 @@ export declare const api: {
               }
             | {
                 authoring: { exposure: "author" | "system" };
+                blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
                   format?: "DICE";
@@ -303,6 +304,7 @@ export declare const api: {
               }
             | {
                 authoring: { exposure: "author" | "system" };
+                blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
                   format?: "DICE";
@@ -330,6 +332,7 @@ export declare const api: {
               }
             | {
                 authoring: { exposure: "author" | "system" };
+                blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
                   format?: "DICE";
