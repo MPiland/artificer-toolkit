@@ -37,8 +37,9 @@ import { createResolvedCollectionOverview } from './ResolvedCollectionOverview.f
 import { captureGroupEditorSnapshot } from './groupEditorTransaction'
 import { AuthoringValidationAlert } from './AuthoringValidationAlert'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
+import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmationModal'
 import * as styles from './FormRenderer.css'
-import { Alert, Button, Group, Loader, Modal, Stack, Text } from '@mantine/core'
+import { Alert, Button, Loader, Stack, Text } from '@mantine/core'
 import { CircleHelp } from 'lucide-react'
 import { AuthoringArtworkControl } from '../AuthoringArtworkControl'
 
@@ -67,8 +68,6 @@ type SharedRendererProps = {
 function isSameAuthoringLabel(left: string, right: string) {
   return left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase()
 }
-
-const clearedFields = new Intl.ListFormat('en', { type: 'conjunction' })
 
 export function FormRenderer<TValues extends object>({
   defaultValues
@@ -289,25 +288,7 @@ export function FormRenderer<TValues extends object>({
       }, [registersStagedEditorState, stagedEditor.setGroupEditor])
 
       const structuralChangeConfirmationModal = ownsStructuralChangeGuard ? (
-        <Modal
-          centered
-          closeOnClickOutside={false}
-          opened={Boolean(structuralChangeGuard.confirmation)}
-          onClose={structuralChangeGuard.cancel}
-          title='Clear values?'
-        >
-          <Text size='sm'>
-            {`Changing ${structuralChangeGuard.confirmation?.label ?? 'this field'} will clear ${clearedFields.format(structuralChangeGuard.confirmation?.clearLabels ?? [])}.`}
-          </Text>
-          <Group justify='flex-end' mt='md'>
-            <Button type='button' variant='default' onClick={structuralChangeGuard.cancel}>
-              Cancel
-            </Button>
-            <Button type='button' color='red' onClick={structuralChangeGuard.confirm}>
-              Clear and continue
-            </Button>
-          </Group>
-        </Modal>
+        <StructuralChangeConfirmationModal guard={structuralChangeGuard} />
       ) : null
 
       const resolutionAlert = resolutionError ? (
