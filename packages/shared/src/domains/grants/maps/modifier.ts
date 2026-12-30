@@ -20,6 +20,8 @@ import {
   ROLLED_DIE_TIMING_OPTIONS,
   SCALING_AMOUNT_OPTIONS,
   SHAPE_KIND_OPTIONS,
+  UNPUBLISHABLE_MODIFIER_KINDS,
+  UNPUBLISHABLE_VALUE_DOMAINS,
   VALUE_DOMAIN_OPTIONS
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
@@ -39,6 +41,7 @@ import {
   type ModifierGrantUnion,
   type ModifierPayload
 } from './modifierPayloadParts.js'
+import { offeredOrHeld } from './offeredOrHeld.js'
 import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type ModifierDomain = ModifierGrantUnion['domain']
@@ -1387,10 +1390,7 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
         selectSingle(
           ['valueDomainCode'],
           'Value Domain',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: VALUE_DOMAIN_OPTIONS
-          },
+          offeredOrHeld(['valueDomainCode'], VALUE_DOMAIN_OPTIONS, UNPUBLISHABLE_VALUE_DOMAINS),
           { section: MODIFIER_GRANT_SECTIONS.modifier, order: 30, requiredIf: true }
         )
       )
@@ -1399,10 +1399,7 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
         selectSingle(
           ['modifierKind'],
           'Modifier Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: MODIFIER_KIND_OPTIONS
-          },
+          offeredOrHeld(['modifierKind'], MODIFIER_KIND_OPTIONS, UNPUBLISHABLE_MODIFIER_KINDS),
           { section: MODIFIER_GRANT_SECTIONS.modifier, order: 40, requiredIf: true }
         )
       )
