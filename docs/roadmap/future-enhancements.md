@@ -515,6 +515,24 @@ Damage a Warding Bond mirrors to its source applies hit points and defeat only. 
 
 The Fear Aura is authored as a start-of-turn save aura (the closed rule is deleted). Matching the full SRD rule needs four generic zone options: a placement filter by disposition relative to the source, a zone condition that ends at the start of the target's next turn, per-zone, per-target immunity for the rest of the Encounter after a made save, and suppression while the source is incapacitated (generalizing the defeated rule).
 
+### SRD effects with no engine support yet (RULES-3 coverage check, 2026-12-29)
+
+These 18 SRD effects save and show their text, but the GM runs them. Activate says so for homebrew built the same way.
+
+- Falling: Slow Fall, Feather Fall.
+- Creating an ally or an animated object: Animate Dead, Simulacrum, Chain Devil Animate Chains.
+- Outcomes on objects: Climber's Kit, Manacles, Secret Chest.
+- An aura whose made save grants 24-hour immunity: Hezrou Stench, Pit Fiend Fear Aura, Sea Hag Horrific Appearance.
+- Darkness attached to its source: Darkmantle Darkness Aura.
+- Illusory duplicates: Cloaker Phantasms.
+- Teleport at a movement cost: Dryad Tree Stride.
+- Temporary hit points with a duration: False Life.
+- A freely arranged area of several cubes: Fire Storm.
+- A lasting plant portal: Transport via Plants.
+- A coating that later fire ignites: Oil (flask).
+
+The Net's limit of one attack per turn is also unenforced for a wielder with Extra Attack.
+
 ### Margin-of-failure riders on direct saves (D149)
 
 The failure-margin rider is wired only on follow-up saves. Direct-save actions that author one (Medusa, Mummy and Ghost gazes, Homunculus) fail closed at compile until the direct save path learns the same margin node.
