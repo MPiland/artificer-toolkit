@@ -84,20 +84,17 @@ describe('fields a record can hold are shown', () => {
     }
   )
 
-  it.each(['HEAL', 'DAMAGE'])(
-    'asks which level a per-level %s pool counts',
-    async (effectKind) => {
-      const values = {
-        effectKind,
-        valueKind: 'POOL',
-        scalingKind: 'PER_LEVEL',
-        scalingSource: 'CLASS_LEVEL'
-      }
-      const fields = await shown('outcome', values)
-      expect(fields).toContain('scalingSource')
-      expect(fields).toContain('classId')
+  it.each(['HEAL', 'DAMAGE'])('asks which level a per-level %s pool counts', async (effectKind) => {
+    const values = {
+      effectKind,
+      valueKind: 'POOL',
+      scalingKind: 'PER_LEVEL',
+      scalingSource: 'CLASS_LEVEL'
     }
-  )
+    const fields = await shown('outcome', values)
+    expect(fields).toContain('scalingSource')
+    expect(fields).toContain('classId')
+  })
 })
 
 describe('values the node maps hide', () => {
