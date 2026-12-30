@@ -853,6 +853,10 @@ describe('Authoring canvas', () => {
     // The save is now followed by a box and asks; the new box does not yet.
     await waitFor(() => expect(saveAbility).toHaveAccessibleDescription('Required'))
     expect(damageType).not.toHaveAccessibleDescription('Required')
+    // An optional field has one home, its group, even where a hidden rule shares its path.
+    expect(
+      within(await group(damage)).queryByRole('textbox', { name: /^multiplier/i })
+    ).not.toBeInTheDocument()
     expect(screen.queryByText(/\d+ required/)).not.toBeInTheDocument()
 
     await pressSave()

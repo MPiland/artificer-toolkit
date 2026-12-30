@@ -16,10 +16,10 @@ export type CanvasFieldGroup = {
 
 /** The node map's own section for a field, where it names one. */
 function getFieldSection(block: CanvasBlock, field: CanvasField) {
-  const path = field.node.path.join('.')
+  // By id: a hidden node of the same map may store to the same path.
   const section = block.scope.steps
     .flatMap((step) => step.sections)
-    .find((candidate) => candidate.nodes.some((node) => node.path.join('.') === path))
+    .find((candidate) => candidate.nodes.some((node) => node.id === field.node.id))
   return section?.id === UNNAMED_SECTION_ID ? undefined : section
 }
 

@@ -102,6 +102,8 @@ function summarizeList(
     const item = getCollectionPresentation(node).itemLabel.toLocaleLowerCase()
     return `${rows.length} ${rows.length === 1 ? item : pluralizeLabel(item)}`
   }
+  // A list short enough to name in full needs no count.
+  if (names.length === rows.length && rows.length <= NAMED_IN_SUMMARY) return names.join(', ')
   return `${rows.length}: ${names.join(', ')}${rows.length > NAMED_IN_SUMMARY ? '...' : ''}`
 }
 

@@ -393,6 +393,7 @@ export const AuthoringCanvas = withForm({
         return {
           id: row.id,
           label: row.label,
+          value: row.value,
           description: row.description,
           fieldNames: row.fieldNames,
           connected: row.connected,

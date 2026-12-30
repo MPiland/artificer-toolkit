@@ -259,10 +259,13 @@ export const fieldRowLabel = style({
 export const fieldRowValue = style({
   '@layer': {
     [app]: {
+      // Two lines before a summary is cut, so that the names in it can be read.
+      display: '-webkit-box',
+      WebkitBoxOrient: 'vertical',
+      WebkitLineClamp: 2,
       overflow: 'hidden',
+      overflowWrap: 'anywhere',
       textAlign: 'end',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
       selectors: {
         [`${fieldRow}[data-missing="to-fill"] &`]: { color: foundationVars.color.text.accent },
         [`${fieldRow}[data-missing="failed"] &`]: { color: foundationVars.color.status.danger }
@@ -520,6 +523,10 @@ globalStyle(`${fields} > [data-section-surface] > section > div:first-child`, { 
 
 // Half a node is too narrow for chips, and a longer choice should end in an ellipsis.
 globalStyle(`${fields} .mantine-MultiSelect-root, ${fields} div:has(> .mantine-MultiSelect-root)`, {
+  '@layer': { [app]: { gridColumn: '1 / -1' } }
+})
+// A switch carries its whole question beside it.
+globalStyle(`${fields} .mantine-Switch-root, ${fields} div:has(> .mantine-Switch-root)`, {
   '@layer': { [app]: { gridColumn: '1 / -1' } }
 })
 globalStyle(`${fields} input`, { '@layer': { [app]: { textOverflow: 'ellipsis' } } })
