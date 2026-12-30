@@ -477,19 +477,21 @@ describe('Authoring canvas', () => {
     const quietBox = async (title: RegExp) => {
       const box = await findGroup(title)
       await within(box).findByRole('button', { name: /^range/i }, { timeout: 20_000 })
-      expect(within(box).queryByText(/To fill in|Required/)).not.toBeInTheDocument()
+      expect(within(box).queryByText(/Required/)).not.toBeInTheDocument()
       expect(box.querySelector('[data-missing]')).toBeNull()
-      expect(within(box).queryByPlaceholderText('To fill in')).not.toBeInTheDocument()
+      expect(
+        within(box).queryByRole('combobox', { description: 'Required' })
+      ).not.toBeInTheDocument()
     }
     const expectQuietSpell = () => {
-      expect(level).not.toHaveAttribute('placeholder', 'To fill in')
+      expect(level).not.toHaveAccessibleDescription('Required')
       expect(castingTime).not.toHaveAttribute('data-missing')
     }
 
     expectQuietSpell()
     await addEffect(/^Saving Throw/)
     await quietBox(saving)
-    expect(level).toHaveAttribute('placeholder', 'To fill in')
+    expect(level).toHaveAccessibleDescription('Required')
     expect(castingTime).toHaveAttribute('data-missing', 'to-fill')
 
     // A second box after the spell does not make its other box ask.
@@ -498,7 +500,7 @@ describe('Authoring canvas', () => {
     await quietBox(saving)
 
     await select(user, spell, /^level/i, /^Cantrip/)
-    expect(level).not.toHaveAttribute('placeholder', 'To fill in')
+    expect(level).not.toHaveAccessibleDescription('Required')
     expect(castingTime).toHaveAttribute('data-missing', 'to-fill')
 
     for (const trigger of ['Saving Throw', 'Melee Spell Attack']) {
@@ -522,6 +524,87 @@ describe('Authoring canvas', () => {
       'true'
     )
     expect(saved).toHaveLength(0)
+  }, 180_000)
+
+  it('says the same thing on every kind of control, needed and then refused', async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const { user, pressSave } = await renderCanvas(blank, 'Spell')
+    await user.click(await screen.findByRole('button', { name: /^Add effect/ }))
+    fireEvent.click(
+      await screen.findByRole('option', { name: /^Saving Throw/ }, { timeout: 20_000 })
+    )
+    const textInput = node('Spell').getByRole('textbox', { name: /^name/i })
+    const dropdown = await node('Spell').findByRole(
+      'combobox',
+      { name: /^level/i },
+      { timeout: 20_000 }
+    )
+    const row = node('Spell').getByRole('button', { name: /^casting time/i })
+
+    for (const control of [textInput, dropdown]) {
+      await waitFor(() => expect(control).toHaveAccessibleDescription('Required'))
+      expect(control).not.toHaveAttribute('aria-invalid', 'true')
+    }
+    expect(row).toHaveAttribute('data-missing', 'to-fill')
+    expect(within(row).getByText('Required')).toBeInTheDocument()
+    expect(row).not.toHaveAttribute('aria-invalid')
+    // Leaving a blank control is not a refusal, and a value clears the state at once.
+    await user.type(textInput, 'a')
+    expect(textInput).not.toHaveAccessibleDescription('Required')
+    await user.clear(textInput)
+    await user.tab()
+    expect(textInput).toHaveAccessibleDescription('Required')
+    expect(textInput).not.toHaveAttribute('aria-invalid', 'true')
+
+    await pressSave()
+    await waitFor(() => expect(textInput).toHaveAttribute('aria-invalid', 'true'))
+    expect(textInput).toHaveAccessibleDescription('Name is required.')
+    expect(dropdown).toHaveAttribute('aria-invalid', 'true')
+    expect(dropdown).toHaveAccessibleDescription('Level is required.')
+    expect(row).toHaveAttribute('data-missing', 'failed')
+    expect(row).toHaveAttribute('aria-invalid', 'true')
+    expect(within(row).getByText('Casting Time is required.')).toBeInTheDocument()
+    expect(node('Spell').queryByText('Required')).not.toBeInTheDocument()
+  }, 180_000)
+
+  it('asks for results and rows in both states, on the boxes and their connector rows', async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const { user, pressSave } = await renderCanvas(blank, 'Spell')
+    // What is added after a refusal is only needed until the next one.
+    await pressSave()
+    await user.click(await screen.findByRole('button', { name: /^Add effect/ }))
+    fireEvent.click(
+      await screen.findByRole('option', { name: /^Saving Throw/ }, { timeout: 20_000 })
+    )
+    const save = await screen.findByRole(
+      'group',
+      { name: /^Saving Throw, under/ },
+      { timeout: 20_000 }
+    )
+    await within(save).findByText('Required: at least one result', {}, { timeout: 20_000 })
+    await pressSave()
+    expect(
+      await within(save).findByText('At least one result is required.', {}, { timeout: 20_000 })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Add to On Save Failure' }))
+    fireEvent.click(await screen.findByRole('option', { name: /^Damage/ }, { timeout: 20_000 }))
+    const damage = await screen.findByRole('group', { name: /^Damage, under/ }, { timeout: 20_000 })
+    const connector = () =>
+      within(damage)
+        .getByRole('button', { name: 'Choose Grows with level' })
+        .closest('li') as HTMLElement
+    await waitFor(() => expect(connector()).toHaveAttribute('data-missing', 'to-fill'), {
+      timeout: 20_000
+    })
+    expect(within(connector()).getByText('Required')).toBeInTheDocument()
+    await pressSave()
+    await waitFor(() => expect(connector()).toHaveAttribute('data-missing', 'failed'))
+    expect(within(connector()).getByText('Grows with level is required.')).toBeInTheDocument()
   }, 180_000)
 
   it('marks what is left to fill in, and opens scaling as a detail of the damage', async () => {
@@ -577,7 +660,7 @@ describe('Authoring canvas', () => {
       { timeout: 20_000 }
     )
     // Nothing follows the save yet, so its blank fields do not ask.
-    expect(saveAbility).not.toHaveAttribute('placeholder', 'To fill in')
+    expect(saveAbility).not.toHaveAccessibleDescription('Required')
     expect(saveAbility).toBeRequired()
     expect(saveAbility).not.toHaveAttribute('aria-invalid', 'true')
 
@@ -585,7 +668,7 @@ describe('Authoring canvas', () => {
       await screen.findByRole('button', { name: 'Add to On Save Success' })
     ).toBeInTheDocument()
     const needed = within(await group(saving))
-    expect(needed.queryByText(/To fill in/)).not.toBeInTheDocument()
+    expect(needed.queryByText(/Required/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add to On Save Failure' }))
     await pickPart(/^Damage/)
     const damage = /^Damage, under On Save Failure$/
@@ -596,8 +679,8 @@ describe('Authoring canvas', () => {
       { timeout: 20_000 }
     )
     // The save is now followed by a box and asks; the new box does not yet.
-    await waitFor(() => expect(saveAbility).toHaveAttribute('placeholder', 'To fill in'))
-    expect(damageType).not.toHaveAttribute('placeholder', 'To fill in')
+    await waitFor(() => expect(saveAbility).toHaveAccessibleDescription('Required'))
+    expect(damageType).not.toHaveAccessibleDescription('Required')
     expect(screen.queryByText(/\d+ required/)).not.toBeInTheDocument()
 
     await pressSave()
@@ -615,7 +698,7 @@ describe('Authoring canvas', () => {
       name: /^amount$/i
     })
     expect(blankAmount).toHaveValue('')
-    expect(blankAmount).toHaveAttribute('placeholder', 'To fill in')
+    expect(blankAmount).toHaveAccessibleDescription('Required')
     await choose(damage, /^amount type/i, /^Dice/)
 
     // The dice are asked at once, while scaling is still blank, and they must read as dice.
@@ -624,7 +707,7 @@ describe('Authoring canvas', () => {
     })
     expect(within(await group(damage)).getAllByRole('textbox', { name: /dice/i })).toHaveLength(1)
     expect(blankDice).toHaveValue('')
-    expect(blankDice).toHaveAttribute('placeholder', 'To fill in')
+    expect(blankDice).toHaveAccessibleDescription('Required')
     expect(
       within(await group(damage)).getByRole('button', { name: 'Choose Grows with level' })
     ).toBeInTheDocument()

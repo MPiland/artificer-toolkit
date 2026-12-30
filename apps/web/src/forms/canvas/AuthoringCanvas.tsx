@@ -432,7 +432,7 @@ export const AuthoringCanvas = withForm({
                 })
             : undefined,
           fields: (
-            <MissingFieldMarking value={isAsking ? failedNames : undefined}>
+            <MissingFieldMarking value={isAsking ? failedNames : null}>
               <AuthoringCanvasFields
                 form={form}
                 editedFieldNames={editedFieldNames}

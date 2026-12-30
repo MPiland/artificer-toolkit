@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { ActionIcon } from '@mantine/core'
 import { Trash2 } from 'lucide-react'
+import { RequiredNote } from '../rendering/RequiredNote'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import * as styles from './AuthoringCanvas.css'
@@ -54,13 +55,8 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
         ) : null}
       </div>
       <div className={`${styles.nodeBody} nopan`}>{data.fields}</div>
-      {data.missingResult ? (
-        <p className={styles.resultsNeeded} data-state={data.missingResult}>
-          {data.missingResult === 'failed' ? 'Required' : 'To fill in'}: at least one result
-        </p>
-      ) : null}
       {rows.length ? (
-        <ul className={`${styles.ports} nopan`}>
+        <ul className={`${styles.ports} nopan`} data-missing={data.missingResult}>
           {rows.map((row) => (
             <li
               key={row.id}
@@ -71,9 +67,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
               <span className={styles.portLabel}>{row.label}</span>
               {row.unlisted ? <span className={styles.warningBadge}>Not offered here</span> : null}
               {row.missing ? (
-                <span className={styles.portStatus}>
-                  {row.missing === 'failed' ? 'Required' : 'To fill in'}
-                </span>
+                <RequiredNote failed={row.missing === 'failed'} label={row.label} />
               ) : null}
               {row.control}
               <Handle
@@ -85,6 +79,15 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
               />
             </li>
           ))}
+          {data.missingResult ? (
+            <li>
+              <RequiredNote
+                failed={data.missingResult === 'failed'}
+                label='At least one result'
+                needed='Required: at least one result'
+              />
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>

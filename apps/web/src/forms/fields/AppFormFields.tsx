@@ -14,7 +14,7 @@ import {
 type AppFieldProps = {
   'aria-label'?: string
   label?: string
-  description?: string
+  description?: ReactNode
   error?: ReactNode
   placeholder?: string
   required?: boolean

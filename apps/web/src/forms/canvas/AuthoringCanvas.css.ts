@@ -206,6 +206,7 @@ export const block = style({
 export const fieldRow = style({
   '@layer': {
     [app]: {
+      position: 'relative',
       display: 'grid',
       gridTemplateColumns: 'minmax(0, auto) minmax(0, 1fr) auto',
       alignItems: 'center',
@@ -224,10 +225,8 @@ export const fieldRow = style({
       selectors: {
         ...focusRing,
         '&:hover': { borderColor: foundationVars.color.border.strong },
-        '&[data-missing="to-fill"]': {
-          borderStyle: 'dashed',
-          borderColor: foundationVars.color.accent.solid
-        },
+        '&[data-missing]': { borderStyle: 'dashed' },
+        '&[data-missing="to-fill"]': { borderColor: foundationVars.color.accent.solid },
         '&[data-missing="failed"]': { borderColor: foundationVars.color.status.danger },
         '&:disabled': { cursor: 'default', opacity: 0.6 }
       }
@@ -357,6 +356,7 @@ export const settingsCaption = style({
 export const ports = style({
   '@layer': {
     [app]: {
+      position: 'relative',
       margin: 0,
       padding: 0,
       listStyle: 'none',
@@ -390,37 +390,6 @@ export const portLabel = style({
       overflow: 'hidden',
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
-    }
-  }
-})
-
-/** Asked once above the result rows, since any one of them answers it. */
-export const resultsNeeded = style({
-  '@layer': {
-    [app]: {
-      margin: 0,
-      paddingBlock: foundationVars.space[2],
-      paddingInline: foundationVars.space[3],
-      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
-      color: foundationVars.color.text.accent,
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      textAlign: 'end',
-      selectors: {
-        '&[data-state="failed"]': { color: foundationVars.color.status.danger }
-      }
-    }
-  }
-})
-
-export const portStatus = style({
-  '@layer': {
-    [app]: {
-      order: -1,
-      marginInlineEnd: 'auto',
-      color: foundationVars.color.text.accent,
-      selectors: {
-        [`${port}[data-missing="failed"] &`]: { color: foundationVars.color.status.danger }
-      }
     }
   }
 })
@@ -533,9 +502,86 @@ globalStyle(`.react-flow__edge.${detailEdge} .react-flow__edge-path`, {
   '@layer': { [app]: { strokeDasharray: '4 4' } }
 })
 
-// Every required control without a value shows its placeholder, so this needs no per-field wiring.
-globalStyle(`${fields} input:required:placeholder-shown:not([aria-invalid="true"])`, {
+// An empty required control looks the same whatever it is: a dashed border and its note on the
+// bottom edge, orange while it needs a value and red once activation was refused.
+const mark = (state: 'needed' | 'failed') => `[data-required-note="${state}"]`
+const fieldRoots = [`${fields} .mantine-InputWrapper-root`, `${fields} .mantine-Switch-root`]
+const controls = ['.mantine-Input-input', '.mantine-Switch-track']
+
+for (const [state, color] of [
+  ['needed', foundationVars.color.accent.solid],
+  ['failed', foundationVars.color.status.danger]
+] as const) {
+  globalStyle(
+    fieldRoots
+      .flatMap((root) => controls.map((control) => `${root}:has(${mark(state)}) ${control}`))
+      .join(', '),
+    { '@layer': { [app]: { border: `1px dashed ${color}` } } }
+  )
+}
+
+// The control primitives set their own border color, which hides every other error.
+globalStyle(
+  `${fields} .mantine-Input-input[aria-invalid="true"], ${fields} .mantine-Input-input:has([aria-invalid="true"])`,
+  { '@layer': { [app]: { borderColor: foundationVars.color.status.danger } } }
+)
+
+// Out of the flow, so that neither state moves the control or what follows it.
+globalStyle(fieldRoots.map((root) => `${root}:has([data-required-note])`).join(', '), {
+  '@layer': { [app]: { position: 'relative' } }
+})
+globalStyle(
+  `${fields} .mantine-InputWrapper-description:has([data-required-note]), ${fields} .mantine-InputWrapper-error:has([data-required-note])`,
+  { display: 'contents' }
+)
+globalStyle(
+  `${fields} .mantine-InputWrapper-root:has([data-required-note]) .mantine-Input-wrapper`,
+  {
+    marginBlock: 0
+  }
+)
+
+// The connector rows and the ask for any one result draw their border inside themselves.
+globalStyle(`.${port}[data-missing]::before, .${ports}[data-missing]::before`, {
   '@layer': {
-    [app]: { borderStyle: 'dashed', borderColor: foundationVars.color.accent.solid }
+    [app]: {
+      content: '""',
+      position: 'absolute',
+      inset: `${foundationVars.space[1]} 1.75rem ${foundationVars.space[1]} ${foundationVars.space[2]}`,
+      border: `1px dashed ${foundationVars.color.accent.solid}`,
+      borderRadius: foundationVars.radius.md,
+      pointerEvents: 'none'
+    }
+  }
+})
+globalStyle(`.${port}[data-missing="failed"]::before, .${ports}[data-missing="failed"]::before`, {
+  '@layer': { [app]: { borderColor: foundationVars.color.status.danger } }
+})
+
+globalStyle(`${canvas} [data-required-note]`, {
+  '@layer': {
+    [app]: {
+      position: 'absolute',
+      insetBlockEnd: 0,
+      insetInlineEnd: foundationVars.space[2],
+      transform: 'translateY(50%)',
+      zIndex: 1,
+      paddingInline: foundationVars.space[1],
+      backgroundColor: foundationVars.color.authoring.panel,
+      color: foundationVars.color.text.accent,
+      fontSize: '0.6875rem',
+      fontWeight: foundationVars.fontWeight.medium,
+      lineHeight: 1.2,
+      whiteSpace: 'nowrap',
+      pointerEvents: 'none'
+    }
+  }
+})
+globalStyle(`${canvas} ${mark('failed')}`, {
+  '@layer': { [app]: { color: foundationVars.color.status.danger } }
+})
+globalStyle(`.${port} > [data-required-note], .${ports} > li > [data-required-note]`, {
+  '@layer': {
+    [app]: { insetBlockEnd: foundationVars.space[1], insetInlineEnd: '2.25rem' }
   }
 })

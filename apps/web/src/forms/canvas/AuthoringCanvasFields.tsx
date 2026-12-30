@@ -7,6 +7,7 @@ import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefa
 import { canRemoveObjectGroup } from '../rendering/collectionPresentation'
 import { FormRenderer } from '../rendering/FormRenderer'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
+import { RequiredNote } from '../rendering/RequiredNote'
 import type { StructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import type { MissingRequiredField } from '../validation/authoringProgress'
 import {
@@ -138,6 +139,7 @@ export const AuthoringCanvasFields = withForm({
                 const isOpen = expanded.has(fieldName)
                 const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
                 const isMissing = hidden.length > 0
+                const isInvalid = hidden.some((entry) => entry.invalid)
                 const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
                 const isObject = fieldNode.kind === 'GROUP' && fieldNode.groupKind === 'OBJECT'
                 const isAbsentObject = isObject && (value === undefined || value === null)
@@ -149,6 +151,7 @@ export const AuthoringCanvasFields = withForm({
                       className={styles.fieldRow}
                       aria-expanded={isAbsentObject ? undefined : isOpen}
                       data-missing={isMissing ? (isFailed ? 'failed' : 'to-fill') : undefined}
+                      aria-invalid={isFailed || undefined}
                       disabled={isAbsentObject && guard.blocked}
                       onClick={() => {
                         if (isAbsentObject) {
@@ -167,11 +170,9 @@ export const AuthoringCanvasFields = withForm({
                       </span>
                       <span className={styles.fieldRowValue}>
                         {isMissing
-                          ? hidden.some((entry) => entry.invalid)
+                          ? isInvalid
                             ? 'Check value'
-                            : isFailed
-                              ? 'Required'
-                              : 'To fill in'
+                            : null
                           : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
                             (isAbsentObject ? 'Add' : 'Not set')}
                       </span>
@@ -185,6 +186,9 @@ export const AuthoringCanvasFields = withForm({
                           aria-hidden='true'
                         />
                       )}
+                      {isMissing && !isInvalid ? (
+                        <RequiredNote failed={isFailed} label={fieldNode.label} />
+                      ) : null}
                     </button>
                     {isOpen && !isAbsentObject ? (
                       <div className={styles.openField}>

@@ -17,6 +17,7 @@ import { getFormatError } from '../validation/formValidation'
 import { useAuthoringRendererScope } from './FormRenderer.context'
 import * as styles from './FormRenderer.css'
 import { MissingFieldMarking } from './missingFieldMarking'
+import { RequiredNote } from './RequiredNote'
 
 export function ResolvedInputControl({
   columnName,
@@ -37,17 +38,21 @@ export function ResolvedInputControl({
     .map((issue) => issue.message)
     .join(' ')
   const failedNames = useContext(MissingFieldMarking)
-  const isMarked = Boolean(
-    failedNames && node.required && isMissingRequiredValue(field.state.value)
+  // The surface says this itself, so the field validator does not turn it red early.
+  const isUnfilled =
+    failedNames !== undefined && node.required && isMissingRequiredValue(field.state.value)
+  const isMarked = isUnfilled && failedNames !== null
+  const failedError = !failedNames?.has(field.name) ? undefined : isMarked ? (
+    <RequiredNote failed label={node.label} />
+  ) : (
+    getFormatError(node, field.state.value)
   )
-  const failedError = !failedNames?.has(field.name)
-    ? undefined
-    : isMarked
-      ? `${node.label} is required.`
-      : getFormatError(node, field.state.value)
   const commonProps = {
-    error: validationError || failedError,
-    placeholder: isMarked ? 'To fill in' : undefined,
+    error: validationError || failedError || (isUnfilled ? false : undefined),
+    description:
+      isMarked && !validationError && !failedError ? (
+        <RequiredNote label={node.label} />
+      ) : undefined,
     label: columnName ? undefined : node.label,
     'aria-label': columnName,
     maximum: node.constraints?.maximum,
