@@ -1706,7 +1706,7 @@ describe('discoverEncounterEventHooks for an ability check (D156)', () => {
   })
 
   /** Guidance held twice from separate casts, each die of the size given, in held order. */
-  const heldTwice = (faces: readonly [number, number]) =>
+  const heldTwice = (faces: readonly [4 | 6 | 8, 4 | 6 | 8]) =>
     faces.map((size, index) =>
       grantRecord(
         storedGrant({
