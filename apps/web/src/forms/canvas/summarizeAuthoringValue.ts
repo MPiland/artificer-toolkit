@@ -4,7 +4,11 @@ import type {
   NodeRuntimeResolveResponseDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { richHtmlToPlainText } from '#app/lib/richText'
-import { getCollectionRowName } from '../rendering/collectionPresentation'
+import { pluralizeLabel } from '#app/lib/pluralizeLabel'
+import {
+  getCollectionPresentation,
+  getCollectionRowName
+} from '../rendering/collectionPresentation'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
@@ -12,8 +16,8 @@ import { getScopeNodes } from './authoringCanvasModel'
 
 /**
  * Reads a field's value back as short text, using the labels its resolved node map gives it. Prose is
- * never quoted, only said to be there. A group of single values reads them back, such as "1 round";
- * one holding anything larger names what is set in it.
+ * never quoted, only said to be there. A group reads back what is set in it, such as "1 round", or a
+ * count and a value for what is larger.
  */
 export function summarizeAuthoringValue(
   node: NodeRuntimeNodeDto,
@@ -46,19 +50,31 @@ export function summarizeAuthoringValue(
 
   const entries = summarizeEntries(node.childMapId, value, fieldName, model)
   const [first] = entries
-  if (first && entries.length === 1) return nameLoneValue(node.label, first.node.label, first.text)
   return entries.every((entry) => isSingleValue(entry.node))
     ? entries.map((entry) => entry.text).join(' ')
-    : entries.map((entry) => entry.node.label).join(', ')
+    : entries.map((entry) => nameValue(node.label, entry.node, entry.text)).join(', ')
 }
 
-/** A lone value under a title, named by its field where neither the title nor the value says it. */
-export function nameLoneValue(title: string, label: string, text: string): string {
-  if (!text) return label
-  const name = label.toLocaleLowerCase()
+/**
+ * A value under a title, named by its field where the value does not say what it is: a choice or a
+ * bare number does not, while typed text, a list and a group of values do.
+ */
+export function nameValue(title: string, node: NodeRuntimeNodeDto, text: string): string {
+  if (!text) return node.label
+  if (node.kind === 'GROUP' || node.type === 'TEXT') return text
+  const name = node.label.toLocaleLowerCase()
   const isSaid = [title, text].some((said) => said.toLocaleLowerCase().includes(name))
-  return isSaid ? text : `${label} ${text}`
+  return isSaid ? text : `${toSentenceLabel(node.label)}: ${text}`
 }
+
+/** "Starts From" as "Starts from", leaving initials such as "DC" alone. */
+const toSentenceLabel = (label: string) =>
+  label
+    .split(' ')
+    .map((word, index) =>
+      index && word !== word.toLocaleUpperCase() ? word.toLocaleLowerCase() : word
+    )
+    .join(' ')
 
 /** What a record calls itself. */
 const readOwnLabel = (value: unknown) =>
@@ -82,7 +98,10 @@ function summarizeList(
     const name = own || getCollectionRowName(node, row, scope)
     return name ? [name] : []
   })
-  if (!names.length) return String(rows.length)
+  if (!names.length) {
+    const item = getCollectionPresentation(node).itemLabel.toLocaleLowerCase()
+    return `${rows.length} ${rows.length === 1 ? item : pluralizeLabel(item)}`
+  }
   return `${rows.length}: ${names.join(', ')}${rows.length > NAMED_IN_SUMMARY ? '...' : ''}`
 }
 

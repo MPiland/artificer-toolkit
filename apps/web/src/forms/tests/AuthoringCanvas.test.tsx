@@ -210,6 +210,25 @@ describe('Authoring canvas graph', () => {
       `${barbarian.features!.length}: ${first!.label}, ${second!.label}...`
     )
   })
+  it('reads a row of several fields back as values, counts and named numbers', async () => {
+    const model = await resolveFixtureNodeRuntime({ mapId: 'class', values: barbarian })
+    const root = buildAuthoringCanvasGraph({
+      model,
+      values: barbarian as unknown as FormValues,
+      rootKindLabel: 'Class'
+    })[0]!
+    const summary = (label: string) => {
+      const block = root.blocks.find((entry) => entry.fields.some((f) => f.node.label === label))!
+      const field = block.fields.find((entry) => entry.node.label === label)!
+      return summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
+    }
+
+    // A typed value reads by itself; a choice or a bare number needs its question.
+    expect(summary('Hit Point')).toBe('d12')
+    expect(summary('Starting Gold')).toBe('10 Gold Piece 2d4')
+    expect(summary('Starting Equipment')).toBe('1 set')
+    expect(summary('Multiclass')).toMatch(/^1 group, (\d proficienc|\d: )/)
+  })
 })
 
 describe('Authoring canvas', () => {

@@ -27,7 +27,7 @@ import {
   isSectionedOptional,
   type CanvasFieldGroup
 } from './canvasFieldGroups'
-import { nameLoneValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
+import { nameValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
 import * as styles from './AuthoringCanvas.css'
 
 type FormValues = Record<string, unknown>
@@ -233,9 +233,9 @@ export const AuthoringCanvasFields = withForm({
       const [first] = set
       const summary =
         first && set.length === 1
-          ? nameLoneValue(
+          ? nameValue(
               group.label,
-              first.field.node.label,
+              first.field.node,
               summarizeAuthoringValue(
                 first.field.node,
                 first.field.value,

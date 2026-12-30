@@ -1,3 +1,4 @@
+import { pluralizeLabel } from '#app/lib/pluralizeLabel'
 import type { ProficiencyGrantDto } from '@artificer-toolkit/schema/grants/proficiency'
 import type { StartingEquipmentDto } from '@artificer-toolkit/schema/shared/startingEquipment'
 import type { ReferenceOption } from '#app/data/contentReferences'
@@ -459,12 +460,6 @@ function formatInlineList(values: string[], conjunction: 'and' | 'or'): string {
 function pluralize(noun: string): string {
   if (noun.endsWith('y')) return `${noun.slice(0, -1)}ies`
   return `${noun}s`
-}
-
-function pluralizeLabel(label: string): string {
-  if (label.endsWith('s')) return label
-  if (label.endsWith('y')) return `${label.slice(0, -1)}ies`
-  return `${label}s`
 }
 
 function sentenceCase(value: string): string {
