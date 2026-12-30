@@ -48,7 +48,7 @@ import {
 } from './effectActionGates.js'
 import { hitPointTierCeilings, hitPointTierFloor, selectHitPointTier } from '../../hitPointTiers.js'
 import { ZONE_SIGHT_REQUIREMENT_MET_FACT_KEY } from '../../encounterZonePlacement.js'
-import { diceGraphDefinition } from './effectActionDiceGraph.js'
+import { authoredHealingDiceTerm, diceGraphDefinition } from './effectActionDiceGraph.js'
 import {
   activeEffectGraphNodeId,
   durationPublishedGraph,
@@ -87,7 +87,9 @@ import {
   rulingSequence,
   withRulingNodes,
   sequentialComposition,
-  singleEntryAction
+  singleEntryAction,
+  testResultBlockOf,
+  testResultBlocks
 } from './effectActionResultSequences.js'
 import {
   boundedTestOutcome,
@@ -145,7 +147,6 @@ import {
   DND5E_HEAL_PROPOSAL_OPERATION_KEY,
   DND5E_TEMPORARY_HIT_POINTS_PROPOSAL_OPERATION_KEY,
   DND5E_DAMAGE_PROPOSAL_OPERATION_KEY,
-  DND5E_HEAL_TOTAL_OPERATION_KEY,
   DND5E_CONDITION_APPLY_PROPOSAL_OPERATION_KEY,
   DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
   DND5E_TARGET_ACTOR_FACT_KEY,
@@ -355,9 +356,10 @@ function isCheckOutcomeAction(action: Dnd5eCompiledEffectActionSource): boolean 
  */
 function isActiveEffectPlanOutcome(
   entry: CompiledEffectGroup['entries'][number],
-  action: Dnd5eCompiledEffectActionSource
+  whole: Dnd5eCompiledEffectActionSource
 ): boolean {
   if (!('outcome' in entry)) return false
+  const action = testResultBlockOf(whole, entry)
   return (
     entry.outcome.effectKind === 'ACTOR_RELATIONSHIP' ||
     entry.outcome.effectKind === 'SOURCE_IMMUNITY' ||
@@ -905,7 +907,8 @@ function timedConditionPlan(
         ({ conditionId }) => !(action.conditionDefinitionIds ?? []).includes(conditionId)
       ))
   // The grant joins the conditions' lifecycle, so it is planned without one of its own and counted
-  // by the turn-effect kernel with them.
+  // with them: by the turn-effect kernel on the holder's turns, by the grant ticks on the source's,
+  // as the conditions alone are.
   const grantContribution = grantEntry
     ? modifierGrantEntryPlan({
         action,
@@ -924,9 +927,8 @@ function timedConditionPlan(
     (escape && turnEndGate) ||
     (grantEntries.length > 0 && (indefinite || !grantContribution)) ||
     resultGate === undefined ||
-    // A turn anchor counts a duration: on whose turns, at which boundary. A grant held beside the
-    // conditions is counted with them by the turn-effect kernel, on the holder's turns.
-    (turnAnchor && (indefinite || grantEntry)) ||
+    // A turn anchor counts a duration: on whose turns, at which boundary.
+    (turnAnchor && indefinite) ||
     riderUnsupported ||
     Object.values(otherLifecycle).some((value) => value !== undefined) ||
     conditionEntries.some(
@@ -961,7 +963,10 @@ function timedConditionPlan(
       fleesSource: outcome.fleesSource
     })),
     ...(grantContribution && {
-      modifierGrantContribution: { ...grantContribution, countedByTurnEffects: true }
+      modifierGrantContribution: {
+        ...grantContribution,
+        countedByTurnEffects: turnAnchor?.actor !== 'SOURCE'
+      }
     }),
     ...(removal && { playAbsenceContribution: { keepsTurn: removal.outcome.keepsTurn } }),
     ...(escape && { conditionEscapeContribution: escape }),
@@ -993,7 +998,7 @@ function ownsTimedTestCondition(
   // A tier's conditions are planned from the action narrowed to that tier.
   const planned = tier
     ? hitPointTierActions(action)?.find(({ atMost }) => atMost === tier.atMost)?.tierAction
-    : action
+    : testResultBlockOf(action, entry)
   const { invocation } = action.compiledEffect
   return (
     isDnd5eRolledTest(dnd5eTestKind(invocation)) &&
@@ -1009,13 +1014,11 @@ function ownsTimedTestCondition(
  * repeated save holds (a ruling in that block is proposed once, for the GM to time).
  */
 function testOutcomeLifetimeHeld(action: Dnd5eCompiledEffectActionSource) {
-  // An attack's lasting results in more than one block are refused for that, before any asks for a holder.
-  attackResultGrant(action)
   return (entry: Dnd5eOutcomeEntry) => {
     if (ownsTimedTestCondition(action, entry)) return true
     if (timedRulingPlan(action)?.compiledEntryId === entry.entryId) return true
     if (dnd5eTestKind(action.compiledEffect.invocation) !== 'SAVE') return false
-    const lifetime = dnd5eLifetime(action, LIFETIME_CANDIDATES)
+    const lifetime = dnd5eLifetime(testResultBlockOf(action, entry), LIFETIME_CANDIDATES)
     return (
       (lifetime?.kind === 'RECURRING' || lifetime?.kind === 'REPEAT_SAVE') &&
       lifetime.plan.compiledEntryId === entry.resultBlockId
@@ -1231,59 +1234,6 @@ function isExactImmediateFollowUpSaveAction(action: Dnd5eCompiledEffectActionSou
   )
 }
 
-function authoredHealingDiceTerm(published: ServerPublishedRuleDefinitionDto): {
-  count: number
-  die: number
-} {
-  const nodes = published.definition.nodes
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const healingTotal = nodes.find((node) => node.operation.key === DND5E_HEAL_TOTAL_OPERATION_KEY)
-  const subtotal = healingTotal?.inputs.subtotal
-  if (!subtotal || subtotal.kind !== 'NODE_OUTPUT')
-    throw new Dnd5eEffectActionCompilerError(
-      'D&D dice healing compiled graph has no exact authored subtotal.'
-    )
-  const dieNodes = new Set<string>()
-  const visit = (binding: unknown): void => {
-    if (!binding || typeof binding !== 'object' || Array.isArray(binding)) return
-    const value = binding as { kind?: unknown; nodeId?: unknown }
-    if (value.kind !== 'NODE_OUTPUT' || typeof value.nodeId !== 'string') return
-    if (dieNodes.has(value.nodeId)) return
-    const node = byId.get(value.nodeId)
-    if (!node) return
-    if (node.operation.key === 'evidence.integer-range') {
-      dieNodes.add(node.id)
-      return
-    }
-    Object.values(node.inputs).forEach(visit)
-  }
-  visit(subtotal)
-  const dieValues = [...dieNodes].map((id) => byId.get(id)?.inputs.max)
-  if (
-    dieNodes.size === 0 ||
-    dieValues.some(
-      (binding) => !binding || binding.kind !== 'LITERAL' || typeof binding.value !== 'number'
-    )
-  )
-    throw new Dnd5eEffectActionCompilerError(
-      'D&D dice healing compiled graph has no exact authored dice term.'
-    )
-  const firstDie = dieValues[0]
-  if (!firstDie || firstDie.kind !== 'LITERAL' || typeof firstDie.value !== 'number')
-    throw new Dnd5eEffectActionCompilerError('D&D dice healing compiled graph has no exact die.')
-  const die = firstDie.value
-  if (
-    dieValues.some(
-      (binding) =>
-        binding?.kind !== 'LITERAL' || typeof binding.value !== 'number' || binding.value !== die
-    )
-  )
-    throw new Dnd5eEffectActionCompilerError(
-      'D&D dice healing compiled graph has inconsistent authored dice sizes.'
-    )
-  return { count: dieNodes.size, die }
-}
-
 /**
  * Compiled PER_LEVEL source is flattened to one row per level. Validate the
  * whole reachable authored group before publishing TEST; only exact row
@@ -1413,7 +1363,10 @@ function testPlan(action: Dnd5eCompiledEffectActionSource): TestPlan | null {
       sequence:
         entries.some(
           (entry) => 'outcome' in entry && entry.outcome.effectKind === 'ACTOR_RELATIONSHIP'
-        ) || timedConditionPlan(action)?.playAbsenceContribution != null,
+        ) ||
+        testResultBlocks(action).some(
+          ({ block }) => timedConditionPlan(block)?.playAbsenceContribution != null
+        ),
       choice: false,
       lifetime: testOutcomeLifetimeHeld(action)
     },
@@ -2167,7 +2120,9 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
 function startsMaintainedEffect(action: Dnd5eCompiledEffectActionSource): boolean {
   const results = directResultSequence(action, holdsLastingEffect)
   if (results) return results.some(startsMaintainedEffect)
-  return dnd5eLifetime(action, LIFETIME_CANDIDATES)?.plan.maintenance != null
+  return testResultBlocks(action).some(
+    ({ block }) => dnd5eLifetime(block, LIFETIME_CANDIDATES)?.plan.maintenance != null
+  )
 }
 
 /** The effect a follow-up save repeats in, wherever the save sits: a failed save, a cast or a hit. */
@@ -2215,6 +2170,14 @@ function dnd5eActiveEffectPlans(
     throw new Dnd5eEffectActionCompilerError('The D&D active effect plan source is invalid.')
   const results = directResultSequence(action, holdsLastingEffect)
   if (results) return results.flatMap((result) => dnd5eActiveEffectPlans(result, published))
+  const blocks = testResultBlocks(action)
+  if (blocks.length > 1)
+    return blocks.flatMap(({ block, resultGate }) =>
+      dnd5eActiveEffectPlans(block, published).map((plan) => ({
+        ...plan,
+        ...(!plan.resultGate && resultGate && { resultGate })
+      }))
+    )
   const lifetime = dnd5eLifetime(action, LIFETIME_CANDIDATES)
   if (lifetime?.kind === 'SEQUENTIAL') return [lifetime.plan]
   if (lifetime?.kind === 'ATTACHED_OBJECT')
@@ -2386,10 +2349,12 @@ function compileEffectActionGraph(
     refuseDirectGates(gates)
     return compileDnd5eEffectActionTestTemplate({ action }).published
   }
-  const lifetime = dnd5eLifetime(action, LIFETIME_CANDIDATES)
   // A recurring result or a concealment binds the action's own outcome node to its result block.
   const recurringPlan =
-    lifetime?.kind === 'RECURRING' || lifetime?.kind === 'CONCEALMENT' ? lifetime.plan : null
+    testResultBlocks(action)
+      .map(({ block }) => dnd5eLifetime(block, LIFETIME_CANDIDATES))
+      .find((lifetime) => lifetime?.kind === 'RECURRING' || lifetime?.kind === 'CONCEALMENT')
+      ?.plan ?? null
   const plan = testPlan(action)
   if (plan) {
     return bindMovementInterruptionOutput({
@@ -2401,7 +2366,7 @@ function compileEffectActionGraph(
   if (table) return bindMovementInterruptionOutput({ action, published: table })
   if (holdsOneResultBlock(action)) {
     // One effect ends the block's conditions and grants together, so a grant, or a duration the
-    // effect cannot count (a grant beside conditions counted on another creature's turns), is refused.
+    // effect cannot count (a turn-anchored block with no duration to count), is refused.
     if (
       timedConditionPlan(action) === null &&
       action.compiledEffect.entries.some(
@@ -2672,7 +2637,7 @@ function testOutcomeTemplateIdentities(action: Dnd5eCompiledEffectActionSource) 
     !action.zoneAppearSave &&
     creatureFormPlan(action) === null &&
     actorLinkPlan(action) === null &&
-    modifierGrantPlan(action) === null &&
+    testResultBlocks(action).every(({ block }) => modifierGrantPlan(block) === null) &&
     attachedObjectDamagePlan(action) === null &&
     !action.compiledEffect.entries.some(
       (entry) => 'outcome' in entry && entry.outcome.effectKind === 'DEGRADE_EQUIPMENT'
@@ -2696,7 +2661,9 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
     if (
       (!isDnd5eRolledTest(dnd5eTestKind(source.compiledEffect.invocation)) &&
         !isCheckOutcomeAction(source)) ||
-      holdsWholeGraph(source, dnd5eLifetime(source, LIFETIME_CANDIDATES))
+      testResultBlocks(source).some(({ block }) =>
+        holdsWholeGraph(block, dnd5eLifetime(block, LIFETIME_CANDIDATES))
+      )
     ) {
       return {
         kind: 'SINGLE_GRAPH',

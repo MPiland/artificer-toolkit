@@ -11,8 +11,9 @@ export type WardingHowlBlock = {
   conditions?: readonly string[]
   /** One APPLY_GRANT outcome each: Resistance to the damage type of that SRD code ("FIRE"). */
   resistances?: readonly string[]
-  /** Hit points the block restores at once. */
+  /** Hit points the block restores: at once, or with `healsEachTurn` at that boundary of each of the target's turns. */
   heal?: number
+  healsEachTurn?: 'START_OF_TURN' | 'END_OF_TURN'
   /** How long the block's conditions and grants last; they stay until removed when omitted. */
   duration?: { durationKind: 'ROUND' | 'MINUTE'; amount: number }
   /** Whose turns count the duration, and at which boundary; the holder's end of turn when omitted. */
@@ -37,7 +38,12 @@ function howlBlock(block: WardingHowlBlock, index: number) {
     order: index + 1,
     resultKind: block.resultKind ?? ('SINGLE' as const),
     ...(block.duration && { duration: { id: testUuid(seed + 1), ...block.duration } }),
-    ...(block.turnAnchor && { lifecycle: { turnAnchor: block.turnAnchor } }),
+    ...((block.turnAnchor || block.healsEachTurn) && {
+      lifecycle: {
+        ...(block.turnAnchor && { turnAnchor: block.turnAnchor }),
+        ...(block.healsEachTurn && { recurringKind: block.healsEachTurn })
+      }
+    }),
     outcomes: [
       ...(block.heal === undefined
         ? []

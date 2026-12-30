@@ -291,15 +291,7 @@ function compileActionPlans(
           !plan.resultGate.paths.some((path) => other.resultGate!.paths.includes(path)))
       )
         continue
-      if (
-        plan.conditionContributions?.some(({ conditionId }) =>
-          other.conditionContributions?.some((held) => held.conditionId === conditionId)
-        )
-      ) {
-        throw new CharacterRuleActionUnsupportedCompilationError(
-          'Two lasting effects of one outcome cannot hold the same condition: put it in one result block.'
-        )
-      }
+
       if (carriesRiders(plan) && carriesRiders(other)) {
         throw new CharacterRuleActionUnsupportedCompilationError(
           'Only one lasting effect of an outcome can carry riders or a source immunity.'

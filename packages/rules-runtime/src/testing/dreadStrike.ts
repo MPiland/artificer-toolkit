@@ -1,8 +1,11 @@
-import type { EquipmentAuthored } from '@artificer-toolkit/shared/authored'
+import type { EffectAuthored, EquipmentAuthored } from '@artificer-toolkit/shared/authored'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
 import { meleeWeaponAbilityModifiers } from '@artificer-toolkit/source-data/srd/equipment/shared.js'
-import { SRD_DAMAGE_TYPES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_ABILITY_DEFINITION_IDS,
+  SRD_DAMAGE_TYPES
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { SRD, srdByLabel } from './dnd5eSrdCharacter.js'
 import { srdCondition, testUuid } from './dnd5eSrdEncounter.js'
@@ -25,7 +28,7 @@ const GRANTED_MODIFIERS = {
   }
 }
 
-/** One result block of a Dread Strike's hit that outlasts the hit: the conditions and grants it leaves, and for how long. */
+/** One result block of a Dread Strike's hit, or a Dread Gaze's failed save, that outlasts it: the conditions and grants it leaves, and for how long. */
 export type DreadStrikeBlock = {
   /** SRD condition labels ("Frightened"). */
   conditions?: readonly string[]
@@ -34,8 +37,8 @@ export type DreadStrikeBlock = {
   duration: { durationKind: 'ROUND' | 'MINUTE'; amount: number }
   /** Whose turns count the duration, and at which boundary; the holder's end of turn when omitted. */
   turnAnchor?: { actor: 'TARGET' | 'SOURCE'; boundary: 'START_OF_TURN' | 'END_OF_TURN' }
-  /** The attack result the block applies on; a hit when omitted. */
-  pathCode?: 'ON_HIT' | 'ON_CRIT' | 'ON_MISS'
+  /** The result the block applies on; a hit, or a failed save, when omitted. */
+  pathCode?: 'ON_HIT' | 'ON_CRIT' | 'ON_MISS' | 'ON_SAVE_FAIL' | 'ON_SAVE_SUCCESS'
 }
 
 /** A hit that frightens for 1 minute. */
@@ -82,11 +85,15 @@ function lastingBlock(block: DreadStrikeBlock, index: number) {
 }
 
 /**
- * A homebrew melee attack written from core options alone: a hit deals 2 psychic damage, and each of
- * `blocks` is a further result block of its attack result that outlasts it. Blocks of one attack
- * result share its one path, after the damage.
+ * The paths of a homebrew attack or save written from core options alone: a hit, or a failed save,
+ * deals 2 psychic damage, and each of `blocks` is a further result block of its result that outlasts
+ * it. Blocks of one result share its one path, after the damage.
  */
-function dreadStrikePaths(blocks: readonly DreadStrikeBlock[]) {
+function dreadStrikePaths(blocks: readonly DreadStrikeBlock[], test: 'ATTACK' | 'SAVE' = 'ATTACK') {
+  const paths =
+    test === 'ATTACK'
+      ? (['ON_HIT', 'ON_CRIT', 'ON_MISS'] as const)
+      : (['ON_SAVE_FAIL', 'ON_SAVE_SUCCESS'] as const)
   const psychic = SRD_DAMAGE_TYPES.find((type) => type.code === 'PSYCHIC')
   if (!psychic) throw new Error('The SRD psychic damage type is missing.')
   const damage = {
@@ -105,12 +112,12 @@ function dreadStrikePaths(blocks: readonly DreadStrikeBlock[]) {
     ]
   }
   const lasting = blocks.map((block, index) => ({
-    pathCode: block.pathCode ?? 'ON_HIT',
+    pathCode: block.pathCode ?? paths[0],
     result: lastingBlock(block, index)
   }))
-  return (['ON_HIT', 'ON_CRIT', 'ON_MISS'] as const).flatMap((pathCode, index) => {
+  return paths.flatMap((pathCode, index) => {
     const results = [
-      ...(pathCode === 'ON_HIT' ? [damage] : []),
+      ...(pathCode === paths[0] ? [damage] : []),
       ...lasting.flatMap((block) => (block.pathCode === pathCode ? [block.result] : []))
     ]
     return results.length === 0
@@ -192,5 +199,51 @@ export function dreadWolf(blocks: readonly DreadStrikeBlock[]): CreatureAuthored
             ]
           }
     )
+  }
+}
+
+export const DREAD_GAZE_LABEL = 'Dread Gaze'
+
+/**
+ * The Dread Gaze, homebrew written from core options alone: an action that asks one creature within
+ * 30 feet for a DC 15 Wisdom saving throw. A failed save deals 2 psychic damage and leaves each of
+ * `blocks`.
+ */
+export function dreadGazeEffect(blocks: readonly DreadStrikeBlock[]): EffectAuthored {
+  return {
+    id: DREAD_STRIKE_EFFECT_ID,
+    order: 1,
+    invocation: {
+      kind: 'ACTION',
+      triggerCode: 'SAVING_THROW',
+      savingThrow: {
+        id: testUuid(0xd513),
+        dcMethod: 'FIXED_DC',
+        abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM,
+        baseDc: 15
+      },
+      activation: { code: 'ACTION', amount: 1 },
+      range: { id: testUuid(0xd511), rangeKind: 'DISTANCE', amount: 30, unit: 'FEET' },
+      targeting: { selectionKind: 'SINGLE_TARGET', dispositionKind: 'ANY' }
+    },
+    paths: dreadStrikePaths(blocks, 'SAVE')
+  }
+}
+
+/** The Dread Gaze as a feature of a homebrew Wolf, with the rest of the SRD stat block. */
+export function dreadGazeWolf(blocks: readonly DreadStrikeBlock[]): CreatureAuthored {
+  const wolf = srdByLabel(SRD.creatures, 'Wolf')
+  return {
+    ...wolf,
+    features: [
+      ...(wolf.features ?? []),
+      {
+        id: testUuid(0xd514),
+        label: DREAD_GAZE_LABEL,
+        description: 'The wolf fixes one creature with a gaze that breaks its nerve.',
+        effects: [dreadGazeEffect(blocks)],
+        order: 4
+      }
+    ]
   }
 }

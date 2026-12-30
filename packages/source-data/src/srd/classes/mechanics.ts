@@ -218,10 +218,6 @@ export function gmRulingEffect(input: {
 }
 
 /**
- * Land's Stride (Circle of the Land, Ranger): the engine has no terrain-cost option or plant-source
- * save qualifier, so the whole feature is a GM ruling (D187a).
- */
-/**
  * A reckless attack, as a free use on the holder's own turn: advantage on its melee weapon attack
  * rolls this turn (those using `ability`, when one is named), and advantage on every attack roll
  * against it until the start of its next turn. Each grant sits in its own path and result block, so
@@ -326,6 +322,10 @@ export function recklessAttackEffect(input: {
   }
 }
 
+/**
+ * Land's Stride (Circle of the Land, Ranger): the engine has no terrain-cost option or plant-source
+ * save qualifier, so the whole feature is a GM ruling (D187a).
+ */
 export const landsStrideRuling =
   'Nonmagical difficult terrain costs you no extra movement, and nonmagical plants neither slow nor harm you. You have advantage on saving throws against plants magically created or manipulated to impede movement, such as those of entangle. The GM applies the movement and the advantage.'
 

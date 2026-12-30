@@ -358,6 +358,7 @@ export function prepareNativeActionEffectsPlan<
     maintenance: all.find(({ maintenance }) => maintenance)?.maintenance ?? null
   }
 }
+
 function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActionMovementFacts>(
   input: NativeActionEffectsInput<TCharacterFacts>,
   plan: CharacterRuleActionActiveEffectPlan | null
