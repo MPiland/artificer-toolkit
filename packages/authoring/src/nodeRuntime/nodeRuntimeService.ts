@@ -394,12 +394,13 @@ async function nameHeldPaths(
   paths: readonly RuntimePath[]
 ): Promise<string[]> {
   const model = await resolveNodeRuntime(db, seen)
-  const nodes = [{ path: [] as RuntimePath, steps: model.steps }, ...model.scopes].flatMap((scope) =>
-    scope.steps.flatMap((step) =>
-      step.sections.flatMap((section) =>
-        section.nodes.map((node) => ({ ...node, path: [...scope.path, ...node.path] }))
+  const nodes = [{ path: [] as RuntimePath, steps: model.steps }, ...model.scopes].flatMap(
+    (scope) =>
+      scope.steps.flatMap((step) =>
+        step.sections.flatMap((section) =>
+          section.nodes.map((node) => ({ ...node, path: [...scope.path, ...node.path] }))
+        )
       )
-    )
   )
   const labels = paths
     .filter((path) => holdsValue(getValueAtPath(values, path)))
@@ -883,6 +884,7 @@ export function readsOnlyCoreCodes(plan: RelationshipPlan): boolean {
 // A data source keeps an unknown value when it says so; a System core-code source refuses it.
 function unknownOptionsPolicy(source: NodeSelectSource): 'PRESERVE' | 'REFUSE' | undefined {
   if (source.kind === 'DOCUMENT_OBJECTS') return 'REFUSE'
+  if (source.kind === 'LOCAL_COLLECTION' && source.preserveUnknownOptions) return 'PRESERVE'
   if (source.kind !== 'DATA') return undefined
   if (source.preserveUnknownOptions) return 'PRESERVE'
   return readsOnlyCoreCodes(source.relationship) ? 'REFUSE' : undefined
@@ -931,8 +933,20 @@ async function resolveOptions(
         source.filter,
         scope
       )
-    case 'LOCAL_COLLECTION':
-      return resolveLocalCollectionOptions(source, scope)
+    case 'LOCAL_COLLECTION': {
+      const rows = resolveLocalCollectionOptions(source, scope)
+      if (!source.labelSource || !rows.length) return rows
+      const names = new Map(
+        (await resolveOptions(db, source.labelSource, scope)).map((name) => [
+          name.value,
+          name.label
+        ])
+      )
+      return rows.flatMap(({ value, label }) => {
+        const name = names.get(label)
+        return name === undefined ? [] : [{ value, label: name }]
+      })
+    }
     case 'DOCUMENT_OBJECTS':
       return resolveDocumentObjectOptions(db, source, scope)
     case 'INLINE_OPTIONS':

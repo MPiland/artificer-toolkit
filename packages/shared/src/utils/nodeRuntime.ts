@@ -33,8 +33,11 @@ export function resolveLocalCollectionOptions(
     source.up === undefined
       ? (scope.ancestors?.at(-1) ?? scope.values)
       : scope.ancestors?.[source.up - 1]
-  const collection = getValueAtPath(root, source.rootCollectionPath)
+  const collection =
+    getValueAtPath(root, source.rootCollectionPath) ??
+    (source.fallbackCollectionPath && getValueAtPath(root, source.fallbackCollectionPath))
   if (!Array.isArray(collection)) return []
+  const self = source.omitSelf ? getValueAtPath(scope.values, source.valuePath) : undefined
 
   const options: Array<{ value: string; label: string }> = []
   for (const item of collection) {
@@ -42,8 +45,11 @@ export function resolveLocalCollectionOptions(
 
     const value = getValueAtPath(item, source.valuePath)
     const label = getValueAtPath(item, source.labelPath)
-    if (typeof value !== 'string' || typeof label !== 'string') return []
-    options.push({ value, label })
+    if (typeof value !== 'string' || typeof label !== 'string') {
+      if (source.labelSource) continue
+      return []
+    }
+    if (value !== self) options.push({ value, label })
   }
 
   return options

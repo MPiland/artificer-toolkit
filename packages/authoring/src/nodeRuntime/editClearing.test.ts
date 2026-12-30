@@ -30,7 +30,7 @@ describe('what an edit clears', () => {
     const after = await edit(condition, { ...condition, effectKind: 'DAMAGE' })
 
     expect(after.clearedPaths).toEqual([['endsWithOutcomeId']])
-    expect(after.clearedLabels).toEqual(['Ends With Condition Outcome ID'])
+    expect(after.clearedLabels).toEqual(['Ends With Condition'])
     expect(after.values).toEqual({ effectKind: 'DAMAGE' })
   })
 })
