@@ -8,7 +8,7 @@ import { isRecord } from './valueGuards'
 const FIELD_PATH = /[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[(?:\d+|#[^\]]*)\])*/g
 
 /** Names each row in a key's paths by its id. A row without one keeps its position. */
-export function toRowIdKey(key: string, values: object): string {
+export function toRowIdKey(key: string, values: Record<string, unknown>): string {
   return key.replace(FIELD_PATH, (path) =>
     path.replace(/\[(\d+)\]/g, (step, index: string, offset: number) => {
       const list = getAuthoringFieldValue(values, path.slice(0, offset))
@@ -19,7 +19,7 @@ export function toRowIdKey(key: string, values: object): string {
 }
 
 /** The key as the values now place its rows, or nothing once a row it names is gone. */
-export function toRowPositionKey(key: string, values: object): string | undefined {
+export function toRowPositionKey(key: string, values: Record<string, unknown>): string | undefined {
   let gone = false
   const positioned = key.replace(FIELD_PATH, (path) => {
     let resolved = path

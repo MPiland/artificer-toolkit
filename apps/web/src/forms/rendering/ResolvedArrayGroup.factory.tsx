@@ -259,7 +259,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                           index
                         ])
                         // Stays with the row when the list, or one above it, is rearranged.
-                        const rowId = `${toRowIdKey(rowPrefix, form.state.values)}:${getGroupRowKey(row, index)}`
+                        const rowId = `${toRowIdKey(rowPrefix, form.state.values as Record<string, unknown>)}:${getGroupRowKey(row, index)}`
                         const isRowExpanded =
                           collection.rowExpansion === 'expanded' ||
                           expandedInlineRowIds.has(rowId) ||

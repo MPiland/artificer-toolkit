@@ -351,5 +351,5 @@ export const AuthoringCanvasFields = withForm({
 
 /** Fields too large to sit on the node as one control. */
 function opensOnDemand(node: NodeRuntimeNodeDto) {
-  return (node.kind === 'GROUP' && !isOwnList(node)) || node.type === 'RICH_TEXT'
+  return node.kind === 'GROUP' ? !isOwnList(node) : node.type === 'RICH_TEXT'
 }
