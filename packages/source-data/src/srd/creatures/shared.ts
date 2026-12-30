@@ -1035,8 +1035,7 @@ export function damageTypeId(code: string) {
 
 /**
  * A hit's condition rider: "the target must succeed on a DC N saving throw or be <condition>",
- * optionally repeating the save at the end of each of its turns to end the condition. With
- * `targetSizeAtMost`, only a target of that size or smaller gains the condition.
+ * optionally repeating the save at the end of each of its turns to end the condition.
  */
 export function conditionSave(input: {
   id: string
@@ -1046,7 +1045,6 @@ export function conditionSave(input: {
   conditionOutcomeId: string
   conditionId: string
   repeatsAtTurnEnd: boolean
-  targetSizeAtMost?: string
 }): FollowUpSaveAuthored {
   return {
     id: input.id,
@@ -1065,9 +1063,6 @@ export function conditionSave(input: {
       kind: 'OUTCOMES',
       endCurrent: false,
       resultKind: 'SINGLE',
-      ...(input.targetSizeAtMost
-        ? { gate: { kind: 'TARGET_SIZE_AT_MOST', size: input.targetSizeAtMost } }
-        : {}),
       outcomes: [
         {
           id: input.conditionOutcomeId,
@@ -1240,6 +1235,12 @@ export function weaponAttack(
     extraDamage?: readonly { damageType: string; diceConfig: string }[]
     grapple?: GrappleRider
     followUpSave?: FollowUpSaveAuthored
+    /**
+     * The sizes a target must be for the hit to call `followUpSave` ("If the target is a Medium or
+     * smaller creature, it must succeed on..."). The save then sits on its own ON_HIT path,
+     * `pathId`, which is restricted to targets of those sizes.
+     */
+    followUpSaveTargetSizes?: { pathId: string; sizes: readonly SizeCode[] }
     /** A printed clause no generic option runs, shown to the GM on a hit. */
     ruling?: { id: string; label: string; instructions: string }
   } & (
@@ -1270,9 +1271,10 @@ export function weaponAttack(
           }
         ]
       : []),
-    ...(input.followUpSave ? [input.followUpSave] : [])
+    ...(input.followUpSave && !input.followUpSaveTargetSizes ? [input.followUpSave] : [])
   ]
   const sequence = riders.length > 0
+  const sizedSave = input.followUpSaveTargetSizes
   return {
     id: id(0),
     order: 1,
@@ -1334,7 +1336,55 @@ export function weaponAttack(
             ]
           }
         ]
-      }
+      },
+      ...(input.followUpSave && sizedSave
+        ? [
+            {
+              id: sizedSave.pathId,
+              order: 2,
+              pathCode: PATH_CODE.ON_HIT,
+              groupType: PATH_GROUP_TYPE.SINGLE,
+              originKind: 'SOURCE' as const,
+              selectionKind: 'FIXED' as const,
+              restrictions: {
+                id: `${sizedSave.pathId}__restrictions`,
+                groups: [
+                  {
+                    id: `${sizedSave.pathId}__group`,
+                    order: 0,
+                    contexts: [
+                      {
+                        id: `${sizedSave.pathId}__target`,
+                        order: 0,
+                        subject: 'CREATURE' as const,
+                        authoringModeKind: AUTHORING_MODE_KIND.ALL,
+                        conditions: [
+                          {
+                            id: `${sizedSave.pathId}__size`,
+                            order: 0,
+                            kind: 'PREDICATE' as const,
+                            constraint: 'INCLUDE' as const,
+                            predicateCode: 'CREATURE_SIZE' as const,
+                            authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+                            sizes: [...sizedSave.sizes]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              results: [
+                {
+                  id: `${sizedSave.pathId}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [input.followUpSave]
+                }
+              ]
+            }
+          ]
+        : [])
     ]
   }
 }

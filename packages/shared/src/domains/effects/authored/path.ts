@@ -198,11 +198,6 @@ export type ResultBlockGateAuthored =
       kind: 'REDUCED_TO_ZERO_BY'
       damageOutcomeId: string
     }
-  | {
-      kind: 'TARGET_SIZE_AT_MOST'
-      /** The largest size the target may be, a System size code. A target with no size is never admitted. */
-      size: string
-    }
 
 export type ResultBlockAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthored> = {
   id: string

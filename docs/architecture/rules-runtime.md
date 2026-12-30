@@ -383,7 +383,7 @@ the failed band's. Interpretation verifies each nested proposal against its path
 of 1 proposes 0 damage.
 
 **A gated nested-save band (current, SPELLS-33.T4i3d).** A band of an immediate, one-time, non-repeating follow-up save
-may carry the one gate table's gates (`TARGET_HIT_POINTS_AT_MOST`, `REDUCED_TO_ZERO_BY`, `TARGET_SIZE_AT_MOST`); the schema refuses a gate on any
+may carry the one gate table's gates (`TARGET_HIT_POINTS_AT_MOST`, `REDUCED_TO_ZERO_BY`); the schema refuses a gate on any
 other save. `effectActionNestedSave.ts` owns the nested-save graph. A gated band adds a `nested-save-gate-<band>` node
 (`dnd5e.nested-save-gate`, PURE) that takes `nested-save-test`'s `resultPath` plus the gate-table inputs and republishes
 `resultPath` only when `gatesAdmit` holds, otherwise `GATE_CLOSED`, which no authored path satisfies. The band's outcomes
@@ -1247,15 +1247,16 @@ Gate evidence is checked against the hit points the graph's facts were taken at 
 earlier applications. A gate naming no earlier damage group of the path is refused at compile time. Adding the input
 changed every gated v2 graph's checksum once.
 
-**Size gate (current, RULES-7).** `TARGET_SIZE_AT_MOST { size }` admits a target of the named System size or smaller, on
-a test path's kill, condition or heal outcome and on a nested save band. It shares one builder (`factCapGate` in
-`effectActionGates.ts`) with the challenge rating gate: the compiler binds the size's step in the System's size list as
-the literal `maxSizeRank` and the target's as the fact `dnd5e.target-size-rank`, both `0` when unauthored. The fact comes
-from `targetDerivedFacts.size`, which `buildMovementTarget` sets through `encounterActorEffectiveSize` (a Creature's
-snapshot size, a Character's race size); a target with no size carries `NO_SIZE_RANK`, which no authored size admits, and
-a size the System does not define is refused at compile time. On a nested save band the save is still rolled for a
-larger target, with no effect. Adding the inputs changed every gated v2 graph's checksum once, and a gated graph
-published before them lacks the inputs until it is published again.
+**A follow-up save on its own hit path (current, RULES-7).** The one immediate follow-up save of a hit either ends the
+result block that holds the hit's other outcomes, or is the sole outcome of its own result block, on any `ON_HIT` path
+of the same Effect and wherever that path is authored (`immediateFollowUpSaveEntries` in `effectActionNestedSave.ts`).
+The second shape lets the save's path carry its own `restrictions`: "if the target is Medium or smaller, it must
+succeed on a saving throw" is a second `ON_HIT` path restricted by `CREATURE_SIZE`, holding only the save (the
+Gladiator's Shield Bash, the Gibbering Mouther's Bites). Each path's restrictions are read on their own
+(`entryOwed`): a withheld save is not rolled and its bands apply nothing, while the damage is dealt, and a withheld
+damage path leaves the save. The owed damage and rulings are applied first, then the save. An Effect with two
+follow-up saves on a hit is still refused, and a hit point maximum reduction in a save band reads the damage of the
+save's own result block only.
 
 A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
 rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks
@@ -4047,7 +4048,7 @@ rule (`choosesUnaffected`, no cap). Whether the spared creatures are ones the ca
 conditions) that gates whether its result is owed. The compiler copies it onto each entry. Two stages settle it:
 `buildCharacterActionRuleFacts` resolves the weapon checks (`EQUIPMENT` contexts: `EQUIPMENT_PROPERTY`, item
 identity, through the same `dnd5eActionRequirementsMet` the Rage restrictions use) against the attacking item and
-leaves only circumstance checks, `ATTACK_ROLL_MODE`, `ENEMY_NEAR_TARGET`, `MOVED_TOWARD_TARGET`, `BOUND_BY_EFFECT` and (against a `CREATURE` context) `CREATURE_TYPE` and `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`reduceEffectRestrictions`, `systems/dnd5e/attackRestrictions`); an entry
+leaves only circumstance checks, `ATTACK_ROLL_MODE`, `ENEMY_NEAR_TARGET`, `MOVED_TOWARD_TARGET`, `BOUND_BY_EFFECT` and (against a `CREATURE` context) `CREATURE_TYPE`, `CREATURE_SIZE` and `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`reduceEffectRestrictions`, `systems/dnd5e/attackRestrictions`); an entry
 that can never be owed is dropped, one whose group has nothing left to decide is unrestricted. The attack's roll
 mode is known only after the d20, so `specializeDnd5eEffectActionOutcomeBody` filters the remaining
 restricted groups then (`attackRestrictionsMet`). It reads the mode the TEST d20 was settled in (D124): the
@@ -4056,7 +4057,10 @@ the mode the rules derived from roll contributors. A hand-rolled advantage unloc
 derived advantage forgoes it, and a sight-governed d20 (D100) settles in the true mode, so the check follows that.
 A `CREATURE_TYPE` check reads the target's creature type from `dnd5e.target-creature-type`, which the attack
 TEST binds from the target's derived facts (a `CREATURE` context is `authoringModeKind: ALL` or `SELECTED` over
-`creatureTypeIds`). A `TARGET_BELOW_MAXIMUM_HIT_POINTS` check (also a `CREATURE` context) reads
+`creatureTypeIds`). A `CREATURE_SIZE` check (RULES-7) reads the target's System size code from `dnd5e.target-size`
+the same way, over the selected `sizes`, included or excluded. The size is `targetDerivedFacts.size`, which
+`buildMovementTarget` sets through `encounterActorEffectiveSize` (a Creature's snapshot size, a Character's
+effective size from its facts); a target with no size matches no selected size. A `TARGET_BELOW_MAXIMUM_HIT_POINTS` check (also a `CREATURE` context) reads
 `dnd5e.target-below-maximum-hit-points`, which the attack TEST binds when the target's current hit points are
 below its maximum (Colossus Slayer). The sealed OUTCOME template checksum hashes the authored groups, restricted or not,
 so it is the same whichever the roll owes; the published graph is what differs. Only `EQUIPMENT`- and `CREATURE`-context

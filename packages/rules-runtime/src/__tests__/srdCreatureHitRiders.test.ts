@@ -30,7 +30,8 @@ const TARGET_ID = testUuid(0xb2)
  * with every roll a 0-based die face in request order.
  */
 async function attackOgre(input: {
-  attacker: string
+  /** The label of a seeded SRD Creature, or a Creature built from one. */
+  attacker: string | (typeof SRD.creatures)[number]
   feature: string
   rolls: readonly number[]
   attackerHitPoints?: number
@@ -43,7 +44,8 @@ async function attackOgre(input: {
   /** Conditions the target starts with. */
   targetConditionIds?: readonly string[]
 }) {
-  const attacker = srdByLabel(SRD.creatures, input.attacker)
+  const attacker =
+    typeof input.attacker === 'string' ? srdByLabel(SRD.creatures, input.attacker) : input.attacker
   const prepared = await prepareCreatureAction({
     actor: srdCreatureActor({
       id: ATTACKER_ID,
@@ -955,12 +957,132 @@ describe('SRD Creature hits that force a saving throw', () => {
       expect(medium.conditionIds).toEqual([srdCondition('Prone')])
       expect(gmRulingProposed(medium.execution)).toBe(false)
 
-      const large = await attackOgre({ attacker, feature, rolls: [14, ...hitDice, 0] })
+      // No save is rolled for the Ogre: a scripted roll left unused fails the settlement.
+      const large = await attackOgre({ attacker, feature, rolls: [14, ...hitDice] })
       expect(large.damage).toHaveLength(1)
+      expect(large.execution.nestedD20).toBeNull()
       expect(large.conditionIds).toEqual([])
       expect(gmRulingProposed(large.execution)).toBe(false)
+
+      // A critical hit doubles the damage dice and asks for the same save. The Bandit's dice roll 1s.
+      const criticalDice = [...hitDice, ...hitDice]
+      const mediumCritical = await attackOgre({
+        attacker,
+        feature,
+        target: 'Bandit',
+        rolls: [19, ...criticalDice.map(() => 0), 0]
+      })
+      expect(mediumCritical.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+      expect(mediumCritical.conditionIds).toEqual([srdCondition('Prone')])
+      const largeCritical = await attackOgre({ attacker, feature, rolls: [19, ...criticalDice] })
+      expect(largeCritical.damage).toHaveLength(1)
+      expect(largeCritical.damage[0]?.[0]).toBe((large.damage[0]?.[0] ?? 0) + 2 * hitDice.length)
+      expect(largeCritical.execution.nestedD20).toBeNull()
+      expect(largeCritical.conditionIds).toEqual([])
     }
   )
+})
+
+describe('a follow-up save on its own hit path (RULES-7)', () => {
+  const gladiator = srdByLabel(SRD.creatures, 'Gladiator')
+  type HitPath = NonNullable<
+    NonNullable<(typeof gladiator)['features']>[number]['effects']
+  >[number]['paths'][number]
+  /** The seeded Gladiator with its Shield Bash paths rewritten by `rewrite`. */
+  const withShieldBashPaths = (rewrite: (paths: HitPath[]) => HitPath[]) => ({
+    ...gladiator,
+    features: gladiator.features?.map((feature) =>
+      feature.label !== 'Shield Bash'
+        ? feature
+        : {
+            ...feature,
+            effects: feature.effects?.map((effect) => ({ ...effect, paths: rewrite(effect.paths) }))
+          }
+    )
+  })
+  const unrestricted = ({ restrictions: _restrictions, ...path }: HitPath): HitPath => path
+  /** The path with every check of its restrictions excluded instead of included. */
+  const excluding = (path: HitPath): HitPath => ({
+    ...path,
+    ...(path.restrictions && {
+      restrictions: {
+        ...path.restrictions,
+        groups: path.restrictions.groups.map((group) => ({
+          ...group,
+          contexts: group.contexts.map((context) => ({
+            ...context,
+            conditions: context.conditions.map((condition) => ({
+              ...condition,
+              constraint: 'EXCLUDE' as const
+            }))
+          }))
+        }))
+      }
+    })
+  })
+  /** A hit (15 + 7) rolling the given faces after it, against the Ogre unless `target` names another. */
+  const bash = (
+    attacker: (typeof SRD.creatures)[number],
+    rolls: readonly number[],
+    target?: string
+  ) =>
+    attackOgre({
+      attacker,
+      feature: 'Shield Bash',
+      rolls: [14, ...rolls],
+      ...(target ? { target } : {})
+    })
+
+  it('deals the damage first and then calls the save when the save’s path is authored first', async () => {
+    const saveFirst = withShieldBashPaths(([damage, save]) => [
+      { ...save, order: damage.order },
+      { ...damage, order: save.order }
+    ])
+    const medium = await bash(saveFirst, [1, 1, 0], 'Bandit')
+    expect(medium.damage).toEqual([[2 + 2 + 4, srdDamageTypeId('BLUDGEONING')]])
+    expect(medium.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+    expect(medium.conditionIds).toEqual([srdCondition('Prone')])
+    const large = await bash(saveFirst, [1, 1])
+    expect(large.damage).toEqual([[2 + 2 + 4, srdDamageTypeId('BLUDGEONING')]])
+    expect(large.execution.nestedD20).toBeNull()
+  })
+
+  it('calls a save that excludes the sizes only for a larger target', async () => {
+    const largerOnly = withShieldBashPaths(([damage, save]) => [damage, excluding(save)])
+    const medium = await bash(largerOnly, [1, 1], 'Bandit')
+    expect(medium.execution.nestedD20).toBeNull()
+    expect(medium.conditionIds).toEqual([])
+    const large = await bash(largerOnly, [1, 1, 0])
+    expect(large.damage).toHaveLength(1)
+    // The Ogre adds +4 Strength to a natural 1 against DC 15.
+    expect(large.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+    expect(large.conditionIds).toEqual([srdCondition('Prone')])
+  })
+
+  it('keeps the save when a restriction withholds the damage, and the reverse', async () => {
+    const restrictedDamage = withShieldBashPaths(([damage, save]) => [
+      { ...damage, restrictions: save.restrictions },
+      unrestricted(save)
+    ])
+    const large = await bash(restrictedDamage, [0])
+    expect(large.damage).toEqual([])
+    expect(large.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+    expect(large.conditionIds).toEqual([srdCondition('Prone')])
+  })
+
+  it('still refuses two follow-up saves on one hit', async () => {
+    const twoSaves = withShieldBashPaths(([damage, save]) => [
+      damage,
+      save,
+      {
+        ...excluding(save),
+        id: testUuid(0xb5),
+        order: save.order + 1,
+        results: save.results.map((result) => ({ ...result, id: testUuid(0xb6) }))
+      }
+    ])
+    await expect(bash(twoSaves, [1, 1, 0])).rejects.toThrow('The Feature has no discovered action.')
+  })
 })
 
 describe('a straight-line Charge rides only its named attack (SPELLS-33 T5n2, D164)', () => {

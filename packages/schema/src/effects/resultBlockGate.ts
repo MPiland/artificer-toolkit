@@ -1,7 +1,6 @@
 import { z, lazySchema } from '../zod.js'
 
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
-import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { createBreakpointScalingDtoSchema } from '../shared/scaling.js'
 
 /** A condition on the target that a result block, or a follow-up save's outcome branch, checks before its effects. */
@@ -30,7 +29,6 @@ export const resultBlockGateDtoSchema = lazySchema(() =>
     z.object({
       kind: z.literal('REDUCED_TO_ZERO_BY'),
       damageOutcomeId: postgresUuidSchema
-    }),
-    z.object({ kind: z.literal('TARGET_SIZE_AT_MOST'), size: systemCoreCodeSchema })
+    })
   ])
 )

@@ -128,9 +128,12 @@ export const gladiator: CreatureAuthored = {
             dc: 15,
             conditionOutcomeId: S.actionId(143, 29),
             conditionId: conditionTypeId('PRONE'),
-            repeatsAtTurnEnd: false,
-            targetSizeAtMost: S.SIZE_CODE.MEDIUM
-          })
+            repeatsAtTurnEnd: false
+          }),
+          followUpSaveTargetSizes: {
+            pathId: S.actionId(143, 30),
+            sizes: [S.SIZE_CODE.TINY, S.SIZE_CODE.SMALL, S.SIZE_CODE.MEDIUM]
+          }
         })
       ],
       order: 5

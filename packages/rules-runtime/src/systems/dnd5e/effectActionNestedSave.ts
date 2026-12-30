@@ -325,16 +325,31 @@ export function immediateFollowUpSaveEntries(
   primaryEntries: readonly ImmediatePrimaryEntry[]
   saveEntry: ImmediateSaveEntry
 } | null {
-  const saveEntry = entries.at(-1)
-  const primaryEntries = entries.slice(0, -1)
+  // A save that is the sole outcome of its own result block (a hit with no damage before its save,
+  // as Spit Poison; a save on its own, perhaps restricted, ON_HIT path) is called after the
+  // Effect's other hit outcomes, wherever its path is authored. Otherwise it ends its block.
+  const saves = entries.filter(
+    (entry) => 'outcome' in entry && entry.outcome.effectKind === 'FOLLOW_UP_SAVE'
+  )
+  const [onlySave] = saves
+  const aloneInBlock =
+    saves.length === 1 &&
+    onlySave !== undefined &&
+    'resultBlockId' in onlySave &&
+    entries.every(
+      (entry) =>
+        entry === onlySave ||
+        !('resultBlockId' in entry) ||
+        entry.resultBlockId !== onlySave.resultBlockId
+    )
+  const saveEntry = aloneInBlock ? onlySave : entries.at(-1)
+  const primaryEntries = entries.filter((entry) => entry !== saveEntry)
   if (!saveEntry) return null
   if (!('resultBlockId' in saveEntry) || !('outcome' in saveEntry)) return null
   const resultBlockId = saveEntry.resultBlockId
   if (
     saveEntry.resolutionKind !== 'DIRECT' ||
-    // A hit with no damage before its save (Spit Poison) is a SINGLE group of that one save.
-    (saveEntry.groupKind !== 'SEQUENTIAL' &&
-      !(primaryEntries.length === 0 && saveEntry.groupKind === 'SINGLE')) ||
+    (saveEntry.groupKind !== 'SEQUENTIAL' && !(aloneInBlock && saveEntry.groupKind === 'SINGLE')) ||
     saveEntry.pathCode !== 'ON_HIT' ||
     saveEntry.outcome.effectKind !== 'FOLLOW_UP_SAVE'
   ) {
@@ -346,9 +361,10 @@ export function immediateFollowUpSaveEntries(
     const outcome = entry.outcome
     if (
       entry.resolutionKind !== 'DIRECT' ||
-      entry.groupKind !== 'SEQUENTIAL' ||
+      (aloneInBlock
+        ? entry.groupKind !== 'SINGLE' && entry.groupKind !== 'SEQUENTIAL'
+        : entry.groupKind !== 'SEQUENTIAL' || entry.resultBlockId !== resultBlockId) ||
       entry.pathCode !== 'ON_HIT' ||
-      entry.resultBlockId !== resultBlockId ||
       !UUID.test(entry.entryId) ||
       (outcome.effectKind !== 'MANUAL_ADJUDICATION' &&
         (outcome.effectKind !== 'DAMAGE' ||
@@ -502,9 +518,16 @@ export function immediateFollowUpSaveGraphDefinition(
   if (dice && dice.modifier !== 0)
     unsupported('D&D immediate follow-up save dice exceed the exact bounded contract.')
   // A GM ruling before the save rolls nothing and sizes nothing.
-  const primaryDamage = resolved.primaryEntries.flatMap(({ outcome }) =>
+  const primaryDamageEntries = resolved.primaryEntries.filter(
+    ({ outcome }) => outcome.effectKind === 'DAMAGE'
+  )
+  const primaryDamage = primaryDamageEntries.flatMap(({ outcome }) =>
     outcome.effectKind === 'DAMAGE' ? [outcome] : []
   )
+  // "The damage the hit dealt" is the damage of the save's own result block, never another path's.
+  const ownBlockDamageId = primaryDamageEntries.find(
+    (entry) => entry.resultBlockId === resolved.saveEntry.resultBlockId
+  )?.outcome.id
   const primaryDiceCount = primaryDamage.reduce(
     (total, outcome) => total + (primaryDamageDiceCount(outcome) ?? 0),
     0
@@ -542,7 +565,7 @@ export function immediateFollowUpSaveGraphDefinition(
         const source = outcome.amountSource
         if (
           source.kind !== 'DAMAGE_TAKEN' ||
-          source.damageOutcomeId !== primaryDamage[0]?.id ||
+          source.damageOutcomeId !== ownBlockDamageId ||
           !UUID.test(source.damageOutcomeId) ||
           !hitPointMaximumReductionRecoveryTagsSchema.safeParse(outcome.recoveryTags).success
         )

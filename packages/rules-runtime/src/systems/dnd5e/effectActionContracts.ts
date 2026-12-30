@@ -114,13 +114,6 @@ export const DND5E_TARGET_CURRENT_HIT_POINTS_FACT_KEY = 'dnd5e.target-current-hi
 export const DND5E_TARGET_CHALLENGE_RATING_FACT_KEY = 'dnd5e.target-challenge-rating'
 export const NO_CHALLENGE_RATING = Number.MAX_SAFE_INTEGER
 /**
- * The target's size when the action resolves, as its step in the System's size list (smallest
- * first). A size gate reads it; a target with no size carries {@link NO_SIZE_RANK}, which no
- * authored size admits.
- */
-export const DND5E_TARGET_SIZE_RANK_FACT_KEY = 'dnd5e.target-size-rank'
-export const NO_SIZE_RANK = Number.MAX_SAFE_INTEGER
-/**
  * The ids of the damage types the target took since its last turn began, as sorted JSON text. A
  * damage-type suppression gate reads it, and only a graph that binds it carries it in its facts.
  */
@@ -193,6 +186,8 @@ export const DND5E_CLASS_LEVELS_FACT_KEY = 'dnd5e.class-levels'
 export const DND5E_WEAPON_DAMAGE_DIE_FACT_KEY = 'dnd5e.weapon-damage-die'
 /** The attacked creature's type, which a path restriction reads when its outcome specializes. */
 export const DND5E_TARGET_CREATURE_TYPE_FACT_KEY = 'dnd5e.target-creature-type'
+/** The attacked creature's System size code, which a path restriction reads. */
+export const DND5E_TARGET_SIZE_FACT_KEY = 'dnd5e.target-size'
 /** Whether the attacked creature is below its hit point maximum, which a path restriction reads. */
 export const DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY =
   'dnd5e.target-below-maximum-hit-points'

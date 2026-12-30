@@ -32,12 +32,11 @@ const resultBlockGate = buildNodeMap<AllUnionFields<ResultBlockGateAuthored>>()
 export const RESULT_BLOCK_GATE_NODE_MAP = resultBlockGate.define(
   'resultBlockGate',
   ({ map, nodes, cond, data, logic }) => {
-    map.clearWhenHidden(['amount', 'scaling', 'damageOutcomeId', 'size'])
+    map.clearWhenHidden(['amount', 'scaling', 'damageOutcomeId'])
     const { number, selectSingle, groupObject } = nodes
     const kind = cond.local().field(['kind'])
     const isReducedToZero = kind.eq('REDUCED_TO_ZERO_BY')
     const isChallengeRatingGate = kind.eq('TARGET_CHALLENGE_RATING_AT_MOST')
-    const isSizeGate = kind.eq('TARGET_SIZE_AT_MOST')
     const isHitPointGate = logic.or([
       kind.eq('TARGET_HIT_POINTS_AT_MOST'),
       kind.eq('TARGET_HIT_POINTS_AT_LEAST')
@@ -73,11 +72,6 @@ export const RESULT_BLOCK_GATE_NODE_MAP = resultBlockGate.define(
                 label: 'Reduced To 0 Hit Points By',
                 description:
                   'The named damage outcome of this path took the target from above 0 hit points to 0.'
-              },
-              {
-                code: 'TARGET_SIZE_AT_MOST',
-                label: 'Target Size At Most',
-                description: 'The target is the chosen size or smaller.'
               }
             ]
           },
@@ -112,18 +106,6 @@ export const RESULT_BLOCK_GATE_NODE_MAP = resultBlockGate.define(
           requiredIf: isReducedToZero,
           showIf: isReducedToZero
         })
-      )
-      .set(
-        'size',
-        selectSingle(
-          ['size'],
-          'Largest Size',
-          {
-            kind: 'DATA',
-            relationship: data.table('sizes', { selectColumns: ['id', 'label', 'description'] })
-          },
-          { requiredIf: isSizeGate, showIf: isSizeGate }
-        )
       )
   }
 )

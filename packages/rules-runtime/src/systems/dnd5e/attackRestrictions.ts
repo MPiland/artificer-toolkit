@@ -23,6 +23,8 @@ export type Dnd5eAttackCircumstances = {
   moveToward: MoveToward | null
   /** The creature type of the target; null for a target with none, such as a Character. */
   targetCreatureTypeId: string | null
+  /** The System size code of the target; null when the attack cannot say. */
+  targetSize: string | null
   /** Whether the target is below its hit point maximum; false when the attack cannot say. */
   targetBelowMaximumHitPoints: boolean
   /** The authored Effects active on the attacker that bind the attacking item (Pact of the Blade). */
@@ -36,6 +38,7 @@ type Condition = NonNullable<Context['conditions']>[number]
 type RollModeCondition = Extract<Condition, { predicateCode: 'ATTACK_ROLL_MODE' }>
 type MoveTowardCondition = Extract<Condition, { predicateCode: 'MOVED_TOWARD_TARGET' }>
 type CreatureTypeCondition = Extract<Condition, { predicateCode: 'CREATURE_TYPE' }>
+type CreatureSizeCondition = Extract<Condition, { predicateCode: 'CREATURE_SIZE' }>
 type EnemyNearCondition = Extract<Condition, { predicateCode: 'ENEMY_NEAR_TARGET' }>
 type DamageTypeCondition = Extract<Condition, { predicateCode: 'DAMAGE_TYPE' }>
 type BoundByEffectCondition = Extract<Condition, { predicateCode: 'BOUND_BY_EFFECT' }>
@@ -49,6 +52,7 @@ type CircumstanceCondition =
   | EnemyNearCondition
   | MoveTowardCondition
   | CreatureTypeCondition
+  | CreatureSizeCondition
   | TargetBelowMaximumCondition
 
 function isEnemyNearCondition(condition: Condition): condition is EnemyNearCondition {
@@ -61,6 +65,10 @@ function isMoveTowardCondition(condition: Condition): condition is MoveTowardCon
 
 function isCreatureTypeCondition(condition: Condition): condition is CreatureTypeCondition {
   return condition.kind === 'PREDICATE' && condition.predicateCode === 'CREATURE_TYPE'
+}
+
+function isCreatureSizeCondition(condition: Condition): condition is CreatureSizeCondition {
+  return condition.kind === 'PREDICATE' && condition.predicateCode === 'CREATURE_SIZE'
 }
 
 function isTargetBelowMaximumCondition(
@@ -103,8 +111,8 @@ function damageTypeChecksMet(group: Group, dealtDamageTypeIds: ReadonlySet<strin
 
 /**
  * The checks an attack decides at the moment it rolls, rather than from the weapon it holds: its
- * net roll mode, the enemies near its target, how far it closed on its target, the creature type of
- * the target, whether it is below its hit point maximum, and the Active Effects that bind its weapon, which begin and end during play.
+ * net roll mode, the enemies near its target, how far it closed on its target, the creature type and
+ * size of the target, whether it is below its hit point maximum, and the Active Effects that bind its weapon, which begin and end during play.
  */
 function isCircumstanceCondition(
   context: Context,
@@ -116,7 +124,9 @@ function isCircumstanceCondition(
     isMoveTowardCondition(condition) ||
     (context.subject === 'EQUIPMENT' && isBoundByEffectCondition(condition)) ||
     (context.subject === 'CREATURE' &&
-      (isCreatureTypeCondition(condition) || isTargetBelowMaximumCondition(condition)))
+      (isCreatureTypeCondition(condition) ||
+        isCreatureSizeCondition(condition) ||
+        isTargetBelowMaximumCondition(condition)))
   )
 }
 
@@ -154,7 +164,7 @@ const WEAPON_CHECK_KINDS: ReadonlySet<string> = new Set([
 /**
  * Resolves the weapon checks of an attack's restrictions against the weapon it is made with, and
  * its damage-type checks against the damage types its hit deals, leaving only the circumstance
- * checks (roll mode, nearby enemies, target creature type, binding Effects), which are decided when
+ * checks (roll mode, nearby enemies, target creature type and size, binding Effects), which are decided when
  * the attack rolls. A group whose weapon checks fail can never hold and is dropped; a group with
  * nothing left to decide always holds, as does a facet without groups. Returns `null` when the
  * restrictions can never be met and `undefined` when they always are. Only the attacking item's own
@@ -250,6 +260,11 @@ function circumstanceMet(
     matches =
       condition.authoringModeKind === 'ALL' ||
       (targetCreatureTypeId !== null && condition.creatureTypeIds.includes(targetCreatureTypeId))
+  } else if (isCreatureSizeCondition(condition)) {
+    const { targetSize } = circumstances
+    matches =
+      condition.authoringModeKind === 'ALL' ||
+      (targetSize !== null && condition.sizes.includes(targetSize))
   } else if (isTargetBelowMaximumCondition(condition)) {
     matches = circumstances.targetBelowMaximumHitPoints
   } else if (isBoundByEffectCondition(condition)) {

@@ -14,6 +14,10 @@ import { characterFormCreatureView } from '../encounterActorForm.js'
 import { prepareEncounterEscapeCheck } from '../encounterEscapeCheck.js'
 import { buildMovementTarget, type CharacterMovementFacts } from '../encounterMovementTargets.js'
 import { savingThrowCapabilityRegistry } from '../platformPolicyModules.js'
+import {
+  dnd5eAttackTargetFacts,
+  dnd5eEffectScalingFacts
+} from '../systems/dnd5e/effectActionScalingFacts.js'
 import { prepareFixtureSheet, readyFighterFixture } from '../testing/characterContextFixtures.js'
 import {
   CAMPAIGN_ID,
@@ -147,6 +151,20 @@ const escapeModifier = (holder: ReturnType<typeof buildMovementTarget>) =>
     activeEffectId: GRAPPLE_ID,
     checkDefinitionId: SRD_ATHLETICS_SKILL_ID
   }).d20.modifier
+
+// RULES-7: a path restriction on the target's size (Shield Bash's save) counts a Character target.
+describe('a Character target of an attack', () => {
+  it('states its size to the attack’s path restrictions', async () => {
+    const { sheet } = await fighterInForm(true, false)
+    expect(
+      dnd5eEffectScalingFacts({
+        facts: dnd5eAttackTargetFacts(sheet.targetDerivedFacts, 1, 1),
+        testOutputs: undefined,
+        testRollMode: 'NORMAL'
+      }).targetSize
+    ).toBe('MEDIUM')
+  })
+})
 
 // SPELLS-4.T2s2 (D191): Polymorph and True Polymorph replace the Character's proficiencies with the form's.
 describe('a Character in a form that replaces its proficiencies uses the stat block', () => {

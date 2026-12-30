@@ -2866,7 +2866,10 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
       }),
       ...conditionImmunityFacts(published.definition, conditionImmunityIds),
       [DND5E_TARGET_CURRENT_HIT_POINTS_FACT_KEY]: currentHitPoints,
-      ...gateFacts(published.definition, { ...targetDerivedFacts, targetDamageTypesTaken }),
+      ...gateFacts(published.definition, {
+        targetDamageTypesTaken,
+        targetChallengeRating: targetDerivedFacts.challengeRatingValue
+      }),
       ...saveDamageMultiplierFacts(published.definition, {
         abilityDefinitionId: action.save?.abilityDefinitionId,
         incomingDamage: targetDerivedFacts.incomingDamage

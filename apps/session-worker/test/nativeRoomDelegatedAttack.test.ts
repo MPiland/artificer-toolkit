@@ -28,8 +28,7 @@ import { closeTrackedSockets } from './liveRoomFixture.js'
 import {
   parseReceiptExecution,
   readPendingActionDecision,
-  readRoomHistory,
-  readRoomRollCards
+  readRoomHistory
 } from './roomHistoryReads.js'
 
 /**
@@ -96,9 +95,6 @@ for (const path of warChantEffect.paths)
           ({ valueDomainCode }) => valueDomainCode === 'ATTACK_ROLL'
         )
 const WAR_CHANT = { ...bless, effects: [warChantEffect] }
-
-/** The face the attack's d20 shows. */
-const NATURAL = 19
 
 /**
  * A 5th-level Warlock (first in the order) who prepares `spells`, then a Wolf. Every d20 shows 19
@@ -378,11 +374,9 @@ describe('room Pact of the Chain delegated attack (SPELLS-31.T4v2a)', () => {
     const attack = await delegatedAttack(room, familiar.id, clawsId)
     expect(attack.answer.type, JSON.stringify(attack.answer)).toBe('COMMAND_COMMITTED')
     await settlePendingAction(room)
-    const [attackTotal] = (await readRoomRollCards(room.room.base.stub)).flatMap(({ roll }) =>
-      roll.source.kind === 'ATTACK' ? [roll.evidence.total] : []
-    )
-    if (attackTotal === undefined) throw new Error('The familiar rolled no attack.')
-    expect(listed).toBe(attackTotal - NATURAL)
+    const { d20 } = await settledBatch(room, attack.command.commandId)
+    if (!d20) throw new Error('The familiar rolled no attack.')
+    expect(listed).toBe(d20.total - d20.selectedNatural)
   }, 180000)
 
   it('offers no delegated attack to a Warlock without the grant', async () => {

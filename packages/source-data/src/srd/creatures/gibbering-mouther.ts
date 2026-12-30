@@ -87,9 +87,12 @@ export const gibberingMouther: CreatureAuthored = {
             dc: 10,
             conditionOutcomeId: S.actionId(141, 9),
             conditionId: conditionTypeId('PRONE'),
-            repeatsAtTurnEnd: false,
-            targetSizeAtMost: S.SIZE_CODE.MEDIUM
-          })
+            repeatsAtTurnEnd: false
+          }),
+          followUpSaveTargetSizes: {
+            pathId: S.actionId(141, 10),
+            sizes: [S.SIZE_CODE.TINY, S.SIZE_CODE.SMALL, S.SIZE_CODE.MEDIUM]
+          }
         })
       ],
       order: 4
