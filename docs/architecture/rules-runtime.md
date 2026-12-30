@@ -2748,6 +2748,23 @@ one result block, so they end together." (`attackResultGrant`), which replaces t
 a hit. A grant authored alike on a hit and a miss still compiles as before. `hitLastingResults.test.ts` and the
 room's `nativeRoomHitLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack.
 
+**Several results with no attack or save (current, RULES-5.T2).** An activated action that rolls no test applies
+every `ON_USE` result it states, whether its blocks are `SINGLE` or `SEQUENCE`: `directResultSequence`
+(`effectActionResultSequences`) splits the action into the cast of each result, and their graphs run side by
+side in authored order in one commit. The conditions and grants of one result block are one result
+(`holdsOneResultBlock`): each condition is a proposal on the `ON_USE` path with its own immunity fact, as a
+failed save's or a hit's conditions are (`conditionBlockGraphDefinition`), and the same `timedConditionPlan`
+holds them with the block's grants and ends them together. Grants alone in a block are one grant
+(`blockGrantEntry`). One end time per action holds here too until RULES-6: more than one result that holds a
+lasting effect is refused with "D&D direct results that last must share one result block, so they end
+together.", conditions in more than one block with "D&D direct results apply their conditions in one result
+block.", and a block the plan cannot hold (a grant beside conditions counted on another creature's turns) with
+"D&D conditions and grants of one result block need one effect that holds them all until they end." The
+sequential composition (D156) stays its own route: it is one active effect that holds a recurring heal, a grant
+and the temporary hit points it owns, and it takes a heal and a grant before the general split does.
+`noTestResults.test.ts` and the room's `nativeRoomNoTestResults.test.ts` prove it for a Character's and a
+Creature's homebrew ability, on its user and on another creature.
+
 **Ruling longer than the turn bound (current, QUALITY-15.T3i and T3i2, D222).** The 14,400-turn bound (D188
 amendment) stays. A timed GM ruling whose authored duration exceeds it (Geas, 30 days) compiles with `campaignMinutes`
 on its plan (minute, hour, day and week durations only; a month or year is still refused) and

@@ -376,8 +376,6 @@ const REFUSAL_CLASSES: Readonly<Record<string, 'GAME_RULE' | 'INVALID_INPUT' | '
   'D&D Concentration spell has no supported maintained effect.': 'UNBUILT',
   'D&D Effect action must have one fixed direct result without lifecycle overrides. Its duration, lifecycle or maintenance has no plan that holds it.':
     'UNBUILT',
-  'D&D Effect action must have one fixed direct result without lifecycle overrides. It applies more than one result.':
-    'UNBUILT',
   'D&D test action paths must be unique direct outcomes. Its duration, lifecycle or maintenance has no plan that holds it.':
     'UNBUILT',
   'D&D Effect action outcome is not a supported hit-point or condition outcome. It is no timed creature form.':

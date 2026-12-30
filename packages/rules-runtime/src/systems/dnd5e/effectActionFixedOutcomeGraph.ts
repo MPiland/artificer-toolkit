@@ -6,8 +6,11 @@ import {
 } from '../../effectOutcomeRegistry.js'
 import {
   DND5E_EFFECT_ACTION_FAMILY_KEY,
+  Dnd5eEffectActionCompilerError,
+  MAX_CONDITIONS_PER_PATH,
   UUID,
   conditionImmuneFactKey,
+  unsupported,
   uuid,
   type Dnd5eCompiledEffectActionSource,
   type Outcome
@@ -90,4 +93,65 @@ export function fixedOutcomeGraphDefinition(input: {
         }
       : {})
   }
+}
+
+/** The graphs of the results one path applies side by side, each result's outputs under its own number. */
+export function mergedOutcomeGraphDefinition(input: {
+  action: Dnd5eCompiledEffectActionSource
+  definitions: readonly RuleGraphDefinition[]
+}): RuleGraphDefinition {
+  if (input.definitions.length === 0) {
+    throw new Dnd5eEffectActionCompilerError(
+      'D&D outcome specialization selected no authored result.'
+    )
+  }
+  if (input.definitions.length === 1) return input.definitions[0]!
+  const sourceEntryBindings = input.definitions.flatMap(
+    (definition) => definition.sourceEntryBindings ?? []
+  )
+  return {
+    schemaVersion: 1,
+    id: input.action.effectId,
+    gameSystemId: DND5E_SYSTEM_ID,
+    definitionFamilyKey: DND5E_EFFECT_ACTION_FAMILY_KEY,
+    nodes: input.definitions.flatMap((definition) => definition.nodes),
+    outputs: Object.fromEntries(
+      input.definitions.flatMap((definition, groupIndex) =>
+        Object.entries(definition.outputs).map(([name, reference]) => [
+          `outcome${groupIndex + 1}_${name}`,
+          reference
+        ])
+      )
+    ),
+    ...(sourceEntryBindings.length > 0 ? { sourceEntryBindings } : {})
+  }
+}
+
+/**
+ * The graph of the conditions one result block applies on use with no attack or save: each its own
+ * proposal on the path, with its own immunity fact, as a failed save's or a hit's conditions are.
+ */
+export function conditionBlockGraphDefinition(
+  action: Dnd5eCompiledEffectActionSource,
+  conditions: readonly {
+    entry: CompiledEffectGroup['entries'][number]
+    outcome: Outcome | { kind: 'CONTEST_RELATIONSHIP' | 'CHECK_OUTCOME' }
+  }[]
+): RuleGraphDefinition {
+  if (conditions.length > MAX_CONDITIONS_PER_PATH)
+    unsupported('D&D result block applies more conditions than one path holds.')
+  return mergedOutcomeGraphDefinition({
+    action,
+    definitions: conditions.map(({ entry, outcome }, index) => {
+      if (outcome.kind !== 'CONDITION_APPLY')
+        unsupported('D&D result block held by one effect applies conditions and grants only.')
+      return fixedOutcomeGraphDefinition({
+        action,
+        entry,
+        outcome,
+        ...(conditions.length > 1 && { nodePrefix: `outcome${index + 1}-` }),
+        conditionOrdinal: index + 1
+      })
+    })
+  })
 }

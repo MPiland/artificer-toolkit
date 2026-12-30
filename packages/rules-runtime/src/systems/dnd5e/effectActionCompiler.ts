@@ -81,6 +81,7 @@ import {
 } from './effectActionRelationshipGraphs.js'
 import {
   directResultSequence,
+  holdsOneResultBlock,
   mergeDirectResultGraphs,
   rulingSequence,
   withRulingNodes,
@@ -221,7 +222,11 @@ import {
   type Dnd5eAuthoredOutcome
 } from './effectActionOutcomes.js'
 import { damageSizedOutcomeGraph } from './effectActionDamageSized.js'
-import { fixedOutcomeGraphDefinition } from './effectActionFixedOutcomeGraph.js'
+import {
+  conditionBlockGraphDefinition,
+  fixedOutcomeGraphDefinition,
+  mergedOutcomeGraphDefinition
+} from './effectActionFixedOutcomeGraph.js'
 import { dnd5eResultGate, saveAudit, saveOutcomeFact } from './effectActionOperationRegistry.js'
 import {
   testApplications,
@@ -1953,37 +1958,6 @@ function assertKnownTestResultPath(
     throw new Dnd5eEffectActionCompilerError('D&D selected outcome path is not emitted by TEST.')
 }
 
-function mergedOutcomeGraphDefinition(input: {
-  action: Dnd5eCompiledEffectActionSource
-  definitions: readonly RuleGraphDefinition[]
-}): RuleGraphDefinition {
-  if (input.definitions.length === 0) {
-    throw new Dnd5eEffectActionCompilerError(
-      'D&D outcome specialization selected no authored result.'
-    )
-  }
-  if (input.definitions.length === 1) return input.definitions[0]!
-  const sourceEntryBindings = input.definitions.flatMap(
-    (definition) => definition.sourceEntryBindings ?? []
-  )
-  return {
-    schemaVersion: 1,
-    id: input.action.effectId,
-    gameSystemId: DND5E_SYSTEM_ID,
-    definitionFamilyKey: DND5E_EFFECT_ACTION_FAMILY_KEY,
-    nodes: input.definitions.flatMap((definition) => definition.nodes),
-    outputs: Object.fromEntries(
-      input.definitions.flatMap((definition, groupIndex) =>
-        Object.entries(definition.outputs).map(([name, reference]) => [
-          `outcome${groupIndex + 1}_${name}`,
-          reference
-        ])
-      )
-    ),
-    ...(sourceEntryBindings.length > 0 ? { sourceEntryBindings } : {})
-  }
-}
-
 /**
  * The conditions a failed direct save also applies because it failed by the rider's margin ("fails
  * by 5 or more, also paralyzed"): each one follows the failure's own outcomes as a result group of
@@ -2424,6 +2398,29 @@ function compileEffectActionGraph(
   }
   const table = directRollTableGraph(action, lastingRowPlan)
   if (table) return bindMovementInterruptionOutput({ action, published: table })
+  if (holdsOneResultBlock(action)) {
+    // One effect ends the block's conditions and grants together, so a grant, or a duration the
+    // effect cannot count (a grant beside conditions counted on another creature's turns), is refused.
+    if (
+      timedConditionPlan(action) === null &&
+      action.compiledEffect.entries.some(
+        (entry) =>
+          'outcome' in entry &&
+          (entry.outcome.effectKind === 'APPLY_GRANT' || outlastsItsUse(entry))
+      )
+    )
+      unsupported(
+        'D&D conditions and grants of one result block need one effect that holds them all until they end.'
+      )
+    // The plan holds the grants; each condition is applied as a failed save's or a hit's is.
+    const conditions = action.compiledEffect.entries.flatMap((entry) =>
+      'outcome' in entry && entry.outcome.effectKind === 'CONDITION'
+        ? [{ entry, outcome: supported(singleEntryAction(action, entry)) }]
+        : []
+    )
+    const definition = conditionBlockGraphDefinition(action, conditions)
+    return bindMovementInterruptionOutput({ action, published: publishedGraph(definition) })
+  }
   const outcome = supported(action)
   const repeatPlan = repeatingDirectFollowUpSavePlan(action, 'ACTIVATED')
   refuseUnboundGate(gates ?? {}, outcome.kind)
