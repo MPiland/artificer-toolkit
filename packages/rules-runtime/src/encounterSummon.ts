@@ -7,7 +7,7 @@ import {
   encounterRunActorStateSchema,
   type EncounterRunActorState
 } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { creatureSnapshotSize } from './encounterActionEffects.js'
+import { creatureSnapshotSize } from './encounterMovementTargets.js'
 import { summonBody } from './encounterActorBody.js'
 import type { EncounterActorFormCreature } from './encounterActorForm.js'
 import { snapshotStatBlock } from './encounterProjection.js'

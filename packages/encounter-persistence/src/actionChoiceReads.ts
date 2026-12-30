@@ -59,7 +59,7 @@ import {
   findEncounterRescues
 } from '@artificer-toolkit/rules-runtime/encounterEscapeCheck'
 import { encounterRelationships } from '@artificer-toolkit/rules-runtime/encounterRelationshipActionFacts'
-import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import { encounterDragDoublesCost } from '@artificer-toolkit/rules-runtime/encounterMovementDrag'
 import { defaultSize, sizeSpaceFeet } from '@artificer-toolkit/rules-runtime/systemSizes'
 import type { CompiledActionSummonPlacement } from '@artificer-toolkit/schema/projections/characterMechanics'

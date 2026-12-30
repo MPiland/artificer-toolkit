@@ -383,7 +383,7 @@ the failed band's. Interpretation verifies each nested proposal against its path
 of 1 proposes 0 damage.
 
 **A gated nested-save band (current, SPELLS-33.T4i3d).** A band of an immediate, one-time, non-repeating follow-up save
-may carry the one gate table's gates (`TARGET_HIT_POINTS_AT_MOST`, `REDUCED_TO_ZERO_BY`); the schema refuses a gate on any
+may carry the one gate table's gates (`TARGET_HIT_POINTS_AT_MOST`, `REDUCED_TO_ZERO_BY`, `TARGET_SIZE_AT_MOST`); the schema refuses a gate on any
 other save. `effectActionNestedSave.ts` owns the nested-save graph. A gated band adds a `nested-save-gate-<band>` node
 (`dnd5e.nested-save-gate`, PURE) that takes `nested-save-test`'s `resultPath` plus the gate-table inputs and republishes
 `resultPath` only when `gatesAdmit` holds, otherwise `GATE_CLOSED`, which no authored path satisfies. The band's outcomes
@@ -1246,6 +1246,16 @@ and `afterCurrentHitPoints === 0` (`reducedToZeroGateHolds`), so resistance that
 Gate evidence is checked against the hit points the graph's facts were taken at (`startingHitPoints`), not those left by
 earlier applications. A gate naming no earlier damage group of the path is refused at compile time. Adding the input
 changed every gated v2 graph's checksum once.
+
+**Size gate (current, RULES-7).** `TARGET_SIZE_AT_MOST { size }` admits a target of the named System size or smaller, on
+a test path's kill, condition or heal outcome and on a nested save band. It shares one builder (`factCapGate` in
+`effectActionGates.ts`) with the challenge rating gate: the compiler binds the size's step in the System's size list as
+the literal `maxSizeRank` and the target's as the fact `dnd5e.target-size-rank`, both `0` when unauthored. The fact comes
+from `targetDerivedFacts.size`, which `buildMovementTarget` sets through `encounterActorEffectiveSize` (a Creature's
+snapshot size, a Character's race size); a target with no size carries `NO_SIZE_RANK`, which no authored size admits, and
+a size the System does not define is refused at compile time. On a nested save band the save is still rolled for a
+larger target, with no effect. Adding the inputs changed every gated v2 graph's checksum once, and a gated graph
+published before them lacks the inputs until it is published again.
 
 A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
 rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks

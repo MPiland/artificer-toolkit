@@ -27,7 +27,7 @@ import { createEncounterMovementReactionPerception } from '@artificer-toolkit/ru
 import { discoverEncounterMovementReactionChoices } from '@artificer-toolkit/rules-runtime/encounterMovementReactionDiscovery'
 import { encounterMovementDrag } from '@artificer-toolkit/rules-runtime/encounterMovementDrag'
 import { encounterFollowRelationships } from '@artificer-toolkit/rules-runtime/encounterRelationshipActionFacts'
-import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import {
   encounterActorMovementProvokesNoOpportunityAttacks,
   encounterMovementPassageFacts

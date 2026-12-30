@@ -935,6 +935,32 @@ describe('SRD Creature hits that force a saving throw', () => {
     expect(missed.execution.nestedD20).toBeNull()
     expect(missed.conditionIds).toEqual([])
   })
+
+  it.each([
+    // Shield Bash, +7: 9 (2d4 + 4) bludgeoning; a Medium or smaller target saves, DC 15 Strength, or is prone.
+    { attacker: 'Gladiator', feature: 'Shield Bash', hitDice: [1, 1] },
+    // Bites, +2: 17 (5d6) piercing; a Medium or smaller target saves, DC 10 Strength, or is prone.
+    { attacker: 'Gibbering Mouther', feature: 'Bites', hitDice: Array<number>(5).fill(1) }
+  ])(
+    'knocks only a Medium or smaller target of the $attacker’s $feature prone, with no ruling left to the GM (RULES-7)',
+    async ({ attacker, feature, hitDice }) => {
+      // The Bandit is Medium; the Ogre is Large. Each fails the save on a natural 1.
+      const medium = await attackOgre({
+        attacker,
+        feature,
+        target: 'Bandit',
+        rolls: [14, ...hitDice, 0]
+      })
+      expect(medium.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+      expect(medium.conditionIds).toEqual([srdCondition('Prone')])
+      expect(gmRulingProposed(medium.execution)).toBe(false)
+
+      const large = await attackOgre({ attacker, feature, rolls: [14, ...hitDice, 0] })
+      expect(large.damage).toHaveLength(1)
+      expect(large.conditionIds).toEqual([])
+      expect(gmRulingProposed(large.execution)).toBe(false)
+    }
+  )
 })
 
 describe('a straight-line Charge rides only its named attack (SPELLS-33 T5n2, D164)', () => {

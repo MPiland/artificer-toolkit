@@ -17,11 +17,15 @@ import {
   withinHitPointBand
 } from '../../hitPointTiers.js'
 import { selectScalingRow } from '../../scalingRowSelection.js'
+import { sizeRank } from '../../systemSizes.js'
+import { DND5E_SYSTEM_ID } from './characterActionCapabilityDiscovery.js'
 import {
   DND5E_TARGET_CHALLENGE_RATING_FACT_KEY,
   DND5E_TARGET_CURRENT_HIT_POINTS_FACT_KEY,
   DND5E_TARGET_DAMAGE_TYPES_TAKEN_FACT_KEY,
+  DND5E_TARGET_SIZE_RANK_FACT_KEY,
   NO_CHALLENGE_RATING,
+  NO_SIZE_RANK,
   unsupported
 } from './effectActionContracts.js'
 import { scalingLevel, type Dnd5eEffectScalingFacts } from './effectActionScalingFacts.js'
@@ -125,6 +129,47 @@ export function reducedToZeroGateHolds(
   return damageReducedTargetToZero(applications, binding.value)
 }
 
+/**
+ * A gate on a number the target carries as a fact: admitted while it is at most the entry's cap. An
+ * entry with no cap binds 0 for both, so it admits every target and needs no fact.
+ */
+function factCapGate(input: {
+  targetInput: string
+  capInput: string
+  factKey: string
+  cap(entry: Dnd5eAuthoredGates): number | undefined
+}): GateKind {
+  const { targetInput, capInput, factKey } = input
+  return {
+    inputKinds: { [targetInput]: RULE_VALUE_KIND.NUMBER, [capInput]: RULE_VALUE_KIND.NUMBER },
+    nodeInputs: (entry) => {
+      const cap = input.cap(entry)
+      return cap === undefined
+        ? {
+            [targetInput]: { kind: 'LITERAL', value: 0 },
+            [capInput]: { kind: 'LITERAL', value: 0 }
+          }
+        : {
+            [targetInput]: { kind: 'FACT', factKey },
+            [capInput]: { kind: 'LITERAL', value: cap }
+          }
+    },
+    admits: ({ [targetInput]: target, [capInput]: cap }) =>
+      typeof target !== 'number' || typeof cap !== 'number' ? null : target <= cap,
+    evidenceAdmits: ({ inputs, facts }) => {
+      const target = inputs[targetInput]
+      const cap = inputs[capInput]
+      if (cap?.kind !== 'LITERAL' || typeof cap.value !== 'number') return null
+      if (target?.kind === 'LITERAL')
+        return typeof target.value === 'number' ? target.value <= cap.value : null
+      const fact = facts[factKey]
+      return target?.kind === 'FACT' && target.factKey === factKey && typeof fact === 'number'
+        ? fact <= cap.value
+        : null
+    }
+  }
+}
+
 export const DND5E_GATE_KINDS = {
   HIT_POINT_BAND: {
     inputKinds: {
@@ -168,45 +213,30 @@ export const DND5E_GATE_KINDS = {
   },
   /**
    * The target's challenge rating is at most the cap. A target with no challenge rating carries
-   * {@link NO_CHALLENGE_RATING}, which no authored cap admits. A gate that authors no cap binds 0
-   * for both, so it admits every target and needs no challenge rating fact.
+   * {@link NO_CHALLENGE_RATING}, which no authored cap admits.
    */
-  CHALLENGE_RATING_CAP: {
-    inputKinds: {
-      targetChallengeRating: RULE_VALUE_KIND.NUMBER,
-      maxChallengeRating: RULE_VALUE_KIND.NUMBER
-    },
-    nodeInputs: ({ challengeRatingCap }) =>
-      challengeRatingCap === undefined
-        ? {
-            targetChallengeRating: { kind: 'LITERAL', value: 0 },
-            maxChallengeRating: { kind: 'LITERAL', value: 0 }
-          }
-        : {
-            targetChallengeRating: {
-              kind: 'FACT',
-              factKey: DND5E_TARGET_CHALLENGE_RATING_FACT_KEY
-            },
-            maxChallengeRating: { kind: 'LITERAL', value: challengeRatingCap }
-          },
-    admits: ({ targetChallengeRating, maxChallengeRating }) =>
-      typeof targetChallengeRating !== 'number' || typeof maxChallengeRating !== 'number'
-        ? null
-        : targetChallengeRating <= maxChallengeRating,
-    evidenceAdmits: ({ inputs, facts }) => {
-      const rating = inputs.targetChallengeRating
-      const cap = inputs.maxChallengeRating
-      if (cap?.kind !== 'LITERAL' || typeof cap.value !== 'number') return null
-      if (rating?.kind === 'LITERAL')
-        return typeof rating.value === 'number' ? rating.value <= cap.value : null
-      const targetRating = facts[DND5E_TARGET_CHALLENGE_RATING_FACT_KEY]
-      return rating?.kind === 'FACT' &&
-        rating.factKey === DND5E_TARGET_CHALLENGE_RATING_FACT_KEY &&
-        typeof targetRating === 'number'
-        ? targetRating <= cap.value
-        : null
+  CHALLENGE_RATING_CAP: factCapGate({
+    targetInput: 'targetChallengeRating',
+    capInput: 'maxChallengeRating',
+    factKey: DND5E_TARGET_CHALLENGE_RATING_FACT_KEY,
+    cap: ({ challengeRatingCap }) => challengeRatingCap
+  }),
+  /**
+   * The target's size is at most the gate's, by their steps in the System's size list. A target
+   * with no size carries {@link NO_SIZE_RANK}, which no authored size admits.
+   */
+  SIZE_CAP: factCapGate({
+    targetInput: 'targetSizeRank',
+    capInput: 'maxSizeRank',
+    factKey: DND5E_TARGET_SIZE_RANK_FACT_KEY,
+    cap: ({ gate }) => {
+      if (gate?.kind !== 'TARGET_SIZE_AT_MOST') return undefined
+      return (
+        sizeRank(DND5E_SYSTEM_ID, gate.size) ??
+        unsupported('D&D size gate names a size the System does not define.')
+      )
     }
-  },
+  }),
   /**
    * The target was taken from above 0 to 0 hit points by the named damage proposal of the same
    * graph. Damage defenses resolve only when a trace is interpreted, so the graph admits and the
@@ -282,8 +312,9 @@ export function testPathGates(
   }: Pick<Dnd5eAuthoredGates, 'hitPointBand' | 'reducedToZeroByNodeId' | 'challengeRatingCap'> = {}
 ): Dnd5eAuthoredGates {
   const { gate, suppressedByDamageTypeIds }: Dnd5eAuthoredGates = 'outcome' in entry ? entry : {}
-  const authoredGate = gate && isHitPointGate(gate) ? gate : undefined
-  if (authoredGate && hitPointBand)
+  const authoredGate =
+    gate && (isHitPointGate(gate) || gate.kind === 'TARGET_SIZE_AT_MOST') ? gate : undefined
+  if (authoredGate && isHitPointGate(authoredGate) && hitPointBand)
     unsupported('D&D hit-point tier outcome cannot author its own hit-point gate.')
   const authored = {
     ...(authoredGate ? { gate: authoredGate } : {}),
@@ -381,10 +412,17 @@ export function gateEvidenceIsValid(
   )
 }
 
-/** The facts a published graph's gate inputs read; a gate the graph does not bind adds none. */
+/**
+ * The facts a published graph's gate inputs read, from the target's derived facts; a gate the graph
+ * does not bind adds none.
+ */
 export function gateFacts(
   graph: Pick<CompiledRuleGraph, 'nodes'>,
-  target: { targetDamageTypesTaken?: readonly string[]; targetChallengeRating?: unknown }
+  target: {
+    targetDamageTypesTaken?: readonly string[]
+    challengeRatingValue?: unknown
+    size?: unknown
+  }
 ): Record<string, RuleValue> {
   return {
     ...(graph.nodes.some((node) => node.inputs.targetDamageTypesTaken !== undefined)
@@ -397,9 +435,16 @@ export function gateFacts(
     ...(graph.nodes.some((node) => node.inputs.targetChallengeRating?.kind === 'FACT')
       ? {
           [DND5E_TARGET_CHALLENGE_RATING_FACT_KEY]:
-            typeof target.targetChallengeRating === 'number'
-              ? target.targetChallengeRating
+            typeof target.challengeRatingValue === 'number'
+              ? target.challengeRatingValue
               : NO_CHALLENGE_RATING
+        }
+      : {}),
+    ...(graph.nodes.some((node) => node.inputs.targetSizeRank?.kind === 'FACT')
+      ? {
+          [DND5E_TARGET_SIZE_RANK_FACT_KEY]:
+            sizeRank(DND5E_SYSTEM_ID, typeof target.size === 'string' ? target.size : null) ??
+            NO_SIZE_RANK
         }
       : {})
   }

@@ -4,6 +4,7 @@ import type { CharacterRuleActionApplication } from '../characterRuleActionSyste
 import {
   damageTypeIdsText,
   gateEvidenceIsValid,
+  gateFacts,
   gateNodeInputs,
   gatesAdmit,
   isGated,
@@ -22,7 +23,9 @@ function operationInputs(hitPoints: number, taken: string[], suppressed: string[
     suppressedDamageTypeIds: damageTypeIdsText(suppressed),
     reducedToZeroByNodeId: '',
     targetChallengeRating: 0,
-    maxChallengeRating: 0
+    maxChallengeRating: 0,
+    targetSizeRank: 0,
+    maxSizeRank: 0
   }
 }
 
@@ -81,6 +84,47 @@ describe('the dnd5e gate table (SPELLS-33.T4i1b2)', () => {
           ...operationInputs(10, [], []),
           targetChallengeRating: rating,
           maxChallengeRating: 1
+        })
+      ).toBe(admitted)
+    })
+  })
+
+  describe('the size gate (RULES-7)', () => {
+    const capped = gateNodeInputs({ gate: { kind: 'TARGET_SIZE_AT_MOST', size: 'MEDIUM' } })
+    const mediumRank = capped.maxSizeRank?.kind === 'LITERAL' ? capped.maxSizeRank.value : null
+    const rankOf = (size: unknown) =>
+      gateFacts({ nodes: [{ inputs: capped }] }, { size })['dnd5e.target-size-rank']
+
+    it('is gated, reads the target size as a fact, and binds the size step as a literal', () => {
+      expect(isGated({ gate: { kind: 'TARGET_SIZE_AT_MOST', size: 'MEDIUM' } })).toBe(true)
+      expect(capped.targetSizeRank).toEqual({ kind: 'FACT', factKey: 'dnd5e.target-size-rank' })
+      expect(mediumRank).toEqual(expect.any(Number))
+      expect(gateNodeInputs({}).targetSizeRank).toEqual({ kind: 'LITERAL', value: 0 })
+      expect(
+        gateFacts({ nodes: [{ inputs: gateNodeInputs({}) }] }, { size: 'LARGE' })
+      ).not.toHaveProperty(['dnd5e.target-size-rank'])
+    })
+
+    it('refuses a size the System does not define', () => {
+      expect(() =>
+        gateNodeInputs({ gate: { kind: 'TARGET_SIZE_AT_MOST', size: 'NOT_A_SIZE' } })
+      ).toThrow('D&D size gate names a size the System does not define.')
+    })
+
+    it.each([
+      ['TINY', true],
+      ['MEDIUM', true],
+      ['LARGE', false],
+      ['GARGANTUAN', false],
+      // A target with no size, or one the System does not define, is never admitted.
+      [null, false],
+      ['NOT_A_SIZE', false]
+    ])('admits a %s target against a Medium cap: %s', (targetSize, admitted) => {
+      expect(
+        gatesAdmit({
+          ...operationInputs(10, [], []),
+          targetSizeRank: rankOf(targetSize),
+          maxSizeRank: mediumRank
         })
       ).toBe(admitted)
     })

@@ -4,7 +4,7 @@ import { encounterCreatureRuleFactsSnapshotSchema } from '@artificer-toolkit/sch
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { MovementPassageOption } from '@artificer-toolkit/shared/core'
 
-import { encounterActorEffectiveSize } from './encounterActionEffects.js'
+import { encounterActorEffectiveSize } from './encounterMovementTargets.js'
 import { modifierScopeCapabilityRegistry } from './platformEncounterPolicy.js'
 import { sizeRank } from './systemSizes.js'
 
