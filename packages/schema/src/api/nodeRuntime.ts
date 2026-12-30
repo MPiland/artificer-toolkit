@@ -306,6 +306,7 @@ const nodeRuntimeNodeBaseShape = lazySchemaParts(() => ({
   id: z.string().check(z.minLength(1)),
   path: nodeRuntimePathDtoSchema,
   label: z.string().check(z.minLength(1)),
+  description: z.optional(z.string()),
   visible: z.boolean(),
   required: z.boolean(),
   hiddenBehavior: z.enum(['KEEP', 'CLEAR']),

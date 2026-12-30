@@ -1280,6 +1280,8 @@ export type NodeSelectSource =
 
 type NodeMetaBase = {
   label: string
+  /** One plain sentence on what the field does in play, where its name alone does not say. */
+  description?: string
   order?: number
   section?: NodeSectionSpec
   hiddenBehavior?: HiddenBehavior
@@ -1338,7 +1340,7 @@ export type NodeInput<NLocal extends object> =
 
 export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLocal>> = Pick<
   NodeMetaBase,
-  'label' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'label' | 'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   kind: typeof NODE_KIND.GROUP
   groupKind: 'OBJECT'
@@ -1350,7 +1352,7 @@ export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLoc
 
 export type NodeGroupArray<NLocal extends object, K extends ArrayGroupKey<NLocal>> = Pick<
   NodeMetaBase,
-  'label' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'label' | 'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   kind: typeof NODE_KIND.GROUP
   groupKind: 'ARRAY'
@@ -1414,14 +1416,14 @@ export type RuntimeNodeEntry =
 
 type NodeMetaSpec = Pick<
   NodeMetaBase,
-  'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   constraints?: AuthoringInputConstraints
   authoring?: NodeAuthoringMeta
 }
 type GroupMetaSpec<TPresentation extends GroupPresentation> = Pick<
   NodeMetaBase,
-  'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   presentation: TPresentation
 }
@@ -1497,6 +1499,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'TEXT',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1514,6 +1517,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'RICH_TEXT',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1531,6 +1535,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'NUMBER',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1545,6 +1550,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'TOGGLE',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1561,6 +1567,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       label,
       source,
       blankMeans: meta?.blankMeans,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1576,6 +1583,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1591,6 +1599,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1606,6 +1615,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       presentation: meta.presentation,
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1625,6 +1635,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
         presentation: meta.presentation,
         path,
         label,
+        description: meta?.description,
         order: meta?.order,
         section: meta?.section,
         hiddenBehavior: meta?.hiddenBehavior,

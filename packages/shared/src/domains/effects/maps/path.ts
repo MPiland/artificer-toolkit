@@ -744,16 +744,14 @@ function registerOutcomeFields(
       selectSingle(
         ['scalingKind'],
         'Scaling Kind',
-        {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'NONE', label: 'None' },
-            { code: 'PER_LEVEL', label: 'Per Level' },
-            { code: 'BREAKPOINTS', label: 'Breakpoints' }
-          ]
-        },
+        inlineOptions([
+          { code: 'NONE', label: 'None' },
+          { code: 'PER_LEVEL', label: 'Per Level' },
+          { code: 'BREAKPOINTS', label: 'Breakpoints' }
+        ]),
         {
           blankMeans: 'NONE',
+          description: 'How the amount goes up at higher levels.',
           showIf: damageOrHeal
         }
       )

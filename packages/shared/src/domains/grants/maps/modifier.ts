@@ -1193,6 +1193,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
           'Stacking',
           { kind: 'INLINE_OPTIONS', options: [{ code: 'ADDITIVE', label: 'Additive' }] },
           {
+            description:
+              'Leave blank and the same effect on a creature more than once counts only once, the strongest. Choose Additive if each use should add to the last.',
             section: MODIFIER_GRANT_SECTIONS.value,
             order: 20,
             hiddenBehavior: 'CLEAR',
