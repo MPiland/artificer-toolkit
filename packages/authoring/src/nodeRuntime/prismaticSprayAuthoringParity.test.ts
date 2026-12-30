@@ -192,12 +192,12 @@ describe('Prismatic Spray authored from core options (SPELLS-4.T2ps-d3)', () => 
       ...chromaticBurst(),
       effects: getValueAtPath(values, ['effects'])
     } as SpellAuthored
-    expect(castCompilation(authored).rollTableRowPlans?.map((plan) => plan.rollTableRow)).toEqual([
+    expect(castCompilation(authored).activeEffectPlans.map((plan) => plan.rollTableRow)).toEqual([
       { min: 1, max: 2 },
       { min: 3, max: 4 }
     ])
     expect(
-      castCompilation(prismaticSpray).rollTableRowPlans?.map((plan) => plan.rollTableRow)
+      castCompilation(prismaticSpray).activeEffectPlans.map((plan) => plan.rollTableRow)
     ).toEqual([
       { min: 6, max: 6 },
       { min: 7, max: 7 }

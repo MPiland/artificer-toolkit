@@ -23,6 +23,7 @@ import {
   type WardingHowlBlock
 } from '../testing/wardingHowl.js'
 import { prepareCreatureAction, settleCreatureAction } from './encounterCreatureAction.js'
+import { solePlan } from '../testing/solePlan.js'
 
 /**
  * RULES-5.2: an ability with no attack or save applies several results at once. Its conditions and
@@ -166,7 +167,7 @@ describe('a creature’s ability with no attack or save (RULES-5.2)', () => {
 
 describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
   it('compiles each condition as its own proposal and one plan that holds the block', () => {
-    const { executionPlan, activeEffectPlan } = compileHowl([
+    const { executionPlan, activeEffectPlans } = compileHowl([
       { conditions: ['Blinded', 'Deafened'], resistances: ['FIRE'], duration: A_MINUTE }
     ])
 
@@ -175,7 +176,7 @@ describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
       'outcome1-proposal-on_use',
       'outcome2-proposal-on_use'
     ])
-    expect(activeEffectPlan).toMatchObject({
+    expect(solePlan(activeEffectPlans)).toMatchObject({
       frozenGraphNodeId: 'condition-duration',
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 10,
@@ -185,7 +186,7 @@ describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
   })
 
   it('compiles an instant heal beside the block its plan holds', () => {
-    const { executionPlan, activeEffectPlan } = compileHowl(
+    const { executionPlan, activeEffectPlans } = compileHowl(
       [{ heal: 5 }, INVISIBLE_AND_RESISTANT],
       'ANOTHER'
     )
@@ -195,7 +196,7 @@ describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
       'heal',
       'proposal-on_use'
     ])
-    expect(activeEffectPlan).toMatchObject({
+    expect(solePlan(activeEffectPlans)).toMatchObject({
       conditionContributions: [{ conditionId: INVISIBLE }],
       modifierGrantContribution: { countedByTurnEffects: true }
     })

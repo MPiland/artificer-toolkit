@@ -346,7 +346,7 @@ export async function prepareEncounterActionSource<
     automationMode: state.automationMode,
     snapshot: state.optionalCombatSnapshot
   })
-  const compilation = entry?.schemaVersion === 4 ? entry.compilation : null
+  const compilation = entry?.schemaVersion === 5 ? entry.compilation : null
   const offered = compilation?.choice
     ? offeredCastChoiceOptions(compilation.choice.options, activeOptionalRules)
     : []
@@ -361,12 +361,12 @@ export async function prepareEncounterActionSource<
   )
     throw new CastChoiceUnavailableError()
   const castEntry =
-    entry?.schemaVersion === 4 && picked
+    entry?.schemaVersion === 5 && picked
       ? {
           ...entry,
           compilation: {
             ...entry.compilation,
-            activeEffectPlan: picked.activeEffectPlan,
+            activeEffectPlans: picked.activeEffectPlans,
             executionPlan: picked.executionPlan
           }
         }

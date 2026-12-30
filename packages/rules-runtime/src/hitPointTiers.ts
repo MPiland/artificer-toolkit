@@ -58,14 +58,15 @@ export function selectHitPointTier(
 }
 
 /**
- * The plan of a hit-point-tiered action that holds for a target at its current hit points, or null.
- * A tier that authors no plan (an instant kill) still owns its band, so its targets get no plan.
+ * The plans of an action that hold for a target at its current hit points: every plan of the tier
+ * its hit points pick, and every plan that names no tier. A tier that authors no plan (an instant
+ * kill) still owns its band, so its targets get no tier plan.
  */
-export function selectHitPointTierPlan<TPlan extends { hitPointTier?: { atMost: number } }>(
+export function selectHitPointTierPlans<TPlan extends { hitPointTier?: { atMost: number } }>(
   ceilings: readonly number[],
   plans: readonly TPlan[],
   currentHitPoints: number
-): TPlan | null {
+): TPlan[] {
   const atMost = selectHitPointTier(ceilings, currentHitPoints)
-  return plans.find((plan) => plan.hitPointTier?.atMost === atMost) ?? null
+  return plans.filter((plan) => !plan.hitPointTier || plan.hitPointTier.atMost === atMost)
 }

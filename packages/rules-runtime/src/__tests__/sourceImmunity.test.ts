@@ -36,6 +36,7 @@ import {
   settleCreatureAction,
   srdAbilityId
 } from './encounterCreatureAction.js'
+import { solePlan } from '../testing/solePlan.js'
 
 const SOURCE_ID = testUuid(0x5100)
 const OTHER_SOURCE_ID = testUuid(0x5101)
@@ -245,7 +246,7 @@ describe('SRD Intimidating Presence (SPELLS-31.T5l)', () => {
     }).find((value) => value.kind === 'CHARACTER_ACTION' && value.effectId === effectId)
     if (entry?.kind !== 'CHARACTER_ACTION' || entry.compilation.kind !== 'COMPILED')
       throw new Error('SRD Intimidating Presence must compile.')
-    const plan = entry.compilation.activeEffectPlan
+    const plan = solePlan(entry.compilation.activeEffectPlans)
     expect(plan?.conditionContributions).toMatchObject([{ conditionId: FRIGHTENED }])
     expect(plan?.sourceImmunity).toMatchObject({
       appliesTo: 'SAVE_SUCCESS',
@@ -328,7 +329,7 @@ describe('SRD Chains of Carceri: a grant that locks each target out (SPELLS-31.T
   })
 
   it('locks every creature it targets out of the grant, whether it saves or not', () => {
-    expect(cast.entry.compilation.activeEffectPlan?.sourceImmunity).toMatchObject({
+    expect(solePlan(cast.entry.compilation.activeEffectPlans)?.sourceImmunity).toMatchObject({
       appliesTo: 'EVERY_TARGET',
       immuneToId: access.grantId,
       initialRemaining: null
@@ -398,6 +399,6 @@ describe('SRD Chains of Carceri: a grant that locks each target out (SPELLS-31.T
       decision: { status: 'AVAILABLE', reasonCode: 'SPELL_SLOT_REMAINING', slotKey: 'STANDARD:5' },
       spellAccessCandidates
     })
-    expect(slotCast.entry.compilation.activeEffectPlan?.sourceImmunity).toBeNull()
+    expect(solePlan(slotCast.entry.compilation.activeEffectPlans)?.sourceImmunity).toBeNull()
   })
 })

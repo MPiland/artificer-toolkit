@@ -162,10 +162,10 @@ describe('native Character action resource persistence', () => {
       }).find(
         (value) =>
           value.kind === 'CHARACTER_ACTION' &&
-          value.schemaVersion === 4 &&
+          value.schemaVersion === 5 &&
           value.actionId === candidate?.actionId
       )
-      if (!entry || entry.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 4 || !candidate)
+      if (!entry || entry.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 5 || !candidate)
         throw new Error('Missing current compiler-backed resource action.')
       const prepared = prepareNativeCharacterActionState({
         entry,

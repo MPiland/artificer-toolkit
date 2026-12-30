@@ -13,6 +13,7 @@ import {
 import { createSrdRulesRuntime, testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { compiledTestSpellCast, plannedTimedCondition } from '../testing/plannedTimedCondition.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
+import { solePlan } from '../testing/solePlan.js'
 
 const HOLDER_ID = testUuid(0xe303)
 const WISDOM = SRD_ABILITIES.find(({ code }) => code === 'WISDOM')!.id
@@ -40,7 +41,8 @@ const { entry } = compiledTestSpellCast({
   },
   decision: { status: 'AVAILABLE', reasonCode: 'SPELL_SLOT_REMAINING', slotKey: 'STANDARD:1' }
 })
-const { executionPlan, activeEffectPlan } = entry.compilation
+const { executionPlan, activeEffectPlans } = entry.compilation
+const activeEffectPlan = solePlan(activeEffectPlans)
 
 describe('Hideous Laughter authored from core options', () => {
   it('holds Prone and Incapacitated for a minute of end-of-turn saves under Concentration', () => {

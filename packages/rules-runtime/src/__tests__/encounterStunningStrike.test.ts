@@ -17,6 +17,7 @@ import {
   smiteTargetBinding,
   smiterWeaponAttack
 } from './optionalSmiteAttack.js'
+import { solePlan } from '../testing/solePlan.js'
 
 /**
  * SPELLS-31.T5rb: Stunning Strike is a generic optional on-hit rider. A Monk's melee hit offers 1 ki;
@@ -179,7 +180,7 @@ describe('Stunning Strike as an optional ki rider (SPELLS-31.T5rb)', () => {
     )
     if (entry.kind !== 'CHARACTER_ACTION' || entry.compilation.kind !== 'COMPILED')
       throw new Error('The weapon attack must compile.')
-    expect(entry.compilation.activeEffectPlan).toMatchObject({
+    expect(solePlan(entry.compilation.activeEffectPlans)).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       tickAnchor: 'SOURCE',
       initialRemaining: 1

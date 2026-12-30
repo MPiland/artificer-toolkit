@@ -33,7 +33,7 @@ export function shields(equipment: EquipmentAuthored) {
   if (path?.selectionKind !== 'CHOICE') throw new Error('Fire Shield must author a cast choice.')
   const entry = compileItemEntry(equipment)
   const placement =
-    entry.schemaVersion === 4 &&
+    entry.schemaVersion === 5 &&
     entry.compilation.kind === 'COMPILED' &&
     entry.compilation.zonePlacement
   if (!placement) throw new Error('Fire Shield must place a zone.')

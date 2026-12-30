@@ -25,6 +25,7 @@ import {
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
 import { srdCreatureActor, srdCreatureTarget, testUuid } from '../testing/dnd5eSrdEncounter.js'
+import { solePlan } from '../testing/solePlan.js'
 
 type AuthoredEffect = NonNullable<ReturnType<typeof parseEffect>>
 
@@ -147,10 +148,10 @@ function describeActiveEffectPlans({ action, plan, choice }: Compiled) {
   // A pick compiles one plan pair per option; the action's own plans are its first option's.
   if (choice)
     return `[${choice.options
-      .map(
-        ({ label, activeEffectPlan }) =>
-          `${label}:${activeEffectPlan ? describe(activeEffectPlan) : 'NONE'}`
-      )
+      .map(({ label, activeEffectPlans }) => {
+        const activeEffectPlan = solePlan(activeEffectPlans)
+        return `${label}:${activeEffectPlan ? describe(activeEffectPlan) : 'NONE'}`
+      })
       .join(',')}]`
   const plans =
     dnd5eCharacterRuleActionSystemAdapter.activeEffectPlans?.({

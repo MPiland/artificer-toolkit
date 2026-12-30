@@ -11,6 +11,7 @@ import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
 import { testUuid } from './dnd5eSrdEncounter.js'
 import { compiledTestSpellCast } from './plannedTimedCondition.js'
+import { solePlan } from './solePlan.js'
 
 const SOURCE_ID = testUuid(0xe301)
 export const TARGET_ID = testUuid(0xe302)
@@ -113,7 +114,8 @@ export async function plannedThresholdDefinition(
     escalation
   }: { targetActorId?: string; escalation?: RepeatSaveEscalation } = {}
 ) {
-  const { executionPlan, activeEffectPlan } = compiled(attempts, escalation)
+  const { executionPlan, activeEffectPlans } = compiled(attempts, escalation)
+  const activeEffectPlan = solePlan(activeEffectPlans)
   if (executionPlan.kind !== 'SINGLE_GRAPH') throw new Error('Expected one graph.')
   const result = await executeNativeActionGraphs({
     runtime: createPlatformRulesRuntime({

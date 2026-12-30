@@ -45,6 +45,7 @@ import {
   ACTION_EFFECT_ID,
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
+import { solePlan } from '../testing/solePlan.js'
 
 const ids = {
   encounter: '00000000-0000-4000-8000-000000000901',
@@ -837,13 +838,14 @@ describe('a save repeat offered by a cast that forced no save (QUALITY-15.T3y3, 
       ),
       conditionDefinitionIds: SRD_CONDITION_TYPES.map((condition) => condition.id)
     }
-    const { executionPlan, activeEffectPlan } = compileCastChoicePlans(
+    const { executionPlan, activeEffectPlans } = compileCastChoicePlans(
       dnd5eCharacterRuleActionSystemAdapter,
       action
     )
-    if (executionPlan.kind !== 'SINGLE_GRAPH' || !activeEffectPlan)
+    const plan = solePlan(activeEffectPlans)
+    if (executionPlan.kind !== 'SINGLE_GRAPH' || !plan)
       throw new Error('Call Lightning must compile to one graph that holds an effect.')
-    return { published: executionPlan.published, plan: activeEffectPlan }
+    return { published: executionPlan.published, plan }
   }
 
   const made = (spellSaveDc: number | undefined) => {

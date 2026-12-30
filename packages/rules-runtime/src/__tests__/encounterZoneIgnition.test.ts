@@ -20,7 +20,7 @@ const SOURCE_ACTOR_ID = testUuid(0x1e04)
 
 function placedPour() {
   const entry = compileItemEntry(oilFlask, POUR_EFFECT_ID)
-  if (entry.schemaVersion !== 4) throw new Error('The pour must compile to a v4 action entry.')
+  if (entry.schemaVersion !== 5) throw new Error('The pour must compile to a v5 action entry.')
   const { compilation } = entry
   const zone =
     compilation.kind === 'COMPILED' && compilation.zonePlacement

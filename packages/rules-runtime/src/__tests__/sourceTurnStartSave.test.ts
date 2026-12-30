@@ -19,6 +19,7 @@ import {
   sourceTurnStartRuling,
   sourceTurnStartSpell
 } from '../testing/sourceTurnStartSaveSpell.js'
+import { solePlan } from '../testing/solePlan.js'
 
 const STUNNED = SRD_CONDITION_TYPES.find(({ code }) => code === 'STUNNED')!.id
 const CONSTITUTION = SRD_ABILITIES.find(({ code }) => code === 'CONSTITUTION')!.id
@@ -33,7 +34,9 @@ const HOLDER_ID = testUuid(0xc512)
 
 describe('a save at the start of the source next turn (SPELLS-4.T2ps-c)', () => {
   it('holds the condition for one tick counted on its source turn start', () => {
-    const plan = compilation(sourceTurnStartSpell([sourceTurnStartRuling])).activeEffectPlan
+    const plan = solePlan(
+      compilation(sourceTurnStartSpell([sourceTurnStartRuling])).activeEffectPlans
+    )
     expect(plan).toMatchObject({
       recurrenceStage: 'START_OF_TURN',
       tickAnchor: 'SOURCE',
@@ -44,7 +47,9 @@ describe('a save at the start of the source next turn (SPELLS-4.T2ps-c)', () => 
   })
 
   it('proposes the failure rulings, gated on the failed save, beside the save', () => {
-    const plan = compilation(sourceTurnStartSpell([sourceTurnStartRuling])).activeEffectPlan!
+    const plan = solePlan(
+      compilation(sourceTurnStartSpell([sourceTurnStartRuling])).activeEffectPlans
+    )!
     expect(plan.frozenGraph.definition.nodes.map(({ id }) => id)).toEqual([
       'repeat-save-d20',
       'repeat-save-d20-added-dice',
@@ -58,9 +63,10 @@ describe('a save at the start of the source next turn (SPELLS-4.T2ps-c)', () => 
   })
 
   it('leaves an unmodelled plane transport to the ruling beside it', () => {
-    const plan = compilation(
-      sourceTurnStartSpell([sourceTurnStartPlaneTransport, sourceTurnStartRuling])
-    ).activeEffectPlan!
+    const plan = solePlan(
+      compilation(sourceTurnStartSpell([sourceTurnStartPlaneTransport, sourceTurnStartRuling]))
+        .activeEffectPlans
+    )!
     expect(plan.failureRulingIds).toEqual([sourceTurnStartRuling.id])
     expect(plan.frozenGraph.definition.nodes.map(({ id }) => id)).toEqual([
       'repeat-save-d20',

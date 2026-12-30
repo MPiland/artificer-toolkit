@@ -4,7 +4,7 @@ import { divineWord } from '@artificer-toolkit/source-data/srd/spells/divine-wor
 
 import type { CharacterRuleActionActiveEffectPlan } from '../characterRuleActionSystemAdapter.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
-import { selectHitPointTierPlan } from '../hitPointTiers.js'
+import { selectHitPointTierPlans } from '../hitPointTiers.js'
 import { compiledTestSpellCast } from '../testing/plannedTimedCondition.js'
 
 /**
@@ -44,7 +44,7 @@ function compiledTieredCast(
 
 describe('hit point tiered active-effect plans (SPELLS-4.T2i4a, Divine Word SPELLS-4.T2i4b2)', () => {
   const { compilation } = compiledTieredCast().entry
-  const plans = compilation.hitPointTierPlans ?? []
+  const plans = compilation.activeEffectPlans
 
   it('plans one active effect per timed tier, each carrying its ceiling and its own duration', () => {
     expect(plans.map((plan) => [plan.hitPointTier?.atMost, plan.initialRemaining]).sort()).toEqual([
@@ -61,18 +61,20 @@ describe('hit point tiered active-effect plans (SPELLS-4.T2i4a, Divine Word SPEL
     [41, 50],
     [50, 50]
   ])('chooses the %i hit point target the %i ceiling plan', (hitPoints, atMost) => {
-    expect(selectHitPointTierPlan([20, 30, 40, 50], plans, hitPoints)?.hitPointTier?.atMost).toBe(
-      atMost
-    )
+    expect(
+      selectHitPointTierPlans([20, 30, 40, 50], plans, hitPoints).map(
+        (plan) => plan.hitPointTier?.atMost
+      )
+    ).toEqual([atMost])
   })
 
   it('chooses no plan for a target above every ceiling', () => {
-    expect(selectHitPointTierPlan([20, 30, 40, 50], plans, 51)).toBeNull()
+    expect(selectHitPointTierPlans([20, 30, 40, 50], plans, 51)).toEqual([])
   })
 
   it('compiles the tiers to one plan each, with no plan that serves every target', () => {
-    expect(compilation.activeEffectPlan).toBeNull()
-    expect(compilation.hitPointTierPlans?.map((plan) => plan.hitPointTier?.atMost).sort()).toEqual([
+    expect(compilation.activeEffectPlans.filter((plan) => !plan.hitPointTier)).toEqual([])
+    expect(compilation.activeEffectPlans.map((plan) => plan.hitPointTier?.atMost).sort()).toEqual([
       30, 40, 50
     ])
   })

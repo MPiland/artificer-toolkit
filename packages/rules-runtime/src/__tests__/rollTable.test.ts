@@ -543,7 +543,7 @@ describe('a table row that petrifies after three failed saves (SPELLS-4.T2ps-b)'
   // Rows 7 and 8 are the later tasks'; row 6 is authored as it ships.
   it('plans row 6 on its own face as a restraint that repeats to a tally, with petrified at the end', () => {
     const spray = castCompilation(sprayWithRowsEmptiedFrom(7))
-    const plan = (spray.rollTableRowPlans ?? []).find(({ rollTableRow }) => rollTableRow?.min === 6)
+    const plan = spray.activeEffectPlans.find(({ rollTableRow }) => rollTableRow?.min === 6)
     expect(plan).toMatchObject({
       rollTableRow: { min: 6, max: 6 },
       initialRemaining: MAX_ACTIVE_EFFECT_TURNS,
@@ -570,10 +570,10 @@ describe('a table row that petrifies after three failed saves (SPELLS-4.T2ps-b)'
 
 describe('roll table rows that last (ATTACK-16.T1a2)', () => {
   const compilation = castCompilation(tableSpell({ results: LASTING_ROWS }))
-  const plans = compilation.rollTableRowPlans ?? []
+  const plans = compilation.activeEffectPlans
 
   it('plans each lasting row on its own faces, with no plan that serves every roll', () => {
-    expect(compilation.activeEffectPlan).toBeNull()
+    expect(compilation.activeEffectPlans.filter((plan) => !plan.rollTableRow)).toEqual([])
     expect(
       plans.map((plan) => [
         plan.rollTableRow,
@@ -661,9 +661,9 @@ describe('a roll table on a test-less action (ATTACK-16.T1c2a)', () => {
   it('plans each lasting row of a direct table on its own faces', async () => {
     const spell = selfTableSpell({ results: LASTING_ROWS })
     const compilation = castCompilation(spell)
-    expect(compilation.activeEffectPlan).toBeNull()
+    expect(compilation.activeEffectPlans.filter((plan) => !plan.rollTableRow)).toEqual([])
     expect(
-      (compilation.rollTableRowPlans ?? []).map((plan) => [plan.rollTableRow, plan.compiledEntryId])
+      compilation.activeEffectPlans.map((plan) => [plan.rollTableRow, plan.compiledEntryId])
     ).toEqual([
       [{ min: 1, max: 2 }, LASTING_ROWS[0]!.id],
       [{ min: 5, max: 6 }, LASTING_ROWS[2]!.id]
@@ -959,7 +959,7 @@ describe('a target struck by two rows that last (SPELLS-4.T2ps-d2)', () => {
 
   describe('on Prismatic Spray', () => {
     it('plans indigo and violet on their own faces, so the authored spell compiles', () => {
-      const plans = castCompilation(prismaticSpray).rollTableRowPlans ?? []
+      const plans = castCompilation(prismaticSpray).activeEffectPlans
       expect(plans.map((plan) => plan.rollTableRow)).toEqual([
         { min: 6, max: 6 },
         { min: 7, max: 7 }

@@ -246,7 +246,7 @@ export async function prepareCasterSource(
   // An action that places a zone leaves it where it is aimed instead of putting anyone through it;
   // a cast-time pick places the zone the caster chose (D140).
   const zonePlacement =
-    source.kind === 'CHARACTER_ACTION' && source.entry.schemaVersion === 4
+    source.kind === 'CHARACTER_ACTION' && source.entry.schemaVersion === 5
       ? source.entry.compilation.zonePlacement
       : null
   const zone = zonePlacement
@@ -259,7 +259,7 @@ export async function prepareCasterSource(
       message: 'Pick one of the zones this action offers.'
     })
   const summonPlacement =
-    source.kind === 'CHARACTER_ACTION' && source.entry.schemaVersion === 4
+    source.kind === 'CHARACTER_ACTION' && source.entry.schemaVersion === 5
       ? (source.entry.compilation.summonPlacement ?? null)
       : null
   // A zone a failed save leaves around its target is aimed by naming that creature.
@@ -289,7 +289,7 @@ export async function prepareCasterSource(
   const appearSave =
     zonePlacement !== null &&
     source.kind === 'CHARACTER_ACTION' &&
-    source.entry.schemaVersion === 4 &&
+    source.entry.schemaVersion === 5 &&
     source.entry.compilation.executionPlan.kind === 'TEST_OUTCOME'
   return {
     caster,

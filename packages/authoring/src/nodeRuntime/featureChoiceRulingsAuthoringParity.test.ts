@@ -25,6 +25,7 @@ import {
 
 import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
 import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
+import { solePlan } from '@artificer-toolkit/rules-runtime/testing/solePlan'
 
 /**
  * SPELLS-31.T5k (D156, D187a): Fiendish Resilience is authored from core options. A use picks a
@@ -178,14 +179,17 @@ function compiledOptions(homebrew: FeatureAuthored, effectId: string) {
   )
   return {
     endEffects,
-    options: (entry.compilation.choice?.options ?? []).map(({ label, activeEffectPlan }) => ({
-      label,
-      initialRemaining: activeEffectPlan?.initialRemaining,
-      recurrenceStage: activeEffectPlan?.recurrenceStage,
-      resistances: activeEffectPlan?.modifierGrantContribution?.modifiers.map(
-        ({ valueDomainCode, payload }) => ({ valueDomainCode, payload })
-      )
-    }))
+    options: (entry.compilation.choice?.options ?? []).map(({ label, activeEffectPlans }) => {
+      const activeEffectPlan = solePlan(activeEffectPlans)
+      return {
+        label,
+        initialRemaining: activeEffectPlan?.initialRemaining,
+        recurrenceStage: activeEffectPlan?.recurrenceStage,
+        resistances: activeEffectPlan?.modifierGrantContribution?.modifiers.map(
+          ({ valueDomainCode, payload }) => ({ valueDomainCode, payload })
+        )
+      }
+    })
   }
 }
 

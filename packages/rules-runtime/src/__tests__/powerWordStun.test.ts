@@ -16,6 +16,7 @@ import {
 import { createSrdRulesRuntime, testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { compiledTestSpellCast } from '../testing/plannedTimedCondition.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
+import { solePlan } from '../testing/solePlan.js'
 
 const SOURCE_ID = testUuid(0xe201)
 const TARGET_ID = testUuid(0xe202)
@@ -43,7 +44,8 @@ const { entry } = compiledTestSpellCast({
   },
   decision: { status: 'AVAILABLE', reasonCode: 'SPELL_SLOT_REMAINING', slotKey: 'STANDARD:8' }
 })
-const { executionPlan, activeEffectPlan } = entry.compilation
+const { executionPlan, activeEffectPlans } = entry.compilation
+const activeEffectPlan = solePlan(activeEffectPlans)
 
 /** Casts Power Word Stun at a target with `hitPoints`, the caster's save DC settled at 17. */
 async function cast(hitPoints: number) {
