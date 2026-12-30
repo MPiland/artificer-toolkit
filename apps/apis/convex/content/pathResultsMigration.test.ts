@@ -491,7 +491,10 @@ describe('repeated paths in stored homebrew (RULES-4b)', () => {
   it('lets a draft holding repeated paths save and open, and refuses to activate it', async () => {
     const { first, homebrewId, edit } = await fixture()
     const draft = { subjectKind: 'SPELL' as const, subjectId: homebrewId }
-    const payload = repeatedPathShape(jsonValueSchema.parse(edit.payload))
+    const payload = repeatedPathShape(jsonValueSchema.parse(edit.payload)) as Record<
+      string,
+      JsonValue
+    >
     expect(payload).not.toEqual(edit.payload)
 
     const saved = await first.caller.mutation(api.content.drafts.save, {
