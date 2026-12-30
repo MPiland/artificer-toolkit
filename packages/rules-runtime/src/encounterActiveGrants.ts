@@ -1445,18 +1445,16 @@ export function creatureActiveGrantAttackContributors(
  * attacks with, its activation and its bound loadout weapon. Another actor's attack, and an action
  * that makes no attack roll, is returned as it is.
  */
-export function withCreatureActiveGrantAttackBonuses<
-  TMechanic extends { attackBonus: number; damageBonus?: number }
->(input: {
+export function withCreatureActiveGrantAttackBonuses(input: {
   capability: Pick<EffectActionCapabilityDescriptor, 'gameSystemId' | 'mechanicFacts'> & {
-    attackMechanic?: TMechanic | null
+    attackMechanic?: { attackBonus: number; damageBonus?: number; rollMode: string } | null
     grip?: 'ONE_HANDED' | 'TWO_HANDED' | null
     equipmentBinding?: { loadoutEntryId: string } | null
   }
   actor: Parameters<typeof snapshotCreatureEquipmentItems>[0] &
     Parameters<typeof snapshotAbilityScores>[0]
   effects: readonly ActiveRuleEffectRecord[]
-}): TMechanic | null {
+}) {
   const { capability, actor, effects } = input
   const mechanic = capability.attackMechanic ?? null
   const abilityScores = snapshotAbilityScores(actor)
