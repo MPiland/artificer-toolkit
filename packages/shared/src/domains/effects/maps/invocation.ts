@@ -28,11 +28,17 @@ import { TARGETING_NODE_MAP } from './targeting.js'
  * The resource pools an effect can spend or restore: the `charges` of the record being authored,
  * plus those of its parent class.
  */
-export const CHARGE_SELECT_SOURCE: NodeSelectSource = {
+export const CHARGE_SELECT_SOURCE = {
   kind: 'DOCUMENT_OBJECTS',
   key: 'charges',
   parent: { idPath: ['parentClassId'], documentTable: 'classes' }
-}
+} satisfies NodeSelectSource
+
+/** For a reference that may name another record's pool, which is kept as authored. */
+export const KEPT_CHARGE_SELECT_SOURCE = {
+  ...CHARGE_SELECT_SOURCE,
+  preserveUnknownOptions: true
+} satisfies NodeSelectSource
 
 const INVOCATION_KIND_OPTIONS: { code: EffectInvocationKind; label: string }[] = [
   { code: 'ACTION', label: 'Action' },
@@ -424,7 +430,7 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
   'reactionTrigger',
   ({ map, nodes, cond, logic, data }) => {
     map.clearWhenHidden(['higherLevelCheck'])
-    const { selectSingle, selectMulti, text, groupObject, toggle, number } = nodes
+    const { selectSingle, selectMulti, groupObject, toggle, number } = nodes
     const { table } = data
     const local = cond.local()
     const isMovement = local.field(['kind']).eq('MOVEMENT')
@@ -481,11 +487,16 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
       )
       .set(
         'eligibilityDefinitionId',
-        text(['eligibilityDefinitionId'], 'Eligibility definition ID', {
-          order: 4,
-          requiredIf: isMovement,
-          showIf: isMovement
-        })
+        selectSingle(
+          ['eligibilityDefinitionId'],
+          'Eligibility rule',
+          {
+            kind: 'DATA',
+            relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] }),
+            preserveUnknownOptions: true
+          },
+          { order: 4, requiredIf: isMovement, showIf: isMovement }
+        )
       )
       .set(
         'damageTypeIds',

@@ -15,6 +15,7 @@ import {
   PATH_LIFECYCLE_TURN_END_GATE_NODE_MAP
 } from './pathLifecycleEnds.js'
 import { PATH_LIFECYCLE_TURN_ANCHOR_NODE_MAP } from './pathLifecycleTurnAnchor.js'
+import { EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
 
 const pathLifecycle = buildNodeMap<PathLifecycleAuthored>()
 const pathLifecycleHolderEnd = buildNodeMap<NonNullable<PathLifecycleAuthored['holderEnd']>>()
@@ -82,7 +83,7 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
 export const PATH_LIFECYCLE_NODE_MAP: NodeMap<PathLifecycleAuthored> = pathLifecycle.define(
   'pathLifecycle',
   ({ map, nodes, data: { table } }) => {
-    const { selectSingle, selectMulti, groupObject, groupArray, toggle, number, text } = nodes
+    const { selectSingle, selectMulti, groupObject, groupArray, toggle, number } = nodes
 
     map
       .set(
@@ -124,7 +125,10 @@ export const PATH_LIFECYCLE_NODE_MAP: NodeMap<PathLifecycleAuthored> = pathLifec
           presentation: 'inline'
         })
       )
-      .set('endsWithHeldEffectId', text(['endsWithHeldEffectId'], 'Ends With Held Effect ID'))
+      .set(
+        'endsWithHeldEffectId',
+        selectSingle(['endsWithHeldEffectId'], 'Ends With Held Effect', EFFECT_SELECT_SOURCE)
+      )
       .set('fromSourceOnly', toggle(['fromSourceOnly'], 'From Source Only'))
       .set(
         'exclusivity',

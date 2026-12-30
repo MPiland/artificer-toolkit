@@ -4,6 +4,8 @@ import {
   DAMAGE_DEFENSE_BYPASS_OPTIONS
 } from '#core'
 import { buildNodeMap } from '#utils'
+import { KEPT_CHARGE_SELECT_SOURCE } from '../../effects/maps/invocation.js'
+import { EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
 import type { ModifierGrantUnion } from './modifierPayloadParts.js'
 
 type ModifierDomain = ModifierGrantUnion['domain']
@@ -27,7 +29,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       'grantedByEffectId',
       'conditionTypeId'
     ])
-    const { selectSingle, selectMulti, number, toggle, text } = nodes
+    const { selectSingle, selectMulti, number, toggle } = nodes
     const parent = cond.parent<ModifierGrantUnion>()
     const { and, or, not } = logic
     const { table } = data
@@ -245,7 +247,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       )
       .set(
         'usesChargeId',
-        text(['usesChargeId'], 'Charge ID Of The Uses', {
+        selectSingle(['usesChargeId'], 'Charge Of The Uses', KEPT_CHARGE_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY')
         })
       )
@@ -267,7 +269,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       )
       .set(
         'grantedByEffectId',
-        text(['grantedByEffectId'], 'Granted Action Effect ID', {
+        selectSingle(['grantedByEffectId'], 'Granted By Effect', EFFECT_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION'),
           requiredIf: true
         })
