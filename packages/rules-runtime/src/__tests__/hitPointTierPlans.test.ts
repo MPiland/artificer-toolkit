@@ -79,20 +79,30 @@ describe('hit point tiered active-effect plans (SPELLS-4.T2i4a, Divine Word SPEL
     ])
   })
 
-  it('refuses two plans for one tier', () => {
-    expect(() =>
-      compiledTieredCast((plans) =>
-        plans.map((plan) => ({ ...plan, hitPointTier: { atMost: 30 } }))
-      )
-    ).toThrow('does not compile to an Encounter action')
+  // Plans that hold the same condition may meet in one outcome (RULES-6.T1c): each ends on its own,
+  // and the condition stays until the last of them does.
+  it('compiles several plans for one tier, and gives its target them all', () => {
+    const together = compiledTieredCast((tiered) =>
+      tiered.map((plan) => ({ ...plan, hitPointTier: { atMost: 30 } }))
+    ).entry.compilation.activeEffectPlans
+    expect(
+      selectHitPointTierPlans([20, 30, 40, 50], together, 30).map((plan) => plan.initialRemaining)
+    ).toEqual(plans.map((plan) => plan.initialRemaining))
+    expect(selectHitPointTierPlans([20, 30, 40, 50], together, 40)).toEqual([])
   })
 
-  it('refuses a tiered plan beside a plan that serves every target', () => {
-    expect(() =>
-      compiledTieredCast(([tiered, ...rest]) => [
-        ...(tiered ? [{ ...tiered, hitPointTier: undefined }] : []),
-        ...rest
-      ])
-    ).toThrow('does not compile to an Encounter action')
+  it('compiles a tiered plan beside a plan that serves every target', () => {
+    const [first, ...rest] = plans
+    const beside = compiledTieredCast(([tiered, ...others]) => [
+      ...(tiered ? [{ ...tiered, hitPointTier: undefined }] : []),
+      ...others
+    ]).entry.compilation.activeEffectPlans
+    expect(
+      selectHitPointTierPlans([20, 30, 40, 50], beside, 51).map((plan) => plan.initialRemaining)
+    ).toEqual([first?.initialRemaining])
+    expect(beside.map((plan) => plan.hitPointTier?.atMost)).toEqual([
+      undefined,
+      ...rest.map((plan) => plan.hitPointTier?.atMost)
+    ])
   })
 })
