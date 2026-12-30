@@ -46,9 +46,15 @@ describe('the Air Elemental Whirlwind collision from the authored collision bloc
   })
 
   it('keeps the same effects on an item, as a custom feature authors them', async () => {
+    // The item holds no Whirlwind charge, so its copy leaves out the Feature's spend (D244).
     const authored = {
       ...structuredClone(caltropsBagOf20),
-      effects: structuredClone(whirlwind().effects)
+      effects: structuredClone(whirlwind().effects)?.map((effect) => {
+        if (effect.invocation.kind !== 'ACTION') return effect
+        const { resourceUse, ...invocation } = effect.invocation
+        void resourceUse
+        return { ...effect, invocation }
+      })
     } as EquipmentAuthored
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',

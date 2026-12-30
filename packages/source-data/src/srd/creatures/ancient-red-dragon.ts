@@ -54,7 +54,7 @@ export const ancientRedDragon: CreatureAuthored = {
         id: S.legendaryActionId(21, 20),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 3
       },
       order: 1
@@ -324,6 +324,7 @@ export const ancientRedDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(21, 7)).id, cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(21, 30),

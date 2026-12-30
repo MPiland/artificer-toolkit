@@ -129,7 +129,8 @@ Authoring and display code may branch on the kind to show the choice. The compil
 later block of one list takes `entryOrder` after the blocks before it. A `REPEAT_SOURCE_PATH` offer embeds the
 authored Effect it repeats, so that copy has the same shape. Per resolved list, at most one block carries a
 `failureMarginRider`, and a `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
-(`checkResolvedResults`, `packages/schema/src/effects/effect.ts`).
+(`checkResolvedResults`, `packages/schema/src/effects/effect.ts`). A published path holds at least one entry in `results`, and every option, row and tier at
+least one block in `resultBlocks`; a draft may hold an empty list, and the form marks it as a required field.
 
 ### Effect-action compiler module map (current, RULES-2.T6f)
 
@@ -981,6 +982,20 @@ but still honors suppression: `isActionEconomySuppressed` reuses the allowance c
 the overridable `ACTION_ECONOMY_UNAVAILABLE` warning and no `attackSlot`; a spent Action is not
 suppression. Manual mode tracks nothing.
 Every SRD Multiattack authors its slots as data (D93); the stat-block audit (`creatureStatBlockAudit.ts`) fails a Multiattack with none.
+
+**Creature limited uses (current, D244, RULES-7.2).** A limited use is spent when it is activated. The engine spends
+only what the record authors: each action Effect of a Feature with `charges` carries
+`invocation.resourceUse: { chargeId, cost }` naming that Feature's own charge (`featureResourceUse`), and an
+Effect without one spends nothing. So one use is one Effect: alternatives of one Feature (a dragon's two Breath
+Weapons) each spend from the shared charge, and an option that runs another action states its cost on the
+`actionReference` instead. `auditCreatureLimitedUses` (`packages/source-data/src/srd/audit.ts`) fails any charged
+Feature with an action Effect, its own or an option's, that does not spend that charge; it holds no exception
+list. A Feature with charges and no action Effect (Legendary Resistance, Relentless, a description-only option)
+is spent by its own mechanism or by the GM. What gives a use back is the charge's reset: a Recharge Feature keeps
+a `MANUAL` charge and names its Recharge lifecycle definition, so the turn-start roll restores it; a printed
+N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's
+Creature long rest restores it; the GM restores anything else by hand. A Creature's X/day innate spell pool is a
+spell-grant charge, not a Feature charge, and stays `DAILY`, which no Creature rest restores.
 
 The command proceeds only when `acknowledgedWarnings` (part of its fingerprint) covers every current
 code; otherwise it is refused with `RULE_WARNINGS`. An override spends only what remains and

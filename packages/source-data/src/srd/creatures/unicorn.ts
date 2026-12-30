@@ -286,7 +286,7 @@ export const unicorn: CreatureAuthored = {
         id: S.actionId(276, 14),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 3
       },
       effects: [
@@ -295,6 +295,7 @@ export const unicorn: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.actionId(276, 14), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,
@@ -350,7 +351,7 @@ export const unicorn: CreatureAuthored = {
         id: S.actionId(276, 17),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 1
       },
       effects: [
@@ -359,6 +360,7 @@ export const unicorn: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.actionId(276, 17), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

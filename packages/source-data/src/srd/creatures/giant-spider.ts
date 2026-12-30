@@ -140,6 +140,7 @@ export const giantSpider: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(135, 5)).id, cost: 1 },
             triggerCode: S.TRIGGER.RANGED_WEAPON_ATTACK,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

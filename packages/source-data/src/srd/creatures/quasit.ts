@@ -275,7 +275,7 @@ export const quasit: CreatureAuthored = {
         id: S.actionId(228, 954),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.DAILY,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 1
       },
       order: 4

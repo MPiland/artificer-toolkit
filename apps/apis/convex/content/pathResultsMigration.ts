@@ -98,7 +98,8 @@ export const pathResultColumns: Record<string, string> = {
   'encounterSpatialRuleEffects.lifecycle.carriedCreatureForm.snapshotJson':
     'counted: only an unfinished Run reads it',
   'encounterMaintainedEffectStates.descriptorJson': 'counted: only an unfinished Run reads it',
-  'receiptLedgers.payload': 'not read: only the commands of an unfinished Run parse a receipt',
+  'receiptLedgers.payload':
+    'not read: only an unfinished Run reads its Encounter receipts, and a Sheet command receipt holds a rest result',
   'receiptLedgerParts.bytes': 'the parts of receiptLedgers.payload'
 }
 

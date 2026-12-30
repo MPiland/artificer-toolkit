@@ -359,6 +359,7 @@ export const iceDevil: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(171, 9)).id, cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
             range: {

@@ -61,8 +61,6 @@ const STARTS_AS_EMPTY_TEXT = new Set([
   'spell.description',
   'spell.magicSchoolId'
 ])
-/** A roll table with no rows: the list's own "at least one result" rule marks it. */
-const HELD_BY_A_LIST_RULE = new Set(['effectPath.results'])
 const STAMPED_ON_EVERY_OBJECT = new Set(['id', 'order'])
 
 const subjects = {
@@ -200,7 +198,7 @@ describe('required marks in the node maps', () => {
               if (!node.visible || node.authoring.exposure === 'system') continue
               if (('type' in node && node.type === 'TOGGLE') || STAMPED_BY_THE_FORM.has(field))
                 continue
-              if (STARTS_AS_EMPTY_TEXT.has(field) || HELD_BY_A_LIST_RULE.has(field)) continue
+              if (STARTS_AS_EMPTY_TEXT.has(field)) continue
               // The form writes what a blank means before it publishes.
               if ('blankMeans' in node && node.blankMeans) continue
               if (STAMPED_ON_EVERY_OBJECT.has(String(node.path.at(-1)))) continue

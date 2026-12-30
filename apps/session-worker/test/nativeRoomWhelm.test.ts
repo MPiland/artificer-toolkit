@@ -103,21 +103,17 @@ describe('the Water Elemental’s Whelm in the room (D202)', () => {
     })
     expect(advanced.type, JSON.stringify(advanced)).toBe('COMMAND_COMMITTED')
 
-    // 2d8+4 is two dice and the 4, each die asked of the elemental's roller at the turn start.
-    let dice = 0
-    let result = advanced
-    for (;;) {
-      const pending =
-        result.type === 'COMMAND_COMMITTED' &&
-        result.delta?.scope === 'ENCOUNTER' &&
-        'occurrence' in result.delta.result
-          ? result.delta.result.occurrence?.pending
-          : null
-      if (!pending) break
-      if (pending.kind !== 'ACTION_OUTCOME_EVIDENCE')
-        throw new Error(`Expected the damage dice, got ${pending.kind}.`)
-      expect(pending).toMatchObject({ rollerActorId: ELEMENTAL_ID, request: { min: 1, max: 8 } })
-      result = await room.send({
+    const pendingOf = (result: typeof advanced) =>
+      result.type === 'COMMAND_COMMITTED' &&
+      result.delta?.scope === 'ENCOUNTER' &&
+      'occurrence' in result.delta.result
+        ? result.delta.result.occurrence?.pending
+        : null
+    const enter = async (
+      pending: { occurrenceId: string; occurrenceVersion: number; request: { requestId: string } },
+      value: number
+    ) => {
+      const result = await room.send({
         type: 'RESOLVE_RULE_OCCURRENCE',
         encounterId: room.room.encounterId,
         commandId: crypto.randomUUID(),
@@ -125,9 +121,28 @@ describe('the Water Elemental’s Whelm in the room (D202)', () => {
         occurrenceId: pending.occurrenceId,
         expectedOccurrenceVersion: pending.occurrenceVersion,
         correlationId: null,
-        resolution: { kind: 'ENTER_INTEGER', requestId: pending.request.requestId, value: 8 }
+        resolution: { kind: 'ENTER_INTEGER', requestId: pending.request.requestId, value }
       })
       expect(result.type, JSON.stringify(result)).toBe('COMMAND_COMMITTED')
+      return result
+    }
+
+    // Whelm was spent on use (D244), so the turn start first asks its Recharge d6; a 1 leaves it spent.
+    const recharge = pendingOf(advanced)
+    if (recharge?.kind !== 'RECHARGE_EVIDENCE')
+      throw new Error(`Expected the Recharge roll, got ${recharge?.kind}.`)
+    expect(recharge).toMatchObject({ rollerActorId: ELEMENTAL_ID, request: { min: 1, max: 6 } })
+
+    // 2d8+4 is two dice and the 4, each die asked of the elemental's roller at the turn start.
+    let dice = 0
+    let result = await enter(recharge, 1)
+    for (;;) {
+      const pending = pendingOf(result)
+      if (!pending) break
+      if (pending.kind !== 'ACTION_OUTCOME_EVIDENCE')
+        throw new Error(`Expected the damage dice, got ${pending.kind}.`)
+      expect(pending).toMatchObject({ rollerActorId: ELEMENTAL_ID, request: { min: 1, max: 8 } })
+      result = await enter(pending, 8)
       dice += 1
     }
     expect(dice).toBe(2)

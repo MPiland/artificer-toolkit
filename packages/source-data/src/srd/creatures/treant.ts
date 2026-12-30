@@ -85,6 +85,7 @@ export const treant: CreatureAuthored = {
           id: S.actionId(271, 205),
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.actionId(271, 204), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
             range: { id: S.actionId(271, 206), rangeKind: S.RANGE_KIND.SELF }

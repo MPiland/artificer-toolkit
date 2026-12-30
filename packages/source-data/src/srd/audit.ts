@@ -214,9 +214,45 @@ export function auditSrdSourceSemantics(): SrdSourceAuditIssue[] {
     }
   }
 
+  issues.push(...auditCreatureLimitedUses(srdBaselineContent.subjects.creatures))
   issues.push(...auditCreatureEquipmentLoadouts(srdBaselineContent.subjects.creatures, equipment))
 
   return issues
+}
+
+/**
+ * A limited use is spent when it is activated (D244): on a Feature with charges, every action Effect
+ * spends from that Feature's charges, its own and those of its options. An option that runs another
+ * action states its cost on the reference instead.
+ */
+export function auditCreatureLimitedUses(
+  creatures: readonly CreatureAuthored[]
+): SrdSourceAuditIssue[] {
+  return creatures.flatMap((creature) =>
+    creature.features.flatMap((feature) => {
+      const chargeId = feature.charges?.id
+      if (chargeId === undefined) return []
+      const unspent = [
+        ...(feature.effects ?? []),
+        ...(feature.options ?? []).flatMap((option) => option.effects ?? [])
+      ].filter(
+        (effect) =>
+          effect.invocation.kind === 'ACTION' &&
+          effect.invocation.resourceUse?.chargeId !== chargeId
+      )
+      return unspent.length === 0
+        ? []
+        : [
+            {
+              domain: 'creatures',
+              id: creature.id,
+              label: creature.label,
+              issue: `limited-use Feature "${feature.label}" has an action that does not spend its charge`,
+              paths: unspent.map((effect) => effect.id)
+            }
+          ]
+    })
+  )
 }
 
 /**

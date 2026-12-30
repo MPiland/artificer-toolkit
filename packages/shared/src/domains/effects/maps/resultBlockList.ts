@@ -1,8 +1,12 @@
 import { AUTHORING_ACTION_PRESENTATIONS } from '#utils'
 
-/** A path's result blocks stay open: an author reads a block's outcomes without opening its row. */
+/**
+ * A result list holds at least one block. Its blocks stay open: an author reads a block's outcomes
+ * without opening its row.
+ */
 export const RESULT_BLOCK_LIST_GROUP = {
   presentation: 'inline',
+  requiredIf: true,
   authoring: {
     collection: {
       actions: [

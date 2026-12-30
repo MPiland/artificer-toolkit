@@ -1924,8 +1924,7 @@ const HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<PathHitPointTierRowAuthored> = hitPoi
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
-          ...RESULT_BLOCK_LIST_GROUP,
-          requiredIf: true
+          ...RESULT_BLOCK_LIST_GROUP
         })
       )
   },
@@ -1949,8 +1948,7 @@ const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-          ...RESULT_BLOCK_LIST_GROUP,
-          requiredIf: true
+          ...RESULT_BLOCK_LIST_GROUP
         })
       )
   },
@@ -1987,8 +1985,7 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
-          ...RESULT_BLOCK_LIST_GROUP,
-          requiredIf: true
+          ...RESULT_BLOCK_LIST_GROUP
         })
       )
   },
@@ -2027,8 +2024,7 @@ const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-          ...RESULT_BLOCK_LIST_GROUP,
-          requiredIf: true
+          ...RESULT_BLOCK_LIST_GROUP
         })
       )
   },
@@ -2111,7 +2107,6 @@ const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.defin
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
           ...RESULT_BLOCK_LIST_GROUP,
-          requiredIf: true,
           showIf: local.field(['resolutionKind']).eq('RESULT')
         })
       )
@@ -2173,7 +2168,6 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
           ...RESULT_BLOCK_LIST_GROUP,
-          requiredIf: true,
           showIf: local.field(['resolutionKind']).eq('RESULT')
         })
       )
@@ -2321,6 +2315,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         'options',
         groupArray(['results'], 'Options', () => CHOICE_OPTION_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['selectionKind']).eq('CHOICE')
         })
       )
@@ -2328,6 +2323,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         'rows',
         groupArray(['results'], 'Rows', () => ROLL_TABLE_ROW_NODE_MAP, {
           presentation: 'table',
+          requiredIf: true,
           showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
         })
       )
@@ -2335,6 +2331,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         'hitPointTierRows',
         groupArray(['results'], 'Tiers', () => HIT_POINT_TIER_ROW_NODE_MAP, {
           presentation: 'table',
+          requiredIf: true,
           showIf: local.field(['selectionKind']).eq('HIT_POINT_TIERS')
         })
       )
@@ -2439,6 +2436,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
         'options',
         groupArray(['results'], 'Options', () => NON_MANIFEST_CHOICE_OPTION_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: local.field(['selectionKind']).eq('CHOICE')
         })
       )
@@ -2446,6 +2444,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
         'rows',
         groupArray(['results'], 'Rows', () => NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP, {
           presentation: 'table',
+          requiredIf: true,
           showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
         })
       )
@@ -2453,6 +2452,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
         'hitPointTierRows',
         groupArray(['results'], 'Tiers', () => NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP, {
           presentation: 'table',
+          requiredIf: true,
           showIf: local.field(['selectionKind']).eq('HIT_POINT_TIERS')
         })
       )

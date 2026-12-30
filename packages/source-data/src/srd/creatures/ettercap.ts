@@ -228,6 +228,7 @@ export const ettercap: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(99, 7)).id, cost: 1 },
             triggerCode: S.TRIGGER.RANGED_WEAPON_ATTACK,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

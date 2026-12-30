@@ -451,6 +451,27 @@ export async function verifyEncounterArea({
       const last = await controls.answerSave('OWNER', enemy.label, 20)
       assert.equal(last.result.occurrence?.status, 'COMPLETE')
       await checkpoint()
+      // The caster spent its Acid Breath in step 1 (D244): when the next turn is its own, the turn
+      // start first asks the GM its Recharge roll, and a 1 leaves the breath spent.
+      const recharge = await owner.query(api.encounters.pendingReads.pendingRuleOccurrence, {
+        encounterId: run.id
+      })
+      if (recharge?.kind === 'RECHARGE_EVIDENCE') {
+        assert.equal(recharge.rollerActorId, caster.id)
+        await owner.mutation(executeEncounterCommand, {
+          command: {
+            type: 'RESOLVE_RULE_OCCURRENCE',
+            encounterId: run.id,
+            commandId: crypto.randomUUID(),
+            expectedVersion: recharge.encounterVersion,
+            correlationId: null,
+            occurrenceId: recharge.occurrenceId,
+            expectedOccurrenceVersion: recharge.occurrenceVersion,
+            resolution: { kind: 'ENTER_INTEGER', requestId: recharge.request.requestId, value: 1 }
+          }
+        })
+        await checkpoint()
+      }
       const ended = encounterGmProjectionDtoSchema.parse(
         await owner.query(api.encounters.projectionReads.get, { encounterId: run.id })
       )
