@@ -161,6 +161,7 @@ export declare const api: {
           ancestors?: Array<Record<string, any>>;
           mapId: string;
           parentValues?: Record<string, any>;
+          previousValues?: Record<string, any>;
           systemId: string;
           values?: Record<string, any>;
         },
