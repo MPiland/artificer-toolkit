@@ -369,6 +369,7 @@ function checkResolvedResults(
     }
   })
 }
+
 /** The lowest and highest totals of a roll table's dice, or null when they are not one plain term. */
 function rollTableBounds(dieConfig: string): [number, number] | null {
   let parsed: ReturnType<typeof parseRollExpression>

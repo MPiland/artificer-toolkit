@@ -230,9 +230,11 @@ const createResultBlockDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) =>
   })
 
 const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
-  const resultBlocksDtoSchema = authoredNestedCollectionSchema(
-    z.lazy(() => createResultBlockDtoSchema(outcomePayloadDtoSchema))
+  // Typed loosely here: spelling the block out in every entry overflows the compiler's type printer.
+  const resultBlockDtoSchema: z.ZodMiniType = z.lazy(() =>
+    createResultBlockDtoSchema(outcomePayloadDtoSchema)
   )
+  const resultBlocksDtoSchema = authoredNestedCollectionSchema(resultBlockDtoSchema)
 
   const choiceOptionDtoSchema = z.object({
     id: authoredIdentifierSchema,
