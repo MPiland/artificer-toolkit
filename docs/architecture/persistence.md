@@ -1242,7 +1242,7 @@ list pages read these snapshots in the browser. Delivery is in
 
 #### Content snapshot heads and objects (ADR 0036 S2)
 
-SOURCE and CAMPAIGN objects use format 2 and `v2/` keys; the document part keeps ordered original publication
+SOURCE and CAMPAIGN objects use format 3 and `v3/` keys; the document part keeps ordered original publication
 identities, numeric versions and stored parent metadata, and original storage checksums stay the source pins
 (object hashes do not replace them). Format 1 development rows are reset, not read.
 

@@ -6401,8 +6401,13 @@
             {
               "id": "RULES-4.1",
               "text": "Each effect path has one results array; selectionKind says whether its entries are result blocks (all apply), options (one picked), rows (one rolled) or tiers (one matched), and every current SRD effect compiles as before.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/srdEffectCompileGolden.test.ts",
+                "packages/schema/src/__tests__/effect-schema-parsing.test.ts",
+                "apps/apis/convex/content/pathResultsMigration.test.ts",
+                "Merged m953 (441ada726)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6426,19 +6431,30 @@
           "tasks": [
             {
               "id": "RULES-4.T1",
-              "status": "IN_PROGRESS",
-              "closes": ["RULES-4.1", "RULES-4.2"],
+              "status": "DONE",
+              "closes": ["RULES-4.1"],
               "wsjf": {
                 "bv": 5,
                 "tc": 8,
                 "rr": 13,
-                "size": 8
+                "size": 5
               },
               "text": "Settle the exact shape and record it as an ADR; change the contracts, node maps, compiler and readers; convert the SRD data and local development data. The compiled SRD output stays identical."
+            },
+            {
+              "id": "RULES-4.T2",
+              "status": "TODO",
+              "closes": ["RULES-4.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 8,
+                "size": 3
+              },
+              "text": "Merge the SRD paths that differ in nothing but their results and add the validator that refuses such pairs, once a hit can carry every kind of result (after RULES-6)."
             }
           ],
-          "internalReason": "Data shape change with identical compiled output; the existing effect journeys keep proving the user-visible flow.",
-          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
+          "internalReason": "Data shape change with identical compiled output; the existing effect journeys keep proving the user-visible flow."
         },
         {
           "id": "RULES-5",
@@ -6546,7 +6562,7 @@
         {
           "id": "RULES-7",
           "title": "The remaining smaller effect gaps run at the table",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -6593,7 +6609,7 @@
             },
             {
               "id": "RULES-7.T2",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-7.2"],
               "wsjf": {
                 "bv": 8,
@@ -6603,7 +6619,8 @@
               },
               "text": "Author the charge every limited-use SRD creature action spends, align the reset kind of printed daily uses, and fail the corpus audit when such an action spends nothing. Runs right after RULES-4a."
             }
-          ]
+          ],
+          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
         },
         {
           "id": "RULES-8",
