@@ -2,7 +2,7 @@ import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 
 import { unsupported, type TestKind } from './effectActionContracts.js'
 import { DND5E_TEST_RESULT_PATHS, type Dnd5eTestKind } from './effectActionTest.js'
-import { hasLifecycleOverride } from './effectActionTestOutcomes.js'
+import { outlastsItsUse } from './effectActionTestOutcomes.js'
 
 type CompiledEntry = CompiledEffectGroup['entries'][number]
 /** An entry that resolves directly on its path: the only kind that carries an outcome to compose. */
@@ -50,7 +50,7 @@ function outcomeRefusal(
   if (!paths.includes(entry.pathCode)) return 'Its path is not one its test resolves to.'
   if (entry.rangeOverride || entry.targetingOverride)
     return 'Its result names a range or targeting of its own.'
-  if ((hasLifecycleOverride(entry) || entry.maintenanceDefinitionId) && !carriers.lifetime(entry))
+  if (outlastsItsUse(entry) && !carriers.lifetime(entry))
     return 'Its duration, lifecycle or maintenance has no plan that holds it.'
   return null
 }

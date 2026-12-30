@@ -5,6 +5,8 @@ import { cleric } from '@artificer-toolkit/source-data/srd/classes/cleric.js'
 import { arcaneLock } from '@artificer-toolkit/source-data/srd/spells/arcane-lock.js'
 import { calmEmotions } from '@artificer-toolkit/source-data/srd/spells/calm-emotions.js'
 import { geas } from '@artificer-toolkit/source-data/srd/spells/geas.js'
+import { hypnoticPattern } from '@artificer-toolkit/source-data/srd/spells/hypnotic-pattern.js'
+import { sunbeam } from '@artificer-toolkit/source-data/srd/spells/sunbeam.js'
 import { continualFlame } from '@artificer-toolkit/source-data/srd/spells/continual-flame.js'
 import { light } from '@artificer-toolkit/source-data/srd/spells/light.js'
 import { locateCreature } from '@artificer-toolkit/source-data/srd/spells/locate-creature.js'
@@ -221,6 +223,24 @@ describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)'
     expect(compileDirect(spellWithDuration(geas, { durationKind: 'MONTH', amount: 1 }))).toThrow(
       LIFETIME_REFUSAL
     )
+  })
+})
+
+describe("a save's lasting results land only on a failed save (RULES-5.T1)", () => {
+  it("holds Hypnotic Pattern's conditions and speed grant on a failed save and nothing on a success", () => {
+    expect(castOf(hypnoticPattern).compilation.activeEffectPlan).toMatchObject({
+      initialRemaining: 10,
+      resultGate: { paths: ['ON_SAVE_FAIL'] }
+    })
+    expect(landed(hypnoticPattern, 'ON_SAVE_FAIL').recurringEffect).not.toBeNull()
+    expect(landed(hypnoticPattern, 'ON_SAVE_SUCCESS').recurringEffect).toBeNull()
+  })
+
+  it("times Sunbeam's Blinded to its caster's next turn beside the damage of either result", () => {
+    expect(castOf(sunbeam).compilation.activeEffectPlan).toMatchObject({
+      recurrenceStage: 'START_OF_TURN',
+      initialRemaining: 1
+    })
   })
 })
 

@@ -96,6 +96,7 @@ import {
   positiveFixedAmount,
   isBonusAmountHeal,
   isChosenAmountHeal,
+  outlastsItsUse,
   validateHealBonuses,
   type SpecializedOutcome,
   type TestPhaseOutcome
@@ -792,10 +793,12 @@ function timedImmediateConditionPlan(
 
 /**
  * Conditions applied with a duration, with no save (Invisibility, "1 hour") or as a save's failure
- * outcomes (Sleep Breath, Hypnotic Pattern; see `ownsTimedSaveCondition`): the target holds them
+ * outcomes or a hit's (Sleep Breath, Hypnotic Pattern; see `ownsTimedTestCondition`): the target holds them
  * together through one Encounter active effect that counts the target's turns, carries the authored
- * events that use it up or end it, and removes every condition when it ends. A speed grant authored
- * beside the conditions (Hypnotic Pattern's speed of 0) is held by the same effect and ends with it.
+ * events that use it up or end it, and removes every condition when it ends. The grants authored
+ * beside the conditions (Hypnotic Pattern's speed of 0) are held by the same effect as one grant and
+ * end with it. An attack's or a save's other result blocks may deal damage or apply a condition that
+ * stays; none may outlast the roll on a time of its own.
  * Damage in the same result block (Contact Other Plane's 6d6 psychic) is dealt by the test outcome
  * as usual; the effect holds only the conditions. With no duration the conditions last as long as
  * the Concentration that maintains them or until an authored event ends them. A repeatable check
@@ -810,7 +813,22 @@ function timedConditionPlan(
   const entries = entriesBesideSourceImmunity(action).filter(
     (entry) => !('outcome' in entry && entry.outcome.effectKind === 'MANUAL_ADJUDICATION')
   )
-  const outcomeEntries = entries.filter((entry) => 'outcome' in entry)
+  const allOutcomeEntries = entries.filter((entry) => 'outcome' in entry)
+  // An attack's or a save's other result blocks resolve as its test outcomes do, so the effect holds
+  // the one block that outlasts the roll: a hit's damage, then frightened for 1 minute.
+  const rolled = isDnd5eRolledTest(dnd5eTestKind(action.compiledEffect.invocation))
+  const lastingBlockId = rolled
+    ? allOutcomeEntries.find(
+        (entry) =>
+          outlastsItsUse(entry) &&
+          (entry.outcome.effectKind === 'CONDITION' ||
+            entry.outcome.effectKind === 'REMOVE_FROM_PLAY')
+      )?.resultBlockId
+    : undefined
+  const outcomeEntries =
+    lastingBlockId === undefined
+      ? allOutcomeEntries
+      : allOutcomeEntries.filter((entry) => entry.resultBlockId === lastingBlockId)
   const conditionEntries = outcomeEntries.flatMap((entry) =>
     entry.outcome.effectKind === 'CONDITION' ? [{ entry, outcome: entry.outcome }] : []
   )
@@ -827,12 +845,19 @@ function timedConditionPlan(
   const lead = conditionEntries[0] ?? removalEntries[0]
   if (
     !lead ||
-    grantEntries.length > 1 ||
     removalEntries.length > 1 ||
     escapeChecks.length > 1 ||
     escape === null ||
     (escape && (removalEntries.length > 0 || conditionEntries.length === 0)) ||
-    outcomeEntries.length !== entries.length ||
+    allOutcomeEntries.length !== entries.length ||
+    // Outside the held block a result is damage or a condition that applies and stays, never one
+    // with an end time of its own: one effect ends everything it holds together.
+    allOutcomeEntries.some(
+      (entry) =>
+        !outcomeEntries.includes(entry) &&
+        (outlastsItsUse(entry) ||
+          (entry.outcome.effectKind !== 'DAMAGE' && entry.outcome.effectKind !== 'CONDITION'))
+    ) ||
     // The held entries and any damage beside them are one authored result: same path, block,
     // duration and lifecycle.
     outcomeEntries.some(
@@ -867,11 +892,15 @@ function timedConditionPlan(
   const untilDispelled = duration?.durationKind === 'UNTIL_DISPELLED'
   const initialRemaining = duration && !untilDispelled ? conditionDurationTurns(duration) : null
   const indefinite = !duration || untilDispelled
-  const grantEntry = grantEntries[0]
+  const grantEntry = blockGrantEntry(grantEntries)
   const [removal] = removalEntries
   // A removal applies no stored state at cast, so its effect exists exactly when its plan does: it is
   // gated on the test's result path (Banishment's failed save), not on a condition being applied.
-  const resultGate = removal ? entryResultGate(action, lead.entry.pathCode) : null
+  // A grant a rolled test leaves is held whether or not a condition landed, so it is gated the same way.
+  const resultGate =
+    removal || (rolled && grantEntry !== undefined)
+      ? entryResultGate(action, lead.entry.pathCode)
+      : null
   const { failureMarginRider: rider } = lead.entry
   // The rider's conditions share the failure's path, so together they fit its immunity facts.
   const riderUnsupported =
@@ -901,7 +930,7 @@ function timedConditionPlan(
         !endTriggers.some((trigger) => trigger.event === 'LIFECYCLE' && trigger.timing === 'END')
       : initialRemaining === null) ||
     (escape && turnEndGate) ||
-    (grantEntry && (indefinite || !grantContribution)) ||
+    (grantEntries.length > 0 && (indefinite || !grantContribution)) ||
     resultGate === undefined ||
     // A turn anchor counts a duration: on whose turns, at which boundary. A grant held beside the
     // conditions is counted with them by the turn-effect kernel, on the holder's turns.
@@ -956,14 +985,14 @@ function timedConditionPlan(
 }
 
 /**
- * Whether a save's failure conditions are the timed conditions its active effect owns (Sleep
- * Breath, "unconscious for 1 minute, ending if the creature takes damage"): the effect, not the
- * save's outcome, carries the duration and whatever ends it early. A condition that authors no early
- * end runs to its duration; the record, not the compiler, answers for a printed end it leaves out.
- * The plan owns every entry of the action, so any entry on the failure path is owned when the plan
- * exists.
+ * Whether a failed save's or a hit's conditions are the timed conditions the action's active effect
+ * owns (Sleep Breath, "unconscious for 1 minute, ending if the creature takes damage"; a hit that
+ * frightens for 1 minute): the effect, not the test's outcome, carries the duration and whatever
+ * ends it early. A condition that authors no early end runs to its duration; the record, not the
+ * compiler, answers for a printed end it leaves out. The plan holds every entry of the action that
+ * outlasts it, so any such entry on a path that holds the target is owned when the plan exists.
  */
-function ownsTimedSaveCondition(
+function ownsTimedTestCondition(
   action: Dnd5eCompiledEffectActionSource,
   entry: CompiledEffectGroup['entries'][number]
 ): boolean {
@@ -973,9 +1002,11 @@ function ownsTimedSaveCondition(
   const planned = tier
     ? hitPointTierActions(action)?.find(({ atMost }) => atMost === tier.atMost)?.tierAction
     : action
+  const { invocation } = action.compiledEffect
+  const holdPaths: readonly string[] = dnd5eTestHoldPaths(invocation)
   return (
-    dnd5eTestKind(action.compiledEffect.invocation) === 'SAVE' &&
-    entry.pathCode === 'ON_SAVE_FAIL' &&
+    isDnd5eRolledTest(dnd5eTestKind(invocation)) &&
+    holdPaths.includes(entry.pathCode) &&
     planned !== undefined &&
     timedConditionPlan(planned) !== null
   )
@@ -987,8 +1018,10 @@ function ownsTimedSaveCondition(
  * repeated save holds (a ruling in that block is proposed once, for the GM to time).
  */
 function testOutcomeLifetimeHeld(action: Dnd5eCompiledEffectActionSource) {
+  // An attack's lasting results in more than one block are refused for that, before any asks for a holder.
+  attackResultGrant(action)
   return (entry: Dnd5eOutcomeEntry) => {
-    if (ownsTimedSaveCondition(action, entry)) return true
+    if (ownsTimedTestCondition(action, entry)) return true
     if (timedRulingPlan(action)?.compiledEntryId === entry.entryId) return true
     if (dnd5eTestKind(action.compiledEffect.invocation) !== 'SAVE') return false
     const lifetime = dnd5eLifetime(action, LIFETIME_CANDIDATES)
@@ -1020,31 +1053,14 @@ function modifierGrantPlan(
 ): Omit<CharacterRuleActionActiveEffectPlan, 'frozenGraph'> | null {
   const { entries } = action.compiledEffect
   const attack = dnd5eTestKind(action.compiledEffect.invocation) === 'ATTACK'
-  const hitGrants = attack
-    ? entries.flatMap((entry) =>
-        'outcome' in entry &&
-        isActiveEffectPlanOutcome(entry, action) &&
-        entry.outcome.effectKind === 'APPLY_GRANT'
-          ? [entry]
-          : []
-      )
-    : []
-  // A grant authored alike on the hit and the miss applies whatever the attack (as on a save).
-  const [hitGrant, otherGrant, ...restGrants] = hitGrants
-  const alikeOnBothResults =
-    hitGrant !== undefined &&
-    otherGrant !== undefined &&
-    restGrants.length === 0 &&
-    (hitGrant.pathCode === 'ON_MISS') !== (otherGrant.pathCode === 'ON_MISS') &&
-    authoredAlike(hitGrant) === authoredAlike(otherGrant)
-  if (hitGrants.length > 1 && !alikeOnBothResults)
-    unsupported('D&D attacks apply at most one grant on a hit.')
+  const resultGrant = attackResultGrant(action)
   if (
-    hitGrants.length === 1 &&
+    resultGrant &&
+    !resultGrant.alikeOnBothResults &&
     entries.some((entry) => 'outcome' in entry && entry.outcome.effectKind === 'ACTOR_RELATIONSHIP')
   )
     unsupported('D&D attacks apply one active effect on a hit.')
-  const entry = attack ? hitGrants[0] : entries[0]
+  const entry = attack ? resultGrant?.entry : entries[0]
   const plan =
     dnd5eTestKind(action.compiledEffect.invocation) === 'SAVE'
       ? saveGrantPlan(action)
@@ -1053,11 +1069,79 @@ function modifierGrantPlan(
           modifierGrantEntryPlan({
             action,
             entry,
-            resultGated: attack && !alikeOnBothResults,
+            resultGated: attack && !resultGrant?.alikeOnBothResults,
             untilEndEvent: !('duration' in entry) || entry.duration === undefined
           })
         : null
   return plan && { ...plan, chosenItem: chosenItemPlan(action) }
+}
+
+type OutcomeEntry = Extract<CompiledEffectGroup['entries'][number], { outcome: unknown }>
+
+/**
+ * The grants of one result block as one APPLY_GRANT entry. The block's duration and lifecycle time
+ * every grant in it, so one effect holds them as one grant and ends them together.
+ */
+function blockGrantEntry(grantEntries: readonly OutcomeEntry[]): OutcomeEntry | undefined {
+  const [first] = grantEntries
+  if (first?.outcome.effectKind !== 'APPLY_GRANT' || grantEntries.length === 1) return first
+  const outcomes = grantEntries.flatMap(({ outcome }) =>
+    outcome.effectKind === 'APPLY_GRANT' ? [outcome] : []
+  )
+  const { bindsChosenItem, unlessChosenItemReleased } = first.outcome
+  if (
+    outcomes.some(
+      (outcome) =>
+        outcome.bindsChosenItem !== bindsChosenItem ||
+        outcome.unlessChosenItemReleased !== unlessChosenItemReleased
+    )
+  )
+    unsupported('D&D grants of one result block must treat the chosen item alike.')
+  return {
+    ...first,
+    outcome: {
+      ...first.outcome,
+      grants: {
+        modifiers: outcomes.flatMap(({ grants }) => grants.modifiers ?? []),
+        proficiencies: outcomes.flatMap(({ grants }) => grants.proficiencies ?? []),
+        senses: outcomes.flatMap(({ grants }) => grants.senses ?? [])
+      }
+    }
+  }
+}
+
+/**
+ * The grant an attack's result leaves on its target, read once from the attack's result blocks. One
+ * action holds one end time, so the conditions and grants that outlast an attack share one result
+ * block: its grants are one grant, held alone or beside its conditions (see `timedConditionPlan`).
+ * Results that last in more than one block are refused for it, never dropped; the one exception is
+ * a grant authored alike on the hit and the miss, which applies whatever the attack (as on a save).
+ */
+function attackResultGrant(
+  action: Dnd5eCompiledEffectActionSource
+): { entry: OutcomeEntry; alikeOnBothResults: boolean } | null {
+  if (dnd5eTestKind(action.compiledEffect.invocation) !== 'ATTACK') return null
+  const resultPaths: readonly string[] = DND5E_TEST_RESULT_PATHS.ATTACK
+  const lasting = action.compiledEffect.entries.flatMap((entry) =>
+    'outcome' in entry &&
+    resultPaths.includes(entry.pathCode) &&
+    (entry.outcome.effectKind === 'APPLY_GRANT' ||
+      (entry.outcome.effectKind === 'CONDITION' && outlastsItsUse(entry)))
+      ? [entry]
+      : []
+  )
+  const grants = lasting.filter((entry) => entry.outcome.effectKind === 'APPLY_GRANT')
+  const [grant, otherGrant] = grants
+  const alikeOnBothResults =
+    grant !== undefined &&
+    otherGrant !== undefined &&
+    lasting.length === 2 &&
+    (grant.pathCode === 'ON_MISS') !== (otherGrant.pathCode === 'ON_MISS') &&
+    authoredAlike(grant) === authoredAlike(otherGrant)
+  if (new Set(lasting.map((entry) => entry.resultBlockId)).size > 1 && !alikeOnBothResults)
+    unsupported('D&D attack results that last must share one result block, so they end together.')
+  const entry = alikeOnBothResults ? grant : blockGrantEntry(grants)
+  return entry ? { entry, alikeOnBothResults } : null
 }
 
 /**
@@ -1397,7 +1481,6 @@ function testPlan(action: Dnd5eCompiledEffectActionSource): TestPlan | null {
   )
     unsupported('D&D creature form after a saving throw must be one bounded timed form.')
   const branches = new Map<string, Outcome>()
-  const branchResultBlocks = new Map<string, string>()
   const outcomeEntries = dnd5eTestOutcomeEntries(entries, {
     test: kind,
     carriers: {
@@ -1420,15 +1503,10 @@ function testPlan(action: Dnd5eCompiledEffectActionSource): TestPlan | null {
       !(action.conditionDefinitionIds ?? []).includes(outcome.conditionId)
     )
       unsupported('D&D test action condition is not in the pinned System vocabulary.')
-    const resultBlockId = entry.resultBlockId
-    if (typeof resultBlockId !== 'string' || resultBlockId.length === 0)
+    if (typeof entry.resultBlockId !== 'string' || entry.resultBlockId.length === 0)
       unsupported('D&D test action outcomes must retain their authored result block.')
-    const existingResultBlockId = branchResultBlocks.get(entry.pathCode)
-    if (existingResultBlockId && existingResultBlockId !== resultBlockId)
-      unsupported('D&D test action branches must not merge distinct authored result blocks.')
-    branchResultBlocks.set(entry.pathCode, resultBlockId)
-    // TEST chooses a result path once. OUTCOME specializes every ordered
-    // outcome in that exact authored result block after TEST resolves.
+    // TEST chooses a result path once. OUTCOME specializes every ordered outcome of that path's
+    // result blocks after TEST resolves, each in its own authored block.
     if (!branches.has(entry.pathCode)) branches.set(entry.pathCode, outcome)
   }
   return { kind, branches }

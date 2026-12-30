@@ -2729,11 +2729,24 @@ damage (`planDamageSaveChain`). Dominate Beast, Dominate Monster, Dominate Perso
 succubus Charm author it; the vampire Charm already did. The compiler names none of them. The effect-compile golden lists the five rows that moved from refused.
 
 **Timed save condition with no authored early end (current, RULES-3.T2).** A timed condition on a failed save
-that authors no early end compiles and runs to its duration (ownsTimedSaveCondition): Blinded for 1 minute, or
+that authors no early end compiles and runs to its duration (ownsTimedTestCondition): Blinded for 1 minute, or
 Blinded and Deafened together, ends with the last round of the minute, outlasts its source's defeat and ends
 with the Concentration that maintains it. The compiler no longer refuses the shape, so the record answers for a
 printed end it leaves out; `printedAccuracy.test.ts` in `packages/source-data` checks the SRD records against
 the printed text.
+
+**Lasting results of a hit (current, RULES-5.T1).** The same plan owns an attack: `timedConditionPlan` holds the
+lasting results of a rolled test, a save or an attack, and `ownsTimedTestCondition` is its one lifetime carrier.
+A hit path may hold several result blocks, an instant one (its damage) and one lasting block whose duration and
+lifecycle end everything in it together: one or more conditions, and any number of grants, which
+`blockGrantEntry` merges into the plan's one grant. The stored `activeEffectPlan` stays one plan. A plan that
+holds a grant on a rolled test carries `resultGate` (the test's hold paths), so a miss or a successful save
+leaves no effect behind; the condition itself was already a test outcome of its path. Other blocks of the test
+may deal damage or apply a condition that stays, on any result. Until RULES-6 an action keeps one end time:
+lasting attack results in more than one result block are refused with "D&D attack results that last must share
+one result block, so they end together." (`attackResultGrant`), which replaces the former limit of one grant on
+a hit. A grant authored alike on a hit and a miss still compiles as before. `hitLastingResults.test.ts` and the
+room's `nativeRoomHitLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack.
 
 **Ruling longer than the turn bound (current, QUALITY-15.T3i and T3i2, D222).** The 14,400-turn bound (D188
 amendment) stays. A timed GM ruling whose authored duration exceeds it (Geas, 30 days) compiles with `campaignMinutes`
