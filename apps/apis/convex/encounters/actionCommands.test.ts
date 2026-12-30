@@ -88,6 +88,44 @@ const createRun = makeFunctionReference<
   CreateEncounterInputDto,
   EncounterGmProjectionDto
 >('encounters/runs:create')
+/** The plain Wolf with a second hit path on its Bite that knocks the target Prone with no save. */
+const proneBiteWolf = {
+  ...plainWolf,
+  features: plainWolf.features?.map((feature) =>
+    feature.label !== 'Bite'
+      ? feature
+      : {
+          ...feature,
+          effects: feature.effects?.map((effect) => ({
+            ...effect,
+            paths: [
+              ...(effect.paths ?? []),
+              {
+                id: '00000000-0000-4000-8000-0000000000b1',
+                order: 2,
+                pathCode: 'ON_HIT' as const,
+                groupType: 'SINGLE' as const,
+                originKind: 'SOURCE' as const,
+                selectionKind: 'FIXED' as const,
+                resultBlock: {
+                  id: '00000000-0000-4000-8000-0000000000b2',
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: '00000000-0000-4000-8000-0000000000b3',
+                      effectKind: 'CONDITION' as const,
+                      conditionId: srdSystemRecord.conditionTypes.find(
+                        (condition) => condition.code === 'PRONE'
+                      )!.id
+                    }
+                  ]
+                }
+              }
+            ]
+          }))
+        }
+  )
+}
 /**
  * The Wolf with its Bite rewritten to a one-damage ACTIVATED action at any range, for tests of
  * charges, self targeting, recurring effects, saves and undo that need no attack roll or Scene.
@@ -494,7 +532,9 @@ async function setup({
   const actionCreature = ranged
     ? seededSrdCreature('Ape')
     : distance
-      ? plainWolf
+      ? condition
+        ? proneBiteWolf
+        : plainWolf
       : nativeCreature(
           charged,
           self,
@@ -1271,7 +1311,7 @@ describe('native encounter actions', () => {
   }, 30000)
 
   it('settles and rolls back distance actions, then replays after movement', async () => {
-    const base = await distanceSetup()
+    const base = await distanceSetup({ condition: true })
     const input = command({
       encounterId: base.run.id,
       expectedVersion: base.run.version,
@@ -1306,7 +1346,7 @@ describe('native encounter actions', () => {
     expect(await committedCount(base)).toBe(1)
     const target = creatureActorState(settled.actors.find((actor) => actor.id === base.target.id)!)
     expect(target.currentHitPoints).toBeLessThan(base.target.currentHitPoints)
-    // The seeded Bite's second hit path knocks the target prone.
+    // The fixture Bite's second hit path knocks the target prone.
     expect(target.conditions).toEqual([
       {
         conditionTypeId: srdSystemRecord.conditionTypes.find(

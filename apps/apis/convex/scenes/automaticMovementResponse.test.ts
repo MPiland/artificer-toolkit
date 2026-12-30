@@ -33,16 +33,11 @@ it.each(['DECLINE', 'OPTION'] as const)(
       ]
     })
     // Restated (QUALITY-18.T2b3): a Use runs the reaction as the reactor's own action (D219), so
-    // the Bite's authored rider knocks the mover Prone as that action commits, where the inline
-    // engine left the mover standing through the move. The attack on a Prone mover rolls two d20s,
-    // so each Use queues its own hit (an attack of 15 and minimum damage) instead of both sharing
-    // one queue of three dice each.
-    const queueReactionHit = (moverProne: boolean) =>
-      queueRoomRolls(value.base.campaign.id, {
-        rolls: moverProne ? [14, 14, 0, 0] : [14, 0, 0],
-        repeat: 0
-      })
-    await queueReactionHit(false)
+    // each Use queues its own hit (an attack of 15 and minimum damage). The reactor's Bite is its
+    // damage alone (`plainWolf`), so the mover stays standing and every attack rolls one d20.
+    const queueReactionHit = () =>
+      queueRoomRolls(value.base.campaign.id, { rolls: [14, 0, 0], repeat: 0 })
+    await queueReactionHit()
     /** Convex's rows, after the room checkpoints what it holds (a Run's history is the room's until then, D85). */
     const snapshot = async () => {
       await checkpointLiveRoom(value.base.campaign.id)
@@ -92,7 +87,7 @@ it.each(['DECLINE', 'OPTION'] as const)(
           }
         : answered
     expect(decided.occurrence).toMatchObject({ status: 'PENDING' })
-    await queueReactionHit(selection === 'OPTION')
+    await queueReactionHit()
     const before = await snapshot()
     const used = await useMovementReactionsInRoom(value, 10, decided)
     expect(used.occurrence).toMatchObject({ status: 'COMPLETE', pending: null })
