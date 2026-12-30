@@ -1,10 +1,13 @@
-import { globalStyle, style, styleVariants } from '@vanilla-extract/css'
+import { createVar, fallbackVar, globalStyle, style, styleVariants } from '@vanilla-extract/css'
 import { foundationVars } from '#app/css/foundations.css'
 import { app } from '#app/css/layers.css'
 
 export const labelHelp = style({
   '@layer': { [app]: { position: 'relative', minInlineSize: 0 } }
 })
+
+/** Set where labels sit beside their controls, so the help centres on the control's row. */
+export const labelRowSize = createVar()
 
 const overlay = style({
   '@layer': {
@@ -23,7 +26,11 @@ const overlay = style({
 export const labelHelpIcon = styleVariants({
   field: [
     overlay,
-    { '@layer': { [app]: { blockSize: foundationVars.typography.label.lineHeight } } }
+    {
+      '@layer': {
+        [app]: { blockSize: fallbackVar(labelRowSize, foundationVars.typography.label.lineHeight) }
+      }
+    }
   ],
   row: [
     overlay,
