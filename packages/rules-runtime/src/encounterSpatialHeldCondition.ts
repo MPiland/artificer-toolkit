@@ -12,9 +12,10 @@ const SPATIAL_HELD_CONDITION_NAMESPACE = '8e3c1f52-6a0d-4b7e-a9c4-2d5f7b1e0c93'
 
 /**
  * The effect through which a zone holds the condition a creature gained by failing its save
- * (D146). It owns the condition for the zone: it carries the zone's maintenance, so it ends with
- * the zone's Concentration, ends when the creature leaves the area if the zone says so, and offers
- * the zone's escape. The zone's frozen graph is only its provenance, unless the holder repeats a
+ * (D146). It owns the condition for the zone: unless the condition lasts its own count of the
+ * holder's turns (`endsWithZone`), it carries the zone's maintenance, so it ends with the zone's
+ * Concentration. It ends when the creature leaves the area if the zone says so, and offers the
+ * zone's escape. The zone's frozen graph is only its provenance, unless the holder repeats a
  * save against the condition: then the effect is that repeated save's, counted as any other
  * (Indigo's three failures, Violet's save at its source's next turn). Null when the zone holds no
  * condition, the save did not apply it (the creature resisted or is immune), or the zone already
@@ -111,7 +112,9 @@ export function planSpatialHeldCondition(input: {
           : [])
       ]
     }),
-    lifecycle: { schemaVersion: 1 as const, remainingTicks: remaining ?? null }
+    lifecycle: { schemaVersion: 1 as const, remainingTicks: remaining ?? null },
+    /** A condition timed in its holder's turns runs on when the zone's Concentration ends. */
+    endsWithZone: held.holderTurns === undefined
   }
 }
 

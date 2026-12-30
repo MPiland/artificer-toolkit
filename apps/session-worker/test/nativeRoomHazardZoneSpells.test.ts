@@ -678,6 +678,48 @@ describe.each(HELD_ZONES)('the SRD $spell.label zone (SPELLS-4.T1e)', (subject) 
   })
 })
 
+/** `authored` with every condition a zone holds timed instead: it lasts 1 minute of its holder's turns. */
+function timedInsteadOfHeld<T>(authored: T): T {
+  if (Array.isArray(authored)) return authored.map(timedInsteadOfHeld) as T
+  if (authored === null || typeof authored !== 'object') return authored
+  const { lifecycle, ...rest }: { lifecycle?: { heldBySource?: boolean } } = authored
+  const mapped = Object.fromEntries(
+    Object.entries(rest).map(([key, value]) => [key, timedInsteadOfHeld(value)])
+  )
+  return (
+    lifecycle?.heldBySource
+      ? { ...mapped, duration: { id: testUuid(0x4e01), durationKind: 'MINUTE', amount: 1 } }
+      : { ...mapped, ...(lifecycle && { lifecycle }) }
+  ) as T
+}
+
+/**
+ * RULES-6.T1d: a homebrew Web whose failed save restrains for 1 minute instead of for as long as
+ * the webs hold the creature. The condition runs on its holder's own turns, so it does not end with
+ * the caster's Concentration on the zone.
+ */
+describe('a zone whose failed save applies a condition for its own time (RULES-6.T1d)', () => {
+  it('keeps the condition when the caster’s Concentration on the zone ends', async () => {
+    const zoneRoomed = await zoneRoom(
+      { spell: timedInsteadOfHeld(web) },
+      'Web (2nd level)',
+      OUTSIDE_THE_ZONE
+    )
+    const zone = await castAtTheCenter(zoneRoomed)
+    expect(zone.placement.heldCondition).toEqual({ conditionId: RESTRAINED_ID, holderTurns: 10 })
+    await zoneRoomed.advanceTurn()
+    await walkerMoves(zoneRoomed, [OUTSIDE_THE_ZONE, ZONE_CENTER])
+    expect(await conditionsOf(zoneRoomed, WOLF_ID)).toEqual([{ conditionTypeId: RESTRAINED_ID }])
+
+    const answer = await endConcentrationAtSheet(zoneRoomed, CASTER_ID)
+
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    expect(await readZones(zoneRoomed)).toEqual([])
+    expect(await heldEffectsOf(zoneRoomed)).toHaveLength(1)
+    expect(await conditionsOf(zoneRoomed, WOLF_ID)).toEqual([{ conditionTypeId: RESTRAINED_ID }])
+  })
+})
+
 /**
  * SPELLS-4.T1h (D156): the SRD Spike Growth, authored from core options, deals its 2d4 piercing to
  * a creature for every 5 feet it moves within the area, each step its own damage, and doubles the

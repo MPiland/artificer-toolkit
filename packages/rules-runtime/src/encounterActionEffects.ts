@@ -527,7 +527,7 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     recurringEffect ?? (hold ? { definition: hold.definition, lifecycle: hold.lifecycle } : null)
   const maintenance = recurringEffect
     ? (plan?.maintenance ?? null)
-    : hold
+    : hold?.endsWithZone
       ? holdingZone.maintenance
       : null
   return {

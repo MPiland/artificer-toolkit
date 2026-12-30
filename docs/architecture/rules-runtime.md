@@ -1609,7 +1609,9 @@ damage ends", D220).
 A zone condition the zone does not hold may author a timed duration (`conditionDurationTurns`, MINUTE 1 = 10 turns) or
 `turnAnchor { TARGET, END_OF_TURN }` with a one-turn duration: it compiles to `heldCondition.holderTurns`, and
 `planSpatialHeldCondition` plans a ticking effect whose remaining count the holder's own turn-end decrement runs down,
-independent of the zone's lifetime. `recordsSource` names the zone's source on the condition. This is the held condition's
+independent of the zone's lifetime: such an effect carries no maintenance, so it runs on when the zone's Concentration
+ends (current, RULES-6.T1d; `planSpatialHeldCondition` returns `endsWithZone`, which the movement, turn and area
+commits read). `recordsSource` names the zone's source on the condition. This is the held condition's
 own expiry; QUALITY-15.T3ag's zone duration, set by `withZoneSettings`, is the separate zone-duration mechanism.
 The multiplier applies to every mover for the footprint share of the walk inside the zone: `preparedMovementCost`
 gives `measureScenePathMovementCost` a segment multiplier (`spatialSegmentMovementMultiplier`), so each stretch of
@@ -1678,6 +1680,13 @@ alike on a hit and a miss compile as before. A turn-anchored block that holds a 
 one plan with one boundary: a holder anchor is counted by the turn-effect kernel and a source anchor by grant
 ticks, exactly as the conditions alone are (`countedByTurnEffects`). `hitLastingResults.test.ts` and the room's
 `nativeRoomTestLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack and save.
+
+**Results that fire again each turn (current, RULES-6.T1d).** A lone recurring result (`dnd5eRecurringPlan`) is held for
+any duration `conditionDurationTurns` can count (turns, rounds, minutes, hours, up to `MAX_ACTIVE_EFFECT_TURNS`); a
+recurrence with no duration, or one the encounter cannot count, is refused at compile instead of firing once. A rolled
+test holds one result that fires again each turn or conceals: the graph has one outcome node per path for it to bind,
+so `compileEffectActionGraph` refuses a second with a reason. A recurrence beside a lasting condition or grant stays
+two plans.
 
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside

@@ -2349,12 +2349,13 @@ function compileEffectActionGraph(
     refuseDirectGates(gates)
     return compileDnd5eEffectActionTestTemplate({ action }).published
   }
-  // A recurring result or a concealment binds the action's own outcome node to its result block.
-  const recurringPlan =
-    testResultBlocks(action)
-      .map(({ block }) => dnd5eLifetime(block, LIFETIME_CANDIDATES))
-      .find((lifetime) => lifetime?.kind === 'RECURRING' || lifetime?.kind === 'CONCEALMENT')
-      ?.plan ?? null
+  // A recurring result or a concealment binds the action's own outcome node to its result block,
+  // and the graph has one such node, so a second would fire the first's result.
+  const recurringPlans = testResultBlocks(action)
+    .map(({ block }) => dnd5eLifetime(block, LIFETIME_CANDIDATES))
+    .filter((lifetime) => lifetime?.kind === 'RECURRING' || lifetime?.kind === 'CONCEALMENT')
+  if (recurringPlans.length > 1) unsupported('D&D tests hold one result that repeats each turn.')
+  const recurringPlan = recurringPlans[0]?.plan ?? null
   const plan = testPlan(action)
   if (plan) {
     return bindMovementInterruptionOutput({

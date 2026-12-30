@@ -260,13 +260,15 @@ export async function persistLiveMovementSpatial(
       sourceCommandId: input.sourceCommandId,
       targetActorId
     })
-    if (held)
+    if (held) {
+      const { endsWithZone, ...effect } = held
       await grantStore.create({
-        ...held,
+        ...effect,
         owner,
-        maintainedEffectStateId: zone.maintainedEffectStateId,
+        maintainedEffectStateId: endsWithZone ? zone.maintainedEffectStateId : null,
         occurredAt: input.occurredAt
       })
+    }
   }
 
   const scope = await createSpatialRuleEffectStore(ctx).scope({
