@@ -4,7 +4,11 @@ import { encounterCreatureRuleFactsSnapshotSchema } from '@artificer-toolkit/sch
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { MovementPassageOption } from '@artificer-toolkit/shared/core'
 
-import { encounterActorEffectiveSize } from './encounterMovementTargets.js'
+import {
+  encounterActorEffectiveSize,
+  type CharacterMovementFacts,
+  type MovementTarget
+} from './encounterMovementTargets.js'
 import { modifierScopeCapabilityRegistry } from './platformEncounterPolicy.js'
 import { sizeRank } from './systemSizes.js'
 
@@ -133,7 +137,7 @@ export function movementPassageAdmits(
  * a mover without a target (Manual automation) passes nothing.
  */
 export function encounterMovementPassageFacts(
-  targets: ReadonlyMap<string, Parameters<typeof encounterActorEffectiveSize>[0]>,
+  targets: ReadonlyMap<string, MovementTarget<CharacterMovementFacts>>,
   moverActorId: string | undefined
 ): { mover: EncounterMovementPassage; sizeOf: (actorId: string) => string | null } {
   const mover = moverActorId === undefined ? undefined : targets.get(moverActorId)
