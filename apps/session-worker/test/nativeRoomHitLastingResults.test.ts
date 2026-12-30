@@ -7,9 +7,12 @@ import {
   dreadWolf,
   FRIGHTENED_FOR_A_MINUTE
 } from '@artificer-toolkit/rules-runtime/testing/dreadStrike'
+import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { runInDurableObject } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
 import { plainWolf } from '../src/testing/movementPlannerFixture.js'
 import { actionRoom } from './actionRoomFixture.js'
@@ -58,20 +61,43 @@ function strikeRoom(attackRoll: number, wolf: ReturnType<typeof srdCreatureActor
 
 type Room = Awaited<ReturnType<typeof strikeRoom>>
 
-/** Who is frightened, who holds an active effect, and the hit points `targetId` has left. */
+/**
+ * Who is frightened, who holds an active effect, and the hit points `targetId` has left. A
+ * Character holds its conditions, hit points and effects on the Character, a Creature in the Run.
+ */
 async function held(room: Room, targetId: string) {
-  const stored = await readRoomHistory(room.room.base.stub)
+  const { stub } = room.room.base
+  const stored = await readRoomHistory(stub)
   const vitals = vitalsOf(stored)
+  const character = await runInDurableObject(stub, (_instance, context) => {
+    const row = new RoomEncounterStore(context.storage)
+      .documents('characterPlayStates')
+      .find((candidate) => candidate.characterId === CHARACTER_ID)
+    if (!row) throw new Error('Missing room Character play state.')
+    return readCharacterPlay(row)
+  })
+  const characterFrightened = (character.conditions ?? []).some(
+    ({ conditionTypeId }) => conditionTypeId === FRIGHTENED
+  )
   return {
-    frightened: vitals
-      .filter(({ conditions }) =>
-        ((conditions ?? []) as { conditionTypeId: string }[]).some(
-          (condition) => condition.conditionTypeId === FRIGHTENED
+    frightened: [
+      ...(characterFrightened ? [CHARACTER_ACTOR_ID] : []),
+      ...vitals
+        .filter(({ conditions }) =>
+          ((conditions ?? []) as { conditionTypeId: string }[]).some(
+            (condition) => condition.conditionTypeId === FRIGHTENED
+          )
         )
-      )
-      .map(({ id }) => id),
-    effectHolders: stored.activeEffects.map(({ targetActorId }) => targetActorId),
-    hitPoints: vitals.find(({ id }) => id === targetId)?.currentHitPoints
+        .map(({ id }) => id)
+    ],
+    effectHolders: [
+      ...stored.characterEffects.map(() => CHARACTER_ACTOR_ID),
+      ...stored.activeEffects.map(({ targetActorId }) => targetActorId)
+    ],
+    hitPoints:
+      targetId === CHARACTER_ACTOR_ID
+        ? character.hitpoints.current
+        : vitals.find(({ id }) => id === targetId)?.currentHitPoints
   }
 }
 
