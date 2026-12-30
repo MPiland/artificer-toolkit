@@ -101,7 +101,7 @@ export const FEATURE_BASICS_NODE_MAP = feature.define('featureBasics', ({ map, n
 
 /** The Feature editor; a Creature's also authors versatile grips and option action references. */
 function defineFeatureNodeMap(mapId: string, creature: boolean) {
-  return feature.define(mapId, ({ map, nodes, cond, data }) => {
+  return feature.define(mapId, ({ map, nodes, logic, cond, data }) => {
     const { text, richText, selectMulti, selectSingle, groupArray, groupObject, number } = nodes
     const local = cond.local()
     const { table } = data
@@ -205,7 +205,11 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           presentation: 'inline',
           section: FEATURE_SECTIONS.usage,
           order: 20,
-          showIf: local.field(['attributes']).contains(['LIMITED_USE'])
+          // Compile reads held charges with or without the attribute (Relentless Rage).
+          showIf: logic.or([
+            local.field(['attributes']).contains(['LIMITED_USE']),
+            local.holds(['charges'])
+          ])
         })
       )
       .set(

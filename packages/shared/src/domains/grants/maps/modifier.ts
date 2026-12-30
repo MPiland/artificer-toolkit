@@ -1332,7 +1332,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
             local.field(['valueDomainCode']).eq('DAMAGE'),
             local.field(['valueDomainCode']).eq('SPELL_SLOT_COUNT'),
             local.field(['valueDomainCode']).eq('HEALING_DEALT'),
-            local.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY')
+            local.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY'),
+            local.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION')
           ])
           // Note: CONDITION_IMMUNITY uses payload conditionTypeId only — no domain params needed
         })
@@ -1369,6 +1370,10 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
               local.field(['modifierKind']).eq('ENABLE'),
               or([
                 local.field(['valueDomainCode']).eq('ATTACK_DECOYS'),
+                local.field(['valueDomainCode']).eq('DAMAGE_INTERCEPTION'),
+                local.field(['valueDomainCode']).eq('DELEGATED_ATTACK'),
+                local.field(['valueDomainCode']).eq('END_EVENT_EXEMPTION'),
+                local.field(['valueDomainCode']).eq('INCOMING_DAMAGE'),
                 local.field(['valueDomainCode']).eq('INCOMING_ATTACK_GATE')
               ])
             ])

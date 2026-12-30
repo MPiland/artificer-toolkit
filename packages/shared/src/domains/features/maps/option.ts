@@ -79,7 +79,7 @@ const OPTION_SECTIONS = {
  * its Creature's actions (D51, D57); no other subject authors either.
  */
 function defineOptionNodeMap(mapId: string, creature: boolean) {
-  return option.define(mapId, ({ map, nodes, cond }) => {
+  return option.define(mapId, ({ map, nodes, logic, cond }) => {
     const { text, richText, selectMulti, groupArray, groupObject, number } = nodes
     const local = cond.local()
 
@@ -167,7 +167,11 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
           presentation: 'inline',
           section: OPTION_SECTIONS.usage,
           order: 20,
-          showIf: local.field(['attributes']).contains(['LIMITED_USE'])
+          // Compile reads held charges with or without the attribute (Relentless Rage).
+          showIf: logic.or([
+            local.field(['attributes']).contains(['LIMITED_USE']),
+            local.holds(['charges'])
+          ])
         })
       )
       .set(
