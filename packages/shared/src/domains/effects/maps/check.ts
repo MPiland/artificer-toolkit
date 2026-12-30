@@ -102,6 +102,7 @@ export const ESCAPE_DC_NODE_MAP = defineCheckDcNodeMap('escapeDc', ['FIXED', 'CO
 export const HELD_ESCAPE_DC_NODE_MAP = heldEscapeDc.define(
   'heldEscapeDc',
   ({ map, nodes, cond }) => {
+    map.clearWhenHidden(['value'])
     const { number, selectSingle } = nodes
     const local = cond.local()
     map

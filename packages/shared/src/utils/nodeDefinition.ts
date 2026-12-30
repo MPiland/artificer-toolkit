@@ -1631,18 +1631,25 @@ export type NodeMapBuilder<NLocal extends object> = {
   sectionRest(section: NodeSectionSpec): NodeMapBuilder<NLocal>
   /** Puts the named nodes in a section, for a map that lists its sections in one place. */
   inSection(section: NodeSectionSpec, nodeIds: readonly NodeId[]): NodeMapBuilder<NLocal>
+  /** Marks conditional nodes whose value is cleared once their condition hides them. */
+  clearWhenHidden(nodeIds: readonly NodeId[]): NodeMapBuilder<NLocal>
   build(): Record<NodeId, NodeEntry<NLocal>>
 }
 
 function createNodeMapBuilder<NLocal extends object>(): NodeMapBuilder<NLocal> {
   const acc: Record<NodeId, NodeEntry<NLocal>> = {}
   let rest: NodeSectionSpec | undefined
+  const cleared: NodeId[] = []
   const placed: { section: NodeSectionSpec; nodeIds: readonly NodeId[] }[] = []
 
   const api: NodeMapBuilder<NLocal> = {
     set: (nodeId, node) => {
       if (nodeId in acc) throw new Error(`Duplicate node id: ${nodeId}`)
       acc[nodeId] = node
+      return api
+    },
+    clearWhenHidden: (nodeIds) => {
+      cleared.push(...nodeIds)
       return api
     },
     merge: (nodes) => {
@@ -1661,6 +1668,11 @@ function createNodeMapBuilder<NLocal extends object>(): NodeMapBuilder<NLocal> {
       return api
     },
     build: () => {
+      for (const nodeId of cleared) {
+        const node = acc[nodeId]
+        if (!node?.showIf) throw new Error(`Only a conditional node clears when hidden: ${nodeId}`)
+        acc[nodeId] = { ...node, hiddenBehavior: 'CLEAR' }
+      }
       for (const { section, nodeIds } of placed)
         for (const id of nodeIds) {
           const node = acc[id]

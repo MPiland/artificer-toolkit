@@ -37,6 +37,7 @@ export function createBreakpointScalingNodeMap(
   const scaling = buildNodeMap<ScalableValueAuthored<Record<string, unknown>>>()
 
   return scaling.define(mapId, ({ map, nodes, cond, data }) => {
+    map.clearWhenHidden(['classId'])
     const { selectSingle, groupArray } = nodes
     const local = cond.local()
     const { table } = data

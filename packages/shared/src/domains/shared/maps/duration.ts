@@ -29,6 +29,7 @@ const DURATION_SCALING_NODE_MAP = createBreakpointScalingNodeMap(
 )
 
 export const DURATION_NODE_MAP = duration.define('duration', ({ map, nodes, cond, logic }) => {
+  map.clearWhenHidden(['amount', 'scaling'])
   const local = cond.local()
   const { and, not, or } = logic
   // Only a kind with a length takes these. A field that already holds a value stays shown while the

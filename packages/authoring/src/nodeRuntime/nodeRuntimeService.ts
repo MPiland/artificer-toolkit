@@ -209,7 +209,7 @@ async function expandKeyedNodes(
   }
 }
 
-/** The scopes of every populated nested group under `steps`, as `resolveNodeRuntime` returns them. */
+/** The scopes of every held nested group under `steps`, as `resolveNodeRuntime` returns them. */
 export async function resolveNestedRuntimeScopes(
   db: NodeRuntimeReader,
   request: NodeRuntimeResolveRequestDto,
@@ -235,9 +235,8 @@ async function resolveNestedScopes(
         const childAncestors = [request.values, ...(request.ancestors ?? [])]
 
         if (node.groupKind === 'OBJECT') {
-          // An empty keyed object still has its System's rows to author.
-          const keyed = isRuntimeRecord(groupValue) && getRuntimeNodeMap(node.childMapId).keyedBy
-          if (!isPopulatedRuntimeRecord(groupValue) && !keyed) continue
+          // A blank object still needs its fields.
+          if (!isRuntimeRecord(groupValue)) continue
 
           const childPath = [...parentPath, ...node.path]
           const childRequest = {
@@ -396,12 +395,13 @@ async function nameHeldPaths(
   paths: readonly RuntimePath[]
 ): Promise<string[]> {
   const model = await resolveNodeRuntime(db, seen)
-  const nodes = [{ path: [] as RuntimePath, steps: model.steps }, ...model.scopes].flatMap((scope) =>
-    scope.steps.flatMap((step) =>
-      step.sections.flatMap((section) =>
-        section.nodes.map((node) => ({ ...node, path: [...scope.path, ...node.path] }))
+  const nodes = [{ path: [] as RuntimePath, steps: model.steps }, ...model.scopes].flatMap(
+    (scope) =>
+      scope.steps.flatMap((step) =>
+        step.sections.flatMap((section) =>
+          section.nodes.map((node) => ({ ...node, path: [...scope.path, ...node.path] }))
+        )
       )
-    )
   )
   const labels = paths
     .filter((path) => holdsValue(getValueAtPath(values, path)))

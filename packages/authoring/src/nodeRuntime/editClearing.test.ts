@@ -18,11 +18,11 @@ const edit = (previousValues: Record<string, unknown>, values: Record<string, un
 
 describe('what an edit clears', () => {
   it('leaves a value that was already inapplicable before the edit', async () => {
-    const after = await edit(stale, { ...stale, label: 'Burn' })
+    const after = await edit(stale, { ...stale, valueKind: 'DICE' })
 
     expect(after.clearedPaths).toEqual([])
     expect(after.clearedLabels).toEqual([])
-    expect(after.values).toEqual({ ...stale, label: 'Burn' })
+    expect(after.values).toEqual({ ...stale, valueKind: 'DICE' })
   })
 
   it('clears and names what this edit made inapplicable', async () => {

@@ -376,6 +376,15 @@ const CLASS_SPECIALIZATION_NODE_MAP = classSpecializationNode.define(
 const classNode = buildNodeMap<ClassAuthored>()
 
 export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, data }) => {
+  map.clearWhenHidden([
+    'subclassSelectionLevel',
+    'startingGold',
+    'startingEquipment',
+    'hitpoint',
+    'multiclass',
+    'parentClassId',
+    'specializations'
+  ])
   const { text, richText, number, selectMulti, selectSingle, groupArray, groupObject } = nodes
   const local = cond.local()
   const { table } = data

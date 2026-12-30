@@ -31,6 +31,7 @@ const resultBlockGate = buildNodeMap<AllUnionFields<ResultBlockGateAuthored>>()
 export const RESULT_BLOCK_GATE_NODE_MAP = resultBlockGate.define(
   'resultBlockGate',
   ({ map, nodes, cond, logic }) => {
+    map.clearWhenHidden(['amount', 'scaling', 'damageOutcomeId'])
     const { number, selectSingle, text, groupObject } = nodes
     const kind = cond.local().field(['kind'])
     const isReducedToZero = kind.eq('REDUCED_TO_ZERO_BY')

@@ -14,6 +14,19 @@ const actorRelationshipModule = buildNodeMap<AllUnionFields<ActorRelationshipMod
 export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define(
   'actorRelationshipModule',
   ({ map, nodes, cond, logic: { or }, data }) => {
+    map.clearWhenHidden([
+      'actionEffectIds',
+      'influence',
+      'amount',
+      'unit',
+      'activation',
+      'checks',
+      'dc',
+      'actorKinds',
+      'capabilityDefinitionIds',
+      'conditionIds',
+      'whenResolvedAttackD20Mode'
+    ])
     const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
     const local = cond.local()
     const { table } = data

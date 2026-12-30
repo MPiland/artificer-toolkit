@@ -157,11 +157,18 @@ const DAMAGE_INTERCEPTION_SAVE_DC_NODE_MAP = buildNodeMap<
   NonNullable<AllUnionFields<ModifierPayload>['save']>['dc']
 >().define('damageInterceptionSaveDc', ({ map, nodes }) => {
   map
-    .set('base', nodes.number(['base'], 'Base DC', { constraints: { minimum: 0, maximum: 100 } }))
+    .set(
+      'base',
+      nodes.number(['base'], 'Base DC', {
+        requiredIf: true,
+        constraints: { minimum: 0, maximum: 100 }
+      })
+    )
     .set('plusDamageTaken', nodes.toggle(['plusDamageTaken'], 'Add The Damage Taken'))
     .set(
       'plusPerChargeUsed',
       nodes.number(['plusPerChargeUsed'], 'Add Per Charge Already Used', {
+        requiredIf: true,
         constraints: { minimum: 0, maximum: 100 }
       })
     )
@@ -173,10 +180,15 @@ export const DAMAGE_INTERCEPTION_SAVE_NODE_MAP = damageInterceptionSave.define(
     map
       .set(
         'ability',
-        nodes.selectSingle(['ability'], 'Save Ability', {
-          kind: 'DATA',
-          relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
-        })
+        nodes.selectSingle(
+          ['ability'],
+          'Save Ability',
+          {
+            kind: 'DATA',
+            relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'dc',

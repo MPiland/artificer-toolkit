@@ -45,6 +45,7 @@ const resourceUse = buildNodeMap<ResourceUseAuthored>()
 export const ACTIVATION_NODE_MAP = activation.define(
   'activation',
   ({ map, nodes, cond, logic }) => {
+    map.clearWhenHidden(['amount'])
     const { selectSingle, number } = nodes
     const { not } = logic
     const local = cond.local()
@@ -422,6 +423,7 @@ const reactionTrigger = buildNodeMap<ReactionTriggerBindingAuthored>()
 const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
   'reactionTrigger',
   ({ map, nodes, cond, logic, data }) => {
+    map.clearWhenHidden(['higherLevelCheck'])
     const { selectSingle, selectMulti, text, groupObject, toggle, number } = nodes
     const { table } = data
     const local = cond.local()
@@ -621,6 +623,15 @@ export type InvocationNodeMap = NodeMap<EffectInvocationAuthored>
 export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
   'invocation',
   ({ map, nodes, cond, logic, data }) => {
+    map.clearWhenHidden([
+      'savingThrow',
+      'activation',
+      'reactionTrigger',
+      'resourceUse',
+      'optionalOnHit',
+      'castModifier',
+      'sparesCreatures'
+    ])
     const { selectSingle, selectMulti, groupObject } = nodes
     const { table } = data
     const { or } = logic

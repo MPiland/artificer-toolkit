@@ -169,6 +169,13 @@ const spellGrant = buildNodeMap<SpellGrantAuthored>()
 export const SPELL_GRANT_NODE_MAP = spellGrant.define(
   'spellGrant',
   ({ map, nodes, cond, data, logic }) => {
+    map.clearWhenHidden([
+      'authoringModeKind',
+      'count',
+      'selectionDuplicatePolicy',
+      'spellIds',
+      'progression'
+    ])
     const { text, selectMulti, number, groupObject, selectSingle } = nodes
     const local = cond.local()
     const { table } = data
