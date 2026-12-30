@@ -71,15 +71,18 @@ function printedAlternatives(description: string): PrintedPart[][] {
 const diceOf = (expression: string) => expression.replace(/[+-]\d+$/, '')
 
 type AuthoredEffect = NonNullable<FeatureBaseAuthored['effects']>[number]
-type AuthoredResultBlock = NonNullable<AuthoredEffect['paths'][number]['resultBlock']>
+type AuthoredPath = AuthoredEffect['paths'][number]
+type AuthoredResultBlock = Extract<AuthoredPath, { selectionKind: 'FIXED' }>['results'][number]
+
+const fixedResults = (path: AuthoredPath) => (path.selectionKind === 'FIXED' ? path.results : [])
 
 const damageTypeCodeById = new Map(
   SRD_DAMAGE_TYPES.map((damageType) => [damageType.id, damageType.code])
 )
 
 /** The authored dice (no modifier) and type of each hit damage outcome in a result block. */
-function authoredDice(block: AuthoredResultBlock | undefined): string[] {
-  return (block?.outcomes ?? []).flatMap((outcome) =>
+function authoredDice(block: AuthoredResultBlock): string[] {
+  return block.outcomes.flatMap((outcome) =>
     outcome.effectKind !== 'DAMAGE'
       ? []
       : [
@@ -92,7 +95,7 @@ function authoredDice(block: AuthoredResultBlock | undefined): string[] {
 function hitDamageDice(effect: AuthoredEffect): string[] {
   return effect.paths
     .filter((path) => path.pathCode === 'ON_HIT')
-    .flatMap((path) => authoredDice(path.resultBlock))
+    .flatMap((path) => fixedResults(path).flatMap(authoredDice))
 }
 
 /** The authored expression and type of every hit damage outcome, as the stat block prints it. */
@@ -100,13 +103,15 @@ function hitDamageExpressions(effect: AuthoredEffect): string[] {
   return effect.paths
     .filter((path) => path.pathCode === 'ON_HIT')
     .flatMap((path) =>
-      (path.resultBlock?.outcomes ?? []).flatMap((outcome) =>
-        outcome.effectKind !== 'DAMAGE'
-          ? []
-          : [
-              `${'diceConfig' in outcome ? outcome.diceConfig : 'amount' in outcome ? outcome.amount : '?'} ${damageTypeCodeById.get(outcome.damageTypeId)}`
-            ]
-      )
+      fixedResults(path)
+        .flatMap(({ outcomes }) => outcomes)
+        .flatMap((outcome) =>
+          outcome.effectKind !== 'DAMAGE'
+            ? []
+            : [
+                `${'diceConfig' in outcome ? outcome.diceConfig : 'amount' in outcome ? outcome.amount : '?'} ${damageTypeCodeById.get(outcome.damageTypeId)}`
+              ]
+        )
     )
 }
 

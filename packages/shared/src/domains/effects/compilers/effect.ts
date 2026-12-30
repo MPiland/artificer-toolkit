@@ -361,9 +361,7 @@ function compileFollowUpCheck(outcome: FollowUpCheckAuthored): CompiledFollowUpC
   }
 }
 
-function compileOutcomePayload(
-  outcome: OutcomeAuthored
-): CompiledEffectOutcome[] {
+function compileOutcomePayload(outcome: OutcomeAuthored): CompiledEffectOutcome[] {
   switch (outcome.effectKind) {
     case EFFECT_KIND.CONDITION:
       return compileConditionEffect(outcome)
@@ -716,7 +714,9 @@ function selectionEntryMeta(selection: PathResultSelection): ResultEntryMeta {
         ...(option.initiatorCheckInfluence !== undefined
           ? { initiatorCheckInfluence: option.initiatorCheckInfluence }
           : {}),
-        ...(option.requiresOptionalRule ? { requiresOptionalRule: option.requiresOptionalRule } : {})
+        ...(option.requiresOptionalRule
+          ? { requiresOptionalRule: option.requiresOptionalRule }
+          : {})
       }
     }
     case 'HIT_POINT_TIERS':

@@ -46,6 +46,7 @@ const auraDamage = (damageType: 'RADIANT' | 'NECROTIC', kind: number) => ({
  */
 const auraResult = (damageType: 'RADIANT' | 'NECROTIC', bucket: number) => ({
   id: spellChildId(SPELL_IDS.SPIRIT_GUARDIANS, bucket + 0x13, 1) + '__result',
+  order: 1,
   resultKind: 'SINGLE' as const,
   duration: {
     id: spellChildId(SPELL_IDS.SPIRIT_GUARDIANS, bucket + 0x14, 1),
@@ -196,7 +197,7 @@ export const spiritGuardians: SpellAuthored = {
             label,
             description:
               '<p>The spirits deal radiant damage if you are good or neutral, or necrotic damage if you are evil.</p>',
-            resultBlock: auraResult(damageType, bucket)
+            resultBlocks: [auraResult(damageType, bucket)]
           }))
         }
       ]

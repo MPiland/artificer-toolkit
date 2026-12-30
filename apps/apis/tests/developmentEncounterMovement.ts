@@ -60,19 +60,21 @@ export async function publishMovementReactionCreature(
               paths: effect.paths
                 ?.filter(
                   (path) =>
-                    'resultBlock' in path &&
-                    path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
+                    path.selectionKind === 'FIXED' &&
+                    path.results[0].outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
                 )
                 .map((path) =>
-                  'resultBlock' in path
+                  path.selectionKind === 'FIXED'
                     ? {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.filter(
-                            (outcome) => outcome.effectKind === 'DAMAGE'
-                          )
-                        }
+                        results: [
+                          {
+                            ...path.results[0],
+                            outcomes: path.results[0].outcomes.filter(
+                              (outcome) => outcome.effectKind === 'DAMAGE'
+                            )
+                          }
+                        ]
                       }
                     : path
                 )

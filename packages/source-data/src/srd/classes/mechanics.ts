@@ -96,7 +96,7 @@ export function protectionReactionEffect(ids: {
 type FixedResultBlock = Extract<
   EffectAuthored['paths'][number],
   { selectionKind: 'FIXED' }
->['resultBlock']
+>['results'][number]
 
 /**
  * A self-targeted action with one outcome: one that lasts until an authored lifecycle event ends it

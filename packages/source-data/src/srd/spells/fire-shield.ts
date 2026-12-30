@@ -40,6 +40,7 @@ const flamesShape = (kind: number) => ({
  */
 const shieldResult = (resistance: 'COLD' | 'FIRE', eruption: 'FIRE' | 'COLD', bucket: number) => ({
   id: spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x13, 1) + '__result',
+  order: 1,
   resultKind: 'SINGLE' as const,
   duration: {
     id: spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x14, 1),
@@ -186,7 +187,7 @@ export const fireShield: SpellAuthored = {
             label,
             description:
               '<p>The warm shield grants resistance to cold damage and burns a melee attacker with fire; the chill shield grants resistance to fire damage and burns a melee attacker with cold.</p>',
-            resultBlock: shieldResult(resistance, eruption, bucket)
+            resultBlocks: [shieldResult(resistance, eruption, bucket)]
           }))
         }
       ]

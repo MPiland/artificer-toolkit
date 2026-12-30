@@ -15,6 +15,10 @@ export function mapGuidedSpellEffect(
   if (!path || path.selectionKind !== 'FIXED') {
     throw new Error('Guided spell effects require a fixed path.')
   }
+  const block = path.results[0]
+  if (!block) {
+    throw new Error('Guided spell effects require a result.')
+  }
 
   const range =
     draft.target === 'SELF'
@@ -53,7 +57,7 @@ export function mapGuidedSpellEffect(
     draft.intent === 'CONDITION'
       ? createConditionDuration(draft.conditionDuration, ids.durationId)
       : undefined
-  const resultBlock = { ...path.resultBlock }
+  const resultBlock = { ...block }
   delete resultBlock.duration
 
   return {
@@ -62,11 +66,7 @@ export function mapGuidedSpellEffect(
     paths: [
       {
         ...path,
-        resultBlock: {
-          ...resultBlock,
-          ...(duration ? { duration } : {}),
-          outcomes: [outcome]
-        }
+        results: [{ ...resultBlock, ...(duration ? { duration } : {}), outcomes: [outcome] }]
       }
     ]
   }

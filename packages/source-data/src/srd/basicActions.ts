@@ -563,11 +563,14 @@ function shoveEffect(actionId: string) {
           id: basicActionChildId(actionId, 0x220, index + 1),
           order: index + 1,
           ...option,
-          resultBlock: {
-            id: basicActionChildId(actionId, 0x221, index + 1),
-            resultKind: 'SINGLE' as const,
-            outcomes: [{ id: basicActionChildId(actionId, 0x213, index + 1), ...outcome }]
-          }
+          resultBlocks: [
+            {
+              id: basicActionChildId(actionId, 0x221, index + 1),
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [{ id: basicActionChildId(actionId, 0x213, index + 1), ...outcome }]
+            }
+          ]
         }))
       }
     ]

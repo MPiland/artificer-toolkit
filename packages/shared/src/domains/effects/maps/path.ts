@@ -2657,7 +2657,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         })
       )
       .set(
-        'fixedResults',
+        'results',
         groupArray(['results'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
           presentation: 'branch',
           showIf: local.field(['selectionKind']).eq('FIXED')
@@ -2783,7 +2783,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
         })
       )
       .set(
-        'fixedResults',
+        'results',
         groupArray(['results'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
           presentation: 'branch',
           showIf: local.field(['selectionKind']).eq('FIXED')

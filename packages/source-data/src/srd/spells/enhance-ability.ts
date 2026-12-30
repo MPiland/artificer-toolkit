@@ -108,10 +108,11 @@ export const enhanceAbility: SpellAuthored = {
               order: option,
               label: enhancement.label,
               description: ENHANCEMENT_DESCRIPTION,
-              resultBlock:
+              resultBlocks: [
                 'temporaryHitPointDice' in enhancement
                   ? {
                       id: resultBlockId,
+                      order: 1,
                       resultKind: 'SEQUENCE' as const,
                       duration,
                       outcomes: [
@@ -128,10 +129,12 @@ export const enhanceAbility: SpellAuthored = {
                     }
                   : {
                       id: resultBlockId,
+                      order: 1,
                       resultKind: 'SINGLE' as const,
                       duration,
                       outcomes: [grant]
                     }
+              ]
             }
           })
         }

@@ -754,12 +754,12 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         order,
         label: '',
         description: '',
-        resultBlock: createEmptyResultBlock()
+        resultBlocks: [createEmptyResultBlock(1)]
       } satisfies Partial<PathChoiceOptionAuthored>
     case 'pathChoiceOptionRequiredRule':
       return { definitionId: '' } satisfies PathChoiceOptionAuthored['requiresOptionalRule']
     case 'resultBlock':
-      return createEmptyResultBlock()
+      return createEmptyResultBlock(order)
     case 'numericExpr':
       return {
         kind: 'FIXED',
@@ -813,7 +813,7 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         id: crypto.randomUUID(),
         order,
         atMost: 1,
-        resultBlock: createEmptyResultBlock()
+        resultBlocks: [createEmptyResultBlock(1)]
       } satisfies PathHitPointTierRowAuthored
     case 'pathRollTableRow':
       return {
@@ -822,7 +822,7 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         rollRange: [order, order],
         rollValue: order,
         resolutionKind: 'RESULT',
-        resultBlock: createEmptyResultBlock()
+        resultBlocks: [createEmptyResultBlock(1)]
       } satisfies Extract<PathRollTableRowAuthored, { resolutionKind: 'RESULT' }>
     case 'rollTableRerollValue':
       return {
@@ -1063,9 +1063,10 @@ function createFollowUpSaveRepeatPerception() {
   } satisfies FollowUpSaveRepeatPerceptionAuthored
 }
 
-function createEmptyResultBlock() {
+function createEmptyResultBlock(order: number) {
   return {
     id: crypto.randomUUID(),
+    order,
     resultKind: 'SINGLE',
     outcomes: []
   } satisfies ResultBlockAuthored
@@ -1099,7 +1100,7 @@ function createDefaultPath(
     pathCode,
     groupType: 'SINGLE',
     selectionKind: 'FIXED',
-    resultBlock: createEmptyResultBlock()
+    results: [createEmptyResultBlock(1)]
   }
 }
 

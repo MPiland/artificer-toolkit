@@ -59,6 +59,7 @@ export function startOfTurnSaveAuraEffect(
     input.duration.kind === 'UNTIL_NEXT_TURN_START'
       ? {
           id: `${id(9)}__result`,
+          order: 1,
           resultKind: 'SINGLE' as const,
           duration: { id: id(11), durationKind: DURATION_KIND.ROUND, amount: 1 },
           lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' } } as const,
@@ -66,6 +67,7 @@ export function startOfTurnSaveAuraEffect(
         }
       : {
           id: `${id(9)}__result`,
+          order: 1,
           resultKind: 'SEQUENCE' as const,
           duration: { id: id(11), durationKind: DURATION_KIND.MINUTE, amount: 1 },
           outcomes: [
@@ -143,7 +145,7 @@ export function startOfTurnSaveAuraEffect(
                             groupType: S.PATH_GROUP_TYPE.SINGLE,
                             originKind: 'SOURCE',
                             selectionKind: 'FIXED',
-                            resultBlock: failResult
+                            results: [failResult]
                           },
                           S.saveImmunityPath(creatureIndex, input.localIndex + 15)
                         ]
