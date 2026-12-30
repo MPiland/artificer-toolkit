@@ -442,7 +442,6 @@ function registerOutcomeFields(
         () => FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP,
         {
           presentation: 'summary',
-          requiredIf: local.field(['timing']).eq('ON_TRIGGERS_ONLY'),
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -964,10 +963,6 @@ function registerOutcomeFields(
         // ON_TRIGGERS_ONLY is the last option and is never a repeat timing.
         { kind: 'INLINE_OPTIONS', options: FOLLOW_UP_SAVE_TIMING_OPTIONS.slice(0, -1) },
         {
-          requiredIf: and([
-            local.field(['timing']).eq('IMMEDIATE'),
-            local.field(['attempts', 'repeatOnFailure']).eq(true)
-          ]),
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -2028,7 +2023,6 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .set(
         'groupType',
         selectSingle(['groupType'], 'Outcome Group', inlineOptions(PATH_GROUP_TYPE_OPTIONS), {
-          ...SYSTEM_FIELD_AUTHORING,
           requiredIf: true
         })
       )
@@ -2045,12 +2039,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       )
       .set(
         'originKind',
-        selectSingle(
-          ['originKind'],
-          'Starts From',
-          inlineOptions(PATH_ORIGIN_KIND_OPTIONS),
-          SYSTEM_FIELD_AUTHORING
-        )
+        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
       )
       .set(
         'restrictions',
@@ -2158,7 +2147,6 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       .set(
         'groupType',
         selectSingle(['groupType'], 'Outcome Group', inlineOptions(PATH_GROUP_TYPE_OPTIONS), {
-          ...SYSTEM_FIELD_AUTHORING,
           requiredIf: true
         })
       )
@@ -2175,12 +2163,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       )
       .set(
         'originKind',
-        selectSingle(
-          ['originKind'],
-          'Starts From',
-          inlineOptions(PATH_ORIGIN_KIND_OPTIONS),
-          SYSTEM_FIELD_AUTHORING
-        )
+        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
       )
       .set(
         'restrictions',

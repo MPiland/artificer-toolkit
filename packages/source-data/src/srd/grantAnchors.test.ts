@@ -9,9 +9,9 @@ type Effects = (typeof spells)[number]['effects']
 function grantLifecycle(effects: Effects) {
   const blocks = (effects ?? [])
     .flatMap((effect) => effect.paths)
-    .map((path) => {
+    .flatMap((path) => {
       if (path.selectionKind !== 'FIXED') throw new Error('A spell grant path must be FIXED.')
-      return path.results[0]
+      return path.results
     })
     .filter(
       (block) =>

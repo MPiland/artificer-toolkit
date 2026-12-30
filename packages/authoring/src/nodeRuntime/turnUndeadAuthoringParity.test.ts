@@ -43,17 +43,19 @@ const turnedBlock = (record: ClassAuthored, label: string) => {
 describe('Turn Undead and Turn the Unholy authored from generic options (SPELLS-31.T4m)', () => {
   it('authors Destroy Undead as a level scaled challenge rating gate around a kill on the failed save', () => {
     const { effect } = turnedBlock(cleric, 'Channel Divinity')
-    const [turned, destroy] = effect.paths
-    if (turned?.selectionKind !== 'FIXED' || destroy?.selectionKind !== 'FIXED')
-      throw new Error('Turn Undead needs two fixed failed-save paths.')
-    expect(turned.results[0].gate).toBeUndefined()
-    expect(destroy.pathCode).toBe('ON_SAVE_FAIL')
-    expect(destroy.results[0].outcomes).toMatchObject([{ effectKind: 'KILL' }])
-    expect(destroy.results[0].gate).toMatchObject({
+    const [failed] = effect.paths
+    if (failed?.selectionKind !== 'FIXED')
+      throw new Error('Turn Undead needs a fixed failed-save path.')
+    // One failed-save path holds both: the turn, then the gated kill in its own block (ADR 0043).
+    const [turned, destroy] = failed.results
+    expect(turned.gate).toBeUndefined()
+    expect(failed.pathCode).toBe('ON_SAVE_FAIL')
+    expect(destroy?.outcomes).toMatchObject([{ effectKind: 'KILL' }])
+    expect(destroy?.gate).toMatchObject({
       kind: 'TARGET_CHALLENGE_RATING_AT_MOST',
       scaling: { scalingSource: 'CLASS_LEVEL' }
     })
-    const gate = destroy.results[0].gate
+    const gate = destroy?.gate
     expect(
       gate?.kind === 'TARGET_CHALLENGE_RATING_AT_MOST' &&
         gate.scaling?.breakpoints.map(({ level, value }) => [level, value.maxChallengeRating])

@@ -39,8 +39,8 @@ import { parsePublicationDocument } from './publicationDocumentRead'
 import { readStoredSourceFacts, writeSourceFacts } from './sourceFacts'
 
 /**
- * RULES-4a (ADR 0043): rewrites every stored effect path to the `results` shape with the one
- * conversion in `pathResultsConversion`. `run` first reads every store and writes nothing; it then
+ * RULES-4a and 4b (ADR 0043): rewrites every stored effect path to the `results` shape, and merges
+ * repeated FIXED paths into one, with the one conversion in `pathResultsConversion`. `run` first reads every store and writes nothing; it then
  * writes only when that pass refused no row. Each row is either already in the new shape, converted
  * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
  * and reason. A second run converts nothing, and a run that stopped part-way is resumed by running

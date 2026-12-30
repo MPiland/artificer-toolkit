@@ -220,11 +220,11 @@ export function gmRulingEffect(input: {
 /**
  * A reckless attack, as a free use on the holder's own turn: advantage on its melee weapon attack
  * rolls this turn (those using `ability`, when one is named), and advantage on every attack roll
- * against it until the start of its next turn. Each grant sits in its own path and result block, so
- * each ends on its own (RULES-6.1).
+ * against it until the start of its next turn. Each grant sits in its own result block of the one
+ * path, so each ends on its own (RULES-6.1, ADR 0043).
  */
 export function recklessAttackEffect(input: {
-  /** Ids for the effect's rows; entries 1 to 15 are used. */
+  /** Ids for the effect's rows; entries 1 to 14 are used. */
   id: (entry: number) => string
   ability?: SrdAbilityCode
 }): EffectAuthored {
@@ -234,12 +234,6 @@ export function recklessAttackEffect(input: {
     payload: { influence: 'ADVANTAGE' as const },
     scope: MODIFIER_SCOPE_KIND.GLOBAL,
     selectionKind: AUTHORING_SELECTION_KIND.GRANTED
-  }
-  const path = {
-    pathCode: PATH_CODE.ON_USE,
-    groupType: PATH_GROUP_TYPE.SINGLE,
-    originKind: 'SOURCE' as const,
-    selectionKind: 'FIXED' as const
   }
   return {
     id: id(1),
@@ -253,7 +247,10 @@ export function recklessAttackEffect(input: {
     },
     paths: [
       {
-        ...path,
+        pathCode: PATH_CODE.ON_USE,
+        groupType: PATH_GROUP_TYPE.SINGLE,
+        originKind: 'SOURCE',
+        selectionKind: 'FIXED',
         id: id(3),
         order: 1,
         results: [
@@ -285,17 +282,10 @@ export function recklessAttackEffect(input: {
                 }
               }
             ]
-          }
-        ]
-      },
-      {
-        ...path,
-        id: id(15),
-        order: 2,
-        results: [
+          },
           {
             id: id(8),
-            order: 1,
+            order: 2,
             resultKind: 'SINGLE',
             duration: { id: id(9), durationKind: DURATION_KIND.ROUND, amount: 1 },
             lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' } },

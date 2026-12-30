@@ -65,9 +65,18 @@ const STARTS_AS_EMPTY_TEXT = new Set([
  * Publication needs these of some objects only, and the node maps cannot say which. A grip belongs
  * to a weapon attack, whose trigger sits in the effect's invocation, out of a condition's reach.
  * Outcome paths are one node shared by every effect: an equipment effect needs them, while a Feature
- * effect that casts a granted spell or attacks with each wielded weapon has none.
+ * effect that casts a granted spell or attacks with each wielded weapon has none. A path needs its
+ * restrictions only where they are all that tells it from another path. A follow-up save's repeat
+ * timing and triggers are needed for some timings, and the editor keeps them in an optional section.
  */
-const NEEDED_BY_SOME_ONLY = new Set(['equipmentEffect.grip', 'equipmentEffect.paths'])
+const NEEDED_BY_SOME_ONLY = new Set([
+  'effect.paths',
+  'effectPath.restrictions',
+  'equipmentEffect.grip',
+  'equipmentEffect.paths',
+  'outcome.repeatTiming',
+  'outcome.repeatTriggers'
+])
 const STAMPED_ON_EVERY_OBJECT = new Set(['id', 'order'])
 
 const subjects = {

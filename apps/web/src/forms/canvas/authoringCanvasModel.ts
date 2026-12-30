@@ -148,6 +148,11 @@ export type CanvasNode = {
     soleChoice?: CanvasSlot['soleChoice']
     /** Settings that would also change the record's other effects if set here. */
     fields: readonly CanvasField[]
+    /**
+     * The result block inside the record, where the two read as one. A setting of the result moves
+     * the effect to another result of the same record; a second record would repeat the first.
+     */
+    result?: { recordId: string; records: CanvasSlot; fieldNames: readonly string[] }
   }
 }
 

@@ -124,20 +124,10 @@ export const steamMephit: CreatureAuthored = {
                       diceConfig: '1d4'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(262, 4),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(262, 4) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [
                     {

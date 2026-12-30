@@ -88,7 +88,7 @@ const createRun = makeFunctionReference<
   CreateEncounterInputDto,
   EncounterGmProjectionDto
 >('encounters/runs:create')
-/** The plain Wolf with a second hit path on its Bite that knocks the target Prone with no save. */
+/** The plain Wolf with a second result block on its Bite's hit that knocks the target Prone with no save. */
 const proneBiteWolf = {
   ...plainWolf,
   features: plainWolf.features?.map((feature) =>
@@ -98,33 +98,30 @@ const proneBiteWolf = {
           ...feature,
           effects: feature.effects?.map((effect) => ({
             ...effect,
-            paths: [
-              ...(effect.paths ?? []),
-              {
-                id: '00000000-0000-4000-8000-0000000000b1',
-                order: 2,
-                pathCode: 'ON_HIT' as const,
-                groupType: 'SINGLE' as const,
-                originKind: 'SOURCE' as const,
-                selectionKind: 'FIXED' as const,
-                results: [
-                  {
-                    id: '00000000-0000-4000-8000-0000000000b2',
-                    order: 1,
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
+            paths: effect.paths?.map((path) =>
+              path.selectionKind !== 'FIXED' || path.pathCode !== 'ON_HIT'
+                ? path
+                : {
+                    ...path,
+                    results: [
+                      ...path.results,
                       {
-                        id: '00000000-0000-4000-8000-0000000000b3',
-                        effectKind: 'CONDITION' as const,
-                        conditionId: srdSystemRecord.conditionTypes.find(
-                          (condition) => condition.code === 'PRONE'
-                        )!.id
+                        id: '00000000-0000-4000-8000-0000000000b2',
+                        order: path.results.length + 1,
+                        resultKind: 'SINGLE' as const,
+                        outcomes: [
+                          {
+                            id: '00000000-0000-4000-8000-0000000000b3',
+                            effectKind: 'CONDITION' as const,
+                            conditionId: srdSystemRecord.conditionTypes.find(
+                              (condition) => condition.code === 'PRONE'
+                            )!.id
+                          }
+                        ]
                       }
                     ]
                   }
-                ]
-              }
-            ]
+            )
           }))
         }
   )
@@ -1360,7 +1357,7 @@ describe('native encounter actions', () => {
     expect(await committedCount(base)).toBe(1)
     const target = creatureActorState(settled.actors.find((actor) => actor.id === base.target.id)!)
     expect(target.currentHitPoints).toBeLessThan(base.target.currentHitPoints)
-    // The fixture Bite's second hit path knocks the target prone.
+    // The fixture Bite's second hit block knocks the target prone.
     expect(target.conditions).toEqual([
       {
         conditionTypeId: srdSystemRecord.conditionTypes.find(

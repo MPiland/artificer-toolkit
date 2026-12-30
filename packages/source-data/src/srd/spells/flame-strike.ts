@@ -94,20 +94,10 @@ export const flameStrike: SpellAuthored = {
                   diceConfig: '4d6'
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 2),
-          order: 2,
-          pathCode: PATH_CODE.ON_SAVE_FAIL,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x213, 2) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               outcomes: [
                 {
@@ -145,20 +135,10 @@ export const flameStrike: SpellAuthored = {
                   diceConfig: '4d6'
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 2),
-          order: 4,
-          pathCode: PATH_CODE.ON_SAVE_SUCCESS,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.FLAME_STRIKE, 0x214, 2) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               outcomes: [
                 {

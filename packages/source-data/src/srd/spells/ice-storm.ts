@@ -132,20 +132,10 @@ export const iceStorm: SpellAuthored = {
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.ICE_STORM, 0x216, 1),
-          order: 2,
-          pathCode: PATH_CODE.ON_SAVE_FAIL,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.ICE_STORM, 0x216, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               outcomes: [
                 {
@@ -221,20 +211,10 @@ export const iceStorm: SpellAuthored = {
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.ICE_STORM, 0x215, 2),
-          order: 4,
-          pathCode: PATH_CODE.ON_SAVE_SUCCESS,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.ICE_STORM, 0x215, 2) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               outcomes: [
                 {

@@ -4,7 +4,7 @@ import type {
   EquipmentEffectAuthored,
   FeatureEffectAuthored
 } from '@artificer-toolkit/shared/authored'
-import { resolvePathResults } from '@artificer-toolkit/shared/compilers'
+import { repeatedFixedPaths, resolvePathResults } from '@artificer-toolkit/shared/compilers'
 import { parseRollExpression } from '@artificer-toolkit/shared/rolls'
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
 
@@ -370,6 +370,20 @@ function checkResolvedResults(
   })
 }
 
+/**
+ * Two fixed paths equal in every path-level field are one path written twice (ADR 0043), so their
+ * results belong together in one. The issue sits on the later path, where the author merges it.
+ */
+function checkRepeatedPaths(effect: Pick<EffectAuthored, 'paths'>, context: z.core.$RefinementCtx) {
+  for (const [first = 0, ...rest] of repeatedFixedPaths(effect.paths))
+    for (const index of rest)
+      context.addIssue({
+        code: 'custom',
+        path: ['paths', index],
+        message: `Outcome path ${index + 1} repeats outcome path ${first + 1}: both apply in the same case. Move its results into outcome path ${first + 1} and remove it.`
+      })
+}
+
 /** The lowest and highest totals of a roll table's dice, or null when they are not one plain term. */
 function rollTableBounds(dieConfig: string): [number, number] | null {
   let parsed: ReturnType<typeof parseRollExpression>
@@ -447,6 +461,7 @@ export const effectDtoSchema = lazySchema(() =>
     z.superRefine(checkWeaponDamageTypeChoices),
     z.superRefine(checkPathRestrictions),
     z.superRefine(checkResolvedResults),
+    z.superRefine(checkRepeatedPaths),
     z.superRefine(checkRollTableCoverage)
   )
 )
@@ -577,6 +592,7 @@ export const featureEffectDtoSchema = lazySchema(() =>
     z.superRefine(checkWeaponDamageTypeChoices),
     z.superRefine(checkPathRestrictions),
     z.superRefine(checkResolvedResults),
+    z.superRefine(checkRepeatedPaths),
     z.superRefine(checkRollTableCoverage)
   )
 )
@@ -607,6 +623,7 @@ export const equipmentEffectDtoSchema = lazySchema(() =>
     z.superRefine(checkWeaponDamageTypeChoices),
     z.superRefine(checkPathRestrictions),
     z.superRefine(checkResolvedResults),
+    z.superRefine(checkRepeatedPaths),
     z.superRefine(checkRollTableCoverage)
   )
 )

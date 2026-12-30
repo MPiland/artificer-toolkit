@@ -614,20 +614,10 @@ export const ancientCopperDragon: CreatureAuthored = {
                           ]
                         }
                       ]
-                    }
-                  ]
-                },
-                {
-                  id: '00000000-0005-0022-0070-164e00000000',
-                  order: 2,
-                  pathCode: 'ON_SAVE_FAIL',
-                  groupType: 'SEQUENTIAL',
-                  originKind: 'SOURCE',
-                  selectionKind: 'FIXED',
-                  results: [
+                    },
                     {
                       id: '00000000-0005-0022-0070-164e00000000__result',
-                      order: 1,
+                      order: 2,
                       resultKind: 'SEQUENCE',
                       outcomes: [
                         {

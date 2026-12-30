@@ -104,20 +104,10 @@ export const giantScorpion: CreatureAuthored = {
                       diceConfig: '1d8+2'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(132, 7),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(132, 7) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [S.grappledOutcome(132, { localIndex: 1, escapeDc: 12, heldAtOnce: 2 })]
                 }

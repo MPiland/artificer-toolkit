@@ -79,20 +79,10 @@ export const fingerOfDeath: SpellAuthored = {
                   diceConfig: '7d8+30'
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x213, 1),
-          order: 2,
-          pathCode: PATH_CODE.ON_SAVE_FAIL,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x213, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               outcomes: [
                 {

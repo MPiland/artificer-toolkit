@@ -469,7 +469,9 @@ const ONE_ROUND = { id: testUuid(0xa145), durationKind: 'ROUND', amount: 1 } as 
 const mockeryGrant: RowOutcome = {
   ...viciousMockery
     .effects!.flatMap(({ paths }) => paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
+    .flatMap((path) =>
+      path.selectionKind === 'FIXED' ? path.results.flatMap((block) => block.outcomes) : []
+    )
     .find(({ effectKind }) => effectKind === 'APPLY_GRANT')!,
   id: testUuid(0xa125)
 }

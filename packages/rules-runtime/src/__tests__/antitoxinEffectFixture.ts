@@ -44,22 +44,13 @@ export function grantOnly(
 ): EffectAuthored {
   return {
     ...effect,
-    paths: effect.paths.flatMap((path) =>
-      path.selectionKind === 'FIXED' &&
-      path.results[0].outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT')
-        ? [
-            {
-              ...path,
-              results: [
-                {
-                  ...path.results[0],
-                  lifecycle: { ...path.results[0].lifecycle, ...lifecycle }
-                }
-              ]
-            }
-          ]
-        : []
-    )
+    paths: effect.paths.flatMap((path) => {
+      if (path.selectionKind !== 'FIXED') return []
+      const results = path.results
+        .filter((block) => block.outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT'))
+        .map((block) => ({ ...block, lifecycle: { ...block.lifecycle, ...lifecycle } }))
+      return results.length > 0 ? [{ ...path, results }] : []
+    })
   }
 }
 
@@ -294,7 +285,8 @@ function breathGrantEffect(input: {
   const grants = input.creature.features
     ?.flatMap((feature) => feature.effects ?? [])
     .flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results : []))
+    .flatMap((block) => block.outcomes)
     .flatMap((outcome) => (outcome.effectKind === 'APPLY_GRANT' ? [outcome.grants] : []))[0]
   const mockery = viciousMockery.effects?.[0]
   if (!grants || !mockery) throw new Error(`The ${input.sourceLabel} grants are not authored.`)
@@ -308,14 +300,12 @@ function breathGrantEffect(input: {
           path.selectionKind === 'FIXED'
             ? {
                 ...path,
-                results: [
-                  {
-                    ...path.results[0],
-                    outcomes: path.results[0].outcomes.map((outcome) =>
-                      outcome.effectKind === 'APPLY_GRANT' ? { ...outcome, grants } : outcome
-                    )
-                  }
-                ]
+                results: path.results.map((block) => ({
+                  ...block,
+                  outcomes: block.outcomes.map((outcome) =>
+                    outcome.effectKind === 'APPLY_GRANT' ? { ...outcome, grants } : outcome
+                  )
+                }))
               }
             : path
         )

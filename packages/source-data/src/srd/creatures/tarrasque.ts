@@ -424,20 +424,10 @@ export const tarrasque: CreatureAuthored = {
                       diceConfig: '4d12+10'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(268, 230),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(268, 230) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SINGLE' as const,
                   outcomes: [
                     swallowedOutcome(268, {

@@ -953,21 +953,11 @@ export const cleric: ClassAuthored = {
                       instructions: TURNED_INSTRUCTIONS
                     }
                   ]
-                }
-              ]
-            },
-            {
-              // Destroy Undead: the kill is its own failed-save block so its challenge rating gate leaves "Turned" for every undead.
-              id: classRowId(C, 0x64, 3),
-              order: 2,
-              pathCode: PATH_CODE.ON_SAVE_FAIL,
-              groupType: PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE',
-              selectionKind: 'FIXED',
-              results: [
+                },
                 {
+                  // Destroy Undead: the kill is its own failed-save block so its challenge rating gate leaves "Turned" for every undead.
                   id: `${classRowId(C, 0x64, 3)}__result`,
-                  order: 1,
+                  order: 2,
                   resultKind: 'SINGLE',
                   gate: {
                     kind: 'TARGET_CHALLENGE_RATING_AT_MOST',

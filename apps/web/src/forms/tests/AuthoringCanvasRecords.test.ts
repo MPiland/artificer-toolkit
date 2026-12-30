@@ -74,9 +74,9 @@ describe('Authoring canvas over the SRD spells', () => {
     const children = graph.filter((node) => node.parentRow === onHit[0]!.id)
     expect(children.map((node) => node.id)).toEqual([
       'effects[0].paths[0].results[0].outcomes[0]',
-      'effects[0].paths[1].results[0].outcomes[0]'
+      'effects[0].paths[0].results[1].outcomes[0]'
     ])
-    expect(fieldsOf(children[1])).toContain('effects[0].paths[1].results[0].duration')
+    expect(fieldsOf(children[1])).toContain('effects[0].paths[0].results[1].duration')
     expect(graph.some((node) => node.isShared)).toBe(false)
   }, 60_000)
 })

@@ -93,20 +93,10 @@ export const giantCrab: CreatureAuthored = {
                       diceConfig: '1d6+1'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(119, 4),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(119, 4) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [S.grappledOutcome(119, { localIndex: 1, escapeDc: 11, heldAtOnce: 2 })]
                 }

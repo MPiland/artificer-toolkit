@@ -571,6 +571,7 @@ export function buildAuthoringCanvasGraph({
     const rowIndex = Number(blockName.slice(blockList.fieldName.length + 1, -1))
     const draft: Draft = { blocks: [], rows: [], kindUnlisted: false }
     readPart(draft, nodeId, depth, blockName, childMapId, blockList.context, part, undefined)
+    const blockSettings = draft.blocks.flatMap((block) => block.fields)
     if (outer) {
       draft.blocks.unshift(...outer.blocks)
       draft.kindUnlisted = outer.unlisted
@@ -649,7 +650,17 @@ export function buildAuthoringCanvasGraph({
                 fields:
                   offered && isNew
                     ? others.filter((setting) => !setting.isQuiet && !setting.hasContent)
-                    : []
+                    : [],
+                // Where a record reads as one with its only block, a setting of the block moves the
+                // effect to a second block, never to a second record that would repeat this one.
+                result:
+                  outer && offered
+                    ? {
+                        recordId: blockName,
+                        records: blockList,
+                        fieldNames: blockSettings.map((setting) => setting.fieldName)
+                      }
+                    : undefined
               }
             : undefined
       }

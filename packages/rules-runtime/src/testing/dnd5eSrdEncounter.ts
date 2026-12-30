@@ -275,7 +275,7 @@ export function creatureHoldingOnFailedSave(input: {
   const hold = creatureFeature(input.holder, input.holderFeatureLabel)
     .effects?.flatMap((effect) =>
       effect.paths.flatMap((path) =>
-        path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
+        path.selectionKind === 'FIXED' ? path.results.flatMap((block) => block.outcomes) : []
       )
     )
     .find((outcome) => outcome.effectKind === 'ACTOR_RELATIONSHIP')

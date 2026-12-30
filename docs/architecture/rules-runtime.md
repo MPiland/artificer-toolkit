@@ -4198,6 +4198,7 @@ with `afterTurnEnd` and never gain that turn: a minute left on the creature whos
 
 Compiled plans are never stored (Character entries compile on each load, Creature plans on each use), so these
 optional plan facts need no compiled entry version change.
+
 **Source-anchored recurrences (current, SPELLS-33.T6n2).** Every stored recurrence names a required `anchor`
 (`HOLDER` or `SOURCE`): the actor whose turns time it. The D&D compiler maps an authored `turnAnchor.actor` to the
 plan's `tickAnchor` in one place, `planTickAnchor` (`TARGET` or none to `HOLDER`, `SOURCE` to `SOURCE`), and a

@@ -142,20 +142,10 @@ export const remorhaz: CreatureAuthored = {
                       diceConfig: '6d10+7'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(2620, 4),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(2620, 4) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [
                     {
@@ -167,20 +157,10 @@ export const remorhaz: CreatureAuthored = {
                       diceConfig: '3d6'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(2620, 5),
-              order: 3,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(2620, 5) + '__result',
-                  order: 1,
+                  order: 3,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [
                     S.grappledOutcome(235, {
@@ -246,20 +226,10 @@ export const remorhaz: CreatureAuthored = {
                       diceConfig: '6d10+7'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(235, 704),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(235, 704) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [
                     {
@@ -271,20 +241,10 @@ export const remorhaz: CreatureAuthored = {
                       diceConfig: '3d6'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(235, 702),
-              order: 3,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(235, 702) + '__result',
-                  order: 1,
+                  order: 3,
                   resultKind: 'SINGLE' as const,
                   outcomes: [
                     swallowedOutcome(235, {

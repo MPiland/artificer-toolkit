@@ -25,19 +25,32 @@ const ATTACKER_ID = testUuid(0xf1)
 const TARGET_ID = testUuid(0xf2)
 const QUILL_DAMAGE_OUTCOME_ID = '00000000-0000-4000-8000-00000000c007'
 const FOLLOW_UP_OUTCOME_ID = '00000000-0000-4000-8000-00000000c0a1'
+const OWN_BLOCK_ID = '00000000-0000-4000-8000-00000000c0a2'
 const PIERCING = srdDamageTypeId('PIERCING')
 
 function gatedVolley(
   followUp: OutcomeAuthored,
   damageOutcomeId: string,
-  followUpFirst: boolean
+  placement: 'AFTER' | 'BEFORE' | 'OWN_BLOCK'
 ): CreatureFeature {
   const volley = structuredClone(quillVolley({ charges: 1, cost: 1, rangeFeet: 80 }))
   for (const effect of volley.effects ?? [])
     for (const path of 'paths' in effect ? effect.paths : [])
       if (path.selectionKind === 'FIXED') {
-        path.results[0].gate = { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId }
-        if (followUpFirst) path.results[0].outcomes.unshift(followUp)
+        const gate = { kind: 'REDUCED_TO_ZERO_BY' as const, damageOutcomeId }
+        if (placement === 'OWN_BLOCK') {
+          // The follow-up in a second block of the same path: the gate names damage of the first.
+          path.results.push({
+            id: OWN_BLOCK_ID,
+            order: 2,
+            resultKind: 'SINGLE',
+            gate,
+            outcomes: [followUp]
+          })
+          continue
+        }
+        path.results[0].gate = gate
+        if (placement === 'BEFORE') path.results[0].outcomes.unshift(followUp)
         else path.results[0].outcomes.push(followUp)
       }
   return volley
@@ -49,7 +62,7 @@ async function shoot(input: {
   hitPoints: number
   resistant?: boolean
   damageOutcomeId?: string
-  followUpFirst?: boolean
+  placement?: 'BEFORE' | 'OWN_BLOCK'
 }) {
   const prepared = await prepareCreatureAction({
     actor: creatureActor({
@@ -59,7 +72,7 @@ async function shoot(input: {
         gatedVolley(
           input.followUp,
           input.damageOutcomeId ?? QUILL_DAMAGE_OUTCOME_ID,
-          input.followUpFirst ?? false
+          input.placement ?? 'AFTER'
         )
       ]
     }),
@@ -105,6 +118,18 @@ describe.each([
     expect(execution.applications).toHaveLength(1)
   })
 
+  it('judges damage of an earlier block of the same path (ADR 0043)', async () => {
+    const felled = await shoot({ followUp, hitPoints: 3, placement: 'OWN_BLOCK' })
+    const standing = await shoot({ followUp, hitPoints: 10, placement: 'OWN_BLOCK' })
+
+    expect(felled.execution.applications.map(({ kind }) => kind)).toEqual(['DAMAGE', applied])
+    expect(standing.execution.applications.map(({ kind }) => kind)).toEqual(['DAMAGE'])
+    expect(felled.execution.published.definition.nodes).toMatchObject([
+      { id: 'outcome1-proposal-on_hit' },
+      { inputs: { reducedToZeroByNodeId: { kind: 'LITERAL', value: 'outcome1-proposal-on_hit' } } }
+    ])
+  })
+
   it('publishes the outcome as a gated proposal naming the damage proposal, and gates nothing else', async () => {
     const { execution } = await shoot({ followUp, hitPoints: 3 })
     const nodes = execution.published.definition.nodes
@@ -132,7 +157,7 @@ describe('REDUCED_TO_ZERO_BY gate refusals (SPELLS-33 T4i3a)', () => {
   })
 
   it('refuses a gate whose damage outcome is owed after the gated outcome', async () => {
-    await expect(shoot({ followUp: KILL, hitPoints: 3, followUpFirst: true })).rejects.toThrow(
+    await expect(shoot({ followUp: KILL, hitPoints: 3, placement: 'BEFORE' })).rejects.toThrow(
       /reduced-to-0 gate/
     )
   })

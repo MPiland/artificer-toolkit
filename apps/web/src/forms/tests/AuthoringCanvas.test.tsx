@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
@@ -368,7 +369,7 @@ describe('Authoring canvas', () => {
   }, 60_000)
 
   it('gives a new effect its own setting without moving the effects beside it', async () => {
-    const { user } = await renderCanvas()
+    const { user, save } = await renderCanvas()
     const addCondition = async () => {
       await user.click(
         await screen.findByRole('button', { name: 'Add to On Save Failure' }, { timeout: 20_000 })
@@ -421,6 +422,28 @@ describe('Authoring canvas', () => {
         Boolean(within(condition).queryByRole('button', { name: /^remove duration/i }))
       )
     ).toEqual([false, true])
+
+    // The effect leaves its result, not its path: one path holds both results.
+    await select(user, /^Shared settings: /, /^outcome type/i, /^Resolve In Order/)
+    await chooseCondition(1, /^poisoned/i)
+    const own = within(conditions()[1]!)
+    await user.click(await own.findByRole('combobox', { name: /^duration kind/i }))
+    await user.click(await screen.findByRole('option', { name: /^Round/ }, { timeout: 20_000 }))
+    await user.type(await own.findByRole('textbox', { name: /^amount/i }), '1')
+    const { paths } = (await save()).effects![0]!
+    expect(repeatedFixedPaths(paths!)).toEqual([])
+    expect(paths!.filter((path) => 'pathCode' in path && path.pathCode === 'ON_SAVE_FAIL')).toEqual(
+      [
+        expect.objectContaining({
+          results: [
+            expect.not.objectContaining({ duration: expect.anything() }),
+            expect.objectContaining({
+              duration: expect.objectContaining({ durationKind: 'ROUND' })
+            })
+          ]
+        })
+      ]
+    )
   }, 120_000)
 
   it('adds, edits and reopens two result blocks with their own durations on one path', async () => {
@@ -829,13 +852,13 @@ describe('Authoring canvas', () => {
     const { user } = await renderCanvas()
     const spell = node('Fireball')
     const casting = await spell.findByRole('button', {
-      name: /^school and components ?3 set/i
+      name: /^casting ?3 set/i
     })
 
     // What is stored is said on the closed row, so nothing set is out of sight.
     expect(casting).toHaveAttribute('aria-expanded', 'false')
     // Three fields are set, more than the row reads out.
-    expect(casting.textContent).toBe('School and components3 set')
+    expect(casting.textContent).toBe('Casting3 set')
     expect(spell.queryByRole('combobox', { name: /^magic school/i })).not.toBeInTheDocument()
     // A section with one optional field leaves it on the box, and no box hides anything else.
     expect(spell.getByRole('button', { name: /^description/i })).toBeInTheDocument()

@@ -136,20 +136,10 @@ export const guidingBolt: SpellAuthored = {
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x213, 1),
-          order: 2,
-          pathCode: PATH_CODE.ON_HIT,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x213, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               // The next attack roll against the target, before the end of the caster's next turn.
               duration: {

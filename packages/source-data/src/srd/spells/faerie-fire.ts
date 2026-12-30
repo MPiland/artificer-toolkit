@@ -110,21 +110,11 @@ export const faerieFire: SpellAuthored = {
                   }
                 }
               ]
-            }
-          ]
-        },
-        {
-          // The ruling sits on its own path: the grant's path holds only what its duration counts.
-          id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 2),
-          order: 2,
-          pathCode: PATH_CODE.ON_SAVE_FAIL,
-          groupType: PATH_GROUP_TYPE.SINGLE,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
+              // The ruling sits in its own block: the grant's block holds only what its duration counts.
               id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 2) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SINGLE' as const,
               outcomes: [
                 {

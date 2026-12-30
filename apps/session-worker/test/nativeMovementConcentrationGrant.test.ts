@@ -87,18 +87,14 @@ const reactionWard: ClassFeature = (() => {
           }
         },
         paths: [
-          { ...hit, id: testUuid(0xe102) },
           {
-            id: testUuid(0xe103),
-            order: 2,
-            pathCode: 'ON_HIT' as const,
-            groupType: 'SEQUENTIAL' as const,
-            originKind: 'SOURCE' as const,
-            selectionKind: 'FIXED' as const,
+            ...hit,
+            id: testUuid(0xe102),
             results: [
+              ...hit.results,
               {
                 id: `${testUuid(0xe103)}__result`,
-                order: 1,
+                order: hit.results.length + 1,
                 resultKind: 'SEQUENCE' as const,
                 maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
                 duration: { id: testUuid(0xe104), durationKind: 'MINUTE' as const, amount: 1 },

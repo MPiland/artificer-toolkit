@@ -148,15 +148,10 @@ const EQUIPMENT_EFFECT_NODE_MAP = equipmentEffect.define(
       .merge(EFFECT_NODE_MAP.nodes as NodeMap<EquipmentEffectAuthored>['nodes'])
       .set(
         'grip',
-        nodes.selectSingle(
-          ['grip'],
-          'Weapon attack grip',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: EQUIPMENT_GRIP_OPTIONS
-          },
-          { requiredIf: true }
-        )
+        nodes.selectSingle(['grip'], 'Weapon attack grip', {
+          kind: 'INLINE_OPTIONS',
+          options: EQUIPMENT_GRIP_OPTIONS
+        })
       )
       .set(
         'requirements',

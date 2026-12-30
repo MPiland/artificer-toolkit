@@ -104,20 +104,10 @@ export const alchemistsFireFlask: EquipmentAuthored = {
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: S.equipmentChildId(S.equipId(120), 0x213, 1),
-          order: 2,
-          pathCode: S.PATH_CODE.ON_HIT,
-          groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: S.equipmentChildId(S.equipId(120), 0x213, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               outcomes: [
                 {

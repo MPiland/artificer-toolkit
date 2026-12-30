@@ -137,20 +137,10 @@ export const ancientRedDragon: CreatureAuthored = {
                       ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(21, 17),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(21, 17) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [
                     {

@@ -295,8 +295,10 @@ export const AuthoringCanvas = withForm({
     // A new effect leaves the record it shares, so that the setting does not reach the others.
     const split = (node: CanvasNode, field: CanvasField) =>
       change('The setting was not added', async () => {
-        const { code, index, list, listOrderPath, recordId, records, soleChoice } =
-          node.sharedRecord!
+        const { index, list, listOrderPath, result, soleChoice, ...holder } = node.sharedRecord!
+        const { code, recordId, records } = result?.fieldNames.includes(field.fieldName)
+          ? { ...result, code: undefined }
+          : holder
         const held = getAuthoringFieldValue(form.state.values, list)
         const effects: unknown[] = Array.isArray(held) ? held : []
         const relative = (fieldName: string) => fieldName.slice(recordId.length + 1)
