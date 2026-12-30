@@ -1,8 +1,10 @@
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import type { CharacterRuleActionActiveEffectPlan } from '../../characterRuleActionSystemAdapter.js'
+import type { ServerPublishedRuleDefinitionDto } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import type { RuleGraphDefinition } from '@artificer-toolkit/shared/rules'
 import {
   unsupported,
+  Dnd5eEffectActionCompilerError,
   DND5E_DAMAGE_TOTAL_OPERATION_KEY,
   DND5E_HEAL_TOTAL_OPERATION_KEY,
   DND5E_HEALING_MAXIMIZED_FACT_KEY,
@@ -173,4 +175,58 @@ export function diceGraphDefinition(input: {
         }
       : {})
   }
+}
+
+/** The dice a published dice-heal graph rolls, read back from its heal total: how many, of which one size. */
+export function authoredHealingDiceTerm(published: ServerPublishedRuleDefinitionDto): {
+  count: number
+  die: number
+} {
+  const nodes = published.definition.nodes
+  const byId = new Map(nodes.map((node) => [node.id, node]))
+  const healingTotal = nodes.find((node) => node.operation.key === DND5E_HEAL_TOTAL_OPERATION_KEY)
+  const subtotal = healingTotal?.inputs.subtotal
+  if (!subtotal || subtotal.kind !== 'NODE_OUTPUT')
+    throw new Dnd5eEffectActionCompilerError(
+      'D&D dice healing compiled graph has no exact authored subtotal.'
+    )
+  const dieNodes = new Set<string>()
+  const visit = (binding: unknown): void => {
+    if (!binding || typeof binding !== 'object' || Array.isArray(binding)) return
+    const value = binding as { kind?: unknown; nodeId?: unknown }
+    if (value.kind !== 'NODE_OUTPUT' || typeof value.nodeId !== 'string') return
+    if (dieNodes.has(value.nodeId)) return
+    const node = byId.get(value.nodeId)
+    if (!node) return
+    if (node.operation.key === 'evidence.integer-range') {
+      dieNodes.add(node.id)
+      return
+    }
+    Object.values(node.inputs).forEach(visit)
+  }
+  visit(subtotal)
+  const dieValues = [...dieNodes].map((id) => byId.get(id)?.inputs.max)
+  if (
+    dieNodes.size === 0 ||
+    dieValues.some(
+      (binding) => !binding || binding.kind !== 'LITERAL' || typeof binding.value !== 'number'
+    )
+  )
+    throw new Dnd5eEffectActionCompilerError(
+      'D&D dice healing compiled graph has no exact authored dice term.'
+    )
+  const firstDie = dieValues[0]
+  if (!firstDie || firstDie.kind !== 'LITERAL' || typeof firstDie.value !== 'number')
+    throw new Dnd5eEffectActionCompilerError('D&D dice healing compiled graph has no exact die.')
+  const die = firstDie.value
+  if (
+    dieValues.some(
+      (binding) =>
+        binding?.kind !== 'LITERAL' || typeof binding.value !== 'number' || binding.value !== die
+    )
+  )
+    throw new Dnd5eEffectActionCompilerError(
+      'D&D dice healing compiled graph has inconsistent authored dice sizes.'
+    )
+  return { count: dieNodes.size, die }
 }
