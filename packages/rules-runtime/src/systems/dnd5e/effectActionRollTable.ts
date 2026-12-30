@@ -9,6 +9,7 @@ import {
 } from '@artificer-toolkit/shared/rules'
 import { CharacterRuleActionUnsupportedCompilationError } from '../../characterRuleActionSystemAdapter.js'
 import { DND5E_SYSTEM_ID } from './characterActionCapabilityDiscovery.js'
+import { type BoundedDiceTerm } from '@artificer-toolkit/shared/rolls'
 import {
   DND5E_EFFECT_ACTION_FAMILY_KEY,
   DND5E_MOVEMENT_INTERRUPTION_AUTHORIZATION_OPERATION_KEY,
@@ -37,11 +38,7 @@ import {
   pathGatedProposalNode,
   rolledDiceNodes
 } from './effectActionOutcomeNodes.js'
-import {
-  boundedDiceTerm,
-  parseBoundedDiceConfiguration,
-  type BoundedDiceTerm
-} from './effectActionScalingFacts.js'
+import { boundedDiceTerm, parseBoundedDiceConfiguration } from './effectActionScalingFacts.js'
 import { hasLifecycleOverride } from './effectActionTestOutcomes.js'
 
 type Entry = CompiledEffectGroup['entries'][number]

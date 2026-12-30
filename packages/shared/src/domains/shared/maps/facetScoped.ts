@@ -10,7 +10,7 @@ export function createFacetScopedNodeMap(
 ): NodeMap<ScopedFacetAuthored> {
   return facetScopedNode.define('facetScoped', (api) => {
     const { map, nodes, cond, data, logic } = api
-    const { and, not } = logic
+    const { and, not, or } = logic
     const local = cond.local()
 
     const { selectSingle, selectMulti, groupArray } = nodes
@@ -43,7 +43,14 @@ export function createFacetScopedNodeMap(
           },
           {
             order: 2,
-            showIf: not(local.field(['subject']).eq('CHARACTER'))
+            requiredIf: true,
+            showIf: and([
+              not(local.field(['subject']).eq('CHARACTER')),
+              or([
+                not(local.field(['subject']).empty()),
+                not(local.field(['authoringModeKind']).empty())
+              ])
+            ])
           }
         )
       )

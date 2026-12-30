@@ -6,7 +6,7 @@ import {
   FORCED_MOVEMENT_DISTANCE_MODE_OPTIONS,
   LENGTH_UNIT_OPTIONS
 } from '#core'
-import { buildNodeMap, type BuildNodeMap } from '#utils'
+import { buildNodeMap, type BuildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import { FORCED_MOVEMENT_COLLISION_NODE_MAP } from './forcedMovementCollision.js'
 
@@ -97,9 +97,10 @@ const forcedMovement = buildNodeMap<ForcedMovementNode>()
 export const FORCED_MOVEMENT_NODE_MAP = forcedMovement.define(
   'forcedMovement',
   ({ map, nodes, cond, logic }) => {
+    map.clearWhenHidden(['direction', 'distanceMode', 'movementUnit', 'actionEconomy', 'collision'])
     const { text, selectSingle } = nodes
 
-    map.set('id', text(['id'], 'ID')).set(
+    map.set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING)).set(
       'effectKind',
       selectSingle(
         ['effectKind'],

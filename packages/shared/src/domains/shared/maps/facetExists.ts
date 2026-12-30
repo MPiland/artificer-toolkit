@@ -372,7 +372,7 @@ export function createFacetExistsNodeMap(
                       .then((o) =>
                         o.mapValues('class_proficiency_grants', {
                           whereColumn: 'class_id',
-                          valueColumn: 'proficiency_grant_id',
+                          valueColumn: 'proficiency_kind',
                           input: p.id(['classIds'])
                         })
                       )
@@ -385,14 +385,14 @@ export function createFacetExistsNodeMap(
                       .then((o) =>
                         o.mapValues('class_proficiency_grants', {
                           whereColumn: 'class_id',
-                          valueColumn: 'proficiency_grant_id',
+                          valueColumn: 'proficiency_kind',
                           input: p.id(['subclassIds'])
                         })
                       )
                       .elseIf(p.field(['subject']).eq('BACKGROUND'))
                       .then((o) =>
                         o.mapValues('background_proficiency_grants', {
-                          valueColumn: 'proficiency_grant_id',
+                          valueColumn: 'proficiency_kind',
                           whereColumn: 'background_id',
                           input: p.id(['backgroundIds'])
                         })
@@ -406,7 +406,7 @@ export function createFacetExistsNodeMap(
                       .then((o) =>
                         o.mapValues('feature_proficiency_grants', {
                           whereColumn: 'feature_id',
-                          valueColumn: 'proficiency_grant_id',
+                          valueColumn: 'proficiency_kind',
                           input: p.id(['featureIds'])
                         })
                       )
@@ -419,7 +419,7 @@ export function createFacetExistsNodeMap(
                       .then((o) =>
                         o.mapValues('option_proficiency_grants', {
                           whereColumn: 'option_id',
-                          valueColumn: 'proficiency_grant_id',
+                          valueColumn: 'proficiency_kind',
                           input: p.id(['optionIds'])
                         })
                       )
@@ -427,7 +427,7 @@ export function createFacetExistsNodeMap(
                       .then((o) =>
                         o.mapValues('feat_proficiency_grants', {
                           whereColumn: 'feat_id',
-                          valueColumn: 'proficiency_grant_id',
+                          valueColumn: 'proficiency_kind',
                           input: p.id(['featIds'])
                         })
                       )

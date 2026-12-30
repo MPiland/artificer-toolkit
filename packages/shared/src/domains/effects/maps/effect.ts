@@ -1,5 +1,5 @@
 import type { EffectAuthored } from '#authored'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { INVOCATION_NODE_MAP } from './invocation.js'
 import { PATH_NODE_MAP } from './path.js'
 
@@ -10,8 +10,8 @@ export const EFFECT_NODE_MAP = effect.define(
   ({ map, nodes }) => {
     const { text, number, groupObject, groupArray } = nodes
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'invocation',
         groupObject(['invocation'], 'How It Starts', () => INVOCATION_NODE_MAP, {

@@ -1,6 +1,4 @@
 import {
-  ATTACK_DOMAIN_OPTIONS,
-  ATTACK_OCCASION_OPTIONS,
   AUTHORING_SELECTION_REGISTRY,
   CHARGE_LIMIT_OPTIONS,
   CHARGE_RESET_OPTIONS,
@@ -20,13 +18,20 @@ import {
   ROLLED_DIE_TIMING_OPTIONS,
   SCALING_AMOUNT_OPTIONS,
   SHAPE_KIND_OPTIONS,
+  UNPUBLISHABLE_MODIFIER_KINDS,
+  UNPUBLISHABLE_VALUE_DOMAINS,
   VALUE_DOMAIN_OPTIONS
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
 import { EFFECT_ID_NODE_MAP } from '../../shared/maps/effectId.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
-import { AUTHORED_LENGTH_AMOUNT_MAX, AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
+import {
+  AUTHORED_LENGTH_AMOUNT_MAX,
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import {
   DAMAGE_DIE_CAST_LEVEL_SCALING_NODE_MAP,
   DAMAGE_INTERCEPTION_EXCLUDES_NODE_MAP,
@@ -39,281 +44,64 @@ import {
   type ModifierGrantUnion,
   type ModifierPayload
 } from './modifierPayloadParts.js'
-
-type ModifierDomain = ModifierGrantUnion['domain']
-const modifierGrantDomain = buildNodeMap<ModifierDomain>()
-
-const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
-  'modifierGrantDomain',
-  ({ map, nodes, cond, data, logic }) => {
-    const { selectSingle, selectMulti, number, toggle, text } = nodes
-    const parent = cond.parent<ModifierGrantUnion>()
-    const { and, or } = logic
-    const { table } = data
-
-    map
-      .set(
-        'ability',
-        selectSingle(
-          ['ability'],
-          'Ability',
-          {
-            kind: 'DATA',
-            relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
-          },
-          {
-            showIf: or([
-              parent.field(['valueDomainCode']).eq('ABILITY_SCORE'),
-              parent.field(['valueDomainCode']).eq('ABILITY_SCORE_MAXIMUM'),
-              parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
-              parent.field(['valueDomainCode']).eq('SAVING_THROW_MODIFIER'),
-              // An attack roll's advantage or disadvantage may cover only attacks made with an ability.
-              and([
-                parent.field(['valueDomainCode']).eq('ATTACK_ROLL'),
-                parent.field(['modifierKind']).eq('ROLL_INFLUENCE')
-              ])
-            ])
-          }
-        )
-      )
-      .set(
-        'skillId',
-        selectSingle(
-          ['skillId'],
-          'Skill',
-          {
-            kind: 'DATA',
-            relationship: table('skills', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          {
-            showIf: parent.field(['valueDomainCode']).eq('SKILL_MODIFIER')
-          }
-        )
-      )
-      .set(
-        'speedId',
-        selectSingle(
-          ['speedId'],
-          'Speed',
-          {
-            kind: 'DATA',
-            relationship: table('speeds', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          {
-            showIf: parent.field(['valueDomainCode']).eq('SPEED')
-          }
-        )
-      )
-      .set(
-        'spellLevel',
-        number(['spellLevel'], 'Spell Level', {
-          showIf: parent.field(['valueDomainCode']).eq('SPELL_SLOT_COUNT')
-        })
-      )
-      .set(
-        'attackDomain',
-        selectSingle(
-          ['attackDomain'],
-          'Attack Domain',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: ATTACK_DOMAIN_OPTIONS
-          },
-          {
-            showIf: or([
-              parent.field(['valueDomainCode']).eq('ATTACK_ROLL'),
-              parent.field(['valueDomainCode']).eq('ATTACKS_AGAINST'),
-              parent.field(['valueDomainCode']).eq('ATTACK_TRAIT'),
-              parent.field(['valueDomainCode']).eq('CRITICAL_HIT_THRESHOLD'),
-              parent.field(['valueDomainCode']).eq('CRITICAL_EXTRA_DICE'),
-              parent.field(['valueDomainCode']).eq('DAMAGE_DIE_REROLL'),
-              parent.field(['valueDomainCode']).eq('DAMAGE')
-            ])
-          }
-        )
-      )
-      .set(
-        'trait',
-        selectSingle(
-          ['trait'],
-          'Trait',
-          { kind: 'INLINE_OPTIONS', options: DAMAGE_DEFENSE_BYPASS_OPTIONS },
-          {
-            showIf: parent.field(['valueDomainCode']).eq('ATTACK_TRAIT'),
-            requiredIf: true
-          }
-        )
-      )
-      .set(
-        'requiresHolderSeesAttacker',
-        toggle(['requiresHolderSeesAttacker'], 'Only Attackers The Holder Can See', {
-          showIf: parent.field(['valueDomainCode']).eq('ATTACKS_AGAINST')
-        })
-      )
-      .set(
-        'exemptAttackerSenseDefinitionIds',
-        selectMulti(
-          ['exemptAttackerSenseDefinitionIds'],
-          'Attackers Seeing Through These Senses Are Unaffected',
-          {
-            kind: 'DATA',
-            relationship: table('senses', { selectColumns: ['id', 'label', 'description'] })
-          },
-          {
-            showIf: parent.field(['valueDomainCode']).eq('ATTACKS_AGAINST'),
-            hiddenBehavior: 'CLEAR'
-          }
-        )
-      )
-      .set(
-        'attackOccasion',
-        selectSingle(
-          ['attackOccasion'],
-          'Only Attacks Made On This Occasion',
-          { kind: 'INLINE_OPTIONS', options: ATTACK_OCCASION_OPTIONS },
-          {
-            showIf: parent.field(['valueDomainCode']).eq('ATTACKS_AGAINST'),
-            hiddenBehavior: 'CLEAR'
-          }
-        )
-      )
-      .set(
-        'againstEffectSource',
-        toggle(['againstEffectSource'], 'Only Attacks Against The Effect Source', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('ATTACK_ROLL'),
-            parent.field(['modifierKind']).eq('ROLL_INFLUENCE')
-          ])
-        })
-      )
-      .set(
-        'againstHeldConditionTypeId',
-        selectSingle(
-          ['againstHeldConditionTypeId'],
-          'Only Attacks Against A Creature Held With Condition',
-          {
-            kind: 'DATA',
-            relationship: table('condition_types', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          {
-            showIf: and([
-              parent.field(['valueDomainCode']).eq('ATTACK_ROLL'),
-              parent.field(['modifierKind']).eq('ROLL_INFLUENCE')
-            ])
-          }
-        )
-      )
-      .set(
-        'proficientOnly',
-        toggle(['proficientOnly'], 'Only Checks Adding Proficiency', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
-            parent.field(['modifierKind']).eq('MINIMUM_ROLL')
-          ])
-        })
-      )
-      .set(
-        'unproficientOnly',
-        toggle(['unproficientOnly'], 'Only Checks Adding No Proficiency', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
-            parent.field(['modifierKind']).eq('BONUS')
-          ])
-        })
-      )
-      .set(
-        'requiresHolderSeesSource',
-        toggle(['requiresHolderSeesSource'], 'Only Effects Whose Source The Holder Can See', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('SAVING_THROW_MODIFIER'),
-            parent.field(['modifierKind']).eq('ROLL_INFLUENCE')
-          ])
-        })
-      )
-      .set(
-        'addsSpellLevel',
-        toggle(['addsSpellLevel'], 'Also Adds The Spell’s Cast Level', {
-          showIf: parent.field(['valueDomainCode']).eq('HEALING_DEALT')
-        })
-      )
-      .set(
-        'usesChargeId',
-        text(['usesChargeId'], 'Charge ID Of The Uses', {
-          showIf: parent.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY')
-        })
-      )
-      .set(
-        'senseDefinitionId',
-        selectSingle(
-          ['senseDefinitionId'],
-          'Sense',
-          {
-            kind: 'DATA',
-            relationship: table('senses', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          {
-            showIf: parent.field(['valueDomainCode']).eq('SENSE_RANGE')
-          }
-        )
-      )
-      .set(
-        'grantedByEffectId',
-        text(['grantedByEffectId'], 'Granted Action Effect ID', {
-          showIf: parent.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION'),
-          requiredIf: true
-        })
-      )
-      .set(
-        'ruleDefinitionId',
-        selectSingle(
-          ['ruleDefinitionId'],
-          'Rule',
-          {
-            kind: 'DATA',
-            relationship: table('reusable_definitions', {
-              selectColumns: ['id', 'label']
-            })
-          },
-          {
-            showIf: parent.field(['valueDomainCode']).eq('SAVING_THROW_MODIFIER')
-          }
-        )
-      )
-      .set(
-        'conditionTypeId',
-        selectSingle(
-          ['conditionTypeId'],
-          'Condition Type',
-          {
-            kind: 'DATA',
-            relationship: table('condition_types', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          {
-            showIf: and([
-              parent.field(['valueDomainCode']).eq('SAVING_THROW_MODIFIER'),
-              parent.field(['modifierKind']).eq('ROLL_INFLUENCE')
-            ])
-          }
-        )
-      )
-  }
-)
+import { offeredOrHeld } from './offeredOrHeld.js'
+import { MODIFIER_GRANT_DOMAIN_NODE_MAP } from './modifierDomain.js'
 
 const modifierPayload = buildNodeMap<ModifierPayload>()
 
 const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
   'modifierGrantPayload',
   ({ map, nodes, cond, data, logic }) => {
+    map.clearWhenHidden([
+      'valueKind',
+      'ability',
+      'skillId',
+      'classId',
+      'rounding',
+      'subtractLevels',
+      'levelsPerStep',
+      'maximum',
+      'count',
+      'faces',
+      'sign',
+      'timing',
+      'facesScaling',
+      'recipient',
+      'countPerCastLevelAbove',
+      'conditionTypeId',
+      'magicSchoolId',
+      'optionEffectId',
+      'label',
+      'creatures',
+      'mayEndInCreature',
+      'blockingBarriers',
+      'costMultiplier',
+      'abilities',
+      'rangeKind',
+      'amountKind',
+      'resetKind',
+      'equalsSpeedId',
+      'numerator',
+      'denominator',
+      'unit',
+      'armorClass',
+      'thresholds',
+      'dropToHitPoints',
+      'negatesKill',
+      'save',
+      'excludes',
+      'maxDamageTaken',
+      'events',
+      'effectIds',
+      'incomingDamageKind',
+      'saveAbilities',
+      'onSaveSuccess',
+      'onSaveFailure',
+      'bonuses',
+      'savingThrow',
+      'attackerCreatureTypeIds',
+      'successImmunity'
+    ])
     const { text, number, toggle, selectSingle, selectMulti, groupArray, groupObject } = nodes
     const parent = cond.parent<ModifierGrantUnion>()
     const local = cond.local()
@@ -373,7 +161,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             options: MODIFIER_VALUE_SOURCE_OPTIONS
           },
           {
-            showIf: and([or([isBonus, isPenalty]), not(isLength)])
+            showIf: and([or([isBonus, isPenalty]), not(isLength)]),
+            requiredIf: true
           }
         )
       )
@@ -390,7 +179,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             showIf: or([
               parent.field(['modifierKind']).eq('ABILITY_MODIFIER_BONUS'),
               and([isBonus, local.field(['valueKind']).eq('ABILITY_MODIFIER')])
-            ])
+            ]),
+            requiredIf: true
           }
         )
       )
@@ -409,7 +199,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             showIf: or([
               local.field(['valueKind']).eq('SKILL_BONUS'),
               parent.field(['valueDomainCode']).eq('CHECKS_AGAINST_HOLDER')
-            ])
+            ]),
+            requiredIf: true
           }
         )
       )
@@ -425,7 +216,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             })
           },
           {
-            showIf: local.field(['valueKind']).eq('CLASS_LEVEL')
+            showIf: local.field(['valueKind']).eq('CLASS_LEVEL'),
+            requiredIf: true
           }
         )
       )
@@ -482,14 +274,16 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'count',
         number(['count'], 'Dice', {
           constraints: { minimum: 1, maximum: MAX_ROLLED_DIE_COUNT },
-          showIf: hasDie
+          showIf: hasDie,
+          requiredIf: true
         })
       )
       .set(
         'faces',
         number(['faces'], 'Die Faces', {
           constraints: { minimum: ROLLED_DIE_FACES[0], maximum: Math.max(...ROLLED_DIE_FACES) },
-          showIf: hasDie
+          showIf: hasDie,
+          requiredIf: true
         })
       )
       .set(
@@ -498,7 +292,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           ['sign'],
           'Add or Subtract',
           { kind: 'INLINE_OPTIONS', options: ROLLED_DIE_SIGN_OPTIONS },
-          { showIf: isRolledDie }
+          { showIf: isRolledDie, requiredIf: true }
         )
       )
       .set(
@@ -525,7 +319,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           ['recipient'],
           'Joins The Damage',
           { kind: 'INLINE_OPTIONS', options: DAMAGE_DIE_RECIPIENT_OPTIONS },
-          { showIf: isDamageDie }
+          { showIf: isDamageDie, requiredIf: true }
         )
       )
       .set(
@@ -543,7 +337,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               }
             ]
           },
-          { showIf: isDamageDie }
+          { showIf: isDamageDie, requiredIf: local.field(['damageTypeId']).empty() }
         )
       )
       .set(
@@ -601,7 +395,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               parent.field(['valueDomainCode']).eq('DAMAGE_IMMUNITY'),
               parent.field(['valueDomainCode']).eq('DAMAGE_VULNERABILITY')
             ]),
-            hiddenBehavior: 'CLEAR'
+            hiddenBehavior: 'CLEAR',
+            requiredIf: true
           }
         )
       )
@@ -650,7 +445,10 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               }
             ]
           },
-          { showIf: parent.field(['valueDomainCode']).eq('DAMAGE_RESISTANCE') }
+          {
+            showIf: parent.field(['valueDomainCode']).eq('DAMAGE_RESISTANCE'),
+            requiredIf: local.field(['damageTypeId']).empty()
+          }
         )
       )
       .set(
@@ -668,7 +466,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             showIf: or([
               parent.field(['valueDomainCode']).eq('CONDITION'),
               parent.field(['valueDomainCode']).eq('CONDITION_IMMUNITY')
-            ])
+            ]),
+            requiredIf: true
           }
         )
       )
@@ -683,7 +482,10 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               selectColumns: ['id', 'label', 'description']
             })
           },
-          { showIf: parent.field(['valueDomainCode']).eq('SPELL_SCHOOL_IMMUNITY') }
+          {
+            showIf: parent.field(['valueDomainCode']).eq('SPELL_SCHOOL_IMMUNITY'),
+            requiredIf: true
+          }
         )
       )
       .set(
@@ -790,7 +592,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             options: RANGE_OPTIONS
           },
           {
-            showIf: parent.field(['modifierKind']).eq('REPLACE_RANGE_KIND')
+            showIf: parent.field(['modifierKind']).eq('REPLACE_RANGE_KIND'),
+            requiredIf: true
           }
         )
       )
@@ -804,7 +607,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             options: SCALING_AMOUNT_OPTIONS.filter((option) => option.code === 'HALF')
           },
           {
-            showIf: parent.field(['modifierKind']).eq('SAVE_SUCCESS_DAMAGE')
+            showIf: parent.field(['modifierKind']).eq('SAVE_SUCCESS_DAMAGE'),
+            requiredIf: true
           }
         )
       )
@@ -846,7 +650,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             options: CHARGE_RESET_OPTIONS
           },
           {
-            showIf: parent.field(['modifierKind']).eq('REPLACE_CHARGE_RESET_KIND')
+            showIf: parent.field(['modifierKind']).eq('REPLACE_CHARGE_RESET_KIND'),
+            requiredIf: true
           }
         )
       )
@@ -916,7 +721,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'bonusAmount',
         number(['amount'], 'Amount', {
           constraints: { minimum: 0 },
-          showIf: and([isBonus, local.field(['valueKind']).eq('FIXED'), not(isLength)])
+          showIf: and([isBonus, local.field(['valueKind']).eq('FIXED'), not(isLength)]),
+          requiredIf: true
         })
       )
       .set(
@@ -931,7 +737,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               and([isPenalty, local.field(['valueKind']).eq('FIXED')])
             ]),
             not(isLength)
-          ])
+          ]),
+          requiredIf: true
         })
       )
       .set(
@@ -961,7 +768,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               selectColumns: ['id', 'label', 'description']
             })
           },
-          { showIf: isSpeedSetValue }
+          { showIf: isSpeedSetValue, requiredIf: local.field(['amount']).empty() }
         )
       )
       .set(
@@ -1007,7 +814,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           () => MODIFIER_ATTACK_DECOY_ARMOR_CLASS_NODE_MAP,
           {
             presentation: 'inline',
-            showIf: parent.field(['valueDomainCode']).eq('ATTACK_DECOYS')
+            showIf: parent.field(['valueDomainCode']).eq('ATTACK_DECOYS'),
+            requiredIf: true
           }
         )
       )
@@ -1082,7 +890,9 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             kind: 'DATA',
             relationship: table('effect_end_events', {
               selectColumns: ['id', 'label', 'description']
-            })
+            }),
+            // The list offers end events, and publication takes any lifecycle code.
+            preserveUnknownOptions: true
           },
           {
             requiredIf: true,
@@ -1094,6 +904,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'effectIds',
         groupArray(['effectIds'], 'Effects', () => EFFECT_ID_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: or([
             parent.field(['valueDomainCode']).eq('END_EVENT_EXEMPTION'),
             parent.field(['valueDomainCode']).eq('DELEGATED_ATTACK')
@@ -1241,6 +1052,7 @@ const MODIFIER_GRANT_SECTIONS = {
 export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
   'modifierGrant',
   ({ map, nodes, cond, logic }) => {
+    map.clearWhenHidden(['payload'])
     const { text, number, selectSingle, groupObject } = nodes
     const local = cond.local()
     const { and, or } = logic
@@ -1254,8 +1066,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
           authoring: { exposure: 'system' }
         })
       )
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'selectionKind',
         selectSingle(
@@ -1277,11 +1089,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
         selectSingle(
           ['valueDomainCode'],
           'Value Domain',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: VALUE_DOMAIN_OPTIONS
-          },
-          { section: MODIFIER_GRANT_SECTIONS.modifier, order: 30 }
+          offeredOrHeld(['valueDomainCode'], VALUE_DOMAIN_OPTIONS, UNPUBLISHABLE_VALUE_DOMAINS),
+          { section: MODIFIER_GRANT_SECTIONS.modifier, order: 30, requiredIf: true }
         )
       )
       .set(
@@ -1289,11 +1098,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
         selectSingle(
           ['modifierKind'],
           'Modifier Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: MODIFIER_KIND_OPTIONS
-          },
-          { section: MODIFIER_GRANT_SECTIONS.modifier, order: 40 }
+          offeredOrHeld(['modifierKind'], MODIFIER_KIND_OPTIONS, UNPUBLISHABLE_MODIFIER_KINDS),
+          { section: MODIFIER_GRANT_SECTIONS.modifier, order: 40, requiredIf: true }
         )
       )
       .set(
@@ -1305,7 +1111,7 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
             kind: 'INLINE_OPTIONS',
             options: MODIFIER_SCOPE_OPTIONS
           },
-          { section: MODIFIER_GRANT_SECTIONS.modifier, order: 50 }
+          { section: MODIFIER_GRANT_SECTIONS.modifier, order: 50, requiredIf: true }
         )
       )
       .set(
@@ -1331,7 +1137,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
             local.field(['valueDomainCode']).eq('DAMAGE'),
             local.field(['valueDomainCode']).eq('SPELL_SLOT_COUNT'),
             local.field(['valueDomainCode']).eq('HEALING_DEALT'),
-            local.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY')
+            local.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY'),
+            local.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION')
           ])
           // Note: CONDITION_IMMUNITY uses payload conditionTypeId only — no domain params needed
         })
@@ -1368,10 +1175,15 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
               local.field(['modifierKind']).eq('ENABLE'),
               or([
                 local.field(['valueDomainCode']).eq('ATTACK_DECOYS'),
+                local.field(['valueDomainCode']).eq('DAMAGE_INTERCEPTION'),
+                local.field(['valueDomainCode']).eq('DELEGATED_ATTACK'),
+                local.field(['valueDomainCode']).eq('END_EVENT_EXEMPTION'),
+                local.field(['valueDomainCode']).eq('INCOMING_DAMAGE'),
                 local.field(['valueDomainCode']).eq('INCOMING_ATTACK_GATE')
               ])
             ])
-          ])
+          ]),
+          requiredIf: true
         })
       )
       .set(

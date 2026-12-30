@@ -218,6 +218,30 @@ function invalidMechanicPayload(kind: Kind, payload: Payload): Payload {
   return Object.fromEntries(Object.entries(changed))
 }
 
+/** The payload with no growth stated on its damage, as a draft the author never scaled. */
+function withoutGrowth(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutGrowth)
+  if (typeof value !== 'object' || value === null) return value
+  const record = Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, withoutGrowth(item)])
+  )
+  if (record.effectKind !== 'DAMAGE') return record
+  const { scalingKind, scalingSource, levels, breakpoints, classId, min, max, ...rest } = record
+  // The table held the dice, so an unscaled one states them itself.
+  return { ...rest, diceConfig: '8d6' }
+}
+
+/** The same record with NONE stated where the draft left growth blank. */
+function withGrowthStated(value: unknown, identity: object): object {
+  const state = (item: unknown): unknown => {
+    if (Array.isArray(item)) return item.map(state)
+    if (typeof item !== 'object' || item === null) return item
+    const record = Object.fromEntries(Object.entries(item).map(([key, held]) => [key, state(held)]))
+    return record.effectKind === 'DAMAGE' ? { ...record, scalingKind: 'NONE' } : record
+  }
+  return { ...Object(state(value)), ...identity }
+}
+
 function storedState(t: Fixture['t']) {
   return t.run(async (ctx) => ({
     roots: await ctx.db.query('authoredRoots').collect(),
@@ -278,6 +302,29 @@ function readPublished(t: Fixture['t'], kind: Kind, subjectId: string, userId: s
 }
 
 describe('Authored publication journeys (AUTHORING-13)', () => {
+  it('publishes NONE for damage whose growth was left blank', async () => {
+    const { t, first } = await fixture()
+    const copy = await first.caller.mutation(api.content.drafts.duplicate, {
+      subjectKind: 'SPELL',
+      subjectId: sourceIds.SPELL
+    })
+    const payload = withoutGrowth(copy.payload) as Payload
+    expect(JSON.stringify(payload)).not.toContain('scalingKind')
+    const draft = await saveDraft(first.caller, copy, { payload })
+    await publishAs(first.caller, 'SPELL', draft)
+
+    const stored = await readPublished(t, 'SPELL', draft.subjectId, first.userId)
+    expect(JSON.stringify(stored.document)).toContain('"scalingKind":"NONE"')
+    expect(stored.document).toMatchObject(
+      withGrowthStated(payload, {
+        id: draft.subjectId,
+        userId: first.userId,
+        status: 'ACTIVE'
+      })
+    )
+    expect(stored.compilation).toEqual(stored.expected)
+  })
+
   it('validates and compiles every domain at publication, replaces document and compilation together, and recompiles Equipment and Race descendants', async () => {
     const { t, first, second } = await fixture()
     const published = new Map<Kind, { draft: AuthoredDraftResult; payload: Payload }>()

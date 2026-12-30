@@ -29,7 +29,7 @@ import {
   dnd5eUnsupportedPlanUnderTest,
   type Dnd5eAuthoredOutcome
 } from './effectActionOutcomes.js'
-import { type BoundedDiceTerm } from './effectActionScalingFacts.js'
+import { type BoundedDiceTerm } from '@artificer-toolkit/shared/rolls'
 
 /** The target every outcome proposal reads: the target actor and its state checksum. */
 export const DND5E_OUTCOME_TARGET = {

@@ -193,9 +193,14 @@ export function SelectField({
   required,
   readOnly,
   data,
+  blankMeans,
   changePending,
   onChangeRequest
-}: AppSelectFieldProps & AppStructuralFieldProps<string | undefined>) {
+}: AppSelectFieldProps &
+  AppStructuralFieldProps<string | undefined> & {
+    /** A stored value that reads as blank; a control that has one can be cleared. */
+    blankMeans?: string
+  }) {
   const field = useFieldContext<string | undefined>()
 
   return (
@@ -206,7 +211,8 @@ export function SelectField({
       required={required}
       data={uniqueSelectOptions(data)}
       name={field.name}
-      value={field.state.value ?? null}
+      value={field.state.value === blankMeans ? null : (field.state.value ?? null)}
+      clearable={blankMeans !== undefined && !readOnly}
       error={error ?? getFieldError(field)}
       readOnly={readOnly}
       disabled={readOnly || changePending}

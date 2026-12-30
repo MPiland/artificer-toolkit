@@ -1,6 +1,6 @@
 import type { ActorRelationshipModuleAuthored } from '#authored'
 import { LENGTH_UNIT_OPTIONS } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import { CHECK_CHOICE_NODE_MAP, ESCAPE_DC_NODE_MAP } from './check.js'
 import { EFFECT_ID_NODE_MAP } from '../../shared/maps/index.js'
@@ -13,6 +13,19 @@ const actorRelationshipModule = buildNodeMap<AllUnionFields<ActorRelationshipMod
 export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define(
   'actorRelationshipModule',
   ({ map, nodes, cond, logic: { or }, data }) => {
+    map.clearWhenHidden([
+      'actionEffectIds',
+      'influence',
+      'amount',
+      'unit',
+      'activation',
+      'checks',
+      'dc',
+      'actorKinds',
+      'capabilityDefinitionIds',
+      'conditionIds',
+      'whenResolvedAttackD20Mode'
+    ])
     const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
     const local = cond.local()
     const { table } = data
@@ -27,8 +40,8 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
     ])
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'kind',
         selectSingle(['kind'], 'Module', {

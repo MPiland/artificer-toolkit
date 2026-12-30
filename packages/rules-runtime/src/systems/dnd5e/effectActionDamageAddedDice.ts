@@ -6,6 +6,7 @@ import {
   type DamageAddedDieDto
 } from '@artificer-toolkit/schema/shared/d20AddedDice'
 import { DND5E_SYSTEM_ID } from './characterActionCapabilityDiscovery.js'
+import { type BoundedDiceTerm } from '@artificer-toolkit/shared/rolls'
 import {
   DND5E_DAMAGE_PROPOSAL_OPERATION_KEY,
   DND5E_DAMAGE_REDUCTION_OPERATION_KEY,
@@ -22,11 +23,7 @@ import {
   multipliedDamage,
   rolledDiceNodes
 } from './effectActionOutcomeNodes.js'
-import {
-  boundedDiceTerm,
-  type BoundedDiceTerm,
-  type Dnd5eEffectScalingFacts
-} from './effectActionScalingFacts.js'
+import { boundedDiceTerm, type Dnd5eEffectScalingFacts } from './effectActionScalingFacts.js'
 
 /**
  * A critical hit rolls every damage die of the attack's hit damage twice and adds the modifier

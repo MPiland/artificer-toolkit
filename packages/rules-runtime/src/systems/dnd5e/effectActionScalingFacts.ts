@@ -3,8 +3,7 @@ import { CharacterRuleActionUnsupportedCompilationError } from '../../characterR
 import {
   isBoundedDiceTerm,
   readBoundedDice,
-  type BoundedDice,
-  type BoundedDiceTerm
+  type BoundedDice
 } from '@artificer-toolkit/shared/rolls'
 import {
   damageAddedDiceDtoSchema,
@@ -332,8 +331,6 @@ function parseResolvedOutcomeExpressions(value: RuleValue | undefined): Record<s
   }
   return Object.fromEntries(entries.sort(([left], [right]) => left.localeCompare(right)))
 }
-
-export type { BoundedDice, BoundedDiceTerm }
 
 export function parseBoundedDiceConfiguration(value: unknown): BoundedDice {
   if (typeof value !== 'string') unsupported('D&D dice configuration is unavailable.')

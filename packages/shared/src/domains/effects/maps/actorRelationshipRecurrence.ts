@@ -1,6 +1,6 @@
 import type { ActorRelationshipAuthored } from '#authored'
 import { EFFECT_KIND } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/index.js'
 import { PATH_LIFECYCLE_TURN_ANCHOR_NODE_MAP } from './pathLifecycleTurnAnchor.js'
@@ -15,11 +15,12 @@ const actorRelationshipRecurrenceOutcome =
 const ACTOR_RELATIONSHIP_RECURRENCE_OUTCOME_NODE_MAP = actorRelationshipRecurrenceOutcome.define(
   'actorRelationshipRecurrenceOutcome',
   ({ map, nodes, cond, data }) => {
+    map.clearWhenHidden(['damageTypeId', 'valueKind', 'scalingKind'])
     const { text, selectSingle } = nodes
     const local = cond.local()
     const dealsDamage = local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'effectKind',
         selectSingle(

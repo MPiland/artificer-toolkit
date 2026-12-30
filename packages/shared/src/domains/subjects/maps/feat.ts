@@ -6,7 +6,13 @@ import {
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  type NodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import type { FacetAuthored, FeatAuthored } from '#authored'
 
 const featNode = buildNodeMap<FeatAuthored>()
@@ -29,7 +35,7 @@ export const FEAT_NODE_MAP = featNode.define('feat', ({ map, nodes }) => {
   const { text, richText, groupArray, groupObject } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'label',
       text(['label'], 'Name', {
@@ -96,7 +102,8 @@ export const FEAT_NODE_MAP = featNode.define('feat', ({ map, nodes }) => {
       groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: FEAT_SECTIONS.features,
-        order: 10
+        order: 10,
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
     .set('userId', text(['userId'], 'User ID'))

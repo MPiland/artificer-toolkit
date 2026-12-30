@@ -31,7 +31,11 @@ function homebrewFacts(selectionKind: string, results: unknown[]) {
         effects: [
           {
             id: 'homebrew-effect',
-            invocation: { kind: 'ACTION', triggerCode: 'ACTIVATED' },
+            invocation: {
+              kind: 'ACTION',
+              triggerCode: 'ACTIVATED',
+              range: { id: 'homebrew-range', rangeKind: 'TOUCH' }
+            },
             paths: [{ id: 'homebrew-path', pathCode: 'ON_USE', selectionKind, results }]
           }
         ]
@@ -105,5 +109,45 @@ describe('source facts for a path with several result blocks', () => {
     expect(conditionTypes).toMatchObject({
       options: conditionIds.map((value) => expect.objectContaining({ value }))
     })
+  })
+
+  it.each([
+    ['DURATION', 'predicateDurationKind', ['HOUR', 'MINUTE']],
+    ['RANGE', 'predicateRangeKind', ['TOUCH']]
+  ])('filters %s kinds to what the selected feature holds', async (predicateCode, nodeId, held) => {
+    const { rows } = homebrewFacts('FIXED', blocks)
+    const reader = createNodeRuntimeSourceReader({
+      coreCodes: dnd5eCoreCodeAdapter.lists,
+      system: srdSystemRecord,
+      readAuthoredRows: (table) => (rows as Record<string, never[]>)[table] ?? [],
+      readReusableDefinitions: async () => []
+    })
+
+    const resolved = await resolveNodeRuntime(reader, {
+      mapId: 'facet',
+      systemId: srdSystemRecord.id,
+      values: {
+        groups: [
+          {
+            contexts: [
+              {
+                subject: 'FEATURE',
+                authoringModeKind: 'SELECTED',
+                featureIds: ['homebrew-feature'],
+                conditions: [{ kind: 'PREDICATE', predicateCode, authoringModeKind: 'SELECTED' }]
+              }
+            ]
+          }
+        ]
+      }
+    })
+
+    const select = resolved.scopes
+      .flatMap((scope) => scope.steps.flatMap((step) => step.sections))
+      .flatMap((section) => section.nodes)
+      .find((node) => node.id === nodeId && node.visible)
+    const offered = select && 'options' in select ? select.options.map(({ value }) => value) : []
+
+    expect(offered.sort()).toEqual(held)
   })
 })

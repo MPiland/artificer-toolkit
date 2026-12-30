@@ -1,6 +1,6 @@
 import type { FeatureRollDefinitionAuthored } from '#authored'
 import type { DiceExpression } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 const diceExpression = buildNodeMap<DiceExpression>()
 
@@ -51,6 +51,6 @@ export const FEATURE_ROLL_DEFINITION_NODE_MAP = rollDefinition.define(
         })
       )
       .set('chargeCost', number(['chargeCost'], 'Charge Cost'))
-      .set('order', number(['order'], 'Order'))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
   }
 )

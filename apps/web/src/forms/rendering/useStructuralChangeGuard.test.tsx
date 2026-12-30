@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor, render, screen } from '@testing-library/react'
+import { MantineProvider } from '@mantine/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ResolvedNodeClearableForm } from '../node-map/nodeFormUtils'
 
@@ -12,6 +13,7 @@ vi.mock('convex/react', () => ({ useConvex: mocks.useConvex }))
 vi.mock('@mantine/notifications', () => ({
   notifications: { show: mocks.notification }
 }))
+import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmationModal'
 import { useStructuralChangeGuard } from './useStructuralChangeGuard'
 
 function createForm(): ResolvedNodeClearableForm<Record<string, unknown>> {
@@ -218,6 +220,41 @@ describe('useStructuralChangeGuard', () => {
     expect(commit).not.toHaveBeenCalled()
     expect(form.setFieldValue).not.toHaveBeenCalled()
     expect(form.state.values).toEqual(values)
+  })
+
+  it('names the fields the confirmation is about to clear', async () => {
+    mocks.nativeQuery.mockResolvedValue({
+      clearedLabels: ['Amount', 'Scaling'],
+      clearedPaths: [['amount'], ['scaling']],
+      refusedPaths: [],
+      values: {}
+    })
+    const form: ResolvedNodeClearableForm<Record<string, unknown>> = {
+      setFieldValue: vi.fn(),
+      state: { values: { durationKind: 'MINUTES', amount: 10, scaling: { breakpoints: [{}] } } }
+    }
+    const { result } = renderHook(() =>
+      useStructuralChangeGuard({ form, rootMapId: 'duration', rootSystemId: 'system-5e' })
+    )
+    act(() => {
+      result.current.request({
+        commit: vi.fn(),
+        fieldName: 'durationKind',
+        label: 'Duration Kind',
+        nextValue: 'INSTANTANEOUS'
+      })
+    })
+    await waitFor(() => expect(result.current.confirmation).toBeDefined())
+
+    render(
+      <MantineProvider>
+        <StructuralChangeConfirmationModal guard={result.current} />
+      </MantineProvider>
+    )
+
+    expect(
+      await screen.findByText('Changing Duration Kind will clear Amount and Scaling.')
+    ).toBeInTheDocument()
   })
 
   it('does not apply child-map changes without a native client', async () => {

@@ -10,7 +10,12 @@ import {
   SCALING_AMOUNT_OPTIONS
 } from '#core'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  type NodeMap,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import type { AllUnionFields } from 'type-fest'
 
 type ProficiencyGrantUnion = AllUnionFields<ProficiencyGrantAuthored>
@@ -24,20 +29,35 @@ const proficiencyNodeMap = buildNodeMap<ProficiencyGrantUnion>()
 export const PROFICIENCY_NODE_MAP = proficiencyNodeMap.define(
   'proficiencyGrant',
   ({ map, nodes, cond, logic, data }) => {
+    map.clearWhenHidden([
+      'count',
+      'selectionDuplicatePolicy',
+      'skillIds',
+      'abilities',
+      'languageIds',
+      'equipmentIds',
+      'category',
+      'properties'
+    ])
     const { text, number, selectSingle, selectMulti, groupObject } = nodes
     const { and, or } = logic
     const local = cond.local()
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'selectionKind',
-        selectSingle(['selectionKind'], 'Selection Kind', {
-          kind: 'INLINE_OPTIONS',
-          options: AUTHORING_SELECTION_OPTIONS
-        })
+        selectSingle(
+          ['selectionKind'],
+          'Selection Kind',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: AUTHORING_SELECTION_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'count',

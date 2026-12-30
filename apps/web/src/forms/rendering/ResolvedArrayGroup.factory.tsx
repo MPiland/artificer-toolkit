@@ -20,7 +20,12 @@ import {
   resolveAuthoringTextStyle
 } from './authoringPresentationAdapter'
 import { useAuthoringPresentationContext } from './useAuthoringPresentationContext'
-import { getCollectionItemIdentity, moveAndRenumberCollectionRows } from './collectionOrdering'
+import {
+  getCollectionItemIdentity,
+  moveAndRenumberCollectionRows,
+  getRowOrderPath,
+  restateRowOrder
+} from './collectionOrdering'
 import {
   ManualCollectionOrderingProvider,
   ManualCollectionOrderingRow
@@ -174,6 +179,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                                   typeof field.pushValue
                                 >[0]
                               )
+                              restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
                               if (usesDrawerEditor) {
                                 setGroupEditor({
                                   fieldName: String(fieldName),
@@ -209,10 +215,12 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                           index
                         ])
                         const rowId = `${rowPrefix}:${getGroupRowKey(row, index)}`
+                        // A drawer row has no inline body, so it is never open on the page.
                         const isRowExpanded =
-                          collection.rowExpansion === 'expanded' ||
-                          expandedInlineRowIds.has(rowId) ||
-                          (renderAllSteps && rows.length === 1 && !usesCompactTable)
+                          !usesDrawerEditor &&
+                          (collection.rowExpansion === 'expanded' ||
+                            expandedInlineRowIds.has(rowId) ||
+                            (renderAllSteps && rows.length === 1 && !usesCompactTable))
                         const rowLabel = getCollectionRowLabel(node, row, index, rowScopeOf(index))
                         const rowBodyId = `authoring-group-row-${toCollectionDomId(rowId)}`
                         const usesFlatRow = usesFlatRows || usesCompactRows
@@ -397,6 +405,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                       onClick={() => {
                         if (groupRemoval?.rowIndex !== undefined) {
                           field.removeValue(groupRemoval.rowIndex)
+                          restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
                         }
                         setGroupRemoval(undefined)
                       }}

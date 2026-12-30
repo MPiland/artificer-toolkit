@@ -17,7 +17,9 @@ import { rolledDieShape } from '../shared/d20AddedDice.js'
 import {
   MAX_ROLLED_DIE_COUNT,
   MODIFIER_ROUNDING,
-  ROLLED_DIE_FACES
+  ROLLED_DIE_FACES,
+  UNPUBLISHABLE_MODIFIER_KINDS,
+  UNPUBLISHABLE_VALUE_DOMAINS
 } from '@artificer-toolkit/shared/core'
 import { amountBonusDtoSchema } from '../effects/heal.js'
 import { installedModifierGrantKinds } from '../systems/installedSystemSchemas.js'
@@ -1436,6 +1438,16 @@ const buildModifierDomainUnions = () => {
   )
 }
 
+/** Every domain and kind a published modifier can take. */
+export function publishableModifierPairs() {
+  return buildModifierGrantVariants()
+    .map((variant) => ({
+      valueDomainCode: variant.shape.valueDomainCode._zod.def.values[0],
+      modifierKind: variant.shape.modifierKind._zod.def.values[0]
+    }))
+    .filter((pair) => !unsupportedModifierMessage(pair))
+}
+
 /** A kind with no variant, such as SENSE_RANGE SET_VALUE, still gets the "not supported yet" message. */
 function unsupportedModifierKindError(issue: { input?: unknown }): string | undefined {
   const { input } = issue
@@ -1466,24 +1478,12 @@ function unsupportedModifierKindError(issue: { input?: unknown }): string | unde
  */
 const UNSUPPORTED_MODIFIERS = new Set([
   'SAVE_DC SET_VALUE',
-  'PROFICIENCY_BONUS BONUS',
-  'PROFICIENCY_BONUS SET_VALUE',
-  'CHARGE_LIMIT MODIFY_CHARGE_LIMIT',
-  'CHARGE_LIMIT SET_VALUE',
-  'DURATION SET_VALUE',
-  'DURATION REPLACE_DURATION_KIND',
-  'SHAPE REPLACE_SHAPE_KIND',
-  'SPELL_SLOT_COUNT BONUS',
-  'SPELL_SLOT_COUNT SET_VALUE',
-  'SPELL_SLOT_LEVEL_MAX SET_VALUE',
-  'SPELLS_KNOWN BONUS',
-  'SPELLS_KNOWN SET_VALUE',
-  'SPELLS_PREPARED BONUS',
-  'SPELLS_PREPARED SET_VALUE',
   'ACTION_COUNT BONUS',
   'BONUS_ACTION_COUNT BONUS',
   'REACTION_COUNT BONUS'
 ])
+
+const isListed = (codes: readonly string[], code: string) => codes.includes(code)
 
 function unsupportedModifierMessage(value: {
   valueDomainCode: string
@@ -1497,9 +1497,8 @@ function unsupportedModifierMessage(value: {
     return `${label} modifiers are not supported yet; use a bonus or penalty.`
   if (
     UNSUPPORTED_MODIFIERS.has(label) ||
-    value.modifierKind === 'REPLACE_DAMAGE_TYPE' ||
-    value.valueDomainCode === 'MOVEMENT_MODE' ||
-    value.valueDomainCode === 'ATTRIBUTE' ||
+    isListed(UNPUBLISHABLE_VALUE_DOMAINS, value.valueDomainCode) ||
+    isListed(UNPUBLISHABLE_MODIFIER_KINDS, value.modifierKind) ||
     (value.valueDomainCode === 'CONDITION' && value.modifierKind === 'REMOVE_OPTION')
   )
     return `${label} modifiers are not supported yet.`

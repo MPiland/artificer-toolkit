@@ -11,6 +11,7 @@ const endEffectsSelector = buildNodeMap<AllUnionFields<EndEffectsSelectorAuthore
 const END_EFFECTS_SELECTOR_NODE_MAP = endEffectsSelector.define(
   'endEffectsSelector',
   ({ map, nodes, data, cond }) => {
+    map.clearWhenHidden(['conditionIds', 'limit', 'level'])
     const { selectSingle, selectMulti, number } = nodes
     const local = cond.local()
     map

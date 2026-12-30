@@ -30,7 +30,10 @@ import {
   AUTHORING_ACTION_PRESENTATIONS,
   buildNodeMap,
   buildRegistryOptionGroups,
-  type NodeMap
+  type NodeMap,
+  type ConditionIfExpr,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
 } from '#utils'
 
 const weightNode = buildNodeMap<WeightAuthored>()
@@ -38,12 +41,17 @@ const weightNode = buildNodeMap<WeightAuthored>()
 export const WEIGHT_NODE_MAP = weightNode.define('weight', ({ map, nodes }) => {
   const { number, selectSingle } = nodes
 
-  map.set('amount', number(['amount'], 'Amount')).set(
+  map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
     'unit',
-    selectSingle(['unit'], 'Unit', {
-      kind: 'INLINE_OPTIONS',
-      options: MEASUREMENT_UNIT_OPTIONS
-    })
+    selectSingle(
+      ['unit'],
+      'Unit',
+      {
+        kind: 'INLINE_OPTIONS',
+        options: MEASUREMENT_UNIT_OPTIONS
+      },
+      { requiredIf: true }
+    )
   )
 })
 
@@ -52,12 +60,17 @@ const capacityNode = buildNodeMap<CapacityAuthored>()
 export const CAPACITY_NODE_MAP = capacityNode.define('capacity', ({ map, nodes }) => {
   const { number, selectSingle } = nodes
 
-  map.set('amount', number(['amount'], 'Amount')).set(
+  map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
     'unit',
-    selectSingle(['unit'], 'Unit', {
-      kind: 'INLINE_OPTIONS',
-      options: MEASUREMENT_UNIT_OPTIONS
-    })
+    selectSingle(
+      ['unit'],
+      'Unit',
+      {
+        kind: 'INLINE_OPTIONS',
+        options: MEASUREMENT_UNIT_OPTIONS
+      },
+      { requiredIf: true }
+    )
   )
 })
 
@@ -69,7 +82,7 @@ export const ITEM_CAPACITY_NODE_MAP = itemCapacityNode.define(
     const { number, selectMulti } = nodes
     const { table } = data
 
-    map.set('amount', number(['amount'], 'Amount')).set(
+    map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
       'equipmentIds',
       selectMulti(['equipmentIds'], 'Counted Equipment', {
         kind: 'DATA',
@@ -87,7 +100,7 @@ export const COST_NODE_MAP = costNode.define('cost', ({ map, nodes, data }) => {
   const { number, selectSingle } = nodes
   const { table } = data
 
-  map.set('amount', number(['amount'], 'Amount')).set(
+  map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
     'currencyId',
     selectSingle(['currencyId'], 'Currency', {
       kind: 'DATA',
@@ -114,7 +127,7 @@ export const CONTAINS_NODE_MAP = containsNode.define('contains', ({ map, nodes, 
         })
       })
     )
-    .set('quantity', number(['quantity'], 'Quantity'))
+    .set('quantity', number(['quantity'], 'Quantity', { requiredIf: true }))
 })
 
 type EquipmentMapAuthored = EquipmentAuthored | EquipmentVariantAuthored
@@ -227,6 +240,10 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
     const { not } = logic
     const isVariant = local.field(['category']).eq(EQUIPMENT_CATEGORY_CODE.VARIANT)
     const isBaseEquipment = not(isVariant)
+    // "Not a variant" holds while the category is blank, so a base item's own fields also wait for a
+    // chosen category. A field that already holds a value stays shown.
+    const showsBaseField = (held: ConditionIfExpr) =>
+      logic.and([isBaseEquipment, logic.or([not(local.field(['category']).empty()), held])])
 
     const equipmentPropertyOptionGroups = buildRegistryOptionGroups(
       EQUIPMENT_PROPERTY_REGISTRY,
@@ -237,7 +254,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
 
     map
       .set('kind', text(['kind'], 'Kind', { authoring: { exposure: 'system' } }))
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'label',
         text(['label'], 'Name', {
@@ -262,7 +279,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           {
             section: EQUIPMENT_SECTIONS.properties,
             order: 20,
-            showIf: isBaseEquipment,
+            showIf: showsBaseField(local.holds(['attributes'])),
             hiddenBehavior: 'CLEAR'
           }
         )
@@ -274,7 +291,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.economy,
           order: 10,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['cost'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -284,7 +301,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.economy,
           order: 20,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['weight'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -312,7 +329,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.properties,
           order: 30,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['capacity'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -322,7 +339,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.properties,
           order: 35,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['itemCapacity'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -384,7 +401,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
         number(['armorClass'], 'Armor Class', {
           section: EQUIPMENT_SECTIONS.properties,
           order: 90,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['armorClass'])),
           hiddenBehavior: 'CLEAR',
           // D143: armor and shields author their Armor Class.
           requiredIf: logic.or([
@@ -399,7 +416,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.contents,
           order: 10,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['contains'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -408,7 +425,8 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
         groupArray(['features'], 'Features', () => EQUIPMENT_FEATURE_NODE_MAP, {
           presentation: 'branch',
           section: EQUIPMENT_SECTIONS.features,
-          order: 10
+          order: 10,
+          authoring: ARRANGED_COLLECTION_AUTHORING
         })
       )
       .set(
@@ -446,7 +464,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
             kind: 'INLINE_OPTIONS',
             options: EQUIPMENT_CATEGORY_OPTIONS
           },
-          { section: EQUIPMENT_SECTIONS.properties, order: 10 }
+          { section: EQUIPMENT_SECTIONS.properties, order: 10, requiredIf: true }
         )
       )
       .set(

@@ -1,5 +1,10 @@
 import { FEATURE_ATTRIBUTE_OPTIONS, FEATURE_SECTION_OPTIONS } from '#core'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import type { FeatureAuthored, FeatureOptionChoice } from '#authored'
 import {
   EFFECT_NODE_MAP,
@@ -87,19 +92,23 @@ export const FEATURE_BASICS_NODE_MAP = feature.define('featureBasics', ({ map, n
     )
     .set(
       'order',
-      number(['order'], 'Order', { section: FEATURE_BASICS_SECTIONS.basics, order: 30 })
+      number(['order'], 'Order', {
+        ...SYSTEM_FIELD_AUTHORING,
+        section: FEATURE_BASICS_SECTIONS.basics,
+        order: 30
+      })
     )
 })
 
 /** The Feature editor; a Creature's also authors versatile grips and option action references. */
 function defineFeatureNodeMap(mapId: string, creature: boolean) {
-  return feature.define(mapId, ({ map, nodes, cond, data }) => {
+  return feature.define(mapId, ({ map, nodes, logic, cond, data }) => {
     const { text, richText, selectMulti, selectSingle, groupArray, groupObject, number } = nodes
     const local = cond.local()
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('label', text(['label'], 'Name', { section: FEATURE_SECTIONS.basics, order: 10 }))
       .set(
         'description',
@@ -144,11 +153,19 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           order: 50
         })
       )
-      .set('order', number(['order'], 'Order', { section: FEATURE_SECTIONS.basics, order: 60 }))
+      .set(
+        'order',
+        number(['order'], 'Order', {
+          ...SYSTEM_FIELD_AUTHORING,
+          section: FEATURE_SECTIONS.basics,
+          order: 60
+        })
+      )
     const effects = {
       presentation: 'branch',
       section: FEATURE_SECTIONS.effects,
-      order: 10
+      order: 10,
+      authoring: ARRANGED_COLLECTION_AUTHORING
     } as const
     map.set(
       'effects',
@@ -189,7 +206,11 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           presentation: 'inline',
           section: FEATURE_SECTIONS.usage,
           order: 20,
-          showIf: local.field(['attributes']).contains(['LIMITED_USE'])
+          // Compile reads held charges with or without the attribute (Relentless Rage).
+          showIf: logic.or([
+            local.field(['attributes']).contains(['LIMITED_USE']),
+            local.holds(['charges'])
+          ])
         })
       )
       .set(
@@ -248,7 +269,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           {
             presentation: 'branch',
             section: FEATURE_SECTIONS.options,
-            order: 20
+            order: 20,
+            authoring: ARRANGED_COLLECTION_AUTHORING
           }
         )
       )

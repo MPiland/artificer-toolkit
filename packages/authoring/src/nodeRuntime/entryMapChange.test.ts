@@ -77,8 +77,10 @@ describe('a path whose selection kind an editor changes', () => {
 
     const { cleared, results } = await clearedUnder(path, changed, spell)
 
+    // A roll table's own die and lookup go with it.
+    const tableFields = from === 'ROLL_TABLE' ? ['dieConfig', 'rollTableKind'] : []
     // Once, at the list: none of its entries is listed beside it.
-    expect(cleared).toEqual([[...path, 'results']])
+    expect(cleared).toEqual([...tableFields, 'results'].map((field) => [...path, field]))
     expect(results).toBeUndefined()
   })
 

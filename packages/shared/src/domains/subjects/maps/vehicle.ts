@@ -1,6 +1,11 @@
 import { VEHICLE_CATEGORY_OPTIONS } from '#core'
 import { COST_NODE_MAP, FEATURE_NODE_MAP, WEIGHT_NODE_MAP } from '#maps'
-import { AUTHORED_LIMITS, buildNodeMap } from '#utils'
+import {
+  AUTHORED_LIMITS,
+  buildNodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import type { DetailAuthored, VehicleAuthored } from '#authored'
 
 const VEHICLE_STEPS = {
@@ -27,10 +32,10 @@ export const VEHICLE_DETAIL_NODE_MAP = detailNode.define('vehicleDetail', ({ map
   const { text, richText, number } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set('label', text(['label'], 'Label'))
     .set('description', richText(['description'], 'Description'))
-    .set('order', number(['order'], 'Order'))
+    .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
 })
 
 const vehicleNode = buildNodeMap<VehicleAuthored>()
@@ -46,7 +51,7 @@ export const VEHICLE_NODE_MAP = vehicleNode.define('vehicle', ({ map, nodes, dat
   )
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'label',
       text(['label'], 'Name', {
@@ -165,7 +170,8 @@ export const VEHICLE_NODE_MAP = vehicleNode.define('vehicle', ({ map, nodes, dat
       groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: VEHICLE_SECTIONS.features,
-        order: 10
+        order: 10,
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
     .set(

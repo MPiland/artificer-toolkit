@@ -108,6 +108,28 @@ export const MODIFIER_ROUNDING_OPTIONS: readonly CoreMeta<ModifierRounding>[] = 
   { code: MODIFIER_ROUNDING.UP, label: 'Round up' }
 ]
 
+/** Domains and kinds publication refuses in every combination, so authoring does not offer them. */
+export const UNPUBLISHABLE_VALUE_DOMAINS: readonly ValueDomainCode[] = [
+  'TEMPORARY_HIT_POINTS',
+  'PROFICIENCY_BONUS',
+  'MOVEMENT_MODE',
+  'DURATION',
+  'SHAPE',
+  'SPELL_SLOT_COUNT',
+  'SPELL_SLOT_LEVEL_MAX',
+  'SPELLS_KNOWN',
+  'SPELLS_PREPARED',
+  'CHARGE_LIMIT',
+  'ATTRIBUTE'
+]
+
+export const UNPUBLISHABLE_MODIFIER_KINDS: readonly ModifierKind[] = [
+  'REPLACE_DAMAGE_TYPE',
+  'MODIFY_CHARGE_LIMIT',
+  'REPLACE_DURATION_KIND',
+  'REPLACE_SHAPE_KIND'
+]
+
 export const MODIFIER_KIND_REGISTRY: Record<ModifierKind, ModifierTypeOption> = {
   BONUS: {
     code: MODIFIER_KIND.BONUS,

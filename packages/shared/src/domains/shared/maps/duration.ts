@@ -1,6 +1,6 @@
 import type { DurationAuthored } from '#authored'
 import { DURATION_OPTIONS } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, type ConditionIfExpr } from '#utils'
 import { createBreakpointScalingNodeMap } from './scaling.js'
 
 type DurationValueAuthored = {
@@ -29,27 +29,39 @@ const DURATION_SCALING_NODE_MAP = createBreakpointScalingNodeMap(
 )
 
 export const DURATION_NODE_MAP = duration.define('duration', ({ map, nodes, cond, logic }) => {
+  map.clearWhenHidden(['amount', 'scaling'])
   const local = cond.local()
-  const { and, not } = logic
+  const { and, not, or } = logic
+  // Only a kind with a length takes these. A field that already holds a value stays shown while the
+  // kind is blank.
+  const timed = (held: ConditionIfExpr) =>
+    and([
+      not(local.field(['durationKind']).eq('INSTANTANEOUS')),
+      not(local.field(['durationKind']).eq('UNTIL_DISPELLED')),
+      or([not(local.field(['durationKind']).empty()), held])
+    ])
 
   const { selectSingle, number, groupObject } = nodes
 
   map
     .set(
       'durationKind',
-      selectSingle(['durationKind'], 'Duration Kind', {
-        kind: 'INLINE_OPTIONS',
-        options: DURATION_OPTIONS
-      })
+      selectSingle(
+        ['durationKind'],
+        'Duration Kind',
+        {
+          kind: 'INLINE_OPTIONS',
+          options: DURATION_OPTIONS
+        },
+        { requiredIf: true }
+      )
     )
     .set(
       'amount',
       number(['amount'], 'Amount', {
         order: 2,
-        showIf: and([
-          not(local.field(['durationKind']).eq('INSTANTANEOUS')),
-          not(local.field(['durationKind']).eq('UNTIL_DISPELLED'))
-        ])
+        showIf: timed(local.holds(['amount'])),
+        requiredIf: true
       })
     )
     .set(
@@ -57,10 +69,7 @@ export const DURATION_NODE_MAP = duration.define('duration', ({ map, nodes, cond
       groupObject(['scaling'], 'Scaling', () => DURATION_SCALING_NODE_MAP, {
         presentation: 'inline',
         order: 3,
-        showIf: and([
-          not(local.field(['durationKind']).eq('INSTANTANEOUS')),
-          not(local.field(['durationKind']).eq('UNTIL_DISPELLED'))
-        ])
+        showIf: timed(local.holds(['scaling']))
       })
     )
 })
