@@ -141,6 +141,7 @@ export const blinkDog: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.actionId(48, 7), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

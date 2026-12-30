@@ -110,7 +110,7 @@ export const solar: CreatureAuthored = {
         id: S.actionId(256, 207),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 4
       },
       effects: [

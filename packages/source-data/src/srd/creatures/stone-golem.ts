@@ -98,6 +98,7 @@ export const stoneGolem: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(265, 4)).id, cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(265, 207),

@@ -206,6 +206,7 @@ export const youngSilverDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(309, 4)).id, cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(309, 13),
@@ -278,6 +279,7 @@ export const youngSilverDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION' as const,
+            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(309, 4)).id, cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(309, 18),

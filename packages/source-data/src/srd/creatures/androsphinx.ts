@@ -219,6 +219,7 @@ export const androsphinx: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.legendaryActionId(24, 30), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(24, 113),
@@ -286,6 +287,7 @@ export const androsphinx: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.legendaryActionId(24, 30), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(24, 122),
@@ -363,6 +365,7 @@ export const androsphinx: CreatureAuthored = {
           order: 3,
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.legendaryActionId(24, 30), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(24, 133),

@@ -1940,4 +1940,43 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
     })
     expect(parsed.success, JSON.stringify(parsed)).toBe(true)
   })
+  it.each([
+    ['a fixed path', { groupType: 'SINGLE', selectionKind: 'FIXED' }],
+    ['a choice', { groupType: 'CHOICE', selectionKind: 'CHOICE' }],
+    [
+      'a roll table',
+      { groupType: 'SINGLE', selectionKind: 'ROLL_TABLE', rollTableKind: 'EXACT', dieConfig: '1d4' }
+    ],
+    ['hit-point tiers', { groupType: 'SINGLE', selectionKind: 'HIT_POINT_TIERS' }]
+  ])('rejects %s whose result list is empty', (_label, selection) => {
+    const parsed = pathDtoSchema.safeParse({
+      id: '00000000-0000-4000-8000-0000000001b1',
+      order: 1,
+      pathCode: 'ON_USE',
+      ...selection,
+      results: []
+    })
+    expect(parsed.success).toBe(false)
+    expect(JSON.stringify(parsed.error?.issues)).toContain('too_small')
+  })
+
+  it('rejects a tier that holds no result block', () => {
+    const tiers = (resultBlocks: unknown[]) =>
+      pathDtoSchema.safeParse({
+        id: '00000000-0000-4000-8000-0000000001b2',
+        order: 1,
+        pathCode: 'ON_USE',
+        groupType: 'SINGLE',
+        selectionKind: 'HIT_POINT_TIERS',
+        results: [
+          { id: '00000000-0000-4000-8000-0000000001b3', order: 1, atMost: 20, resultBlocks }
+        ]
+      })
+    expect(tiers([singleResultBlock('00000000-0000-4000-8000-0000000001b4', kill)]).success).toBe(
+      true
+    )
+    const empty = tiers([])
+    expect(empty.success).toBe(false)
+    expect(JSON.stringify(empty.error?.issues)).toContain('too_small')
+  })
 })

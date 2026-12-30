@@ -201,7 +201,7 @@ export const aboleth: CreatureAuthored = {
         id: S.actionId(1, 20),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.DAILY,
+        resetKind: S.CHARGE_RESET_KIND.LONG_REST,
         amount: 3
       },
       effects: [
@@ -210,6 +210,7 @@ export const aboleth: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
+            resourceUse: { chargeId: S.actionId(1, 20), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
             savingThrow: {
