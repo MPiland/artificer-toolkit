@@ -46,7 +46,10 @@ import { encounterActorGrantModifiers } from '@artificer-toolkit/rules-runtime/e
 import { readEncounterBoundSceneTokens } from './actionSceneInputs.js'
 import { readEncounterActorDefeated, readZeroHitPointActorIds } from './characterStates.js'
 import { discoverEncounterBasicActions } from '@artificer-toolkit/rules-runtime/encounterBasicActionCapabilityDiscovery'
-import { holderStateRestrictionsHold } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import {
+  holderStateRestrictionsHold,
+  withCreatureActiveGrantAttackBonuses
+} from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
 import { encounterBasicActionAdmission } from '@artificer-toolkit/rules-runtime/encounterBasicActionRestrictions'
 import { requireEncounterBasicActionDefinition } from '@artificer-toolkit/rules-runtime/encounterBasicActions'
 import { encounterBasicActionCheckLabel } from '@artificer-toolkit/rules-runtime/encounterMovementPassagePreparation'
@@ -164,6 +167,9 @@ export async function readEncounterActionChoices(
           })
         ).get(actor.id)
       : undefined
+  // The effects the actor holds, read once for every choice below.
+  const heldEffects =
+    actor.kind === 'CUSTOM' ? [] : await listActiveRuleEffects(tx, turnEffectOwner(actor, state.id))
   // One allowance read per activation and attack kind; Encounter rules read as the Campaign owner.
   type EconomyRead = {
     warnings: EncounterRuleWarningDto[]
@@ -274,16 +280,18 @@ export async function readEncounterActionChoices(
       spells: await readEncounterSpellPins(tx, state.id)
     })
   }
-  // What a creature's action shows, whether the creature acts itself or in the actor's place.
+  // What a creature's action shows, whether the creature acts itself or in the actor's place. The
+  // actor's own attack lists the bonus its roll is prepared with, held flat bonuses included (RULES-7).
   const creatureActionChoice = (
-    action: Awaited<ReturnType<typeof discoverCreatureActions>>['available'][number]
+    action: Awaited<ReturnType<typeof discoverCreatureActions>>['available'][number],
+    attackMechanic: { attackBonus: number } | null | undefined = action.attackMechanic
   ) => {
     const targetPolicy = buildCompiledActionTargetPolicy(action)
     return {
       id: action.actionId,
       label: action.label,
       ...encounterActionChoiceRange(targetPolicy),
-      ...(action.attackMechanic ? { attackBonus: action.attackMechanic.attackBonus } : {}),
+      ...(attackMechanic ? { attackBonus: attackMechanic.attackBonus } : {}),
       grip: action.grip
         ? {
             value: action.grip,
@@ -532,7 +540,14 @@ export async function readEncounterActionChoices(
               triggerCode: action.mechanicFacts.invocation.triggerCode
             })
           return {
-            ...creatureActionChoice(action),
+            ...creatureActionChoice(
+              action,
+              withCreatureActiveGrantAttackBonuses({
+                capability: action,
+                actor,
+                effects: heldEffects
+              })
+            ),
             ...handReleaseChoice(
               handReleaseFor(
                 creatureActionDrawWeapon(
@@ -589,7 +604,7 @@ export async function readEncounterActionChoices(
     // activation and, when it is capped, its uses this turn.
     const spentKeys = await readTurnUses(tx, { state, actorId: actor.id })
     const heldOffers = actorGrantedActions(
-      await listActiveRuleEffects(tx, turnEffectOwner(actor, state.id)),
+      heldEffects,
       actor,
       actorTarget?.characterFacts?.ruleEvaluation
     ).flatMap((held) => {
@@ -650,9 +665,7 @@ export async function readEncounterActionChoices(
   }
   // The relationships and zones holding the actor that it may break free of, against a fixed DC
   // (D105, D146) or contested by its holder, which has no DC (D152).
-  const heldEscapes = (
-    actor.kind === 'CUSTOM' ? [] : await listActiveRuleEffects(tx, turnEffectOwner(actor, state.id))
-  ).flatMap((effect) => {
+  const heldEscapes = heldEffects.flatMap((effect) => {
     const contested = findEncounterHolderContestEscape(effect)
     const escape = contested
       ? { activation: contested.activation, checks: contested.checks, dc: null, zoneLabel: null }
@@ -668,11 +681,15 @@ export async function readEncounterActionChoices(
       actor,
       actorTarget?.characterFacts?.ruleEvaluation.output ?? null
     )
-    const holderEffects = await listActiveRuleEffects(tx, turnEffectOwner(actor, state.id))
     for (const delegate of runActors) {
       if (
         delegate.kind !== 'CREATURE' ||
-        !encounterAttackDelegated({ holder: actor, delegate, holderModifiers, holderEffects }) ||
+        !encounterAttackDelegated({
+          holder: actor,
+          delegate,
+          holderModifiers,
+          holderEffects: heldEffects
+        }) ||
         (await readEncounterActorDefeated(tx, delegate))
       )
         continue
@@ -746,9 +763,7 @@ export async function readEncounterActionChoices(
   }
   // The grants the actor holds and may end itself, at the cost each grant's own `holderEnd` names (D113).
   const heldGrantEnds: EncounterActionChoicesDto['heldGrantEnds'] = []
-  for (const effect of actor.kind === 'CUSTOM'
-    ? []
-    : await listActiveRuleEffects(tx, turnEffectOwner(actor, state.id))) {
+  for (const effect of heldEffects) {
     const { holderEnd } = effect.definition.recurrence
     if (!holderEnd || effect.maintainedEffectStateId !== null) continue
     const grant = effect.definition.stateContributions.find(

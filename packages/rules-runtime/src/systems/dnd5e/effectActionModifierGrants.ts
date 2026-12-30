@@ -182,11 +182,11 @@ export function modifierGrantEntryPlan(input: {
     initialRemaining,
     ...(endsWithHeldEffectId !== undefined && { endsWithHeldEffectId }),
     tickAnchor: planTickAnchor(turnAnchor),
+    ...(entry.duration?.durationKind === 'TURN' && { includesCurrentTurn: true as const }),
     modifierGrantContribution: {
       applyGrantOutcomeId: entry.outcome.id,
       modifiers: buildCharacterGrantFoldModifierFacts(modifiers.map(compileModifierGrant)),
       senses: grantedSenses,
-      includesCurrentTurn: entry.duration?.durationKind === 'TURN',
       endTriggers: canonicalEndTriggers(endTriggers),
       endOnConditionIds: [...new Set(endOnConditionIds)].sort(),
       holderEnd,

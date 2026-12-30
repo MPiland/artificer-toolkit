@@ -119,6 +119,7 @@ function attachedObject(action: Dnd5eCompiledEffectActionSource) {
     // The object's entry, one across the cast levels its damage rows scale to.
     compiledEntryId: entry.entryId,
     frozenGraphNodeId: 'attached-object-damage',
+    recurringResult: true,
     capabilityContractVersion: DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
     ...turns,
     objectManifestationContribution: {
