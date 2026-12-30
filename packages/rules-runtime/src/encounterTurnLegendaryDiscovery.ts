@@ -13,6 +13,7 @@ import {
   compileEncounterFeatureActionPlan
 } from './encounterActionEntryPointCompiler.js'
 import { evaluateEncounterActionTargetPolicy } from './encounterActionTargetPolicy.js'
+import { castChoiceOptions } from './encounterCastChoice.js'
 import { encounterActionChoiceTarget, encounterActionTargetKind } from './encounterAreaAction.js'
 import { discoverEncounterFeatureActionCapabilities } from './encounterFeatureActionCapabilityDiscoveryRegistry.js'
 import { featureActionMechanic } from './encounterFeatureActionCapabilityDiscovery.js'
@@ -49,7 +50,7 @@ function compileOrNull<T>(compile: () => T): T | null {
  * actors it may target. An area option (centered on its owner, at a point or in a direction) is
  * delegated to the area coordinator, so it is offered only to an owner with a token in a Scene.
  * Null when the System cannot execute its authored shape from a turn yet (a list of chosen
- * creatures, or a shape its compiler does not plan yet).
+ * creatures, a shape its compiler does not plan yet, or a lasting result that needs Concentration).
  */
 function optionForCandidate(
   candidate: EncounterLegendaryActionCandidate,
@@ -78,6 +79,20 @@ function optionForCandidate(
       : targetKind !== 'ACTOR' && targetKind !== null
   )
     return null
+  // A turn window cannot start a maintained effect (Concentration), so an option that would is left
+  // out; an area option is the area coordinator's, which can. A pick runs its first option.
+  if (!delegated) {
+    const [firstPick] = castChoiceOptions(candidate.action.compiledEffect) ?? []
+    const lasting = compileOrNull(() =>
+      adapter.activeEffectPlans?.({
+        action: firstPick
+          ? { ...candidate.action, compiledEffect: firstPick.compiledEffect }
+          : candidate.action,
+        published: plan.kind === 'SINGLE_GRAPH' ? plan.published : plan.test.published
+      })
+    )
+    if (lasting === null || lasting?.some(({ maintenance }) => maintenance)) return null
+  }
   const makesAttackRoll = typeof featureActionMechanic(candidate.action).attackKind === 'string'
   const owner = { id: candidate.ownerActorId, disposition: 'NEUTRAL' as const }
   const ownerWarnings = delegated

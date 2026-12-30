@@ -1,4 +1,8 @@
 import { z, lazySchema } from '../zod.js'
+import {
+  MAX_ACTION_GRANT_EFFECTS,
+  MAX_ACTION_LASTING_EFFECTS
+} from './activeRuleEffectLifecycle.js'
 import { deathSavesAfterDeath } from './characterDeathSaves.js'
 import { replayDeathStateReceipt } from './ruleExecutionDeathStateReplay.js'
 import { replayHitPointReceipt } from './ruleExecutionHitPointReplay.js'
@@ -106,13 +110,15 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
       attackActionTransition: z.optional(encounterAttackActionTransitionDtoSchema),
       /** Present when the source attacked in place of an attack of its commanding actor's Attack action. */
       delegatingActorSpend: z.optional(encounterDelegatingActorSpendDtoSchema),
-      /** The action's recurring effect and, beside it, a failure-margin rider's effect. */
+      /** The action's lasting effects: its lead effect, then its riders and the other result blocks' effects. */
       activeEffectTransitions: z
         .array(characterActiveEffectCreateReceiptDtoSchema)
-        .check(z.maxLength(2)),
+        .check(z.maxLength(MAX_ACTION_LASTING_EFFECTS)),
       /** Timed effects the target's own rules created on it from this action (a successful attacker's immunity to its ward); undo deletes them. */
       grantEffectTransitions: z._default(
-        z.array(characterActiveEffectCreateReceiptDtoSchema).check(z.maxLength(4)),
+        z
+          .array(characterActiveEffectCreateReceiptDtoSchema)
+          .check(z.maxLength(MAX_ACTION_GRANT_EFFECTS)),
         []
       ),
       maintenanceTransition: z.optional(z.nullable(maintainedEffectTransitionDtoSchema)),

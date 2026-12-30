@@ -4,6 +4,7 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 
 import { characterDeathSavesDtoSchema } from '../subjects/characterState.js'
+import { MAX_ACTION_CREATED_EFFECTS } from './activeRuleEffectLifecycle.js'
 import { AUTHORED_LIMITS, MAX_ENCOUNTER_ACTORS, authoredShortTextSchema } from './authoredLimits.js'
 import { deathSavesAfterRoll, isCharacterDead } from './characterDeathSaves.js'
 import { aimedAreaTargetDtoSchema } from './shape.js'
@@ -379,10 +380,12 @@ export const turnLegendaryActionEvidenceDtoSchema = lazySchema(() =>
           initialFactsChecksum: checksumSchema,
           phaseReceipts: z.optional(z.lazy(() => ruleExecutionPhaseReceiptsDtoSchema)),
           application: z.lazy(() => serverRuleExecutionApplicationOutputsDtoSchema),
-          /** The grant or state effect the option started on its target, in receipt order. */
+          /** The effects the option started on its target, in receipt order. */
           // Opaque here: the record type, even named, overflows the pending-state declarations
           // (TS7056). Persistence parses each with activeRuleEffectRecordSchema.
-          createdEffects: z.array(z.record(z.string(), z.unknown())).check(z.maxLength(2)),
+          createdEffects: z
+            .array(z.record(z.string(), z.unknown()))
+            .check(z.maxLength(MAX_ACTION_CREATED_EFFECTS)),
           characterTransitions: z
             .array(legendaryActionCharacterTransitionDtoSchema)
             .check(z.maxLength(2))

@@ -7,7 +7,11 @@ import { sourceEncounterIdForDefinition } from '@artificer-toolkit/rules-runtime
 import { projectNativeActionEffectTransitions } from '@artificer-toolkit/rules-runtime/encounterActionEffectReceipts'
 import type { maintainedEffectTransitionDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import type { z } from 'zod'
-import { MAX_ACTION_RIDERS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
+import {
+  MAX_ACTION_CREATED_EFFECTS,
+  MAX_ACTION_GRANT_EFFECTS,
+  MAX_ACTION_LASTING_EFFECTS
+} from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import {
   actionTargetActorId,
@@ -75,12 +79,12 @@ function classifyCreatedEffects(input: EffectCommitInput) {
   // damage-trigger grants, the immunity a passed ward leaves on its holder, and a mark the attacker
   // gives it.
   const grantTransition = outputs.grantEffectTransitions
-  // The action's recurring effect may carry its riders' effects after it.
+  // The action's lead effect may carry its riders' and its other result blocks' effects after it.
   if (
-    input.createdEffects.length > 7 + MAX_ACTION_RIDERS ||
+    input.createdEffects.length > MAX_ACTION_CREATED_EFFECTS ||
     stateTransition.length > 1 ||
-    activeTransition.length > 1 + MAX_ACTION_RIDERS ||
-    grantTransition.length > 4 ||
+    activeTransition.length > MAX_ACTION_LASTING_EFFECTS ||
+    grantTransition.length > MAX_ACTION_GRANT_EFFECTS ||
     input.createdEffects.length !==
       stateTransition.length + activeTransition.length + grantTransition.length
   )

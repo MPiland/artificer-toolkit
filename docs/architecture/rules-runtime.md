@@ -1651,6 +1651,24 @@ temporary hit point carriers. Two plans may hold the same condition (RULES-6.T1c
 the target's state before the use, so the condition stays until the last of them ends
 (`turnEffectRetainedConditions`, `endedMaintenanceConditions`).
 
+**The lasting effects of one outcome (current, RULES-6.T1d).** One outcome leaves one target at most
+`MAX_ACTION_LASTING_EFFECTS` (4) lasting effects: each selected plan is one, and each failure-margin rider, source
+immunity or repeat carrier one more. A block's conditions and grants share its one effect, so the limit counts
+result blocks, not what they leave. The receipts (`activeEffectTransitions`), the Legendary evidence and
+`classifyCreatedEffects` in persistence read the same constants in `activeRuleEffectLifecycle.ts`
+(`MAX_ACTION_GRANT_EFFECTS`, and their derived total `MAX_ACTION_CREATED_EFFECTS`), so a single-target action, an
+area child and a Legendary option hold the same number. `compileActionPlans` counts each outcome (one tier, one
+table row, one result path) and refuses a Character's action over the limit with "One outcome leaves at most 4
+lasting effects."; a Creature's plans are read at use, where `prepareNativeActionEffectsPlan` throws the same
+message. Results that never meet (a hit and a miss) are counted apart.
+
+**Legendary options and Concentration (current, RULES-6.T1d).** A Legendary turn window cannot start a
+maintained effect, so `optionForCandidate` leaves out a non-area option any of whose plans has a `maintenance`
+(read from the plans, never by name; a pick is read by its first option, the one a window runs). The owner's
+other options are still offered, and the feature behind the option still runs as a normal action on its own
+turn, where it starts the Concentration. An area option is delegated to the area coordinator, which starts
+Concentration as any area action does. No SRD Legendary option names Concentration
+(`encounterLegendaryAction.test.ts`). A left-out option carries no reason to the GM (deferred edge case).
 **Several lasting results of a hit or a failed save (current, RULES-6.T1c).** A rolled test whose results hold
 two or more lasting result blocks compiles to a plan per block: `testResultBlocks`
 (`effectActionResultSequences`) splits the action into one block action per lasting block, the first keeping

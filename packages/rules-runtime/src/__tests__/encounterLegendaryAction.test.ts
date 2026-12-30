@@ -11,6 +11,7 @@ import {
 } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { serverAggregateChoicePendingSnapshotDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { turnCoordinatorRootDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
+import { MAX_ACTION_LASTING_EFFECTS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { turnLegendaryActionEvidenceDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionTurnResources'
 import { systemAuthoredDtoSchema } from '@artificer-toolkit/schema/vocabulary/system'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
@@ -28,6 +29,7 @@ import {
   applyStagedLegendaryActionRefreshes,
   stageEncounterLegendaryActionRefreshes
 } from '../encounterLegendaryActionDiscovery.js'
+import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
 import { prepareEncounterActionMechanics } from '../encounterActionMechanicsPreparation.js'
 import { resolveEncounterActionSource } from '../encounterActionSources.js'
 import { resolveEncounterRuleCapabilityStates } from '../encounterRuleCapabilityState.js'
@@ -55,6 +57,13 @@ import {
   testUuid
 } from '../testing/dnd5eSrdEncounter.js'
 import { SRD, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
+import {
+  DREAD_GAZE_LABEL,
+  dreadGazeLegend,
+  FRIGHTENED_FOR_A_MINUTE,
+  type DreadStrikeBlock
+} from '../testing/dreadStrike.js'
+import { prepareCreatureAction, settleCreatureAction } from './encounterCreatureAction.js'
 
 const ancientRedDragon = srdByLabel(SRD.creatures, 'Ancient Red Dragon')
 const wolf = srdByLabel(SRD.creatures, 'Wolf')
@@ -1150,6 +1159,153 @@ describe('Legendary Action turn window', () => {
         ]
       }
     })
+  })
+
+  describe('an option whose failed save leaves several lasting results (RULES-6.1)', () => {
+    /** A homebrew Wolf whose Legendary options are its Dread Gaze and its Bite. */
+    function gazer(blocks: readonly DreadStrikeBlock[]) {
+      const creature = dreadGazeLegend(blocks, legendaryActions)
+      return {
+        creature,
+        actor: srdCreatureActor({
+          id: DRAGON_ID,
+          creature,
+          featureCharges: { [legendaryActions.id]: 0 }
+        })
+      }
+    }
+
+    /** The Wolf fails the gaze's save at the end of its turn; how long each effect it is left with lasts. */
+    async function gazeLeaves(blocks: readonly DreadStrikeBlock[]) {
+      const actors = [gazer(blocks).actor, wolfActor]
+      const { snapshot, context, tailAttack: option } = await pausedChoice(actors, DREAD_GAZE_LABEL)
+      const save = await prepare({
+        actors,
+        turnRoot: context.root,
+        pending: snapshot,
+        resolution: { kind: 'LEGENDARY_OPTION', optionId: option.optionId, targetActorId: WOLF_ID },
+        autoRollByActorId: { [DRAGON_ID]: true }
+      })
+      if (save.kind !== 'PENDING' || save.snapshot.snapshotKind !== 'KERNEL_EVIDENCE')
+        throw new Error('Expected the Wolf’s save.')
+      const done = await prepare({
+        actors,
+        turnRoot: context.root,
+        pending: save.snapshot,
+        resolution: {
+          kind: 'ENTER_DICE',
+          requestId: save.snapshot.request.requestId,
+          rawFaces: [1],
+          rollMode: 'NORMAL'
+        },
+        autoRollByActorId: { [DRAGON_ID]: true }
+      })
+      if (done.kind !== 'COMPLETE') throw new Error('The gaze settles the window.')
+      const [evidence] = done.root.completedLegendaryActions ?? []
+      if (evidence?.resolution.kind !== 'EXECUTED') throw new Error('Expected the executed window.')
+      return evidence.resolution.createdEffects.map(
+        (effect) => activeRuleEffectRecordSchema.parse(effect).definition.recurrence.expiration
+      )
+    }
+
+    const WITHOUT_REACTIONS_FOR_A_ROUND: DreadStrikeBlock = {
+      grants: ['NO_REACTIONS'],
+      duration: { durationKind: 'ROUND', amount: 1 },
+      turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' }
+    }
+    const A_MINUTE = { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' }
+    const UNTIL_ITS_NEXT_TURN = {
+      kind: 'TICKS',
+      initialRemaining: 1,
+      decrementStage: 'START_OF_TURN'
+    }
+
+    it('leaves each result block as its own effect with its own end', async () => {
+      const lasts = await gazeLeaves([FRIGHTENED_FOR_A_MINUTE, WITHOUT_REACTIONS_FOR_A_ROUND])
+      expect(lasts).toHaveLength(2)
+      expect(lasts).toEqual(expect.arrayContaining([A_MINUTE, UNTIL_ITS_NEXT_TURN]))
+    })
+
+    it('leaves as many effects as one outcome may hold', async () => {
+      const lasts = await gazeLeaves([
+        FRIGHTENED_FOR_A_MINUTE,
+        WITHOUT_REACTIONS_FOR_A_ROUND,
+        {
+          grants: ['ATTACKED_WITH_ADVANTAGE'],
+          duration: { durationKind: 'ROUND', amount: 2 },
+          turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' }
+        },
+        { conditions: ['Poisoned'], duration: { durationKind: 'MINUTE', amount: 2 } }
+      ])
+      expect(lasts).toHaveLength(MAX_ACTION_LASTING_EFFECTS)
+      expect(lasts).toEqual(
+        expect.arrayContaining([
+          A_MINUTE,
+          UNTIL_ITS_NEXT_TURN,
+          { ...UNTIL_ITS_NEXT_TURN, initialRemaining: 2 },
+          { ...A_MINUTE, initialRemaining: 20 }
+        ])
+      )
+    })
+
+    it('leaves out an option whose lasting result needs Concentration, which stays a normal action', async () => {
+      const { creature, actor } = gazer([{ ...FRIGHTENED_FOR_A_MINUTE, concentration: true }])
+      // A turn window cannot start Concentration, so the gaze is not offered; the Bite still is.
+      const windows = await discoverWindows({
+        actors: [actor, wolfActor],
+        outgoingActorId: WOLF_ID
+      })
+      expect(windows.map(({ choice }) => choice.options.map(({ label }) => label))).toEqual([
+        ['Bite']
+      ])
+
+      // On the Wolf's own turn the same feature runs and starts the Concentration.
+      const prepared = await prepareCreatureAction({
+        actor,
+        target: wolfActor,
+        featureId: creatureFeature(creature, DREAD_GAZE_LABEL).id,
+        overridable: true
+      })
+      const settled = await settleCreatureAction({ prepared, rolls: [0] })
+      const effects = prepareNativeActionEffectsPlan({
+        prepared,
+        execution: settled.execution,
+        occurrenceId: OCCURRENCE_ID,
+        commandId: testUuid(0xb040),
+        activeEffectsByActorId: new Map()
+      })
+      expect(effects.recurringEffect?.definition.recurrence.expiration).toEqual(A_MINUTE)
+      expect(effects.maintenance).not.toBeNull()
+      expect(effects.recurringMaintained).toBe(true)
+    })
+  })
+
+  it('has no SRD Legendary option that needs Concentration, which a turn window leaves out', () => {
+    const namesConcentration = (node: unknown): boolean =>
+      Array.isArray(node)
+        ? node.some(namesConcentration)
+        : typeof node === 'object' && node !== null
+          ? Object.entries(node).some(
+              ([key, value]) =>
+                (key === 'maintenanceDefinitionId' && value != null) ||
+                (key === 'requiresConcentration' && value === true) ||
+                namesConcentration(value)
+            )
+          : false
+    const options = SRD.creatures.flatMap((creature) =>
+      (creature.features ?? [])
+        .filter(({ label }) => label === srdLegendaryActions.label)
+        .flatMap((feature) => feature.options ?? [])
+        .map((option) => ({
+          name: `${creature.label}: ${option.label}`,
+          concentrates: namesConcentration([
+            option,
+            creature.features?.find(({ id }) => id === option.actionReference?.featureId)
+          ])
+        }))
+    )
+    expect(options.length).toBeGreaterThan(0)
+    expect(options.filter(({ concentrates }) => concentrates).map(({ name }) => name)).toEqual([])
   })
 
   it('offers and runs a free save option that spends the pool, as the SRD authors Wing Attack', async () => {
