@@ -534,8 +534,6 @@ These 19 SRD effects save and show their text, but the GM runs them. Activate sa
 
 The Net's limit of one attack per turn is also unenforced for a wielder with Extra Attack.
 
-The limited uses printed on Night Hag Nightmare Haunting, Darkmantle Darkness Aura and Treant Animate Trees show on the creature, but using the action does not spend them.
-
 ### Margin-of-failure riders on direct saves (D149)
 
 The failure-margin rider is wired only on follow-up saves. Direct-save actions that author one (Medusa, Mummy and Ghost gazes, Homunculus) fail closed at compile until the direct save path learns the same margin node.

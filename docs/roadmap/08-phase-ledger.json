@@ -6561,6 +6561,15 @@
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
+            },
+            {
+              "id": "RULES-7.2",
+              "text": "Using a creature's limited-use action spends its charge. A Recharge action then rolls to recharge at the start of the creature's turn; the GM restores other uses by hand or with a creature rest.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29): \"I'd rather it used the charge when it was activated and have the GM have to remember to reset the charge. That's a more common pattern.\""
+              ]
             }
           ],
           "wsjf": {
@@ -6581,6 +6590,18 @@
                 "size": 5
               },
               "text": "Add roll tables on a hit, follow-up saves on character attacks and restrictions on save paths, each as a generic option. Includes the Assassin and Bone Devil poison follow-up saves and a size limit on a follow-up save."
+            },
+            {
+              "id": "RULES-7.T2",
+              "status": "TODO",
+              "closes": ["RULES-7.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Author the charge every limited-use SRD creature action spends, align the reset kind of printed daily uses, and fail the corpus audit when such an action spends nothing. Runs right after RULES-4a."
             }
           ]
         },
