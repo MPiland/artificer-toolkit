@@ -142,8 +142,6 @@ export interface CharacterRuleActionActiveEffectPlan {
     applyGrantOutcomeId: string
     modifiers: readonly CharacterGrantFoldModifier[]
     senses: readonly CharacterGrantFoldSense[]
-    /** Whether the duration already counts the turn the grant is made in ("for the turn"). */
-    includesCurrentTurn: boolean
     /**
      * A grant whose holder repeats a save each turn is rolled, counted and ended by the turn-effect
      * kernel with the repeat save, not by the grant tick planner.
@@ -302,6 +300,16 @@ export interface CharacterRuleActionActiveEffectPlan {
    * effect is created even though no immediate outcome of the cast carries it (D156).
    */
   recurrenceDeferred?: boolean
+  /**
+   * The effect's graph gives a result each time its recurrence stage comes (a heal, damage), so its
+   * count is of those results, not only of how long it lasts.
+   */
+  recurringResult?: true
+  /**
+   * The duration is authored "for the turn" (`TURN`), which already counts the turn the effect is
+   * made in.
+   */
+  includesCurrentTurn?: true
   /** The temporary hit points the cast and its recurrences give leave when the effect ends. */
   ownsTemporaryHitPoints?: boolean
   /** Exact System-authored perception contributions carried into the frozen effect definition. */

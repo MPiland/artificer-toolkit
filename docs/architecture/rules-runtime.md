@@ -3173,7 +3173,7 @@ the dnd5e effect compiler and run through `RESOLVE_ACTION` as the third action s
   aggregate snapshot, or for a creature moved twice fails closed (future-enhancements, Deferred edge cases).
 - **Disengage** is an `APPLY_GRANT` on SELF for one `TURN` with an `OPPORTUNITY_ATTACK_IMMUNITY` modifier of the flag kind `ENABLE`
   (empty domain, no payload), anchored to the holder's `END_OF_TURN`. The room reads it with `encounterGrantsEnabledDomain(effects, 'OPPORTUNITY_ATTACK_IMMUNITY')`.
-  A `TURN` duration counts the turn in progress (`includesCurrentTurn`, no own-turn +1); `ROUND` and longer keep the +1. Like every
+  A `TURN` duration counts the turn in progress (the plan's `includesCurrentTurn`, no own-turn +1); `ROUND` and longer keep the +1. Like every
   grant it ends only at a real turn end (START or ADVANCE_TURN); GM cursor corrections do not tick grants (product-owner ruling, ATTACK-18.2).
 - **Free opportunity reaction (ATTACK-13.T2)** is a `FREE_OPPORTUNITY_REACTION` `ENABLE` modifier (empty domain) on the creature a
   reactor may attack without its reaction. `encounterGrantsFreeOpportunityReaction` reads it within each effect's event scope, so a
@@ -4175,6 +4175,25 @@ never selects them. A timed condition with a `SOURCE` turn anchor (Color Spray's
 the caster's next turn") is stored and counted the same way, extra turn included; the kernel counts other timed
 conditions on the holder's turns.
 
+**Own-turn counting rule (current, RULES-7).** `prepareRecurringActiveEffect` decides the first count for every
+plan, whichever counter runs it (grant ticks or the turn-effect kernel). A plan counted at `END_OF_TURN` that is
+made on its anchor actor's own turn (the holder, or the source for a `SOURCE` anchor) counts one more turn, so the
+end of the turn it is made in takes none of its duration: a one-minute effect an actor puts on itself on its own
+turn is held through its next ten turns, and "until the end of its next turn" does not end on the turn it lands
+(a readied spell or a reaction that lands on the holder during the holder's own turn included). An effect made on
+another actor's turn, on the holder or on anyone else, gains nothing. Two plan facts opt out, and both are set by
+the compiler from the authored data, never by a named feature:
+
+- `includesCurrentTurn`: the duration is authored for the turn (`durationKind: 'TURN'`), which already counts the
+  turn in progress. The grant, condition and band-condition plans all carry it at plan level.
+- `firesAtCountedTurnEnd` (the predicate beside the +1): the plan gives a result at the end of each counted turn,
+  so its authored count is the number of results. That is an `END_OF_TURN` plan with a `turnEndGate` (Blink: ten
+  rolls in its minute), `recurringResult` (an authored recurring heal or damage, an attached object's damage) or
+  `recurrenceDeferred` (the composed heal of a held grant). A repeated end-of-turn save is a lasting plan and
+  takes the +1. A plan counted at `START_OF_TURN` needs none: its first count is its anchor's next turn.
+
+Compiled plans are never stored (Character entries compile on each load, Creature plans on each use), so these
+optional plan facts need no compiled entry version change.
 **Source-anchored recurrences (current, SPELLS-33.T6n2).** Every stored recurrence names a required `anchor`
 (`HOLDER` or `SOURCE`): the actor whose turns time it. The D&D compiler maps an authored `turnAnchor.actor` to the
 plan's `tickAnchor` in one place, `planTickAnchor` (`TARGET` or none to `HOLDER`, `SOURCE` to `SOURCE`), and a
