@@ -309574,6 +309574,36 @@ export declare const internal: {
         null
       >;
     };
+    pathResultsMigration: {
+      page: FunctionReference<
+        "mutation",
+        "internal",
+        { cursor: string | null; store: number; write: boolean },
+        {
+          converted: number;
+          current: number;
+          cursor: string | null;
+          refusals: Array<{ id: string; reason: string; table: string }>;
+          unconverted: number;
+        }
+      >;
+      run: FunctionReference<
+        "action",
+        "internal",
+        { dryRun: boolean },
+        {
+          refusalCount: number;
+          refusals: Array<{ id: string; reason: string; table: string }>;
+          stores: Array<{
+            converted: number;
+            current: number;
+            table: string;
+            unconverted: number;
+          }>;
+          written: boolean;
+        }
+      >;
+    };
     publicationNames: {
       backfill: FunctionReference<
         "mutation",
