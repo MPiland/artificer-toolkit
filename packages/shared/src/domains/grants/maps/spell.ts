@@ -179,17 +179,27 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
       .set('order', number(['order'], 'Order'))
       .set(
         'selectionKind',
-        selectSingle(['selectionKind'], 'Selection Kind', {
-          kind: 'INLINE_OPTIONS',
-          options: AUTHORING_SELECTION_OPTIONS
-        })
+        selectSingle(
+          ['selectionKind'],
+          'Selection Kind',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: AUTHORING_SELECTION_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'scalingKind',
-        selectSingle(['scalingKind'], 'Scaling', {
-          kind: 'INLINE_OPTIONS',
-          options: SCALING_OPTIONS
-        })
+        selectSingle(
+          ['scalingKind'],
+          'Scaling',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: SCALING_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'authoringModeKind',
@@ -358,7 +368,8 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
         'progression',
         groupObject(['progression'], 'Progression', () => SPELL_GRANT_PROGRESSION_NODE_MAP, {
           presentation: 'inline',
-          showIf: local.field(['scalingKind']).eq('PER_LEVEL')
+          showIf: local.field(['scalingKind']).eq('PER_LEVEL'),
+          requiredIf: true
         })
       )
   }

@@ -76,8 +76,8 @@ const CLASS_SPELL_SLOT_NODE_MAP = classSpellSlot.define('classSpellSlot', ({ map
   const { number } = nodes
 
   map
-    .set('spellLevel', number(['spellLevel'], 'Spell Level'))
-    .set('slotCount', number(['slotCount'], 'Slot Count'))
+    .set('spellLevel', number(['spellLevel'], 'Spell Level', { requiredIf: true }))
+    .set('slotCount', number(['slotCount'], 'Slot Count', { requiredIf: true }))
 })
 
 const classSpellLimits = buildNodeMap<ClassSpellLimitsAuthored>()
@@ -88,7 +88,7 @@ const CLASS_SPELL_LIMITS_NODE_MAP = classSpellLimits.define(
     const { number, groupArray } = nodes
 
     map
-      .set('classLevel', number(['classLevel'], 'Class Level'))
+      .set('classLevel', number(['classLevel'], 'Class Level', { requiredIf: true }))
       .set(
         'slots',
         groupArray(['slots'], 'Slots', () => CLASS_SPELL_SLOT_NODE_MAP, { presentation: 'table' })
@@ -205,7 +205,7 @@ export const CLASS_SPELLCASTING_NODE_MAP = classSpellcastingNode.define(
           relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
         })
       )
-      .set('maxSpellLevel', number(['maxSpellLevel'], 'Max Spell Level'))
+      .set('maxSpellLevel', number(['maxSpellLevel'], 'Max Spell Level', { requiredIf: true }))
       .set(
         'attributes',
         selectMulti(['attributes'], 'Attributes', {
@@ -215,7 +215,10 @@ export const CLASS_SPELLCASTING_NODE_MAP = classSpellcastingNode.define(
       )
       .set(
         'charges',
-        groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, { presentation: 'inline' })
+        groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, {
+          presentation: 'inline',
+          requiredIf: true
+        })
       )
       .set(
         'prepareLimit',
@@ -238,11 +241,17 @@ export const CLASS_RESOURCE_NODE_MAP = classResourceNode.define(
       .set('id', text(['id'], 'ID'))
       .set('label', text(['label'], 'Label'))
       .set('description', richText(['description'], 'Description'))
-      .set('availableAtLevel', number(['availableAtLevel'], 'Available At Level'))
+      .set(
+        'availableAtLevel',
+        number(['availableAtLevel'], 'Available At Level', { requiredIf: true })
+      )
       .set('order', number(['order'], 'Presentation Order'))
       .set(
         'charges',
-        groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, { presentation: 'inline' })
+        groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, {
+          presentation: 'inline',
+          requiredIf: true
+        })
       )
   }
 )
@@ -250,7 +259,7 @@ export const CLASS_RESOURCE_NODE_MAP = classResourceNode.define(
 const classHitpointNode = buildNodeMap<ClassHitpointAuthored>()
 
 const CLASS_HITPOINT_NODE_MAP = classHitpointNode.define('classHitpoint', ({ map, nodes }) => {
-  map.set('dieConfig', nodes.text(['dieConfig'], 'Die Config'))
+  map.set('dieConfig', nodes.text(['dieConfig'], 'Die Config', { requiredIf: true }))
 })
 
 const classStartingGoldNode = buildNodeMap<ClassStartingGoldAuthored>()
@@ -262,7 +271,7 @@ const CLASS_STARTING_GOLD_NODE_MAP = classStartingGoldNode.define(
     const { table } = data
 
     map
-      .set('multiplier', number(['multiplier'], 'Multiplier'))
+      .set('multiplier', number(['multiplier'], 'Multiplier', { requiredIf: true }))
       .set(
         'currencyId',
         selectSingle(['currencyId'], 'Currency', {
@@ -272,7 +281,7 @@ const CLASS_STARTING_GOLD_NODE_MAP = classStartingGoldNode.define(
           })
         })
       )
-      .set('dieConfig', text(['dieConfig'], 'Die Config'))
+      .set('dieConfig', text(['dieConfig'], 'Die Config', { requiredIf: true }))
   }
 )
 
@@ -287,12 +296,17 @@ const CLASS_MULTICLASS_REQUIREMENT_NODE_MAP = classRequirementNode.define(
       .set('id', text(['id'], 'ID'))
       .set(
         'ability',
-        selectSingle(['ability'], 'Ability', {
-          kind: 'DATA',
-          relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
-        })
+        selectSingle(
+          ['ability'],
+          'Ability',
+          {
+            kind: 'DATA',
+            relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
+          },
+          { requiredIf: true }
+        )
       )
-      .set('min', number(['min'], 'Minimum'))
+      .set('min', number(['min'], 'Minimum', { requiredIf: true }))
   }
 )
 
@@ -327,7 +341,7 @@ const CLASS_MULTICLASS_NODE_MAP = classMulticlassNode.define(
           ['requirementGroups'],
           'Requirement Groups',
           () => CLASS_MULTICLASS_REQUIREMENT_GROUPS_NODE_MAP,
-          { presentation: 'inline' }
+          { presentation: 'inline', requiredIf: true }
         )
       )
       .set(
@@ -473,7 +487,8 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
         presentation: 'inline',
         section: CLASS_SECTIONS.equipment,
         order: 10,
-        showIf: isBaseClass
+        showIf: isBaseClass,
+        requiredIf: true
       })
     )
     .set(
@@ -482,7 +497,8 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
         presentation: 'branch',
         section: CLASS_SECTIONS.equipment,
         order: 20,
-        showIf: isBaseClass
+        showIf: isBaseClass,
+        requiredIf: true
       })
     )
     .set(
@@ -491,7 +507,8 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
         presentation: 'inline',
         section: CLASS_SECTIONS.classDetails,
         order: 40,
-        showIf: isBaseClass
+        showIf: isBaseClass,
+        requiredIf: true
       })
     )
     .set(
@@ -500,7 +517,8 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
         presentation: 'branch',
         section: CLASS_SECTIONS.classDetails,
         order: 50,
-        showIf: isBaseClass
+        showIf: isBaseClass,
+        requiredIf: true
       })
     )
     .set(

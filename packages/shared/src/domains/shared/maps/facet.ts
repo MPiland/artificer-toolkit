@@ -28,7 +28,7 @@ import {
   SELECTABLE_PREDICATE_CODES
 } from '#core'
 import { EFFECT_ID_NODE_MAP } from './effectId.js'
-import { createFacetAmountShowIf } from './facetAmounts.js'
+import { createFacetAmountShowIf, LEVELLED_PROFICIENCY_CODES } from './facetAmounts.js'
 import { createFacetConditionNodeMap } from './facetCondition.js'
 import { createFacetExistsNodeMap, type FacetExistMin } from './facetExists.js'
 import { createFacetScopedNodeMap } from './facetScoped.js'
@@ -930,6 +930,7 @@ function createFacetPredicateNodeMap(
           },
           {
             order: 3,
+            requiredIf: true,
             showIf: and([
               or([
                 predicateCode.eq('SPELLCASTING_ABILITY'),
@@ -1382,12 +1383,8 @@ function createFacetPredicateNodeMap(
           },
           {
             order: 3,
-            showIf: or([
-              predicateCode.eq('EQUIPMENT_PROFICIENCY'),
-              predicateCode.eq('SAVE_ABILITY_PROFICIENCY'),
-              predicateCode.eq('SKILL_PROFICIENCY'),
-              predicateCode.eq('LANGUAGE_PROFICIENCY')
-            ])
+            requiredIf: true,
+            showIf: or(LEVELLED_PROFICIENCY_CODES.map((code) => predicateCode.eq(code)))
           }
         )
       )

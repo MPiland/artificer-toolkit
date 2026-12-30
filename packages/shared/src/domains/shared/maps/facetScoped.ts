@@ -43,6 +43,7 @@ export function createFacetScopedNodeMap(
           },
           {
             order: 2,
+            requiredIf: true,
             showIf: and([
               not(local.field(['subject']).eq('CHARACTER')),
               or([

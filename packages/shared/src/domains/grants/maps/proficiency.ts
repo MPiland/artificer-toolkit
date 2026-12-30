@@ -34,10 +34,15 @@ export const PROFICIENCY_NODE_MAP = proficiencyNodeMap.define(
       .set('order', number(['order'], 'Order'))
       .set(
         'selectionKind',
-        selectSingle(['selectionKind'], 'Selection Kind', {
-          kind: 'INLINE_OPTIONS',
-          options: AUTHORING_SELECTION_OPTIONS
-        })
+        selectSingle(
+          ['selectionKind'],
+          'Selection Kind',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: AUTHORING_SELECTION_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'count',

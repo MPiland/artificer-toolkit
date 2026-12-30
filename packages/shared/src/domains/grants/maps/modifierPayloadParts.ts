@@ -38,7 +38,7 @@ export const MODIFIER_ATTACK_DECOY_ARMOR_CLASS_NODE_MAP = attackDecoyArmorClass.
   ({ map, nodes, data }) => {
     const { number, selectMulti } = nodes
 
-    map.set('amount', number(['amount'], 'Amount')).set(
+    map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
       'abilities',
       selectMulti(['abilities'], 'Abilities', {
         kind: 'DATA',
@@ -59,11 +59,17 @@ export const MODIFIER_ATTACK_DECOY_THRESHOLD_NODE_MAP = attackDecoyThreshold.def
       .set('id', text(['id'], 'ID'))
       .set(
         'remaining',
-        number(['remaining'], 'Decoys Remaining', { constraints: { minimum: 1, maximum: 20 } })
+        number(['remaining'], 'Decoys Remaining', {
+          constraints: { minimum: 1, maximum: 20 },
+          requiredIf: true
+        })
       )
       .set(
         'minimumRoll',
-        number(['minimumRoll'], 'Minimum d20 Roll', { constraints: { minimum: 1, maximum: 21 } })
+        number(['minimumRoll'], 'Minimum d20 Roll', {
+          constraints: { minimum: 1, maximum: 21 },
+          requiredIf: true
+        })
       )
   }
 )
@@ -78,12 +84,16 @@ const ROLLED_DIE_FACES_SCALING_LEVEL_NODE_MAP = rolledDieFacesScalingLevel.defin
     map
       .set(
         'level',
-        number(['level'], 'From Class Level', { constraints: { minimum: 1, maximum: 20 } })
+        number(['level'], 'From Class Level', {
+          constraints: { minimum: 1, maximum: 20 },
+          requiredIf: true
+        })
       )
       .set(
         'faces',
         number(['faces'], 'Die Faces', {
-          constraints: { minimum: ROLLED_DIE_FACES[0], maximum: Math.max(...ROLLED_DIE_FACES) }
+          constraints: { minimum: ROLLED_DIE_FACES[0], maximum: Math.max(...ROLLED_DIE_FACES) },
+          requiredIf: true
         })
       )
   }
@@ -107,7 +117,8 @@ export const ROLLED_DIE_FACES_SCALING_NODE_MAP = rolledDieFacesScaling.define(
       .set(
         'levels',
         groupArray(['levels'], 'Larger Die From', () => ROLLED_DIE_FACES_SCALING_LEVEL_NODE_MAP, {
-          presentation: 'table'
+          presentation: 'table',
+          requiredIf: true
         })
       )
   }
@@ -123,12 +134,16 @@ export const DAMAGE_DIE_CAST_LEVEL_SCALING_NODE_MAP = damageDieCastLevelScaling.
     map
       .set(
         'level',
-        number(['level'], 'Above Spell Level', { constraints: { minimum: 1, maximum: 9 } })
+        number(['level'], 'Above Spell Level', {
+          constraints: { minimum: 1, maximum: 9 },
+          requiredIf: true
+        })
       )
       .set(
         'count',
         number(['count'], 'Dice Per Level', {
-          constraints: { minimum: 1, maximum: MAX_ROLLED_DIE_COUNT }
+          constraints: { minimum: 1, maximum: MAX_ROLLED_DIE_COUNT },
+          requiredIf: true
         })
       )
   }

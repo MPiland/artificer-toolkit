@@ -39,12 +39,17 @@ const weightNode = buildNodeMap<WeightAuthored>()
 export const WEIGHT_NODE_MAP = weightNode.define('weight', ({ map, nodes }) => {
   const { number, selectSingle } = nodes
 
-  map.set('amount', number(['amount'], 'Amount')).set(
+  map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
     'unit',
-    selectSingle(['unit'], 'Unit', {
-      kind: 'INLINE_OPTIONS',
-      options: MEASUREMENT_UNIT_OPTIONS
-    })
+    selectSingle(
+      ['unit'],
+      'Unit',
+      {
+        kind: 'INLINE_OPTIONS',
+        options: MEASUREMENT_UNIT_OPTIONS
+      },
+      { requiredIf: true }
+    )
   )
 })
 
@@ -53,12 +58,17 @@ const capacityNode = buildNodeMap<CapacityAuthored>()
 export const CAPACITY_NODE_MAP = capacityNode.define('capacity', ({ map, nodes }) => {
   const { number, selectSingle } = nodes
 
-  map.set('amount', number(['amount'], 'Amount')).set(
+  map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
     'unit',
-    selectSingle(['unit'], 'Unit', {
-      kind: 'INLINE_OPTIONS',
-      options: MEASUREMENT_UNIT_OPTIONS
-    })
+    selectSingle(
+      ['unit'],
+      'Unit',
+      {
+        kind: 'INLINE_OPTIONS',
+        options: MEASUREMENT_UNIT_OPTIONS
+      },
+      { requiredIf: true }
+    )
   )
 })
 
@@ -70,7 +80,7 @@ export const ITEM_CAPACITY_NODE_MAP = itemCapacityNode.define(
     const { number, selectMulti } = nodes
     const { table } = data
 
-    map.set('amount', number(['amount'], 'Amount')).set(
+    map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
       'equipmentIds',
       selectMulti(['equipmentIds'], 'Counted Equipment', {
         kind: 'DATA',
@@ -88,7 +98,7 @@ export const COST_NODE_MAP = costNode.define('cost', ({ map, nodes, data }) => {
   const { number, selectSingle } = nodes
   const { table } = data
 
-  map.set('amount', number(['amount'], 'Amount')).set(
+  map.set('amount', number(['amount'], 'Amount', { requiredIf: true })).set(
     'currencyId',
     selectSingle(['currencyId'], 'Currency', {
       kind: 'DATA',
@@ -115,7 +125,7 @@ export const CONTAINS_NODE_MAP = containsNode.define('contains', ({ map, nodes, 
         })
       })
     )
-    .set('quantity', number(['quantity'], 'Quantity'))
+    .set('quantity', number(['quantity'], 'Quantity', { requiredIf: true }))
 })
 
 type EquipmentMapAuthored = EquipmentAuthored | EquipmentVariantAuthored
@@ -136,10 +146,15 @@ const EQUIPMENT_EFFECT_NODE_MAP = equipmentEffect.define(
       .merge(EFFECT_NODE_MAP.nodes as NodeMap<EquipmentEffectAuthored>['nodes'])
       .set(
         'grip',
-        nodes.selectSingle(['grip'], 'Weapon attack grip', {
-          kind: 'INLINE_OPTIONS',
-          options: EQUIPMENT_GRIP_OPTIONS
-        })
+        nodes.selectSingle(
+          ['grip'],
+          'Weapon attack grip',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: EQUIPMENT_GRIP_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'requirements',
