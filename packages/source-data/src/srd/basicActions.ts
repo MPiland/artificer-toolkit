@@ -118,6 +118,7 @@ function selfActionEffect(
         results: [
           {
             id: basicActionChildId(actionId, 0x212, 2),
+            order: 1,
             resultKind: 'SINGLE' as const,
             ...resultBlockExtras,
             outcomes: [outcome]
@@ -401,6 +402,7 @@ function selfCheckEffect(
         results: [
           {
             id: basicActionChildId(actionId, 0x212, 2),
+            order: 1,
             resultKind: 'SINGLE' as const,
             ...resultBlockExtras,
             outcomes: [outcome]

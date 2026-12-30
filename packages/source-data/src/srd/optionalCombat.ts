@@ -584,6 +584,7 @@ function systemShockEffect() {
             resultBlocks: [
               {
                 id: childId('result', 3),
+                order: 1,
                 resultKind: 'SINGLE',
                 ...untilEndOfNextTurn(3),
                 outcomes: [
@@ -604,6 +605,7 @@ function systemShockEffect() {
             resultBlocks: [
               {
                 id: childId('result', 4),
+                order: 1,
                 resultKind: 'SINGLE',
                 ...untilEndOfNextTurn(4),
                 outcomes: [
@@ -648,6 +650,7 @@ function systemShockEffect() {
             resultBlocks: [
               {
                 id: childId('result', 5),
+                order: 1,
                 resultKind: 'SINGLE',
                 ...untilEndOfNextTurn(5),
                 outcomes: [
