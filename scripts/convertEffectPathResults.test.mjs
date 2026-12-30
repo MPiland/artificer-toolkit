@@ -87,10 +87,20 @@ const b = { pathCode: 'ON_HIT', selectionKind: 'FIXED', resultBlock: block }
 const c = { pathCode: 'ON_HIT', selectionKind: kind, options: [] }
 type D = Extract<Path, { resultBlock: unknown }>
 const e = 'resultBlock' in path
+expect(parsed).toMatchObject({ resultBlock: { resultKind: 'SINGLE' } })
 `
     const result = convert(source)
 
     expect(result.source).toBe(source)
-    expect(result.unresolved.map(({ line }) => line)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(result.unresolved.map(({ line }) => line)).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('keeps the variable a shorthand list names', () => {
+    const source = "const path = { pathCode: 'ON_USE', selectionKind: 'CHOICE', options }\n"
+
+    expect(convert(source)).toEqual({
+      source: "const path = { pathCode: 'ON_USE', selectionKind: 'CHOICE', results: options }\n",
+      unresolved: []
+    })
   })
 })

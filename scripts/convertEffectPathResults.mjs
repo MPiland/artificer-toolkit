@@ -20,6 +20,9 @@ import { pathToFileURL } from 'node:url'
 import { parseSync } from 'oxc-parser'
 
 const ENTRY_LISTS = { CHOICE: 'options', ROLL_TABLE: 'rows', HIT_POINT_TIERS: 'rows' }
+// A result block sits on a path or on one of its entries; these keys tell the two apart.
+const PATH_KEYS = ['selectionKind', 'pathCode', 'groupType']
+const ENTRY_KEYS = ['label', 'atMost', 'resolutionKind', 'rollValue', 'rollRange']
 
 const keyName = (property) =>
   property.type !== 'Property' || property.computed
@@ -56,9 +59,9 @@ export function convertEffectPathSource(source, filename) {
     const block = unwrapped(entry.value)
     if (entry.shorthand || block.type !== 'ObjectExpression')
       return report(entry, '`resultBlock` is not an object literal')
-    const isPath = Boolean(property(owner, 'selectionKind') ?? property(owner, 'pathCode'))
-    if (!isPath && owner.properties.some(({ type }) => type === 'SpreadElement'))
-      return report(entry, '`resultBlock` beside a spread: path or entry is not readable here')
+    const isPath = PATH_KEYS.some((key) => property(owner, key))
+    if (!isPath && !ENTRY_KEYS.some((key) => property(owner, key)))
+      return report(entry, '`resultBlock` in an object that reads as neither a path nor an entry')
     rename(entry.key, isPath ? 'results' : 'resultBlocks')
     edits.push({ start: entry.value.start, end: entry.value.start, text: '[' })
     edits.push({ start: entry.value.end, end: entry.value.end, text: ']' })
@@ -79,7 +82,12 @@ export function convertEffectPathSource(source, filename) {
       const name = keyName(entry)
       if (name === 'resultBlock') convertBlock(object, entry)
       if ((name !== 'options' && name !== 'rows') || !property(object, 'pathCode')) continue
-      if (name === entryList) rename(entry.key, 'results')
+      if (name === entryList)
+        edits.push(
+          entry.shorthand
+            ? { start: entry.start, end: entry.end, text: `results: ${name}` }
+            : { start: entry.key.start, end: entry.key.end, text: 'results' }
+        )
       else report(entry, `\`${name}\` on a path whose selection kind is not readable here`)
     }
   }
