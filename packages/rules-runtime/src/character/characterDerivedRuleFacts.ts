@@ -5,58 +5,18 @@ import {
 } from '@artificer-toolkit/shared/core'
 import {
   buildSkillSubjectAliasMap,
-  buildModifierDomainKey,
   resolveSkillAlias,
   resolveSystemSkillAbilities
 } from '@artificer-toolkit/shared/character'
 
 import { characterProgressionCapabilityRegistry } from '../platformPolicyModules.js'
+import { abilityCheckBonuses, modifierBonuses } from './modifierBonusGroups.js'
 
 type DerivedFacts = CharacterRulePolicyInput['derivedBaseFacts']
 type NumericBonus = DerivedFacts['abilities'][number]['bonuses'][number]
 
 function manualSource(adjustmentId: string) {
   return { kind: 'MANUAL_ADJUSTMENT' as const, adjustmentId }
-}
-
-const NUMERIC_MODIFIER_KINDS = [
-  'ABILITY_MODIFIER_BONUS',
-  'BONUS',
-  'OPTIONAL_ABILITY_MODIFIER_BONUS',
-  'PENALTY',
-  'SET_VALUE'
-] as const
-
-function modifierBonuses(
-  valueDomainCode: string,
-  domain: Record<string, string | boolean> = {},
-  includeSetValue = true
-): NumericBonus[] {
-  return NUMERIC_MODIFIER_KINDS.flatMap((modifierKind) => {
-    if (!includeSetValue && modifierKind === 'SET_VALUE') return []
-    const domainKey = buildModifierDomainKey(valueDomainCode, modifierKind, domain)
-    return [
-      {
-        kind: 'MODIFIER_GROUP' as const,
-        sourceId: domainKey,
-        domainKey,
-        ...(domain.unproficientOnly === true ? { unproficientOnly: true } : {}),
-        operation: modifierKind === 'SET_VALUE' ? ('SET' as const) : ('ADD' as const)
-      }
-    ]
-  })
-}
-
-/**
- * Every ability-check bonus group a check on `abilityId` can draw from: any check or this ability's,
- * each either ungated or held only while the check adds no proficiency.
- */
-function abilityCheckBonuses(abilityId: string): NumericBonus[] {
-  const scopes: Record<string, string>[] = [{}, { ability: abilityId }]
-  const gates: Record<string, boolean>[] = [{}, { unproficientOnly: true }]
-  return scopes.flatMap((scope) =>
-    gates.flatMap((gate) => modifierBonuses('ABILITY_CHECK', { ...scope, ...gate }, false))
-  )
 }
 
 /** The snapshot's index of an ability code; null when absent. */

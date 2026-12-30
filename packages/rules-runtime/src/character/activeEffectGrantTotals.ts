@@ -81,7 +81,14 @@ type DomainFilter = (domain: CharacterGrantFoldModifier['domain']) => boolean
 function modifierPotency(modifier: CharacterGrantFoldModifier, bound: boolean) {
   if (
     modifier.stacking === 'ADDITIVE' ||
-    !['BONUS', 'PENALTY', 'ADD_BONUS_DIE', 'MULTIPLY'].includes(modifier.modifierKind) ||
+    ![
+      'BONUS',
+      'PENALTY',
+      'ADD_BONUS_DIE',
+      'MULTIPLY',
+      'ABILITY_MODIFIER_BONUS',
+      'OPTIONAL_ABILITY_MODIFIER_BONUS'
+    ].includes(modifier.modifierKind) ||
     (modifier.scope !== 'GLOBAL' && !bound)
   )
     return null

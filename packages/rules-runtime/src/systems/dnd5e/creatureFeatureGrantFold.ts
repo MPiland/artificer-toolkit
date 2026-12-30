@@ -2,6 +2,7 @@ import type {
   CharacterGrantFoldInput,
   CharacterGrantFoldOutput
 } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
+import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { AttackKind } from '@artificer-toolkit/schema/shared/enums'
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
 import { compileModifierGrant } from '@artificer-toolkit/shared/compilers'
@@ -10,12 +11,16 @@ import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/author
 import type { CreatureArmorClassEquipment } from '../../armorClassCapability.js'
 import { normalizeCharacterGrantRestrictions } from '../../character/characterGrantFoldRestrictionFacts.js'
 import {
+  buildActiveEffectGrantFoldSources,
   buildCharacterGrantFoldModifierFacts,
   buildGrantFoldEquipmentFacts,
   compiledEquipmentParentIds
 } from '../../character/characterGrantFoldSourceFacts.js'
+import { abilityCheckBonuses, modifierBonuses } from '../../character/modifierBonusGroups.js'
+import type { CreatureActiveBonuses } from '../../modifierScopeCapability.js'
 import { dnd5eAttackModifierDomain } from './attackKind.js'
 import { dnd5eAttackBonusTotal } from './characterActionMechanics.js'
+import { dnd5eCharacterWideBonuses } from './characterDerivedStats.js'
 import { evaluateDnd5e2014CharacterGrantFold } from './characterGrantFold.js'
 import {
   type CharacterResolvedModifierGroup,
@@ -34,7 +39,7 @@ function foldDnd5eCreatureGrants(
     CharacterGrantFoldInput['base'],
     'systemId' | 'size' | 'abilities' | 'featureIds' | 'equipment'
   > &
-    Pick<CharacterGrantFoldInput, 'features' | 'equipmentItems'>
+    Pick<CharacterGrantFoldInput, 'features' | 'equipmentItems' | 'activeEffects'>
 ): CharacterGrantFoldOutput {
   return evaluateDnd5e2014CharacterGrantFold(
     {
@@ -57,7 +62,7 @@ function foldDnd5eCreatureGrants(
       classes: [],
       background: null,
       features: input.features,
-      activeEffects: [],
+      activeEffects: input.activeEffects,
       equipmentItems: input.equipmentItems
     },
     'CREATURE'
@@ -101,6 +106,7 @@ export function foldDnd5eCreatureFeatureGrants(
         featDefinition: null
       }
     }),
+    activeEffects: [],
     equipment: [],
     equipmentItems: []
   }).modifiers
@@ -123,6 +129,7 @@ export function foldDnd5eCreatureEquipment(input: {
     abilities: { ...input.abilityScores },
     featureIds: [],
     features: [],
+    activeEffects: [],
     ...buildGrantFoldEquipmentFacts({
       items: input.equipment.map((entry) => ({
         instanceId: entry.id,
@@ -145,12 +152,20 @@ export function evaluateDnd5eCreatureEquipment(input: {
   equipment: readonly CreatureArmorClassEquipment[]
 }): { grantFold: CharacterGrantFoldOutput; modifierGroups: CharacterResolvedModifierGroup[] } {
   const grantFold = foldDnd5eCreatureEquipment({ systemId: DND5E_SYSTEM_ID, ...input })
-  const modifierGroups = evaluateDnd5eCharacterModifiers(
+  return { grantFold, modifierGroups: creatureModifierGroups(input.abilityScores, grantFold) }
+}
+
+/** A Creature's folded modifiers valued from its ability scores; it has no levels or classes. */
+function creatureModifierGroups(
+  abilityScores: Readonly<Record<string, number>>,
+  grantFold: CharacterGrantFoldOutput
+): CharacterResolvedModifierGroup[] {
+  return evaluateDnd5eCharacterModifiers(
     {
       totalLevel: 0,
       grantFoldFacts: { base: { classes: [] } },
       derivedBaseFacts: {
-        abilities: Object.entries(input.abilityScores).map(([abilityId, baseScore]) => ({
+        abilities: Object.entries(abilityScores).map(([abilityId, baseScore]) => ({
           abilityId,
           baseScore
         })),
@@ -159,7 +174,50 @@ export function evaluateDnd5eCreatureEquipment(input: {
     },
     grantFold
   )
-  return { grantFold, modifierGroups }
+}
+
+/**
+ * What one Creature attack evaluates: its bound loadout weapon as source and item when it has one,
+ * the ability it attacks with and its activation, as a Character's attack with that item does.
+ */
+function creatureAttackTarget(input: {
+  equipment: readonly CreatureArmorClassEquipment[]
+  loadoutEntryId: string | null
+  grip: Dnd5eAttackingItem['grip']
+  attackAbility: string | null
+  activation: string | null
+}): Dnd5eModifierTarget {
+  const weapon = input.equipment.find((entry) => entry.id === input.loadoutEntryId)
+  if (!weapon && input.loadoutEntryId !== null)
+    throw new Error('Creature attack is missing its bound loadout weapon.')
+  return {
+    sourceIds: weapon
+      ? [
+          createCharacterMechanicSourceKey({
+            kind: 'EQUIPMENT_INSTANCE',
+            equipmentId: weapon.compiled.id,
+            itemInstanceId: weapon.id
+          })
+        ]
+      : [],
+    item: weapon
+      ? {
+          equipmentIds: [weapon.compiled.id, ...compiledEquipmentParentIds(weapon.compiled)],
+          category: weapon.compiled.category ?? null,
+          properties: weapon.compiled.properties ?? [],
+          grip: input.grip,
+          otherWeaponEquipped: input.equipment.some(
+            (entry) =>
+              entry.id !== weapon.id &&
+              entry.useState !== 'CARRIED' &&
+              entry.compiled.category === 'WEAPON'
+          )
+        }
+      : null,
+    attackAbility: input.attackAbility,
+    activation: input.activation,
+    spell: null
+  }
 }
 
 /**
@@ -175,37 +233,53 @@ export function resolveDnd5eCreatureWeaponBonuses(input: {
   grip: Dnd5eAttackingItem['grip']
   activation: string | null
 }): { attack: number; damage: number } {
-  const weapon = input.equipment.find((entry) => entry.id === input.loadoutEntryId)
-  if (!weapon) throw new Error('Creature attack is missing its bound loadout weapon.')
   const { grantFold, modifierGroups } = evaluateDnd5eCreatureEquipment(input)
   const groups = dnd5eActionModifierGroups(grantFold, modifierGroups)
-  const target: Dnd5eModifierTarget = {
-    sourceIds: [
-      createCharacterMechanicSourceKey({
-        kind: 'EQUIPMENT_INSTANCE',
-        equipmentId: weapon.compiled.id,
-        itemInstanceId: weapon.id
-      })
-    ],
-    item: {
-      equipmentIds: [weapon.compiled.id, ...compiledEquipmentParentIds(weapon.compiled)],
-      category: weapon.compiled.category ?? null,
-      properties: weapon.compiled.properties ?? [],
-      grip: input.grip,
-      otherWeaponEquipped: input.equipment.some(
-        (entry) =>
-          entry.id !== weapon.id &&
-          entry.useState !== 'CARRIED' &&
-          entry.compiled.category === 'WEAPON'
-      )
-    },
-    attackAbility: null,
-    activation: input.activation,
-    spell: null
-  }
+  const target = creatureAttackTarget({ ...input, attackAbility: null })
   const attackDomain = dnd5eAttackModifierDomain(input.attackKind)
   return {
     attack: dnd5eAttackBonusTotal(groups, attackDomain, 'ATTACK_ROLL', target),
     damage: dnd5eAttackBonusTotal(groups, attackDomain, 'DAMAGE', target)
+  }
+}
+
+/**
+ * The flat bonuses and penalties a Creature's Active Effects give its rolls (RULES-7): its held
+ * grants folded with the Creature as holder, then read by the readers a Character's saving throws,
+ * ability checks and attacks use. Its Equipment's own bonuses stay in `resolveDnd5eCreatureWeaponBonuses`.
+ */
+export function resolveDnd5eCreatureActiveBonuses(input: {
+  abilityScores: Readonly<Record<string, number>>
+  effects: readonly Pick<ActiveRuleEffectRecord, 'id' | 'definition'>[]
+}): CreatureActiveBonuses {
+  const grantFold = foldDnd5eCreatureGrants({
+    systemId: DND5E_SYSTEM_ID,
+    size: null,
+    abilities: { ...input.abilityScores },
+    featureIds: [],
+    features: [],
+    activeEffects: buildActiveEffectGrantFoldSources(input.effects),
+    equipment: [],
+    equipmentItems: []
+  })
+  const modifierGroups = creatureModifierGroups(input.abilityScores, grantFold)
+  const actionGroups = dnd5eActionModifierGroups(grantFold, modifierGroups)
+  const statisticTotal = (bonuses: Parameters<typeof dnd5eCharacterWideBonuses>[0]) =>
+    dnd5eCharacterWideBonuses(bonuses, grantFold, modifierGroups).reduce(
+      (sum, bonus) => (bonus.state === 'APPLIED' ? sum + bonus.value : sum),
+      0
+    )
+  return {
+    savingThrow: (ability) =>
+      statisticTotal(modifierBonuses('SAVING_THROW_MODIFIER', { ability }, false)),
+    abilityCheck: (ability) => statisticTotal(abilityCheckBonuses(ability)),
+    attack: ({ attackKind, ...attack }) => {
+      const target = creatureAttackTarget(attack)
+      const attackDomain = dnd5eAttackModifierDomain(attackKind)
+      return {
+        attack: dnd5eAttackBonusTotal(actionGroups, attackDomain, 'ATTACK_ROLL', target),
+        damage: dnd5eAttackBonusTotal(actionGroups, attackDomain, 'DAMAGE', target)
+      }
+    }
   }
 }

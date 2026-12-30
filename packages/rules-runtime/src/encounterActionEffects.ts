@@ -319,6 +319,8 @@ export function prepareNativeActionEffectsPlan<
   const [first = null, ...rest] = plans
   const lead = prepareNativeActionEffectsForPlan(input, first)
   if (rest.length === 0) return lead
+  const target = input.prepared.movementTargets.get(input.prepared.target.id)
+  if (!target) throw new Error('Encounter action effect target is stale.')
   const all = [lead, ...rest.map((plan) => prepareNativeActionEffectsForPlan(input, plan))]
   const ownsTemporaryHitPoints = ({ recurringEffect }: (typeof all)[number]) =>
     recurringEffect?.definition.stateContributions.some(
@@ -352,7 +354,7 @@ export function prepareNativeActionEffectsPlan<
       ...beside.map(({ maintenance }) => maintenance !== null)
     ],
     hitPointMaximumRaise: createdHitPointMaximumRaise(
-      input.prepared.movementTargets.get(input.prepared.target.id)?.activeEffects ?? [],
+      target.activeEffects,
       [primary.stateEffect, primary.recurringEffect, ...riderEffects].flatMap((effect) =>
         effect ? [effect] : []
       )
