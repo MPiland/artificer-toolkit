@@ -11,7 +11,8 @@ import {
 import { ConvexError } from 'convex/values'
 import {
   authoredSourceFacts,
-  normalizeIngressValues
+  normalizeIngressValues,
+  writeBlankMeanings
 } from '@artificer-toolkit/authoring/nodeRuntime'
 import { canonicalizeRuleDocument, checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -155,15 +156,18 @@ export async function normalizePublicationDocument(
 ) {
   const { input, userId, draft, root } = state
   const saved = await readDraft(ctx, draft)
-  const authored = parsePublicationDocument(input.subjectKind, {
-    ...saved.payload,
-    ...(input.subjectKind === 'BACKGROUND' ? { kind: 'BACKGROUND' } : {}),
-    id: draft.subjectId,
-    label: draft.label,
-    systemId: draft.systemId,
-    userId,
-    status: 'ACTIVE'
-  })
+  const authored = parsePublicationDocument(
+    input.subjectKind,
+    writeBlankMeanings(input.subjectKind.toLowerCase(), {
+      ...saved.payload,
+      ...(input.subjectKind === 'BACKGROUND' ? { kind: 'BACKGROUND' } : {}),
+      id: draft.subjectId,
+      label: draft.label,
+      systemId: draft.systemId,
+      userId,
+      status: 'ACTIVE'
+    })
+  )
   requireAuthoredAbilities(authored)
   if (authored.subjectKind === 'CLASS' && authored.document.category === 'SUBCLASS')
     await requireClassParent(ctx, authored.document, userId)

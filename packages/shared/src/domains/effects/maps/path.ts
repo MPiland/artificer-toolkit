@@ -913,7 +913,7 @@ function registerOutcomeFields(
       'scalingKind',
       selectSingle(
         ['scalingKind'],
-        'Grows with level',
+        'Scaling',
         {
           kind: 'INLINE_OPTIONS',
           options: [
@@ -923,7 +923,7 @@ function registerOutcomeFields(
           ]
         },
         {
-          requiredIf: true,
+          blankMeans: 'NONE',
           showIf: damageOrHeal
         }
       )

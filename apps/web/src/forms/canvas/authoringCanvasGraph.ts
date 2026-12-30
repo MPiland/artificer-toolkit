@@ -247,7 +247,7 @@ export function buildAuthoringCanvasGraph({
           fieldName,
           node,
           value,
-          hasContent: hasContent(value),
+          hasContent: hasContent(value) && !('blankMeans' in node && node.blankMeans === value),
           isQuiet: isKind
             ? !part?.showsKind && !draft.kindUnlisted
             : Boolean(part?.quietFields?.includes(node.path.join('.'))) ||

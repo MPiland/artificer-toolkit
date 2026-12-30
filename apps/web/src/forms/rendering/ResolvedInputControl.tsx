@@ -94,6 +94,7 @@ export function ResolvedInputControl({
           {...commonProps}
           changePending={structuralChangeGuard.blocked}
           data={node.options}
+          blankMeans={node.blankMeans}
           onChangeRequest={(nextValue, commit) =>
             structuralChangeGuard.request({
               commit,

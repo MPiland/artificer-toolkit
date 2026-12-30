@@ -404,13 +404,7 @@ describe('Authoring canvas', () => {
     const damage = /^Damage, under On Hit$/
     await choose(damage, /^damage type/i, /^Fire/)
     await choose(damage, /^amount type/i, /^Dice/)
-    // Nothing is chosen for scaling, so the dice wait for the answer.
-    await user.click(
-      within(screen.getByRole('group', { name: damage })).getByRole('button', {
-        name: 'Choose Grows with level'
-      })
-    )
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'None' }))
+    // Scaling is optional, so the dice are asked without an answer to it.
     await user.type(
       await within(screen.getByRole('group', { name: damage })).findByRole('textbox', {
         name: /^dice/i
@@ -595,16 +589,41 @@ describe('Authoring canvas', () => {
     fireEvent.click(await screen.findByRole('option', { name: /^Damage/ }, { timeout: 20_000 }))
     const damage = await screen.findByRole('group', { name: /^Damage, under/ }, { timeout: 20_000 })
     const connector = () =>
-      within(damage)
-        .getByRole('button', { name: 'Choose Grows with level' })
-        .closest('li') as HTMLElement
-    await waitFor(() => expect(connector()).toHaveAttribute('data-missing', 'to-fill'), {
-      timeout: 20_000
-    })
-    expect(within(connector()).getByText('Required')).toBeInTheDocument()
+      within(damage).getByRole('button', { name: 'Choose Scaling' }).closest('li') as HTMLElement
+    const damageType = await within(damage).findByRole(
+      'combobox',
+      { name: /^damage type/i },
+      { timeout: 20_000 }
+    )
     await pressSave()
-    await waitFor(() => expect(connector()).toHaveAttribute('data-missing', 'failed'))
-    expect(within(connector()).getByText('Grows with level is required.')).toBeInTheDocument()
+    await waitFor(() => expect(damageType).toHaveAttribute('aria-invalid', 'true'))
+    // An optional row is never asked for, not even by a refused activation.
+    expect(connector()).not.toHaveAttribute('data-missing')
+    expect(within(connector()).queryByText(/required/i)).not.toBeInTheDocument()
+  }, 180_000)
+
+  it('reads a stored "no growth" as blank and saves the record unchanged', async () => {
+    const stored = JSON.parse(
+      JSON.stringify(values, (_, value) => {
+        if (value?.effectKind !== 'DAMAGE') return value
+        const { scalingSource, levels, breakpoints, classId, min, max, ...rest } = value
+        return { ...rest, diceConfig: '8d6', scalingKind: 'NONE' }
+      })
+    ) as FormValues
+    const { save } = await renderCanvas(stored)
+    const damage = await screen.findAllByRole(
+      'group',
+      { name: /^Damage, under/ },
+      { timeout: 20_000 }
+    )
+    for (const box of damage) {
+      expect(
+        await within(box).findByRole('button', { name: 'Choose Scaling' }, { timeout: 20_000 })
+      ).toBeInTheDocument()
+      expect(within(box).queryByText(/not offered|required/i)).not.toBeInTheDocument()
+    }
+    expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
+    expect((await save()).effects).toEqual((stored as unknown as typeof fireball).effects)
   }, 180_000)
 
   it('marks what is left to fill in, and opens scaling as a detail of the damage', async () => {
@@ -631,13 +650,12 @@ describe('Authoring canvas', () => {
       await user.click(
         await within(await group(title)).findByRole(
           'button',
-          { name: /^(choose|change) grows with level$/i },
+          { name: /^(choose|change) scaling$/i },
           { timeout: 20_000 }
         )
       )
       const item = await screen.findByRole('menuitem', { name: option })
       expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent)).toEqual([
-        'None',
         'Per Level',
         'Breakpoints'
       ])
@@ -709,7 +727,7 @@ describe('Authoring canvas', () => {
     expect(blankDice).toHaveValue('')
     expect(blankDice).toHaveAccessibleDescription('Required')
     expect(
-      within(await group(damage)).getByRole('button', { name: 'Choose Grows with level' })
+      within(await group(damage)).getByRole('button', { name: 'Choose Scaling' })
     ).toBeInTheDocument()
     await user.type(blankDice, 'abc')
     await pressSave()
@@ -772,7 +790,7 @@ describe('Authoring canvas', () => {
     )
     // Removing the detail leaves no choice made, not "None".
     const choiceLine = await within(await group(damage)).findByRole('button', {
-      name: 'Choose Grows with level'
+      name: 'Choose Scaling'
     })
     expect(choiceLine).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
@@ -793,9 +811,13 @@ describe('Authoring canvas', () => {
     ).toBeInTheDocument()
     expect(within(breakpoints).queryByText('Details')).not.toBeInTheDocument()
 
-    await chooseScaling(damage, 'None')
+    await user.click(
+      within(await group(/^Breakpoints, detail of Damage$/)).getByRole('button', {
+        name: /^remove breakpoints/i
+      })
+    )
     const confirm = screen.queryByRole('dialog')
-    if (confirm) await user.click(within(confirm).getAllByRole('button').at(-1)!)
+    if (confirm) await user.click(within(confirm).getByRole('button', { name: 'Remove' }))
     await waitFor(() =>
       expect(screen.queryByRole('group', { name: /detail of Damage$/ })).not.toBeInTheDocument()
     )
@@ -803,7 +825,7 @@ describe('Authoring canvas', () => {
     const dice = await within(await group(damage)).findByRole('textbox', { name: /^dice/i })
     const onBox = within(await group(damage))
     expect(follows(onBox.getByRole('combobox', { name: /^amount type/i }), dice)).toBe(true)
-    expect(follows(dice, onBox.getByRole('button', { name: /grows with level/i }))).toBe(true)
+    expect(follows(dice, onBox.getByRole('button', { name: /choose scaling/i }))).toBe(true)
     await user.type(dice, '8d6')
     expect(onBox.getByRole('textbox', { name: /^dice/i })).toHaveValue('8d6')
 
@@ -815,11 +837,17 @@ describe('Authoring canvas', () => {
           pathCode: 'ON_SAVE_FAIL',
           resultBlock: {
             resultKind: 'SINGLE',
-            outcomes: [{ effectKind: 'DAMAGE', scalingKind: 'NONE', diceConfig: '8d6' }]
+            outcomes: [{ effectKind: 'DAMAGE', diceConfig: '8d6' }]
           }
         }
       ]
     })
+    // Growth chosen and then removed leaves nothing behind.
+    // JSON keeps only what was left holding a value.
+    const kept = JSON.stringify(activated.effects)
+    for (const key of ['scalingKind', 'scalingSource', 'levels', 'breakpoints']) {
+      expect(kept).not.toContain(`"${key}"`)
+    }
     expect(activated).not.toHaveProperty('effects.0.paths.0.resultBlock.outcomes.0.levels.0')
   }, 180_000)
 })

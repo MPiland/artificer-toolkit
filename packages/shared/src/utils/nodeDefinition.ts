@@ -1327,6 +1327,11 @@ export type NodeInput<NLocal extends object> =
       source: NodeSelectSource
       constraints?: AuthoringInputConstraints
       authoring?: NodeAuthoringMeta
+      /**
+       * The value a blank control means. Conditions read it, publication writes it, and the control
+       * does not offer it. A draft stays blank.
+       */
+      blankMeans?: string
     })
 
 export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLocal>> = Pick<
@@ -1453,7 +1458,7 @@ export type NodeBuilder<NLocal extends object> = {
     path: ScalarInputPathFor<NLocal, string>,
     label: string,
     source: NodeSelectSource,
-    meta?: NodeMetaSpec
+    meta?: NodeMetaSpec & { blankMeans?: string }
   ): NodeInput<NLocal>
   selectNumber(
     path: ScalarInputPathFor<NLocal, number>,
@@ -1553,6 +1558,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      blankMeans: meta?.blankMeans,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
