@@ -91,18 +91,20 @@ describe('the dnd5e gate table (SPELLS-33.T4i1b2)', () => {
 
   describe('the size gate (RULES-7)', () => {
     const capped = gateNodeInputs({ gate: { kind: 'TARGET_SIZE_AT_MOST', size: 'MEDIUM' } })
-    const mediumRank = capped.maxSizeRank?.kind === 'LITERAL' ? capped.maxSizeRank.value : null
-    const rankOf = (size: unknown) =>
-      gateFacts({ nodes: [{ inputs: capped }] }, { size })['dnd5e.target-size-rank']
+    const mediumRank = capped.maxSizeRank?.kind === 'LITERAL' ? capped.maxSizeRank.value : -1
+    const graphOf = (inputs: typeof capped) => ({
+      nodes: [{ id: 'gated', operation: { key: 'dnd5e.gated', contractVersion: 2 }, inputs }]
+    })
+    const rankOf = (size: unknown) => gateFacts(graphOf(capped), { size })['dnd5e.target-size-rank']
 
     it('is gated, reads the target size as a fact, and binds the size step as a literal', () => {
       expect(isGated({ gate: { kind: 'TARGET_SIZE_AT_MOST', size: 'MEDIUM' } })).toBe(true)
       expect(capped.targetSizeRank).toEqual({ kind: 'FACT', factKey: 'dnd5e.target-size-rank' })
-      expect(mediumRank).toEqual(expect.any(Number))
+      expect(mediumRank).toBeGreaterThan(0)
       expect(gateNodeInputs({}).targetSizeRank).toEqual({ kind: 'LITERAL', value: 0 })
-      expect(
-        gateFacts({ nodes: [{ inputs: gateNodeInputs({}) }] }, { size: 'LARGE' })
-      ).not.toHaveProperty(['dnd5e.target-size-rank'])
+      expect(gateFacts(graphOf(gateNodeInputs({})), { size: 'LARGE' })).not.toHaveProperty([
+        'dnd5e.target-size-rank'
+      ])
     })
 
     it('refuses a size the System does not define', () => {
