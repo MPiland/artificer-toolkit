@@ -132,20 +132,10 @@ export const chuul: CreatureAuthored = {
                       diceConfig: '2d6+4'
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(63, 7),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(63, 7) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [
                     S.grappledOutcome(63, {

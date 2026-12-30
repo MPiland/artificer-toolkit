@@ -9,10 +9,12 @@ import type {
 import {
   authoredPublishDraftInputSchema,
   authoredStoredCompilationSchema,
+  type AuthoredPublicationDocument,
   type AuthoredPublicationResult,
   type AuthoredPublishDraftInput
 } from '@artificer-toolkit/schema/api/authoredPublication'
-import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
@@ -28,6 +30,7 @@ import {
   formerPathShape,
   pathResultsMigrationPage,
   publishedRootAndVersion,
+  repeatedPathShape,
   runPathResultsMigration
 } from '../../tests/fixtures/pathResultsMigration'
 import {
@@ -50,6 +53,7 @@ import {
 } from './documents'
 import { convertPathResults } from './pathResultsConversion'
 import { pathResultColumns } from './pathResultsMigration'
+import { compilePublicationDocument } from './publicationDocument'
 import { readStoredSourceFacts, writeSourceFacts } from './sourceFacts'
 
 const publish = makeFunctionReference<
@@ -138,11 +142,19 @@ async function readPublishedState(ctx: QueryCtx, subjectId: string) {
   }
 }
 
-/** Stores a published item as it was before the conversion, with every row bound to its checksum. */
-async function storeFormerPublished(ctx: MutationCtx, subjectId: string) {
+/**
+ * Stores a published item as it was before the conversion, with every row bound to its checksum.
+ * `compiled` gives the projection the compiler wrote for that document, where it can still read it.
+ */
+async function storeFormerPublished(
+  ctx: MutationCtx,
+  subjectId: string,
+  former = formerPathShape,
+  compiled?: (document: JsonValue) => string
+) {
   const { root, version } = await publishedRootAndVersion(ctx, subjectId)
   const original = await readStoredAuthoredVersionDocument(ctx, version)
-  const document = formerPathShape(original)
+  const document = former(original)
   expect(document).not.toEqual(original)
   expect(convertPathResults(document)).toEqual(original)
   const checksum = await replaceAuthoredVersionDocument(
@@ -152,9 +164,9 @@ async function storeFormerPublished(ctx: MutationCtx, subjectId: string) {
   )
   const stored = await readAuthoredVersionCompilationRow(ctx, version)
   if (stored) {
-    const projectionJson = canonicalizeRuleDocument(
-      formerPathShape(JSON.parse(stored.compilation.projectionJson))
-    )
+    const projectionJson =
+      compiled?.(document) ??
+      canonicalizeRuleDocument(former(JSON.parse(stored.compilation.projectionJson)))
     await replaceAuthoredVersionCompilation(
       ctx,
       version,
@@ -182,10 +194,11 @@ async function storeFormerPublished(ctx: MutationCtx, subjectId: string) {
 async function storeFormerDraft(
   ctx: MutationCtx,
   subjectId: string,
-  change: { basePublishedChecksum?: string; unfinish?: (payload: JsonValue) => JsonValue }
+  change: { basePublishedChecksum?: string; unfinish?: (payload: JsonValue) => JsonValue },
+  shape = formerPathShape
 ) {
   const draft = await readDraftRow(ctx, subjectId)
-  const former = formerPathShape(JSON.parse(await readDraftPayloadJson(ctx, draft)))
+  const former = shape(JSON.parse(await readDraftPayloadJson(ctx, draft)))
   const payloadJson = canonicalizeRuleDocument(change.unfinish?.(former) ?? former)
   const basePublishedChecksum = change.basePublishedChecksum ?? draft.basePublishedChecksum
   if ('payloadJson' in draft) return ctx.db.patch(draft._id, { payloadJson, basePublishedChecksum })
@@ -383,5 +396,128 @@ describe('the path-results migration', () => {
     }))
     expect(after.homebrew).toEqual(before.homebrew)
     expect(after.edit).toEqual(stopped.edit)
+  })
+})
+
+const MOVED_BY_A_MERGE = new Set(['pathGroupId', 'pathOrder', 'entryOrder'])
+
+/** A stored projection without the path id and the orders a merge of repeated paths moves. */
+function withoutMergeMoves(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withoutMergeMoves)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !MOVED_BY_A_MERGE.has(key))
+      .map(([key, child]) => [key, withoutMergeMoves(child)])
+  )
+}
+
+describe('repeated paths in stored homebrew (RULES-4b)', () => {
+  it('merges a published version and its draft, and converts nothing the second time', async () => {
+    const { t, first, homebrewId, edit } = await fixture()
+    const read = () =>
+      t.run(async (ctx) => ({
+        homebrew: await readPublishedState(ctx, homebrewId),
+        edit: await readDraftState(ctx, homebrewId)
+      }))
+    const before = await read()
+    await t.run(async (ctx) => {
+      // The projection is the one the compiler wrote for the repeated paths.
+      const checksum = await storeFormerPublished(
+        ctx,
+        homebrewId,
+        repeatedPathShape,
+        (document) =>
+          compilePublicationDocument({
+            subjectKind: 'SPELL',
+            document
+          } as unknown as AuthoredPublicationDocument).projectionJson
+      )
+      await storeFormerDraft(
+        ctx,
+        homebrewId,
+        { basePublishedChecksum: checksum },
+        repeatedPathShape
+      )
+    })
+    const repeated = await read()
+    expect(repeated.edit.payload).not.toEqual(before.edit.payload)
+    // The code this migration ships with refuses repeated paths: the item shows as invalid.
+    await expect(
+      first.caller.query(details, { subjectKind: 'SPELL', id: homebrewId })
+    ).resolves.toMatchObject({ item: null })
+
+    const dryRun = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(dryRun.refusals).toEqual([])
+    expect(convertedCounts(dryRun)).toEqual({ authoredDrafts: 1, authoredVersions: 1 })
+    expect(await read()).toEqual(repeated)
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(report).toEqual({ ...dryRun, written: true })
+    const after = await read()
+    expect(after.edit).toEqual(before.edit)
+    expect({ ...after.homebrew, compilation: undefined }).toEqual({
+      ...before.homebrew,
+      compilation: undefined
+    })
+    // A stored compilation is not recompiled: it keeps the path ids and orders of the compile it was
+    // made from, which run the same, and is bound to the merged document.
+    const projection = (state: typeof after) =>
+      jsonValueSchema.parse(JSON.parse(state.homebrew.compilation!.projectionJson))
+    expect(after.homebrew.compilation).toMatchObject({
+      authoredChecksum: before.homebrew.compilation!.authoredChecksum
+    })
+    expect(projection(after)).not.toEqual(projection(before))
+    expect(withoutMergeMoves(projection(after))).toEqual(withoutMergeMoves(projection(before)))
+    await expect(
+      first.caller.query(details, { subjectKind: 'SPELL', id: homebrewId })
+    ).resolves.toMatchObject({ item: { id: homebrewId } })
+
+    const again = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(convertedCounts(again)).toEqual({})
+    await first.caller.mutation(
+      publish,
+      authoredPublishDraftInputSchema.parse({
+        subjectKind: 'SPELL',
+        subjectId: homebrewId,
+        expectedDraftUpdatedAt: edit.updatedAt
+      })
+    )
+  })
+
+  it('lets a draft holding repeated paths save and open, and refuses to activate it', async () => {
+    const { first, homebrewId, edit } = await fixture()
+    const draft = { subjectKind: 'SPELL' as const, subjectId: homebrewId }
+    const payload = repeatedPathShape(jsonValueSchema.parse(edit.payload))
+    expect(payload).not.toEqual(edit.payload)
+
+    const saved = await first.caller.mutation(api.content.drafts.save, {
+      ...draft,
+      systemId: edit.systemId,
+      label: edit.label,
+      payload
+    })
+
+    await expect(first.caller.query(api.content.drafts.get, draft)).resolves.toMatchObject({
+      payload
+    })
+    // Import parses a Spell with this same schema.
+    expect(spellAuthoredDtoSchema.safeParse(payload).error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['effects', 0, 'paths', 1],
+        message:
+          'Outcome path 2 repeats outcome path 1: both apply in the same case. Move its results into outcome path 1 and remove it.'
+      }),
+      expect.objectContaining({ path: ['effects', 0, 'paths', 3] })
+    ])
+    await expect(
+      first.caller.mutation(
+        publish,
+        authoredPublishDraftInputSchema.parse({ ...draft, expectedDraftUpdatedAt: saved.updatedAt })
+      )
+    ).rejects.toThrow('Outcome path 2 repeats outcome path 1')
   })
 })

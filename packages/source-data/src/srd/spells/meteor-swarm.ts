@@ -88,20 +88,10 @@ export const meteorSwarm: SpellAuthored = {
                   diceConfig: '20d6'
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x214, 1),
-          order: 2,
-          pathCode: PATH_CODE.ON_SAVE_FAIL,
-          groupType: PATH_GROUP_TYPE.SINGLE,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x214, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SINGLE' as const,
               outcomes: [
                 {
@@ -139,20 +129,10 @@ export const meteorSwarm: SpellAuthored = {
                   diceConfig: '20d6'
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x216, 1),
-          order: 4,
-          pathCode: PATH_CODE.ON_SAVE_SUCCESS,
-          groupType: PATH_GROUP_TYPE.SINGLE,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x216, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SINGLE' as const,
               outcomes: [
                 {

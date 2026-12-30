@@ -39,9 +39,7 @@ function schoolId(code: string): string {
     throw new Error(`SRD magic school vocabulary entry for ${code} required for spell source data.`)
   return entry.id
 }
-const REPEATED_PATH_IDS = [0x213, 0x214, 0x215, 0x216].map((id) =>
-  spellChildId(SPELL_IDS.HEAT_METAL, id, 1)
-)
+const REPEATED_PATH_IDS = [0x213, 0x215].map((id) => spellChildId(SPELL_IDS.HEAT_METAL, id, 1))
 
 /**
  * The effect the cast leaves on the target (D166): it grants nothing, is bound to the heated item,
@@ -217,21 +215,10 @@ export const heatMetal: SpellAuthored = {
                   effectKind: EFFECT_KIND.RELEASE_CHOSEN_ITEM
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.HEAT_METAL, 0x214, 1),
-          order: 2,
-          pathCode: PATH_CODE.ON_SAVE_FAIL,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          chosenItem: { requiredProperties: [EQUIPMENT_PROPERTY_CODE.METAL] },
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.HEAT_METAL, 0x214, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               duration: {
                 id: spellChildId(SPELL_IDS.HEAT_METAL, 0x214, 2),
@@ -381,21 +368,10 @@ export const heatMetal: SpellAuthored = {
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.HEAT_METAL, 0x216, 1),
-          order: 4,
-          pathCode: PATH_CODE.ON_SAVE_SUCCESS,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          chosenItem: { requiredProperties: [EQUIPMENT_PROPERTY_CODE.METAL] },
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.HEAT_METAL, 0x216, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               duration: {
                 id: spellChildId(SPELL_IDS.HEAT_METAL, 0x216, 2),

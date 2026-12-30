@@ -1196,8 +1196,11 @@ compiles before it stores, so a compile failure stores no version or compilation
 read path that needs only the effective Equipment calls `resolveCurrentEquipment`, never
 `compileCurrentEquipment` (party inventory commands, the snapshot builder projection, the search backfill check).
 
-**Path-results migration (transitional, RULES-4a; ADR 0043).** `content/pathResultsMigration:run` rewrites stored
-effect paths to the `results` shape with the one conversion in `content/pathResultsConversion.ts`: a reading pass
+**Path-results migration (transitional, RULES-4a and 4b; ADR 0043).** `content/pathResultsMigration:run` rewrites stored
+effect paths to the `results` shape and merges repeated `FIXED` paths into one (4b: drafts and published versions
+alike, only where `repeatedFixedPaths` says they are one path) with the one conversion in
+`content/pathResultsConversion.ts`. A stored compilation is converted in place and follows its document's checksum;
+its compiled entries keep their path ids and orders until the version is next published. The run is a reading pass
 over every store, then a writing pass only when nothing was refused (`dryRun` stops after the first). It refuses,
 by table, id and reason, an unfinished Run, a live table and an open import job, and deletes nothing. A user-owned
 version is rewritten in place and keeps its `versionId`, `version` and creation time; canonical content is left to

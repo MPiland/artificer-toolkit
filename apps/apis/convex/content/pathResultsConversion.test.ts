@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
+import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
+import { compileEffect } from '@artificer-toolkit/shared/compilers'
 import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
@@ -9,6 +11,7 @@ import {
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 
 import formerPathShapes from '../../tests/fixtures/formerPathShapes.json'
+import repeatedPathShapes from '../../tests/fixtures/repeatedPathShapes.json'
 import { convertPathResults, convertStoredPathResults } from './pathResultsConversion'
 
 // Four SRD spells as they were stored before ADR 0043, one per selection kind plus the repeat
@@ -19,6 +22,169 @@ const current = (id: string) =>
   jsonValueSchema.parse(
     JSON.parse(JSON.stringify(srdBaselineContent.subjects.spells.find((spell) => spell.id === id)))
   )
+
+// Five SRD effects as they were authored before repeated paths were merged (ADR 0043, slice 4b).
+// Vampiric Touch repeats no path: its two hit paths differ in who a repeat offer names.
+const REPEATED = [
+  ['Reckless Attack', '00000000-0000-0000-c001-950100000000', 1],
+  ["an adult black dragon's Bite", '00000000-0002-000a-0070-000300000000', 1],
+  ['Flame Strike', '00000020-0000-0210-007e-000000000001', 2],
+  ['Heat Metal', '00000020-0000-0210-00a2-000000000001', 2],
+  ['Vampiric Touch', '00000020-0000-0210-013b-000000000001', 0]
+] as const
+const corpus = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
+
+type AuthoredEffect = { id: string; paths: { id: string }[] }
+
+/** Every authored effect held anywhere under `value`. */
+function effectsIn(value: JsonValue): AuthoredEffect[] {
+  if (Array.isArray(value)) return value.flatMap(effectsIn)
+  if (typeof value !== 'object' || value === null) return []
+  const nested = Object.values(value).flatMap(effectsIn)
+  return typeof value.invocation === 'object' && Array.isArray(value.paths)
+    ? [value as AuthoredEffect, ...nested]
+    : nested
+}
+
+/** The `pathIds` of every repeat offer held anywhere under `value`. */
+function offeredPathIds(value: JsonValue): string[] {
+  if (Array.isArray(value)) return value.flatMap(offeredPathIds)
+  if (typeof value !== 'object' || value === null) return []
+  return Object.entries(value).flatMap(([key, child]) =>
+    key === 'pathIds' ? (child as string[]) : offeredPathIds(child)
+  )
+}
+
+const repeated = (id: string) =>
+  effectsIn(jsonValueSchema.parse(repeatedPathShapes.effects)).find((effect) => effect.id === id)!
+
+const MOVED_BY_A_MERGE = new Set(['pathGroupId', 'pathOrder', 'entryOrder'])
+
+/**
+ * A compiled value without the path id and the orders a merge moves. A repeat offer embeds the
+ * authored paths it re-runs, so those are compared as they compile.
+ */
+function comparable(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(comparable)
+  if (typeof value !== 'object' || value === null) return value
+  if ('invocation' in value && 'paths' in value)
+    return comparable(compileEffect(value as EffectAuthored))
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !MOVED_BY_A_MERGE.has(key))
+      .map(([key, child]) => [key, comparable(child)])
+  )
+}
+
+describe('the repeated path merge', () => {
+  it.each(REPEATED)('gives %s the paths its SRD record now has', (_label, id, removed) => {
+    const former = repeated(id)
+    const merged = convertPathResults(former as unknown as JsonValue)
+
+    expect(merged).toEqual(effectsIn(corpus).find((effect) => effect.id === id))
+    expect(former.paths.length - (merged as unknown as AuthoredEffect).paths.length).toBe(removed)
+    expect(convertPathResults(merged)).toEqual(merged)
+  })
+
+  it.each(REPEATED)(
+    'compiles %s to the same entries, apart from the path id and orders',
+    (_label, id) => {
+      const former = repeated(id) as unknown as EffectAuthored
+      const merged = convertPathResults(former as unknown as JsonValue) as unknown as EffectAuthored
+
+      expect(comparable(compileEffect(merged))).toEqual(comparable(compileEffect(former)))
+    }
+  )
+
+  it('leaves no SRD repeat offer naming a path its effect does not have', () => {
+    const effects = effectsIn(corpus)
+    const dangling = effects.flatMap((effect) => {
+      const pathIds = new Set(effect.paths.map((path) => path.id))
+      return offeredPathIds(effect.paths as unknown as JsonValue)
+        .filter((id) => !pathIds.has(id))
+        .map((id) => `${effect.id} ${id}`)
+    })
+
+    expect(effects.length).toBeGreaterThan(1000)
+    expect(dangling).toEqual([])
+    // The paths the merge removed from the five fixtures are in no SRD effect, as a path or by name.
+    const kept = new Set(effects.flatMap((effect) => effect.paths.map((path) => path.id)))
+    const named = new Set(offeredPathIds(corpus))
+    const removed = REPEATED.flatMap(([, id]) => {
+      const merged = convertPathResults(repeated(id) as unknown as JsonValue)
+      const mergedIds = new Set((merged as unknown as AuthoredEffect).paths.map((path) => path.id))
+      return repeated(id)
+        .paths.map((path) => path.id)
+        .filter((pathId) => !mergedIds.has(pathId))
+    })
+    expect(removed).toHaveLength(6)
+    expect(removed.filter((pathId) => kept.has(pathId) || named.has(pathId))).toEqual([])
+  })
+
+  it('keeps apart two equal paths when a repeat offer names only one of them', () => {
+    const path = { pathCode: 'ON_HIT', selectionKind: 'FIXED', results: [] }
+    const effect: JsonValue = {
+      invocation: {},
+      paths: [
+        { ...path, id: 'named' },
+        { ...path, id: 'unnamed' },
+        {
+          pathCode: 'ON_USE',
+          selectionKind: 'FIXED',
+          id: 'carrier',
+          results: [
+            {
+              id: 'b',
+              lifecycle: { effectOffers: [{ kind: 'REPEAT_SOURCE_PATH', pathIds: ['named'] }] }
+            }
+          ]
+        }
+      ]
+    }
+
+    expect(convertPathResults(effect)).toEqual(effect)
+  })
+
+  it('merges two equal paths whatever their group type, and renames the path an offer names', () => {
+    const block = (id: string) => ({ id, order: 1, resultKind: 'SINGLE', outcomes: [] })
+    const offer = { kind: 'REPEAT_SOURCE_PATH', pathIds: ['first', 'second'] }
+    const carrier = {
+      pathCode: 'ON_USE',
+      selectionKind: 'FIXED',
+      id: 'carrier',
+      results: [{ id: 'c', order: 1, lifecycle: { effectOffers: [offer] } }]
+    }
+    const path = { pathCode: 'ON_HIT', selectionKind: 'FIXED' }
+
+    expect(
+      convertPathResults({
+        invocation: {},
+        paths: [
+          { ...path, id: 'first', order: 1, groupType: 'SINGLE', results: [block('a')] },
+          carrier,
+          { ...path, id: 'second', order: 3, groupType: 'ALL', results: [block('b')] }
+        ]
+      })
+    ).toEqual({
+      invocation: {},
+      paths: [
+        {
+          ...path,
+          id: 'first',
+          order: 1,
+          groupType: 'SINGLE',
+          results: [block('a'), { ...block('b'), order: 2 }]
+        },
+        {
+          ...carrier,
+          results: [
+            { id: 'c', order: 1, lifecycle: { effectOffers: [{ ...offer, pathIds: ['first'] }] } }
+          ]
+        }
+      ]
+    })
+  })
+})
 
 describe('the stored path conversion', () => {
   it.each(former.map((spell) => [spell.label, spell] as const))(
@@ -57,8 +223,6 @@ describe('the stored path conversion', () => {
   })
 
   it('changes nothing in the current SRD corpus', () => {
-    const corpus = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
-
     expect(convertStoredPathResults(corpus)).toEqual(corpus)
   })
 

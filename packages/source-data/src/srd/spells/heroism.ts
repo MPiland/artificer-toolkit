@@ -96,20 +96,10 @@ export const heroism: SpellAuthored = {
                   }
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.HEROISM, 0x215, 1),
-          order: 2,
-          pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.HEROISM, 0x218, 1),
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               duration: {
                 id: spellChildId(SPELL_IDS.HEROISM, 0x216, 1),

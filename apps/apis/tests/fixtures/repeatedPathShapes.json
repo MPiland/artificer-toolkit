@@ -1,0 +1,1099 @@
+{
+  "effects": [
+    {
+      "id": "00000000-0000-0000-c001-950100000000",
+      "order": 1,
+      "invocation": {
+        "kind": "ACTION",
+        "triggerCode": "ACTIVATED",
+        "activation": {
+          "code": "FREE"
+        },
+        "range": {
+          "id": "00000000-0000-0000-c001-950200000000",
+          "rangeKind": "SELF"
+        },
+        "targeting": {
+          "selectionKind": "SELF"
+        }
+      },
+      "paths": [
+        {
+          "pathCode": "ON_USE",
+          "groupType": "SINGLE",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "id": "00000000-0000-0000-c001-950300000000",
+          "order": 1,
+          "results": [
+            {
+              "id": "00000000-0000-0000-c001-950400000000",
+              "order": 1,
+              "resultKind": "SINGLE",
+              "duration": {
+                "id": "00000000-0000-0000-c001-950500000000",
+                "durationKind": "TURN",
+                "amount": 1
+              },
+              "lifecycle": {
+                "turnAnchor": {
+                  "actor": "TARGET",
+                  "boundary": "END_OF_TURN"
+                }
+              },
+              "outcomes": [
+                {
+                  "id": "00000000-0000-0000-c001-950600000000",
+                  "effectKind": "APPLY_GRANT",
+                  "grants": {
+                    "modifiers": [
+                      {
+                        "grantKind": "MODIFIER_GRANT",
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "ADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "id": "00000000-0000-0000-c001-950700000000",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "MELEE",
+                          "ability": "STRENGTH"
+                        },
+                        "order": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "pathCode": "ON_USE",
+          "groupType": "SINGLE",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "id": "00000000-0000-0000-c001-950f00000000",
+          "order": 2,
+          "results": [
+            {
+              "id": "00000000-0000-0000-c001-950800000000",
+              "order": 1,
+              "resultKind": "SINGLE",
+              "duration": {
+                "id": "00000000-0000-0000-c001-950900000000",
+                "durationKind": "ROUND",
+                "amount": 1
+              },
+              "lifecycle": {
+                "turnAnchor": {
+                  "actor": "SOURCE",
+                  "boundary": "START_OF_TURN"
+                }
+              },
+              "outcomes": [
+                {
+                  "id": "00000000-0000-0000-c001-950a00000000",
+                  "effectKind": "APPLY_GRANT",
+                  "grants": {
+                    "modifiers": [
+                      {
+                        "grantKind": "MODIFIER_GRANT",
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "ADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "id": "00000000-0000-0000-c001-950b00000000",
+                        "valueDomainCode": "ATTACKS_AGAINST",
+                        "domain": {
+                          "attackDomain": "MELEE",
+                          "requiresHolderSeesAttacker": false
+                        },
+                        "order": 1
+                      },
+                      {
+                        "grantKind": "MODIFIER_GRANT",
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "ADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "id": "00000000-0000-0000-c001-950c00000000",
+                        "valueDomainCode": "ATTACKS_AGAINST",
+                        "domain": {
+                          "attackDomain": "RANGED",
+                          "requiresHolderSeesAttacker": false
+                        },
+                        "order": 2
+                      },
+                      {
+                        "grantKind": "MODIFIER_GRANT",
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "ADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "id": "00000000-0000-0000-c001-950d00000000",
+                        "valueDomainCode": "ATTACKS_AGAINST",
+                        "domain": {
+                          "attackDomain": "SPELL",
+                          "requiresHolderSeesAttacker": false
+                        },
+                        "order": 3
+                      },
+                      {
+                        "grantKind": "MODIFIER_GRANT",
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "ADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "id": "00000000-0000-0000-c001-950e00000000",
+                        "valueDomainCode": "ATTACKS_AGAINST",
+                        "domain": {
+                          "attackDomain": "UNARMED",
+                          "requiresHolderSeesAttacker": false
+                        },
+                        "order": 4
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "00000000-0002-000a-0070-000300000000",
+      "order": 1,
+      "invocation": {
+        "kind": "ACTION",
+        "triggerCode": "MELEE_WEAPON_ATTACK",
+        "activation": {
+          "code": "ACTION",
+          "amount": 1
+        },
+        "range": {
+          "id": "00000000-0002-000b-0070-000300000000",
+          "rangeKind": "DISTANCE",
+          "amount": 10,
+          "unit": "FEET"
+        },
+        "targeting": {
+          "selectionKind": "SINGLE_TARGET",
+          "dispositionKind": "ANY"
+        }
+      },
+      "paths": [
+        {
+          "id": "00000000-0002-000c-0070-000300000000",
+          "order": 1,
+          "pathCode": "ON_HIT",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000000-0002-000c-0070-000300000000__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000000-0002-000c-0070-000300000000",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000800000000",
+                  "valueKind": "DICE",
+                  "scalingKind": "NONE",
+                  "diceConfig": "2d10",
+                  "bonuses": [
+                    {
+                      "id": "00000000-0002-000d-0070-000300000000",
+                      "bonusKind": "ABILITY_BONUS",
+                      "ability": "STRENGTH",
+                      "order": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000000-0002-000e-0070-000300000000",
+          "order": 2,
+          "pathCode": "ON_HIT",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000000-0002-000e-0070-000300000000__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000000-0002-000e-0070-000300000000",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000100000000",
+                  "valueKind": "DICE",
+                  "scalingKind": "NONE",
+                  "diceConfig": "1d8"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "00000020-0000-0210-007e-000000000001",
+      "order": 1,
+      "invocation": {
+        "kind": "ACTION",
+        "triggerCode": "SAVING_THROW",
+        "savingThrow": {
+          "id": "00000020-0000-0211-007e-000000000001",
+          "dcMethod": "SOURCE_SAVE_DC",
+          "abilityDefinitionId": "00000000-0000-0000-0011-000200000000"
+        },
+        "activation": {
+          "code": "ACTION",
+          "amount": 1
+        },
+        "range": {
+          "id": "00000020-0000-0212-007e-000000000001",
+          "rangeKind": "DISTANCE",
+          "amount": 60,
+          "unit": "FEET"
+        },
+        "targeting": {
+          "selectionKind": "AREA_CONTENTS",
+          "dispositionKind": "ANY"
+        },
+        "shape": {
+          "id": "00000020-0000-0215-007e-000000000001",
+          "shapeKind": "CYLINDER",
+          "radius": {
+            "amount": 10,
+            "unit": "FEET"
+          },
+          "height": {
+            "amount": 40,
+            "unit": "FEET"
+          }
+        }
+      },
+      "paths": [
+        {
+          "id": "00000020-0000-0213-007e-000000000001",
+          "order": 1,
+          "pathCode": "ON_SAVE_FAIL",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000020-0000-0213-007e-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0213-007e-000000000001",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                  "valueKind": "DICE",
+                  "scalingKind": "NONE",
+                  "diceConfig": "4d6"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0213-007e-000000000002",
+          "order": 2,
+          "pathCode": "ON_SAVE_FAIL",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000020-0000-0213-007e-000000000002__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0213-007e-000000000002",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000b00000000",
+                  "valueKind": "DICE",
+                  "scalingKind": "NONE",
+                  "diceConfig": "4d6"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0214-007e-000000000001",
+          "order": 3,
+          "pathCode": "ON_SAVE_SUCCESS",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000020-0000-0214-007e-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0214-007e-000000000001",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                  "amountKind": "HALF",
+                  "valueKind": "DICE",
+                  "scalingKind": "NONE",
+                  "diceConfig": "4d6"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0214-007e-000000000002",
+          "order": 4,
+          "pathCode": "ON_SAVE_SUCCESS",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000020-0000-0214-007e-000000000002__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0214-007e-000000000002",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000b00000000",
+                  "amountKind": "HALF",
+                  "valueKind": "DICE",
+                  "scalingKind": "NONE",
+                  "diceConfig": "4d6"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "00000020-0000-0210-00a2-000000000001",
+      "order": 1,
+      "invocation": {
+        "kind": "ACTION",
+        "triggerCode": "SAVING_THROW",
+        "savingThrow": {
+          "id": "00000020-0000-0217-00a2-000000000001",
+          "dcMethod": "SOURCE_SAVE_DC",
+          "abilityDefinitionId": "00000000-0000-0000-0011-000300000000"
+        },
+        "activation": {
+          "code": "ACTION",
+          "amount": 1
+        },
+        "range": {
+          "id": "00000020-0000-0211-00a2-000000000001",
+          "rangeKind": "DISTANCE",
+          "amount": 60,
+          "unit": "FEET"
+        },
+        "targeting": {
+          "selectionKind": "SINGLE_TARGET",
+          "dispositionKind": "ANY"
+        }
+      },
+      "paths": [
+        {
+          "id": "00000020-0000-0213-00a2-000000000001",
+          "order": 1,
+          "pathCode": "ON_SAVE_FAIL",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "chosenItem": {
+            "requiredProperties": ["METAL"]
+          },
+          "results": [
+            {
+              "id": "00000020-0000-0213-00a2-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0213-00a2-000000000001",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                  "valueKind": "DICE",
+                  "scalingKind": "PER_LEVEL",
+                  "scalingSource": "SPELL_CAST_LEVEL",
+                  "levels": [
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000002",
+                      "level": 2,
+                      "order": 1,
+                      "diceConfig": "2d8"
+                    },
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000003",
+                      "level": 3,
+                      "order": 2,
+                      "diceConfig": "3d8"
+                    },
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000004",
+                      "level": 4,
+                      "order": 3,
+                      "diceConfig": "4d8"
+                    },
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000005",
+                      "level": 5,
+                      "order": 4,
+                      "diceConfig": "5d8"
+                    },
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000006",
+                      "level": 6,
+                      "order": 5,
+                      "diceConfig": "6d8"
+                    },
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000007",
+                      "level": 7,
+                      "order": 6,
+                      "diceConfig": "7d8"
+                    },
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000008",
+                      "level": 8,
+                      "order": 7,
+                      "diceConfig": "8d8"
+                    },
+                    {
+                      "id": "00000020-0000-0213-00a2-000000000009",
+                      "level": 9,
+                      "order": 8,
+                      "diceConfig": "9d8"
+                    }
+                  ]
+                },
+                {
+                  "id": "00000020-0000-0213-00a2-000000000014",
+                  "effectKind": "RELEASE_CHOSEN_ITEM"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0214-00a2-000000000001",
+          "order": 2,
+          "pathCode": "ON_SAVE_FAIL",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "chosenItem": {
+            "requiredProperties": ["METAL"]
+          },
+          "results": [
+            {
+              "id": "00000020-0000-0214-00a2-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "duration": {
+                "id": "00000020-0000-0214-00a2-000000000002",
+                "durationKind": "ROUND",
+                "amount": 1
+              },
+              "lifecycle": {
+                "turnAnchor": {
+                  "actor": "SOURCE",
+                  "boundary": "START_OF_TURN"
+                }
+              },
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0214-00a2-000000000001",
+                  "effectKind": "APPLY_GRANT",
+                  "unlessChosenItemReleased": true,
+                  "grants": {
+                    "modifiers": [
+                      {
+                        "id": "00000020-0000-0214-00a2-000000000003",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "MELEE"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 1
+                      },
+                      {
+                        "id": "00000020-0000-0214-00a2-000000000004",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "RANGED"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 2
+                      },
+                      {
+                        "id": "00000020-0000-0214-00a2-000000000005",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "SPELL"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 3
+                      },
+                      {
+                        "id": "00000020-0000-0214-00a2-000000000006",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "UNARMED"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 4
+                      },
+                      {
+                        "id": "00000020-0000-0214-00a2-000000000007",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ABILITY_CHECK",
+                        "domain": {},
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 5
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0215-00a2-000000000001",
+          "order": 3,
+          "pathCode": "ON_SAVE_SUCCESS",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "chosenItem": {
+            "requiredProperties": ["METAL"]
+          },
+          "results": [
+            {
+              "id": "00000020-0000-0215-00a2-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0215-00a2-000000000001",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                  "valueKind": "DICE",
+                  "scalingKind": "PER_LEVEL",
+                  "scalingSource": "SPELL_CAST_LEVEL",
+                  "levels": [
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000002",
+                      "level": 2,
+                      "order": 1,
+                      "diceConfig": "2d8"
+                    },
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000003",
+                      "level": 3,
+                      "order": 2,
+                      "diceConfig": "3d8"
+                    },
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000004",
+                      "level": 4,
+                      "order": 3,
+                      "diceConfig": "4d8"
+                    },
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000005",
+                      "level": 5,
+                      "order": 4,
+                      "diceConfig": "5d8"
+                    },
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000006",
+                      "level": 6,
+                      "order": 5,
+                      "diceConfig": "6d8"
+                    },
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000007",
+                      "level": 7,
+                      "order": 6,
+                      "diceConfig": "7d8"
+                    },
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000008",
+                      "level": 8,
+                      "order": 7,
+                      "diceConfig": "8d8"
+                    },
+                    {
+                      "id": "00000020-0000-0215-00a2-000000000009",
+                      "level": 9,
+                      "order": 8,
+                      "diceConfig": "9d8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0216-00a2-000000000001",
+          "order": 4,
+          "pathCode": "ON_SAVE_SUCCESS",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "chosenItem": {
+            "requiredProperties": ["METAL"]
+          },
+          "results": [
+            {
+              "id": "00000020-0000-0216-00a2-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "duration": {
+                "id": "00000020-0000-0216-00a2-000000000002",
+                "durationKind": "ROUND",
+                "amount": 1
+              },
+              "lifecycle": {
+                "turnAnchor": {
+                  "actor": "SOURCE",
+                  "boundary": "START_OF_TURN"
+                }
+              },
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0216-00a2-000000000001",
+                  "effectKind": "APPLY_GRANT",
+                  "grants": {
+                    "modifiers": [
+                      {
+                        "id": "00000020-0000-0216-00a2-000000000003",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "MELEE"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 1
+                      },
+                      {
+                        "id": "00000020-0000-0216-00a2-000000000004",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "RANGED"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 2
+                      },
+                      {
+                        "id": "00000020-0000-0216-00a2-000000000005",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "SPELL"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 3
+                      },
+                      {
+                        "id": "00000020-0000-0216-00a2-000000000006",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ATTACK_ROLL",
+                        "domain": {
+                          "attackDomain": "UNARMED"
+                        },
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 4
+                      },
+                      {
+                        "id": "00000020-0000-0216-00a2-000000000007",
+                        "grantKind": "MODIFIER_GRANT",
+                        "valueDomainCode": "ABILITY_CHECK",
+                        "domain": {},
+                        "modifierKind": "ROLL_INFLUENCE",
+                        "payload": {
+                          "influence": "DISADVANTAGE"
+                        },
+                        "scope": "GLOBAL",
+                        "selectionKind": "GRANTED",
+                        "order": 5
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0218-00a2-000000000001",
+          "order": 5,
+          "pathCode": "ON_SAVE_FAIL",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "chosenItem": {
+            "requiredProperties": ["METAL"]
+          },
+          "results": [
+            {
+              "id": "00000020-0000-0218-00a2-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "duration": {
+                "id": "00000020-0000-0218-00a2-000000000002",
+                "durationKind": "MINUTE",
+                "amount": 1
+              },
+              "lifecycle": {
+                "endTriggers": [
+                  {
+                    "event": "LIFECYCLE",
+                    "timing": "END",
+                    "code": "ON_CHOSEN_ITEM_RELEASED"
+                  }
+                ],
+                "effectOffers": [
+                  {
+                    "kind": "REPEAT_SOURCE_PATH",
+                    "offeredTo": "SOURCE",
+                    "activation": "BONUS_ACTION",
+                    "pathIds": [
+                      "00000020-0000-0213-00a2-000000000001",
+                      "00000020-0000-0214-00a2-000000000001",
+                      "00000020-0000-0215-00a2-000000000001",
+                      "00000020-0000-0216-00a2-000000000001"
+                    ]
+                  }
+                ]
+              },
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0218-00a2-000000000001",
+                  "effectKind": "APPLY_GRANT",
+                  "bindsChosenItem": true,
+                  "unlessChosenItemReleased": true,
+                  "grants": {}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0219-00a2-000000000001",
+          "order": 6,
+          "pathCode": "ON_SAVE_SUCCESS",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "chosenItem": {
+            "requiredProperties": ["METAL"]
+          },
+          "results": [
+            {
+              "id": "00000020-0000-0219-00a2-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "duration": {
+                "id": "00000020-0000-0219-00a2-000000000002",
+                "durationKind": "MINUTE",
+                "amount": 1
+              },
+              "lifecycle": {
+                "endTriggers": [
+                  {
+                    "event": "LIFECYCLE",
+                    "timing": "END",
+                    "code": "ON_CHOSEN_ITEM_RELEASED"
+                  }
+                ],
+                "effectOffers": [
+                  {
+                    "kind": "REPEAT_SOURCE_PATH",
+                    "offeredTo": "SOURCE",
+                    "activation": "BONUS_ACTION",
+                    "pathIds": [
+                      "00000020-0000-0213-00a2-000000000001",
+                      "00000020-0000-0214-00a2-000000000001",
+                      "00000020-0000-0215-00a2-000000000001",
+                      "00000020-0000-0216-00a2-000000000001"
+                    ]
+                  }
+                ]
+              },
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0219-00a2-000000000001",
+                  "effectKind": "APPLY_GRANT",
+                  "bindsChosenItem": true,
+                  "grants": {}
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "00000020-0000-0210-013b-000000000001",
+      "order": 1,
+      "invocation": {
+        "kind": "ACTION",
+        "triggerCode": "MELEE_SPELL_ATTACK",
+        "activation": {
+          "code": "ACTION",
+          "amount": 1
+        },
+        "range": {
+          "id": "00000020-0000-0211-013b-000000000001",
+          "rangeKind": "TOUCH"
+        },
+        "targeting": {
+          "selectionKind": "SINGLE_TARGET",
+          "dispositionKind": "ANY"
+        }
+      },
+      "paths": [
+        {
+          "id": "00000020-0000-0212-013b-000000000001",
+          "order": 1,
+          "pathCode": "ON_HIT",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000020-0000-0212-013b-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0212-013b-000000000001",
+                  "effectKind": "DAMAGE",
+                  "damageTypeId": "00000000-0000-0000-0004-000700000000",
+                  "valueKind": "DICE",
+                  "scalingKind": "PER_LEVEL",
+                  "scalingSource": "SPELL_CAST_LEVEL",
+                  "levels": [
+                    {
+                      "id": "00000020-0000-0212-013b-000000000002",
+                      "level": 3,
+                      "order": 1,
+                      "diceConfig": "3d6"
+                    },
+                    {
+                      "id": "00000020-0000-0212-013b-000000000003",
+                      "level": 4,
+                      "order": 2,
+                      "diceConfig": "4d6"
+                    },
+                    {
+                      "id": "00000020-0000-0212-013b-000000000004",
+                      "level": 5,
+                      "order": 3,
+                      "diceConfig": "5d6"
+                    },
+                    {
+                      "id": "00000020-0000-0212-013b-000000000005",
+                      "level": 6,
+                      "order": 4,
+                      "diceConfig": "6d6"
+                    },
+                    {
+                      "id": "00000020-0000-0212-013b-000000000006",
+                      "level": 7,
+                      "order": 5,
+                      "diceConfig": "7d6"
+                    },
+                    {
+                      "id": "00000020-0000-0212-013b-000000000007",
+                      "level": 8,
+                      "order": 6,
+                      "diceConfig": "8d6"
+                    },
+                    {
+                      "id": "00000020-0000-0212-013b-000000000008",
+                      "level": 9,
+                      "order": 7,
+                      "diceConfig": "9d6"
+                    }
+                  ]
+                },
+                {
+                  "id": "00000020-0000-0212-013b-000000000014",
+                  "effectKind": "HEAL",
+                  "valueKind": "DAMAGE_DEALT",
+                  "scalingKind": "NONE",
+                  "damageOutcomeId": "00000020-0000-0212-013b-000000000001",
+                  "fraction": {
+                    "numerator": 1,
+                    "denominator": 2
+                  },
+                  "recipient": "SOURCE"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0213-013b-000000000001",
+          "order": 2,
+          "pathCode": "ON_HIT",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000020-0000-0213-013b-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "duration": {
+                "id": "00000020-0000-0213-013b-000000000002",
+                "durationKind": "MINUTE",
+                "amount": 1
+              },
+              "lifecycle": {
+                "effectOffers": [
+                  {
+                    "kind": "REPEAT_SOURCE_PATH",
+                    "offeredTo": "SOURCE",
+                    "activation": "ACTION",
+                    "pathIds": ["00000020-0000-0212-013b-000000000001"]
+                  }
+                ]
+              },
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0213-013b-000000000001",
+                  "effectKind": "APPLY_GRANT",
+                  "grants": {}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000020-0000-0214-013b-000000000001",
+          "order": 3,
+          "pathCode": "ON_MISS",
+          "groupType": "SEQUENTIAL",
+          "originKind": "SOURCE",
+          "selectionKind": "FIXED",
+          "results": [
+            {
+              "id": "00000020-0000-0214-013b-000000000001__result",
+              "order": 1,
+              "resultKind": "SEQUENCE",
+              "duration": {
+                "id": "00000020-0000-0214-013b-000000000002",
+                "durationKind": "MINUTE",
+                "amount": 1
+              },
+              "lifecycle": {
+                "effectOffers": [
+                  {
+                    "kind": "REPEAT_SOURCE_PATH",
+                    "offeredTo": "SOURCE",
+                    "activation": "ACTION",
+                    "pathIds": ["00000020-0000-0212-013b-000000000001"]
+                  }
+                ]
+              },
+              "outcomes": [
+                {
+                  "id": "00000020-0000-0214-013b-000000000001",
+                  "effectKind": "APPLY_GRANT",
+                  "grants": {}
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

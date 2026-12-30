@@ -70,7 +70,8 @@ describe.each([
   if (!spell) throw new Error(`SRD spell "${label}" is missing.`)
   const outcomes = (spell.effects ?? [])
     .flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results : []))
+    .flatMap((block) => block.outcomes)
 
   it('authors its outcomes from core options', () => {
     expect(outcomes.map(({ effectKind }) => effectKind)).toEqual(effectKinds)

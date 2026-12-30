@@ -9,25 +9,75 @@ const FORMER_LIST_KEY: Record<string, string> = {
   HIT_POINT_TIERS: 'rows'
 }
 
+type JsonRecord = { [key: string]: JsonValue }
+
+const isRecord = (value: JsonValue): value is JsonRecord =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** `value` with every repeat offer that names a split path naming each of its pieces. */
+function withPieceIds(value: JsonValue, pieceIds: Map<JsonValue, JsonValue[]>): JsonValue {
+  if (Array.isArray(value)) return value.map((child) => withPieceIds(child, pieceIds))
+  if (!isRecord(value)) return value
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      key === 'pathIds' && Array.isArray(child)
+        ? child.flatMap((id) => pieceIds.get(id) ?? [id])
+        : withPieceIds(child, pieceIds)
+    ])
+  )
+}
+
+/**
+ * A stored value with every FIXED path of several blocks written as one path per block, which is
+ * how an author wrote such a path before repeated paths were merged (ADR 0043, slice 4b). A later
+ * block's path takes that block's id, and a repeat offer that named the path names every piece. A
+ * test proves its fixture by converting it back.
+ */
+export function repeatedPathShape(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(repeatedPathShape)
+  if (!isRecord(value)) return value
+  const record = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, repeatedPathShape(child)])
+  )
+  if (!isRecord(record.invocation ?? null) || !Array.isArray(record.paths)) return record
+  const pieceIds = new Map<JsonValue, JsonValue[]>()
+  const paths = record.paths.flatMap((path) => {
+    if (!isRecord(path) || path.selectionKind !== 'FIXED' || !Array.isArray(path.results))
+      return [path]
+    const blocks = path.results.filter(isRecord)
+    if (blocks.length < 2) return [path]
+    const ids = blocks.map((block, index) => (index === 0 ? path.id! : block.id!))
+    pieceIds.set(path.id!, ids)
+    return blocks.map((block, index) => ({ ...path, id: ids[index]!, results: [block] }))
+  })
+  return { ...record, paths: withPieceIds(paths, pieceIds) }
+}
+
 /**
  * A stored value put back in the path shape it had before ADR 0043, which the product can no longer
- * write. Every result list held one block then. A test proves its fixture by converting it back.
+ * write. Every result list held one block then, so a FIXED path of several blocks was that many
+ * paths. A test proves its fixture by converting it back.
  */
 export function formerPathShape(value: JsonValue): JsonValue {
-  if (Array.isArray(value)) return value.map(formerPathShape)
+  return formerResultLists(repeatedPathShape(value))
+}
+
+function formerResultLists(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(formerResultLists)
   if (typeof value !== 'object' || value === null) return value
   const listKey =
     typeof value.selectionKind === 'string' ? FORMER_LIST_KEY[value.selectionKind] : undefined
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => {
       if (key === 'resultBlocks' && Array.isArray(child))
-        return ['resultBlock', formerPathShape(child[0]!)]
+        return ['resultBlock', formerResultLists(child[0]!)]
       if (key === 'results' && listKey && Array.isArray(child))
         return [
           listKey,
-          listKey === 'resultBlock' ? formerPathShape(child[0]!) : formerPathShape(child)
+          listKey === 'resultBlock' ? formerResultLists(child[0]!) : formerResultLists(child)
         ]
-      return [key, formerPathShape(child)]
+      return [key, formerResultLists(child)]
     })
   )
 }

@@ -109,20 +109,10 @@ export const rayOfFrost: SpellAuthored = {
                   ]
                 }
               ]
-            }
-          ]
-        },
-        {
-          id: spellChildId(SPELL_IDS.RAY_OF_FROST, 0x213, 1),
-          order: 2,
-          pathCode: PATH_CODE.ON_HIT,
-          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          results: [
+            },
             {
               id: spellChildId(SPELL_IDS.RAY_OF_FROST, 0x213, 1) + '__result',
-              order: 1,
+              order: 2,
               resultKind: 'SEQUENCE' as const,
               duration: {
                 id: spellChildId(SPELL_IDS.RAY_OF_FROST, 0x214, 1),

@@ -1223,49 +1223,56 @@ describe('effect schema parsing', () => {
         }
       },
       paths: [
-        fixedPath(
-          'shield-grant',
-          1,
-          'ON_CAST',
-          singleResultBlock('shield-grant-result', {
-            id: 'shield-grant-entry',
-            effectKind: 'APPLY_GRANT',
-            grants: {
-              modifiers: [
-                {
-                  grantKind: 'MODIFIER_GRANT',
-                  id: 'shield-ac-bonus',
-                  order: 1,
-                  selectionKind: 'GRANTED',
-                  valueDomainCode: 'ARMOR_CLASS',
-                  domain: {},
-                  modifierKind: 'BONUS',
-                  scope: 'GLOBAL',
-                  payload: {
-                    valueKind: 'FIXED',
-                    amount: 5
+        {
+          id: 'shield-grant',
+          order: 1,
+          pathCode: 'ON_CAST',
+          groupType: 'SINGLE',
+          selectionKind: 'FIXED',
+          // Two paths of one case are one path (ADR 0043), so the fallback is the second block.
+          results: [
+            singleResultBlock('shield-grant-result', {
+              id: 'shield-grant-entry',
+              effectKind: 'APPLY_GRANT',
+              grants: {
+                modifiers: [
+                  {
+                    grantKind: 'MODIFIER_GRANT',
+                    id: 'shield-ac-bonus',
+                    order: 1,
+                    selectionKind: 'GRANTED',
+                    valueDomainCode: 'ARMOR_CLASS',
+                    domain: {},
+                    modifierKind: 'BONUS',
+                    scope: 'GLOBAL',
+                    payload: {
+                      valueKind: 'FIXED',
+                      amount: 5
+                    }
                   }
-                }
-              ]
-            }
-          })
-        ),
-        fixedPath(
-          'shield-rule',
-          2,
-          'ON_CAST',
-          singleResultBlock('shield-rule-result', {
-            id: 'shield-rule-entry',
-            effectKind: 'MANUAL_ADJUDICATION',
-            label: 'Shield rule fallback',
-            instructions: 'Resolve the shield rule that is not represented by the typed grant.',
-            reasonCode: 'NARRATIVE_JUDGMENT'
-          })
-        )
+                ]
+              }
+            }),
+            singleResultBlock(
+              'shield-rule-result',
+              {
+                id: 'shield-rule-entry',
+                effectKind: 'MANUAL_ADJUDICATION',
+                label: 'Shield rule fallback',
+                instructions: 'Resolve the shield rule that is not represented by the typed grant.',
+                reasonCode: 'NARRATIVE_JUDGMENT'
+              },
+              { order: 2 }
+            )
+          ]
+        }
       ]
     }) as unknown as ParsedEffectForAssertions
 
-    expect(parsed.paths).toHaveLength(2)
+    expect(parsed.paths[0]?.results?.map((block) => block.outcomes?.[0]?.effectKind)).toEqual([
+      'APPLY_GRANT',
+      'MANUAL_ADJUDICATION'
+    ])
   })
 
   it('parses result-block lifecycle metadata and sequential outcomes', () => {
@@ -1978,5 +1985,59 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
     const empty = tiers([])
     expect(empty.success).toBe(false)
     expect(JSON.stringify(empty.error?.issues)).toContain('too_small')
+  })
+})
+
+describe('repeated paths (ADR 0043, slice 4b)', () => {
+  const uuid = (entry: number) => `00000000-0000-4000-8000-0000000004b${entry}`
+  const kill = (entry: number) =>
+    singleResultBlock(uuid(entry), { id: uuid(entry), effectKind: 'KILL' })
+  const effect = (paths: Record<string, unknown>[]) => ({
+    id: uuid(0),
+    order: 1,
+    invocation: {
+      triggerCode: 'ACTIVATED',
+      activation: { code: 'ACTION', amount: 1 },
+      range: { id: 'repeat-range', rangeKind: 'SELF' }
+    },
+    paths
+  })
+
+  it('refuses a fixed path that repeats an earlier one, on the later path, in plain words', () => {
+    const parsed = effectDtoSchema.safeParse(
+      effect([
+        fixedPath(uuid(1), 1, 'ON_USE', kill(2)),
+        fixedPath(uuid(3), 2, 'ON_HIT', kill(4)),
+        // Its group type differs: nothing reads that on a fixed path, so it is still a repeat.
+        fixedPath(uuid(5), 3, 'ON_USE', kill(6), { groupType: 'SEQUENTIAL' })
+      ])
+    )
+
+    expect(parsed.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['paths', 2],
+        message:
+          'Outcome path 3 repeats outcome path 1: both apply in the same case. Move its results into outcome path 1 and remove it.'
+      })
+    ])
+  })
+
+  it('keeps one path holding the results of both', () => {
+    const merged = effect([
+      { ...fixedPath(uuid(1), 1, 'ON_USE', kill(2)), results: [kill(2), { ...kill(6), order: 2 }] }
+    ])
+
+    expect(effectDtoSchema.safeParse(merged).success).toBe(true)
+  })
+
+  it('keeps two fixed paths that differ in a path-level field', () => {
+    const parsed = effectDtoSchema.safeParse(
+      effect([
+        fixedPath(uuid(1), 1, 'ON_USE', kill(2)),
+        fixedPath(uuid(5), 2, 'ON_USE', kill(6), { originKind: 'PRIMARY_TARGET' })
+      ])
+    )
+
+    expect(parsed.success).toBe(true)
   })
 })

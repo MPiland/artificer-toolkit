@@ -136,20 +136,10 @@ export const iceDevil: CreatureAuthored = {
                       ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(8846, 15),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(8846, 15) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SINGLE' as const,
                   outcomes: [
                     {
@@ -224,20 +214,10 @@ export const iceDevil: CreatureAuthored = {
                       ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(8846, 20),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(8846, 20) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SINGLE' as const,
                   outcomes: [
                     {
@@ -312,20 +292,10 @@ export const iceDevil: CreatureAuthored = {
                       ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(8846, 10),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_HIT,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
-              results: [
+                },
                 {
                   id: S.actionId(8846, 10) + '__result',
-                  order: 1,
+                  order: 2,
                   resultKind: 'SEQUENCE' as const,
                   outcomes: [
                     {
