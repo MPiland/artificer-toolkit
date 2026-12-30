@@ -284,12 +284,16 @@ describe('an ability with no attack or save whose results end at different times
 
     await room.characterHowls()
 
-    expect(await room.held()).toMatchObject({
+    const both = {
       invisible: [CHARACTER_ACTOR_ID],
       resistant: [CHARACTER_ACTOR_ID],
       effectHolders: [CHARACTER_ACTOR_ID, CHARACTER_ACTOR_ID]
-    })
-    // The Character ends the turn it howled in at the first turn change.
+    }
+    expect(await room.held()).toMatchObject(both)
+    // A grant made on its holder's own turn does not count that turn: the round of resistance
+    // ends with the Character's next turn, at the third turn change.
+    await room.advanceTurns(2)
+    expect(await room.held()).toMatchObject(both)
     await room.advanceTurns(1)
     const invisibleOnly = {
       invisible: [CHARACTER_ACTOR_ID],
@@ -297,8 +301,8 @@ describe('an ability with no attack or save whose results end at different times
       effectHolders: [CHARACTER_ACTOR_ID]
     }
     expect(await room.held()).toMatchObject(invisibleOnly)
-    // It ends its ninth turn at the 17th turn change and its tenth at the 19th.
-    await room.advanceTurns(17)
+    // The invisibility counts the turn it was made in: its tenth turn ends at the 19th change.
+    await room.advanceTurns(15)
     expect(await room.held()).toMatchObject(invisibleOnly)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)
@@ -309,15 +313,14 @@ describe('an ability with no attack or save whose results end at different times
 
     await room.wolfHowls()
 
-    expect(await room.held()).toMatchObject({
-      invisible: [WOLF_ID],
-      resistant: [WOLF_ID],
-      effectHolders: [WOLF_ID, WOLF_ID]
-    })
+    const both = { invisible: [WOLF_ID], resistant: [WOLF_ID], effectHolders: [WOLF_ID, WOLF_ID] }
+    expect(await room.held()).toMatchObject(both)
+    await room.advanceTurns(2)
+    expect(await room.held()).toMatchObject(both)
     await room.advanceTurns(1)
     const invisibleOnly = { invisible: [WOLF_ID], resistant: [], effectHolders: [WOLF_ID] }
     expect(await room.held()).toMatchObject(invisibleOnly)
-    await room.advanceTurns(17)
+    await room.advanceTurns(15)
     expect(await room.held()).toMatchObject(invisibleOnly)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)
