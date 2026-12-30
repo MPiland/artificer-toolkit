@@ -6459,7 +6459,7 @@
         {
           "id": "RULES-5",
           "title": "Attack hits and abilities without a roll can apply lasting conditions and more than one result",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -6494,7 +6494,7 @@
           "tasks": [
             {
               "id": "RULES-5.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-5.1"],
               "wsjf": {
                 "bv": 13,
@@ -6516,7 +6516,8 @@
               },
               "text": "Let a use with no attack or save apply several results through the shared apply path."
             }
-          ]
+          ],
+          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
         },
         {
           "id": "RULES-6",
@@ -6581,8 +6582,13 @@
             {
               "id": "RULES-7.2",
               "text": "Using a creature's limited-use action spends its charge. A Recharge action then rolls to recharge at the start of the creature's turn; the GM restores other uses by hand or with a creature rest.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/creatureLimitedUse.test.ts",
+                "packages/source-data/src/srd/audit.test.ts",
+                "apps/session-worker/test/nativeRoomWhelm.test.ts",
+                "Merged m954 (0085a416b)"
+              ],
               "origin": [
                 "User decision (2026-12-29): \"I'd rather it used the charge when it was activated and have the GM have to remember to reset the charge. That's a more common pattern.\""
               ]
@@ -6609,7 +6615,7 @@
             },
             {
               "id": "RULES-7.T2",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-7.2"],
               "wsjf": {
                 "bv": 8,
@@ -6619,8 +6625,7 @@
               },
               "text": "Author the charge every limited-use SRD creature action spends, align the reset kind of printed daily uses, and fail the corpus audit when such an action spends nothing. Runs right after RULES-4a."
             }
-          ],
-          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
+          ]
         },
         {
           "id": "RULES-8",
