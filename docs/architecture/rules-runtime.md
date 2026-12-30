@@ -1642,12 +1642,24 @@ plan and names one the lead: the plan that carries riders, else the one that own
 points (D156), else the first. The others are created beside it, unlinked, so ending one leaves the rest. Each
 plan keeps its own maintenance: a plan that names the Concentration ends with it and a plan that names none
 runs on, so the SRD data test in `srdEffectCompileGolden.test.ts` requires every lasting plan of an SRD
-Concentration spell to name it. The entry compiler checks each pair of plans one outcome can select together
-(plans of different tiers, rows or result paths are exclusive and are not compared): two plans cannot hold the
-same condition ("put it in one result block"), only one can carry riders or a source immunity, and only one can
-hold a chosen item, concealment, link, form, relationship, removal from play or object. Creature plans are
-planned at use, where `prepareNativeActionEffectsPlan` refuses two rider or temporary hit point carriers. A hit
-or a failed save still keeps one end time until RULES-6.T1c.
+Concentration spell to name it, and everything an SRD Concentration zone or summon leaves on creatures to be an
+appear-save plan that names it or a condition the zone holds. The entry compiler checks each pair of plans one outcome can select together
+(plans of different tiers, rows or result paths are exclusive and are not compared): only one can carry riders
+or a source immunity, and only one can hold a chosen item, concealment, link, form, relationship, removal from
+play or object. Creature plans are planned at use, where `prepareNativeActionEffectsPlan` refuses two rider or
+temporary hit point carriers. Two plans may hold the same condition (RULES-6.T1c): each effect owns it against
+the target's state before the use, so the condition stays until the last of them ends
+(`turnEffectRetainedConditions`, `endedMaintenanceConditions`).
+
+**Several lasting results of a hit or a failed save (current, RULES-6.T1c).** A rolled test whose results hold
+two or more lasting result blocks compiles to a plan per block: `testResultBlocks`
+(`effectActionResultSequences`) splits the action into one block action per lasting block, the first keeping
+everything outside the others, and each plan carries the `resultGate` of its block's path (`entryResultGate`),
+so a block on `ON_CRIT` alone is made only on a critical hit. One block, a tiered action, and a grant authored
+alike on a hit and a miss compile as before. A turn-anchored block that holds a grant beside its conditions is
+one plan with one boundary: a holder anchor is counted by the turn-effect kernel and a source anchor by grant
+ticks, exactly as the conditions alone are (`countedByTurnEffects`). `hitLastingResults.test.ts` and the room's
+`nativeRoomTestLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack and save.
 
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
@@ -2766,10 +2778,8 @@ lifecycle end everything in it together: one or more conditions, and any number 
 `blockGrantEntry` merges into the plan's one grant. The block compiles to one plan. A plan that
 holds a grant on a rolled test carries `resultGate` (the test's hold paths), so a miss or a successful save
 leaves no effect behind; the condition itself was already a test outcome of its path. Other blocks of the test
-may deal damage or apply a condition that stays, on any result. Until RULES-6 an action keeps one end time:
-lasting attack results in more than one result block are refused with "D&D attack results that last must share
-one result block, so they end together." (`attackResultGrant`), which replaces the former limit of one grant on
-a hit. A grant authored alike on a hit and a miss still compiles as before. `hitLastingResults.test.ts` and the
+may deal damage or apply a condition that stays, on any result. Lasting results in more than one result block
+are a plan each (RULES-6.T1c, above). A grant authored alike on a hit and a miss still compiles as before. `hitLastingResults.test.ts` and the
 room's `nativeRoomHitLastingResults.test.ts` prove it for a Character's and a Creature's homebrew attack.
 
 **Several results with no attack or save (current, RULES-5.T2).** An activated action that rolls no test applies
@@ -2782,13 +2792,15 @@ holds them with the block's grants and ends them together. Grants alone in a blo
 (`blockGrantEntry`). Result blocks with different durations are separate lasting effects, each ending on its own
 (RULES-6.T1b): `mergeDirectResultGraphs` runs the conditions of every block as one set of `ON_USE` proposals, so
 each keeps its own immunity fact, and keeps one grant marker node however many blocks grant. A block the plan
-cannot hold (a grant beside conditions counted on another creature's turns) is still refused with
+cannot hold (a turn-anchored block with no duration to count) is still refused with
 "D&D conditions and grants of one result block need one effect that holds them all until they end." Barbarian
 Reckless Attack and the Berserker's and Minotaur's Reckless are authored this way (`recklessAttackEffect`, one `ON_USE` path per grant): a
 free use on the holder's own turn whose attack advantage ends with that turn and whose advantage for attackers
 ends at the start of its next. The
 sequential composition (D156) stays its own route: it is one active effect that holds a recurring heal, a grant
-and the temporary hit points it owns, and it takes a heal and a grant before the general split does.
+and the temporary hit points it owns, and it takes a heal and a grant before the general split does. It claims
+only parts that share one end (RULES-6.T1c): the same duration with its scaling, turn anchor and end triggers.
+A heal and a grant that end on different terms are separate plans.
 `noTestResults.test.ts` and the room's `nativeRoomNoTestResults.test.ts` prove it for a Character's and a
 Creature's homebrew ability, on its user and on another creature.
 

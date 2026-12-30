@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 
+import { prepareActiveRuleEffectRecord } from '../activeRuleEffectRecords.js'
 import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
+import { endedMaintenanceConditions } from '../encounterActionMaintenance.js'
 import { compileCastChoicePlans } from '../encounterActionEntryPointCompiler.js'
+import { turnEffectRetainedConditions } from '../encounterTurnEffectState.js'
 import { dnd5eCharacterRuleActionSystemAdapter as adapter } from '../systems/dnd5e/effectActionCompiler.js'
 import {
   ACTION_EFFECT_ID,
@@ -67,6 +70,19 @@ function heldBy({ definition }: { definition: ActiveRuleEffectRecord['definition
 
 /** The homebrew Wolf howls at itself or at the Ogre, and the room plans what the howl leaves. */
 async function howl(blocks: readonly WardingHowlBlock[], target: 'SELF' | 'ANOTHER') {
+  const { settled, recurringEffect, riderEffects } = await howlLeaves(blocks, target)
+  return {
+    applied: settled.execution.applications.map((application) =>
+      application.kind === 'CONDITION_APPLY' ? application.conditionId : application.kind
+    ),
+    held: recurringEffect && heldBy(recurringEffect),
+    riders: riderEffects.filter(Boolean).length,
+    beside: riderEffects.flatMap((effect) => (effect ? [heldBy(effect)] : []))
+  }
+}
+
+/** The same howl, with the effect records it leaves. */
+async function howlLeaves(blocks: readonly WardingHowlBlock[], target: 'SELF' | 'ANOTHER') {
   const wolf = howlingWolf(blocks, target)
   const actor = srdCreatureActor({ id: HOWLER_ID, creature: wolf })
   const prepared = await prepareCreatureAction({
@@ -83,14 +99,7 @@ async function howl(blocks: readonly WardingHowlBlock[], target: 'SELF' | 'ANOTH
     commandId: testUuid(0xe703),
     activeEffectsByActorId: new Map()
   })
-  return {
-    applied: settled.execution.applications.map((application) =>
-      application.kind === 'CONDITION_APPLY' ? application.conditionId : application.kind
-    ),
-    held: recurringEffect && heldBy(recurringEffect),
-    riders: riderEffects.filter(Boolean).length,
-    beside: riderEffects.flatMap((effect) => (effect ? [heldBy(effect)] : []))
-  }
+  return { settled, recurringEffect, riderEffects }
 }
 
 /** The Warding Howl as a Character's action: its graph and the plans it carries. */
@@ -198,6 +207,68 @@ describe('a creature’s ability whose results end at different times (RULES-6.1
     })
   })
 
+  it('ends a condition and a grant of one block at the one turn boundary the block names', async () => {
+    const block = {
+      conditions: ['Blinded'],
+      resistances: ['FIRE'],
+      ...UNTIL_THE_HOWLERS_NEXT_TURN_ENDS
+    }
+    const alone = await howl(
+      [{ conditions: ['Blinded'], ...UNTIL_THE_HOWLERS_NEXT_TURN_ENDS }],
+      'ANOTHER'
+    )
+    const result = await howl([block], 'ANOTHER')
+    expect(result).toMatchObject({
+      applied: [BLINDED],
+      held: { ticks: alone.held?.ticks, contributions: ['1 granted', BLINDED] },
+      riders: 0
+    })
+    expect(alone.held?.ticks).toEqual({
+      kind: 'TICKS',
+      initialRemaining: 2,
+      decrementStage: 'END_OF_TURN'
+    })
+  })
+
+  it('keeps a condition two result blocks apply until the last of them ends', async () => {
+    const { recurringEffect, riderEffects } = await howlLeaves(
+      [
+        { conditions: ['Blinded'], duration: A_MINUTE },
+        { conditions: ['Blinded'], duration: { durationKind: 'ROUND', amount: 1 } }
+      ],
+      'ANOTHER'
+    )
+    const [aRound] = riderEffects
+    if (!recurringEffect || !aRound) throw new Error('The howl leaves two effects.')
+    expect([recurringEffect, aRound].map(heldBy)).toMatchObject([
+      { ticks: { initialRemaining: 10 }, contributions: [BLINDED] },
+      { ticks: { initialRemaining: 1 }, contributions: [BLINDED] }
+    ])
+    const record = (effect: typeof aRound, seed: number) =>
+      prepareActiveRuleEffectRecord({
+        id: testUuid(seed),
+        owner: {
+          kind: 'ENCOUNTER_ACTOR',
+          encounterId: effect.definition.origin.sourceAggregateId,
+          targetActorId: TARGET_ID
+        },
+        definition: effect.definition,
+        lifecycle: effect.lifecycle,
+        currentEffects: [],
+        occurredAt: '2026-12-30T00:00:00.000Z'
+      })
+    const forAMinute = record(recurringEffect, 0xe710)
+    const forARound = record(aRound, 0xe711)
+    // Counted out at a turn boundary, or ended by an event: the shorter one leaves the condition.
+    expect(turnEffectRetainedConditions(forARound, [forAMinute, forARound], new Set())).toEqual([
+      BLINDED
+    ])
+    expect(endedMaintenanceConditions([forARound], [forAMinute])).toEqual(new Set())
+    // The longer one, the last to hold it, takes it away.
+    expect(turnEffectRetainedConditions(forAMinute, [forAMinute], new Set())).toEqual([])
+    expect(endedMaintenanceConditions([forAMinute], [])).toEqual(new Set([BLINDED]))
+  })
+
   it('holds two grants that end at different times', async () => {
     const result = await howl(
       [
@@ -271,14 +342,52 @@ describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
     expect(grants.activeEffectPlans).toHaveLength(2)
     expect(grants.activeEffectPlans.map((plan) => plan.initialRemaining)).toEqual([10, 1])
   })
-  it('refuses a grant beside conditions counted on another creature’s turns, naming why', () => {
-    expect(() =>
-      compileHowl([
-        { conditions: ['Blinded'], resistances: ['FIRE'], ...UNTIL_THE_HOWLERS_NEXT_TURN_ENDS }
-      ])
-    ).toThrow(
-      'D&D conditions and grants of one result block need one effect that holds them all until they end.'
+  it('holds a heal each turn and a grant in one plan only when both end on the same terms', () => {
+    const TEN_ROUNDS = { durationKind: 'ROUND', amount: 10 } as const
+    const mending = { heal: 2, healsEachTurn: 'END_OF_TURN', duration: TEN_ROUNDS } as const
+    const together = compileHowl([mending, { resistances: ['FIRE'], duration: TEN_ROUNDS }])
+    expect(solePlan(together.activeEffectPlans)).toMatchObject({
+      recurrenceStage: 'END_OF_TURN',
+      initialRemaining: 10,
+      modifierGrantContribution: { countedByTurnEffects: true }
+    })
+
+    // The grant is counted on the howler's turns, the heal on its holder's: one effect cannot do both.
+    const apart = compileHowl(
+      [
+        mending,
+        {
+          resistances: ['FIRE'],
+          duration: TEN_ROUNDS,
+          turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' }
+        }
+      ],
+      'ANOTHER'
     )
+    expect(apart.activeEffectPlans).toHaveLength(2)
+    expect(apart.activeEffectPlans).toMatchObject([
+      { recurrenceStage: 'END_OF_TURN', initialRemaining: 10 },
+      {
+        recurrenceStage: 'START_OF_TURN',
+        tickAnchor: 'SOURCE',
+        initialRemaining: 10,
+        modifierGrantContribution: {}
+      }
+    ])
+    expect(apart.activeEffectPlans[0]?.modifierGrantContribution).toBeUndefined()
+  })
+  it('holds a grant beside conditions counted on the howler’s turns in the one plan that counts them', () => {
+    const { activeEffectPlans } = compileHowl(
+      [{ conditions: ['Blinded'], resistances: ['FIRE'], ...UNTIL_THE_HOWLERS_NEXT_TURN_ENDS }],
+      'ANOTHER'
+    )
+    expect(solePlan(activeEffectPlans)).toMatchObject({
+      recurrenceStage: 'END_OF_TURN',
+      tickAnchor: 'SOURCE',
+      initialRemaining: 1,
+      conditionContributions: [{ conditionId: BLINDED }],
+      modifierGrantContribution: { countedByTurnEffects: false }
+    })
   })
 
   it('compiles conditions of several result blocks, each held by its own plan', () => {
@@ -297,14 +406,14 @@ describe('a Character’s ability with no attack or save (RULES-5.2)', () => {
     ])
   })
 
-  it('refuses one condition held by two lasting effects of one use, naming why', () => {
-    expect(() =>
-      compileHowl([
-        { conditions: ['Blinded'], duration: A_MINUTE },
-        { conditions: ['Blinded'], duration: { durationKind: 'ROUND', amount: 1 } }
-      ])
-    ).toThrow(
-      'Two lasting effects of one outcome cannot hold the same condition: put it in one result block.'
-    )
+  it('compiles one condition held by two lasting effects of one use, as a creature’s is', () => {
+    const { activeEffectPlans } = compileHowl([
+      { conditions: ['Blinded'], duration: A_MINUTE },
+      { conditions: ['Blinded'], duration: { durationKind: 'ROUND', amount: 1 } }
+    ])
+    expect(activeEffectPlans).toMatchObject([
+      { initialRemaining: 10, conditionContributions: [{ conditionId: BLINDED }] },
+      { initialRemaining: 1, conditionContributions: [{ conditionId: BLINDED }] }
+    ])
   })
 })

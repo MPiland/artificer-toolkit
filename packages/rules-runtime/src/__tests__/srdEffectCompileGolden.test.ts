@@ -6,6 +6,7 @@ import {
 import { compileSpellEffect } from '@artificer-toolkit/shared/compilers'
 import { SPELL_ATTRIBUTE, type SpellAttribute } from '@artificer-toolkit/shared/core'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import { compileSpell } from '@artificer-toolkit/shared/subjects/compilers'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -25,6 +26,7 @@ import {
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
 import { srdCreatureActor, srdCreatureTarget, testUuid } from '../testing/dnd5eSrdEncounter.js'
+import { compiledTestSpellCast } from '../testing/plannedTimedCondition.js'
 import { solePlan } from '../testing/solePlan.js'
 
 type AuthoredEffect = NonNullable<ReturnType<typeof parseEffect>>
@@ -442,6 +444,83 @@ describe('SRD effect compile golden', () => {
     })
     expect(lasting.length).toBeGreaterThan(0)
     expect(lasting.filter(({ held }) => !held).map(({ label }) => label)).toEqual([])
+  })
+
+  // A zone or a summon is what its Concentration maintains, and a creature keeps what it put on
+  // them only through a record that names the same Concentration: the appear save's own effects, or
+  // the condition the zone holds. A grant or a condition with neither runs on after the zone.
+  it('ties what an SRD Concentration zone or summon leaves on creatures to its Concentration', () => {
+    const untied: string[] = []
+    let placements = 0
+    for (const spell of srdBaselineContent.subjects.spells) {
+      if (!(spell.attributes ?? []).includes(SPELL_ATTRIBUTE.CONCENTRATION)) continue
+      let compilation
+      try {
+        compilation = compiledTestSpellCast({
+          spell,
+          cast: {
+            sequence: 0,
+            candidateId: `CLASS:class:${spell.id}:level:${spell.level}`,
+            spellId: spell.id,
+            source: { spellId: spell.id, sourceKind: 'CLASS', sourceInstanceId: 'class' },
+            spellLevel: spell.level,
+            castMode: 'SPELL_SLOT',
+            castLevel: spell.level,
+            baseEntry: true,
+            resourceOwnerKey: null,
+            slotPoolCode: null
+          },
+          decision: {
+            status: 'AVAILABLE',
+            reasonCode: 'SPELL_SLOT_REMAINING',
+            slotKey: `STANDARD:${spell.level}`
+          }
+        }).entry.compilation
+      } catch {
+        // A refused spell places nothing; the golden above pins each refusal.
+        continue
+      }
+      const { zonePlacement, summonPlacement, activeEffectPlans } = compilation
+      if (summonPlacement) {
+        placements += 1
+        if (!summonPlacement.entry.maintenance) untied.push(`${spell.label}: summon`)
+        if (activeEffectPlans.length > 0) untied.push(`${spell.label}: summon cast effect`)
+      }
+      if (!zonePlacement) continue
+      placements += 1
+      const zones =
+        'options' in zonePlacement ? zonePlacement.options.map(({ zone }) => zone) : [zonePlacement]
+      const tiedConditionIds = new Set(
+        activeEffectPlans.flatMap(({ maintenance, conditionContributions }) =>
+          maintenance ? conditionContributions.map(({ conditionId }) => conditionId) : []
+        )
+      )
+      if (activeEffectPlans.some(({ maintenance }) => !maintenance))
+        untied.push(`${spell.label}: appear save effect`)
+      for (const zone of zones) {
+        if (!zone.maintenance) untied.push(`${spell.label}: zone`)
+        if (zone.sourceGrant) untied.push(`${spell.label}: placer grant`)
+        for (const component of [
+          zone,
+          ...(zone.regionComponents ?? []),
+          ...(zone.layerComponents ?? []),
+          ...(zone.proximityComponent ? [zone.proximityComponent] : [])
+        ]) {
+          if (component.grant) untied.push(`${spell.label}: entry grant`)
+          if (component.heldCondition) tiedConditionIds.add(component.heldCondition.conditionId)
+        }
+      }
+      for (const { entries } of compileSpell(spell).effects ?? [])
+        for (const entry of entries)
+          if (
+            'outcome' in entry &&
+            entry.outcome.effectKind === 'CONDITION' &&
+            !tiedConditionIds.has(entry.outcome.conditionId)
+          )
+            untied.push(`${spell.label}: condition ${entry.outcome.conditionId}`)
+    }
+    expect(placements).toBeGreaterThan(0)
+    expect(untied).toEqual([])
   })
 
   it('refuses an SRD effect only for a classified reason (QUALITY-15.1)', () => {
