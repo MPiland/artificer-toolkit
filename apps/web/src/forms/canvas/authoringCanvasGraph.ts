@@ -26,6 +26,7 @@ import {
   type CanvasRow,
   type CanvasSlot
 } from './authoringCanvasModel'
+import { getCollectionItemIdentity, getRowOrderPath } from '../rendering/collectionOrdering'
 import { listNodes } from '../rendering/shortRows'
 import { isBlockingSystemField } from '../validation/authoringProgress'
 import {
@@ -158,6 +159,7 @@ export function buildAuthoringCanvasGraph({
           group: node,
           ownerMapId: mapId,
           context: childContext,
+          orderPath: node.groupKind === 'ARRAY' ? getRowOrderPath(model, node) : undefined,
           soleChoice:
             alone?.rows === node.path.join('.')
               ? {
@@ -179,32 +181,58 @@ export function buildAuthoringCanvasGraph({
           const { addAction, itemLabel, removeAction } = getCollectionPresentation(node)
           const rows = Array.isArray(value) ? value : []
           if (!addAction && !rows.length) continue
+          const items = rows.map((row, rowIndex) => {
+            const id = `${fieldName}[${rowIndex}]`
+            const restores = slot.soleChoice && rows.length === 2 ? slot.soleChoice : undefined
+            return {
+              ...child,
+              id,
+              mapId: node.childMapId,
+              group: node,
+              context: childContext,
+              title: getCollectionRowLabel(
+                node,
+                row,
+                rowIndex,
+                getResolvedAuthoringScope(model, node.childMapId, id)
+              ),
+              removal: removeAction
+                ? { fieldName, rowIndex, restores, orderPath: slot.orderPath }
+                : undefined
+            }
+          })
+          const { ordering } = node.authoring.collection
+          // A list the author arranges has a row for each item, which is what gets dragged.
+          const arranged = ordering.mode === 'manual' ? ordering : undefined
+          if (arranged) {
+            for (const [index, item] of items.entries()) {
+              draft.rows.push({
+                row: {
+                  id: item.id,
+                  label: item.title,
+                  fieldNames: [item.id],
+                  connected: true,
+                  place: {
+                    list: fieldName,
+                    itemId: getCollectionItemIdentity(rows[index], index, arranged),
+                    index,
+                    orderPath: arranged.orderPath
+                  }
+                },
+                children: [item]
+              })
+            }
+          }
+          if (arranged && !addAction) continue
           draft.rows.push({
             row: {
               id: fieldName,
               label: itemLabel,
               fieldNames: [fieldName],
-              connected: rows.length > 0,
+              connected: !arranged && rows.length > 0,
               slot: addAction ? { ...slot, label: itemLabel } : undefined
             },
-            children: rows.map((row, rowIndex) => {
-              const id = `${fieldName}[${rowIndex}]`
-              const restores = slot.soleChoice && rows.length === 2 ? slot.soleChoice : undefined
-              return {
-                ...child,
-                id,
-                mapId: node.childMapId,
-                group: node,
-                context: childContext,
-                title: getCollectionRowLabel(
-                  node,
-                  row,
-                  rowIndex,
-                  getResolvedAuthoringScope(model, node.childMapId, id)
-                ),
-                removal: removeAction ? { fieldName, rowIndex, restores } : undefined
-              }
-            })
+            children: arranged ? [] : items
           })
         } else {
           const present = isRecord(value)
@@ -471,7 +499,7 @@ export function buildAuthoringCanvasGraph({
 
     const list = draft.rows.find((entry) => entry.row.id === listName)
     const effects = (list?.children ?? []) as Visit[]
-    const removal = { fieldName: slot.fieldName, rowIndex }
+    const removal = { fieldName: slot.fieldName, rowIndex, orderPath: slot.orderPath }
     // A record that is not a plain list of effects is a node of its own.
     if (!list || code === undefined) {
       const resolved = draft.blocks.length > 0
@@ -552,6 +580,7 @@ export function buildAuthoringCanvasGraph({
                 records: slot,
                 code,
                 list: listName,
+                listOrderPath: list.row.slot?.orderPath,
                 index,
                 soleChoice,
                 fields: isNew

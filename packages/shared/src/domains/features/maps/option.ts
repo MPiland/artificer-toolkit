@@ -10,7 +10,10 @@ import {
 import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
 import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
 import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const actionReference = buildNodeMap<FeatureOptionActionReferenceAuthored>()
 
@@ -115,7 +118,12 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
           order: 50
         })
       )
-    const effects = { presentation: 'branch', section: OPTION_SECTIONS.effects, order: 10 } as const
+    const effects = {
+      presentation: 'branch',
+      section: OPTION_SECTIONS.effects,
+      order: 10,
+      authoring: ARRANGED_COLLECTION_AUTHORING
+    } as const
     if (creature)
       map
         .set(

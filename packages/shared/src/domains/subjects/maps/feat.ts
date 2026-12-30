@@ -8,7 +8,10 @@ import {
 } from '#maps'
 import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
 import type { FacetAuthored, FeatAuthored } from '#authored'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const featNode = buildNodeMap<FeatAuthored>()
 export const FEAT_PREREQUISITES_NODE_MAP = CHARACTER_FACET_NODE_MAP as NodeMap<
@@ -97,7 +100,8 @@ export const FEAT_NODE_MAP = featNode.define('feat', ({ map, nodes }) => {
       groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: FEAT_SECTIONS.features,
-        order: 10
+        order: 10,
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
     .set('userId', text(['userId'], 'User ID'))

@@ -8,6 +8,7 @@ import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoring
 import { isRenderableNode } from '../rendering/FormRenderer.utils'
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
+import { restateRowOrder } from '../rendering/collectionOrdering'
 
 type CanvasGroup = NodeRuntimeArrayGroupNodeDto | NodeRuntimeObjectGroupNodeDto
 type PartMeta = NonNullable<CanvasGroup['authoring']['part']>
@@ -28,6 +29,8 @@ export type CanvasSlot = {
   fieldName: string
   label: string
   group: CanvasGroup
+  /** Where the list's rows keep their position. */
+  orderPath?: readonly [string]
   /** The node map that holds the group. */
   ownerMapId: string
   context: CanvasContext
@@ -70,6 +73,8 @@ export type CanvasRow = {
   connected: boolean
   /** The node map no longer offers this result here; it is kept until the author changes it. */
   unlisted?: boolean
+  /** Where the row's item sits in a list the author arranges, which dragging the row changes. */
+  place?: { list: string; itemId: string; index: number; orderPath?: readonly [string] }
   /** Present while the node map lets something be added here. */
   slot?: CanvasSlot
   /** A choice that opens its own node. */
@@ -87,6 +92,7 @@ export type CanvasRow = {
 export type CanvasRemoval = {
   fieldName: string
   rowIndex?: number
+  orderPath?: readonly [string]
   alsoClears?: readonly string[]
   /** Put back after removing, where one row left has only one choice. */
   restores?: { fieldName: string; value: string }
@@ -123,6 +129,7 @@ export type CanvasNode = {
     code: string
     /** Where this effect is kept. */
     list: string
+    listOrderPath?: CanvasSlot['orderPath']
     index: number
     soleChoice?: CanvasSlot['soleChoice']
     /** Settings that would also change the record's other effects if set here. */
@@ -253,6 +260,7 @@ export function attachCanvasPart(form: CanvasForm, slot: CanvasSlot, part: unkno
   }
   if (!Array.isArray(rows)) form.setFieldValue(fieldName, [part])
   else form.pushFieldValue(fieldName, part)
+  restateRowOrder(form, fieldName, slot.orderPath)
   return `${fieldName}[${count}]`
 }
 
@@ -260,6 +268,9 @@ export function removeCanvasPart(form: CanvasForm, removal: CanvasRemoval) {
   const { alsoClears = [], fieldName, restores, rowIndex } = removal
   for (const name of alsoClears) form.setFieldValue(name, undefined)
   if (rowIndex === undefined) form.setFieldValue(fieldName, undefined)
-  else form.removeFieldValue(fieldName, rowIndex)
+  else {
+    form.removeFieldValue(fieldName, rowIndex)
+    restateRowOrder(form, fieldName, removal.orderPath)
+  }
   if (restores) form.setFieldValue(restores.fieldName, restores.value)
 }

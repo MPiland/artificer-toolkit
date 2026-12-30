@@ -39,13 +39,17 @@ function createFixtureQueryClient() {
   return queryClient
 }
 
-/** The Spell canvas over a real form, with its node map resolved by the real resolver. */
+/** The canvas over a real form, with its node map resolved by the real resolver. */
 export function AuthoringCanvasHarness({
   initialValues,
-  onSave
+  mapId = 'spell',
+  onSave,
+  rootKindLabel = 'Spell'
 }: {
   initialValues: FormValues
+  mapId?: string
   onSave?: (values: FormValues) => void
+  rootKindLabel?: string
 }) {
   const [queryClient] = useState(createFixtureQueryClient)
   const form = useAppForm({
@@ -56,13 +60,13 @@ export function AuthoringCanvasHarness({
   const [model, setModel] = useState<NodeRuntimeResolveResponseDto>()
   useEffect(() => {
     let isCurrent = true
-    void resolveFixtureNodeRuntime({ mapId: 'spell', values }).then((resolved) => {
+    void resolveFixtureNodeRuntime({ mapId, values }).then((resolved) => {
       if (isCurrent) setModel(resolved)
     })
     return () => {
       isCurrent = false
     }
-  }, [values])
+  }, [mapId, values])
 
   if (!model) return <p role='status'>Loading the node map…</p>
 
@@ -73,7 +77,7 @@ export function AuthoringCanvasHarness({
           <AuthoringCanvas
             form={form}
             model={model}
-            rootKindLabel='Spell'
+            rootKindLabel={rootKindLabel}
             systemId={srdSystemRecord.id}
           />
         </form.AppForm>

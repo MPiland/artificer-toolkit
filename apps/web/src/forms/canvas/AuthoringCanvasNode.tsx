@@ -3,6 +3,10 @@ import { useEffect } from 'react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { ActionIcon } from '@mantine/core'
 import { Trash2 } from 'lucide-react'
+import {
+  ManualCollectionOrderingProvider,
+  ManualCollectionOrderingRow
+} from '../rendering/ManualCollectionOrdering'
 import { RequiredNote } from '../rendering/RequiredNote'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
@@ -14,7 +18,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
 
   // Lines start at the rows' connectors, which React Flow only measures again when asked.
   const updateNodeInternals = useUpdateNodeInternals()
-  const rowIds = rows.map((row) => row.id).join(' ')
+  const rowIds = rows.map((row) => `${row.id} ${row.place?.itemId ?? ''}`).join(' ')
   useEffect(() => updateNodeInternals(id), [id, rowIds, updateNodeInternals])
 
   return (
@@ -59,42 +63,101 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
         ) : null}
       </div>
       <div className={`${styles.nodeBody} nopan`}>{data.fields}</div>
-      {rows.length ? (
-        <ul className={`${styles.ports} nopan`} data-missing={data.missingResult}>
-          {rows.map((row) => (
-            <li
-              key={row.id}
-              className={styles.port}
-              data-missing={row.missing}
-              data-row-fields={row.fieldNames.join(' ')}
-            >
-              <span className={styles.portLabel}>{row.label}</span>
-              {row.description ? <HelpIcon label={row.label}>{row.description}</HelpIcon> : null}
-              {row.unlisted ? <span className={styles.warningBadge}>Not offered here</span> : null}
-              {row.missing ? (
-                <RequiredNote failed={row.missing === 'failed'} label={row.label} />
-              ) : null}
-              {row.control}
-              <Handle
-                className={styles.handle}
-                type='source'
-                id={row.id}
-                position={Position.Right}
-                isConnectable={false}
-              />
-            </li>
-          ))}
-          {data.missingResult ? (
-            <li>
-              <RequiredNote
-                failed={data.missingResult === 'failed'}
-                label='At least one result'
-                needed='Required: at least one result'
-              />
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
+      {segmentRows(rows).map((segment, segmentIndex, segments) => {
+        const list = (
+          <ul className={`${styles.ports} nopan`} data-missing={data.missingResult}>
+            {segment.rows.map((row) => {
+              const content = (
+                <>
+                  <span className={styles.portLabel}>{row.label}</span>
+                  {row.description ? (
+                    <HelpIcon label={row.label}>{row.description}</HelpIcon>
+                  ) : null}
+                  {row.unlisted ? (
+                    <span className={styles.warningBadge}>Not offered here</span>
+                  ) : null}
+                  {row.missing ? (
+                    <RequiredNote failed={row.missing === 'failed'} label={row.label} />
+                  ) : null}
+                  {row.control}
+                </>
+              )
+              return (
+                <li
+                  key={row.place?.itemId ?? row.id}
+                  className={styles.port}
+                  data-arranged={segment.arranged || undefined}
+                  data-missing={row.missing}
+                  data-row-fields={row.fieldNames.join(' ')}
+                >
+                  {segment.arranged && row.place ? (
+                    <ManualCollectionOrderingRow
+                      disabled={!data.onMoveRow}
+                      id={row.place.itemId}
+                      index={row.place.index}
+                      label={row.label}
+                    >
+                      <div className={styles.arrangedRow}>{content}</div>
+                    </ManualCollectionOrderingRow>
+                  ) : (
+                    content
+                  )}
+                  <Handle
+                    className={styles.handle}
+                    type='source'
+                    id={row.id}
+                    position={Position.Right}
+                    isConnectable={false}
+                  />
+                </li>
+              )
+            })}
+            {data.missingResult && segmentIndex === segments.length - 1 ? (
+              <li>
+                <RequiredNote
+                  failed={data.missingResult === 'failed'}
+                  label='At least one result'
+                  needed='Required: at least one result'
+                />
+              </li>
+            ) : null}
+          </ul>
+        )
+        return (
+          <ManualCollectionOrderingProvider
+            key={segment.key}
+            disabled={!data.onMoveRow}
+            enabled={segment.arranged}
+            items={segment.rows.map((row) => ({
+              id: row.place?.itemId ?? row.id,
+              label: row.label
+            }))}
+            onMove={(fromIndex, toIndex) => {
+              const place = segment.rows[fromIndex]?.place
+              if (place) data.onMoveRow?.(place, toIndex)
+            }}
+          >
+            {list}
+          </ManualCollectionOrderingProvider>
+        )
+      })}
     </div>
   )
+}
+
+type Row = AuthoringCanvasFlowNode['data']['rows'][number]
+
+/** A box's rows in runs, one for each list the author can drag and one for the rows between. */
+function segmentRows(rows: readonly Row[]) {
+  const segments: { key: string; arranged: boolean; rows: Row[] }[] = []
+  for (const row of rows) {
+    const key = row.place?.list ?? `fixed:${row.id}`
+    const last = segments.at(-1)
+    if (last && (row.place ? last.key === key : !last.rows[0]?.place)) last.rows.push(row)
+    else segments.push({ key, arranged: false, rows: [row] })
+  }
+  // One row has nowhere to be dragged to.
+  for (const segment of segments)
+    segment.arranged = Boolean(segment.rows[0]?.place) && segment.rows.length > 1
+  return segments
 }

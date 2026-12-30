@@ -395,6 +395,21 @@ export const port = style({
   }
 })
 
+/** A dragged row's handle takes the row's leading padding, and its content still ends at the line. */
+globalStyle(`${port}[data-arranged]`, { paddingInlineStart: 0 })
+globalStyle(`${port}[data-arranged] > *`, { flex: 1, alignItems: 'center' })
+
+export const arrangedRow = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: foundationVars.space[2]
+    }
+  }
+})
+
 export const portLabel = style({
   '@layer': {
     [app]: {

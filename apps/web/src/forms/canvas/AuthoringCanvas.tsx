@@ -18,6 +18,7 @@ import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRun
 import { fetchNodeRuntimeResolve, getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
+import { moveAndRenumberCollectionRows } from '../rendering/collectionOrdering'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import { ShortRows } from '../rendering/shortRows'
 import { StructuralChangeConfirmationModal } from '../rendering/StructuralChangeConfirmationModal'
@@ -223,6 +224,14 @@ export const AuthoringCanvas = withForm({
         message: 'Your values are still here. Check your connection and try again.'
       })
 
+    const moveRow = (place: NonNullable<CanvasRow['place']>, toIndex: number) => {
+      const rows = getAuthoringFieldValue(form.state.values, place.list)
+      if (Array.isArray(rows))
+        canvasForm.setFieldValue(
+          place.list,
+          moveAndRenumberCollectionRows(rows, place.index, toIndex, place.orderPath)
+        )
+    }
     const build = (slot: CanvasSlot, kind?: string) => {
       const rows = getAuthoringFieldValue(form.state.values, slot.fieldName)
       return createCanvasPart({
@@ -271,7 +280,8 @@ export const AuthoringCanvas = withForm({
     // A new effect leaves the record it shares, so that the setting does not reach the others.
     const split = (node: CanvasNode, field: CanvasField) =>
       change('The setting was not added', async () => {
-        const { code, index, list, recordId, records, soleChoice } = node.sharedRecord!
+        const { code, index, list, listOrderPath, recordId, records, soleChoice } =
+          node.sharedRecord!
         const effects = getAuthoringFieldValue(form.state.values, list) as unknown[]
         const relative = (fieldName: string) => fieldName.slice(recordId.length + 1)
         let record = setAuthoringFieldValue(await build(records, code), relative(list), [
@@ -283,6 +293,7 @@ export const AuthoringCanvas = withForm({
         removeCanvasPart(canvasForm, {
           fieldName: list,
           rowIndex: index,
+          orderPath: listOrderPath,
           restores: effects.length === 2 ? soleChoice : undefined
         })
         const id = attachCanvasPart(canvasForm, records, record)
@@ -373,6 +384,7 @@ export const AuthoringCanvas = withForm({
           fieldNames: row.fieldNames,
           connected: row.connected,
           unlisted: row.unlisted,
+          place: row.place,
           missing: markRow(
             nodeMissing,
             row.fieldNames.filter((name) => name !== resultList),
@@ -422,6 +434,7 @@ export const AuthoringCanvas = withForm({
           isRoot: node.parentId === undefined,
           isDetail: node.isDetail,
           rows,
+          onMoveRow: guard.blocked ? undefined : moveRow,
           missingResult: resultList ? markRow(nodeMissing, [resultList], failedNames) : undefined,
           isSelected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
           onSelect: () => setSelectedId(node.id),

@@ -9,7 +9,7 @@ describe('fields the app maintains', () => {
       Object.values(getRuntimeNodeMap(mapId).nodes).flatMap((node) =>
         node.kind === 'INPUT' &&
         ['id', 'order'].includes(node.path.join('.')) &&
-        node.authoring.exposure !== 'system'
+        node.authoring?.exposure !== 'system'
           ? [`${mapId}.${node.path.join('.')}`]
           : []
       )

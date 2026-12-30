@@ -156,7 +156,8 @@ export type NodeObjectAuthoringMeta = NodeAuthoringMeta & {
 /** Authoring semantics that apply only to array groups. */
 export type NodeArrayAuthoringMeta = NodeAuthoringMeta & {
   appearance?: AuthoringGroupAppearance
-  collection?: NodeCollectionAuthoringMeta
+  /** Only what differs from the defaults for the list's presentation. */
+  collection?: Partial<NodeCollectionAuthoringMeta>
 }
 
 /**
@@ -230,6 +231,13 @@ export type ResolvedArrayAuthoringMeta = {
 /** Explicit metadata for fields that are owned by persistence or the resolver. */
 export const SYSTEM_FIELD_AUTHORING = {
   authoring: { exposure: AUTHORING_EXPOSURE.SYSTEM }
+} as const
+
+/** A list the author arranges by dragging; each row's order is its position. */
+export const ARRANGED_COLLECTION_AUTHORING = {
+  collection: {
+    ordering: { mode: 'manual', identityPath: ['id'], orderPath: ['order'] }
+  }
 } as const
 
 export function resolveInputAuthoringMeta(

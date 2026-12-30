@@ -1,3 +1,4 @@
+import type { CanvasRow } from './authoringCanvasModel'
 import type { ReactNode } from 'react'
 import type { Node } from '@xyflow/react'
 
@@ -21,7 +22,10 @@ export type AuthoringCanvasNodeData = {
     unlisted?: boolean
     missing?: 'to-fill' | 'failed'
     control: ReactNode
+    place?: CanvasRow['place']
   }[]
+  /** Moves a row of an arranged list; absent while the form cannot be changed. */
+  onMoveRow?: (place: NonNullable<CanvasRow['place']>, toIndex: number) => void
   /** Set while the result rows still have nothing between them, which any one of them fills. */
   missingResult?: 'to-fill' | 'failed'
   fields: ReactNode

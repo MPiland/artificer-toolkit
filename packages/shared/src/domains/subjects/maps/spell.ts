@@ -2,7 +2,10 @@ import { CASTING_TIME_UNIT_OPTIONS, SPELL_COMPONENT_OPTIONS, SPELL_ATTRIBUTE_OPT
 import { buildNodeMap } from '#utils'
 import { EFFECT_NODE_MAP } from '#maps'
 import type { SpellAuthored, CastingTimeAuthored } from '#authored'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import {
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '../../../utils/authoringSchema.js'
 
 const SPELL_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -169,7 +172,8 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
       groupArray(['effects'], 'Effects', () => EFFECT_NODE_MAP, {
         section: SPELL_SECTIONS.effects,
         order: 10,
-        presentation: 'branch'
+        presentation: 'branch',
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
 })
