@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CharacterBuildSnapshot } from '@artificer-toolkit/shared/core'
 import type { ClassAuthored, RaceAuthored } from '@artificer-toolkit/shared/subjects/authored'
-import { resolveEquipmentAuthored } from '@artificer-toolkit/shared/subjects/compilers'
 import { SRD_ABILITIES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { judgeAuthoredEffectAutomation } from '../authoredEffectAutomation.js'
@@ -29,13 +28,14 @@ import {
   testUuid
 } from '../testing/dnd5eSrdEncounter.js'
 import { compiledTestSpellCast } from '../testing/plannedTimedCondition.js'
+import { storedCompilationOf } from '../testing/storedCompilations.js'
 import { storedEquipmentSource } from '../testing/storedEquipmentSource.js'
 
 // The whole SRD is compiled twice here, once per side of the comparison.
 const WHOLE_SRD_TIMEOUT_MS = 600_000
 
 type SubjectKind = Parameters<typeof parsePublicationDocument>[0]
-type Verdict = Omit<Parameters<typeof judgeAuthoredEffectAutomation>[0], 'subject' | 'vocabulary'>
+type Verdict = Pick<Parameters<typeof judgeAuthoredEffectAutomation>[0], 'creatureEquipment'>
 
 const bindings = {
   gameSystemId: SRD_SYSTEM_ID,
@@ -45,12 +45,19 @@ const bindings = {
 const equipmentById = new Map(SRD.equipment.map((item) => [item.id, item]))
 const classesById = new Map<string, ClassAuthored>(SRD.classes.map((entry) => [entry.id, entry]))
 const racesById = new Map<string, RaceAuthored>(SRD.races.map((race) => [race.id, race]))
+// The parents a subrace or Equipment variant is resolved against, as publish resolves it.
+const parents = [
+  ...SRD.races.map((race) => parsePublicationDocument('RACE', race)),
+  ...SRD.equipment.map((item) => parsePublicationDocument('EQUIPMENT', item))
+]
 
 /** The Effects the activation warning names for one SRD document. */
 function warnedEffectIds(subjectKind: SubjectKind, document: unknown, verdict: Verdict = {}) {
+  const subject = parsePublicationDocument(subjectKind, document)
   const judged = judgeAuthoredEffectAutomation({
-    subject: parsePublicationDocument(subjectKind, document),
+    subject,
     vocabulary: SRD_VOCABULARY,
+    compilation: storedCompilationOf(subject, parents),
     ...verdict
   })
   expect(judged.failures, `${subjectKind} judged without an unexpected failure`).toEqual([])
@@ -225,9 +232,7 @@ describe('activation warning agrees with the Encounter over the whole SRD', () =
         read += encounterReading(character).read.size
         expectAgreement(
           document.label,
-          warnedEffectIds('EQUIPMENT', document, {
-            effectiveAuthored: resolveEquipmentAuthored(document, (id) => equipmentById.get(id))
-          }),
+          warnedEffectIds('EQUIPMENT', document),
           ownEffectIds(document),
           character
         )

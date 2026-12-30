@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { judgeAuthoredEffectAutomation } from '../authoredEffectAutomation.js'
 import { parsePublicationDocument } from '../authoredPublicationRead.js'
 import { SRD, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
+import { storedCompilationOf } from '../testing/storedCompilations.js'
 import { SRD_VOCABULARY, testUuid } from '../testing/dnd5eSrdEncounter.js'
 
 type SubjectKind = Parameters<typeof parsePublicationDocument>[0]
@@ -14,9 +15,11 @@ const secondWindEffect = secondWind.effects![0]!
 const actionSurgeEffect = actionSurge.effects![0]!
 
 function judge(subjectKind: SubjectKind, document: unknown) {
+  const subject = parsePublicationDocument(subjectKind, document)
   return judgeAuthoredEffectAutomation({
-    subject: parsePublicationDocument(subjectKind, document),
-    vocabulary: SRD_VOCABULARY
+    subject,
+    vocabulary: SRD_VOCABULARY,
+    compilation: storedCompilationOf(subject)
   })
 }
 

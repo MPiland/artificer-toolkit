@@ -2,9 +2,9 @@ import { readCreatureEquipmentRecords } from '@artificer-toolkit/encounter-persi
 import { judgeAuthoredEffectAutomation } from '@artificer-toolkit/rules-runtime/authoredEffectAutomation'
 import type {
   AuthoredPublicationDocument,
+  AuthoredStoredCompilation,
   AuthoredUnautomatedEffect
 } from '@artificer-toolkit/schema/api/authoredPublication'
-import type { ResolvedEquipment } from '@artificer-toolkit/shared/subjects/compilers'
 import type { MutationCtx } from '../_generated/server'
 import { readEncounterSource } from '../encounters/blueprintSnapshots'
 import { ensureSystemVocabularySnapshot } from './systemVocabulary'
@@ -18,7 +18,7 @@ export async function unautomatedPublishedEffects(
   ctx: MutationCtx,
   userId: string,
   subject: AuthoredPublicationDocument,
-  effectiveEquipment?: ResolvedEquipment
+  compilation: AuthoredStoredCompilation
 ): Promise<AuthoredUnautomatedEffect[]> {
   const { subjectKind, document } = subject
   const logFailure = (effectId: string | null, error: unknown) =>
@@ -31,7 +31,7 @@ export async function unautomatedPublishedEffects(
     const { unautomatedEffects, failures } = judgeAuthoredEffectAutomation({
       subject,
       vocabulary: await ensureSystemVocabularySnapshot(ctx, document.systemId),
-      ...(effectiveEquipment && { effectiveAuthored: effectiveEquipment }),
+      compilation,
       ...(subjectKind === 'CREATURE' && {
         creatureEquipment: await readCreatureEquipmentRecords(
           (id) => readEncounterSource(ctx, userId, document.systemId, id, 'EQUIPMENT'),

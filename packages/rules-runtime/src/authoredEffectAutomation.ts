@@ -8,14 +8,17 @@ import type { SystemVocabularySnapshot } from '@artificer-toolkit/schema/project
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import {
-  compileSubjectWithMechanicsIndex,
+  indexCompiledSubjectMechanics,
   type CompiledEquipment,
   type CompiledEquipmentVariant,
   type CompiledSpell,
-  type CompiledSubjectMechanicsNode,
-  type ResolvedEquipment
+  type CompiledSubjectMechanicsNode
 } from '@artificer-toolkit/shared/subjects/compilers'
 
+import {
+  hydrateStoredCompilation,
+  type CompiledProjectionOf
+} from './authoredPublicationHydrate.js'
 import { appendCharacterSourceActions } from './character/characterActionRuleFacts.js'
 import { buildCharacterSpellCastActions } from './character/characterSpellCastActions.js'
 import { discoverCharacterActionCapabilities } from './characterActionCapabilityDiscovery.js'
@@ -69,6 +72,16 @@ function labelsById(value: unknown, labels = new Map<string, string>()): Map<str
     for (const item of Object.values(value)) labelsById(item, labels)
   }
   return labels
+}
+
+function authoredIds(value: unknown, ids = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const item of value) authoredIds(item, ids)
+  else if (typeof value === 'object' && value !== null) {
+    const { id } = value as { id?: unknown }
+    if (typeof id === 'string') ids.add(id)
+    for (const item of Object.values(value)) authoredIds(item, ids)
+  }
+  return ids
 }
 
 /**
@@ -414,8 +427,8 @@ function creatureRefusals(
 export function judgeAuthoredEffectAutomation(input: {
   subject: AuthoredPublicationDocument
   vocabulary: SystemVocabularySnapshot
-  /** The resolved document of an Equipment variant, which holds what its parents give it. */
-  effectiveAuthored?: ResolvedEquipment
+  /** The compilation the publication stores for the document; nothing compiles here (D163). */
+  compilation: AuthoredStoredCompilation
   /** The current Equipment of a Creature's loadout, by Equipment id. */
   creatureEquipment?: AuthoredEffectAutomationEquipment
 }): AuthoredEffectAutomation {
@@ -425,13 +438,24 @@ export function judgeAuthoredEffectAutomation(input: {
     conditionDefinitionIds: vocabulary.document.conditionTypes.map((condition) => condition.id),
     abilityDefinitions: systemAbilityDefinitions(vocabulary.document)
   }
-  const { compiled, mechanicsIndex } = compileSubjectWithMechanicsIndex({
-    subjectKind: subject.subjectKind,
-    authored: subject.document,
-    ...(input.effectiveAuthored && { effectiveAuthored: input.effectiveAuthored })
-  })
-  const effects = mechanicsIndex.nodes.filter((node) => node.kind === 'COMPILED_EFFECT_GROUP')
   const failures: AuthoredEffectAutomation['failures'] = []
+  let compiled: CompiledProjectionOf[keyof CompiledProjectionOf]
+  try {
+    compiled = hydrateStoredCompilation(
+      subject.subjectKind,
+      { id: subject.document.id, checksum: input.compilation.authoredChecksum },
+      input.compilation
+    )
+  } catch (error) {
+    return { unautomatedEffects: [], failures: [{ effectId: null, error }] }
+  }
+  const mechanicsIndex = indexCompiledSubjectMechanics(subject.subjectKind, compiled)
+  // A subrace or Equipment variant compiles with what its parents give it; only the Effects this
+  // document authors are its author's to be told about.
+  const authored = authoredIds(subject.document)
+  const effects = mechanicsIndex.nodes
+    .filter((node) => node.kind === 'COMPILED_EFFECT_GROUP')
+    .filter((node) => authored.has(node.effectId))
   const judged = <Result>(effectId: string | null, fallback: Result, judge: () => Result) => {
     try {
       return judge()

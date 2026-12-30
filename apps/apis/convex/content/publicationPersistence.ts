@@ -309,6 +309,6 @@ export async function commitPublication(
     publicId,
     checksum,
     activeUpdatedAt: new Date(published._creationTime).toISOString(),
-    unautomatedEffects: await unautomatedPublishedEffects(ctx, userId, subject, effectiveEquipment)
+    unautomatedEffects: await unautomatedPublishedEffects(ctx, userId, subject, compilation)
   })
 }
