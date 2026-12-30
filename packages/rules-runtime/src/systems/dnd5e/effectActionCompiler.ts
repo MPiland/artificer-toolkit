@@ -2175,7 +2175,7 @@ function dnd5eActiveEffectPlans(
     return blocks.flatMap(({ block, resultGate }) =>
       dnd5eActiveEffectPlans(block, published).map((plan) => ({
         ...plan,
-        resultGate: plan.resultGate ?? resultGate
+        ...(!plan.resultGate && resultGate && { resultGate })
       }))
     )
   const lifetime = dnd5eLifetime(action, LIFETIME_CANDIDATES)
