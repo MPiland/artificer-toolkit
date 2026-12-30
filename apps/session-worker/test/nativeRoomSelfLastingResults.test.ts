@@ -42,6 +42,10 @@ const gazeOfTwoMinds = {
   availableAtLevel: 1
 }
 
+// The room's Class carries only the features a test names.
+const emptyBody = monk.features?.find(({ label }) => label === 'Empty Body')
+if (!emptyBody) throw new Error('The SRD Monk has no Empty Body.')
+
 afterEach(() => {
   closeTrackedSockets()
   vi.restoreAllMocks()
@@ -103,6 +107,7 @@ async function held(fixture: Room) {
 describe('a self action that leaves several lasting results (RULES-6.1)', () => {
   it('Empty Body spends 4 ki for invisibility and its resistances, which last past the round', async () => {
     const fixture = await selfActionRoom('Empty Body', {
+      characterClassFeatures: [emptyBody],
       characterPlay: { characterClass: monk, characterSubclass: wayOfTheOpenHand, classLevel: 18 }
     })
     // One effect holds the condition and a resistance to every damage type but force.
