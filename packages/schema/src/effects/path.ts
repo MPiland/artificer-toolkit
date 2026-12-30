@@ -234,7 +234,9 @@ const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
   const resultBlockDtoSchema: z.ZodMiniType = z.lazy(() =>
     createResultBlockDtoSchema(outcomePayloadDtoSchema)
   )
-  const resultBlocksDtoSchema = authoredNestedCollectionSchema(resultBlockDtoSchema)
+  const resultBlocksDtoSchema = authoredNestedCollectionSchema(resultBlockDtoSchema).check(
+    z.minLength(1)
+  )
 
   const choiceOptionDtoSchema = z.object({
     id: authoredIdentifierSchema,
@@ -312,23 +314,23 @@ const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
       }),
       z.object({
         selectionKind: z.literal('CHOICE'),
-        results: authoredNestedCollectionSchema(choiceOptionDtoSchema)
+        results: authoredNestedCollectionSchema(choiceOptionDtoSchema).check(z.minLength(1))
       }),
       z.object({
         selectionKind: z.literal('HIT_POINT_TIERS'),
-        results: authoredNestedCollectionSchema(hitPointTierRowDtoSchema)
+        results: authoredNestedCollectionSchema(hitPointTierRowDtoSchema).check(z.minLength(1))
       }),
       z.object({
         selectionKind: z.literal('ROLL_TABLE'),
         rollTableKind: z.literal(pathRollTableKindSchema._zod.def.entries.EXACT),
         dieConfig: authoredIdentifierSchema,
-        results: authoredNestedCollectionSchema(exactRollTableRowDtoSchema)
+        results: authoredNestedCollectionSchema(exactRollTableRowDtoSchema).check(z.minLength(1))
       }),
       z.object({
         selectionKind: z.literal('ROLL_TABLE'),
         rollTableKind: z.literal(pathRollTableKindSchema._zod.def.entries.RANGE),
         dieConfig: authoredIdentifierSchema,
-        results: authoredNestedCollectionSchema(rangeRollTableRowDtoSchema)
+        results: authoredNestedCollectionSchema(rangeRollTableRowDtoSchema).check(z.minLength(1))
       })
     ])
   )

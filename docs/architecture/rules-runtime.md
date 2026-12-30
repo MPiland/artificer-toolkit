@@ -129,7 +129,8 @@ Authoring and display code may branch on the kind to show the choice. The compil
 later block of one list takes `entryOrder` after the blocks before it. A `REPEAT_SOURCE_PATH` offer embeds the
 authored Effect it repeats, so that copy has the same shape. Per resolved list, at most one block carries a
 `failureMarginRider`, and a `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
-(`checkResolvedResults`, `packages/schema/src/effects/effect.ts`).
+(`checkResolvedResults`, `packages/schema/src/effects/effect.ts`). A published path holds at least one entry in `results`, and every option, row and tier at
+least one block in `resultBlocks`; a draft may hold an empty list, and the form marks it as a required field.
 
 ### Effect-action compiler module map (current, RULES-2.T6f)
 
