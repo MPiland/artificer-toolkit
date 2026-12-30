@@ -297,6 +297,8 @@ export type ScopeFlags = {
 type BaseFrameBinder<TScope extends object> = {
   field<P extends CondPathFor<TScope>>(path: P): FieldHandle<TScope, Extract<P, ShallowPath>>
   id<P extends IdPathFor<TScope>>(path: P): IdRef
+  /** Whether the field holds a value. Unlike `field`, it also takes objects and object lists. */
+  holds(path: readonly [NKey<TScope>]): ConditionIfExpr
 }
 
 type ScopeFrameBinder<TScope extends object> = TScope extends HasAuthoringMode
@@ -432,6 +434,7 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
   ): BaseFrameBinder<HasAuthoringMode> & ScopeFrameBinder<HasAuthoringMode> {
     return {
       field: (path) => handle(from, path, up),
+      holds: (path) => ({ kind: 'NOT', expression: handle(from, path, up).empty() }),
       id: (path) =>
         from === 'LOCAL'
           ? { from: 'LOCAL', path }

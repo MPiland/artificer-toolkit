@@ -23,6 +23,7 @@ export type {
   NodeInlineSource,
   BuildNodeMap,
   EmptyObject,
+  NormalizeForAccess,
   CondPathFor,
   ConditionIfBuilder,
   ConditionIfExpr,

@@ -30,7 +30,8 @@ import {
   AUTHORING_ACTION_PRESENTATIONS,
   buildNodeMap,
   buildRegistryOptionGroups,
-  type NodeMap
+  type NodeMap,
+  type ConditionIfExpr
 } from '#utils'
 
 const weightNode = buildNodeMap<WeightAuthored>()
@@ -227,6 +228,10 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
     const { not } = logic
     const isVariant = local.field(['category']).eq(EQUIPMENT_CATEGORY_CODE.VARIANT)
     const isBaseEquipment = not(isVariant)
+    // "Not a variant" holds while the category is blank, so a base item's own fields also wait for a
+    // chosen category. A field that already holds a value stays shown.
+    const showsBaseField = (held: ConditionIfExpr) =>
+      logic.and([isBaseEquipment, logic.or([not(local.field(['category']).empty()), held])])
 
     const equipmentPropertyOptionGroups = buildRegistryOptionGroups(
       EQUIPMENT_PROPERTY_REGISTRY,
@@ -262,7 +267,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           {
             section: EQUIPMENT_SECTIONS.properties,
             order: 20,
-            showIf: isBaseEquipment,
+            showIf: showsBaseField(local.holds(['attributes'])),
             hiddenBehavior: 'CLEAR'
           }
         )
@@ -274,7 +279,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.economy,
           order: 10,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['cost'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -284,7 +289,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.economy,
           order: 20,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['weight'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -312,7 +317,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.properties,
           order: 30,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['capacity'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -322,7 +327,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.properties,
           order: 35,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['itemCapacity'])),
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -384,7 +389,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
         number(['armorClass'], 'Armor Class', {
           section: EQUIPMENT_SECTIONS.properties,
           order: 90,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['armorClass'])),
           hiddenBehavior: 'CLEAR',
           // D143: armor and shields author their Armor Class.
           requiredIf: logic.or([
@@ -399,7 +404,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.contents,
           order: 10,
-          showIf: isBaseEquipment,
+          showIf: showsBaseField(local.holds(['contains'])),
           hiddenBehavior: 'CLEAR'
         })
       )
