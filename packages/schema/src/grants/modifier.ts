@@ -731,7 +731,9 @@ const modifierGrantBaseDtoSchema = lazySchema(() =>
   z.extend(staticGrantBaseDtoSchema, {
     grantKind: z.literal('MODIFIER_GRANT'),
     scope: modifierScopeKindSchema,
-    selectionKind: z.literal('GRANTED')
+    selectionKind: z.literal('GRANTED'),
+    /** Set when the modifier adds to itself across separate uses of its effect; absent, it does not. */
+    stacking: z.optional(z.literal('ADDITIVE'))
   })
 )
 

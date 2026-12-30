@@ -1492,6 +1492,25 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
         })
       )
       .set(
+        'stacking',
+        selectSingle(
+          ['stacking'],
+          'Stacking',
+          { kind: 'INLINE_OPTIONS', options: [{ code: 'ADDITIVE', label: 'Additive' }] },
+          {
+            section: MODIFIER_GRANT_SECTIONS.value,
+            order: 20,
+            hiddenBehavior: 'CLEAR',
+            showIf: or([
+              local.field(['modifierKind']).eq('BONUS'),
+              local.field(['modifierKind']).eq('PENALTY'),
+              local.field(['modifierKind']).eq('MULTIPLY'),
+              local.field(['modifierKind']).eq('ADD_BONUS_DIE')
+            ])
+          }
+        )
+      )
+      .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
           presentation: 'inline',

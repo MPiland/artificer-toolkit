@@ -226,7 +226,12 @@ export const modifierOperationSchema = lazySchema(() =>
     ...foldModifierShape(),
     restrictions: characterGrantFoldRestrictionSchema,
     /** The class resources a RESOURCE-scoped modifier (a charge reset) applies to; empty is all. */
-    scopeResourceIds: z.array(identitySchema).check(z.maxLength(500))
+    scopeResourceIds: z.array(identitySchema).check(z.maxLength(500)),
+    /**
+     * Set when copies of the modifier from separate uses of its effect add up; absent, only the
+     * most potent copy a holder carries counts (`countingModifierGrants`).
+     */
+    stacking: z.optional(z.literal('ADDITIVE'))
   })
 )
 

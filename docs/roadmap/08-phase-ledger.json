@@ -6532,9 +6532,13 @@
         {
           "id": "RULES-6",
           "title": "One action can hold effects that end at different times",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/session-worker/test/nativeRoomTestLastingResults.test.ts",
+            "apps/session-worker/test/nativeRoomSelfLastingResults.test.ts",
+            "apps/session-worker/test/nativeRoomHazardZoneSpells.test.ts"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
           ],
@@ -6542,8 +6546,23 @@
             {
               "id": "RULES-6.1",
               "text": "One action can apply lasting effects with different end times, and each ends on its own (Sunbeam, Empty Body and Gaze of Two Minds included).",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/noTestResults.test.ts",
+                "packages/rules-runtime/src/__tests__/hitLastingResults.test.ts",
+                "packages/rules-runtime/src/__tests__/hitGrant.test.ts",
+                "packages/rules-runtime/src/__tests__/hitPointTierPlans.test.ts",
+                "packages/rules-runtime/src/__tests__/srdEffectCompileGolden.test.ts",
+                "packages/rules-runtime/src/__tests__/characterSpellCastActions.test.ts",
+                "apps/session-worker/test/nativeRoomNoTestResults.test.ts",
+                "apps/session-worker/test/nativeRoomTestLastingResults.test.ts",
+                "apps/session-worker/test/nativeRoomSelfLastingResults.test.ts",
+                "apps/session-worker/test/nativeRoomHazardZoneSpells.test.ts",
+                "Merged m957 (bc84b793c)",
+                "Merged m958 (2f2d5e1f0)",
+                "Merged m959 (a4322a744)",
+                "Merged m961 (bf0f7f94f)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6558,7 +6577,7 @@
           "tasks": [
             {
               "id": "RULES-6.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-6.1"],
               "wsjf": {
                 "bv": 8,
@@ -6568,8 +6587,7 @@
               },
               "text": "Let a compiled action hold several active effect plans, and settle, count down and end each one separately. Barbarian Reckless Attack and the Berserker and Minotaur Reckless traits are GM rulings only because their two grants end on different turn boundaries; they become proofs here."
             }
-          ],
-          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
+          ]
         },
         {
           "id": "RULES-7",
