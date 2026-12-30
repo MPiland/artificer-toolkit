@@ -7,6 +7,8 @@ import { calmEmotions } from '@artificer-toolkit/source-data/srd/spells/calm-emo
 import { geas } from '@artificer-toolkit/source-data/srd/spells/geas.js'
 import { continualFlame } from '@artificer-toolkit/source-data/srd/spells/continual-flame.js'
 import { light } from '@artificer-toolkit/source-data/srd/spells/light.js'
+import { locateCreature } from '@artificer-toolkit/source-data/srd/spells/locate-creature.js'
+import { locateObject } from '@artificer-toolkit/source-data/srd/spells/locate-object.js'
 import { suggestion } from '@artificer-toolkit/source-data/srd/spells/suggestion.js'
 import { describe, expect, it } from 'vitest'
 
@@ -138,6 +140,41 @@ describe('a GM ruling with a duration is held as a timed ruling (QUALITY-15.T3)'
     expect(rulingOf(recurringEffect)).toHaveLength(1)
     expect(recurringEffect?.lifecycle.remainingTicks).toBeNull()
   })
+
+  it.each([
+    // 1 hour and 10 minutes of 6-second turns.
+    { spell: locateCreature, turns: 600, sensed: /direction to the creature's location/ },
+    { spell: locateObject, turns: 100, sensed: /direction to the object's location/ }
+  ])(
+    'holds $spell.label on its caster under Concentration, carrying what the caster senses',
+    ({ spell, turns, sensed }) => {
+      const { activeEffectPlan } = castOf(spell).compilation
+      expect(activeEffectPlan).toMatchObject({
+        recurrenceStage: 'END_OF_TURN',
+        initialRemaining: turns,
+        maintenance: { definitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID }
+      })
+      const { recurringEffect } = plannedCastEffects({
+        encounterId: testUuid(0xd700),
+        sourceActorId: SOURCE_ID,
+        holderActorId: SOURCE_ID,
+        spell,
+        entry: castOf(spell),
+        lifetimeScope: 'ENCOUNTER',
+        // Neither spell has a save: the path is unread.
+        resultPath: 'ON_SAVE_FAIL'
+      })
+      expect(rulingOf(recurringEffect)).toEqual([
+        {
+          kind: 'GM_RULING',
+          rulingOutcomeId: expect.any(String),
+          label: expect.stringMatching(/^Reveal the (Creature|Object)'s Direction$/),
+          instructions: expect.stringMatching(sensed)
+        }
+      ])
+      expect(recurringEffect?.lifecycle.remainingTicks).toBe(turns)
+    }
+  )
 
   it('holds Geas for 30 days by the Campaign clock, counting no turns (QUALITY-15.T3i, D222)', () => {
     const { activeEffectPlan } = castOf(geas).compilation

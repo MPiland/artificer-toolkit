@@ -327,6 +327,24 @@ describe('SRD Creature stat blocks', () => {
     ).toEqual([])
   })
 
+  it('spends no bonus action or reaction on a Feature printed under Actions', () => {
+    const offTurnEconomy = srdBaselineContent.subjects.creatures.flatMap((creature) => {
+      const printed = SRD_CREATURE_STAT_BLOCKS.get(creature.id)?.actions ?? []
+      return creature.features
+        .filter((feature) => printed.includes(feature.label ?? ''))
+        .flatMap((feature) =>
+          (feature.effects ?? []).flatMap(({ invocation }) =>
+            invocation.kind === 'ACTION' &&
+            (invocation.activation?.code === 'BONUS_ACTION' ||
+              invocation.activation?.code === 'REACTION')
+              ? [`${creature.label}|${feature.label}: ${invocation.activation.code}`]
+              : []
+          )
+        )
+    })
+    expect(offTurnEconomy).toEqual([])
+  })
+
   it('derives every printed Sense line from the structured Senses', () => {
     const differences = srdBaselineContent.subjects.creatures.flatMap((creature) => {
       // The book abbreviates feet "ft."; the unit registry's abbreviation is "ft". Qualifier text is

@@ -540,7 +540,7 @@ export const vampire: CreatureAuthored = {
             kind: 'ACTION',
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-            range: { id: S.actionId(277, 241), rangeKind: S.RANGE_KIND.SPECIAL }
+            range: { id: S.actionId(277, 241), rangeKind: S.RANGE_KIND.SELF }
           },
           label: 'Children of the Night',
           reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
