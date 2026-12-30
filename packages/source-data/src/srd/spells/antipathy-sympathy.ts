@@ -68,7 +68,7 @@ export const antipathySympathy: SpellAuthored = {
           selectionKind: 'CHOICE' as const,
           // The designated creature kind, the 60-foot or sight trigger and the compelled movement have no
           // engine piece, so each aura is the GM's to rule from the description (D187a).
-          options: [
+          results: [
             {
               label: 'Antipathy',
               instructions:
@@ -84,24 +84,27 @@ export const antipathySympathy: SpellAuthored = {
             order: index + 1,
             label,
             description: instructions,
-            resultBlock: {
-              id: spellChildId(SPELL_IDS.ANTIPATHY_SYMPATHY, 0x216, index + 1) + '__result',
-              resultKind: 'SINGLE' as const,
-              duration: {
-                id: spellChildId(SPELL_IDS.ANTIPATHY_SYMPATHY, 0x217, index + 1),
-                durationKind: DURATION_KIND.DAY,
-                amount: 10
-              },
-              outcomes: [
-                {
-                  id: spellChildId(SPELL_IDS.ANTIPATHY_SYMPATHY, 0x216, index + 1),
-                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                  label,
-                  reasonCode: 'GM_CHOICE' as const,
-                  instructions: `${instructions} An affected creature that ends its turn more than 60 feet from the target and unable to see it repeats the save, ending the effect on a success; it also repeats it every 24 hours. A creature that succeeds is immune for 1 minute.`
-                }
-              ]
-            }
+            resultBlocks: [
+              {
+                id: spellChildId(SPELL_IDS.ANTIPATHY_SYMPATHY, 0x216, index + 1) + '__result',
+                order: 1,
+                resultKind: 'SINGLE' as const,
+                duration: {
+                  id: spellChildId(SPELL_IDS.ANTIPATHY_SYMPATHY, 0x217, index + 1),
+                  durationKind: DURATION_KIND.DAY,
+                  amount: 10
+                },
+                outcomes: [
+                  {
+                    id: spellChildId(SPELL_IDS.ANTIPATHY_SYMPATHY, 0x216, index + 1),
+                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                    label,
+                    reasonCode: 'GM_CHOICE' as const,
+                    instructions: `${instructions} An affected creature that ends its turn more than 60 feet from the target and unable to see it repeats the save, ending the effect on a success; it also repeats it every 24 hours. A creature that succeeds is immune for 1 minute.`
+                  }
+                ]
+              }
+            ]
           }))
         }
       ]

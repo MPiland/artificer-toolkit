@@ -52,20 +52,23 @@ export const divination: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.DIVINATION, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.DIVINATION, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Provide the Reply',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'The GM offers a truthful reply. The reply might be a short phrase, a cryptic rhyme, or an omen.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.DIVINATION, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.DIVINATION, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Provide the Reply',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'The GM offers a truthful reply. The reply might be a short phrase, a cryptic rhyme, or an omen.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

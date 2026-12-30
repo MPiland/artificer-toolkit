@@ -68,24 +68,27 @@ export const privateSanctum: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PRIVATE_SANCTUM, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PRIVATE_SANCTUM, 0x202, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 24
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PRIVATE_SANCTUM, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Secure the Sanctum',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions: 'You make an area within range magically secure.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PRIVATE_SANCTUM, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PRIVATE_SANCTUM, 0x202, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 24
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PRIVATE_SANCTUM, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Secure the Sanctum',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions: 'You make an area within range magically secure.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

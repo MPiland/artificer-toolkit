@@ -61,24 +61,26 @@ const rolledDamageBite = creatureAuthoredDtoSchema.parse({
           effects: feature.effects?.map((effect) => ({
             ...effect,
             paths: effect.paths.map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      outcomes: path.resultBlock.outcomes.map((outcome) => {
-                        if (outcome.effectKind !== 'DAMAGE')
-                          throw new Error('Expected Bite damage.')
-                        return {
-                          id: outcome.id,
-                          effectKind: 'DAMAGE' as const,
-                          damageTypeId: outcome.damageTypeId,
-                          valueKind: 'DICE' as const,
-                          scalingKind: 'NONE' as const,
-                          diceConfig: '1d4'
-                        }
-                      })
-                    }
+                    results: [
+                      {
+                        ...path.results[0]!,
+                        outcomes: path.results[0]!.outcomes.map((outcome) => {
+                          if (outcome.effectKind !== 'DAMAGE')
+                            throw new Error('Expected Bite damage.')
+                          return {
+                            id: outcome.id,
+                            effectKind: 'DAMAGE' as const,
+                            damageTypeId: outcome.damageTypeId,
+                            valueKind: 'DICE' as const,
+                            scalingKind: 'NONE' as const,
+                            diceConfig: '1d4'
+                          }
+                        })
+                      }
+                    ]
                   }
                 : path
             )

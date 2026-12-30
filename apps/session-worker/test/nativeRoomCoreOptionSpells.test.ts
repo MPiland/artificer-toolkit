@@ -772,7 +772,7 @@ describe('room free cast-turn repeat (SPELLS-4.T2v2a3b)', () => {
     const spell = structuredClone(flameBlade)
     const path = spell.effects?.[0]?.paths?.[0]
     const offer =
-      path?.selectionKind === 'FIXED' ? path.resultBlock.lifecycle?.effectOffers?.[0] : undefined
+      path?.selectionKind === 'FIXED' ? path.results[0]!.lifecycle?.effectOffers?.[0] : undefined
     if (!offer) throw new Error('Flame Blade must offer a repeat.')
     offer.castTurnUse = 'FREE_ONCE'
     return spell
@@ -1099,14 +1099,16 @@ describe('room Spiritual Weapon (SPELLS-4.T2v2a3d)', () => {
           path.selectionKind === 'FIXED'
             ? {
                 ...path,
-                resultBlock: {
-                  ...path.resultBlock,
-                  outcomes: path.resultBlock.outcomes.map((outcome) =>
-                    outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON'
-                      ? { ...outcome, turnTiming: 'OWN_INITIATIVE' as const }
-                      : outcome
-                  )
-                }
+                results: [
+                  {
+                    ...path.results[0]!,
+                    outcomes: path.results[0]!.outcomes.map((outcome) =>
+                      outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON'
+                        ? { ...outcome, turnTiming: 'OWN_INITIATIVE' as const }
+                        : outcome
+                    )
+                  }
+                ]
               }
             : path
         )
@@ -1470,7 +1472,7 @@ describe('room Arcane Hand (SPELLS-4.T2v2b)', () => {
 describe('room Find Familiar (SPELLS-34.T3a)', () => {
   const summonOutcome = findFamiliar.effects
     ?.flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((outcome) => outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON')
   const catForm =
     summonOutcome?.effectKind === 'MANIFEST'
@@ -1641,7 +1643,7 @@ describe('room multi-creature Conjure (SPELLS-35.T7)', () => {
   const forms = (() => {
     const outcome = conjureAnimals.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
         (candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON'
       )
@@ -1861,7 +1863,7 @@ describe('room Animate Objects (QUALITY-15.T3x2)', () => {
   const forms = (() => {
     const outcome = animateObjects.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
         (candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON'
       )
@@ -1945,7 +1947,7 @@ describe('room per-slot summon counts (QUALITY-15.T3x2c)', () => {
   const summonForms = (spell: typeof conjureAnimals | typeof animateObjects) => {
     const outcome = spell.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
         (candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON'
       )
@@ -2184,7 +2186,7 @@ describe('room Conjure Fey (QUALITY-15.T3x)', () => {
   it('keeps the creature when the caster’s Concentration breaks, released from its owner and hostile', async () => {
     const outcome = conjureFey.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find((candidate) => candidate.effectKind === 'MANIFEST')
     const wolfForm =
       outcome?.effectKind === 'MANIFEST'
@@ -2246,7 +2248,7 @@ describe('room Conjure Fey (QUALITY-15.T3x)', () => {
 function summonForms(spell: typeof findSteed) {
   const outcome = spell.effects
     ?.flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON')
   return outcome?.effectKind === 'MANIFEST' ? (outcome.forms ?? []) : []
 }
@@ -2711,7 +2713,7 @@ describe('room Goodberry (SPELLS-4.T2n3)', () => {
   it('ends when its last berry is fed', async () => {
     const oneBerry = structuredClone(goodberry)
     const path = oneBerry.effects?.[0]?.paths?.[0]
-    const lifecycle = path?.selectionKind === 'FIXED' ? path.resultBlock.lifecycle : undefined
+    const lifecycle = path?.selectionKind === 'FIXED' ? path.results[0]!.lifecycle : undefined
     if (!lifecycle) throw new Error('Goodberry must count its berries.')
     lifecycle.uses = 1
     const room = await goodberryRoom(oneBerry)

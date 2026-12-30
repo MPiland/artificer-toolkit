@@ -78,7 +78,7 @@ function creatureAction(creatureLabel: string, featureLabel: string, effectIndex
 /** The result block whose follow-up save repeats, which the repeat-save effect holds. */
 function repeatBlockId(effect: EffectAuthored) {
   const block = effect.paths
-    .flatMap((path) => ('resultBlock' in path ? [path.resultBlock] : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? [path.results[0]] : []))
     .find(({ outcomes }) => outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE'))
   if (!block) throw new Error('The Effect has no repeated save.')
   return block.id

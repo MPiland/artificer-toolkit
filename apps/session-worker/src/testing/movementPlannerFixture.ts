@@ -90,8 +90,8 @@ export const saveStopWolf: CreatureAuthored = (() => {
   const trigger = effect?.invocation.kind === 'ACTION' ? effect.invocation.reactionTrigger : null
   const damagePath = effect?.paths.find(
     (path) =>
-      'resultBlock' in path &&
-      path.resultBlock.outcomes.some((entry) => entry.effectKind === 'DAMAGE')
+      path.selectionKind === 'FIXED' &&
+      path.results[0]!.outcomes.some((entry) => entry.effectKind === 'DAMAGE')
   )
   if (!effect || effect.invocation.kind !== 'ACTION' || !trigger || !damagePath)
     throw new Error('The reaction Wolf Bite is missing.')
@@ -137,7 +137,7 @@ export const incapacitatingReactionWolf: CreatureAuthored = (() => {
   const bite = creatureFeature(reactionWolf, 'Bite')
   const effect = bite.effects?.[0]
   const hit = effect?.paths[0]
-  if (!effect || !hit || !('resultBlock' in hit))
+  if (!effect || !hit || hit.selectionKind !== 'FIXED')
     throw new Error('The reaction Wolf Bite is missing.')
   return {
     ...reactionWolf,
@@ -150,24 +150,26 @@ export const incapacitatingReactionWolf: CreatureAuthored = (() => {
             paths: [
               {
                 ...hit,
-                resultBlock: {
-                  ...hit.resultBlock,
-                  outcomes: [
-                    {
-                      id: testUuid(0x7101),
-                      effectKind: 'ACTOR_RELATIONSHIP' as const,
-                      heldAtOnce: 1,
-                      modules: [
-                        {
-                          id: testUuid(0x7102),
-                          order: 1,
-                          kind: 'TARGET_CAPABILITY_SUPPRESSION' as const,
-                          capabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID]
-                        }
-                      ]
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    ...hit.results[0]!,
+                    outcomes: [
+                      {
+                        id: testUuid(0x7101),
+                        effectKind: 'ACTOR_RELATIONSHIP' as const,
+                        heldAtOnce: 1,
+                        modules: [
+                          {
+                            id: testUuid(0x7102),
+                            order: 1,
+                            kind: 'TARGET_CAPABILITY_SUPPRESSION' as const,
+                            capabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }
@@ -182,7 +184,7 @@ export const pushingReactionWolf: CreatureAuthored = (() => {
   const bite = creatureFeature(reactionWolf, 'Bite')
   const effect = bite.effects?.[0]
   const hit = effect?.paths[0]
-  if (!effect || !hit || !('resultBlock' in hit))
+  if (!effect || !hit || hit.selectionKind !== 'FIXED')
     throw new Error('The reaction Wolf Bite is missing.')
   return {
     ...reactionWolf,
@@ -195,20 +197,22 @@ export const pushingReactionWolf: CreatureAuthored = (() => {
             paths: [
               {
                 ...hit,
-                resultBlock: {
-                  ...hit.resultBlock,
-                  outcomes: [
-                    {
-                      id: testUuid(0x7201),
-                      effectKind: 'FORCED_MOVEMENT' as const,
-                      direction: 'AWAY_FROM_SOURCE' as const,
-                      actionEconomy: 'NONE' as const,
-                      distanceMode: 'EXACT' as const,
-                      amount: 10,
-                      unit: 'FEET' as const
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    ...hit.results[0]!,
+                    outcomes: [
+                      {
+                        id: testUuid(0x7201),
+                        effectKind: 'FORCED_MOVEMENT' as const,
+                        direction: 'AWAY_FROM_SOURCE' as const,
+                        actionEconomy: 'NONE' as const,
+                        distanceMode: 'EXACT' as const,
+                        amount: 10,
+                        unit: 'FEET' as const
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

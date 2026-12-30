@@ -45,7 +45,7 @@ const blindingZone = () =>
     { requiredSight: ['OCCUPANT_SEES_ZONE'] },
     (parts) => {
       failedSaveOnly({ id: extraId(21), effectKind: 'CONDITION', conditionId: BLINDED })(parts)
-      parts.savePath.resultBlock.duration = {
+      parts.savePath.results[0].duration = {
         id: extraId(22),
         durationKind: 'MINUTE',
         amount: 1

@@ -20,20 +20,23 @@ const fireDamageBehavior = (bucket: number): ManifestBehaviorAuthored => ({
       groupType: S.PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${S.equipmentChildId(S.equipId(157), bucket + 2, 1)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: S.equipmentChildId(S.equipId(157), bucket + 3, 1),
-            effectKind: S.EFFECT_KIND.DAMAGE,
-            damageTypeId: S.damageTypeId('FIRE'),
-            valueKind: S.DAMAGE_VALUE_KIND.FIXED,
-            scalingKind: S.SCALING.NONE,
-            amount: 5
-          }
-        ]
-      }
+      results: [
+        {
+          id: `${S.equipmentChildId(S.equipId(157), bucket + 2, 1)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: S.equipmentChildId(S.equipId(157), bucket + 3, 1),
+              effectKind: S.EFFECT_KIND.DAMAGE,
+              damageTypeId: S.damageTypeId('FIRE'),
+              valueKind: S.DAMAGE_VALUE_KIND.FIXED,
+              scalingKind: S.SCALING.NONE,
+              amount: 5
+            }
+          ]
+        }
+      ]
     }
   ]
 })
@@ -79,34 +82,37 @@ export const oilFlask: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: S.equipmentChildId(S.equipId(157), 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: S.equipmentChildId(S.equipId(157), 0x213, 1),
-              durationKind: S.DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(157), 0x212, 1),
-                effectKind: S.EFFECT_KIND.MANIFEST,
-                manifestKind: 'OBJECT' as const,
-                attachmentKind: 'PRIMARY_TARGET' as const,
-                label: 'Oil coating',
-                components: [
-                  {
-                    id: S.equipmentChildId(S.equipId(157), 0x214, 1),
-                    order: 1,
-                    label: 'Ignite the coating',
-                    interactionKinds: ['TARGET_TAKES_FIRE_DAMAGE' as const],
-                    maxApplicationsTotal: 1,
-                    behaviors: [fireDamageBehavior(0x215)]
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: S.equipmentChildId(S.equipId(157), 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: S.equipmentChildId(S.equipId(157), 0x213, 1),
+                durationKind: S.DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(157), 0x212, 1),
+                  effectKind: S.EFFECT_KIND.MANIFEST,
+                  manifestKind: 'OBJECT' as const,
+                  attachmentKind: 'PRIMARY_TARGET' as const,
+                  label: 'Oil coating',
+                  components: [
+                    {
+                      id: S.equipmentChildId(S.equipId(157), 0x214, 1),
+                      order: 1,
+                      label: 'Ignite the coating',
+                      interactionKinds: ['TARGET_TAKES_FIRE_DAMAGE' as const],
+                      maxApplicationsTotal: 1,
+                      behaviors: [fireDamageBehavior(0x215)]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -135,44 +141,47 @@ export const oilFlask: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${S.equipmentChildId(S.equipId(157), 0x232, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: S.equipmentChildId(S.equipId(157), 0x233, 1),
-              durationKind: S.DURATION_KIND.ROUND,
-              amount: 2
-            },
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(157), 0x234, 1),
-                effectKind: S.EFFECT_KIND.MANIFEST,
-                manifestKind: 'ZONE' as const,
-                attachmentKind: 'PLACED_SPACE' as const,
-                label: 'Poured oil',
-                shape: {
-                  id: S.equipmentChildId(S.equipId(157), 0x235, 1),
-                  shapeKind: S.SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 5, unit: S.MEASUREMENT_UNIT_CODE.FEET }
-                },
-                // The GM rules that the surface is level, and lights the oil (QUALITY-15.T3w).
-                components: [
-                  {
-                    id: S.equipmentChildId(S.equipId(157), 0x236, 1),
-                    order: 1,
-                    label: 'Burning oil',
-                    interactionKinds: [
-                      'ENTER_OR_PASS_THROUGH' as const,
-                      'END_TURN_IN_SPACE' as const
-                    ],
-                    maxApplicationsPerTurn: 1,
-                    requiresIgnition: true,
-                    behaviors: [fireDamageBehavior(0x240)]
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${S.equipmentChildId(S.equipId(157), 0x232, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: S.equipmentChildId(S.equipId(157), 0x233, 1),
+                durationKind: S.DURATION_KIND.ROUND,
+                amount: 2
+              },
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(157), 0x234, 1),
+                  effectKind: S.EFFECT_KIND.MANIFEST,
+                  manifestKind: 'ZONE' as const,
+                  attachmentKind: 'PLACED_SPACE' as const,
+                  label: 'Poured oil',
+                  shape: {
+                    id: S.equipmentChildId(S.equipId(157), 0x235, 1),
+                    shapeKind: S.SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 5, unit: S.MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  // The GM rules that the surface is level, and lights the oil (QUALITY-15.T3w).
+                  components: [
+                    {
+                      id: S.equipmentChildId(S.equipId(157), 0x236, 1),
+                      order: 1,
+                      label: 'Burning oil',
+                      interactionKinds: [
+                        'ENTER_OR_PASS_THROUGH' as const,
+                        'END_TURN_IN_SPACE' as const
+                      ],
+                      maxApplicationsPerTurn: 1,
+                      requiresIgnition: true,
+                      behaviors: [fireDamageBehavior(0x240)]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -27,27 +27,29 @@ if (!longstrider) throw new Error('SRD spell Longstrider is missing.')
 function endThenGrant() {
   const path = longstrider!.paths[0]
   if (path?.selectionKind !== 'FIXED') throw new Error('Longstrider authors a fixed path.')
-  const { duration, ...block } = path.resultBlock
+  const { duration, ...block } = path.results[0]
   return {
     ...longstrider!,
     paths: [
       {
         ...path,
         groupType: 'SEQUENTIAL' as const,
-        resultBlock: {
-          ...block,
-          ...(duration ? { duration } : {}),
-          resultKind: 'SEQUENCE' as const,
-          outcomes: [
-            {
-              id: testUuid(0x2301),
-              effectKind: 'END_EFFECTS' as const,
-              scope: 'ONE_CHOSEN' as const,
-              selectors: [{ kind: 'CONDITION' as const, conditionIds: [poisoned] }]
-            },
-            ...block.outcomes
-          ]
-        }
+        results: [
+          {
+            ...block,
+            ...(duration ? { duration } : {}),
+            resultKind: 'SEQUENCE' as const,
+            outcomes: [
+              {
+                id: testUuid(0x2301),
+                effectKind: 'END_EFFECTS' as const,
+                scope: 'ONE_CHOSEN' as const,
+                selectors: [{ kind: 'CONDITION' as const, conditionIds: [poisoned] }]
+              },
+              ...block.outcomes
+            ]
+          }
+        ]
       }
     ]
   }
@@ -83,17 +85,19 @@ describe('an action with several direct results (RULES-2.T6h)', () => {
   it('refuses two results that would share an output', () => {
     const effect = endThenGrant()
     const path = effect.paths[0]!
-    const [ending, grant] = path.resultBlock.outcomes
+    const [ending, grant] = path.results[0].outcomes
     expect(() =>
       compile({
         ...effect,
         paths: [
           {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              outcomes: [ending!, { ...ending!, id: testUuid(0x2302) }, grant!]
-            }
+            results: [
+              {
+                ...path.results[0],
+                outcomes: [ending!, { ...ending!, id: testUuid(0x2302) }, grant!]
+              }
+            ]
           }
         ]
       })

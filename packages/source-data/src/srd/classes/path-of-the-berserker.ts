@@ -106,28 +106,31 @@ export const pathOfTheBerserker: ClassAuthored = {
                   }
                 ]
               },
-              resultBlock: {
-                id: classRowId(B, 0xb0, 2),
-                resultKind: 'SINGLE',
-                duration: {
-                  id: classRowId(B, 0xb0, 3),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                lifecycle: {
-                  endsWithHeldEffectId: RAGE_EFFECT_ID,
-                  grantedActions: [
-                    {
-                      activation: ACTIVATION_CODE.BONUS_ACTION,
-                      actionDefinitionIds: [],
-                      weaponAttack: true
-                    }
+              results: [
+                {
+                  id: classRowId(B, 0xb0, 2),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: classRowId(B, 0xb0, 3),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
+                  lifecycle: {
+                    endsWithHeldEffectId: RAGE_EFFECT_ID,
+                    grantedActions: [
+                      {
+                        activation: ACTIVATION_CODE.BONUS_ACTION,
+                        actionDefinitionIds: [],
+                        weaponAttack: true
+                      }
+                    ]
+                  },
+                  outcomes: [
+                    { id: classRowId(B, 0xb0, 4), effectKind: EFFECT_KIND.APPLY_GRANT, grants: {} }
                   ]
-                },
-                outcomes: [
-                  { id: classRowId(B, 0xb0, 4), effectKind: EFFECT_KIND.APPLY_GRANT, grants: {} }
-                ]
-              }
+                }
+              ]
             }
           ]
         },
@@ -262,26 +265,29 @@ export const pathOfTheBerserker: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${classRowId(B, 27, 3)}__result`,
-                resultKind: 'SINGLE',
-                // "Frightened of you until the end of your next turn." Extending it with an action and
-                // ending it beyond 60 feet or out of sight are future enhancements (D156).
-                duration: {
-                  id: classRowId(B, 0x90, 1),
-                  durationKind: DURATION_KIND.ROUND,
-                  amount: 1
-                },
-                lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
-                outcomes: [
-                  {
-                    id: classRowId(B, 29, 5),
-                    effectKind: EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('FRIGHTENED'),
-                    recordsSource: true
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${classRowId(B, 27, 3)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  // "Frightened of you until the end of your next turn." Extending it with an action and
+                  // ending it beyond 60 feet or out of sight are future enhancements (D156).
+                  duration: {
+                    id: classRowId(B, 0x90, 1),
+                    durationKind: DURATION_KIND.ROUND,
+                    amount: 1
+                  },
+                  lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                  outcomes: [
+                    {
+                      id: classRowId(B, 29, 5),
+                      effectKind: EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('FRIGHTENED'),
+                      recordsSource: true
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: classRowId(B, 28, 3),
@@ -290,17 +296,20 @@ export const pathOfTheBerserker: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${classRowId(B, 28, 3)}__result`,
-                resultKind: 'SINGLE',
-                // "You can't use this feature on that creature again for 24 hours."
-                duration: {
-                  id: classRowId(B, 0x90, 2),
-                  durationKind: DURATION_KIND.HOUR,
-                  amount: 24
-                },
-                outcomes: [{ id: classRowId(B, 29, 6), effectKind: EFFECT_KIND.SOURCE_IMMUNITY }]
-              }
+              results: [
+                {
+                  id: `${classRowId(B, 28, 3)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  // "You can't use this feature on that creature again for 24 hours."
+                  duration: {
+                    id: classRowId(B, 0x90, 2),
+                    durationKind: DURATION_KIND.HOUR,
+                    amount: 24
+                  },
+                  outcomes: [{ id: classRowId(B, 29, 6), effectKind: EFFECT_KIND.SOURCE_IMMUNITY }]
+                }
+              ]
             }
           ]
         }

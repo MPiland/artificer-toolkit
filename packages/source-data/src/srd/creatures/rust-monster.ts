@@ -83,39 +83,42 @@ export const rustMonster: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(241, 700) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(241, 701),
-                    effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
-                    category: 'ARMOR' as const,
-                    nonmagical: true,
-                    materials: ['METAL' as const],
-                    step: 1,
-                    destroyWhen: { kind: 'ARMOR_CLASS_OFFERED_AT_MOST' as const, value: 10 }
-                  },
-                  {
-                    id: S.actionId(241, 702),
-                    effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
-                    category: 'SHIELD' as const,
-                    nonmagical: true,
-                    materials: ['METAL' as const],
-                    step: 1,
-                    destroyWhen: { kind: 'ARMOR_CLASS_OFFERED_AT_MOST' as const, value: 0 }
-                  },
-                  {
-                    id: S.actionId(241, 703),
-                    effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
-                    category: 'WEAPON' as const,
-                    nonmagical: true,
-                    materials: ['METAL' as const],
-                    step: 1,
-                    destroyWhen: { kind: 'PENALTY_REACHES' as const, value: 5 }
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(241, 700) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(241, 701),
+                      effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
+                      category: 'ARMOR' as const,
+                      nonmagical: true,
+                      materials: ['METAL' as const],
+                      step: 1,
+                      destroyWhen: { kind: 'ARMOR_CLASS_OFFERED_AT_MOST' as const, value: 10 }
+                    },
+                    {
+                      id: S.actionId(241, 702),
+                      effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
+                      category: 'SHIELD' as const,
+                      nonmagical: true,
+                      materials: ['METAL' as const],
+                      step: 1,
+                      destroyWhen: { kind: 'ARMOR_CLASS_OFFERED_AT_MOST' as const, value: 0 }
+                    },
+                    {
+                      id: S.actionId(241, 703),
+                      effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
+                      category: 'WEAPON' as const,
+                      nonmagical: true,
+                      materials: ['METAL' as const],
+                      step: 1,
+                      destroyWhen: { kind: 'PENALTY_REACHES' as const, value: 5 }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -157,20 +160,23 @@ export const rustMonster: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3591, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(3591, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+1'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(3591, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(3591, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+1'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

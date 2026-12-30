@@ -74,35 +74,38 @@ export const holdMonster: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x217, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x213, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('PARALYZED')
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x217, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x215, 1),
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END' as const,
-                savingThrow: {
-                  id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x216, 1),
-                  dcMethod: 'SOURCE_SAVE_DC' as const,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x213, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('PARALYZED')
                 },
-                attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                onSuccess: { kind: 'END' as const },
-                onFailure: { kind: 'CONTINUE' as const }
-              }
-            ]
-          }
+                {
+                  id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x215, 1),
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END' as const,
+                  savingThrow: {
+                    id: spellChildId(SPELL_IDS.HOLD_MONSTER, 0x216, 1),
+                    dcMethod: 'SOURCE_SAVE_DC' as const,
+                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                  },
+                  attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                  onSuccess: { kind: 'END' as const },
+                  onFailure: { kind: 'CONTINUE' as const }
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -68,49 +68,52 @@ export const forcecage: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FORCECAGE, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FORCECAGE, 0x214, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FORCECAGE, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Forcecage',
-                shape: {
-                  id: spellChildId(SPELL_IDS.FORCECAGE, 0x2f0, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: {
-                    amount: 20,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
-                  }
-                },
-                // "A creature inside the cage can't leave it by nonmagical means."
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.FORCECAGE, 0x2f1, 1),
-                    order: 1,
-                    label: 'Forcecage',
-                    blockingRules: ['CREATURE_MOVEMENT']
-                  }
-                ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FORCECAGE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FORCECAGE, 0x214, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.FORCECAGE, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Trapped creatures',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The game places the prison and does not hold creatures in it. A creature completely inside is trapped and can't leave by nonmagical means; one only partly inside, or too large to fit, is pushed out. A creature that tries to leave by teleportation or interplanar travel first makes a Charisma saving throw against the spell save DC: on a failure it stays and wastes the spell or effect. Dispel magic can't end this spell."
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FORCECAGE, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Forcecage',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.FORCECAGE, 0x2f0, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: {
+                      amount: 20,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    }
+                  },
+                  // "A creature inside the cage can't leave it by nonmagical means."
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.FORCECAGE, 0x2f1, 1),
+                      order: 1,
+                      label: 'Forcecage',
+                      blockingRules: ['CREATURE_MOVEMENT']
+                    }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.FORCECAGE, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Trapped creatures',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game places the prison and does not hold creatures in it. A creature completely inside is trapped and can't leave by nonmagical means; one only partly inside, or too large to fit, is pushed out. A creature that tries to leave by teleportation or interplanar travel first makes a Charisma saving throw against the spell save DC: on a failure it stays and wastes the spell or effect. Dispel magic can't end this spell."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

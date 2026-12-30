@@ -72,20 +72,23 @@ export const constrictorSnake: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(69, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(69, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(69, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(69, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -127,20 +130,23 @@ export const constrictorSnake: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(69, 6) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(69, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(69, 6) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(69, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+2'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(69, 7),
@@ -149,18 +155,21 @@ export const constrictorSnake: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(69, 7) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  S.grappledOutcome(69, {
-                    localIndex: 1,
-                    escapeDc: 14,
-                    heldAtOnce: 1,
-                    untilEnds: ['RESTRAINED']
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(69, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    S.grappledOutcome(69, {
+                      localIndex: 1,
+                      escapeDc: 14,
+                      heldAtOnce: 1,
+                      untilEnds: ['RESTRAINED']
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

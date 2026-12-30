@@ -85,27 +85,29 @@ function srdSaveSpell(label: string, baseLevel: number): CreatureFeature {
           savingThrow: { ...invocation.savingThrow, dcMethod: 'FIXED_DC' as const, baseDc: 13 }
         },
         paths: effect.paths.map((path) => {
-          if (!('resultBlock' in path) || path.resultBlock.resultKind !== 'SINGLE')
+          if (path.selectionKind !== 'FIXED' || path.results[0].resultKind !== 'SINGLE')
             throw new Error(`SRD ${label} paths are single results.`)
           return {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              outcomes: path.resultBlock.outcomes.map((outcome) => {
-                if (outcome.effectKind !== 'DAMAGE' || !('levels' in outcome)) return outcome
-                const { levels, scalingSource, ...rest } = outcome
-                void scalingSource
-                const row = levels.find((level) => level.level === baseLevel)
-                if (!row || !('diceConfig' in row))
-                  throw new Error(`SRD ${label} has no base-level dice row.`)
-                return {
-                  ...rest,
-                  valueKind: 'DICE' as const,
-                  scalingKind: 'NONE' as const,
-                  diceConfig: row.diceConfig
-                }
-              })
-            }
+            results: [
+              {
+                ...path.results[0],
+                outcomes: path.results[0].outcomes.map((outcome) => {
+                  if (outcome.effectKind !== 'DAMAGE' || !('levels' in outcome)) return outcome
+                  const { levels, scalingSource, ...rest } = outcome
+                  void scalingSource
+                  const row = levels.find((level) => level.level === baseLevel)
+                  if (!row || !('diceConfig' in row))
+                    throw new Error(`SRD ${label} has no base-level dice row.`)
+                  return {
+                    ...rest,
+                    valueKind: 'DICE' as const,
+                    scalingKind: 'NONE' as const,
+                    diceConfig: row.diceConfig
+                  }
+                })
+              }
+            ]
           }
         })
       }
@@ -144,11 +146,14 @@ function acidCloud(input: { half: boolean; successDice?: string }): CreatureFeat
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE' as const,
       selectionKind: 'FIXED' as const,
-      resultBlock: {
-        id: `${id}__result`,
-        resultKind: 'SINGLE' as const,
-        outcomes: [{ ...damage, id }]
-      }
+      results: [
+        {
+          id: `${id}__result`,
+          order: 1,
+          resultKind: 'SINGLE' as const,
+          outcomes: [{ ...damage, id }]
+        }
+      ]
     }
   }
   return {

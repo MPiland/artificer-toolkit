@@ -59,33 +59,36 @@ function wardFeature(input: { seed: number; label: string; self: boolean }): Cla
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(input.seed + 4),
-              resultKind: 'SINGLE',
-              maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
-              duration: { id: testUuid(input.seed + 5), durationKind: 'MINUTE', amount: 1 },
-              outcomes: [
-                {
-                  id: testUuid(input.seed + 6),
-                  effectKind: 'APPLY_GRANT',
-                  grants: {
-                    modifiers: [
-                      {
-                        id: testUuid(input.seed + 7),
-                        grantKind: 'MODIFIER_GRANT',
-                        valueDomainCode: 'ARMOR_CLASS',
-                        domain: {},
-                        modifierKind: 'BONUS',
-                        scope: 'GLOBAL',
-                        selectionKind: 'GRANTED',
-                        payload: { valueKind: 'FIXED', amount: 2 },
-                        order: 1
-                      }
-                    ]
+            results: [
+              {
+                id: testUuid(input.seed + 4),
+                order: 1,
+                resultKind: 'SINGLE',
+                maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
+                duration: { id: testUuid(input.seed + 5), durationKind: 'MINUTE', amount: 1 },
+                outcomes: [
+                  {
+                    id: testUuid(input.seed + 6),
+                    effectKind: 'APPLY_GRANT',
+                    grants: {
+                      modifiers: [
+                        {
+                          id: testUuid(input.seed + 7),
+                          grantKind: 'MODIFIER_GRANT',
+                          valueDomainCode: 'ARMOR_CLASS',
+                          domain: {},
+                          modifierKind: 'BONUS',
+                          scope: 'GLOBAL',
+                          selectionKind: 'GRANTED',
+                          payload: { valueKind: 'FIXED', amount: 2 },
+                          order: 1
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }
         ]
       }
@@ -122,31 +125,34 @@ const spellLock: ClassFeature = {
           groupType: 'SINGLE',
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0xd404),
-            resultKind: 'SINGLE',
-            duration: { id: testUuid(0xd405), durationKind: 'MINUTE', amount: 1 },
-            outcomes: [
-              {
-                id: testUuid(0xd406),
-                effectKind: 'APPLY_GRANT',
-                grants: {
-                  modifiers: [
-                    {
-                      id: testUuid(0xd407),
-                      grantKind: 'MODIFIER_GRANT',
-                      valueDomainCode: 'SPELLCASTING_LOCK',
-                      domain: {},
-                      modifierKind: 'ENABLE',
-                      scope: 'GLOBAL',
-                      selectionKind: 'GRANTED',
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: testUuid(0xd404),
+              order: 1,
+              resultKind: 'SINGLE',
+              duration: { id: testUuid(0xd405), durationKind: 'MINUTE', amount: 1 },
+              outcomes: [
+                {
+                  id: testUuid(0xd406),
+                  effectKind: 'APPLY_GRANT',
+                  grants: {
+                    modifiers: [
+                      {
+                        id: testUuid(0xd407),
+                        grantKind: 'MODIFIER_GRANT',
+                        valueDomainCode: 'SPELLCASTING_LOCK',
+                        domain: {},
+                        modifierKind: 'ENABLE',
+                        scope: 'GLOBAL',
+                        selectionKind: 'GRANTED',
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -125,81 +125,84 @@ export const stoneGolem: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                // A repeat-save result block is an Encounter active effect, so it carries its own UUID.
-                id: S.actionId(265, 210),
-                resultKind: 'SEQUENCE',
-                duration: { id: S.actionId(265, 211), durationKind: 'MINUTE', amount: 1 },
-                outcomes: [
-                  {
-                    // The same action-economy limits as the Slow spell, without its AC and
-                    // Dexterity save penalties.
-                    id: S.actionId(265, 212),
-                    effectKind: S.EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: S.actionId(265, 213),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: S.VALUE_DOMAIN_CODE.SPEED,
-                          domain: {},
-                          modifierKind: S.MODIFIER_KIND.MULTIPLY,
-                          scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: { numerator: 1, denominator: 2 },
-                          order: 1
-                        },
-                        {
-                          id: S.actionId(265, 214),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: S.VALUE_DOMAIN_CODE.REACTION_COUNT,
-                          domain: {},
-                          modifierKind: S.MODIFIER_KIND.SET_VALUE,
-                          scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: { amount: 0 },
-                          order: 2
-                        },
-                        {
-                          id: S.actionId(265, 215),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: S.VALUE_DOMAIN_CODE.ACTION_BONUS_ACTION_EXCLUSIVITY,
-                          domain: {},
-                          modifierKind: S.MODIFIER_KIND.ENABLE,
-                          scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          order: 3
-                        },
-                        {
-                          id: S.actionId(265, 216),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: S.VALUE_DOMAIN_CODE.ATTACKS_PER_ATTACK_ACTION,
-                          domain: {},
-                          modifierKind: S.MODIFIER_KIND.CAP_VALUE,
-                          scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: { amount: 1 },
-                          order: 4
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    id: S.actionId(265, 217),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END',
-                    savingThrow: {
-                      id: S.actionId(265, 218),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 17
+              results: [
+                {
+                  // A repeat-save result block is an Encounter active effect, so it carries its own UUID.
+                  id: S.actionId(265, 210),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: { id: S.actionId(265, 211), durationKind: 'MINUTE', amount: 1 },
+                  outcomes: [
+                    {
+                      // The same action-economy limits as the Slow spell, without its AC and
+                      // Dexterity save penalties.
+                      id: S.actionId(265, 212),
+                      effectKind: S.EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: S.actionId(265, 213),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: S.VALUE_DOMAIN_CODE.SPEED,
+                            domain: {},
+                            modifierKind: S.MODIFIER_KIND.MULTIPLY,
+                            scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: { numerator: 1, denominator: 2 },
+                            order: 1
+                          },
+                          {
+                            id: S.actionId(265, 214),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: S.VALUE_DOMAIN_CODE.REACTION_COUNT,
+                            domain: {},
+                            modifierKind: S.MODIFIER_KIND.SET_VALUE,
+                            scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: { amount: 0 },
+                            order: 2
+                          },
+                          {
+                            id: S.actionId(265, 215),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: S.VALUE_DOMAIN_CODE.ACTION_BONUS_ACTION_EXCLUSIVITY,
+                            domain: {},
+                            modifierKind: S.MODIFIER_KIND.ENABLE,
+                            scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            order: 3
+                          },
+                          {
+                            id: S.actionId(265, 216),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: S.VALUE_DOMAIN_CODE.ATTACKS_PER_ATTACK_ACTION,
+                            domain: {},
+                            modifierKind: S.MODIFIER_KIND.CAP_VALUE,
+                            scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: { amount: 1 },
+                            order: 4
+                          }
+                        ]
+                      }
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(265, 217),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END',
+                      savingThrow: {
+                        id: S.actionId(265, 218),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 17
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -241,20 +244,23 @@ export const stoneGolem: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3276, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(3276, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d8+6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(3276, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(3276, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d8+6'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

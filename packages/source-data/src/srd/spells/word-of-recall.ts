@@ -57,18 +57,21 @@ export const wordOfRecall: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WORD_OF_RECALL, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WORD_OF_RECALL, 0x212, 1),
-                effectKind: EFFECT_KIND.TELEPORT,
-                targetKind: 'CHOSEN_CREATURES',
-                destinationKind: 'LINKED_LOCATION'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WORD_OF_RECALL, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WORD_OF_RECALL, 0x212, 1),
+                  effectKind: EFFECT_KIND.TELEPORT,
+                  targetKind: 'CHOSEN_CREATURES',
+                  destinationKind: 'LINKED_LOCATION'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

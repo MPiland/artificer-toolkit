@@ -466,7 +466,7 @@ describe('Frenzy (SPELLS-31.T5f4)', () => {
 
   it('authors the melee-only and exhaustion clauses as a GM ruling', () => {
     const path = FRENZY.effects?.[1]?.paths[0]
-    expect(path?.selectionKind === 'FIXED' && path.resultBlock.outcomes[0]).toMatchObject({
+    expect(path?.selectionKind === 'FIXED' && path.results[0].outcomes[0]).toMatchObject({
       effectKind: 'MANUAL_ADJUDICATION'
     })
   })

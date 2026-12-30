@@ -17,8 +17,8 @@ const abilityDefinitions = (srdSystemRecord.abilities ?? []).map(({ id, code }) 
 type Feature = NonNullable<CreatureAuthored['features']>[number]
 type Path = NonNullable<NonNullable<Feature['effects']>[number]['paths']>[number]
 type FixedPath = Extract<Path, { selectionKind: 'FIXED' }>
-type Outcome = FixedPath['resultBlock']['outcomes'][number]
-type ResultBlock = FixedPath['resultBlock']
+type Outcome = FixedPath['results'][number]['outcomes'][number]
+type ResultBlock = FixedPath['results'][number]
 const damageTypeId = (code: string) => {
   const id = srdSystemRecord.damageTypes.find((type) => type.code === code)?.id
   if (!id) throw new Error(`SRD damage type "${code}" is missing.`)
@@ -48,12 +48,14 @@ function discoverRegeneration(
                       path.selectionKind === 'FIXED'
                         ? {
                             ...path,
-                            resultBlock: (rewriteBlock ?? ((block) => block))({
-                              ...path.resultBlock,
-                              outcomes: (rewrite ?? ((outcomes) => outcomes))(
-                                path.resultBlock.outcomes
-                              )
-                            })
+                            results: [
+                              (rewriteBlock ?? ((block) => block))({
+                                ...path.results[0],
+                                outcomes: (rewrite ?? ((outcomes) => outcomes))(
+                                  path.results[0].outcomes
+                                )
+                              })
+                            ]
                           }
                         : path
                     )

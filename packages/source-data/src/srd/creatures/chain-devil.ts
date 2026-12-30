@@ -124,45 +124,48 @@ export const chainDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(61, 107)}__result`,
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(61, 108),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(61, 109),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
+              results: [
+                {
+                  id: `${S.actionId(61, 107)}__result`,
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(61, 108),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(61, 109),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    S.grappledOutcome(61, {
+                      localIndex: 1,
+                      escapeDc: 14,
+                      heldAtOnce: 1,
+                      untilEnds: ['RESTRAINED'],
+                      recurrence: {
+                        turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' },
+                        outcome: {
+                          id: S.actionId(61, 112),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('PIERCING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '2d6'
+                        }
                       }
-                    ]
-                  },
-                  S.grappledOutcome(61, {
-                    localIndex: 1,
-                    escapeDc: 14,
-                    heldAtOnce: 1,
-                    untilEnds: ['RESTRAINED'],
-                    recurrence: {
-                      turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' },
-                      outcome: {
-                        id: S.actionId(61, 112),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('PIERCING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '2d6'
-                      }
-                    }
-                  })
-                ]
-              }
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -206,34 +209,37 @@ export const chainDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(61, 115)}__result`,
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(61, 116),
-                    effectKind: S.EFFECT_KIND.MANIFEST,
-                    manifestKind: MANIFEST_KIND.SUMMON,
-                    label: 'Animated Chain',
-                    statBlock: {
-                      // The SRD names no size; a chain is drawn in one 5-foot square.
-                      size: S.SIZE_CODE.MEDIUM,
-                      armorClass: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
-                      hitPoints: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
-                      damageResistances: [S.damageTypeId('PIERCING')],
-                      damageImmunities: [S.damageTypeId('PSYCHIC'), S.damageTypeId('THUNDER')]
+              results: [
+                {
+                  id: `${S.actionId(61, 115)}__result`,
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(61, 116),
+                      effectKind: S.EFFECT_KIND.MANIFEST,
+                      manifestKind: MANIFEST_KIND.SUMMON,
+                      label: 'Animated Chain',
+                      statBlock: {
+                        // The SRD names no size; a chain is drawn in one 5-foot square.
+                        size: S.SIZE_CODE.MEDIUM,
+                        armorClass: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
+                        hitPoints: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
+                        damageResistances: [S.damageTypeId('PIERCING')],
+                        damageImmunities: [S.damageTypeId('PSYCHIC'), S.damageTypeId('THUNDER')]
+                      }
+                    },
+                    {
+                      id: S.actionId(61, 121),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Animate Chains',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'Up to four chains that aren’t worn or carried animate; each is an Animated Chain under the devil’s control. When the devil uses Multiattack, each chain makes one additional chain attack. A chain can grapple one creature of its own but can’t attack while grappling. A chain reverts to an inanimate object at 0 hit points or when the devil is incapacitated or dies; the GM then removes it.'
                     }
-                  },
-                  {
-                    id: S.actionId(61, 121),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Animate Chains',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'Up to four chains that aren’t worn or carried animate; each is an Animated Chain under the devil’s control. When the devil uses Multiattack, each chain makes one additional chain attack. A chain can grapple one creature of its own but can’t attack while grappling. A chain reverts to an inanimate object at 0 hit points or when the devil is incapacitated or dies; the GM then removes it.'
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -267,77 +273,83 @@ export const chainDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(61, 125)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(61, 127),
-                    effectKind: S.EFFECT_KIND.MANIFEST,
-                    manifestKind: MANIFEST_KIND.ZONE,
-                    attachmentKind: 'SOURCE',
-                    label: 'Unnerving Mask',
-                    shape: unnervingMaskShape(129),
-                    components: [
-                      {
-                        id: S.actionId(61, 130),
-                        order: 1,
-                        label: 'A creature starts its turn in view',
-                        interactionKinds: ['START_TURN_IN_SPACE'],
-                        requiredSight: ['OCCUPANT_SEES_SOURCE', 'SOURCE_SEES_OCCUPANT'],
-                        behaviors: [
-                          {
-                            id: S.actionId(61, 131),
-                            order: 1,
-                            invocation: {
-                              kind: 'PASSIVE',
-                              triggerCode: S.TRIGGER.SAVING_THROW,
-                              savingThrow: {
-                                id: S.actionId(61, 123),
-                                dcMethod: 'FIXED_DC',
-                                abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                                baseDc: 14
+              results: [
+                {
+                  id: `${S.actionId(61, 125)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(61, 127),
+                      effectKind: S.EFFECT_KIND.MANIFEST,
+                      manifestKind: MANIFEST_KIND.ZONE,
+                      attachmentKind: 'SOURCE',
+                      label: 'Unnerving Mask',
+                      shape: unnervingMaskShape(129),
+                      components: [
+                        {
+                          id: S.actionId(61, 130),
+                          order: 1,
+                          label: 'A creature starts its turn in view',
+                          interactionKinds: ['START_TURN_IN_SPACE'],
+                          requiredSight: ['OCCUPANT_SEES_SOURCE', 'SOURCE_SEES_OCCUPANT'],
+                          behaviors: [
+                            {
+                              id: S.actionId(61, 131),
+                              order: 1,
+                              invocation: {
+                                kind: 'PASSIVE',
+                                triggerCode: S.TRIGGER.SAVING_THROW,
+                                savingThrow: {
+                                  id: S.actionId(61, 123),
+                                  dcMethod: 'FIXED_DC',
+                                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                                  baseDc: 14
+                                },
+                                range: { id: S.actionId(61, 132), rangeKind: S.RANGE_KIND.SELF }
                               },
-                              range: { id: S.actionId(61, 132), rangeKind: S.RANGE_KIND.SELF }
-                            },
-                            paths: [
-                              {
-                                id: S.actionId(61, 133),
-                                order: 1,
-                                pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-                                groupType: S.PATH_GROUP_TYPE.SINGLE,
-                                originKind: 'SOURCE',
-                                selectionKind: 'FIXED',
-                                resultBlock: {
-                                  id: `${S.actionId(61, 133)}__result`,
-                                  resultKind: 'SINGLE',
-                                  duration: {
-                                    id: S.actionId(61, 134),
-                                    durationKind: DURATION_KIND.ROUND,
-                                    amount: 1
-                                  },
-                                  // "Until the end of its turn."
-                                  lifecycle: {
-                                    turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' }
-                                  },
-                                  outcomes: [
+                              paths: [
+                                {
+                                  id: S.actionId(61, 133),
+                                  order: 1,
+                                  pathCode: S.PATH_CODE.ON_SAVE_FAIL,
+                                  groupType: S.PATH_GROUP_TYPE.SINGLE,
+                                  originKind: 'SOURCE',
+                                  selectionKind: 'FIXED',
+                                  results: [
                                     {
-                                      id: S.actionId(61, 126),
-                                      effectKind: S.EFFECT_KIND.CONDITION,
-                                      conditionId: conditionTypeId('FRIGHTENED'),
-                                      recordsSource: true
+                                      id: `${S.actionId(61, 133)}__result`,
+                                      order: 1,
+                                      resultKind: 'SINGLE',
+                                      duration: {
+                                        id: S.actionId(61, 134),
+                                        durationKind: DURATION_KIND.ROUND,
+                                        amount: 1
+                                      },
+                                      // "Until the end of its turn."
+                                      lifecycle: {
+                                        turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' }
+                                      },
+                                      outcomes: [
+                                        {
+                                          id: S.actionId(61, 126),
+                                          effectKind: S.EFFECT_KIND.CONDITION,
+                                          conditionId: conditionTypeId('FRIGHTENED'),
+                                          recordsSource: true
+                                        }
+                                      ]
                                     }
                                   ]
                                 }
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

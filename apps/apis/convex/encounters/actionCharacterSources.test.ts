@@ -119,44 +119,46 @@ async function setup(self = true, rolls: FixtureRolls = 'AUTO_ROLL', options: Se
     ...(options.useResource === false ? {} : { resourceUse: { chargeId, cost: 1 } })
   }
   effect.paths = effect.paths?.slice(0, 1).map((path) => {
-    if (!('resultBlock' in path)) return path
+    if (path.selectionKind !== 'FIXED') return path
     return {
       ...path,
       pathCode: 'ON_USE' as const,
-      resultBlock: {
-        ...path.resultBlock,
-        ...(options.maintained || options.concentration
-          ? {
-              id: crypto.randomUUID(),
-              maintenanceDefinitionId: options.concentration
-                ? SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-                : CHARACTER_ACTION_MAINTENANCE_DEFINITION_ID,
-              duration: {
+      results: [
+        {
+          ...path.results[0],
+          ...(options.maintained || options.concentration
+            ? {
                 id: crypto.randomUUID(),
-                durationKind: 'ROUND' as const,
-                amount: 3
-              },
-              lifecycle: { recurringKind: 'START_OF_TURN' as const }
+                maintenanceDefinitionId: options.concentration
+                  ? SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
+                  : CHARACTER_ACTION_MAINTENANCE_DEFINITION_ID,
+                duration: {
+                  id: crypto.randomUUID(),
+                  durationKind: 'ROUND' as const,
+                  amount: 3
+                },
+                lifecycle: { recurringKind: 'START_OF_TURN' as const }
+              }
+            : {}),
+          outcomes: path.results[0].outcomes.map((outcome) => {
+            if (outcome.effectKind !== 'DAMAGE') return outcome
+            if (outcome.damageTypeId === undefined) throw new Error('Expected named damage.')
+            return {
+              id: outcome.id,
+              scalingKind: 'NONE' as const,
+              // Concentration starts must not damage their caster: its save could lose the Concentration.
+              ...(rolls === 'PROMPT' || options.concentration
+                ? { effectKind: 'HEAL' as const, valueKind: 'DICE' as const, diceConfig: '1d6' }
+                : {
+                    effectKind: 'DAMAGE' as const,
+                    damageTypeId: outcome.damageTypeId,
+                    valueKind: 'FIXED' as const,
+                    amount: 1
+                  })
             }
-          : {}),
-        outcomes: path.resultBlock.outcomes.map((outcome) => {
-          if (outcome.effectKind !== 'DAMAGE') return outcome
-          if (outcome.damageTypeId === undefined) throw new Error('Expected named damage.')
-          return {
-            id: outcome.id,
-            scalingKind: 'NONE' as const,
-            // Concentration starts must not damage their caster: its save could lose the Concentration.
-            ...(rolls === 'PROMPT' || options.concentration
-              ? { effectKind: 'HEAL' as const, valueKind: 'DICE' as const, diceConfig: '1d6' }
-              : {
-                  effectKind: 'DAMAGE' as const,
-                  damageTypeId: outcome.damageTypeId,
-                  valueKind: 'FIXED' as const,
-                  amount: 1
-                })
-          }
-        })
-      }
+          })
+        }
+      ]
     }
   })
   const base = await readyCharacterFixture({

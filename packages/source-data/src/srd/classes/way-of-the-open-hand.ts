@@ -188,11 +188,14 @@ export const wayOfTheOpenHand: ClassAuthored = {
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            resultBlock: {
-              id: `${classRowId(M, 27, 5 + index)}__result`,
-              resultKind: 'SINGLE' as const,
-              ...result
-            }
+            results: [
+              {
+                id: `${classRowId(M, 27, 5 + index)}__result`,
+                order: 1,
+                resultKind: 'SINGLE' as const,
+                ...result
+              }
+            ]
           }
         ]
       }))
@@ -240,28 +243,31 @@ export const wayOfTheOpenHand: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: classRowId(M, 11, 23) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: classRowId(M, 0x6d, 1),
-                    effectKind: EFFECT_KIND.HEAL,
-                    valueKind: 'FIXED',
-                    amount: 0,
-                    scalingKind: SCALING.NONE,
-                    bonuses: [
-                      {
-                        id: classRowId(M, 11, 24),
-                        bonusKind: 'CLASS_LEVEL',
-                        classId: CLASS_IDS.MONK,
-                        multiplier: 3,
-                        order: 0
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(M, 11, 23) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: classRowId(M, 0x6d, 1),
+                      effectKind: EFFECT_KIND.HEAL,
+                      valueKind: 'FIXED',
+                      amount: 0,
+                      scalingKind: SCALING.NONE,
+                      bonuses: [
+                        {
+                          id: classRowId(M, 11, 24),
+                          bonusKind: 'CLASS_LEVEL',
+                          classId: CLASS_IDS.MONK,
+                          multiplier: 3,
+                          order: 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -292,57 +298,60 @@ export const wayOfTheOpenHand: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${classRowId(M, 27, 2)}__result`,
-                resultKind: 'SINGLE',
-                // Sanctuary from long rest to long rest: it ends early as the spell does.
-                lifecycle: {
-                  endTriggers: [
-                    { event: 'ACTION_TRAIT', trait: 'ATTACK_ROLL', against: 'ENEMY' },
-                    { event: 'ACTION_TRAIT', trait: 'SPELL_CAST', against: 'ENEMY' }
-                  ],
-                  returnsOn: PATH_LIFECYCLE_RETURNS_ON.LONG_REST
-                },
-                outcomes: [
-                  {
-                    id: classRowId(M, 29, 3),
-                    effectKind: EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: classRowId(M, 28, 3),
-                          grantKind: GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.INCOMING_ATTACK_GATE,
-                          domain: {},
-                          modifierKind: MODIFIER_KIND.ENABLE,
-                          payload: {
-                            savingThrow: {
-                              id: classRowId(M, 25, 1),
-                              dcMethod: 'DERIVED_DC',
-                              abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                              baseDc: 8,
-                              bonuses: [
-                                {
-                                  id: classRowId(M, 26, 1),
-                                  bonusKind: 'ABILITY_MODIFIER',
-                                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
-                                },
-                                {
-                                  id: classRowId(M, 26, 2),
-                                  bonusKind: 'PROFICIENCY_BONUS'
-                                }
-                              ]
-                            }
-                          },
-                          scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          order: 1
-                        }
-                      ]
+              results: [
+                {
+                  id: `${classRowId(M, 27, 2)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  // Sanctuary from long rest to long rest: it ends early as the spell does.
+                  lifecycle: {
+                    endTriggers: [
+                      { event: 'ACTION_TRAIT', trait: 'ATTACK_ROLL', against: 'ENEMY' },
+                      { event: 'ACTION_TRAIT', trait: 'SPELL_CAST', against: 'ENEMY' }
+                    ],
+                    returnsOn: PATH_LIFECYCLE_RETURNS_ON.LONG_REST
+                  },
+                  outcomes: [
+                    {
+                      id: classRowId(M, 29, 3),
+                      effectKind: EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: classRowId(M, 28, 3),
+                            grantKind: GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.INCOMING_ATTACK_GATE,
+                            domain: {},
+                            modifierKind: MODIFIER_KIND.ENABLE,
+                            payload: {
+                              savingThrow: {
+                                id: classRowId(M, 25, 1),
+                                dcMethod: 'DERIVED_DC',
+                                abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                                baseDc: 8,
+                                bonuses: [
+                                  {
+                                    id: classRowId(M, 26, 1),
+                                    bonusKind: 'ABILITY_MODIFIER',
+                                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                                  },
+                                  {
+                                    id: classRowId(M, 26, 2),
+                                    bonusKind: 'PROFICIENCY_BONUS'
+                                  }
+                                ]
+                              }
+                            },
+                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                            order: 1
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

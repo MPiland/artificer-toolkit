@@ -169,28 +169,31 @@ export const lamia: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(181, 802) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(181, 920),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(181, 970),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(181, 802) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(181, 920),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(181, 970),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -229,28 +232,31 @@ export const lamia: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(181, 803) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(181, 930),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4',
-                    bonuses: [
-                      {
-                        id: S.actionId(181, 980),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(181, 803) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(181, 930),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4',
+                      bonuses: [
+                        {
+                          id: S.actionId(181, 980),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -289,47 +295,50 @@ export const lamia: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(181, 506),
-                resultKind: 'SINGLE' as const,
-                duration: {
-                  id: S.actionId(181, 507),
-                  durationKind: DURATION_KIND.HOUR,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(181, 508),
-                    effectKind: S.EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: S.actionId(181, 509),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
-                          domain: { ability: S.ABILITY_CODE.WISDOM },
-                          modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                          payload: { influence: 'DISADVANTAGE' },
-                          scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          order: 1
-                        },
-                        {
-                          id: S.actionId(181, 510),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
-                          domain: {},
-                          modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                          payload: { influence: 'DISADVANTAGE' },
-                          scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          order: 2
-                        }
-                      ]
+              results: [
+                {
+                  id: S.actionId(181, 506),
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  duration: {
+                    id: S.actionId(181, 507),
+                    durationKind: DURATION_KIND.HOUR,
+                    amount: 1
+                  },
+                  outcomes: [
+                    {
+                      id: S.actionId(181, 508),
+                      effectKind: S.EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: S.actionId(181, 509),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
+                            domain: { ability: S.ABILITY_CODE.WISDOM },
+                            modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                            payload: { influence: 'DISADVANTAGE' },
+                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            order: 1
+                          },
+                          {
+                            id: S.actionId(181, 510),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
+                            domain: {},
+                            modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                            payload: { influence: 'DISADVANTAGE' },
+                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            order: 2
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

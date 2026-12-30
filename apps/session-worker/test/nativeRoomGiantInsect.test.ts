@@ -25,7 +25,7 @@ const RANGE_UNCHECKED: EncounterRuleWarningCodeDto[] = ['TARGET_RANGE_UNCHECKED'
 const FORMS = (giantInsect.effects ?? []).flatMap((effect) =>
   effect.paths.flatMap((path) =>
     path.selectionKind === 'FIXED'
-      ? path.resultBlock.outcomes.flatMap((outcome) =>
+      ? path.results[0]!.outcomes.flatMap((outcome) =>
           outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'CREATURE'
             ? (outcome.forms ?? [])
             : []
@@ -45,10 +45,10 @@ afterEach(() => {
 function oneRoundInsect(): SpellAuthored {
   const spell = structuredClone(giantInsect)
   const path = spell.effects?.[0]?.paths[0]
-  if (path?.selectionKind !== 'FIXED' || !path.resultBlock.duration)
+  if (path?.selectionKind !== 'FIXED' || !path.results[0]!.duration)
     throw new Error('Giant Insect must author a fixed duration.')
-  path.resultBlock.duration = {
-    ...path.resultBlock.duration,
+  path.results[0]!.duration = {
+    ...path.results[0]!.duration,
     durationKind: 'ROUND',
     amount: 1
   }

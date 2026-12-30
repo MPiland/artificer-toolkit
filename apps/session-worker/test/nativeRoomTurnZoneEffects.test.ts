@@ -110,7 +110,7 @@ function auraRoom(
 function endOfTurnCaltrops(): EquipmentAuthored {
   const equipment = structuredClone(caltropsBagOf20)
   const path = equipment.effects?.[0]?.paths[0]
-  const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0]!.outcomes[0] : undefined
   const component =
     outcome?.effectKind === 'MANIFEST' && outcome.manifestKind === 'ZONE'
       ? outcome.components?.[0]

@@ -24,7 +24,7 @@ function effect(
         pathCode: 'ON_HIT',
         groupType: 'SINGLE',
         selectionKind: 'FIXED',
-        resultBlock: { id: `${id}-result`, resultKind: 'SINGLE', outcomes: [] }
+        results: [{ id: `${id}-result`, order: 1, resultKind: 'SINGLE', outcomes: [] }]
       }
     ]
   }

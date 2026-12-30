@@ -55,25 +55,28 @@ export const ropeTrick: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ROPE_TRICK, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ROPE_TRICK, 0x202, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ROPE_TRICK, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Open the Extradimensional Space',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'You touch a length of rope that is up to 60 feet long. One end of the rope then rises into the air until the whole rope hangs perpendicular to the ground.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ROPE_TRICK, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ROPE_TRICK, 0x202, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ROPE_TRICK, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Open the Extradimensional Space',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'You touch a length of rope that is up to 60 feet long. One end of the rope then rises into the air until the whole rope hangs perpendicular to the ground.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

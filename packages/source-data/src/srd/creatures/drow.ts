@@ -142,20 +142,23 @@ export const drow: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(88, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(88, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(88, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(88, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -198,64 +201,67 @@ export const drow: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(88, 224),
-                resultKind: 'SEQUENCE' as const,
-                // Poisoned for 1 hour (D62.2); a failure by 5 or more also knocks it unconscious.
-                duration: {
-                  id: S.actionId(88, 223),
-                  durationKind: DURATION_KIND.HOUR,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(88, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
+              results: [
+                {
+                  id: S.actionId(88, 224),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  // Poisoned for 1 hour (D62.2); a failure by 5 or more also knocks it unconscious.
+                  duration: {
+                    id: S.actionId(88, 223),
+                    durationKind: DURATION_KIND.HOUR,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(88, 220),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(88, 221),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 13
+                  outcomes: [
+                    {
+                      id: S.actionId(88, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
                     },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SINGLE',
-                      outcomes: [
-                        {
-                          id: S.actionId(88, 222),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('POISONED')
-                        }
-                      ]
-                    },
-                    failureMarginRider: {
-                      id: S.actionId(88, 225),
-                      failedBy: 5,
-                      endsWithOutcomeId: S.actionId(88, 222),
-                      outcomes: [
-                        {
-                          id: S.actionId(88, 226),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('UNCONSCIOUS')
-                        }
-                      ],
-                      lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
+                    {
+                      id: S.actionId(88, 220),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(88, 221),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 13
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: S.actionId(88, 222),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('POISONED')
+                          }
+                        ]
+                      },
+                      failureMarginRider: {
+                        id: S.actionId(88, 225),
+                        failedBy: 5,
+                        endsWithOutcomeId: S.actionId(88, 222),
+                        outcomes: [
+                          {
+                            id: S.actionId(88, 226),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('UNCONSCIOUS')
+                          }
+                        ],
+                        lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

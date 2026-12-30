@@ -396,7 +396,7 @@ describe('chosen-creature heal compilation from the SRD (D118)', () => {
       const polymorphShaped = JSON.parse(JSON.stringify(GIANT_INSECT)) as typeof GIANT_INSECT
       for (const path of polymorphShaped.paths ?? [])
         if (path.selectionKind === 'FIXED')
-          for (const outcome of path.resultBlock.outcomes)
+          for (const outcome of path.results[0].outcomes)
             if (outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'CREATURE')
               outcome.excessDamageCarriesOver = true
       expect(formPlan(polymorphShaped)).toMatchObject({
@@ -434,7 +434,7 @@ describe('chosen-creature heal compilation from the SRD (D118)', () => {
     it('refuses a creature form after a save that no bounded timed form can carry', () => {
       const untimed = JSON.parse(JSON.stringify(spellEffect('Polymorph'))) as typeof GIANT_INSECT
       for (const path of untimed.paths ?? [])
-        if (path.selectionKind === 'FIXED') path.resultBlock.duration = undefined
+        if (path.selectionKind === 'FIXED') path.results[0].duration = undefined
       expect(() => compile({}, untimed, 4)).toThrow(CharacterRuleActionUnsupportedCompilationError)
     })
   })
@@ -705,20 +705,23 @@ describe('a timed condition on a failed save (SPELLS-19.T3, RULES-3.T2)', () => 
         groupType: 'SEQUENTIAL',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: '00000000-0000-4000-8000-000000008302',
-          resultKind: 'SEQUENCE',
-          duration: {
-            id: '00000000-0000-4000-8000-000000008303',
-            durationKind: 'MINUTE',
-            amount: 1
-          },
-          outcomes: codes.map((code, index) => ({
-            id: `00000000-0000-4000-8000-00000000831${index}`,
-            effectKind: 'CONDITION' as const,
-            conditionId: conditionId(code)
-          }))
-        }
+        results: [
+          {
+            id: '00000000-0000-4000-8000-000000008302',
+            order: 1,
+            resultKind: 'SEQUENCE',
+            duration: {
+              id: '00000000-0000-4000-8000-000000008303',
+              durationKind: 'MINUTE',
+              amount: 1
+            },
+            outcomes: codes.map((code, index) => ({
+              id: `00000000-0000-4000-8000-00000000831${index}`,
+              effectKind: 'CONDITION' as const,
+              conditionId: conditionId(code)
+            }))
+          }
+        ]
       }
     ]
   })
@@ -737,7 +740,7 @@ describe('a timed condition on a failed save (SPELLS-19.T3, RULES-3.T2)', () => 
     'finds the damage-triggered repeat save %s prints authored in its SRD record',
     (label) => {
       const repeatSaves = spellEffect(label)
-        .paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+        .paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
         .filter(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE')
       expect(repeatSaves).toMatchObject([
         { timing: 'ON_TRIGGERS_ONLY', repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE' }] }
@@ -809,23 +812,26 @@ describe('hit-point pool area compilation from the SRD (SPELLS-27.T8)', () => {
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: '00000000-0000-4000-8000-000000008205',
-          resultKind: 'SINGLE',
-          duration: {
-            id: '00000000-0000-4000-8000-000000008206',
-            durationKind: 'MINUTE',
-            amount: 1
-          },
-          lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }] },
-          outcomes: [
-            {
-              id: '00000000-0000-4000-8000-000000008207',
-              effectKind: 'CONDITION',
-              conditionId: unconscious.id
-            }
-          ]
-        }
+        results: [
+          {
+            id: '00000000-0000-4000-8000-000000008205',
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: '00000000-0000-4000-8000-000000008206',
+              durationKind: 'MINUTE',
+              amount: 1
+            },
+            lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }] },
+            outcomes: [
+              {
+                id: '00000000-0000-4000-8000-000000008207',
+                effectKind: 'CONDITION',
+                conditionId: unconscious.id
+              }
+            ]
+          }
+        ]
       }
     ]
   }

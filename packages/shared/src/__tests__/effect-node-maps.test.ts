@@ -66,7 +66,7 @@ describe('effect node maps', () => {
   })
 
   it('offers a resource restore outcome only for the restore kind, with its three fields', () => {
-    const resultNode = PATH_NODE_MAP.nodes.resultBlock
+    const resultNode = PATH_NODE_MAP.nodes.results
     if (resultNode?.kind !== 'GROUP')
       throw new Error('Expected the result block to be a group node')
     const resultMap = typeof resultNode.nodes === 'function' ? resultNode.nodes() : resultNode.nodes
@@ -91,7 +91,7 @@ describe('effect node maps', () => {
   })
 
   it('offers a spell slot exchange outcome with the fields of the chosen mode only', () => {
-    const resultNode = PATH_NODE_MAP.nodes.resultBlock
+    const resultNode = PATH_NODE_MAP.nodes.results
     if (resultNode?.kind !== 'GROUP')
       throw new Error('Expected the result block to be a group node')
     const resultMap = typeof resultNode.nodes === 'function' ? resultNode.nodes() : resultNode.nodes
@@ -138,7 +138,7 @@ describe('effect node maps', () => {
   })
 
   it('offers an end-effects outcome only for the end-effects kind, with its scope and conditions', () => {
-    const resultNode = PATH_NODE_MAP.nodes.resultBlock
+    const resultNode = PATH_NODE_MAP.nodes.results
     if (resultNode?.kind !== 'GROUP')
       throw new Error('Expected the result block to be a group node')
     const resultMap = typeof resultNode.nodes === 'function' ? resultNode.nodes() : resultNode.nodes
@@ -165,7 +165,7 @@ describe('effect node maps', () => {
     const effectsNode = SPELL_NODE_MAP.nodes.effects
     const invocationNode = EFFECT_NODE_MAP.nodes.invocation
     const pathsNode = EFFECT_NODE_MAP.nodes.paths
-    const levelsNode = PATH_NODE_MAP.nodes.resultBlock
+    const levelsNode = PATH_NODE_MAP.nodes.results
 
     expect(effectsNode.kind).toBe('GROUP')
     expect(invocationNode.kind).toBe('GROUP')
@@ -259,7 +259,7 @@ describe('effect node maps', () => {
   })
 
   it('exposes result structure on all effect result blocks', () => {
-    const directResultNode = PATH_NODE_MAP.nodes.resultBlock
+    const directResultNode = PATH_NODE_MAP.nodes.results
     const choiceOptionsNode = PATH_NODE_MAP.nodes.options
     const rollRowsNode = PATH_NODE_MAP.nodes.rows
     const nestedPathsNode = MANIFEST_NESTED_EFFECT_NODE_MAP.nodes.paths
@@ -296,9 +296,9 @@ describe('effect node maps', () => {
     const nestedPathMap =
       typeof nestedPathsNode.nodes === 'function' ? nestedPathsNode.nodes() : nestedPathsNode.nodes
 
-    const choiceResultNode = choiceOptionMap.nodes.resultBlock
-    const rollResultNode = rollRowMap.nodes.resultBlock
-    const nestedDirectResultNode = nestedPathMap.nodes.resultBlock
+    const choiceResultNode = choiceOptionMap.nodes.resultBlocks
+    const rollResultNode = rollRowMap.nodes.resultBlocks
+    const nestedDirectResultNode = nestedPathMap.nodes.results
     const nestedChoiceOptionsNode = nestedPathMap.nodes.options
     const nestedRollRowsNode = nestedPathMap.nodes.rows
 
@@ -345,8 +345,8 @@ describe('effect node maps', () => {
         ? nestedRollRowsNode.nodes()
         : nestedRollRowsNode.nodes
 
-    const nestedChoiceResultNode = nestedChoiceOptionMap.nodes.resultBlock
-    const nestedRollResultNode = nestedRollRowMap.nodes.resultBlock
+    const nestedChoiceResultNode = nestedChoiceOptionMap.nodes.resultBlocks
+    const nestedRollResultNode = nestedRollRowMap.nodes.resultBlocks
 
     if (!nestedChoiceResultNode || nestedChoiceResultNode.kind !== 'GROUP') {
       throw new Error('Expected nested choice result block to be a group node')
@@ -409,8 +409,8 @@ describe('effect node maps', () => {
 
     const rollRowMap = typeof rowsNode.nodes === 'function' ? rowsNode.nodes() : rowsNode.nodes
 
-    const choiceResultNode = choiceOptionMap.nodes.resultBlock
-    const rollResultNode = rollRowMap.nodes.resultBlock
+    const choiceResultNode = choiceOptionMap.nodes.resultBlocks
+    const rollResultNode = rollRowMap.nodes.resultBlocks
 
     if (!choiceResultNode || choiceResultNode.kind !== 'GROUP') {
       throw new Error('Expected choice result block to be a group node')
@@ -479,7 +479,7 @@ describe('effect node maps', () => {
   })
 
   it('requires an attachment only on ZONE manifests', () => {
-    const resultNode = PATH_NODE_MAP.nodes.resultBlock
+    const resultNode = PATH_NODE_MAP.nodes.results
 
     if (!resultNode || resultNode.kind !== 'GROUP') {
       throw new Error('Expected result block to be a group node')

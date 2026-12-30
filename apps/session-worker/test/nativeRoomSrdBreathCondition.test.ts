@@ -56,8 +56,8 @@ async function breathRoom(breath: {
   const effect = feature.effects?.find((candidate) =>
     candidate.paths.some(
       (path) =>
-        'resultBlock' in path &&
-        path.resultBlock.outcomes.some(
+        path.selectionKind === 'FIXED' &&
+        path.results[0]!.outcomes.some(
           (outcome) =>
             outcome.effectKind === 'CONDITION' &&
             outcome.conditionId === conditionId(breath.condition)

@@ -111,20 +111,23 @@ export const ghost: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7279, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7279, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('NECROTIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d6+3'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7279, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7279, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('NECROTIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d6+3'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -160,41 +163,44 @@ export const ghost: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(111, 206),
-                resultKind: 'SEQUENCE',
-                duration: { id: S.actionId(111, 207), durationKind: 'MINUTE', amount: 1 },
-                outcomes: [
-                  {
-                    id: S.actionId(111, 208),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('FRIGHTENED'),
-                    recordsSource: true
-                  },
-                  {
-                    id: S.actionId(111, 2210),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-                    savingThrow: {
-                      id: S.actionId(111, 2211),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 13
+              results: [
+                {
+                  id: S.actionId(111, 206),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: { id: S.actionId(111, 207), durationKind: 'MINUTE', amount: 1 },
+                  outcomes: [
+                    {
+                      id: S.actionId(111, 208),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('FRIGHTENED'),
+                      recordsSource: true
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  },
-                  {
-                    id: S.actionId(111, 209),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Aging',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      "If the save failed by 5 or more, the target also ages 1d4 × 10 years. A greater restoration spell can reverse the aging, but only within 24 hours of it occurring. A target whose frightened condition ends is also immune to this ghost's Horrifying Visage for the next 24 hours."
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(111, 2210),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                      savingThrow: {
+                        id: S.actionId(111, 2211),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 13
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    },
+                    {
+                      id: S.actionId(111, 209),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Aging',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        "If the save failed by 5 or more, the target also ages 1d4 × 10 years. A greater restoration spell can reverse the aging, but only within 24 hours of it occurring. A target whose frightened condition ends is also immune to this ghost's Horrifying Visage for the next 24 hours."
+                    }
+                  ]
+                }
+              ]
             },
             S.saveImmunityPath(111, 2220)
           ]
@@ -266,25 +272,28 @@ export const ghost: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(111, 213),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(111, 214),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('INCAPACITATED')
-                  },
-                  {
-                    id: S.actionId(111, 215),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Resolve the possession',
-                    reasonCode: 'GM_CHOICE',
-                    instructions:
-                      "The ghost disappears and controls the target's body until the body drops to 0 hit points, the ghost ends it as a bonus action, or the ghost is turned or forced out. When the possession ends, the ghost reappears in an unoccupied space within 5 feet of the body. The target is immune to this ghost's Possession for 24 hours after succeeding on the save or after the possession ends."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(111, 213),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(111, 214),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('INCAPACITATED')
+                    },
+                    {
+                      id: S.actionId(111, 215),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Resolve the possession',
+                      reasonCode: 'GM_CHOICE',
+                      instructions:
+                        "The ghost disappears and controls the target's body until the body drops to 0 hit points, the ghost ends it as a bonus action, or the ghost is turned or forced out. When the possession ends, the ghost reappears in an unoccupied space within 5 feet of the body. The target is immune to this ghost's Possession for 24 hours after succeeding on the save or after the possession ends."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

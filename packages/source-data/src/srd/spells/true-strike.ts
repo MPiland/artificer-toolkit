@@ -65,45 +65,48 @@ export const trueStrike: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x213, 1),
-              durationKind: DURATION_KIND.ROUND,
-              amount: 1
-            },
-            // The target holds the advantage for the caster's next turn: counted on the caster's
-            // turns, dormant until that turn, met only by the caster's attacks, and used up by the
-            // first of them.
-            lifecycle: {
-              turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
-              endTriggers: [
-                { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
-              ],
-              fromSourceOnly: true,
-              activeOnlyOnFinalAnchorTurn: true
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
-                    id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x214, index + 1),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
-                    domain: { attackDomain, requiresHolderSeesAttacker: false },
-                    modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                    payload: { influence: 'ADVANTAGE' },
-                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    order: index + 1
-                  }))
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x213, 1),
+                durationKind: DURATION_KIND.ROUND,
+                amount: 1
+              },
+              // The target holds the advantage for the caster's next turn: counted on the caster's
+              // turns, dormant until that turn, met only by the caster's attacks, and used up by the
+              // first of them.
+              lifecycle: {
+                turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
+                endTriggers: [
+                  { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
+                ],
+                fromSourceOnly: true,
+                activeOnlyOnFinalAnchorTurn: true
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
+                      id: spellChildId(SPELL_IDS.TRUE_STRIKE, 0x214, index + 1),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
+                      domain: { attackDomain, requiresHolderSeesAttacker: false },
+                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                      payload: { influence: 'ADVANTAGE' },
+                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      order: index + 1
+                    }))
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

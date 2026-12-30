@@ -40,7 +40,7 @@ export function withGrantModifiers(
   const copy = structuredClone(effect)
   for (const path of copy.paths)
     if (path.selectionKind === 'FIXED')
-      for (const outcome of path.resultBlock.outcomes)
+      for (const outcome of path.results[0].outcomes)
         if (outcome.effectKind === 'APPLY_GRANT' && outcome.grants.modifiers)
           for (const modifier of outcome.grants.modifiers) Object.assign(modifier, changes)
   return copy
@@ -59,26 +59,31 @@ export function aidAtSecondLevel(): EffectAuthored {
       path.selectionKind === 'FIXED'
         ? {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              outcomes: path.resultBlock.outcomes.flatMap((outcome) =>
-                outcome.effectKind === 'APPLY_GRANT'
-                  ? [
-                      {
-                        ...outcome,
-                        grants: {
-                          ...outcome.grants,
-                          modifiers: outcome.grants.modifiers?.map((modifier) =>
-                            modifier.valueDomainCode === 'HIT_POINTS_MAX'
-                              ? { ...modifier, payload: { valueKind: 'FIXED' as const, amount: 5 } }
-                              : modifier
-                          )
+            results: [
+              {
+                ...path.results[0],
+                outcomes: path.results[0].outcomes.flatMap((outcome) =>
+                  outcome.effectKind === 'APPLY_GRANT'
+                    ? [
+                        {
+                          ...outcome,
+                          grants: {
+                            ...outcome.grants,
+                            modifiers: outcome.grants.modifiers?.map((modifier) =>
+                              modifier.valueDomainCode === 'HIT_POINTS_MAX'
+                                ? {
+                                    ...modifier,
+                                    payload: { valueKind: 'FIXED' as const, amount: 5 }
+                                  }
+                                : modifier
+                            )
+                          }
                         }
-                      }
-                    ]
-                  : []
-              )
-            }
+                      ]
+                    : []
+                )
+              }
+            ]
           }
         : path
     )
@@ -95,7 +100,7 @@ export function withGateSuccessImmunity(effect: EffectAuthored | undefined): Eff
   const copy = structuredClone(effect)
   for (const path of copy.paths)
     if (path.selectionKind === 'FIXED')
-      for (const outcome of path.resultBlock.outcomes)
+      for (const outcome of path.results[0].outcomes)
         if (outcome.effectKind === 'APPLY_GRANT')
           for (const modifier of outcome.grants.modifiers ?? [])
             if (modifier.valueDomainCode === 'INCOMING_ATTACK_GATE')
@@ -122,31 +127,33 @@ export function sourceSightSaveAuthoredEffect(): EffectAuthored {
       path.selectionKind === 'FIXED'
         ? {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              outcomes: path.resultBlock.outcomes.map((outcome) =>
-                outcome.effectKind === 'APPLY_GRANT'
-                  ? {
-                      ...outcome,
-                      grants: {
-                        ...outcome.grants,
-                        modifiers: outcome.grants.modifiers?.flatMap((modifier) =>
-                          modifier.valueDomainCode === 'SAVING_THROW_MODIFIER' &&
-                          modifier.modifierKind === 'ROLL_INFLUENCE' &&
-                          modifier.payload.influence === 'ADVANTAGE'
-                            ? [
-                                {
-                                  ...modifier,
-                                  domain: { ...modifier.domain, requiresHolderSeesSource: true }
-                                }
-                              ]
-                            : []
-                        )
+            results: [
+              {
+                ...path.results[0],
+                outcomes: path.results[0].outcomes.map((outcome) =>
+                  outcome.effectKind === 'APPLY_GRANT'
+                    ? {
+                        ...outcome,
+                        grants: {
+                          ...outcome.grants,
+                          modifiers: outcome.grants.modifiers?.flatMap((modifier) =>
+                            modifier.valueDomainCode === 'SAVING_THROW_MODIFIER' &&
+                            modifier.modifierKind === 'ROLL_INFLUENCE' &&
+                            modifier.payload.influence === 'ADVANTAGE'
+                              ? [
+                                  {
+                                    ...modifier,
+                                    domain: { ...modifier.domain, requiresHolderSeesSource: true }
+                                  }
+                                ]
+                              : []
+                          )
+                        }
                       }
-                    }
-                  : outcome
-              )
-            }
+                    : outcome
+                )
+              }
+            ]
           }
         : path
     )
@@ -189,19 +196,21 @@ export function plannedModifierGrant(input: {
     ...authored,
     paths: authored.paths.flatMap((path) =>
       path.selectionKind === 'FIXED' &&
-      path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT')
+      path.results[0].outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT')
         ? [
             {
               ...path,
-              resultBlock: {
-                ...path.resultBlock,
-                duration: path.resultBlock.duration && {
-                  ...path.resultBlock.duration,
-                  durationKind: 'ROUND' as const,
-                  amount: input.rounds ?? 1
-                },
-                lifecycle: { ...path.resultBlock.lifecycle, ...input.lifecycle }
-              }
+              results: [
+                {
+                  ...path.results[0],
+                  duration: path.results[0].duration && {
+                    ...path.results[0].duration,
+                    durationKind: 'ROUND' as const,
+                    amount: input.rounds ?? 1
+                  },
+                  lifecycle: { ...path.results[0].lifecycle, ...input.lifecycle }
+                }
+              ]
             }
           ]
         : []

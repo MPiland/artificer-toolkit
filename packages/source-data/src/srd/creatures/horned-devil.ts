@@ -127,20 +127,23 @@ export const hornedDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(167, 206),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(167, 207),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8+6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(167, 206),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(167, 207),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8+6'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -179,48 +182,51 @@ export const hornedDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(167, 210),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(167, 211),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+6'
-                  },
-                  {
-                    id: S.actionId(167, 220),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(167, 221),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 17
+              results: [
+                {
+                  id: S.actionId(167, 210),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(167, 211),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+6'
                     },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SEQUENCE',
-                      outcomes: [
-                        {
-                          id: S.actionId(167, 223),
-                          effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                          label: 'Infernal wound',
-                          reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                          instructions:
-                            'Undead and constructs are unaffected. Otherwise the target loses 10 (3d6) hit points at the start of each of its turns, and each time the devil hits it again with its tail the loss increases by 10 (3d6). Any creature can take an action to stanch the wound with a successful DC 12 Wisdom (Medicine) check, and the wound also closes if the target receives magical healing; the GM applies the loss until then.'
-                        }
-                      ]
+                    {
+                      id: S.actionId(167, 220),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(167, 221),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 17
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SEQUENCE',
+                        outcomes: [
+                          {
+                            id: S.actionId(167, 223),
+                            effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                            label: 'Infernal wound',
+                            reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                            instructions:
+                              'Undead and constructs are unaffected. Otherwise the target loses 10 (3d6) hit points at the start of each of its turns, and each time the devil hits it again with its tail the loss increases by 10 (3d6). Any creature can take an action to stanch the wound with a successful DC 12 Wisdom (Medicine) check, and the wound also closes if the target receives magical healing; the GM applies the loss until then.'
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -259,22 +265,25 @@ export const hornedDevil: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(167, 217),
-                resultKind: 'SINGLE',
-                // Setting an unattended flammable object alight stays description-only: an
-                // Encounter's targets are creatures.
-                outcomes: [
-                  {
-                    id: S.actionId(167, 218),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(167, 217),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  // Setting an unattended flammable object alight stays description-only: an
+                  // Encounter's targets are creatures.
+                  outcomes: [
+                    {
+                      id: S.actionId(167, 218),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d6'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

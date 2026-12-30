@@ -59,38 +59,41 @@ export const deathWard: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.DEATH_WARD, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.DEATH_WARD, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 8
-            },
-            // One interception: the first lethal damage or instant death ends the spell.
-            lifecycle: { uses: 1 },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.DEATH_WARD, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.DEATH_WARD, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_INTERCEPTION,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ENABLE,
-                      payload: { dropToHitPoints: 1, negatesKill: true },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.DEATH_WARD, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.DEATH_WARD, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 8
+              },
+              // One interception: the first lethal damage or instant death ends the spell.
+              lifecycle: { uses: 1 },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.DEATH_WARD, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.DEATH_WARD, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_INTERCEPTION,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ENABLE,
+                        payload: { dropToHitPoints: 1, negatesKill: true },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -47,49 +47,52 @@ export const net: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: S.equipmentChildId(S.equipId(37), 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(37), 0x220, 1),
-                effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
-                heldAtOnce: 1,
-                modules: [
-                  {
-                    id: S.equipmentChildId(S.equipId(37), 0x221, 1),
-                    order: 1,
-                    kind: 'TARGET_SIZE_RANGE' as const,
-                    sizeRange: { maximumSizeCode: 'LARGE' }
-                  },
-                  {
-                    id: S.equipmentChildId(S.equipId(37), 0x222, 1),
-                    order: 2,
-                    kind: 'ESCAPE_CHECK' as const,
-                    activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-                    checks: {
-                      skillIds: [],
-                      abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH]
+          results: [
+            {
+              id: S.equipmentChildId(S.equipId(37), 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(37), 0x220, 1),
+                  effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
+                  heldAtOnce: 1,
+                  modules: [
+                    {
+                      id: S.equipmentChildId(S.equipId(37), 0x221, 1),
+                      order: 1,
+                      kind: 'TARGET_SIZE_RANGE' as const,
+                      sizeRange: { maximumSizeCode: 'LARGE' }
                     },
-                    dc: { kind: 'FIXED' as const, value: 10 },
-                    actorKinds: ['TARGET' as const, 'CREATURE_WITHIN_REACH' as const]
-                  },
-                  {
-                    id: S.equipmentChildId(S.equipId(37), 0x223, 1),
-                    order: 3,
-                    kind: 'SOURCE_INDEPENDENT_HOLD' as const
-                  }
-                ],
-                conditions: [
-                  {
-                    id: S.equipmentChildId(S.equipId(37), 0x224, 1),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: S.conditionTypeId('RESTRAINED')
-                  }
-                ]
-              }
-            ]
-          }
+                    {
+                      id: S.equipmentChildId(S.equipId(37), 0x222, 1),
+                      order: 2,
+                      kind: 'ESCAPE_CHECK' as const,
+                      activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
+                      checks: {
+                        skillIds: [],
+                        abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH]
+                      },
+                      dc: { kind: 'FIXED' as const, value: 10 },
+                      actorKinds: ['TARGET' as const, 'CREATURE_WITHIN_REACH' as const]
+                    },
+                    {
+                      id: S.equipmentChildId(S.equipId(37), 0x223, 1),
+                      order: 3,
+                      kind: 'SOURCE_INDEPENDENT_HOLD' as const
+                    }
+                  ],
+                  conditions: [
+                    {
+                      id: S.equipmentChildId(S.equipId(37), 0x224, 1),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: S.conditionTypeId('RESTRAINED')
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -113,18 +116,21 @@ export const net: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${S.equipmentChildId(S.equipId(37), 0x232, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(37), 0x233, 1),
-                effectKind: S.EFFECT_KIND.ACTION_ECONOMY_RULE,
-                ruleKind: 'MAX_ATTACKS_PER_ACTIVATION' as const,
-                maximum: 1
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${S.equipmentChildId(S.equipId(37), 0x232, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(37), 0x233, 1),
+                  effectKind: S.EFFECT_KIND.ACTION_ECONOMY_RULE,
+                  ruleKind: 'MAX_ATTACKS_PER_ACTIVATION' as const,
+                  maximum: 1
+                }
+              ]
+            }
+          ]
         }
       ]
     }

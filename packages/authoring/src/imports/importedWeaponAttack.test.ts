@@ -85,16 +85,19 @@ describe('applyImportedWeaponAttack', () => {
       paths: [
         {
           pathCode: 'ON_HIT',
-          resultBlock: {
-            outcomes: [
-              {
-                effectKind: 'DAMAGE',
-                damageTypeId: damageTypes[1]!.id,
-                valueKind: 'DICE',
-                diceConfig: '1d8'
-              }
-            ]
-          }
+          results: [
+            {
+              order: 1,
+              outcomes: [
+                {
+                  effectKind: 'DAMAGE',
+                  damageTypeId: damageTypes[1]!.id,
+                  valueKind: 'DICE',
+                  diceConfig: '1d8'
+                }
+              ]
+            }
+          ]
         }
       ]
     })

@@ -7,7 +7,7 @@ import { SRD_VOCABULARY } from '../testing/dnd5eSrdEncounter.js'
 
 const forms = (animateObjects.effects ?? [])
   .flatMap((effect) => effect.paths)
-  .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+  .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
   .flatMap((outcome) =>
     outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON'
       ? (outcome.forms ?? [])

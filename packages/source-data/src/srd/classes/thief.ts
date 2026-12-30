@@ -89,20 +89,23 @@ export const thiefRoguishArchetype: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(R, 25, 2),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(R, 26, 2),
-                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Second-Story Work',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
-                    instructions:
-                      'Climbing no longer costs you extra movement. When you make a running jump, the distance you cover increases by a number of feet equal to your Dexterity modifier. The table applies both.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(R, 25, 2),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(R, 26, 2),
+                      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Second-Story Work',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
+                      instructions:
+                        'Climbing no longer costs you extra movement. When you make a running jump, the distance you cover increases by a number of feet equal to your Dexterity modifier. The table applies both.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -190,20 +193,23 @@ export const thiefRoguishArchetype: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(R, 25, 5),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(R, 26, 5),
-                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: "Thief's Reflexes",
-                    reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
-                    instructions:
-                      "In the first round of any combat, you take two turns: the first at your normal initiative and the second at your initiative minus 10. The table adds the second turn to the turn order. You can't use this feature when you are surprised."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(R, 25, 5),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(R, 26, 5),
+                      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: "Thief's Reflexes",
+                      reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
+                      instructions:
+                        "In the first round of any combat, you take two turns: the first at your normal initiative and the second at your initiative minus 10. The table adds the second turn to the turn order. You can't use this feature when you are surprised."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

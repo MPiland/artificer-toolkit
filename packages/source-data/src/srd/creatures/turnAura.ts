@@ -59,6 +59,7 @@ export function startOfTurnSaveAuraEffect(
     input.duration.kind === 'UNTIL_NEXT_TURN_START'
       ? {
           id: `${id(9)}__result`,
+          order: 1,
           resultKind: 'SINGLE' as const,
           duration: { id: id(11), durationKind: DURATION_KIND.ROUND, amount: 1 },
           lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' } } as const,
@@ -66,6 +67,7 @@ export function startOfTurnSaveAuraEffect(
         }
       : {
           id: `${id(9)}__result`,
+          order: 1,
           resultKind: 'SEQUENCE' as const,
           duration: { id: id(11), durationKind: DURATION_KIND.MINUTE, amount: 1 },
           outcomes: [
@@ -105,53 +107,56 @@ export function startOfTurnSaveAuraEffect(
         groupType: S.PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${id(3)}__result`,
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: id(4),
-              effectKind: S.EFFECT_KIND.MANIFEST,
-              manifestKind: MANIFEST_KIND.ZONE,
-              attachmentKind: 'SOURCE',
-              label: input.label,
-              shape: shape(5),
-              components: [
-                {
-                  id: id(6),
-                  order: 1,
-                  label: input.componentLabel,
-                  interactionKinds: ['START_TURN_IN_SPACE'],
-                  ...(input.requiredSight && { requiredSight: input.requiredSight }),
-                  behaviors: [
-                    {
-                      id: id(7),
-                      order: 1,
-                      invocation: {
-                        kind: 'PASSIVE',
-                        triggerCode: S.TRIGGER.SAVING_THROW,
-                        savingThrow: savingThrow(8),
-                        range: { id: id(10), rangeKind: S.RANGE_KIND.SELF }
-                      },
-                      paths: [
-                        {
-                          id: id(9),
-                          order: 1,
-                          pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-                          groupType: S.PATH_GROUP_TYPE.SINGLE,
-                          originKind: 'SOURCE',
-                          selectionKind: 'FIXED',
-                          resultBlock: failResult
+        results: [
+          {
+            id: `${id(3)}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: id(4),
+                effectKind: S.EFFECT_KIND.MANIFEST,
+                manifestKind: MANIFEST_KIND.ZONE,
+                attachmentKind: 'SOURCE',
+                label: input.label,
+                shape: shape(5),
+                components: [
+                  {
+                    id: id(6),
+                    order: 1,
+                    label: input.componentLabel,
+                    interactionKinds: ['START_TURN_IN_SPACE'],
+                    ...(input.requiredSight && { requiredSight: input.requiredSight }),
+                    behaviors: [
+                      {
+                        id: id(7),
+                        order: 1,
+                        invocation: {
+                          kind: 'PASSIVE',
+                          triggerCode: S.TRIGGER.SAVING_THROW,
+                          savingThrow: savingThrow(8),
+                          range: { id: id(10), rangeKind: S.RANGE_KIND.SELF }
                         },
-                        S.saveImmunityPath(creatureIndex, input.localIndex + 15)
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
+                        paths: [
+                          {
+                            id: id(9),
+                            order: 1,
+                            pathCode: S.PATH_CODE.ON_SAVE_FAIL,
+                            groupType: S.PATH_GROUP_TYPE.SINGLE,
+                            originKind: 'SOURCE',
+                            selectionKind: 'FIXED',
+                            results: [failResult]
+                          },
+                          S.saveImmunityPath(creatureIndex, input.localIndex + 15)
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }

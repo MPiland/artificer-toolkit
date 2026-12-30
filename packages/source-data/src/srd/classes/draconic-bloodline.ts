@@ -292,43 +292,46 @@ export const draconicBloodlineOrigin: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.CHOICE,
               originKind: 'SOURCE',
               selectionKind: 'CHOICE',
-              options: SRD_DAMAGE_TYPES.filter(({ id }) =>
+              results: SRD_DAMAGE_TYPES.filter(({ id }) =>
                 DRACONIC_SPECIALIZATIONS.some(({ damageTypeId }) => damageTypeId === id)
               ).map(({ id: damageTypeId, label }, index) => ({
                 id: classRowId(S, 0x38, index + 1),
                 order: index + 1,
                 label,
                 description: `Resistance to ${label.toLowerCase()} damage for 1 hour.`,
-                resultBlock: {
-                  id: classRowId(S, 0x39, index + 1),
-                  resultKind: 'SINGLE',
-                  duration: {
-                    id: classRowId(S, 0x3a, index + 1),
-                    durationKind: DURATION_KIND.HOUR,
-                    amount: 1
-                  },
-                  outcomes: [
-                    {
-                      id: classRowId(S, 0x3b, index + 1),
-                      effectKind: EFFECT_KIND.APPLY_GRANT,
-                      grants: {
-                        modifiers: [
-                          {
-                            id: classRowId(S, 0x3c, index + 1),
-                            grantKind: GRANT_KIND.MODIFIER_GRANT,
-                            valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
-                            domain: {},
-                            modifierKind: MODIFIER_KIND.ADD_OPTION,
-                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: { damageTypeId },
-                            order: 1
-                          }
-                        ]
+                resultBlocks: [
+                  {
+                    id: classRowId(S, 0x39, index + 1),
+                    order: 1,
+                    resultKind: 'SINGLE',
+                    duration: {
+                      id: classRowId(S, 0x3a, index + 1),
+                      durationKind: DURATION_KIND.HOUR,
+                      amount: 1
+                    },
+                    outcomes: [
+                      {
+                        id: classRowId(S, 0x3b, index + 1),
+                        effectKind: EFFECT_KIND.APPLY_GRANT,
+                        grants: {
+                          modifiers: [
+                            {
+                              id: classRowId(S, 0x3c, index + 1),
+                              grantKind: GRANT_KIND.MODIFIER_GRANT,
+                              valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
+                              domain: {},
+                              modifierKind: MODIFIER_KIND.ADD_OPTION,
+                              scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                              selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                              payload: { damageTypeId },
+                              order: 1
+                            }
+                          ]
+                        }
                       }
-                    }
-                  ]
-                }
+                    ]
+                  }
+                ]
               }))
             }
           ]
@@ -361,36 +364,39 @@ export const draconicBloodlineOrigin: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(S, 24, 2),
-                resultKind: 'SINGLE',
-                // The armor and clothing limits stay with the description.
-                duration: {
-                  id: classRowId(S, 0x8b, 1),
-                  durationKind: DURATION_KIND.UNTIL_DISPELLED
-                },
-                outcomes: [
-                  {
-                    id: classRowId(S, 24, 3),
-                    effectKind: EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: classRowId(S, 0x8a, 1),
-                          grantKind: GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
-                          domain: { speedId: flySpeedId },
-                          modifierKind: MODIFIER_KIND.SET_VALUE,
-                          scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: { equalsSpeedId: walkSpeedId },
-                          order: 1
-                        }
-                      ]
+              results: [
+                {
+                  id: classRowId(S, 24, 2),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  // The armor and clothing limits stay with the description.
+                  duration: {
+                    id: classRowId(S, 0x8b, 1),
+                    durationKind: DURATION_KIND.UNTIL_DISPELLED
+                  },
+                  outcomes: [
+                    {
+                      id: classRowId(S, 24, 3),
+                      effectKind: EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: classRowId(S, 0x8a, 1),
+                            grantKind: GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
+                            domain: { speedId: flySpeedId },
+                            modifierKind: MODIFIER_KIND.SET_VALUE,
+                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: { equalsSpeedId: walkSpeedId },
+                            order: 1
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -63,42 +63,45 @@ export const mageArmor: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 8
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.SET_VALUE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { amount: 13, abilities: [ABILITY_CODE.DEXTERITY] },
-                      order: 1,
-                      // A base armor class formula that applies only while the target wears no armor.
-                      restrictions: equippedCategoryRestriction(
-                        (entry) => spellChildId(SPELL_IDS.MAGE_ARMOR, 0x215, entry + 1),
-                        'EXCLUDE',
-                        [EQUIPMENT_CATEGORY_CODE.ARMOR]
-                      )
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 8
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.MAGE_ARMOR, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.SET_VALUE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { amount: 13, abilities: [ABILITY_CODE.DEXTERITY] },
+                        order: 1,
+                        // A base armor class formula that applies only while the target wears no armor.
+                        restrictions: equippedCategoryRestriction(
+                          (entry) => spellChildId(SPELL_IDS.MAGE_ARMOR, 0x215, entry + 1),
+                          'EXCLUDE',
+                          [EQUIPMENT_CATEGORY_CODE.ARMOR]
+                        )
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

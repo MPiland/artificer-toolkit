@@ -47,29 +47,32 @@ function attackAction(input: { dice?: boolean; includeMiss?: boolean } = {}) {
     pathCode,
     groupType: PATH_GROUP_TYPE.SINGLE,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: `result-${order}`,
-      resultKind: 'SINGLE' as const,
-      outcomes: [
-        input.dice
-          ? {
-              id: `damage-${order}`,
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: DAMAGE_TYPE_ID,
-              valueKind: 'DICE' as const,
-              scalingKind: 'NONE' as const,
-              diceConfig: '1d6'
-            }
-          : {
-              id: `damage-${order}`,
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: DAMAGE_TYPE_ID,
-              valueKind: 'FIXED' as const,
-              scalingKind: 'NONE' as const,
-              amount: order + 1
-            }
-      ]
-    }
+    results: [
+      {
+        id: `result-${order}`,
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [
+          input.dice
+            ? {
+                id: `damage-${order}`,
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: DAMAGE_TYPE_ID,
+                valueKind: 'DICE' as const,
+                scalingKind: 'NONE' as const,
+                diceConfig: '1d6'
+              }
+            : {
+                id: `damage-${order}`,
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: DAMAGE_TYPE_ID,
+                valueKind: 'FIXED' as const,
+                scalingKind: 'NONE' as const,
+                amount: order + 1
+              }
+        ]
+      }
+    ]
   }))
   return descriptor(
     compileEffect({
@@ -106,19 +109,22 @@ function directDiceAction() {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: 'result',
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: 'heal',
-                effectKind: EFFECT_KIND.HEAL,
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '1d8'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'result',
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: 'heal',
+                  effectKind: EFFECT_KIND.HEAL,
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '1d8'
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -144,63 +150,66 @@ function nestedSaveAction() {
           pathCode: PATH_CODE.ON_HIT,
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: '00000000-0000-4000-8000-000000000021',
-            resultKind: 'SEQUENCE',
-            outcomes: [
-              {
-                id: '00000000-0000-4000-8000-000000000022',
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: DAMAGE_TYPE_ID,
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '1d6'
-              },
-              {
-                id: '00000000-0000-4000-8000-000000000023',
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'IMMEDIATE',
-                savingThrow: {
-                  id: '00000000-0000-4000-8000-000000000024',
-                  dcMethod: 'FIXED_DC',
-                  abilityDefinitionId: DEXTERITY_ID,
-                  baseDc: 10
+          results: [
+            {
+              id: '00000000-0000-4000-8000-000000000021',
+              order: 1,
+              resultKind: 'SEQUENCE',
+              outcomes: [
+                {
+                  id: '00000000-0000-4000-8000-000000000022',
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: DAMAGE_TYPE_ID,
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '1d6'
                 },
-                attempts: { kind: 'ONCE' },
-                onFailure: {
-                  kind: 'OUTCOMES',
-                  endCurrent: false,
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: '00000000-0000-4000-8000-000000000025',
-                      effectKind: EFFECT_KIND.DAMAGE,
-                      damageTypeId: DAMAGE_TYPE_ID,
-                      valueKind: 'DICE',
-                      scalingKind: 'NONE',
-                      diceConfig: '1d6'
-                    }
-                  ]
-                },
-                onSuccess: {
-                  kind: 'OUTCOMES',
-                  endCurrent: false,
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: '00000000-0000-4000-8000-000000000026',
-                      effectKind: EFFECT_KIND.DAMAGE,
-                      damageTypeId: DAMAGE_TYPE_ID,
-                      valueKind: 'DICE',
-                      scalingKind: 'NONE',
-                      diceConfig: '1d6',
-                      multiplier: 0.5
-                    }
-                  ]
+                {
+                  id: '00000000-0000-4000-8000-000000000023',
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'IMMEDIATE',
+                  savingThrow: {
+                    id: '00000000-0000-4000-8000-000000000024',
+                    dcMethod: 'FIXED_DC',
+                    abilityDefinitionId: DEXTERITY_ID,
+                    baseDc: 10
+                  },
+                  attempts: { kind: 'ONCE' },
+                  onFailure: {
+                    kind: 'OUTCOMES',
+                    endCurrent: false,
+                    resultKind: 'SINGLE',
+                    outcomes: [
+                      {
+                        id: '00000000-0000-4000-8000-000000000025',
+                        effectKind: EFFECT_KIND.DAMAGE,
+                        damageTypeId: DAMAGE_TYPE_ID,
+                        valueKind: 'DICE',
+                        scalingKind: 'NONE',
+                        diceConfig: '1d6'
+                      }
+                    ]
+                  },
+                  onSuccess: {
+                    kind: 'OUTCOMES',
+                    endCurrent: false,
+                    resultKind: 'SINGLE',
+                    outcomes: [
+                      {
+                        id: '00000000-0000-4000-8000-000000000026',
+                        effectKind: EFFECT_KIND.DAMAGE,
+                        damageTypeId: DAMAGE_TYPE_ID,
+                        valueKind: 'DICE',
+                        scalingKind: 'NONE',
+                        diceConfig: '1d6',
+                        multiplier: 0.5
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     })

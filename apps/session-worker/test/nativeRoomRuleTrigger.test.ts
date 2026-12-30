@@ -54,13 +54,18 @@ function lastingRow(order: number, rollRange: [number, number], condition: strin
     order,
     rollRange,
     resolutionKind: 'RESULT',
-    resultBlock: {
-      id: testUuid(0x1710 + order),
-      resultKind: 'SINGLE',
-      duration: { id: testUuid(0x1720 + order), durationKind: 'ROUND', amount: 1 },
-      outcomes: [{ id: testUuid(0x1730 + order), effectKind: 'CONDITION', conditionId: condition }]
-    }
-  } satisfies TablePath['rows'][number]
+    resultBlocks: [
+      {
+        id: testUuid(0x1710 + order),
+        order: 1,
+        resultKind: 'SINGLE',
+        duration: { id: testUuid(0x1720 + order), durationKind: 'ROUND', amount: 1 },
+        outcomes: [
+          { id: testUuid(0x1730 + order), effectKind: 'CONDITION', conditionId: condition }
+        ]
+      }
+    ]
+  } satisfies TablePath['results'][number]
 }
 
 const shockEffect = {
@@ -83,7 +88,7 @@ const shockEffect = {
       selectionKind: 'ROLL_TABLE',
       rollTableKind: 'RANGE',
       dieConfig: '1d6',
-      rows: [lastingRow(1, [1, 3], BLINDED), lastingRow(2, [4, 6], DEAFENED)]
+      results: [lastingRow(1, [1, 3], BLINDED), lastingRow(2, [4, 6], DEAFENED)]
     }
   ]
 } satisfies RaisedEffect

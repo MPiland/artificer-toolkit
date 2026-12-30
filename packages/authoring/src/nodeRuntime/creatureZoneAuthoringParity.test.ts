@@ -31,7 +31,7 @@ function fireAura(creature: CreatureAuthored) {
   const feature = creature.features?.find(({ label }) => label === 'Fire Aura')
   const effect = feature?.effects?.[0]
   const path = effect?.paths[0]
-  const zone = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const zone = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (!feature || !effect || zone?.effectKind !== 'MANIFEST' || zone.manifestKind !== 'ZONE')
     throw new Error('The Balor must author its Fire Aura as a zone.')
   return { feature, effect, zone }
@@ -50,7 +50,7 @@ function variant(): CreatureAuthored {
   zone.shape = { ...zoneShape, radius }
   const behaviorPath = zone.components?.[0]?.behaviors?.[0]?.paths[0]
   const damage =
-    behaviorPath?.selectionKind === 'FIXED' ? behaviorPath.resultBlock.outcomes[0] : undefined
+    behaviorPath?.selectionKind === 'FIXED' ? behaviorPath.results[0].outcomes[0] : undefined
   if (damage?.effectKind !== 'DAMAGE' || !('diceConfig' in damage))
     throw new Error('The aura must author dice damage.')
   damage.diceConfig = '2d8'
@@ -103,7 +103,7 @@ describe('a creature’s passive melee retaliation trait through the creature no
   function heatedBody(creature: CreatureAuthored) {
     const effect = creature.features?.find(({ label }) => label === 'Heated Body')?.effects?.[0]
     const path = effect?.paths[0]
-    const damage = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+    const damage = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
     if (!effect || damage?.effectKind !== 'DAMAGE' || !('diceConfig' in damage))
       throw new Error('The Remorhaz must author Heated Body as passive dice damage.')
     return { effect, damage }

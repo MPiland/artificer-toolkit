@@ -47,6 +47,7 @@ function conditionIds(codes: readonly ConditionCode[]) {
 function minuteOfConditions(codes: readonly ConditionCode[]) {
   return {
     id: testUuid(0x9d0),
+    order: 1,
     resultKind: 'SEQUENCE' as const,
     duration: { id: testUuid(0x9d1), durationKind: 'MINUTE' as const, amount: 1 },
     outcomes: conditionIds(codes).map((conditionId, index) => ({
@@ -72,7 +73,9 @@ function conditionWolf(codes: readonly ConditionCode[]) {
               paths: effect.paths
                 .slice(0, 1)
                 .map((path) =>
-                  'resultBlock' in path ? { ...path, resultBlock: minuteOfConditions(codes) } : path
+                  path.selectionKind === 'FIXED'
+                    ? { ...path, results: [minuteOfConditions(codes)] }
+                    : path
                 )
             }))
           }
@@ -85,8 +88,9 @@ function concentrationConditionSphere(): SpellAuthored {
   const spell = structuredClone(fireball)
   const effect = spell.effects?.[0]
   const path = effect?.paths?.[0]
-  if (!effect || !path || !('resultBlock' in path)) throw new Error('Fireball has a result block.')
-  path.resultBlock = minuteOfConditions(['BLINDED', 'DEAFENED'])
+  if (!effect || !path || path.selectionKind !== 'FIXED')
+    throw new Error('Fireball has a result block.')
+  path.results = [minuteOfConditions(['BLINDED', 'DEAFENED'])]
   effect.paths = [path]
   return {
     ...spell,

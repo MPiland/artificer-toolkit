@@ -67,37 +67,40 @@ export const phantomSteed: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x214, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x213, 1),
-                // The steed is a Riding Horse that walks 100 feet; riding it, its travel pace, the
-                // equipment that vanishes, the rider's minute to dismount and ending on damage are
-                // GM rulings.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                forms: [
-                  {
-                    id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x215, 1),
-                    order: 1,
-                    label: 'Riding Horse',
-                    creatureId: CREATURE_IDS.RIDING_HORSE,
-                    maxTargets: 1,
-                    speeds: [
-                      { speedId: walkSpeedId, amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x214, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x213, 1),
+                  // The steed is a Riding Horse that walks 100 feet; riding it, its travel pace, the
+                  // equipment that vanishes, the rider's minute to dismount and ending on damage are
+                  // GM rulings.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  forms: [
+                    {
+                      id: spellChildId(SPELL_IDS.PHANTOM_STEED, 0x215, 1),
+                      order: 1,
+                      label: 'Riding Horse',
+                      creatureId: CREATURE_IDS.RIDING_HORSE,
+                      maxTargets: 1,
+                      speeds: [
+                        { speedId: walkSpeedId, amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

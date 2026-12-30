@@ -216,9 +216,7 @@ describe('a form whose effect its holder can end reverts with that end (SPELLS-4
     return {
       ...polymorph,
       attributes: [],
-      effects: [
-        { ...effect, paths: [{ ...path, resultBlock: { ...path.resultBlock, lifecycle } }] }
-      ]
+      effects: [{ ...effect, paths: [{ ...path, results: [{ ...path.results[0]!, lifecycle }] }] }]
     }
   })()
   const characterForm = async (room: PolymorphRoom) =>

@@ -242,25 +242,12 @@ function collectResultBlocks(spell: SpellAuthoredDto): SpellResultBlock[] {
 }
 
 function collectPathResultBlocks(path: SpellPath): SpellResultBlock[] {
-  if ('resultBlock' in path) {
-    return collectResultBlock(path.resultBlock)
-  }
+  const resultBlocks =
+    path.selectionKind === 'FIXED'
+      ? path.results
+      : path.results.flatMap((entry) => ('resultBlocks' in entry ? entry.resultBlocks : []))
 
-  if ('options' in path && Array.isArray(path.options)) {
-    return path.options.flatMap((option) =>
-      isRecord(option) ? collectResultBlock(option.resultBlock) : []
-    )
-  }
-
-  if ('rows' in path && Array.isArray(path.rows)) {
-    return path.rows.flatMap((row) =>
-      !('resolutionKind' in row) || row.resolutionKind === 'RESULT'
-        ? collectResultBlock(row.resultBlock)
-        : []
-    )
-  }
-
-  return []
+  return resultBlocks.flatMap(collectResultBlock)
 }
 
 function collectResultBlock(value: unknown): SpellResultBlock[] {

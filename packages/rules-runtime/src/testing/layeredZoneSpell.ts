@@ -32,7 +32,7 @@ export function layeredZoneSpell(
   const spell: SpellAuthored = { ...structuredClone(prismaticWall), label: 'Layered Ward' }
   const path = spell.effects?.[0]?.paths[0]
   if (path?.selectionKind !== 'CHOICE') throw new Error('The wall must offer its forms.')
-  for (const { resultBlock } of path.options) {
+  for (const resultBlock of path.results.flatMap((option) => option.resultBlocks)) {
     if (resultBlock.duration && 'amount' in resultBlock.duration)
       resultBlock.duration.amount = minutes
     for (const outcome of resultBlock.outcomes) {
@@ -57,7 +57,7 @@ export function layeredZoneSpell(
 export function withOccupiedPlacement(spell: SpellAuthored, spendsCasting: boolean): SpellAuthored {
   const path = spell.effects?.[0]?.paths[0]
   if (path?.selectionKind !== 'CHOICE') throw new Error('The spell must offer its forms.')
-  for (const { resultBlock } of path.options)
+  for (const resultBlock of path.results.flatMap((option) => option.resultBlocks))
     for (const outcome of resultBlock.outcomes) {
       if (outcome.effectKind !== 'MANIFEST' || outcome.manifestKind !== 'ZONE')
         throw new Error('Each form must place a zone.')

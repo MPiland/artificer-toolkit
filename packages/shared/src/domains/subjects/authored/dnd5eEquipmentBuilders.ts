@@ -659,20 +659,23 @@ function damagePath(
     groupType: PATH_GROUP_TYPE.SINGLE,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: childId(pathBucket, 1, '__result'),
-      resultKind: 'SINGLE' as const,
-      outcomes: [
-        {
-          id: childId(pathBucket, 1),
-          effectKind: EFFECT_KIND.DAMAGE,
-          damageTypeId,
-          valueKind: DAMAGE_VALUE_KIND.DICE,
-          scalingKind: SCALING.NONE,
-          diceConfig
-        }
-      ]
-    }
+    results: [
+      {
+        id: childId(pathBucket, 1, '__result'),
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [
+          {
+            id: childId(pathBucket, 1),
+            effectKind: EFFECT_KIND.DAMAGE,
+            damageTypeId,
+            valueKind: DAMAGE_VALUE_KIND.DICE,
+            scalingKind: SCALING.NONE,
+            diceConfig
+          }
+        ]
+      }
+    ]
   }
 }
 function fixedDamagePath(
@@ -688,20 +691,23 @@ function fixedDamagePath(
     groupType: PATH_GROUP_TYPE.SINGLE,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: childId(pathBucket, 1, '__result'),
-      resultKind: 'SINGLE' as const,
-      outcomes: [
-        {
-          id: childId(pathBucket, 1),
-          effectKind: EFFECT_KIND.DAMAGE,
-          damageTypeId,
-          valueKind: DAMAGE_VALUE_KIND.FIXED,
-          scalingKind: SCALING.NONE,
-          amount
-        }
-      ]
-    }
+    results: [
+      {
+        id: childId(pathBucket, 1, '__result'),
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [
+          {
+            id: childId(pathBucket, 1),
+            effectKind: EFFECT_KIND.DAMAGE,
+            damageTypeId,
+            valueKind: DAMAGE_VALUE_KIND.FIXED,
+            scalingKind: SCALING.NONE,
+            amount
+          }
+        ]
+      }
+    ]
   }
 }
 export function fixedMeleeWeaponEffect(

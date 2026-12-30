@@ -56,7 +56,7 @@ describe('Change Shape and Shapechanger as GM rulings (D187a)', () => {
     const effect = feature?.effects?.[0]
     expect(effect?.invocation).toMatchObject({ kind: 'ACTION', triggerCode: 'ACTIVATED' })
     const outcomes = (effect?.paths ?? []).flatMap((path) =>
-      path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+      path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
     )
     expect(outcomes).toHaveLength(1)
     expect(outcomes[0]).toMatchObject({
@@ -83,7 +83,7 @@ describe('Change Shape and Shapechanger as GM rulings (D187a)', () => {
       ?.effects?.[0]
     expect(effect?.invocation).toMatchObject({ kind: 'PASSIVE' })
     const outcomes = (effect?.paths ?? []).flatMap((path) =>
-      path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+      path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
     )
     expect(outcomes).toHaveLength(1)
     expect(outcomes[0]).toMatchObject({

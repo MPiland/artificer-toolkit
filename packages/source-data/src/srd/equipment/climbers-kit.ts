@@ -36,31 +36,34 @@ export const climbersKit: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: S.equipmentChildId(S.equipId(86), 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(86), 0x212, 1),
-                effectKind: S.EFFECT_KIND.MANIFEST,
-                manifestKind: 'OBJECT' as const,
-                attachmentKind: 'SOURCE' as const,
-                label: 'Climbing anchor'
-              },
-              {
-                id: S.equipmentChildId(S.equipId(86), 0x213, 1),
-                effectKind: S.EFFECT_KIND.MOVEMENT_RULE,
-                ruleKind: 'MAX_FALL_DISTANCE_FROM_ANCHOR' as const,
-                limitDistance: { amount: 25, unit: S.MEASUREMENT_UNIT_CODE.FEET }
-              },
-              {
-                id: S.equipmentChildId(S.equipId(86), 0x214, 1),
-                effectKind: S.EFFECT_KIND.MOVEMENT_RULE,
-                ruleKind: 'MAX_CLIMB_DISTANCE_FROM_ANCHOR' as const,
-                limitDistance: { amount: 25, unit: S.MEASUREMENT_UNIT_CODE.FEET }
-              }
-            ]
-          }
+          results: [
+            {
+              id: S.equipmentChildId(S.equipId(86), 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(86), 0x212, 1),
+                  effectKind: S.EFFECT_KIND.MANIFEST,
+                  manifestKind: 'OBJECT' as const,
+                  attachmentKind: 'SOURCE' as const,
+                  label: 'Climbing anchor'
+                },
+                {
+                  id: S.equipmentChildId(S.equipId(86), 0x213, 1),
+                  effectKind: S.EFFECT_KIND.MOVEMENT_RULE,
+                  ruleKind: 'MAX_FALL_DISTANCE_FROM_ANCHOR' as const,
+                  limitDistance: { amount: 25, unit: S.MEASUREMENT_UNIT_CODE.FEET }
+                },
+                {
+                  id: S.equipmentChildId(S.equipId(86), 0x214, 1),
+                  effectKind: S.EFFECT_KIND.MOVEMENT_RULE,
+                  ruleKind: 'MAX_CLIMB_DISTANCE_FROM_ANCHOR' as const,
+                  limitDistance: { amount: 25, unit: S.MEASUREMENT_UNIT_CODE.FEET }
+                }
+              ]
+            }
+          ]
         }
       ]
     }

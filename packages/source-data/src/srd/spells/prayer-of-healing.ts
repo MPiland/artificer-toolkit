@@ -60,77 +60,80 @@ export const prayerOfHealing: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 1),
-                effectKind: EFFECT_KIND.HEAL,
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 2),
-                    level: 2,
-                    order: 1,
-                    diceConfig: '2d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 3),
-                    level: 3,
-                    order: 2,
-                    diceConfig: '3d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 4),
-                    level: 4,
-                    order: 3,
-                    diceConfig: '4d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 5),
-                    level: 5,
-                    order: 4,
-                    diceConfig: '5d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 6),
-                    level: 6,
-                    order: 5,
-                    diceConfig: '6d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 7),
-                    level: 7,
-                    order: 6,
-                    diceConfig: '7d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 8),
-                    level: 8,
-                    order: 7,
-                    diceConfig: '8d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 9),
-                    level: 9,
-                    order: 8,
-                    diceConfig: '9d8'
-                  }
-                ],
-                bonuses: [
-                  {
-                    id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x213, 1),
-                    bonusKind: 'ABILITY_BONUS',
-                    ability: 'SPELLCASTING',
-                    order: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 1),
+                  effectKind: EFFECT_KIND.HEAL,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 2),
+                      level: 2,
+                      order: 1,
+                      diceConfig: '2d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 3),
+                      level: 3,
+                      order: 2,
+                      diceConfig: '3d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 4),
+                      level: 4,
+                      order: 3,
+                      diceConfig: '4d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 5),
+                      level: 5,
+                      order: 4,
+                      diceConfig: '5d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 6),
+                      level: 6,
+                      order: 5,
+                      diceConfig: '6d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 7),
+                      level: 7,
+                      order: 6,
+                      diceConfig: '7d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 8),
+                      level: 8,
+                      order: 7,
+                      diceConfig: '8d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x212, 9),
+                      level: 9,
+                      order: 8,
+                      diceConfig: '9d8'
+                    }
+                  ],
+                  bonuses: [
+                    {
+                      id: spellChildId(SPELL_IDS.PRAYER_OF_HEALING, 0x213, 1),
+                      bonusKind: 'ABILITY_BONUS',
+                      ability: 'SPELLCASTING',
+                      order: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

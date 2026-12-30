@@ -23,7 +23,7 @@ type FeatureEffect = NonNullable<CreatureFeature['effects']>[number]
 type FeatureOutcome = Extract<
   FeatureEffect['paths'][number],
   { selectionKind: 'FIXED' }
->['resultBlock']['outcomes'][number]
+>['results'][number]['outcomes'][number]
 
 const SOURCE_ID = testUuid(0x6e221)
 const TARGET_ID = testUuid(0x6e222)
@@ -63,12 +63,15 @@ function gatedSaveFeature(outcome: FeatureOutcome): CreatureFeature {
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(0x6e234),
-              resultKind: 'SINGLE',
-              gate: { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 10 },
-              outcomes: [outcome]
-            }
+            results: [
+              {
+                id: testUuid(0x6e234),
+                order: 1,
+                resultKind: 'SINGLE',
+                gate: { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 10 },
+                outcomes: [outcome]
+              }
+            ]
           }
         ]
       }

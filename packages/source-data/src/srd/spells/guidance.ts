@@ -60,45 +60,48 @@ export const guidance: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GUIDANCE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GUIDANCE, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            lifecycle: {
-              endTriggers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GUIDANCE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GUIDANCE, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              lifecycle: {
+                endTriggers: [
+                  {
+                    event: 'LIFECYCLE' as const,
+                    timing: 'CONSUME' as const,
+                    code: 'ON_ABILITY_CHECK'
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  event: 'LIFECYCLE' as const,
-                  timing: 'CONSUME' as const,
-                  code: 'ON_ABILITY_CHECK'
+                  id: spellChildId(SPELL_IDS.GUIDANCE, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.GUIDANCE, 0x215, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GUIDANCE, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.GUIDANCE, 0x215, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
-                      order: 1
-                    }
-                  ]
-                }
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     }

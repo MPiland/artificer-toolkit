@@ -116,27 +116,30 @@ export const succubusIncubus: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(267, 208),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(267, 209),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PSYCHIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '5d10+5',
-                    multiplier: 1
-                  },
-                  {
-                    id: S.actionId(267, 210),
-                    effectKind: S.EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION,
-                    amountSource: { kind: 'DAMAGE_TAKEN', damageOutcomeId: S.actionId(267, 209) },
-                    recoveryTags: ['RESTORE_HIT_POINT_MAXIMUM', 'LONG_REST']
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(267, 208),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(267, 209),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PSYCHIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '5d10+5',
+                      multiplier: 1
+                    },
+                    {
+                      id: S.actionId(267, 210),
+                      effectKind: S.EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION,
+                      amountSource: { kind: 'DAMAGE_TAKEN', damageOutcomeId: S.actionId(267, 209) },
+                      recoveryTags: ['RESTORE_HIT_POINT_MAXIMUM', 'LONG_REST']
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(267, 211),
@@ -145,27 +148,30 @@ export const succubusIncubus: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(267, 212),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(267, 213),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PSYCHIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '5d10+5',
-                    multiplier: 0.5
-                  },
-                  {
-                    id: S.actionId(267, 214),
-                    effectKind: S.EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION,
-                    amountSource: { kind: 'DAMAGE_TAKEN', damageOutcomeId: S.actionId(267, 213) },
-                    recoveryTags: ['RESTORE_HIT_POINT_MAXIMUM', 'LONG_REST']
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(267, 212),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(267, 213),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PSYCHIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '5d10+5',
+                      multiplier: 0.5
+                    },
+                    {
+                      id: S.actionId(267, 214),
+                      effectKind: S.EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION,
+                      amountSource: { kind: 'DAMAGE_TAKEN', damageOutcomeId: S.actionId(267, 213) },
+                      recoveryTags: ['RESTORE_HIT_POINT_MAXIMUM', 'LONG_REST']
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -207,20 +213,23 @@ export const succubusIncubus: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7009, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7009, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+3'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7009, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7009, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+3'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -265,39 +274,42 @@ export const succubusIncubus: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(267, 308),
-                resultKind: 'SEQUENCE',
-                duration: {
-                  id: S.actionId(267, 304),
-                  durationKind: DURATION_KIND.DAY,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(267, 305),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('CHARMED')
+              results: [
+                {
+                  id: S.actionId(267, 308),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: {
+                    id: S.actionId(267, 304),
+                    durationKind: DURATION_KIND.DAY,
+                    amount: 1
                   },
-                  {
-                    // If the target suffers any harm, it repeats the save; no save at the end of
-                    // its turns. A suicidal command stays the GM's.
-                    id: S.actionId(267, 306),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.ON_TRIGGERS_ONLY,
-                    repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE' }],
-                    savingThrow: {
-                      id: S.actionId(267, 307),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 15
+                  outcomes: [
+                    {
+                      id: S.actionId(267, 305),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('CHARMED')
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  }
-                ]
-              }
+                    {
+                      // If the target suffers any harm, it repeats the save; no save at the end of
+                      // its turns. A suicidal command stays the GM's.
+                      id: S.actionId(267, 306),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.ON_TRIGGERS_ONLY,
+                      repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE' }],
+                      savingThrow: {
+                        id: S.actionId(267, 307),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 15
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -106,24 +106,27 @@ export const cloaker: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(65, 110)}__result`,
-                resultKind: 'SEQUENCE',
-                duration: {
-                  id: S.actionId(65, 111),
-                  durationKind: DURATION_KIND.ROUND,
-                  amount: 1
-                },
-                lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
-                outcomes: [
-                  {
-                    id: S.actionId(65, 112),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('FRIGHTENED'),
-                    recordsSource: true
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(65, 110)}__result`,
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: {
+                    id: S.actionId(65, 111),
+                    durationKind: DURATION_KIND.ROUND,
+                    amount: 1
+                  },
+                  lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                  outcomes: [
+                    {
+                      id: S.actionId(65, 112),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('FRIGHTENED'),
+                      recordsSource: true
+                    }
+                  ]
+                }
+              ]
             },
             S.saveImmunityPath(65, 128)
           ]
@@ -163,33 +166,36 @@ export const cloaker: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(65, 119)}__result`,
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(65, 120),
-                    effectKind: S.EFFECT_KIND.MANIFEST,
-                    manifestKind: 'ILLUSION',
-                    label: 'Cloaker Phantasms',
-                    attachmentKind: 'SOURCE',
-                    components: [1, 2, 3].map((order) => ({
-                      id: S.actionId(65, 120 + order),
-                      order,
-                      label: `Illusory Duplicate ${order}`,
-                      armorClass: 14
-                    }))
-                  },
-                  {
-                    id: S.actionId(65, 124),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Phantasms in bright light',
-                    instructions:
-                      'The duplicates vanish if the cloaker is in bright light; the GM ends them then.',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(65, 119)}__result`,
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(65, 120),
+                      effectKind: S.EFFECT_KIND.MANIFEST,
+                      manifestKind: 'ILLUSION',
+                      label: 'Cloaker Phantasms',
+                      attachmentKind: 'SOURCE',
+                      components: [1, 2, 3].map((order) => ({
+                        id: S.actionId(65, 120 + order),
+                        order,
+                        label: `Illusory Duplicate ${order}`,
+                        armorClass: 14
+                      }))
+                    },
+                    {
+                      id: S.actionId(65, 124),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Phantasms in bright light',
+                      instructions:
+                        'The duplicates vanish if the cloaker is in bright light; the GM ends them then.',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -248,82 +254,85 @@ export const cloaker: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(9141, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(9141, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(9141, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(9141, 105),
-                    effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
-                    heldAtOnce: 1,
-                    modules: [
-                      {
-                        id: S.actionId(9141, 106),
-                        order: 1,
-                        kind: 'TARGET_SIZE_RANGE',
-                        sizeRange: { maximumSizeCode: S.SIZE_CODE.LARGE }
-                      },
-                      {
-                        id: S.actionId(9141, 107),
-                        order: 2,
-                        kind: 'SOURCE_ACTION_TARGET_RESTRICTION',
-                        actionEffectIds: [S.actionId(9141, 1)]
-                      },
-                      {
-                        id: S.actionId(9141, 108),
-                        order: 3,
-                        kind: 'SOURCE_ATTACK_ROLL_INFLUENCE',
-                        actionEffectIds: [S.actionId(9141, 1)],
-                        influence: 'ADVANTAGE'
-                      },
-                      { id: S.actionId(9141, 109), order: 4, kind: 'SOURCE_FOLLOWS_TARGET' },
-                      {
-                        id: S.actionId(9141, 110),
-                        order: 5,
-                        kind: 'SOURCE_RELEASE_MOVEMENT_COST',
-                        amount: 5,
-                        unit: S.MEASUREMENT_UNIT_CODE.FEET
-                      },
-                      {
-                        id: S.actionId(9141, 111),
-                        order: 6,
-                        kind: 'ESCAPE_CHECK',
-                        activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-                        checks: {
-                          skillIds: [],
-                          abilityDefinitionIds: [SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH]
+              results: [
+                {
+                  id: S.actionId(9141, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(9141, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(9141, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    {
+                      id: S.actionId(9141, 105),
+                      effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
+                      heldAtOnce: 1,
+                      modules: [
+                        {
+                          id: S.actionId(9141, 106),
+                          order: 1,
+                          kind: 'TARGET_SIZE_RANGE',
+                          sizeRange: { maximumSizeCode: S.SIZE_CODE.LARGE }
                         },
-                        dc: { kind: 'FIXED', value: 16 },
-                        actorKinds: ['TARGET', 'CREATURE_WITHIN_REACH']
-                      },
-                      {
-                        id: S.actionId(9141, 112),
-                        order: 7,
-                        kind: 'CONDITIONAL_TARGET_STATE',
-                        whenResolvedAttackD20Mode: 'ADVANTAGE',
-                        conditionIds: [conditionTypeId('BLINDED')],
-                        capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
-                      }
-                    ]
-                  }
-                ]
-              }
+                        {
+                          id: S.actionId(9141, 107),
+                          order: 2,
+                          kind: 'SOURCE_ACTION_TARGET_RESTRICTION',
+                          actionEffectIds: [S.actionId(9141, 1)]
+                        },
+                        {
+                          id: S.actionId(9141, 108),
+                          order: 3,
+                          kind: 'SOURCE_ATTACK_ROLL_INFLUENCE',
+                          actionEffectIds: [S.actionId(9141, 1)],
+                          influence: 'ADVANTAGE'
+                        },
+                        { id: S.actionId(9141, 109), order: 4, kind: 'SOURCE_FOLLOWS_TARGET' },
+                        {
+                          id: S.actionId(9141, 110),
+                          order: 5,
+                          kind: 'SOURCE_RELEASE_MOVEMENT_COST',
+                          amount: 5,
+                          unit: S.MEASUREMENT_UNIT_CODE.FEET
+                        },
+                        {
+                          id: S.actionId(9141, 111),
+                          order: 6,
+                          kind: 'ESCAPE_CHECK',
+                          activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
+                          checks: {
+                            skillIds: [],
+                            abilityDefinitionIds: [SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH]
+                          },
+                          dc: { kind: 'FIXED', value: 16 },
+                          actorKinds: ['TARGET', 'CREATURE_WITHIN_REACH']
+                        },
+                        {
+                          id: S.actionId(9141, 112),
+                          order: 7,
+                          kind: 'CONDITIONAL_TARGET_STATE',
+                          whenResolvedAttackD20Mode: 'ADVANTAGE',
+                          conditionIds: [conditionTypeId('BLINDED')],
+                          capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -365,28 +374,31 @@ export const cloaker: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(9141, 7) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(9141, 7),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(9141, 8),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(9141, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(9141, 7),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(9141, 8),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

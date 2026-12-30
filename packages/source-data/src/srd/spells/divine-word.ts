@@ -23,20 +23,23 @@ function divineWordTier(order: number, atMost: number, minutes: number, conditio
     id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x218, order),
     order,
     atMost,
-    resultBlock: {
-      id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x219, order),
-      resultKind: 'SEQUENCE' as const,
-      duration: {
-        id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x21a, order),
-        durationKind: DURATION_KIND.MINUTE,
-        amount: minutes
-      },
-      outcomes: conditionCodes.map((code, index) => ({
-        id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x21b, order * 10 + index),
-        effectKind: EFFECT_KIND.CONDITION,
-        conditionId: conditionTypeId(code)
-      }))
-    }
+    resultBlocks: [
+      {
+        id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x219, order),
+        order: 1,
+        resultKind: 'SEQUENCE' as const,
+        duration: {
+          id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x21a, order),
+          durationKind: DURATION_KIND.MINUTE,
+          amount: minutes
+        },
+        outcomes: conditionCodes.map((code, index) => ({
+          id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x21b, order * 10 + index),
+          effectKind: EFFECT_KIND.CONDITION,
+          conditionId: conditionTypeId(code)
+        }))
+      }
+    ]
   }
 }
 
@@ -86,7 +89,7 @@ export const divineWord: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'HIT_POINT_TIERS' as const,
-          rows: [
+          results: [
             divineWordTier(1, 50, 1, ['DEAFENED']),
             divineWordTier(2, 40, 10, ['DEAFENED', 'BLINDED']),
             divineWordTier(3, 30, 60, ['BLINDED', 'DEAFENED', 'STUNNED']),
@@ -94,16 +97,19 @@ export const divineWord: SpellAuthored = {
               id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x218, 4),
               order: 4,
               atMost: 20,
-              resultBlock: {
-                id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x219, 4),
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x21b, 40),
-                    effectKind: EFFECT_KIND.KILL
-                  }
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x219, 4),
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: spellChildId(SPELL_IDS.DIVINE_WORD, 0x21b, 40),
+                      effectKind: EFFECT_KIND.KILL
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -74,42 +74,45 @@ export const protectionFromEnergy: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: energyTypes.map(({ code, label }, index) => ({
+          results: energyTypes.map(({ code, label }, index) => ({
             id: spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x220, index + 1),
             order: index + 1,
             label,
             description:
               'For the duration, the willing creature you touch has resistance to one damage type of your choice: acid, cold, fire, lightning, or thunder.',
-            resultBlock: {
-              id: `${spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x221, index + 1)}__result`,
-              resultKind: 'SINGLE' as const,
-              duration: {
-                id: spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x222, index + 1),
-                durationKind: DURATION_KIND.HOUR,
-                amount: 1
-              },
-              outcomes: [
-                {
-                  id: spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x223, index + 1),
-                  effectKind: EFFECT_KIND.APPLY_GRANT,
-                  grants: {
-                    modifiers: [
-                      {
-                        id: spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x224, index + 1),
-                        grantKind: GRANT_KIND.MODIFIER_GRANT,
-                        valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
-                        domain: {},
-                        modifierKind: MODIFIER_KIND.ADD_OPTION,
-                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { damageTypeId: damageTypeId(code) },
-                        order: 1
-                      }
-                    ]
+            resultBlocks: [
+              {
+                id: `${spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x221, index + 1)}__result`,
+                order: 1,
+                resultKind: 'SINGLE' as const,
+                duration: {
+                  id: spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x222, index + 1),
+                  durationKind: DURATION_KIND.HOUR,
+                  amount: 1
+                },
+                outcomes: [
+                  {
+                    id: spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x223, index + 1),
+                    effectKind: EFFECT_KIND.APPLY_GRANT,
+                    grants: {
+                      modifiers: [
+                        {
+                          id: spellChildId(SPELL_IDS.PROTECTION_FROM_ENERGY, 0x224, index + 1),
+                          grantKind: GRANT_KIND.MODIFIER_GRANT,
+                          valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
+                          domain: {},
+                          modifierKind: MODIFIER_KIND.ADD_OPTION,
+                          scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                          payload: { damageTypeId: damageTypeId(code) },
+                          order: 1
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }))
         }
       ]

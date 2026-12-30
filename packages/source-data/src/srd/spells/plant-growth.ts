@@ -64,39 +64,42 @@ export const plantGrowth: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x213, 1),
-              durationKind: DURATION_KIND.INSTANTANEOUS
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x212, 1),
-                // The overgrowth stays until the GM removes it; the 8-hour enrichment and the
-                // caster's excluded areas are the GM's to rule from the description.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Plant Growth',
-                shape: {
-                  id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x220, 1),
-                  shapeKind: SHAPE_KIND.SPHERE,
-                  radius: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x221, 1),
-                    order: 1,
-                    label: 'Overgrown plants',
-                    // Each foot of movement through the area costs 4 feet.
-                    movementCostMultiplier: 4
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x213, 1),
+                durationKind: DURATION_KIND.INSTANTANEOUS
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x212, 1),
+                  // The overgrowth stays until the GM removes it; the 8-hour enrichment and the
+                  // caster's excluded areas are the GM's to rule from the description.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Plant Growth',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x220, 1),
+                    shapeKind: SHAPE_KIND.SPHERE,
+                    radius: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.PLANT_GROWTH, 0x221, 1),
+                      order: 1,
+                      label: 'Overgrown plants',
+                      // Each foot of movement through the area costs 4 feet.
+                      movementCostMultiplier: 4
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

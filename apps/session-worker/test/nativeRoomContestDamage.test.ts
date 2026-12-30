@@ -59,18 +59,20 @@ function tackleDefinition(damage: Record<string, unknown>) {
         paths: [
           {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              outcomes: [
-                {
-                  id: path.resultBlock.outcomes[0]!.id,
-                  effectKind: 'DAMAGE' as const,
-                  damageTypeId: BLUDGEONING_ID,
-                  scalingKind: 'NONE' as const,
-                  ...damage
-                }
-              ]
-            }
+            results: [
+              {
+                ...path.results[0]!,
+                outcomes: [
+                  {
+                    id: path.results[0]!.outcomes[0]!.id,
+                    effectKind: 'DAMAGE' as const,
+                    damageTypeId: BLUDGEONING_ID,
+                    scalingKind: 'NONE' as const,
+                    ...damage
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

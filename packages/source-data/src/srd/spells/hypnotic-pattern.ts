@@ -89,56 +89,59 @@ export const hypnoticPattern: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x215, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            lifecycle: {
-              endTriggers: [
-                { event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const },
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x215, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              lifecycle: {
+                endTriggers: [
+                  { event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const },
+                  {
+                    event: 'ACTION_USED_ON_HOLDER' as const,
+                    actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                  }
+                ]
+              },
+              // Charmed, incapacitated, and a speed of 0 (every speed the creature has).
+              outcomes: [
                 {
-                  event: 'ACTION_USED_ON_HOLDER' as const,
-                  actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                  id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('CHARMED')
+                },
+                {
+                  id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 2),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('INCAPACITATED')
+                },
+                {
+                  id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 3),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x216, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.MULTIPLY,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { numerator: 0, denominator: 1 },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
               ]
-            },
-            // Charmed, incapacitated, and a speed of 0 (every speed the creature has).
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('CHARMED')
-              },
-              {
-                id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 2),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('INCAPACITATED')
-              },
-              {
-                id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x213, 3),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x216, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.MULTIPLY,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { numerator: 0, denominator: 1 },
-                      order: 1
-                    }
-                  ]
-                }
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     }

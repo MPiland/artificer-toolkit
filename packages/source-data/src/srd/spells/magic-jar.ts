@@ -60,20 +60,23 @@ export const magicJar: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MAGIC_JAR, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MAGIC_JAR, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve the Possession',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The GM runs the caster's soul in the container, the Charisma saves of the creatures it tries to possess, control of a possessed body, and the soul's return when the body or container is destroyed."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MAGIC_JAR, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MAGIC_JAR, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve the Possession',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The GM runs the caster's soul in the container, the Charisma saves of the creatures it tries to possess, control of a possessed body, and the soul's return when the body or container is destroyed."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

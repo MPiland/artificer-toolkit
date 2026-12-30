@@ -73,48 +73,51 @@ export const hideousLaughter: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x219, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x215, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('PRONE')
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x219, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x216, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('INCAPACITATED')
-              },
-              {
-                id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x217, 1),
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END' as const,
-                // Stored for the damage-triggered repeat the funnel hook (T2m1b2) will run.
-                repeatTriggers: [
-                  {
-                    kind: 'DAMAGE_TAKEN' as const,
-                    by: 'ANYONE' as const,
-                    rollInfluence: 'ADVANTAGE' as const
-                  }
-                ],
-                savingThrow: {
-                  id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x218, 1),
-                  dcMethod: 'SOURCE_SAVE_DC' as const,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x215, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('PRONE')
                 },
-                attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                onSuccess: { kind: 'END' as const },
-                onFailure: { kind: 'CONTINUE' as const }
-              }
-            ]
-          }
+                {
+                  id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x216, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('INCAPACITATED')
+                },
+                {
+                  id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x217, 1),
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END' as const,
+                  // Stored for the damage-triggered repeat the funnel hook (T2m1b2) will run.
+                  repeatTriggers: [
+                    {
+                      kind: 'DAMAGE_TAKEN' as const,
+                      by: 'ANYONE' as const,
+                      rollInfluence: 'ADVANTAGE' as const
+                    }
+                  ],
+                  savingThrow: {
+                    id: spellChildId(SPELL_IDS.HIDEOUS_LAUGHTER, 0x218, 1),
+                    dcMethod: 'SOURCE_SAVE_DC' as const,
+                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                  },
+                  attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                  onSuccess: { kind: 'END' as const },
+                  onFailure: { kind: 'CONTINUE' as const }
+                }
+              ]
+            }
+          ]
         }
       ]
     }

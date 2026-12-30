@@ -80,39 +80,42 @@ export const enthrall: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ENTHRALL, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ENTHRALL, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // Disadvantage on every Perception check: checks name no perceived creature, so "other
-            // than you" and "can no longer hear you" stay with the description, as a GM ruling
-            // cannot follow a saving throw.
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ENTHRALL, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.ENTHRALL, 0x215, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.SKILL_MODIFIER,
-                      domain: { skillId: SRD_PERCEPTION_SKILL_ID },
-                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                      payload: { influence: 'DISADVANTAGE' },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ENTHRALL, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ENTHRALL, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // Disadvantage on every Perception check: checks name no perceived creature, so "other
+              // than you" and "can no longer hear you" stay with the description, as a GM ruling
+              // cannot follow a saving throw.
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ENTHRALL, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.ENTHRALL, 0x215, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.SKILL_MODIFIER,
+                        domain: { skillId: SRD_PERCEPTION_SKILL_ID },
+                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                        payload: { influence: 'DISADVANTAGE' },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

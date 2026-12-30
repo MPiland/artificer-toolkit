@@ -35,7 +35,7 @@ function heldWard(input: {
   const effect = structuredClone(mirrorImageEffect)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
-      for (const outcome of path.resultBlock.outcomes)
+      for (const outcome of path.results[0].outcomes)
         if (outcome.effectKind === 'APPLY_GRANT')
           for (const modifier of outcome.grants.modifiers ?? [])
             Object.assign(modifier, {

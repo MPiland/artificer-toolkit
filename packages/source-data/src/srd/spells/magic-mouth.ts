@@ -63,24 +63,27 @@ export const magicMouth: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MAGIC_MOUTH, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MAGIC_MOUTH, 0x213, 1),
-              durationKind: DURATION_KIND.UNTIL_DISPELLED
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MAGIC_MOUTH, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Define the Message and Trigger',
-                reasonCode: 'PLAYER_DECLARATION' as const,
-                instructions:
-                  'You implant a message within an object in range, a message that is uttered when a trigger condition is met.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MAGIC_MOUTH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MAGIC_MOUTH, 0x213, 1),
+                durationKind: DURATION_KIND.UNTIL_DISPELLED
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MAGIC_MOUTH, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Define the Message and Trigger',
+                  reasonCode: 'PLAYER_DECLARATION' as const,
+                  instructions:
+                    'You implant a message within an object in range, a message that is uttered when a trigger condition is met.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

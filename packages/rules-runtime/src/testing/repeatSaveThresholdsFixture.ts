@@ -47,8 +47,8 @@ function thresholdSpell(
 ): SpellAuthored {
   const [effect] = powerWordStun.effects ?? []
   const [path] = effect!.paths
-  if (!path || !('resultBlock' in path)) throw new Error('Expected a result-block path.')
-  const block = path.resultBlock
+  if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result-block path.')
+  const block = path.results[0]
   if (block.resultKind !== 'SEQUENCE') throw new Error('Expected a sequence result block.')
   return {
     ...powerWordStun,
@@ -58,23 +58,25 @@ function thresholdSpell(
         paths: [
           {
             ...path,
-            resultBlock: {
-              ...block,
-              ...(escalation === 'ENDS' && { duration: undefined }),
-              outcomes: block.outcomes.map((outcome) =>
-                outcome.effectKind === 'FOLLOW_UP_SAVE'
-                  ? {
-                      ...outcome,
-                      attempts: { kind: 'THRESHOLDS' as const, ...attempts },
-                      ...(escalation === 'ENDS' && { onFailure: petrifiedOutcomes(true) }),
-                      ...(escalation === 'HELD' && {
-                        onFailure: petrifiedOutcomes(false),
-                        onDurationComplete: petrifiedOutcomes(true)
-                      })
-                    }
-                  : outcome
-              )
-            }
+            results: [
+              {
+                ...block,
+                ...(escalation === 'ENDS' && { duration: undefined }),
+                outcomes: block.outcomes.map((outcome) =>
+                  outcome.effectKind === 'FOLLOW_UP_SAVE'
+                    ? {
+                        ...outcome,
+                        attempts: { kind: 'THRESHOLDS' as const, ...attempts },
+                        ...(escalation === 'ENDS' && { onFailure: petrifiedOutcomes(true) }),
+                        ...(escalation === 'HELD' && {
+                          onFailure: petrifiedOutcomes(false),
+                          onDurationComplete: petrifiedOutcomes(true)
+                        })
+                      }
+                    : outcome
+                )
+              }
+            ]
           }
         ]
       }

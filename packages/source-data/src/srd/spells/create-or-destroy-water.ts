@@ -80,19 +80,22 @@ export const createOrDestroyWater: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CREATE_OR_DESTROY_WATER, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CREATE_OR_DESTROY_WATER, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve Water in the Area',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions: 'You either create or destroy water.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CREATE_OR_DESTROY_WATER, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CREATE_OR_DESTROY_WATER, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve Water in the Area',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions: 'You either create or destroy water.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

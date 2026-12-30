@@ -39,18 +39,18 @@ function pickBetween(changeSecond: (parts: ZoneParts) => void): EquipmentAuthore
   const secondPath = variantEquipment(changeSecond).effects?.[0]?.paths[0]
   if (!effect || path?.selectionKind !== 'FIXED' || secondPath?.selectionKind !== 'FIXED')
     throw new Error('Caltrops must author one zone path.')
-  const { resultBlock, ...shared } = path
+  const { results, ...shared } = path
   effect.paths[0] = {
     ...shared,
     groupType: 'CHOICE',
     selectionKind: 'CHOICE',
-    options: [
-      { id: SHARP_ID, order: 1, label: 'Sharp', resultBlock },
+    results: [
+      { id: SHARP_ID, order: 1, label: 'Sharp', resultBlocks: results },
       {
         id: SHARPER_ID,
         order: 2,
         label: 'Sharper',
-        resultBlock: reidentified(secondPath.resultBlock, 0x110)
+        resultBlocks: [reidentified(secondPath.results[0], 0x110)]
       }
     ]
   }
@@ -224,7 +224,7 @@ describe('Fire Shield: a cast-time pick between shields that burn a melee attack
         }
         const damagePath = zone.components?.[0]?.behaviors?.[0]?.paths[0]
         const damage =
-          damagePath?.selectionKind === 'FIXED' ? damagePath.resultBlock.outcomes[0] : undefined
+          damagePath?.selectionKind === 'FIXED' ? damagePath.results[0].outcomes[0] : undefined
         if (damage?.effectKind !== 'DAMAGE' || !('diceConfig' in damage))
           throw new Error('The shield deals dice.')
         damage.diceConfig = '3d6'

@@ -172,28 +172,31 @@ export const djinni: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(2690, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(2690, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(2690, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(2690, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(2690, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(2690, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(2690, 5),
@@ -202,20 +205,23 @@ export const djinni: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(2690, 5) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(2690, 5),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('LIGHTNING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(2690, 5) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(2690, 5),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('LIGHTNING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -266,37 +272,40 @@ export const djinni: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(82, 209),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(82, 210),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('RESTRAINED')
-                  },
-                  {
-                    id: S.actionId(82, 211),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_CHECK,
-                    label: 'free a creature restrained by the whirlwind',
-                    activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-                    ability: S.ABILITY_CODE.STRENGTH,
-                    fixedDc: 18,
-                    actorKinds: ['TARGET', 'CREATURE_WITHIN_REACH'],
-                    repeatable: true,
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  },
-                  {
-                    id: S.actionId(82, 212),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Create Whirlwind',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'The whirlwind lasts while the djinni concentrates, up to 1 hour, and ends if the djinni loses sight of it. As an action the djinni can move it up to 60 feet in a straight line, carrying every restrained creature in it, and it ends if it leaves the djinni’s range.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(82, 209),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(82, 210),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('RESTRAINED')
+                    },
+                    {
+                      id: S.actionId(82, 211),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_CHECK,
+                      label: 'free a creature restrained by the whirlwind',
+                      activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
+                      ability: S.ABILITY_CODE.STRENGTH,
+                      fixedDc: 18,
+                      actorKinds: ['TARGET', 'CREATURE_WITHIN_REACH'],
+                      repeatable: true,
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    },
+                    {
+                      id: S.actionId(82, 212),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Create Whirlwind',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'The whirlwind lasts while the djinni concentrates, up to 1 hour, and ends if the djinni loses sight of it. As an action the djinni can move it up to 60 feet in a straight line, carrying every restrained creature in it, and it ends if it leaves the djinni’s range.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

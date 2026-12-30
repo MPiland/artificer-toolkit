@@ -63,20 +63,23 @@ export const fireStorm: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FIRE_STORM, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FIRE_STORM, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '7d10'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FIRE_STORM, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FIRE_STORM, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '7d10'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FIRE_STORM, 0x214, 1),
@@ -85,21 +88,24 @@ export const fireStorm: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FIRE_STORM, 0x214, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FIRE_STORM, 0x214, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '7d10'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FIRE_STORM, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FIRE_STORM, 0x214, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '7d10'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

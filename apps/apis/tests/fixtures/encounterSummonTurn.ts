@@ -8,17 +8,19 @@ export function summonActsAfterOwner(payload: Record<string, unknown>): Record<s
     effects: spell.effects?.map((effect) => ({
       ...effect,
       paths: effect.paths?.map((path) =>
-        'resultBlock' in path
+        path.selectionKind === 'FIXED'
           ? {
               ...path,
-              resultBlock: {
-                ...path.resultBlock,
-                outcomes: path.resultBlock.outcomes.map((outcome) =>
-                  outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON'
-                    ? { ...outcome, turnTiming: 'AFTER_OWNER' as const }
-                    : outcome
-                )
-              }
+              results: [
+                {
+                  ...path.results[0],
+                  outcomes: path.results[0].outcomes.map((outcome) =>
+                    outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON'
+                      ? { ...outcome, turnTiming: 'AFTER_OWNER' as const }
+                      : outcome
+                  )
+                }
+              ]
             }
           : path
       )

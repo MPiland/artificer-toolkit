@@ -32,8 +32,8 @@ describe('guided spell effect mapping', () => {
       const path = effect.paths[0]
       expect(path?.selectionKind).toBe('FIXED')
       if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a fixed path.')
-      expect(path.resultBlock.outcomes).toHaveLength(1)
-      expect(path.resultBlock.outcomes[0]?.effectKind).toBe(
+      expect(path.results[0].outcomes).toHaveLength(1)
+      expect(path.results[0].outcomes[0]?.effectKind).toBe(
         intent === 'HEALING' ? 'HEAL' : intent === 'MOVEMENT' ? 'FORCED_MOVEMENT' : intent
       )
     }
@@ -83,7 +83,7 @@ describe('guided spell effect mapping', () => {
     const path = damageEffect.paths[0]
     if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a fixed path.')
 
-    expect(path.resultBlock).not.toHaveProperty('duration')
+    expect(path.results[0]).not.toHaveProperty('duration')
     expect(rehydrateGuidedSpell([damageEffect], ids)).not.toBeNull()
   })
 

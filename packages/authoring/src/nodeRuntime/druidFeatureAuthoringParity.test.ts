@@ -30,7 +30,7 @@ function wildShapeForm(record: ClassAuthored) {
   const path = feature?.effects?.[0]?.paths[0]
   const outcome =
     path?.selectionKind === 'FIXED'
-      ? path.resultBlock.outcomes.find(
+      ? path.results[0].outcomes.find(
           (candidate) =>
             candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'CREATURE'
         )

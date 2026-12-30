@@ -72,21 +72,24 @@ export function crusher(bludgeoningDamageTypeId: string): FeatureAuthored {
             selectionKind: 'FIXED',
             restrictions: dealsDamageTypeGate(bludgeoningDamageTypeId),
             usage: 'ONCE_PER_TURN',
-            resultBlock: {
-              id: testUuid(0xc06),
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: CRUSHER_FORCED_MOVEMENT_ID,
-                  effectKind: 'FORCED_MOVEMENT',
-                  direction: 'ANY',
-                  actionEconomy: 'NONE',
-                  distanceMode: 'EXACT',
-                  amount: 5,
-                  unit: 'FEET'
-                }
-              ]
-            }
+            results: [
+              {
+                id: testUuid(0xc06),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: CRUSHER_FORCED_MOVEMENT_ID,
+                    effectKind: 'FORCED_MOVEMENT',
+                    direction: 'ANY',
+                    actionEconomy: 'NONE',
+                    distanceMode: 'EXACT',
+                    amount: 5,
+                    unit: 'FEET'
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

@@ -92,28 +92,31 @@ export const spider: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(258, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(258, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1'
-                  },
-                  S.constitutionPoisonDamageSave({
-                    id: S.actionId(258, 4),
-                    savingThrowId: S.actionId(258, 901),
-                    dc: 9,
-                    failureDamageId: S.actionId(258, 902),
-                    successDamageId: null,
-                    diceConfig: '1d4'
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(258, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(258, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1'
+                    },
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(258, 4),
+                      savingThrowId: S.actionId(258, 901),
+                      dc: 9,
+                      failureDamageId: S.actionId(258, 902),
+                      successDamageId: null,
+                      diceConfig: '1d4'
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

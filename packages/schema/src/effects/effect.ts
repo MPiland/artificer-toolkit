@@ -4,6 +4,7 @@ import type {
   EquipmentEffectAuthored,
   FeatureEffectAuthored
 } from '@artificer-toolkit/shared/authored'
+import { resolvePathResults } from '@artificer-toolkit/shared/compilers'
 import { parseRollExpression } from '@artificer-toolkit/shared/rolls'
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
 
@@ -269,11 +270,13 @@ function checkWeaponDamageTypeChoices(
             path.pathCode !== 'ON_HIT' || path.selectionKind !== 'FIXED'
               ? sum
               : sum +
-                path.resultBlock.outcomes.filter(
-                  (outcome) =>
-                    outcome.effectKind === 'DAMAGE' &&
-                    outcome.usesTriggeringWeaponDamageType === true
-                ).length,
+                path.results
+                  .flatMap(({ outcomes }) => outcomes)
+                  .filter(
+                    (outcome) =>
+                      outcome.effectKind === 'DAMAGE' &&
+                      outcome.usesTriggeringWeaponDamageType === true
+                  ).length,
           0
         )
   if (countWeaponDamageTypeChoices(effect.paths) !== riderChoices)
@@ -316,34 +319,54 @@ function checkPathRestrictions(
 }
 
 /**
- * A failure-margin rider reads the margin of the saving throw the Effect itself makes, so only the
- * fixed ON_SAVE_FAIL result of a saving-throw action carries one (a follow-up save carries its own).
+ * Checks each resolved result of a path, whose blocks apply together (ADR 0043). A failure-margin
+ * rider reads the margin of the saving throw the Effect itself makes, so only the fixed
+ * ON_SAVE_FAIL result of a saving-throw action carries one (a follow-up save carries its own), and
+ * one result has one margin to read, so at most one of its blocks carries it. A reduced-to-0 gate
+ * follows damage dealt by the same result.
  */
-function checkFailureMarginRiders(
+function checkResolvedResults(
   effect: Pick<EffectAuthored, 'invocation' | 'paths'>,
   context: z.core.$RefinementCtx
 ) {
   effect.paths.forEach((path, index) => {
-    const resultBlocks =
-      path.selectionKind === 'FIXED'
-        ? [path.resultBlock]
-        : path.selectionKind === 'CHOICE'
-          ? path.options.map((option) => option.resultBlock)
-          : path.selectionKind === 'HIT_POINT_TIERS'
-            ? path.rows.map((row) => row.resultBlock)
-            : path.rows.flatMap((row) => (row.resolutionKind === 'RESULT' ? [row.resultBlock] : []))
-    const allowed =
+    const riderAllowed =
       path.selectionKind === 'FIXED' &&
       path.pathCode === 'ON_SAVE_FAIL' &&
       effect.invocation.kind !== invocationKindSchema._zod.def.entries.PASSIVE &&
       effect.invocation.triggerCode === 'SAVING_THROW'
-    if (!allowed && resultBlocks.some((block) => block.failureMarginRider))
-      context.addIssue({
-        code: 'custom',
-        path: ['paths', index],
-        message:
-          'Only the fixed ON_SAVE_FAIL result of a saving-throw action can carry a failure margin rider.'
-      })
+    for (const { resultBlocks } of resolvePathResults(path)) {
+      const riders = resultBlocks.filter((block) => block.failureMarginRider).length
+      if (riders > 0 && !riderAllowed)
+        context.addIssue({
+          code: 'custom',
+          path: ['paths', index],
+          message:
+            'Only the fixed ON_SAVE_FAIL result of a saving-throw action can carry a failure margin rider.'
+        })
+      if (riders > 1)
+        context.addIssue({
+          code: 'custom',
+          path: ['paths', index],
+          message: 'Only one result block of a result can carry a failure margin rider.'
+        })
+      const damageOutcomeIds = new Set(
+        resultBlocks.flatMap(({ outcomes }) =>
+          outcomes.flatMap((outcome) => (outcome.effectKind === 'DAMAGE' ? [outcome.id] : []))
+        )
+      )
+      if (
+        resultBlocks.some(
+          ({ gate }) =>
+            gate?.kind === 'REDUCED_TO_ZERO_BY' && !damageOutcomeIds.has(gate.damageOutcomeId)
+        )
+      )
+        context.addIssue({
+          code: 'custom',
+          path: ['paths', index],
+          message: 'A reduced-to-0 gate names a damage outcome of the same result.'
+        })
+    }
   })
 }
 
@@ -388,7 +411,7 @@ function checkRollTableCoverage(
       })
       return
     }
-    const ranges = path.rows.map(({ rollRange, rollValue }) =>
+    const ranges = path.results.map(({ rollRange, rollValue }) =>
       path.rollTableKind === 'RANGE'
         ? rollRange
         : rollValue === undefined
@@ -396,7 +419,7 @@ function checkRollTableCoverage(
           : [rollValue, rollValue]
     )
     const issue = (message: string) =>
-      context.addIssue({ code: 'custom', path: ['paths', index, 'rows'], message })
+      context.addIssue({ code: 'custom', path: ['paths', index, 'results'], message })
     const wholeRanges = ranges.filter(
       (range): range is [number, number] =>
         range !== undefined &&
@@ -423,7 +446,7 @@ export const effectDtoSchema = lazySchema(() =>
   (createEffectDtoSchema(pathDtoSchema) as z.ZodMiniType<EffectAuthored>).check(
     z.superRefine(checkWeaponDamageTypeChoices),
     z.superRefine(checkPathRestrictions),
-    z.superRefine(checkFailureMarginRiders),
+    z.superRefine(checkResolvedResults),
     z.superRefine(checkRollTableCoverage)
   )
 )
@@ -553,7 +576,7 @@ export const featureEffectDtoSchema = lazySchema(() =>
   ).check(
     z.superRefine(checkWeaponDamageTypeChoices),
     z.superRefine(checkPathRestrictions),
-    z.superRefine(checkFailureMarginRiders),
+    z.superRefine(checkResolvedResults),
     z.superRefine(checkRollTableCoverage)
   )
 )
@@ -583,7 +606,7 @@ export const equipmentEffectDtoSchema = lazySchema(() =>
   ).check(
     z.superRefine(checkWeaponDamageTypeChoices),
     z.superRefine(checkPathRestrictions),
-    z.superRefine(checkFailureMarginRiders),
+    z.superRefine(checkResolvedResults),
     z.superRefine(checkRollTableCoverage)
   )
 )

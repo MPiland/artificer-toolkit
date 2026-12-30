@@ -113,43 +113,45 @@ function maintainedCreature(
                       }
                     },
               paths: effect.paths?.slice(0, 1).map((path) =>
-                !('resultBlock' in path)
+                path.selectionKind !== 'FIXED'
                   ? path
                   : {
                       ...path,
                       pathCode: kind === 'HEAL' ? ('ON_USE' as const) : ('ON_SAVE_FAIL' as const),
-                      resultBlock: {
-                        ...path.resultBlock,
-                        id: '00000000-0000-4000-8000-0000000008e4',
-                        maintenanceDefinitionId,
-                        duration: {
-                          id: '00000000-0000-4000-8000-0000000008e5',
-                          durationKind: 'ROUND' as const,
-                          amount: 3
-                        },
-                        lifecycle: { recurringKind: 'START_OF_TURN' as const },
-                        outcomes:
-                          kind === 'HEAL'
-                            ? [
-                                {
-                                  id: '00000000-0000-4000-8000-0000000008e6',
-                                  effectKind: 'HEAL' as const,
-                                  valueKind: 'FIXED' as const,
-                                  scalingKind: 'NONE' as const,
-                                  amount: 1
-                                }
-                              ]
-                            : [
-                                {
-                                  id: '00000000-0000-4000-8000-0000000008e7',
-                                  effectKind: 'DAMAGE' as const,
-                                  damageTypeId: slashing.id,
-                                  valueKind: 'FIXED' as const,
-                                  scalingKind: 'NONE' as const,
-                                  amount: 1
-                                }
-                              ]
-                      }
+                      results: [
+                        {
+                          ...path.results[0],
+                          id: '00000000-0000-4000-8000-0000000008e4',
+                          maintenanceDefinitionId,
+                          duration: {
+                            id: '00000000-0000-4000-8000-0000000008e5',
+                            durationKind: 'ROUND' as const,
+                            amount: 3
+                          },
+                          lifecycle: { recurringKind: 'START_OF_TURN' as const },
+                          outcomes:
+                            kind === 'HEAL'
+                              ? [
+                                  {
+                                    id: '00000000-0000-4000-8000-0000000008e6',
+                                    effectKind: 'HEAL' as const,
+                                    valueKind: 'FIXED' as const,
+                                    scalingKind: 'NONE' as const,
+                                    amount: 1
+                                  }
+                                ]
+                              : [
+                                  {
+                                    id: '00000000-0000-4000-8000-0000000008e7',
+                                    effectKind: 'DAMAGE' as const,
+                                    damageTypeId: slashing.id,
+                                    valueKind: 'FIXED' as const,
+                                    scalingKind: 'NONE' as const,
+                                    amount: 1
+                                  }
+                                ]
+                        }
+                      ]
                     }
               )
             }))

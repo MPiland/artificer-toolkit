@@ -82,27 +82,30 @@ export const wight: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(293, 205),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(293, 206),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('NECROTIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  },
-                  S.lifeDrainSave({
-                    id: S.actionId(293, 207),
-                    savingThrowId: S.actionId(293, 226),
-                    dc: 13,
-                    reductionOutcomeId: S.actionId(293, 227),
-                    damageOutcomeId: S.actionId(293, 206)
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(293, 205),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(293, 206),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('NECROTIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    },
+                    S.lifeDrainSave({
+                      id: S.actionId(293, 207),
+                      savingThrowId: S.actionId(293, 226),
+                      dc: 13,
+                      reductionOutcomeId: S.actionId(293, 227),
+                      damageOutcomeId: S.actionId(293, 206)
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -161,20 +164,23 @@ export const wight: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(293, 213),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(293, 214),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(293, 213),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(293, 214),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -205,20 +211,23 @@ export const wight: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(293, 224),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(293, 225),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(293, 224),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(293, 225),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -258,20 +267,23 @@ export const wight: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(293, 219),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(293, 220),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(293, 219),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(293, 220),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

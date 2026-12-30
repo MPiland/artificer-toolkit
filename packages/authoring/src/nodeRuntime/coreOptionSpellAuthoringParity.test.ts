@@ -85,9 +85,9 @@ describe('spells authored from core options through the effect node map (SPELLS-
   it('authors a homebrew healing-maximizing grant with a different save ability', async () => {
     const effects = structuredClone(beaconOfHope.effects)
     const [path] = effects![0]!.paths as unknown as [
-      { resultBlock: { outcomes: [{ grants: { modifiers: { domain: { ability?: string } }[] } }] } }
+      { results: [{ outcomes: [{ grants: { modifiers: { domain: { ability?: string } }[] } }] }] }
     ]
-    const [grant] = path.resultBlock.outcomes
+    const [grant] = path.results[0].outcomes
     grant.grants.modifiers[0]!.domain.ability = 'CHARISMA'
     const authored = { ...structuredClone(caltropsBagOf20), effects }
     const result = await normalizeNodeRuntimeValues(reader, {

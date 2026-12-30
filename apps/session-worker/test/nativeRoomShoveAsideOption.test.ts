@@ -36,7 +36,7 @@ const SHOVE_ACTION_ID = encounterBasicActionId(
 )
 const [shovePath] = shoveDefinition.document.effects[0]!.paths
 if (shovePath?.selectionKind !== 'CHOICE') throw new Error('Shove has no pick.')
-const ASIDE_OPTION_ID = shovePath.options.find(({ label }) => label === ASIDE)!.id
+const ASIDE_OPTION_ID = shovePath.results.find(({ label }) => label === ASIDE)!.id
 /** The zero-based draw of a d20 that shows `face`. */
 const draw = (face: number) => face - 1
 

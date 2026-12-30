@@ -74,78 +74,81 @@ export const giantCentipede: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(117, 12),
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(117, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4+2'
-                  },
-                  {
-                    id: S.actionId(117, 4),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(117, 5),
-                      dcMethod: 'FIXED_DC' as const,
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 11
+              results: [
+                {
+                  id: S.actionId(117, 12),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(117, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4+2'
                     },
-                    attempts: { kind: 'ONCE' as const },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: {
-                      kind: 'OUTCOMES' as const,
-                      endCurrent: false,
-                      resultKind: 'SEQUENCE' as const,
-                      gate: {
-                        kind: 'REDUCED_TO_ZERO_BY' as const,
-                        damageOutcomeId: S.actionId(117, 6)
+                    {
+                      id: S.actionId(117, 4),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(117, 5),
+                        dcMethod: 'FIXED_DC' as const,
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 11
                       },
-                      outcomes: [
-                        {
-                          id: S.actionId(117, 6),
-                          effectKind: S.EFFECT_KIND.DAMAGE,
-                          damageTypeId: S.damageTypeId('POISON'),
-                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                          scalingKind: S.SCALING.NONE,
-                          diceConfig: '3d6'
+                      attempts: { kind: 'ONCE' as const },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: {
+                        kind: 'OUTCOMES' as const,
+                        endCurrent: false,
+                        resultKind: 'SEQUENCE' as const,
+                        gate: {
+                          kind: 'REDUCED_TO_ZERO_BY' as const,
+                          damageOutcomeId: S.actionId(117, 6)
                         },
-                        {
-                          id: S.actionId(117, 7),
-                          effectKind: S.EFFECT_KIND.STABILIZE,
-                          requiresZeroHitPoints: true as const
-                        },
-                        {
-                          id: S.actionId(117, 8),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('POISONED'),
-                          duration: {
-                            id: S.actionId(117, 10),
-                            durationKind: 'HOUR' as const,
-                            amount: 1
-                          }
-                        },
-                        {
-                          id: S.actionId(117, 9),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('PARALYZED'),
-                          duration: {
-                            id: S.actionId(117, 11),
-                            durationKind: 'HOUR' as const,
-                            amount: 1
+                        outcomes: [
+                          {
+                            id: S.actionId(117, 6),
+                            effectKind: S.EFFECT_KIND.DAMAGE,
+                            damageTypeId: S.damageTypeId('POISON'),
+                            valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                            scalingKind: S.SCALING.NONE,
+                            diceConfig: '3d6'
                           },
-                          endsWithOutcomeId: S.actionId(117, 8)
-                        }
-                      ]
+                          {
+                            id: S.actionId(117, 7),
+                            effectKind: S.EFFECT_KIND.STABILIZE,
+                            requiresZeroHitPoints: true as const
+                          },
+                          {
+                            id: S.actionId(117, 8),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('POISONED'),
+                            duration: {
+                              id: S.actionId(117, 10),
+                              durationKind: 'HOUR' as const,
+                              amount: 1
+                            }
+                          },
+                          {
+                            id: S.actionId(117, 9),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('PARALYZED'),
+                            duration: {
+                              id: S.actionId(117, 11),
+                              durationKind: 'HOUR' as const,
+                              amount: 1
+                            },
+                            endsWithOutcomeId: S.actionId(117, 8)
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

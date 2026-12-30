@@ -10,7 +10,7 @@ describe('SRD Awaken (D156 T2a1)', () => {
     if (!awaken) throw new Error('SRD spell "Awaken" is missing.')
     const outcomes = (awaken.effects ?? [])
       .flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
     const description = plainText(awaken.description ?? '')
     expect(outcomes.map(({ effectKind }) => effectKind)).toEqual([
       'MANUAL_ADJUDICATION',

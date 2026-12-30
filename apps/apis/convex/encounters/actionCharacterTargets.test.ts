@@ -82,25 +82,27 @@ const creature = {
               resourceUse: { chargeId: '00000000-0000-4000-8000-000000000099', cost: 1 }
             },
             paths: effect.paths?.slice(0, 1).map((path) => {
-              if (!('resultBlock' in path)) return path
+              if (path.selectionKind !== 'FIXED') return path
               return {
                 ...path,
                 pathCode: 'ON_USE' as const,
-                resultBlock: {
-                  ...path.resultBlock,
-                  outcomes: path.resultBlock.outcomes.map((outcome) => {
-                    if (outcome.effectKind !== 'DAMAGE')
-                      throw new Error('Expected Bite damage fixture.')
-                    return {
-                      id: outcome.id,
-                      effectKind: 'DAMAGE' as const,
-                      damageTypeId: outcome.damageTypeId,
-                      valueKind: 'FIXED' as const,
-                      scalingKind: 'NONE' as const,
-                      amount: 1
-                    }
-                  })
-                }
+                results: [
+                  {
+                    ...path.results[0],
+                    outcomes: path.results[0].outcomes.map((outcome) => {
+                      if (outcome.effectKind !== 'DAMAGE')
+                        throw new Error('Expected Bite damage fixture.')
+                      return {
+                        id: outcome.id,
+                        effectKind: 'DAMAGE' as const,
+                        damageTypeId: outcome.damageTypeId,
+                        valueKind: 'FIXED' as const,
+                        scalingKind: 'NONE' as const,
+                        amount: 1
+                      }
+                    })
+                  }
+                ]
               }
             })
           }))
@@ -192,30 +194,32 @@ async function setup(
                     }
                   },
                   paths: effect.paths?.map((path) =>
-                    !('resultBlock' in path)
+                    path.selectionKind !== 'FIXED'
                       ? path
                       : {
                           ...path,
                           pathCode: 'ON_HIT' as const,
-                          resultBlock: {
-                            ...path.resultBlock,
-                            outcomes: [
-                              {
-                                id: '00000000-0000-4000-8000-000000000092',
-                                effectKind: 'ACTOR_RELATIONSHIP' as const,
-                                heldAtOnce: 1,
-                                modules: [
-                                  {
-                                    id: '00000000-0000-4000-8000-000000000093',
-                                    order: 1,
-                                    kind: 'TARGET_SIZE_RANGE' as const,
-                                    sizeRange: { maximumSizeCode: 'MEDIUM' as const }
-                                  }
-                                ],
-                                conditions: []
-                              }
-                            ]
-                          }
+                          results: [
+                            {
+                              ...path.results[0],
+                              outcomes: [
+                                {
+                                  id: '00000000-0000-4000-8000-000000000092',
+                                  effectKind: 'ACTOR_RELATIONSHIP' as const,
+                                  heldAtOnce: 1,
+                                  modules: [
+                                    {
+                                      id: '00000000-0000-4000-8000-000000000093',
+                                      order: 1,
+                                      kind: 'TARGET_SIZE_RANGE' as const,
+                                      sizeRange: { maximumSizeCode: 'MEDIUM' as const }
+                                    }
+                                  ],
+                                  conditions: []
+                                }
+                              ]
+                            }
+                          ]
                         }
                   )
                 }))

@@ -93,28 +93,31 @@ export const banditCaptain: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(38, 105)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(38, 106),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(38, 107),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(38, 105)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(38, 106),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(38, 107),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -163,28 +166,31 @@ export const banditCaptain: CreatureAuthored = {
                 groupType: S.PATH_GROUP_TYPE.SINGLE,
                 originKind: 'SOURCE' as const,
                 selectionKind: 'FIXED' as const,
-                resultBlock: {
-                  id: `${S.actionId(38, 110 + index * 4)}__result`,
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    {
-                      id: S.actionId(38, 111 + index * 4),
-                      effectKind: S.EFFECT_KIND.DAMAGE,
-                      damageTypeId: S.damageTypeId('PIERCING'),
-                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                      scalingKind: S.SCALING.NONE,
-                      diceConfig: '1d4',
-                      bonuses: [
-                        {
-                          id: S.actionId(38, 112 + index * 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                          ability: S.ABILITY_CODE.DEXTERITY,
-                          order: 1
-                        }
-                      ]
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    id: `${S.actionId(38, 110 + index * 4)}__result`,
+                    order: 1,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      {
+                        id: S.actionId(38, 111 + index * 4),
+                        effectKind: S.EFFECT_KIND.DAMAGE,
+                        damageTypeId: S.damageTypeId('PIERCING'),
+                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                        scalingKind: S.SCALING.NONE,
+                        diceConfig: '1d4',
+                        bonuses: [
+                          {
+                            id: S.actionId(38, 112 + index * 4),
+                            bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                            ability: S.ABILITY_CODE.DEXTERITY,
+                            order: 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           })

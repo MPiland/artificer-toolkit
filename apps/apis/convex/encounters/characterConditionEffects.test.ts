@@ -81,37 +81,40 @@ function repeatSaveCreature() {
                   groupType: 'SEQUENTIAL' as const,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: '00000000-0000-4000-8000-0000000008d6',
-                    resultKind: 'SEQUENCE' as const,
-                    duration: {
-                      id: '00000000-0000-4000-8000-0000000008d7',
-                      durationKind: 'ROUND' as const,
-                      amount: 2
-                    },
-                    outcomes: [
-                      {
-                        id: frightenedOutcomeId,
-                        effectKind: 'CONDITION' as const,
-                        conditionId: frightened.id
+                  results: [
+                    {
+                      id: '00000000-0000-4000-8000-0000000008d6',
+                      order: 1,
+                      resultKind: 'SEQUENCE' as const,
+                      duration: {
+                        id: '00000000-0000-4000-8000-0000000008d7',
+                        durationKind: 'ROUND' as const,
+                        amount: 2
                       },
-                      {
-                        id: '00000000-0000-4000-8000-0000000008d8',
-                        effectKind: 'FOLLOW_UP_SAVE' as const,
-                        timing: 'TARGET_TURN_END' as const,
-                        savingThrow: {
-                          id: '00000000-0000-4000-8000-0000000008d9',
-                          dcMethod: 'FIXED_DC' as const,
-                          abilityDefinitionId: dexterity.id,
-                          baseDc: 10
+                      outcomes: [
+                        {
+                          id: frightenedOutcomeId,
+                          effectKind: 'CONDITION' as const,
+                          conditionId: frightened.id
                         },
-                        attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                        onSuccess: { kind: 'END' as const },
-                        onFailure: { kind: 'CONTINUE' as const },
-                        onDurationComplete: { kind: 'END' as const }
-                      }
-                    ]
-                  }
+                        {
+                          id: '00000000-0000-4000-8000-0000000008d8',
+                          effectKind: 'FOLLOW_UP_SAVE' as const,
+                          timing: 'TARGET_TURN_END' as const,
+                          savingThrow: {
+                            id: '00000000-0000-4000-8000-0000000008d9',
+                            dcMethod: 'FIXED_DC' as const,
+                            abilityDefinitionId: dexterity.id,
+                            baseDc: 10
+                          },
+                          attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                          onSuccess: { kind: 'END' as const },
+                          onFailure: { kind: 'CONTINUE' as const },
+                          onDurationComplete: { kind: 'END' as const }
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }))

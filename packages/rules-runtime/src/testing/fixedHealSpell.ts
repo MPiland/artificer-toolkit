@@ -7,7 +7,7 @@ import { cureWounds } from '@artificer-toolkit/source-data/srd/spells/cure-wound
  */
 export function fixHeal(spell: SpellAuthored, amount: number, effectIndex = 0) {
   const path = spell.effects?.[effectIndex]?.paths?.[0]
-  const outcome = path && 'resultBlock' in path ? path.resultBlock.outcomes[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (outcome?.effectKind !== 'HEAL') throw new Error('Expected a healing outcome.')
   Object.assign(outcome, { valueKind: 'FIXED', scalingKind: 'NONE', amount })
   for (const key of ['diceConfig', 'levels', 'scalingSource', 'bonuses'])

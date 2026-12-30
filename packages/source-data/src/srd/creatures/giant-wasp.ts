@@ -72,30 +72,33 @@ export const giantWasp: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(138, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(138, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  },
-                  S.stableAtZeroOnSuccessRuling(S.actionId(138, 920)),
-                  S.constitutionPoisonDamageSave({
-                    id: S.actionId(138, 4),
-                    savingThrowId: S.actionId(138, 901),
-                    dc: 11,
-                    failureDamageId: S.actionId(138, 902),
-                    successDamageId: S.actionId(138, 903),
-                    diceConfig: '3d6',
-                    stableAtZero: { creatureIndex: 138, localIndex: 910 }
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(138, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(138, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    },
+                    S.stableAtZeroOnSuccessRuling(S.actionId(138, 920)),
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(138, 4),
+                      savingThrowId: S.actionId(138, 901),
+                      dc: 11,
+                      failureDamageId: S.actionId(138, 902),
+                      successDamageId: S.actionId(138, 903),
+                      diceConfig: '3d6',
+                      stableAtZero: { creatureIndex: 138, localIndex: 910 }
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

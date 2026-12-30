@@ -72,25 +72,28 @@ export const compulsion: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.COMPULSION, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.COMPULSION, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.COMPULSION, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Compelled Movement',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'On each of your turns until the spell ends, you can use a bonus action to designate a direction horizontal to you. Each affected target must use as much of its movement as possible to move in that direction on its next turn. It can take its action before it moves. After moving this way it can repeat the Wisdom saving throw to end the effect. A target is not compelled to move into an obviously deadly hazard, but it provokes opportunity attacks to move in the designated direction.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.COMPULSION, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.COMPULSION, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.COMPULSION, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Compelled Movement',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'On each of your turns until the spell ends, you can use a bonus action to designate a direction horizontal to you. Each affected target must use as much of its movement as possible to move in that direction on its next turn. It can take its action before it moves. After moving this way it can repeat the Wisdom saving throw to end the effect. A target is not compelled to move into an obviously deadly hazard, but it provokes opportunity attacks to move in the designated direction.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -63,22 +63,25 @@ export const greaterInvisibility: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GREATER_INVISIBILITY, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GREATER_INVISIBILITY, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GREATER_INVISIBILITY, 0x212, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('INVISIBLE')
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GREATER_INVISIBILITY, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GREATER_INVISIBILITY, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GREATER_INVISIBILITY, 0x212, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('INVISIBLE')
+                }
+              ]
+            }
+          ]
         }
       ]
     }

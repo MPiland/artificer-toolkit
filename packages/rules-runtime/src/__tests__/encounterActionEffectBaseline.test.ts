@@ -108,60 +108,63 @@ function rugSmotherCapability(heldAtOnce = 1, recurrence: RecurrenceOverrides = 
         pathCode: PATH_CODE.ON_HIT,
         groupType: PATH_GROUP_TYPE.SEQUENTIAL,
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${rugIds.attack}-result`,
-          resultKind: 'SEQUENCE',
-          outcomes: [
-            {
-              id: rugIds.relationship,
-              effectKind: EFFECT_KIND.ACTOR_RELATIONSHIP,
-              heldAtOnce,
-              modules: [
-                {
-                  id: rugIds.moduleA,
-                  order: 1,
-                  kind: 'TARGET_SIZE_RANGE',
-                  sizeRange: { maximumSizeCode: 'MEDIUM' }
-                },
-                {
-                  id: rugIds.moduleC,
-                  order: 3,
-                  kind: 'TARGET_CAPABILITY_SUPPRESSION',
-                  capabilityDefinitionIds: [rugIds.breathing]
+        results: [
+          {
+            id: `${rugIds.attack}-result`,
+            order: 1,
+            resultKind: 'SEQUENCE',
+            outcomes: [
+              {
+                id: rugIds.relationship,
+                effectKind: EFFECT_KIND.ACTOR_RELATIONSHIP,
+                heldAtOnce,
+                modules: [
+                  {
+                    id: rugIds.moduleA,
+                    order: 1,
+                    kind: 'TARGET_SIZE_RANGE',
+                    sizeRange: { maximumSizeCode: 'MEDIUM' }
+                  },
+                  {
+                    id: rugIds.moduleC,
+                    order: 3,
+                    kind: 'TARGET_CAPABILITY_SUPPRESSION',
+                    capabilityDefinitionIds: [rugIds.breathing]
+                  }
+                ],
+                conditions: [
+                  {
+                    id: rugIds.conditionA,
+                    effectKind: EFFECT_KIND.CONDITION,
+                    conditionId: rugIds.grappled
+                  },
+                  {
+                    id: rugIds.conditionB,
+                    effectKind: EFFECT_KIND.CONDITION,
+                    conditionId: rugIds.restrained
+                  },
+                  {
+                    id: rugIds.conditionC,
+                    effectKind: EFFECT_KIND.CONDITION,
+                    conditionId: rugIds.blinded
+                  }
+                ],
+                recurrence: {
+                  turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' },
+                  outcome: {
+                    id: rugIds.recurrenceDamage,
+                    effectKind: EFFECT_KIND.DAMAGE,
+                    damageTypeId: rugIds.bludgeoning,
+                    valueKind: 'DICE',
+                    scalingKind: 'NONE',
+                    diceConfig: '2d6+3'
+                  },
+                  ...recurrence
                 }
-              ],
-              conditions: [
-                {
-                  id: rugIds.conditionA,
-                  effectKind: EFFECT_KIND.CONDITION,
-                  conditionId: rugIds.grappled
-                },
-                {
-                  id: rugIds.conditionB,
-                  effectKind: EFFECT_KIND.CONDITION,
-                  conditionId: rugIds.restrained
-                },
-                {
-                  id: rugIds.conditionC,
-                  effectKind: EFFECT_KIND.CONDITION,
-                  conditionId: rugIds.blinded
-                }
-              ],
-              recurrence: {
-                turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' },
-                outcome: {
-                  id: rugIds.recurrenceDamage,
-                  effectKind: EFFECT_KIND.DAMAGE,
-                  damageTypeId: rugIds.bludgeoning,
-                  valueKind: 'DICE',
-                  scalingKind: 'NONE',
-                  diceConfig: '2d6+3'
-                },
-                ...recurrence
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   })

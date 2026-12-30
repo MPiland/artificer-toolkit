@@ -69,28 +69,31 @@ export const conjureWoodlandBeings: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONJURE_WOODLAND_BEINGS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CONJURE_WOODLAND_BEINGS, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONJURE_WOODLAND_BEINGS, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                // The group acts on one shared turn of its own (D200).
-                turnTiming: 'OWN_INITIATIVE',
-                forms: conjuredCreatureForms(SPELL_IDS.CONJURE_WOODLAND_BEINGS, woodlandForms, [
-                  { level: 6, multiplier: 2 },
-                  { level: 8, multiplier: 3 }
-                ])
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONJURE_WOODLAND_BEINGS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CONJURE_WOODLAND_BEINGS, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONJURE_WOODLAND_BEINGS, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  // The group acts on one shared turn of its own (D200).
+                  turnTiming: 'OWN_INITIATIVE',
+                  forms: conjuredCreatureForms(SPELL_IDS.CONJURE_WOODLAND_BEINGS, woodlandForms, [
+                    { level: 6, multiplier: 2 },
+                    { level: 8, multiplier: 3 }
+                  ])
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -70,25 +70,28 @@ export const planarBinding: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PLANAR_BINDING, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PLANAR_BINDING, 0x214, 1),
-              durationKind: DURATION_KIND.DAY,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PLANAR_BINDING, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Bind to Service',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'The bound creature serves the caster for the duration, following the instructions it is given as the GM determines.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PLANAR_BINDING, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PLANAR_BINDING, 0x214, 1),
+                durationKind: DURATION_KIND.DAY,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PLANAR_BINDING, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Bind to Service',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'The bound creature serves the caster for the duration, following the instructions it is given as the GM determines.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

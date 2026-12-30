@@ -31,7 +31,7 @@ function auraOfProtection(record: ClassAuthored) {
   const feature = record.features?.find(({ label }) => label === 'Aura of Protection')
   const effect = feature?.effects?.[0]
   const path = effect?.paths[0]
-  const zone = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const zone = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (!feature || !effect || zone?.effectKind !== 'MANIFEST' || zone.manifestKind !== 'ZONE')
     throw new Error('The paladin must author its Aura of Protection as a zone.')
   return { feature, effect, zone }

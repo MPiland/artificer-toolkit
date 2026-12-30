@@ -15,11 +15,11 @@ import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/d
 
 const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
-type Container = { paths: { resultBlock: { outcomes: Record<string, unknown>[] } }[] }
+type Container = { paths: { results: { outcomes: Record<string, unknown>[] }[] }[] }
 
 function withRevive(revive: Record<string, unknown>) {
   const effects = structuredClone(revivify.effects) as unknown as Container[]
-  Object.assign(effects[0]!.paths[0]!.resultBlock.outcomes[0]!, revive)
+  Object.assign(effects[0]!.paths[0]!.results[0]!.outcomes[0]!, revive)
   return { ...structuredClone(caltropsBagOf20), effects }
 }
 

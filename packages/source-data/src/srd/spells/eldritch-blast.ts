@@ -70,20 +70,23 @@ export const eldritchBlast: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ELDRITCH_BLAST, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ELDRITCH_BLAST, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FORCE'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '1d10'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ELDRITCH_BLAST, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ELDRITCH_BLAST, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FORCE'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '1d10'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

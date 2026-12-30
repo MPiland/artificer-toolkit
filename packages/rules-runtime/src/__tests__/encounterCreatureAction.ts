@@ -151,20 +151,23 @@ export function quillVolley(input: {
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: '00000000-0000-4000-8000-00000000c006',
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: '00000000-0000-4000-8000-00000000c007',
-                  effectKind: EFFECT_KIND.DAMAGE,
-                  damageTypeId: srdDamageTypeId('PIERCING'),
-                  valueKind: 'FIXED',
-                  scalingKind: 'NONE',
-                  amount: 3
-                }
-              ]
-            }
+            results: [
+              {
+                id: '00000000-0000-4000-8000-00000000c006',
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: '00000000-0000-4000-8000-00000000c007',
+                    effectKind: EFFECT_KIND.DAMAGE,
+                    damageTypeId: srdDamageTypeId('PIERCING'),
+                    valueKind: 'FIXED',
+                    scalingKind: 'NONE',
+                    amount: 3
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

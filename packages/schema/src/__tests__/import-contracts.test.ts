@@ -151,7 +151,7 @@ describe('import contracts', () => {
     expect(
       artificerPortableContentDtoSchema.parse({
         format: 'artificer-content',
-        version: 1,
+        version: 2,
         item: { kind: 'SPELL', data: { id: 'spell-1', label: 'Spark' } },
         references: [
           {
@@ -163,7 +163,7 @@ describe('import contracts', () => {
           }
         ]
       })
-    ).toMatchObject({ format: 'artificer-content', version: 1 })
+    ).toMatchObject({ format: 'artificer-content', version: 2 })
   })
 
   it('caps portable references and nested array fanout', () => {
@@ -171,7 +171,7 @@ describe('import contracts', () => {
     expect(
       artificerPortableContentDtoSchema.safeParse({
         format: 'artificer-content',
-        version: 1,
+        version: 2,
         item: { kind: 'SPELL', data: {} },
         references: Array.from({ length: IMPORT_MAX_PORTABLE_REFERENCES }, () => reference)
       }).success
@@ -179,7 +179,7 @@ describe('import contracts', () => {
     expect(
       artificerPortableContentDtoSchema.safeParse({
         format: 'artificer-content',
-        version: 1,
+        version: 2,
         item: { kind: 'SPELL', data: { values: Array(IMPORT_MAX_PORTABLE_REFERENCES + 1) } },
         references: []
       }).success
@@ -187,7 +187,7 @@ describe('import contracts', () => {
     expect(
       artificerPortableContentDtoSchema.safeParse({
         format: 'artificer-content',
-        version: 1,
+        version: 2,
         item: { kind: 'SPELL', data: {} },
         references: Array.from({ length: IMPORT_MAX_PORTABLE_REFERENCES + 1 }, () => reference)
       }).success
@@ -203,7 +203,7 @@ describe('import contracts', () => {
     }
     const base = (data: Record<string, unknown>) => ({
       format: 'artificer-content' as const,
-      version: 1 as const,
+      version: 2 as const,
       item: { kind: 'SPELL' as const, data },
       references: []
     })
@@ -228,7 +228,7 @@ describe('import contracts', () => {
     expect(
       artificerPortableContentDtoSchema.safeParse({
         format: 'artificer-content',
-        version: 1,
+        version: 2,
         item: { kind: 'SPELL', data },
         references: []
       }).success
@@ -236,7 +236,7 @@ describe('import contracts', () => {
     expect(
       artificerPortableContentDtoSchema.safeParse({
         format: 'artificer-content',
-        version: 1,
+        version: 2,
         item: { kind: 'SPELL', data: overLimit },
         references: []
       }).success

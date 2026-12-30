@@ -96,17 +96,20 @@ const unnerve: ClassFeature = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0x8ad),
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: testUuid(0x8ae),
-                effectKind: EFFECT_KIND.IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL,
-                rollMode: 'DISADVANTAGE'
-              }
-            ]
-          }
+          results: [
+            {
+              id: testUuid(0x8ad),
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: testUuid(0x8ae),
+                  effectKind: EFFECT_KIND.IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL,
+                  rollMode: 'DISADVANTAGE'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -74,22 +74,25 @@ export function surgeFeature(input: { seed: number; label: string; self: boolean
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(input.seed + 5),
-              resultKind: 'SINGLE',
-              maintenanceDefinitionId: MAINTENANCE_DEFINITION_ID,
-              duration: { id: testUuid(input.seed + 6), durationKind: 'ROUND', amount: 3 },
-              lifecycle: { recurringKind: 'START_OF_TURN' },
-              outcomes: [
-                {
-                  id: testUuid(input.seed + 7),
-                  effectKind: 'HEAL',
-                  valueKind: 'DICE',
-                  scalingKind: 'NONE',
-                  diceConfig: '1d4'
-                }
-              ]
-            }
+            results: [
+              {
+                id: testUuid(input.seed + 5),
+                order: 1,
+                resultKind: 'SINGLE',
+                maintenanceDefinitionId: MAINTENANCE_DEFINITION_ID,
+                duration: { id: testUuid(input.seed + 6), durationKind: 'ROUND', amount: 3 },
+                lifecycle: { recurringKind: 'START_OF_TURN' },
+                outcomes: [
+                  {
+                    id: testUuid(input.seed + 7),
+                    effectKind: 'HEAL',
+                    valueKind: 'DICE',
+                    scalingKind: 'NONE',
+                    diceConfig: '1d4'
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

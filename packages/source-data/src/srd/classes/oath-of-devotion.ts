@@ -149,72 +149,75 @@ export const oathOfDevotion: ClassAuthored = {
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
               chosenItem: { category: EQUIPMENT_CATEGORY_CODE.WEAPON },
-              resultBlock: {
-                id: `${classRowId(P, 27, 1)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: classRowId(P, 28, 1),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                lifecycle: {
-                  endTriggers: [
-                    { event: 'LIFECYCLE', timing: 'END', code: 'ON_CHOSEN_ITEM_RELEASED' }
-                  ],
-                  endOnConditionIds: [conditionTypeId('UNCONSCIOUS')]
-                },
-                outcomes: [
-                  {
-                    id: classRowId(P, 29, 1),
-                    effectKind: EFFECT_KIND.APPLY_GRANT,
-                    bindsChosenItem: true,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: classRowId(P, 31, 1),
-                          grantKind: GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                          domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-                          modifierKind: MODIFIER_KIND.BONUS,
-                          scope: MODIFIER_SCOPE_KIND.SOURCE,
-                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: {
-                            valueKind: 'ABILITY_MODIFIER',
-                            ability: ABILITY_CODE.CHARISMA,
-                            min: 1
+              results: [
+                {
+                  id: `${classRowId(P, 27, 1)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: classRowId(P, 28, 1),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
+                  lifecycle: {
+                    endTriggers: [
+                      { event: 'LIFECYCLE', timing: 'END', code: 'ON_CHOSEN_ITEM_RELEASED' }
+                    ],
+                    endOnConditionIds: [conditionTypeId('UNCONSCIOUS')]
+                  },
+                  outcomes: [
+                    {
+                      id: classRowId(P, 29, 1),
+                      effectKind: EFFECT_KIND.APPLY_GRANT,
+                      bindsChosenItem: true,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: classRowId(P, 31, 1),
+                            grantKind: GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                            domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
+                            modifierKind: MODIFIER_KIND.BONUS,
+                            scope: MODIFIER_SCOPE_KIND.SOURCE,
+                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: {
+                              valueKind: 'ABILITY_MODIFIER',
+                              ability: ABILITY_CODE.CHARISMA,
+                              min: 1
+                            },
+                            order: 1
                           },
-                          order: 1
-                        },
-                        {
-                          id: classRowId(P, 31, 2),
-                          grantKind: GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                          domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
-                          modifierKind: MODIFIER_KIND.BONUS,
-                          scope: MODIFIER_SCOPE_KIND.SOURCE,
-                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: {
-                            valueKind: 'ABILITY_MODIFIER',
-                            ability: ABILITY_CODE.CHARISMA,
-                            min: 1
+                          {
+                            id: classRowId(P, 31, 2),
+                            grantKind: GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                            domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
+                            modifierKind: MODIFIER_KIND.BONUS,
+                            scope: MODIFIER_SCOPE_KIND.SOURCE,
+                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: {
+                              valueKind: 'ABILITY_MODIFIER',
+                              ability: ABILITY_CODE.CHARISMA,
+                              min: 1
+                            },
+                            order: 2
                           },
-                          order: 2
-                        },
-                        {
-                          id: classRowId(P, 31, 3),
-                          grantKind: GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_TRAIT,
-                          domain: { trait: DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL },
-                          modifierKind: MODIFIER_KIND.ENABLE,
-                          scope: MODIFIER_SCOPE_KIND.SOURCE,
-                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          order: 3
-                        }
-                      ]
+                          {
+                            id: classRowId(P, 31, 3),
+                            grantKind: GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_TRAIT,
+                            domain: { trait: DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL },
+                            modifierKind: MODIFIER_KIND.ENABLE,
+                            scope: MODIFIER_SCOPE_KIND.SOURCE,
+                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                            order: 3
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -261,24 +264,27 @@ export const oathOfDevotion: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${classRowId(P, 27, 2)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: classRowId(P, 0x91, 2),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: classRowId(P, 29, 3),
-                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Turned',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions: TURNED_INSTRUCTIONS
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${classRowId(P, 27, 2)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: classRowId(P, 0x91, 2),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
+                  outcomes: [
+                    {
+                      id: classRowId(P, 29, 3),
+                      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Turned',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions: TURNED_INSTRUCTIONS
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

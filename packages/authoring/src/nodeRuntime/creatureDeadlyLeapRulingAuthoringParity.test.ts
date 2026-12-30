@@ -24,7 +24,7 @@ function outcomeKinds(pathCode: string) {
   return (deadlyLeap?.effects ?? []).flatMap((effect) =>
     effect.paths.flatMap((path) =>
       path.selectionKind === 'FIXED' && path.pathCode === pathCode
-        ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+        ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
         : []
     )
   )

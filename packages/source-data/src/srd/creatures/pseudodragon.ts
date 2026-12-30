@@ -104,28 +104,31 @@ export const pseudodragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(226, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(226, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4',
-                    bonuses: [
-                      {
-                        id: S.actionId(226, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(226, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(226, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4',
+                      bonuses: [
+                        {
+                          id: S.actionId(226, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -167,58 +170,61 @@ export const pseudodragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(226, 15),
-                resultKind: 'SEQUENCE' as const,
-                // Poisoned for 1 hour (D62.2); a failure by 5 or more also knocks it unconscious.
-                duration: {
-                  id: S.actionId(226, 9),
-                  durationKind: DURATION_KIND.HOUR,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(226, 7),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4',
-                    bonuses: [
-                      {
-                        id: S.actionId(226, 8),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
+              results: [
+                {
+                  id: S.actionId(226, 15),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  // Poisoned for 1 hour (D62.2); a failure by 5 or more also knocks it unconscious.
+                  duration: {
+                    id: S.actionId(226, 9),
+                    durationKind: DURATION_KIND.HOUR,
+                    amount: 1
                   },
-                  {
-                    ...S.conditionSave({
-                      id: S.actionId(226, 10),
-                      savingThrowId: S.actionId(226, 11),
-                      ability: 'CONSTITUTION',
-                      dc: 11,
-                      conditionOutcomeId: S.actionId(226, 12),
-                      conditionId: conditionTypeId('POISONED'),
-                      repeatsAtTurnEnd: false
-                    }),
-                    failureMarginRider: {
-                      id: S.actionId(226, 13),
-                      failedBy: 5,
-                      endsWithOutcomeId: S.actionId(226, 12),
-                      outcomes: [
+                  outcomes: [
+                    {
+                      id: S.actionId(226, 7),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4',
+                      bonuses: [
                         {
-                          id: S.actionId(226, 14),
-                          effectKind: S.EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('UNCONSCIOUS')
+                          id: S.actionId(226, 8),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
                         }
-                      ],
-                      lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
+                      ]
+                    },
+                    {
+                      ...S.conditionSave({
+                        id: S.actionId(226, 10),
+                        savingThrowId: S.actionId(226, 11),
+                        ability: 'CONSTITUTION',
+                        dc: 11,
+                        conditionOutcomeId: S.actionId(226, 12),
+                        conditionId: conditionTypeId('POISONED'),
+                        repeatsAtTurnEnd: false
+                      }),
+                      failureMarginRider: {
+                        id: S.actionId(226, 13),
+                        failedBy: 5,
+                        endsWithOutcomeId: S.actionId(226, 12),
+                        outcomes: [
+                          {
+                            id: S.actionId(226, 14),
+                            effectKind: S.EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('UNCONSCIOUS')
+                          }
+                        ],
+                        lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

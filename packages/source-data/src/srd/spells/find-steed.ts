@@ -68,28 +68,31 @@ export const findSteed: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FIND_STEED, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FIND_STEED, 0x212, 1),
-                // The steed serves as its caster's mount and acts on its caster's turn; it has no
-                // duration and goes when it drops to 0 hit points. Its Intelligence of 6, the
-                // language it understands, the telepathic bond, sharing self-targeted spells and
-                // dismissing or releasing it are GM rulings.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                forms: conjuredCreatureForms(SPELL_IDS.FIND_STEED, steedForms),
-                // The steed is a celestial, fey, or fiend (the caster's choice) instead of its type.
-                creatureTypeIds: [
-                  creatureTypeId('CELESTIAL'),
-                  creatureTypeId('FEY'),
-                  creatureTypeId('FIEND')
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FIND_STEED, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FIND_STEED, 0x212, 1),
+                  // The steed serves as its caster's mount and acts on its caster's turn; it has no
+                  // duration and goes when it drops to 0 hit points. Its Intelligence of 6, the
+                  // language it understands, the telepathic bond, sharing self-targeted spells and
+                  // dismissing or releasing it are GM rulings.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  forms: conjuredCreatureForms(SPELL_IDS.FIND_STEED, steedForms),
+                  // The steed is a celestial, fey, or fiend (the caster's choice) instead of its type.
+                  creatureTypeIds: [
+                    creatureTypeId('CELESTIAL'),
+                    creatureTypeId('FEY'),
+                    creatureTypeId('FIEND')
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -145,7 +145,7 @@ describe('Cleric Divine Intervention (SPELLS-31.T3c)', () => {
       expect.objectContaining({ kind: 'EFFECT', effectKind: 'MANUAL_ADJUDICATION' })
     ])
     const path = intervention?.effects?.[0]?.paths[0]
-    const [outcome] = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+    const [outcome] = path?.selectionKind === 'FIXED' ? path.results[0].outcomes : []
     if (outcome?.effectKind !== 'MANUAL_ADJUDICATION')
       throw new Error('Divine Intervention must stay a manual adjudication.')
     expect(outcome.reasonCode).toBe('GM_CHOICE')
@@ -163,7 +163,7 @@ describe("Thief's Reflexes (SPELLS-31.T5o2, D187a)", () => {
     const [effect] = reflexes?.effects ?? []
     expect(effect?.invocation.kind).toBe('PASSIVE')
     const path = effect?.paths[0]
-    const outcomes = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+    const outcomes = path?.selectionKind === 'FIXED' ? path.results[0].outcomes : []
     expect(outcomes).toHaveLength(1)
     const [outcome] = outcomes
     if (outcome?.effectKind !== 'MANUAL_ADJUDICATION')
@@ -202,7 +202,7 @@ describe('Dragon Wings, Unarmored Movement Improvement and Second-Story Work (SP
   }
   const outcomesOf = (found: ReturnType<typeof featureOf>) => {
     const path = found.effects?.[0]?.paths[0]
-    return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+    return path?.selectionKind === 'FIXED' ? path.results[0].outcomes : []
   }
 
   it('Dragon Wings grants a fly speed equal to the walking speed, with no closed rule', () => {

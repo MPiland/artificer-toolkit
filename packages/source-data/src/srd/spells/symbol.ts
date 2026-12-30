@@ -56,31 +56,34 @@ export const symbol: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SYMBOL, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SYMBOL, 0x213, 1),
-              durationKind: DURATION_KIND.UNTIL_DISPELLED
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SYMBOL, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Define the Trigger',
-                reasonCode: 'PLAYER_DECLARATION' as const,
-                instructions: 'You decide what triggers the glyph when you cast the spell.'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SYMBOL, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SYMBOL, 0x213, 1),
+                durationKind: DURATION_KIND.UNTIL_DISPELLED
               },
-              {
-                id: spellChildId(SPELL_IDS.SYMBOL, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Trigger the Glyph',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'Once triggered, the glyph fills a 60-foot-radius sphere with dim light for 10 minutes, then the spell ends. Each creature in the sphere when it activates, and each creature that enters it for the first time on a turn or ends its turn there, is targeted by the chosen effect.'
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SYMBOL, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Define the Trigger',
+                  reasonCode: 'PLAYER_DECLARATION' as const,
+                  instructions: 'You decide what triggers the glyph when you cast the spell.'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.SYMBOL, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Trigger the Glyph',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'Once triggered, the glyph fills a 60-foot-radius sphere with dim light for 10 minutes, then the spell ends. Each creature in the sphere when it activates, and each creature that enters it for the first time on a turn or ends its turn there, is targeted by the chosen effect.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

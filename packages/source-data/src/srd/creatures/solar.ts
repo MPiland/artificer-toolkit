@@ -78,19 +78,22 @@ export const solar: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(256, 205),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(256, 206),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Determine whether heard speech is a lie',
-                    reasonCode: 'EXTERNAL_WORLD_STATE',
-                    instructions: 'Divine Awareness. The solar knows if it hears a lie.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(256, 205),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(256, 206),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Determine whether heard speech is a lie',
+                      reasonCode: 'EXTERNAL_WORLD_STATE',
+                      instructions: 'Divine Awareness. The solar knows if it hears a lie.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -134,30 +137,33 @@ export const solar: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(256, 211),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(256, 212),
-                    effectKind: S.EFFECT_KIND.HEAL,
-                    valueKind: 'DICE',
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '8d8+4'
-                  },
-                  {
-                    id: S.actionId(256, 213),
-                    effectKind: S.EFFECT_KIND.END_EFFECTS,
-                    scope: 'ALL' as const,
-                    selectors: [
-                      {
-                        kind: 'CONDITION' as const,
-                        conditionIds: ['BLINDED', 'DEAFENED', 'POISONED'].map(conditionTypeId)
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(256, 211),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(256, 212),
+                      effectKind: S.EFFECT_KIND.HEAL,
+                      valueKind: 'DICE',
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '8d8+4'
+                    },
+                    {
+                      id: S.actionId(256, 213),
+                      effectKind: S.EFFECT_KIND.END_EFFECTS,
+                      scope: 'ALL' as const,
+                      selectors: [
+                        {
+                          kind: 'CONDITION' as const,
+                          conditionIds: ['BLINDED', 'DEAFENED', 'POISONED'].map(conditionTypeId)
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -199,28 +205,31 @@ export const solar: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(8625, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(8625, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d6+8'
-                  },
-                  {
-                    id: S.actionId(8625, 4),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('RADIANT'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '6d8'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(8625, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(8625, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d6+8'
+                    },
+                    {
+                      id: S.actionId(8625, 4),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('RADIANT'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '6d8'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -260,48 +269,51 @@ export const solar: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(256, 217),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(256, 218),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8+6'
-                  },
-                  {
-                    id: S.actionId(256, 219),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('RADIANT'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '6d8'
-                  },
-                  {
-                    id: S.actionId(256, 220),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(256, 221),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 15
+              results: [
+                {
+                  id: S.actionId(256, 217),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(256, 218),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8+6'
                     },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SINGLE',
-                      gate: { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 },
-                      outcomes: [{ id: S.actionId(256, 222), effectKind: S.EFFECT_KIND.KILL }]
+                    {
+                      id: S.actionId(256, 219),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('RADIANT'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '6d8'
+                    },
+                    {
+                      id: S.actionId(256, 220),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(256, 221),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 15
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        gate: { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 },
+                        outcomes: [{ id: S.actionId(256, 222), effectKind: S.EFFECT_KIND.KILL }]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

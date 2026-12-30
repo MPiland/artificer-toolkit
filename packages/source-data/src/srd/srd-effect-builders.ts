@@ -72,19 +72,22 @@ export function manualAdjudicationEffect({
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: mechanicId(id, 'RESULT'),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: mechanicId(id, 'OUTCOME'),
-              effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-              label,
-              reasonCode,
-              instructions
-            }
-          ]
-        }
+        results: [
+          {
+            id: mechanicId(id, 'RESULT'),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: mechanicId(id, 'OUTCOME'),
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label,
+                reasonCode,
+                instructions
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -117,14 +120,17 @@ export function standingGrantedActionsEffect({
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: mechanicId(id, 'RESULT'),
-          resultKind: 'SINGLE',
-          lifecycle: { grantedActions },
-          outcomes: [
-            { id: mechanicId(id, 'OUTCOME'), effectKind: EFFECT_KIND.APPLY_GRANT, grants: {} }
-          ]
-        }
+        results: [
+          {
+            id: mechanicId(id, 'RESULT'),
+            order: 1,
+            resultKind: 'SINGLE',
+            lifecycle: { grantedActions },
+            outcomes: [
+              { id: mechanicId(id, 'OUTCOME'), effectKind: EFFECT_KIND.APPLY_GRANT, grants: {} }
+            ]
+          }
+        ]
       }
     ]
   }

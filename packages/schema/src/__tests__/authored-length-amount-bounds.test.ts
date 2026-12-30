@@ -57,20 +57,23 @@ const proximityBehavior = {
       pathCode: 'ON_HIT',
       groupType: 'SINGLE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: 'proximity-result',
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: 'proximity-damage',
-            effectKind: 'DAMAGE',
-            damageTypeId: 'force',
-            valueKind: 'DICE',
-            scalingKind: 'NONE',
-            diceConfig: '3d10'
-          }
-        ]
-      }
+      results: [
+        {
+          id: 'proximity-result',
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: 'proximity-damage',
+              effectKind: 'DAMAGE',
+              damageTypeId: 'force',
+              valueKind: 'DICE',
+              scalingKind: 'NONE',
+              diceConfig: '3d10'
+            }
+          ]
+        }
+      ]
     }
   ]
 }

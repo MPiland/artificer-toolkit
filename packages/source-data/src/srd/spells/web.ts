@@ -69,113 +69,119 @@ export const web: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WEB, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.WEB, 0x214, 1),
-              durationKind: 'HOUR',
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WEB, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Web',
-                shape: {
-                  id: spellChildId(SPELL_IDS.WEB, 0x220, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.WEB, 0x221, 1),
-                    order: 1,
-                    label: 'Enter the webs',
-                    interactionKinds: [
-                      'ENTER_OR_PASS_THROUGH' as const,
-                      'START_TURN_IN_SPACE' as const
-                    ],
-                    // The area is difficult terrain.
-                    movementCostMultiplier: 2,
-                    behaviors: [
-                      {
-                        id: spellChildId(SPELL_IDS.WEB, 0x222, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: TRIGGER.SAVING_THROW,
-                          savingThrow: {
-                            id: spellChildId(SPELL_IDS.WEB, 0x223, 1),
-                            dcMethod: 'SOURCE_SAVE_DC' as const,
-                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WEB, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.WEB, 0x214, 1),
+                durationKind: 'HOUR',
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WEB, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Web',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.WEB, 0x220, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.WEB, 0x221, 1),
+                      order: 1,
+                      label: 'Enter the webs',
+                      interactionKinds: [
+                        'ENTER_OR_PASS_THROUGH' as const,
+                        'START_TURN_IN_SPACE' as const
+                      ],
+                      // The area is difficult terrain.
+                      movementCostMultiplier: 2,
+                      behaviors: [
+                        {
+                          id: spellChildId(SPELL_IDS.WEB, 0x222, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: TRIGGER.SAVING_THROW,
+                            savingThrow: {
+                              id: spellChildId(SPELL_IDS.WEB, 0x223, 1),
+                              dcMethod: 'SOURCE_SAVE_DC' as const,
+                              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+                            },
+                            range: {
+                              id: spellChildId(SPELL_IDS.WEB, 0x224, 1),
+                              rangeKind: RANGE_KIND.SELF
+                            }
                           },
-                          range: {
-                            id: spellChildId(SPELL_IDS.WEB, 0x224, 1),
-                            rangeKind: RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: spellChildId(SPELL_IDS.WEB, 0x225, 1),
-                            order: 1,
-                            pathCode: PATH_CODE.ON_SAVE_FAIL,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.WEB, 0x225, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              lifecycle: {
-                                heldBySource: true,
-                                endTriggers: [
-                                  {
-                                    event: 'LIFECYCLE' as const,
-                                    timing: 'END' as const,
-                                    code: 'ON_LEAVING_AREA'
-                                  }
-                                ],
-                                escape: {
-                                  activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
-                                  checks: {
-                                    skillIds: [],
-                                    abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH]
+                          paths: [
+                            {
+                              id: spellChildId(SPELL_IDS.WEB, 0x225, 1),
+                              order: 1,
+                              pathCode: PATH_CODE.ON_SAVE_FAIL,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${spellChildId(SPELL_IDS.WEB, 0x225, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  lifecycle: {
+                                    heldBySource: true,
+                                    endTriggers: [
+                                      {
+                                        event: 'LIFECYCLE' as const,
+                                        timing: 'END' as const,
+                                        code: 'ON_LEAVING_AREA'
+                                      }
+                                    ],
+                                    escape: {
+                                      activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
+                                      checks: {
+                                        skillIds: [],
+                                        abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH]
+                                      },
+                                      dc: { kind: 'SOURCE_SAVE_DC' as const }
+                                    }
                                   },
-                                  dc: { kind: 'SOURCE_SAVE_DC' as const }
-                                }
-                              },
-                              outcomes: [
-                                {
-                                  id: spellChildId(SPELL_IDS.WEB, 0x226, 1),
-                                  effectKind: EFFECT_KIND.CONDITION,
-                                  conditionId: conditionTypeId('RESTRAINED')
-                                },
-                                {
-                                  id: spellChildId(SPELL_IDS.WEB, 0x227, 1),
-                                  effectKind: EFFECT_KIND.MOVEMENT_RULE,
-                                  ruleKind: 'STOP_CURRENT_MOVEMENT' as const
+                                  outcomes: [
+                                    {
+                                      id: spellChildId(SPELL_IDS.WEB, 0x226, 1),
+                                      effectKind: EFFECT_KIND.CONDITION,
+                                      conditionId: conditionTypeId('RESTRAINED')
+                                    },
+                                    {
+                                      id: spellChildId(SPELL_IDS.WEB, 0x227, 1),
+                                      effectKind: EFFECT_KIND.MOVEMENT_RULE,
+                                      ruleKind: 'STOP_CURRENT_MOVEMENT' as const
+                                    }
+                                  ]
                                 }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                id: spellChildId(SPELL_IDS.WEB, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Burning and unanchored webs',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The game does not burn the webs. Any 5-foot cube of webs exposed to fire burns away in 1 round and deals 2d4 fire damage to a creature that starts its turn in the fire. Webs that are not anchored between two solid masses or layered across a surface collapse, and the spell ends at the start of the caster's next turn: the GM ends it."
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.WEB, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Burning and unanchored webs',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game does not burn the webs. Any 5-foot cube of webs exposed to fire burns away in 1 round and deals 2d4 fire damage to a creature that starts its turn in the fire. Webs that are not anchored between two solid masses or layered across a surface collapse, and the spell ends at the start of the caster's next turn: the GM ends it."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

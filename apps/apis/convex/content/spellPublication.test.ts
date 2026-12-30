@@ -503,7 +503,7 @@ describe('native Spell publication', () => {
     expect(await readSpellClassRows(t, draft.subjectId)).toEqual({ rows: [], expected: [] })
   })
 
-  it('publishes the depth-22 Prismatic Wall document without flattening its mechanics', async () => {
+  it('publishes the depth-24 Prismatic Wall document without flattening its mechanics', async () => {
     const { t, first } = await fixture()
     await importSeededSubjects(t, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
@@ -513,8 +513,8 @@ describe('native Spell publication', () => {
     })
     const draft = await copyDraft(first.caller, prismaticWall.id)
     const copied = spellAuthoredDtoSchema.parse(draft.payload)
-    expect(depth(prismaticWall)).toBe(22)
-    expect(depth(copied)).toBe(22)
+    expect(depth(prismaticWall)).toBe(24)
+    expect(depth(copied)).toBe(24)
     const runtimeInput = nodeRuntimeResolveRequestDtoSchema.parse({
       mapId: 'spell',
       systemId: copied.systemId,
@@ -547,7 +547,7 @@ describe('native Spell publication', () => {
     const document = spellAuthoredDtoSchema.parse(stored.document)
     expect(document.classIds).toEqual(prismaticWall.classIds)
     expect(document.effects).toEqual(copied.effects)
-    expect(depth(document)).toBe(22)
+    expect(depth(document)).toBe(24)
     const projection = jsonValueSchema.parse(
       JSON.parse(stored.version!.compilation!.projectionJson)
     )

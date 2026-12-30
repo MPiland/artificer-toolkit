@@ -40,8 +40,8 @@ describe('See Invisibility as a timed sense grant from core options (SPELLS-4.T2
   it('lets an author grant the sense the way Darkvision grants its own, without a range', async () => {
     const effects = structuredClone(darkvision.effects)
     const path = effects?.[0]?.paths?.[0]
-    if (!path || !('resultBlock' in path)) throw new Error('Darkvision has a result block.')
-    const outcome = path.resultBlock.outcomes?.[0]
+    if (!path || path.selectionKind !== 'FIXED') throw new Error('Darkvision has a result block.')
+    const outcome = path.results[0].outcomes?.[0]
     if (outcome?.effectKind !== 'APPLY_GRANT') throw new Error('Darkvision applies a grant.')
     const sense = outcome.grants.senses?.[0]
     if (!sense || !('senseIds' in sense)) throw new Error('Darkvision grants a sense.')

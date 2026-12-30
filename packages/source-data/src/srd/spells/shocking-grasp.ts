@@ -61,46 +61,49 @@ export const shockingGrasp: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('LIGHTNING'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '1d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 3),
-                    level: 5,
-                    order: 2,
-                    diceConfig: '2d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 4),
-                    level: 11,
-                    order: 3,
-                    diceConfig: '3d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 5),
-                    level: 17,
-                    order: 4,
-                    diceConfig: '4d8'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('LIGHTNING'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '1d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 3),
+                      level: 5,
+                      order: 2,
+                      diceConfig: '2d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 4),
+                      level: 11,
+                      order: 3,
+                      diceConfig: '3d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x212, 5),
+                      level: 17,
+                      order: 4,
+                      diceConfig: '4d8'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x213, 1),
@@ -109,39 +112,42 @@ export const shockingGrasp: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x214, 1),
-              durationKind: DURATION_KIND.ROUND,
-              amount: 1
-            },
-            lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' } },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x213, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x215, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.REACTION_COUNT,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.SET_VALUE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: {
-                        amount: 0
-                      },
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x214, 1),
+                durationKind: DURATION_KIND.ROUND,
+                amount: 1
+              },
+              lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' } },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x213, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x215, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.REACTION_COUNT,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.SET_VALUE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: {
+                          amount: 0
+                        },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

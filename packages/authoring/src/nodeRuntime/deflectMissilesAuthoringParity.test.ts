@@ -78,7 +78,7 @@ const grantedModifiers = (feature: FeatureAuthored) =>
   (feature.effects ?? []).flatMap((effect) =>
     effect.paths.flatMap((path) =>
       path.selectionKind === 'FIXED'
-        ? path.resultBlock.outcomes.flatMap((outcome) =>
+        ? path.results[0].outcomes.flatMap((outcome) =>
             outcome.effectKind === 'APPLY_GRANT' ? (outcome.grants.modifiers ?? []) : []
           )
         : []
@@ -141,7 +141,11 @@ describe('Deflect Missiles and Slow Fall (SPELLS-31.T5b)', () => {
     const [effect] = featureNamed('Slow Fall').effects ?? []
     expect(effect?.invocation).toMatchObject({ activation: { code: 'REACTION' } })
     expect(effect?.paths).toMatchObject([
-      { resultBlock: { outcomes: [{ effectKind: 'MANUAL_ADJUDICATION', label: 'Slow Fall' }] } }
+      {
+        results: [
+          { order: 1, outcomes: [{ effectKind: 'MANUAL_ADJUDICATION', label: 'Slow Fall' }] }
+        ]
+      }
     ])
   })
 })

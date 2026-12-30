@@ -98,20 +98,23 @@ export const dretch: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(86, 6) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(86, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(86, 6) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(86, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -153,20 +156,23 @@ export const dretch: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(86, 9) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(86, 9),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d4'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(86, 9) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(86, 9),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d4'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -213,32 +219,35 @@ export const dretch: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(86, 13) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(86, 15),
-                  durationKind: DURATION_KIND.ROUND,
-                  amount: 1
-                },
-                // "Until the start of its next turn."
-                lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' } },
-                outcomes: [
-                  {
-                    id: S.actionId(86, 13),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('POISONED')
+              results: [
+                {
+                  id: S.actionId(86, 13) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(86, 15),
+                    durationKind: DURATION_KIND.ROUND,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(86, 16),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Lingering gas',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'The game rolls this save once, for the creatures in the gas when it appears. The gas stays for 1 minute or until a strong wind disperses it, spreads around corners and lightly obscures its area: call for the save again from each creature that starts its turn there. A creature poisoned this way can take an action or a bonus action on its turn, not both, and no reactions; the game does not enforce that.'
-                  }
-                ]
-              }
+                  // "Until the start of its next turn."
+                  lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' } },
+                  outcomes: [
+                    {
+                      id: S.actionId(86, 13),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('POISONED')
+                    },
+                    {
+                      id: S.actionId(86, 16),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Lingering gas',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'The game rolls this save once, for the creatures in the gas when it appears. The gas stays for 1 minute or until a strong wind disperses it, spreads around corners and lightly obscures its area: call for the save again from each creature that starts its turn there. A creature poisoned this way can take an action or a bonus action on its turn, not both, and no reactions; the game does not enforce that.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -68,33 +68,36 @@ export const contactOtherPlane: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONTACT_OTHER_PLANE, 0x215, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            // Insane until a long rest: no actions (incapacitated). Not understanding, reading or
-            // speaking stays with the description, and so do the answers to a made save: a GM ruling
-            // cannot follow a saving throw.
-            lifecycle: {
-              endTriggers: [
-                { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_LONG_REST' }
-              ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONTACT_OTHER_PLANE, 0x216, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('PSYCHIC'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig: '6d6'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONTACT_OTHER_PLANE, 0x215, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              // Insane until a long rest: no actions (incapacitated). Not understanding, reading or
+              // speaking stays with the description, and so do the answers to a made save: a GM ruling
+              // cannot follow a saving throw.
+              lifecycle: {
+                endTriggers: [
+                  { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_LONG_REST' }
+                ]
               },
-              {
-                id: spellChildId(SPELL_IDS.CONTACT_OTHER_PLANE, 0x217, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('INCAPACITATED')
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONTACT_OTHER_PLANE, 0x216, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('PSYCHIC'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '6d6'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.CONTACT_OTHER_PLANE, 0x217, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('INCAPACITATED')
+                }
+              ]
+            }
+          ]
         }
       ]
     }

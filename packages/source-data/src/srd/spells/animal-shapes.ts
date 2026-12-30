@@ -73,43 +73,46 @@ export const animalShapes: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 24
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.CREATURE,
-                excessDamageCarriesOver: true,
-                retainedAbilityDefinitionIds: [
-                  SRD_ABILITY_DEFINITION_IDS.INTELLIGENCE,
-                  SRD_ABILITY_DEFINITION_IDS.WISDOM,
-                  SRD_ABILITY_DEFINITION_IDS.CHARISMA
-                ],
-                formFilter: {
-                  id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x214, 1),
-                  creatureTypeId: creatureTypeId('BEAST'),
-                  challengeRatingCapKind: 'FIXED',
-                  maxChallengeRatingId: SRD_CHALLENGE_RATINGS.find(({ code }) => code === 'CR_4')!
-                    .id
-                }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 24
               },
-              {
-                id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Animal Shapes Limits',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'The GM checks that each form is Large or smaller, lets each target take a different form, and lets the caster use an action on a later turn to give a target a new form.'
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.CREATURE,
+                  excessDamageCarriesOver: true,
+                  retainedAbilityDefinitionIds: [
+                    SRD_ABILITY_DEFINITION_IDS.INTELLIGENCE,
+                    SRD_ABILITY_DEFINITION_IDS.WISDOM,
+                    SRD_ABILITY_DEFINITION_IDS.CHARISMA
+                  ],
+                  formFilter: {
+                    id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x214, 1),
+                    creatureTypeId: creatureTypeId('BEAST'),
+                    challengeRatingCapKind: 'FIXED',
+                    maxChallengeRatingId: SRD_CHALLENGE_RATINGS.find(({ code }) => code === 'CR_4')!
+                      .id
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.ANIMAL_SHAPES, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Animal Shapes Limits',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The GM checks that each form is Large or smaller, lets each target take a different form, and lets the caster use an action on a later turn to give a target a new form.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

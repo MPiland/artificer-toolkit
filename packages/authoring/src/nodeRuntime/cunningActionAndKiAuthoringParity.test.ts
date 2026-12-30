@@ -71,14 +71,17 @@ function homebrewQuickStep(): FeatureAuthored {
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: idFor(4),
-              resultKind: 'SINGLE',
-              lifecycle: {
-                grantedActions: [{ activation: 'BONUS_ACTION', actionDefinitionIds: [DISENGAGE] }]
-              },
-              outcomes: [{ id: idFor(5), effectKind: 'APPLY_GRANT', grants: {} }]
-            }
+            results: [
+              {
+                id: idFor(4),
+                order: 1,
+                resultKind: 'SINGLE',
+                lifecycle: {
+                  grantedActions: [{ activation: 'BONUS_ACTION', actionDefinitionIds: [DISENGAGE] }]
+                },
+                outcomes: [{ id: idFor(5), effectKind: 'APPLY_GRANT', grants: {} }]
+              }
+            ]
           }
         ]
       }
@@ -196,7 +199,7 @@ describe('Cunning Action, Fast Hands, Vanish and the Ki disciplines (SPELLS-31.T
       ({ id }) => id === ruling
     )?.paths[0]
     expect(
-      rulingPath?.selectionKind === 'FIXED' ? rulingPath.resultBlock.outcomes[0] : undefined
+      rulingPath?.selectionKind === 'FIXED' ? rulingPath.results[0].outcomes[0] : undefined
     ).toMatchObject({ effectKind: 'MANUAL_ADJUDICATION' })
   })
 

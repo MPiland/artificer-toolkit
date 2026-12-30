@@ -67,7 +67,7 @@ const pactFeature = (grants = PACT_OF_THE_CHAIN.grants): ClassFeature => ({
 const summonForm = () => {
   const outcome = findFamiliar.effects
     ?.flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON')
   const form =
     outcome?.effectKind === 'MANIFEST'

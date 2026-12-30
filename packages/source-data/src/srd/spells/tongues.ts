@@ -59,25 +59,28 @@ export const tongues: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.TONGUES, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.TONGUES, 0x213, 1),
-              durationKind: 'HOUR',
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TONGUES, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Understand and Be Understood',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'This spell grants the creature you touch the ability to understand any spoken language it hears.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.TONGUES, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.TONGUES, 0x213, 1),
+                durationKind: 'HOUR',
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.TONGUES, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Understand and Be Understood',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'This spell grants the creature you touch the ability to understand any spoken language it hears.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

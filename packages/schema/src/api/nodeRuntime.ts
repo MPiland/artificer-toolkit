@@ -19,41 +19,54 @@ export const nodeRuntimePathDtoSchema = lazySchema(() =>
 
 export const nodeRuntimeValuesDtoSchema = lazySchema(() => z.record(z.string(), z.unknown()))
 
-export const nodeRuntimeContextDtoSchema = lazySchema(() =>
-  z
-    .strictObject({
-      mapId: z.string().check(z.minLength(1)),
-      values: z._default(nodeRuntimeValuesDtoSchema, {}),
-      parentValues: z.optional(nodeRuntimeValuesDtoSchema),
-      ancestors: z.optional(
-        z.array(nodeRuntimeValuesDtoSchema).check(z.maxLength(AUTHORED_LIMITS.jsonNestingDepth))
-      ),
-      systemId: z.string().check(z.minLength(1))
-    })
-    .check(
-      z.superRefine((request, context) => {
-        const roots = [request.values, request.parentValues, ...(request.ancestors ?? [])]
-        for (const root of roots) {
-          if (root && exceedsNodeRuntimeStructureLimits(root)) {
-            context.addIssue({
-              code: 'custom',
-              message: `Node runtime values may nest at most ${AUTHORED_LIMITS.jsonNestingDepth} levels and arrays may contain at most ${AUTHORED_LIMITS.referenceCollectionItems} items.`
-            })
-            return
-          }
-        }
+const nodeRuntimeContextShape = lazySchemaParts(() => ({
+  mapId: z.string().check(z.minLength(1)),
+  values: z._default(nodeRuntimeValuesDtoSchema, {}),
+  parentValues: z.optional(nodeRuntimeValuesDtoSchema),
+  ancestors: z.optional(
+    z.array(nodeRuntimeValuesDtoSchema).check(z.maxLength(AUTHORED_LIMITS.jsonNestingDepth))
+  ),
+  systemId: z.string().check(z.minLength(1))
+}))
 
-        if (
-          new TextEncoder().encode(JSON.stringify(request)).byteLength >
-          AUTHORED_LIMITS.mutationPayloadBytes
-        ) {
-          context.addIssue({
-            code: 'custom',
-            message: `Node runtime requests must be at most ${AUTHORED_LIMITS.mutationPayloadBytes} bytes.`
-          })
-        }
+function checkNodeRuntimeRequestLimits(
+  request: {
+    values: Record<string, unknown>
+    parentValues?: Record<string, unknown>
+    ancestors?: Record<string, unknown>[]
+    previousValues?: Record<string, unknown>
+  },
+  context: z.core.$RefinementCtx
+) {
+  const roots = [
+    request.values,
+    request.parentValues,
+    request.previousValues,
+    ...(request.ancestors ?? [])
+  ]
+  for (const root of roots) {
+    if (root && exceedsNodeRuntimeStructureLimits(root)) {
+      context.addIssue({
+        code: 'custom',
+        message: `Node runtime values may nest at most ${AUTHORED_LIMITS.jsonNestingDepth} levels and arrays may contain at most ${AUTHORED_LIMITS.referenceCollectionItems} items.`
       })
-    )
+      return
+    }
+  }
+
+  if (
+    new TextEncoder().encode(JSON.stringify(request)).byteLength >
+    AUTHORED_LIMITS.mutationPayloadBytes
+  ) {
+    context.addIssue({
+      code: 'custom',
+      message: `Node runtime requests must be at most ${AUTHORED_LIMITS.mutationPayloadBytes} bytes.`
+    })
+  }
+}
+
+export const nodeRuntimeContextDtoSchema = lazySchema(() =>
+  z.strictObject(nodeRuntimeContextShape()).check(z.superRefine(checkNodeRuntimeRequestLimits))
 )
 
 function exceedsNodeRuntimeStructureLimits(value: unknown): boolean {
@@ -75,7 +88,20 @@ function exceedsNodeRuntimeStructureLimits(value: unknown): boolean {
 }
 
 export const nodeRuntimeResolveRequestDtoSchema = nodeRuntimeContextDtoSchema
-export const nodeRuntimeNormalizeValuesRequestDtoSchema = nodeRuntimeContextDtoSchema
+export const nodeRuntimeNormalizeValuesRequestDtoSchema = lazySchema(() =>
+  z
+    .strictObject({
+      ...nodeRuntimeContextShape(),
+      /**
+       * The values before an interactive edit, sent only by an editor checking one field change.
+       * A populated group whose visible node has a different entry map than the visible group at
+       * the same path before is cleared, so entries of the old map do not carry into the new one.
+       * Loading, activation and import do not send it.
+       */
+      previousValues: z.optional(nodeRuntimeValuesDtoSchema)
+    })
+    .check(z.superRefine(checkNodeRuntimeRequestLimits))
+)
 
 export const nodeRuntimeOptionDtoSchema = lazySchema(() =>
   z.strictObject({

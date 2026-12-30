@@ -143,57 +143,60 @@ export const clayGolem: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3256, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(3256, 8),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(3256, 9),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(3256, 10),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'IMMEDIATE',
-                    savingThrow: {
-                      id: S.actionId(3256, 11),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 15
-                    },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: true,
-                      resultKind: 'SINGLE',
-                      outcomes: [
+              results: [
+                {
+                  id: S.actionId(3256, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(3256, 8),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10',
+                      bonuses: [
                         {
-                          id: S.actionId(3256, 12),
-                          effectKind: S.EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION,
-                          amountSource: {
-                            kind: 'DAMAGE_TAKEN',
-                            damageOutcomeId: S.actionId(3256, 8)
-                          },
-                          recoveryTags: ['RESTORE_HIT_POINT_MAXIMUM']
+                          id: S.actionId(3256, 9),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
                         }
                       ]
+                    },
+                    {
+                      id: S.actionId(3256, 10),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'IMMEDIATE',
+                      savingThrow: {
+                        id: S.actionId(3256, 11),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 15
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: true,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: S.actionId(3256, 12),
+                            effectKind: S.EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION,
+                            amountSource: {
+                              kind: 'DAMAGE_TAKEN',
+                              damageOutcomeId: S.actionId(3256, 8)
+                            },
+                            recoveryTags: ['RESTORE_HIT_POINT_MAXIMUM']
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -233,57 +236,60 @@ export const clayGolem: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3256, 7) + '__result',
-                resultKind: 'SINGLE' as const,
-                // Until the end of its next turn: this turn and the one after.
-                duration: { id: S.actionId(3256, 10), durationKind: 'TURN', amount: 2 },
-                lifecycle: {
-                  turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
-                  // "Can use its slam attack as a bonus action": one more weapon attack a turn, as
-                  // Haste's additional action grants (D160).
-                  grantedActions: [
+              results: [
+                {
+                  id: S.actionId(3256, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  // Until the end of its next turn: this turn and the one after.
+                  duration: { id: S.actionId(3256, 10), durationKind: 'TURN', amount: 2 },
+                  lifecycle: {
+                    turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
+                    // "Can use its slam attack as a bonus action": one more weapon attack a turn, as
+                    // Haste's additional action grants (D160).
+                    grantedActions: [
+                      {
+                        activation: S.ACTIVATION_CODE.FREE,
+                        usesPerTurn: 1,
+                        actionDefinitionIds: [],
+                        weaponAttack: true
+                      }
+                    ]
+                  },
+                  outcomes: [
                     {
-                      activation: S.ACTIVATION_CODE.FREE,
-                      usesPerTurn: 1,
-                      actionDefinitionIds: [],
-                      weaponAttack: true
+                      id: S.actionId(3256, 7),
+                      effectKind: S.EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: S.actionId(3256, 11),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: S.VALUE_DOMAIN_CODE.ARMOR_CLASS,
+                            domain: {},
+                            modifierKind: S.MODIFIER_KIND.BONUS,
+                            payload: { valueKind: 'FIXED', amount: 2 },
+                            scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            order: 1
+                          },
+                          {
+                            id: S.actionId(3256, 12),
+                            grantKind: S.GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: S.VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
+                            domain: { ability: S.ABILITY_CODE.DEXTERITY },
+                            modifierKind: S.MODIFIER_KIND.ROLL_INFLUENCE,
+                            payload: { influence: 'ADVANTAGE' },
+                            scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
+                            order: 2
+                          }
+                        ]
+                      }
                     }
                   ]
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(3256, 7),
-                    effectKind: S.EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: S.actionId(3256, 11),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: S.VALUE_DOMAIN_CODE.ARMOR_CLASS,
-                          domain: {},
-                          modifierKind: S.MODIFIER_KIND.BONUS,
-                          payload: { valueKind: 'FIXED', amount: 2 },
-                          scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          order: 1
-                        },
-                        {
-                          id: S.actionId(3256, 12),
-                          grantKind: S.GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: S.VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
-                          domain: { ability: S.ABILITY_CODE.DEXTERITY },
-                          modifierKind: S.MODIFIER_KIND.ROLL_INFLUENCE,
-                          payload: { influence: 'ADVANTAGE' },
-                          scope: S.MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                          order: 2
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
+                }
+              ]
             }
           ]
         }

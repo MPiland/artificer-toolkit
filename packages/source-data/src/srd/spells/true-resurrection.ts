@@ -55,25 +55,28 @@ export const trueResurrection: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.TRUE_RESURRECTION, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TRUE_RESURRECTION, 0x2f0, 1),
-                effectKind: EFFECT_KIND.REVIVE,
-                valueKind: 'MAXIMUM' as const
-              },
-              {
-                id: spellChildId(SPELL_IDS.TRUE_RESURRECTION, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve the Soul',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'If the creature\u0027s soul is free and willing, the creature is restored to life with all its hit points.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.TRUE_RESURRECTION, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.TRUE_RESURRECTION, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.REVIVE,
+                  valueKind: 'MAXIMUM' as const
+                },
+                {
+                  id: spellChildId(SPELL_IDS.TRUE_RESURRECTION, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve the Soul',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'If the creature\u0027s soul is free and willing, the creature is restored to life with all its hit points.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

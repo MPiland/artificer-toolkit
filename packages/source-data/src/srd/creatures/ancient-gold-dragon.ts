@@ -121,28 +121,31 @@ export const ancientGoldDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(19, 15) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(19, 15),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(19, 16),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(19, 15) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(19, 15),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(19, 16),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -181,28 +184,31 @@ export const ancientGoldDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(19, 19) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(19, 19),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(19, 20),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(19, 19) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(19, 19),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(19, 20),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -241,28 +247,31 @@ export const ancientGoldDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(19, 23) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(19, 23),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(19, 24),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(19, 23) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(19, 23),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(19, 24),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -315,20 +324,23 @@ export const ancientGoldDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(19, 34) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(19, 34),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '13d10'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(19, 34) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(19, 34),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '13d10'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(19, 35),
@@ -337,21 +349,24 @@ export const ancientGoldDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(19, 35) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(19, 35),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '13d10',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(19, 35) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(19, 35),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '13d10',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -378,94 +393,97 @@ export const ancientGoldDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(19, 900),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(19, 615),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(19, 901),
-                    effectKind: S.EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: S.actionId(19, 902),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ABILITY_CHECK',
-                          domain: { ability: S.ABILITY_CODE.STRENGTH },
-                          modifierKind: 'ROLL_INFLUENCE',
-                          payload: { influence: 'DISADVANTAGE' },
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          order: 1
-                        },
-                        {
-                          id: S.actionId(19, 903),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'SAVING_THROW_MODIFIER',
-                          domain: { ability: S.ABILITY_CODE.STRENGTH },
-                          modifierKind: 'ROLL_INFLUENCE',
-                          payload: { influence: 'DISADVANTAGE' },
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          order: 2
-                        },
-                        {
-                          id: S.actionId(19, 904),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ATTACK_ROLL',
-                          domain: { attackDomain: 'MELEE', ability: S.ABILITY_CODE.STRENGTH },
-                          modifierKind: 'ROLL_INFLUENCE',
-                          payload: { influence: 'DISADVANTAGE' },
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          order: 3
-                        },
-                        {
-                          id: S.actionId(19, 905),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ATTACK_ROLL',
-                          domain: { attackDomain: 'RANGED', ability: S.ABILITY_CODE.STRENGTH },
-                          modifierKind: 'ROLL_INFLUENCE',
-                          payload: { influence: 'DISADVANTAGE' },
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          order: 4
-                        },
-                        {
-                          id: S.actionId(19, 906),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'ATTACK_ROLL',
-                          domain: { attackDomain: 'UNARMED', ability: S.ABILITY_CODE.STRENGTH },
-                          modifierKind: 'ROLL_INFLUENCE',
-                          payload: { influence: 'DISADVANTAGE' },
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          order: 5
-                        }
-                      ]
-                    }
+              results: [
+                {
+                  id: S.actionId(19, 900),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(19, 615),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(19, 616),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: 'TARGET_TURN_END',
-                    savingThrow: {
-                      id: S.actionId(19, 617),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH,
-                      baseDc: 24
+                  outcomes: [
+                    {
+                      id: S.actionId(19, 901),
+                      effectKind: S.EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: S.actionId(19, 902),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ABILITY_CHECK',
+                            domain: { ability: S.ABILITY_CODE.STRENGTH },
+                            modifierKind: 'ROLL_INFLUENCE',
+                            payload: { influence: 'DISADVANTAGE' },
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            order: 1
+                          },
+                          {
+                            id: S.actionId(19, 903),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'SAVING_THROW_MODIFIER',
+                            domain: { ability: S.ABILITY_CODE.STRENGTH },
+                            modifierKind: 'ROLL_INFLUENCE',
+                            payload: { influence: 'DISADVANTAGE' },
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            order: 2
+                          },
+                          {
+                            id: S.actionId(19, 904),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ATTACK_ROLL',
+                            domain: { attackDomain: 'MELEE', ability: S.ABILITY_CODE.STRENGTH },
+                            modifierKind: 'ROLL_INFLUENCE',
+                            payload: { influence: 'DISADVANTAGE' },
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            order: 3
+                          },
+                          {
+                            id: S.actionId(19, 905),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ATTACK_ROLL',
+                            domain: { attackDomain: 'RANGED', ability: S.ABILITY_CODE.STRENGTH },
+                            modifierKind: 'ROLL_INFLUENCE',
+                            payload: { influence: 'DISADVANTAGE' },
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            order: 4
+                          },
+                          {
+                            id: S.actionId(19, 906),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'ATTACK_ROLL',
+                            domain: { attackDomain: 'UNARMED', ability: S.ABILITY_CODE.STRENGTH },
+                            modifierKind: 'ROLL_INFLUENCE',
+                            payload: { influence: 'DISADVANTAGE' },
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            order: 5
+                          }
+                        ]
+                      }
                     },
-                    attempts: { kind: 'ONCE', repeatOnFailure: true },
-                    onSuccess: { kind: 'END' },
-                    onFailure: { kind: 'CONTINUE' }
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(19, 616),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: 'TARGET_TURN_END',
+                      savingThrow: {
+                        id: S.actionId(19, 617),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH,
+                        baseDc: 24
+                      },
+                      attempts: { kind: 'ONCE', repeatOnFailure: true },
+                      onSuccess: { kind: 'END' },
+                      onFailure: { kind: 'CONTINUE' }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -495,17 +513,20 @@ export const ancientGoldDragon: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(19, 42) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(19, 42),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    ...CHANGE_SHAPE_RULING.CR_CAPPED_FORM
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(19, 42) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(19, 42),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      ...CHANGE_SHAPE_RULING.CR_CAPPED_FORM
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -565,25 +586,28 @@ export const ancientGoldDragon: CreatureAuthored = {
                   groupType: 'SINGLE',
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: '00000000-0005-001e-0070-001300000000__result',
-                    resultKind: 'SINGLE',
-                    outcomes: [
-                      {
-                        id: '00000000-0005-001e-0070-001300000000',
-                        effectKind: 'DAMAGE',
-                        damageTypeId: '00000000-0000-0000-0004-000200000000',
-                        valueKind: 'DICE',
-                        scalingKind: 'NONE',
-                        diceConfig: '2d6+10'
-                      },
-                      {
-                        id: '00000000-0005-0067-0070-001300000000',
-                        effectKind: 'CONDITION',
-                        conditionId: '00000000-0000-0000-0002-000c00000000'
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0005-001e-0070-001300000000__result',
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      outcomes: [
+                        {
+                          id: '00000000-0005-001e-0070-001300000000',
+                          effectKind: 'DAMAGE',
+                          damageTypeId: '00000000-0000-0000-0004-000200000000',
+                          valueKind: 'DICE',
+                          scalingKind: 'NONE',
+                          diceConfig: '2d6+10'
+                        },
+                        {
+                          id: '00000000-0005-0067-0070-001300000000',
+                          effectKind: 'CONDITION',
+                          conditionId: '00000000-0000-0000-0002-000c00000000'
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }

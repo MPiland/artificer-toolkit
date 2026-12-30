@@ -74,66 +74,69 @@ export const heroesFeast: SpellAuthored = {
           selectionKind: 'FIXED' as const,
           // The disease and poison cure, the hour-long meal and the shared 2d10 hit point maximum and
           // healing are a GM ruling (D181, D187a): ending effects on a list of chosen creatures is refused.
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 24
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: "Heroes' Feast",
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'Each creature that partakes is cured of all diseases and poison: end any poisoned condition it has. Its hit point maximum increases by 2d10 for 24 hours, and it gains the same number of hit points. The benefits set in once the hour-long feast is over.'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 24
               },
-              {
-                id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x214, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_IMMUNITY,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ADD_OPTION,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { damageTypeId: damageTypeId('POISON') },
-                      order: 1
-                    },
-                    ...(['POISONED', 'FRIGHTENED'] as const).map((code, index) => ({
-                      id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, index + 2),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ADD_OPTION,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { conditionTypeId: conditionTypeId(code) },
-                      order: index + 2
-                    })),
-                    {
-                      id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, 4),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
-                      domain: { ability: ABILITY_CODE.WISDOM },
-                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                      payload: { influence: 'ADVANTAGE' },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 4
-                    }
-                  ]
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: "Heroes' Feast",
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'Each creature that partakes is cured of all diseases and poison: end any poisoned condition it has. Its hit point maximum increases by 2d10 for 24 hours, and it gains the same number of hit points. The benefits set in once the hour-long feast is over.'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x214, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_IMMUNITY,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ADD_OPTION,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { damageTypeId: damageTypeId('POISON') },
+                        order: 1
+                      },
+                      ...(['POISONED', 'FRIGHTENED'] as const).map((code, index) => ({
+                        id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, index + 2),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ADD_OPTION,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { conditionTypeId: conditionTypeId(code) },
+                        order: index + 2
+                      })),
+                      {
+                        id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, 4),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
+                        domain: { ability: ABILITY_CODE.WISDOM },
+                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                        payload: { influence: 'ADVANTAGE' },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 4
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

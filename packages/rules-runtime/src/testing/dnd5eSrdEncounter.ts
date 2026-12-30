@@ -158,19 +158,21 @@ export function withoutFollowUpSaves(creature: CreatureAuthored): CreatureAuthor
               ...effect,
               paths: effect.paths.map((path) => {
                 if (path.selectionKind !== 'FIXED') return path
-                const outcomes = path.resultBlock.outcomes.filter(
+                const outcomes = path.results[0].outcomes.filter(
                   ({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE'
                 )
-                if (outcomes.length === path.resultBlock.outcomes.length) return path
+                if (outcomes.length === path.results[0].outcomes.length) return path
                 const single = outcomes.length === 1
                 return {
                   ...path,
                   groupType: single ? 'SINGLE' : path.groupType,
-                  resultBlock: {
-                    ...path.resultBlock,
-                    resultKind: single ? 'SINGLE' : path.resultBlock.resultKind,
-                    outcomes
-                  }
+                  results: [
+                    {
+                      ...path.results[0],
+                      resultKind: single ? 'SINGLE' : path.results[0].resultKind,
+                      outcomes
+                    }
+                  ]
                 }
               })
             }))
@@ -273,7 +275,7 @@ export function creatureHoldingOnFailedSave(input: {
   const hold = creatureFeature(input.holder, input.holderFeatureLabel)
     .effects?.flatMap((effect) =>
       effect.paths.flatMap((path) =>
-        path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+        path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
       )
     )
     .find((outcome) => outcome.effectKind === 'ACTOR_RELATIONSHIP')
@@ -294,11 +296,14 @@ export function creatureHoldingOnFailedSave(input: {
                       {
                         ...path,
                         groupType: 'SINGLE' as const,
-                        resultBlock: {
-                          id: path.resultBlock.id,
-                          resultKind: 'SINGLE' as const,
-                          outcomes: [hold]
-                        }
+                        results: [
+                          {
+                            id: path.results[0].id,
+                            order: 1,
+                            resultKind: 'SINGLE' as const,
+                            outcomes: [hold]
+                          }
+                        ]
                       }
                     ]
                   : []

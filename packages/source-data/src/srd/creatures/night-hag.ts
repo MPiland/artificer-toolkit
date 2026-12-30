@@ -148,28 +148,31 @@ export const nightHag: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(4849, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(4849, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(4849, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(4849, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(4849, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(4849, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -205,17 +208,20 @@ export const nightHag: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(4849, 7) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(4849, 7),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    ...CHANGE_SHAPE_RULING.SIZED_FORM
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(4849, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(4849, 7),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      ...CHANGE_SHAPE_RULING.SIZED_FORM
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -251,20 +257,23 @@ export const nightHag: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(4849, 10) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(4849, 10),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Etherealness',
-                    instructions:
-                      'The hag enters the Ethereal Plane from the Material Plane, or back, only while she has a heartstone in her possession.',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(4849, 10) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(4849, 10),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Etherealness',
+                      instructions:
+                        'The hag enters the Ethereal Plane from the Material Plane, or back, only while she has a heartstone in her possession.',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -312,20 +321,23 @@ export const nightHag: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(4849, 13) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(4849, 13),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Nightmare Haunting',
-                    instructions:
-                      'The hag must be on the Ethereal Plane and the target a sleeping humanoid on the Material Plane; a protection from evil and good spell cast on the target or a magic circle prevents the contact. While the contact persists the target has dreadful visions. If the visions last at least 1 hour, the target gains no benefit from its rest and its hit point maximum is reduced by 5 (1d10); if that reduces it to 0, the target dies, and if the target was evil its soul is trapped in the hag’s soul bag. The reduction lasts until removed by greater restoration or similar magic.',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(4849, 13) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(4849, 13),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Nightmare Haunting',
+                      instructions:
+                        'The hag must be on the Ethereal Plane and the target a sleeping humanoid on the Material Plane; a protection from evil and good spell cast on the target or a magic circle prevents the contact. While the contact persists the target has dreadful visions. If the visions last at least 1 hour, the target gains no benefit from its rest and its hit point maximum is reduced by 5 (1d10); if that reduces it to 0, the target dies, and if the target was evil its soul is trapped in the hag’s soul bag. The reduction lasts until removed by greater restoration or similar magic.',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

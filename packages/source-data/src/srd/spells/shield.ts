@@ -56,41 +56,46 @@ const shieldReaction = (
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE' as const,
       selectionKind: 'FIXED' as const,
-      resultBlock: {
-        id: spellChildId(SPELL_IDS.SHIELD, base + 2, 1) + '__result',
-        resultKind: 'SINGLE' as const,
-        duration: {
-          id: spellChildId(SPELL_IDS.SHIELD, base + 3, 1),
-          durationKind: 'ROUND' as const,
-          amount: 1
-        },
-        lifecycle: { turnAnchor: { actor: 'SOURCE' as const, boundary: 'START_OF_TURN' as const } },
-        outcomes: [
-          {
-            id: spellChildId(SPELL_IDS.SHIELD, base + 2, 1),
-            effectKind: EFFECT_KIND.APPLY_GRANT,
-            grants: {
-              modifiers: [
-                {
-                  id: spellChildId(SPELL_IDS.SHIELD, base + 4, 1),
-                  grantKind: GRANT_KIND.MODIFIER_GRANT,
-                  valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
-                  domain: {},
-                  modifierKind: MODIFIER_KIND.BONUS,
-                  scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                  selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                  payload: {
-                    valueKind: 'FIXED' as const,
-                    amount: 5
+      results: [
+        {
+          id: spellChildId(SPELL_IDS.SHIELD, base + 2, 1) + '__result',
+          order: 1,
+          resultKind: 'SINGLE' as const,
+          duration: {
+            id: spellChildId(SPELL_IDS.SHIELD, base + 3, 1),
+            durationKind: 'ROUND' as const,
+            amount: 1
+          },
+          lifecycle: {
+            turnAnchor: { actor: 'SOURCE' as const, boundary: 'START_OF_TURN' as const }
+          },
+          outcomes: [
+            {
+              id: spellChildId(SPELL_IDS.SHIELD, base + 2, 1),
+              effectKind: EFFECT_KIND.APPLY_GRANT,
+              grants: {
+                modifiers: [
+                  {
+                    id: spellChildId(SPELL_IDS.SHIELD, base + 4, 1),
+                    grantKind: GRANT_KIND.MODIFIER_GRANT,
+                    valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
+                    domain: {},
+                    modifierKind: MODIFIER_KIND.BONUS,
+                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                    payload: {
+                      valueKind: 'FIXED' as const,
+                      amount: 5
+                    },
+                    order: 1
                   },
-                  order: 1
-                },
-                ...extraModifiers
-              ]
+                  ...extraModifiers
+                ]
+              }
             }
-          }
-        ]
-      }
+          ]
+        }
+      ]
     }
   ]
 })

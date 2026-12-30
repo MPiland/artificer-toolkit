@@ -36,12 +36,14 @@ const restoreAndQuicken: SpellAuthored = (() => {
   if (path?.selectionKind !== 'FIXED' || grantPath?.selectionKind !== 'FIXED')
     throw new Error('Both spells author a fixed path.')
   path.groupType = 'SEQUENTIAL'
-  path.resultBlock = {
-    ...path.resultBlock,
-    resultKind: 'SEQUENCE',
-    duration: grantPath.resultBlock.duration,
-    outcomes: [...path.resultBlock.outcomes, ...structuredClone(grantPath.resultBlock.outcomes)]
-  }
+  path.results = [
+    {
+      ...path.results[0]!,
+      resultKind: 'SEQUENCE',
+      duration: grantPath.results[0]!.duration,
+      outcomes: [...path.results[0]!.outcomes, ...structuredClone(grantPath.results[0]!.outcomes)]
+    }
+  ]
   return { ...spell, id: testUuid(0x8c3), label: 'Restore and Quicken' }
 })()
 

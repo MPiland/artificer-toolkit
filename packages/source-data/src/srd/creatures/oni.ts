@@ -113,20 +113,23 @@ export const oni: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(211, 512),
-                resultKind: 'SINGLE',
-                gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
-                outcomes: [
-                  {
-                    id: S.actionId(211, 513),
-                    effectKind: S.EFFECT_KIND.HEAL,
-                    valueKind: 'FIXED',
-                    scalingKind: S.SCALING.NONE,
-                    amount: 10
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(211, 512),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
+                  outcomes: [
+                    {
+                      id: S.actionId(211, 513),
+                      effectKind: S.EFFECT_KIND.HEAL,
+                      valueKind: 'FIXED',
+                      scalingKind: S.SCALING.NONE,
+                      amount: 10
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -200,28 +203,31 @@ export const oni: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3186, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(3186, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(3186, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(3186, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(3186, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(3186, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -61,32 +61,35 @@ export const fogCloud: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Fog Cloud',
-                shape: {
-                  id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x214, 1),
-                  shapeKind: SHAPE_KIND.SPHERE,
-                  radius: {
-                    amount: 20,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Fog Cloud',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.FOG_CLOUD, 0x214, 1),
+                    shapeKind: SHAPE_KIND.SPHERE,
+                    radius: {
+                      amount: 20,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    }
                   }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

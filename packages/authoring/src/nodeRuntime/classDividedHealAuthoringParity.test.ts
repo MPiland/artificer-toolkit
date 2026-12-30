@@ -36,7 +36,7 @@ function preserveLife(record: ClassAuthored): FeatureAuthored {
 
 function dividedHeal(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }
 
 /** A homebrew divided pool: 3 per level, each creature restored to at most a third of its maximum. */

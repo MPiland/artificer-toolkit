@@ -161,6 +161,7 @@ export declare const api: {
           ancestors?: Array<Record<string, any>>;
           mapId: string;
           parentValues?: Record<string, any>;
+          previousValues?: Record<string, any>;
           systemId: string;
           values?: Record<string, any>;
         },
@@ -291263,7 +291264,7 @@ export declare const api: {
               | "VEHICLE";
             label: string;
           }>;
-          version: 1;
+          version: 2;
         }
       >;
     };
@@ -309571,6 +309572,36 @@ export declare const internal: {
         "internal",
         { checksum: string; id: string },
         null
+      >;
+    };
+    pathResultsMigration: {
+      page: FunctionReference<
+        "mutation",
+        "internal",
+        { cursor: string | null; store: number; write: boolean },
+        {
+          converted: number;
+          current: number;
+          cursor: string | null;
+          refusals: Array<{ id: string; reason: string; table: string }>;
+          unconverted: number;
+        }
+      >;
+      run: FunctionReference<
+        "action",
+        "internal",
+        { dryRun: boolean },
+        {
+          refusalCount: number;
+          refusals: Array<{ id: string; reason: string; table: string }>;
+          stores: Array<{
+            converted: number;
+            current: number;
+            table: string;
+            unconverted: number;
+          }>;
+          written: boolean;
+        }
       >;
     };
     publicationNames: {

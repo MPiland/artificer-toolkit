@@ -56,11 +56,14 @@ const delayedAcidDamage: ManifestBehaviorAuthored = {
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${spellChildId(SPELL_IDS.ACID_ARROW, 0x232, 1)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [acidDamage(0x233, 2)]
-      }
+      results: [
+        {
+          id: `${spellChildId(SPELL_IDS.ACID_ARROW, 0x232, 1)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [acidDamage(0x233, 2)]
+        }
+      ]
     }
   ]
 }
@@ -107,29 +110,32 @@ export const acidArrow: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ACID_ARROW, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              acidDamage(0x220, 4),
-              {
-                id: spellChildId(SPELL_IDS.ACID_ARROW, 0x222, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: 'OBJECT' as const,
-                attachmentKind: 'PRIMARY_TARGET' as const,
-                label: 'Lingering acid',
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.ACID_ARROW, 0x223, 1),
-                    order: 1,
-                    label: 'End of target next turn',
-                    interactionKinds: ['END_OF_ATTACHED_TARGET_NEXT_TURN' as const],
-                    behaviors: [delayedAcidDamage]
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ACID_ARROW, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                acidDamage(0x220, 4),
+                {
+                  id: spellChildId(SPELL_IDS.ACID_ARROW, 0x222, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: 'OBJECT' as const,
+                  attachmentKind: 'PRIMARY_TARGET' as const,
+                  label: 'Lingering acid',
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.ACID_ARROW, 0x223, 1),
+                      order: 1,
+                      label: 'End of target next turn',
+                      interactionKinds: ['END_OF_ATTACHED_TARGET_NEXT_TURN' as const],
+                      behaviors: [delayedAcidDamage]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.ACID_ARROW, 0x213, 1),
@@ -138,11 +144,14 @@ export const acidArrow: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ACID_ARROW, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [acidDamage(0x240, 4, 'HALF')]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ACID_ARROW, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [acidDamage(0x240, 4, 'HALF')]
+            }
+          ]
         }
       ]
     }

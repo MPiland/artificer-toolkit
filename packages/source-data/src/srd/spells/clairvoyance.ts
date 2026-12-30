@@ -63,31 +63,34 @@ export const clairvoyance: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CLAIRVOYANCE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CLAIRVOYANCE, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CLAIRVOYANCE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                // The sensor is an unmoving token held by Concentration; the seeing or hearing choice and
-                // perceiving through it are the GM's from the description.
-                manifestKind: MANIFEST_KIND.SUMMON,
-                label: 'Sensor',
-                statBlock: {
-                  size: SIZE_CODE.TINY,
-                  damageabilityKind: 'INVULNERABLE',
-                  visibilityKind: 'INVISIBLE',
-                  occupiesSpace: false
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CLAIRVOYANCE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CLAIRVOYANCE, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CLAIRVOYANCE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  // The sensor is an unmoving token held by Concentration; the seeing or hearing choice and
+                  // perceiving through it are the GM's from the description.
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  label: 'Sensor',
+                  statBlock: {
+                    size: SIZE_CODE.TINY,
+                    damageabilityKind: 'INVULNERABLE',
+                    visibilityKind: 'INVISIBLE',
+                    occupiesSpace: false
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

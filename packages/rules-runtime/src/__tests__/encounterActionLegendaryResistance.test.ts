@@ -85,20 +85,23 @@ const acidSpray: CreatureFeature = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${id}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id,
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: srdDamageTypeId('ACID'),
-                scalingKind: 'NONE' as const,
-                valueKind: 'FIXED' as const,
-                amount
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${id}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id,
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: srdDamageTypeId('ACID'),
+                  scalingKind: 'NONE' as const,
+                  valueKind: 'FIXED' as const,
+                  amount
+                }
+              ]
+            }
+          ]
         }
       })
     }

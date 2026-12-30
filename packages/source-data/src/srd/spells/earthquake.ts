@@ -77,49 +77,52 @@ export const earthquake: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x2f0, 1),
-                // The prone saves (on cast and at the end of each of the caster's turns), the concentration
-                // save, fissures and structures are the GM's to rule from the description (D187a): a prone
-                // the engine applied would end with the Concentration that holds every effect of this spell.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Earthquake',
-                shape: {
-                  id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x220, 1),
-                  shapeKind: SHAPE_KIND.CIRCLE,
-                  radius: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x221, 1),
-                    order: 1,
-                    label: 'Shaking ground',
-                    // The ground in the area is difficult terrain.
-                    movementCostMultiplier: 2
-                  }
-                ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Tremors, fissures and structures',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The game places the area and rolls none of the spell's saving throws. When the spell is cast, each creature on the ground in the area that is concentrating makes a Constitution saving throw and loses its concentration on a failure. At the cast and at the end of each of the caster's turns spent concentrating, each creature on the ground in the area makes a Dexterity saving throw and is knocked prone on a failure. The GM also runs the fissures (1d6 of them at the start of the caster's next turn; a creature where one opens makes a Dexterity saving throw or falls in) and the structures (50 bludgeoning damage at the cast and at the start of each of the caster's turns; a creature near a collapse makes a Dexterity saving throw, taking 5d6 bludgeoning damage, falling prone and being buried on a failure, with a DC 20 Strength (Athletics) check as an action to escape, or half as much damage only on a success)."
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x2f0, 1),
+                  // The prone saves (on cast and at the end of each of the caster's turns), the concentration
+                  // save, fissures and structures are the GM's to rule from the description (D187a): a prone
+                  // the engine applied would end with the Concentration that holds every effect of this spell.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Earthquake',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x220, 1),
+                    shapeKind: SHAPE_KIND.CIRCLE,
+                    radius: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x221, 1),
+                      order: 1,
+                      label: 'Shaking ground',
+                      // The ground in the area is difficult terrain.
+                      movementCostMultiplier: 2
+                    }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.EARTHQUAKE, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Tremors, fissures and structures',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game places the area and rolls none of the spell's saving throws. When the spell is cast, each creature on the ground in the area that is concentrating makes a Constitution saving throw and loses its concentration on a failure. At the cast and at the end of each of the caster's turns spent concentrating, each creature on the ground in the area makes a Dexterity saving throw and is knocked prone on a failure. The GM also runs the fissures (1d6 of them at the start of the caster's next turn; a creature where one opens makes a Dexterity saving throw or falls in) and the structures (50 bludgeoning damage at the cast and at the start of each of the caster's turns; a creature near a collapse makes a Dexterity saving throw, taking 5d6 bludgeoning damage, falling prone and being buried on a failure, with a DC 20 Strength (Athletics) check as an action to escape, or half as much damage only on a success)."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

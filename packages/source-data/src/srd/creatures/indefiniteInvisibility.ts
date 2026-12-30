@@ -38,29 +38,32 @@ export function indefiniteInvisibilityEffect(input: {
         groupType: input.actionEndRuling ? S.PATH_GROUP_TYPE.SEQUENTIAL : S.PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: input.pathId + '__result',
-          resultKind: input.actionEndRuling ? ('SEQUENCE' as const) : ('SINGLE' as const),
-          maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
-          lifecycle: { endTriggers: [...input.endTriggers] },
-          outcomes: [
-            {
-              id: input.pathId,
-              effectKind: S.EFFECT_KIND.CONDITION,
-              conditionId: conditionTypeId('INVISIBLE')
-            },
-            ...(input.actionEndRuling
-              ? [
-                  {
-                    ...input.actionEndRuling,
-                    label: 'Other ways the invisibility ends',
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE
-                  }
-                ]
-              : [])
-          ]
-        }
+        results: [
+          {
+            id: input.pathId + '__result',
+            order: 1,
+            resultKind: input.actionEndRuling ? ('SEQUENCE' as const) : ('SINGLE' as const),
+            maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
+            lifecycle: { endTriggers: [...input.endTriggers] },
+            outcomes: [
+              {
+                id: input.pathId,
+                effectKind: S.EFFECT_KIND.CONDITION,
+                conditionId: conditionTypeId('INVISIBLE')
+              },
+              ...(input.actionEndRuling
+                ? [
+                    {
+                      ...input.actionEndRuling,
+                      label: 'Other ways the invisibility ends',
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE
+                    }
+                  ]
+                : [])
+            ]
+          }
+        ]
       }
     ]
   }

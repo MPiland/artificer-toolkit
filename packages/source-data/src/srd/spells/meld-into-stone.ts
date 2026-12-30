@@ -58,25 +58,28 @@ export const meldIntoStone: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MELD_INTO_STONE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MELD_INTO_STONE, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 8
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MELD_INTO_STONE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Meld Into Stone',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'You step into a stone object or surface large enough to fully contain your body, melding yourself and all the equipment you carry with the stone for the duration.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MELD_INTO_STONE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MELD_INTO_STONE, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 8
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MELD_INTO_STONE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Meld Into Stone',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'You step into a stone object or surface large enough to fully contain your body, melding yourself and all the equipment you carry with the stone for the duration.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

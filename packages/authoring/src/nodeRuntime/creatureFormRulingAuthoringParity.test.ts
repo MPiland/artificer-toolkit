@@ -25,7 +25,7 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
 const manualOutcomes = (effect: EffectAuthored | undefined) =>
   (effect?.paths ?? []).flatMap((path) =>
-    path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+    path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
   )
 
 const CREATURES: [string, CreatureAuthored, string, string][] = [

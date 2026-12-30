@@ -49,19 +49,22 @@ const steadyingWord: ClassFeature = {
           groupType: 'SINGLE',
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0xd14),
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: testUuid(0xd15),
-                effectKind: 'HEAL',
-                valueKind: 'FIXED',
-                scalingKind: 'NONE',
-                amount: FIXED_HEAL
-              }
-            ]
-          }
+          results: [
+            {
+              id: testUuid(0xd14),
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: testUuid(0xd15),
+                  effectKind: 'HEAL',
+                  valueKind: 'FIXED',
+                  scalingKind: 'NONE',
+                  amount: FIXED_HEAL
+                }
+              ]
+            }
+          ]
         }
       ]
     }

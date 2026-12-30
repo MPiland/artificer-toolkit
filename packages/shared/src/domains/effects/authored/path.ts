@@ -201,6 +201,7 @@ export type ResultBlockGateAuthored =
 
 export type ResultBlockAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthored> = {
   id: string
+  order: number // int
   resultKind: 'SINGLE' | 'SEQUENCE'
   /** UUID-backed System maintenance definition, when this result creates a maintained effect. */
   maintenanceDefinitionId?: string
@@ -226,14 +227,14 @@ export type PathChoiceOptionAuthored<TOutcome extends OutcomeAuthored = OutcomeA
     initiatorCheckInfluence?: string
     /** The option is offered only in an Encounter whose optional combat rules include this one. */
     requiresOptionalRule?: { definitionId: string }
-    resultBlock: ResultBlockAuthored<TOutcome>
+    resultBlocks: ResultBlockAuthored<TOutcome>[]
   }
 
-/** One tier of a hit-point path: its block resolves when the target's hit points are at most `atMost`. */
+/** One tier of a hit-point path: its blocks resolve when the target's hit points are at most `atMost`. */
 export type PathHitPointTierRowAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthored> =
   PathEntryBase & {
     atMost: number // int >= 1
-    resultBlock: ResultBlockAuthored<TOutcome>
+    resultBlocks: ResultBlockAuthored<TOutcome>[]
   }
 
 export type PathRollTableRowAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthored> =
@@ -243,7 +244,7 @@ export type PathRollTableRowAuthored<TOutcome extends OutcomeAuthored = OutcomeA
   } & (
       | {
           resolutionKind: 'RESULT'
-          resultBlock: ResultBlockAuthored<TOutcome>
+          resultBlocks: ResultBlockAuthored<TOutcome>[]
         }
       | {
           resolutionKind: 'REPEAT_TABLE'
@@ -294,18 +295,19 @@ export type EffectPathAuthored<
 > = EffectPathBaseAuthored<TTrigger> &
   (
     | {
+        /** Every block applies, in `order`. Under the other kinds one entry of `results` is picked. */
         selectionKind: 'FIXED'
-        resultBlock: ResultBlockAuthored<TOutcome>
+        results: ResultBlockAuthored<TOutcome>[]
       }
     | {
         selectionKind: 'CHOICE'
-        options: PathChoiceOptionAuthored<TOutcome>[]
+        results: PathChoiceOptionAuthored<TOutcome>[]
       }
     | {
         selectionKind: 'ROLL_TABLE'
         dieConfig: string
         rollTableKind: K
-        rows: PathRollTableRowAuthored<TOutcome>[]
+        results: PathRollTableRowAuthored<TOutcome>[]
       }
     | {
         /**
@@ -313,6 +315,6 @@ export type EffectPathAuthored<
          * current hit points satisfy. No satisfied row means no effect.
          */
         selectionKind: 'HIT_POINT_TIERS'
-        rows: PathHitPointTierRowAuthored<TOutcome>[]
+        results: PathHitPointTierRowAuthored<TOutcome>[]
       }
   )

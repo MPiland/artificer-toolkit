@@ -53,9 +53,7 @@ function feature(creature: CreatureAuthored, label: string) {
 /** Every outcome the creature feature authors, found by walking its effects and fixed paths. */
 function featureOutcomes(creature: CreatureAuthored, label: string) {
   return (feature(creature, label).effects ?? []).flatMap((effect) =>
-    effect.paths.flatMap((path) =>
-      path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
-    )
+    effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
   )
 }
 

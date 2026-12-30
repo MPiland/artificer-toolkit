@@ -64,20 +64,23 @@ export const fingerOfDeath: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('NECROTIC'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '7d8+30'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('NECROTIC'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '7d8+30'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x213, 1),
@@ -86,20 +89,23 @@ export const fingerOfDeath: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Raise the zombie',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'If this damage kills a humanoid, it rises at the start of your next turn as a zombie that is permanently under your command, following your verbal orders to the best of its ability.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Raise the zombie',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'If this damage kills a humanoid, it rises at the start of your next turn as a zombie that is permanently under your command, following your verbal orders to the best of its ability.'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x214, 1),
@@ -108,21 +114,24 @@ export const fingerOfDeath: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x214, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x214, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('NECROTIC'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '7d8+30'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FINGER_OF_DEATH, 0x214, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('NECROTIC'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '7d8+30'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

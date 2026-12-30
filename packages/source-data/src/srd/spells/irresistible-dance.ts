@@ -109,30 +109,33 @@ export const irresistibleDance: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x215, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: { modifiers: danceModifiers }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x215, 2),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Dance rulings',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "A creature that can't be charmed is immune to this spell. As an action, the dancing creature makes a Wisdom saving throw against your spell save DC to regain control of itself; on a success the spell ends."
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x215, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: { modifiers: danceModifiers }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.IRRESISTIBLE_DANCE, 0x215, 2),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Dance rulings',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "A creature that can't be charmed is immune to this spell. As an action, the dancing creature makes a Wisdom saving throw against your spell save DC to regain control of itself; on a success the spell ends."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

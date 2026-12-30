@@ -83,26 +83,29 @@ export const colorSpray: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.COLOR_SPRAY, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            // The spell lasts 1 round: until the end of the caster's next turn.
-            duration: {
-              id: spellChildId(SPELL_IDS.COLOR_SPRAY, 0x214, 1),
-              durationKind: DURATION_KIND.ROUND,
-              amount: 1
-            },
-            lifecycle: {
-              turnAnchor: { actor: 'SOURCE' as const, boundary: 'END_OF_TURN' as const }
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.COLOR_SPRAY, 0x213, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('BLINDED')
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.COLOR_SPRAY, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              // The spell lasts 1 round: until the end of the caster's next turn.
+              duration: {
+                id: spellChildId(SPELL_IDS.COLOR_SPRAY, 0x214, 1),
+                durationKind: DURATION_KIND.ROUND,
+                amount: 1
+              },
+              lifecycle: {
+                turnAnchor: { actor: 'SOURCE' as const, boundary: 'END_OF_TURN' as const }
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.COLOR_SPRAY, 0x213, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('BLINDED')
+                }
+              ]
+            }
+          ]
         }
       ]
     }

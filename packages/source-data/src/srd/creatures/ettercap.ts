@@ -111,42 +111,45 @@ export const ettercap: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(99, 903),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(99, 904),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(99, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+2'
+              results: [
+                {
+                  id: S.actionId(99, 903),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(99, 904),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  {
-                    id: S.actionId(99, 14),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('POISON'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8'
-                  },
-                  S.conditionSave({
-                    id: S.actionId(99, 7),
-                    savingThrowId: S.actionId(99, 901),
-                    ability: 'CONSTITUTION',
-                    dc: 11,
-                    conditionOutcomeId: S.actionId(99, 902),
-                    conditionId: conditionTypeId('POISONED'),
-                    repeatsAtTurnEnd: true
-                  })
-                ]
-              }
+                  outcomes: [
+                    {
+                      id: S.actionId(99, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+2'
+                    },
+                    {
+                      id: S.actionId(99, 14),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('POISON'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8'
+                    },
+                    S.conditionSave({
+                      id: S.actionId(99, 7),
+                      savingThrowId: S.actionId(99, 901),
+                      ability: 'CONSTITUTION',
+                      dc: 11,
+                      conditionOutcomeId: S.actionId(99, 902),
+                      conditionId: conditionTypeId('POISONED'),
+                      repeatsAtTurnEnd: true
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -188,20 +191,23 @@ export const ettercap: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(99, 10) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(99, 10),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d4+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(99, 10) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(99, 10),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d4+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -247,16 +253,19 @@ export const ettercap: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(99, 13) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: webbingOutcomes(99, {
-                  escapeDc: 11,
-                  largestTarget: 'LARGE',
-                  destroyedRuling:
-                    'The effect also ends if the webbing is destroyed. The webbing has AC 10, 5 hit points, vulnerability to fire damage, and immunity to bludgeoning, poison, and psychic damage. When it is destroyed, the GM ends the hold.'
-                })
-              }
+              results: [
+                {
+                  id: S.actionId(99, 13) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: webbingOutcomes(99, {
+                    escapeDc: 11,
+                    largestTarget: 'LARGE',
+                    destroyedRuling:
+                      'The effect also ends if the webbing is destroyed. The webbing has AC 10, 5 hit points, vulnerability to fire damage, and immunity to bludgeoning, poison, and psychic damage. When it is destroyed, the GM ends the hold.'
+                  })
+                }
+              ]
             }
           ]
         }

@@ -63,37 +63,40 @@ export const mageHand: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MAGE_HAND, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MAGE_HAND, 0x213, 1),
-              durationKind: 'MINUTE',
-              amount: 1
-            },
-            // Using the hand, its 30-foot leash, dismissing it and ending it by casting the spell
-            // again are GM rulings (D187a); moving it is an ordinary token move.
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MAGE_HAND, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                statBlock: {
-                  // The SRD names no size; the hand is drawn in one 5-foot square.
-                  size: SIZE_CODE.MEDIUM,
-                  speeds: [
-                    {
-                      speedId: flySpeedId,
-                      amount: 30,
-                      unit: MEASUREMENT_UNIT_CODE.FEET
-                    }
-                  ],
-                  damageabilityKind: 'INVULNERABLE',
-                  occupiesSpace: false
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MAGE_HAND, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MAGE_HAND, 0x213, 1),
+                durationKind: 'MINUTE',
+                amount: 1
+              },
+              // Using the hand, its 30-foot leash, dismissing it and ending it by casting the spell
+              // again are GM rulings (D187a); moving it is an ordinary token move.
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MAGE_HAND, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  statBlock: {
+                    // The SRD names no size; the hand is drawn in one 5-foot square.
+                    size: SIZE_CODE.MEDIUM,
+                    speeds: [
+                      {
+                        speedId: flySpeedId,
+                        amount: 30,
+                        unit: MEASUREMENT_UNIT_CODE.FEET
+                      }
+                    ],
+                    damageabilityKind: 'INVULNERABLE',
+                    occupiesSpace: false
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

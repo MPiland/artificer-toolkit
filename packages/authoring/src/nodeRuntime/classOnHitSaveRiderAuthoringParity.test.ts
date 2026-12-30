@@ -36,7 +36,7 @@ function feature(record: ClassAuthored, label: string): FeatureAuthored {
 
 function riderSave(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths?.[0]
-  const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (outcome?.effectKind !== 'FOLLOW_UP_SAVE')
     throw new Error('Stunning Strike must author a follow-up save.')
   return outcome

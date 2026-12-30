@@ -80,29 +80,32 @@ export const mastiff: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(193, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(193, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+1'
-                  },
-                  S.conditionSave({
-                    id: S.actionId(193, 4),
-                    savingThrowId: S.actionId(193, 901),
-                    ability: 'STRENGTH',
-                    dc: 11,
-                    conditionOutcomeId: S.actionId(193, 902),
-                    conditionId: conditionTypeId('PRONE'),
-                    repeatsAtTurnEnd: false
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(193, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(193, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+1'
+                    },
+                    S.conditionSave({
+                      id: S.actionId(193, 4),
+                      savingThrowId: S.actionId(193, 901),
+                      ability: 'STRENGTH',
+                      dc: 11,
+                      conditionOutcomeId: S.actionId(193, 902),
+                      conditionId: conditionTypeId('PRONE'),
+                      repeatsAtTurnEnd: false
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

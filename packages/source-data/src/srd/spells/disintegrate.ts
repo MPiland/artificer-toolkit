@@ -65,46 +65,49 @@ export const disintegrate: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FORCE'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 2),
-                    level: 6,
-                    order: 1,
-                    diceConfig: '10d6+40'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 3),
-                    level: 7,
-                    order: 2,
-                    diceConfig: '13d6+40'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 4),
-                    level: 8,
-                    order: 3,
-                    diceConfig: '16d6+40'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 5),
-                    level: 9,
-                    order: 4,
-                    diceConfig: '19d6+40'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FORCE'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 2),
+                      level: 6,
+                      order: 1,
+                      diceConfig: '10d6+40'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 3),
+                      level: 7,
+                      order: 2,
+                      diceConfig: '13d6+40'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 4),
+                      level: 8,
+                      order: 3,
+                      diceConfig: '16d6+40'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.DISINTEGRATE, 0x212, 5),
+                      level: 9,
+                      order: 4,
+                      diceConfig: '19d6+40'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

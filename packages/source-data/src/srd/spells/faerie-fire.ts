@@ -80,35 +80,38 @@ export const faerieFire: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                // "Any attack roll against an affected creature or object has advantage."
-                id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x216, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
-                    id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x217, index + 1),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
-                    domain: { attackDomain, requiresHolderSeesAttacker: false },
-                    modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                    payload: { influence: 'ADVANTAGE' },
-                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    order: index + 1
-                  }))
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  // "Any attack roll against an affected creature or object has advantage."
+                  id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x216, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
+                      id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x217, index + 1),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
+                      domain: { attackDomain, requiresHolderSeesAttacker: false },
+                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                      payload: { influence: 'ADVANTAGE' },
+                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      order: index + 1
+                    }))
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         },
         {
           // The ruling sits on its own path: the grant's path holds only what its duration counts.
@@ -118,20 +121,23 @@ export const faerieFire: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 2) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x218, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Outlined in light',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The game gives every attack roll against an affected creature advantage. An attacker that can't see the creature does not get it: the GM removes the advantage from that roll. An affected creature also can't benefit from being invisible and sheds dim light in a 10-foot radius, and each object in the area is outlined the same way with no saving throw: the GM applies these."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x213, 2) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x218, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Outlined in light',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game gives every attack roll against an affected creature advantage. An attacker that can't see the creature does not get it: the GM removes the advantage from that roll. An affected creature also can't benefit from being invisible and sheds dim light in a 10-foot radius, and each object in the area is outlined the same way with no saving throw: the GM applies these."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -80,110 +80,116 @@ export const blackTentacles: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Black Tentacles',
-                shape: {
-                  id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x220, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x221, 1),
-                    order: 1,
-                    label: 'Enter the tentacles',
-                    interactionKinds: [
-                      'ENTER_OR_PASS_THROUGH' as const,
-                      'START_TURN_IN_SPACE' as const
-                    ],
-                    // The area is difficult terrain.
-                    movementCostMultiplier: 2,
-                    maxApplicationsPerTurn: 1,
-                    behaviors: [
-                      {
-                        id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x222, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: TRIGGER.SAVING_THROW,
-                          savingThrow: {
-                            id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x223, 1),
-                            dcMethod: 'SOURCE_SAVE_DC' as const,
-                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Black Tentacles',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x220, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x221, 1),
+                      order: 1,
+                      label: 'Enter the tentacles',
+                      interactionKinds: [
+                        'ENTER_OR_PASS_THROUGH' as const,
+                        'START_TURN_IN_SPACE' as const
+                      ],
+                      // The area is difficult terrain.
+                      movementCostMultiplier: 2,
+                      maxApplicationsPerTurn: 1,
+                      behaviors: [
+                        {
+                          id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x222, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: TRIGGER.SAVING_THROW,
+                            savingThrow: {
+                              id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x223, 1),
+                              dcMethod: 'SOURCE_SAVE_DC' as const,
+                              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+                            },
+                            range: {
+                              id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x224, 1),
+                              rangeKind: RANGE_KIND.SELF
+                            }
                           },
-                          range: {
-                            id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x224, 1),
-                            rangeKind: RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x225, 1),
-                            order: 1,
-                            pathCode: PATH_CODE.ON_SAVE_FAIL,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x225, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              lifecycle: {
-                                heldBySource: true,
-                                escape: {
-                                  activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
-                                  checks: {
-                                    skillIds: [],
-                                    abilityDefinitionIds: [
-                                      SRD_ABILITY_DEFINITION_IDS.STRENGTH,
-                                      SRD_ABILITY_DEFINITION_IDS.DEXTERITY
-                                    ]
+                          paths: [
+                            {
+                              id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x225, 1),
+                              order: 1,
+                              pathCode: PATH_CODE.ON_SAVE_FAIL,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x225, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  lifecycle: {
+                                    heldBySource: true,
+                                    escape: {
+                                      activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
+                                      checks: {
+                                        skillIds: [],
+                                        abilityDefinitionIds: [
+                                          SRD_ABILITY_DEFINITION_IDS.STRENGTH,
+                                          SRD_ABILITY_DEFINITION_IDS.DEXTERITY
+                                        ]
+                                      },
+                                      dc: { kind: 'SOURCE_SAVE_DC' as const }
+                                    }
                                   },
-                                  dc: { kind: 'SOURCE_SAVE_DC' as const }
-                                }
-                              },
-                              outcomes: [
-                                {
-                                  id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x226, 1),
-                                  effectKind: EFFECT_KIND.DAMAGE,
-                                  damageTypeId: damageTypeId('BLUDGEONING'),
-                                  valueKind: DAMAGE_VALUE_KIND.DICE,
-                                  scalingKind: SCALING.NONE,
-                                  diceConfig: '3d6'
-                                },
-                                {
-                                  id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x227, 1),
-                                  effectKind: EFFECT_KIND.CONDITION,
-                                  conditionId: conditionTypeId('RESTRAINED')
-                                },
-                                {
-                                  id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x228, 1),
-                                  effectKind: EFFECT_KIND.MOVEMENT_RULE,
-                                  ruleKind: 'STOP_CURRENT_MOVEMENT' as const
+                                  outcomes: [
+                                    {
+                                      id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x226, 1),
+                                      effectKind: EFFECT_KIND.DAMAGE,
+                                      damageTypeId: damageTypeId('BLUDGEONING'),
+                                      valueKind: DAMAGE_VALUE_KIND.DICE,
+                                      scalingKind: SCALING.NONE,
+                                      diceConfig: '3d6'
+                                    },
+                                    {
+                                      id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x227, 1),
+                                      effectKind: EFFECT_KIND.CONDITION,
+                                      conditionId: conditionTypeId('RESTRAINED')
+                                    },
+                                    {
+                                      id: spellChildId(SPELL_IDS.BLACK_TENTACLES, 0x228, 1),
+                                      effectKind: EFFECT_KIND.MOVEMENT_RULE,
+                                      ruleKind: 'STOP_CURRENT_MOVEMENT' as const
+                                    }
+                                  ]
                                 }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -15,7 +15,7 @@ type ActionRoom = Awaited<ReturnType<typeof actionRoom>>
 export function choiceOptionIdOf(spell: SpellAuthored, label: string) {
   const path = spell.effects?.[0]?.paths[0]
   const option =
-    path?.selectionKind === 'CHOICE' ? path.options.find((each) => each.label === label) : undefined
+    path?.selectionKind === 'CHOICE' ? path.results.find((each) => each.label === label) : undefined
   if (!option) throw new Error(`${spell.label} must offer the zone option ${label}.`)
   return option.id
 }

@@ -54,26 +54,29 @@ export const reincarnate: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.REINCARNATE, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.REINCARNATE, 0x2f0, 1),
-                effectKind: EFFECT_KIND.REVIVE,
-                valueKind: 'FIXED' as const,
-                amount: 1
-              },
-              {
-                id: spellChildId(SPELL_IDS.REINCARNATE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Choose the New Form',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'The GM rolls a d100 and consults the following table to determine what form the creature takes when restored to life, or the GM chooses a form.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.REINCARNATE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.REINCARNATE, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.REVIVE,
+                  valueKind: 'FIXED' as const,
+                  amount: 1
+                },
+                {
+                  id: spellChildId(SPELL_IDS.REINCARNATE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Choose the New Form',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The GM rolls a d100 and consults the following table to determine what form the creature takes when restored to life, or the GM chooses a form.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

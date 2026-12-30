@@ -52,7 +52,9 @@ function authoredIds(value: unknown): string[] {
 const biteDamageTypeId = (() => {
   const [outcome] =
     creatureFeature(attackBite, 'Bite').effects?.flatMap((effect) =>
-      effect.paths.flatMap((path) => ('resultBlock' in path ? path.resultBlock.outcomes : []))
+      effect.paths.flatMap((path) =>
+        path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []
+      )
     ) ?? []
   if (outcome?.effectKind !== 'DAMAGE') throw new Error('Expected Bite damage.')
   return outcome.damageTypeId
@@ -103,20 +105,23 @@ const backlashBurster = (() => {
                 groupType: PATH_GROUP_TYPE.SINGLE,
                 originKind: 'SOURCE',
                 selectionKind: 'FIXED',
-                resultBlock: {
-                  id: testUuid(0x9cb),
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: testUuid(0x9cc),
-                      effectKind: EFFECT_KIND.DAMAGE,
-                      damageTypeId: biteDamageTypeId,
-                      valueKind: 'FIXED',
-                      scalingKind: 'NONE',
-                      amount: 5
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    id: testUuid(0x9cb),
+                    order: 1,
+                    resultKind: 'SINGLE',
+                    outcomes: [
+                      {
+                        id: testUuid(0x9cc),
+                        effectKind: EFFECT_KIND.DAMAGE,
+                        damageTypeId: biteDamageTypeId,
+                        valueKind: 'FIXED',
+                        scalingKind: 'NONE',
+                        amount: 5
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

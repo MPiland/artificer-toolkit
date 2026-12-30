@@ -58,28 +58,31 @@ export const teleport: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.TELEPORT, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TELEPORT, 0x2f0, 1),
-                // The travelers leave the Encounter for a place the table does not model; the
-                // familiarity table, the mishap damage and the object variant are the GM's.
-                effectKind: EFFECT_KIND.TELEPORT,
-                targetKind: 'CHOSEN_CREATURES',
-                destinationKind: 'SPECIAL'
-              },
-              {
-                id: spellChildId(SPELL_IDS.TELEPORT, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve the Destination',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'Your familiarity with the destination determines whether you arrive there successfully.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.TELEPORT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.TELEPORT, 0x2f0, 1),
+                  // The travelers leave the Encounter for a place the table does not model; the
+                  // familiarity table, the mishap damage and the object variant are the GM's.
+                  effectKind: EFFECT_KIND.TELEPORT,
+                  targetKind: 'CHOSEN_CREATURES',
+                  destinationKind: 'SPECIAL'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.TELEPORT, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve the Destination',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'Your familiarity with the destination determines whether you arrive there successfully.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

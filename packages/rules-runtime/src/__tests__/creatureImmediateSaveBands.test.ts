@@ -23,7 +23,7 @@ type FixedPath = Extract<
   { selectionKind: 'FIXED' }
 >
 type FollowUpSave = Extract<
-  FixedPath['resultBlock']['outcomes'][number],
+  FixedPath['results'][number]['outcomes'][number],
   { effectKind: 'FOLLOW_UP_SAVE' }
 >
 
@@ -43,12 +43,14 @@ function spiderWithBiteSave(rewrite: (save: FollowUpSave) => FollowUpSave): Crea
                   ? path
                   : {
                       ...path,
-                      resultBlock: {
-                        ...path.resultBlock,
-                        outcomes: path.resultBlock.outcomes.map((outcome) =>
-                          outcome.effectKind === 'FOLLOW_UP_SAVE' ? rewrite(outcome) : outcome
-                        )
-                      }
+                      results: [
+                        {
+                          ...path.results[0],
+                          outcomes: path.results[0].outcomes.map((outcome) =>
+                            outcome.effectKind === 'FOLLOW_UP_SAVE' ? rewrite(outcome) : outcome
+                          )
+                        }
+                      ]
                     }
               )
             }))

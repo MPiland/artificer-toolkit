@@ -74,17 +74,20 @@ export function protectionReactionEffect(ids: {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: ids.result,
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: ids.outcome,
-              effectKind: EFFECT_KIND.IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL,
-              rollMode: 'DISADVANTAGE'
-            }
-          ]
-        }
+        results: [
+          {
+            id: ids.result,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: ids.outcome,
+                effectKind: EFFECT_KIND.IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL,
+                rollMode: 'DISADVANTAGE'
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -93,7 +96,7 @@ export function protectionReactionEffect(ids: {
 type FixedResultBlock = Extract<
   EffectAuthored['paths'][number],
   { selectionKind: 'FIXED' }
->['resultBlock']
+>['results'][number]
 
 /**
  * A self-targeted action with one outcome: one that lasts until an authored lifecycle event ends it
@@ -129,12 +132,15 @@ export function selfActionEffect(input: {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: input.ids.result,
-          resultKind: 'SINGLE',
-          ...(input.lifecycle ? { lifecycle: input.lifecycle } : {}),
-          outcomes: [input.outcome]
-        }
+        results: [
+          {
+            id: input.ids.result,
+            order: 1,
+            resultKind: 'SINGLE',
+            ...(input.lifecycle ? { lifecycle: input.lifecycle } : {}),
+            outcomes: [input.outcome]
+          }
+        ]
       }
     ]
   }
@@ -190,19 +196,22 @@ export function gmRulingEffect(input: {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: input.ids.result,
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: input.ids.outcome,
-              effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-              label: input.label,
-              reasonCode: input.reasonCode,
-              instructions: input.instructions
-            }
-          ]
-        }
+        results: [
+          {
+            id: input.ids.result,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: input.ids.outcome,
+                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                label: input.label,
+                reasonCode: input.reasonCode,
+                instructions: input.instructions
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -499,38 +508,41 @@ export function incomingDamageReactionEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${ids.path}__result`,
-          resultKind: 'SINGLE',
-          duration: { id: ids.duration, durationKind: DURATION_KIND.ROUND, amount: 1 },
-          lifecycle: {
-            turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
-            endTriggers: [
-              { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
-            ]
-          },
-          outcomes: [
-            {
-              id: ids.outcome,
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: {
-                modifiers: [
-                  {
-                    id: ids.grant,
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.INCOMING_DAMAGE,
-                    domain: {},
-                    modifierKind: MODIFIER_KIND.ENABLE,
-                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    payload: reaction.payload,
-                    order: 1
-                  }
-                ]
+        results: [
+          {
+            id: `${ids.path}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: ids.duration, durationKind: DURATION_KIND.ROUND, amount: 1 },
+            lifecycle: {
+              turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
+              endTriggers: [
+                { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
+              ]
+            },
+            outcomes: [
+              {
+                id: ids.outcome,
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: [
+                    {
+                      id: ids.grant,
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.INCOMING_DAMAGE,
+                      domain: {},
+                      modifierKind: MODIFIER_KIND.ENABLE,
+                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      payload: reaction.payload,
+                      order: 1
+                    }
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }

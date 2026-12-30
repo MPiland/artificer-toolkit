@@ -44,8 +44,8 @@ function pick(creature: CreatureAuthored, label: string) {
 
 /** The grapple option of a pick, whose relationship carries the escape DC. */
 function grappleOption(creature: CreatureAuthored, label: string) {
-  const option = pick(creature, label).options.find((value) => value.label === 'Grapple')
-  const grapple = option?.resultBlock.outcomes[0]
+  const option = pick(creature, label).results.find((value) => value.label === 'Grapple')
+  const grapple = option?.resultBlocks[0].outcomes[0]
   if (grapple?.effectKind !== 'ACTOR_RELATIONSHIP')
     throw new Error(`${creature.label} must author a grapple option.`)
   return grapple
@@ -58,7 +58,7 @@ describe('a creature’s damage-or-grapple attack through the creature node map 
       expect(
         JSON.stringify(creature.features?.find(({ label }) => label === feature))
       ).not.toContain('CLOSED_RULE')
-      expect(pick(creature, feature).options.map(({ label }) => label)).toEqual([
+      expect(pick(creature, feature).results.map(({ label }) => label)).toEqual([
         'Damage',
         'Grapple'
       ])

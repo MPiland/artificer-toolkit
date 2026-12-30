@@ -112,18 +112,21 @@ function authoredReactionBite(input: {
     groupType: 'SINGLE' as const,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: crypto.randomUUID(),
-      resultKind: 'SINGLE' as const,
-      outcomes: [outcome],
-      ...(input.save?.maintenanceDefinitionId
-        ? {
-            maintenanceDefinitionId: input.save.maintenanceDefinitionId,
-            duration: { id: crypto.randomUUID(), durationKind: 'ROUND' as const, amount: 3 },
-            lifecycle: { recurringKind: 'START_OF_TURN' as const }
-          }
-        : {})
-    }
+    results: [
+      {
+        id: crypto.randomUUID(),
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [outcome],
+        ...(input.save?.maintenanceDefinitionId
+          ? {
+              maintenanceDefinitionId: input.save.maintenanceDefinitionId,
+              duration: { id: crypto.randomUUID(), durationKind: 'ROUND' as const, amount: 3 },
+              lifecycle: { recurringKind: 'START_OF_TURN' as const }
+            }
+          : {})
+      }
+    ]
   })
   return {
     id: crypto.randomUUID(),

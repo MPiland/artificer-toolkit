@@ -178,23 +178,26 @@ export const bestowCurse: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: curses.map((curse, index) => ({
+          results: curses.map((curse, index) => ({
             id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x220, index + 1),
             order: index + 1,
             label: curse.label,
             description: curse.description,
-            resultBlock: {
-              id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x221, index + 1),
-              resultKind: 'SINGLE' as const,
-              duration: {
-                id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x222, index + 1),
-                durationKind: DURATION_KIND.MINUTE,
-                amount: 1
-              },
-              outcomes: [
-                { id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x223, index + 1), ...curse.outcome }
-              ]
-            }
+            resultBlocks: [
+              {
+                id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x221, index + 1),
+                order: 1,
+                resultKind: 'SINGLE' as const,
+                duration: {
+                  id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x222, index + 1),
+                  durationKind: DURATION_KIND.MINUTE,
+                  amount: 1
+                },
+                outcomes: [
+                  { id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x223, index + 1), ...curse.outcome }
+                ]
+              }
+            ]
           }))
         }
       ]

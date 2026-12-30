@@ -72,27 +72,30 @@ export const banishment: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.BANISHMENT, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.BANISHMENT, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.BANISHMENT, 0x212, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('INCAPACITATED')
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.BANISHMENT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.BANISHMENT, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.BANISHMENT, 0x215, 1),
-                effectKind: EFFECT_KIND.REMOVE_FROM_PLAY,
-                keepsTurn: false
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.BANISHMENT, 0x212, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('INCAPACITATED')
+                },
+                {
+                  id: spellChildId(SPELL_IDS.BANISHMENT, 0x215, 1),
+                  effectKind: EFFECT_KIND.REMOVE_FROM_PLAY,
+                  keepsTurn: false
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -224,10 +224,10 @@ describe('standing effects (SPELLS-31.2)', () => {
       effects: feature.effects?.map((effect) => ({
         ...effect,
         paths: effect.paths.map((path) =>
-          'resultBlock' in path
+          path.selectionKind === 'FIXED'
             ? {
                 ...path,
-                resultBlock: { ...path.resultBlock, lifecycle: { returnsOn: 'LONG_REST' as const } }
+                results: [{ ...path.results[0], lifecycle: { returnsOn: 'LONG_REST' as const } }]
               }
             : path
         )

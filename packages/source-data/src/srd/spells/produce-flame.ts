@@ -62,34 +62,37 @@ export const produceFlame: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PRODUCE_FLAME, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PRODUCE_FLAME, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            // The flame stays in your hand for the duration: on a later turn you can use your action to hurl it.
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PRODUCE_FLAME, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PRODUCE_FLAME, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              // The flame stays in your hand for the duration: on a later turn you can use your action to hurl it.
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH' as const,
+                    offeredTo: 'SOURCE' as const,
+                    activation: ACTIVATION_CODE.ACTION,
+                    effectId: HURL_EFFECT_ID,
+                    target: 'INVOCATION' as const
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH' as const,
-                  offeredTo: 'SOURCE' as const,
-                  activation: ACTIVATION_CODE.ACTION,
-                  effectId: HURL_EFFECT_ID,
-                  target: 'INVOCATION' as const
+                  id: spellChildId(SPELL_IDS.PRODUCE_FLAME, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PRODUCE_FLAME, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -122,26 +125,29 @@ export const produceFlame: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PRODUCE_FLAME, HURL_PATH_KEY, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PRODUCE_FLAME, HURL_PATH_KEY, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
-                levels: [1, 5, 11, 17].map((level, index) => ({
-                  id: spellChildId(SPELL_IDS.PRODUCE_FLAME, HURL_PATH_KEY, 2 + index),
-                  level,
-                  order: index + 1,
-                  diceConfig: `${index + 1}d8`
-                }))
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PRODUCE_FLAME, HURL_PATH_KEY, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PRODUCE_FLAME, HURL_PATH_KEY, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
+                  levels: [1, 5, 11, 17].map((level, index) => ({
+                    id: spellChildId(SPELL_IDS.PRODUCE_FLAME, HURL_PATH_KEY, 2 + index),
+                    level,
+                    order: index + 1,
+                    diceConfig: `${index + 1}d8`
+                  }))
+                }
+              ]
+            }
+          ]
         }
       ]
     }

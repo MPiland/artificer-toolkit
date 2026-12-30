@@ -34,7 +34,7 @@ function peerlessSkill(record: ClassAuthored): FeatureAuthored {
 
 function rulingOutcome(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }
 
 /** A homebrew Peerless Skill the way the Builder authors it: available earlier, adding to saves. */

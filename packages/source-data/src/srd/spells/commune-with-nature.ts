@@ -52,20 +52,23 @@ export const communeWithNature: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.COMMUNE_WITH_NATURE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.COMMUNE_WITH_NATURE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Reveal Natural Knowledge',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'You instantly gain knowledge of up to three facts of your choice about any of the following subjects as they relate to the area:'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.COMMUNE_WITH_NATURE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.COMMUNE_WITH_NATURE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Reveal Natural Knowledge',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'You instantly gain knowledge of up to three facts of your choice about any of the following subjects as they relate to the area:'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

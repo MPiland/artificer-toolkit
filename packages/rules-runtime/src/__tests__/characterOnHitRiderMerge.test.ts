@@ -38,20 +38,23 @@ function attack(
       groupType: 'SINGLE',
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: testUuid(0xb30 + index),
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: testUuid(0xb40 + index),
-            effectKind: 'DAMAGE',
-            damageTypeId: entry.damageTypeId,
-            valueKind: 'FIXED',
-            scalingKind: 'NONE',
-            amount: 1
-          }
-        ]
-      }
+      results: [
+        {
+          id: testUuid(0xb30 + index),
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: testUuid(0xb40 + index),
+              effectKind: 'DAMAGE',
+              damageTypeId: entry.damageTypeId,
+              valueKind: 'FIXED',
+              scalingKind: 'NONE',
+              amount: 1
+            }
+          ]
+        }
+      ]
     }))
   }
   return compileEffect(effect)

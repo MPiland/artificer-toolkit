@@ -70,57 +70,60 @@ export const spiritualWeapon: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // The caster attacks through the weapon, measured from it: free once on the cast turn,
-            // then as a bonus action. Moving it with that bonus action, and ending it by casting the
-            // spell again, are GM rulings (D190a).
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // The caster attacks through the weapon, measured from it: free once on the cast turn,
+              // then as a bonus action. Moving it with that bonus action, and ending it by casting the
+              // spell again, are GM rulings (D190a).
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH' as const,
+                    offeredTo: 'SOURCE' as const,
+                    activation: ACTIVATION_CODE.BONUS_ACTION,
+                    effectId: ATTACK_EFFECT_ID,
+                    target: 'INVOCATION' as const,
+                    origin: 'CONJURED' as const,
+                    castTurnUse: 'FREE_ONCE' as const
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH' as const,
-                  offeredTo: 'SOURCE' as const,
-                  activation: ACTIVATION_CODE.BONUS_ACTION,
-                  effectId: ATTACK_EFFECT_ID,
-                  target: 'INVOCATION' as const,
-                  origin: 'CONJURED' as const,
-                  castTurnUse: 'FREE_ONCE' as const
+                  id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  label: 'Spiritual Weapon',
+                  statBlock: {
+                    // The SRD names no size; the weapon is drawn in one 5-foot square.
+                    size: SIZE_CODE.MEDIUM,
+                    speeds: [
+                      {
+                        speedId: flySpeedId,
+                        amount: 20,
+                        unit: MEASUREMENT_UNIT_CODE.FEET
+                      }
+                    ],
+                    damageabilityKind: 'INVULNERABLE',
+                    occupiesSpace: false
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x215, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x214, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                label: 'Spiritual Weapon',
-                statBlock: {
-                  // The SRD names no size; the weapon is drawn in one 5-foot square.
-                  size: SIZE_CODE.MEDIUM,
-                  speeds: [
-                    {
-                      speedId: flySpeedId,
-                      amount: 20,
-                      unit: MEASUREMENT_UNIT_CODE.FEET
-                    }
-                  ],
-                  damageabilityKind: 'INVULNERABLE',
-                  occupiesSpace: false
-                }
-              },
-              {
-                id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x215, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -153,35 +156,38 @@ export const spiritualWeapon: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x244, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x245, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FORCE'),
-                valueKind: 'DICE' as const,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                // 1d8, and 1d8 more for every two slot levels above 2nd.
-                levels: Array.from({ length: 8 }, (_, index) => ({
-                  id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x246, index + 1),
-                  level: index + 2,
-                  order: index + 1,
-                  diceConfig: `${1 + Math.floor(index / 2)}d8`
-                })),
-                bonuses: [
-                  {
-                    id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x247, 1),
-                    bonusKind: 'ABILITY_BONUS' as const,
-                    ability: SPELLCASTING_ABILITY_REFERENCE,
-                    order: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x244, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x245, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FORCE'),
+                  valueKind: 'DICE' as const,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  // 1d8, and 1d8 more for every two slot levels above 2nd.
+                  levels: Array.from({ length: 8 }, (_, index) => ({
+                    id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x246, index + 1),
+                    level: index + 2,
+                    order: index + 1,
+                    diceConfig: `${1 + Math.floor(index / 2)}d8`
+                  })),
+                  bonuses: [
+                    {
+                      id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x247, 1),
+                      bonusKind: 'ABILITY_BONUS' as const,
+                      ability: SPELLCASTING_ABILITY_REFERENCE,
+                      order: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

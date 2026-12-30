@@ -58,25 +58,28 @@ export const projectImage: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PROJECT_IMAGE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PROJECT_IMAGE, 0x202, 1),
-              durationKind: DURATION_KIND.DAY,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PROJECT_IMAGE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Run the Illusory Double',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The GM places and moves the caster's illusory copy, switches the caster's senses to it, lets the caster cast spells as if from it, and resolves the Investigation check against the spell save DC that reveals it."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PROJECT_IMAGE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PROJECT_IMAGE, 0x202, 1),
+                durationKind: DURATION_KIND.DAY,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PROJECT_IMAGE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Run the Illusory Double',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The GM places and moves the caster's illusory copy, switches the caster's senses to it, lets the caster cast spells as if from it, and resolves the Investigation check against the spell save DC that reveals it."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

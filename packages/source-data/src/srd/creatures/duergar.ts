@@ -62,20 +62,23 @@ function weaponAttackOption(input: {
             groupType: S.PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            resultBlock: {
-              id: S.actionId(3450, input.pathId) + '__result',
-              resultKind: 'SINGLE' as const,
-              outcomes: [
-                {
-                  id: S.actionId(3450, input.pathId),
-                  effectKind: S.EFFECT_KIND.DAMAGE,
-                  damageTypeId: S.damageTypeId('PIERCING'),
-                  valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                  scalingKind: S.SCALING.NONE,
-                  diceConfig: input.diceConfig
-                }
-              ]
-            }
+            results: [
+              {
+                id: S.actionId(3450, input.pathId) + '__result',
+                order: 1,
+                resultKind: 'SINGLE' as const,
+                outcomes: [
+                  {
+                    id: S.actionId(3450, input.pathId),
+                    effectKind: S.EFFECT_KIND.DAMAGE,
+                    damageTypeId: S.damageTypeId('PIERCING'),
+                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                    scalingKind: S.SCALING.NONE,
+                    diceConfig: input.diceConfig
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
@@ -178,20 +181,23 @@ export const duergar: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3450, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(3450, 3),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Enlarge',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'For 1 minute the duergar and what it wears or carries become Large (or the largest size the space allows), and it makes Strength checks and Strength saving throws with advantage. The doubled Strength weapon damage dice are already in its attacks.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(3450, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(3450, 3),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Enlarge',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'For 1 minute the duergar and what it wears or carries become Large (or the largest size the space allows), and it makes Strength checks and Strength saving throws with advantage. The doubled Strength weapon damage dice are already in its attacks.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -328,28 +334,35 @@ export const duergar: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(3450, 15) + '__result',
-                resultKind: 'SINGLE' as const,
-                duration: {
-                  id: S.actionId(3450, 16),
-                  durationKind: DURATION_KIND.HOUR,
-                  amount: 1
-                },
-                lifecycle: {
-                  endTriggers: [
-                    { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_ATTACK_ROLL' },
-                    { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_CAST_SPELL' }
+              results: [
+                {
+                  id: S.actionId(3450, 15) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  duration: {
+                    id: S.actionId(3450, 16),
+                    durationKind: DURATION_KIND.HOUR,
+                    amount: 1
+                  },
+                  lifecycle: {
+                    endTriggers: [
+                      {
+                        event: 'LIFECYCLE' as const,
+                        timing: 'END' as const,
+                        code: 'ON_ATTACK_ROLL'
+                      },
+                      { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_CAST_SPELL' }
+                    ]
+                  },
+                  outcomes: [
+                    {
+                      id: S.actionId(3450, 15),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('INVISIBLE')
+                    }
                   ]
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(3450, 15),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('INVISIBLE')
-                  }
-                ]
-              }
+                }
+              ]
             }
           ]
         }

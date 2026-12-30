@@ -62,41 +62,44 @@ export const wallOfForce: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x202, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Wall of Force',
-                // "a flat surface made up of ten 10-foot-by-10-foot panels", "1/4 inch thick"
-                shape: {
-                  id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x214, 1),
-                  shapeKind: SHAPE_KIND.WALL,
-                  length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  thickness: { amount: 0.25, unit: MEASUREMENT_UNIT_CODE.INCHES }
-                },
-                // "Nothing can physically pass through the wall."
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x215, 1),
-                    order: 1,
-                    label: 'Wall of Force',
-                    blockingRules: ['CREATURE_MOVEMENT']
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x202, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Wall of Force',
+                  // "a flat surface made up of ten 10-foot-by-10-foot panels", "1/4 inch thick"
+                  shape: {
+                    id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x214, 1),
+                    shapeKind: SHAPE_KIND.WALL,
+                    length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    thickness: { amount: 0.25, unit: MEASUREMENT_UNIT_CODE.INCHES }
+                  },
+                  // "Nothing can physically pass through the wall."
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.WALL_OF_FORCE, 0x215, 1),
+                      order: 1,
+                      label: 'Wall of Force',
+                      blockingRules: ['CREATURE_MOVEMENT']
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -64,12 +64,15 @@ const killingSave: CreatureFeature = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0x6e314),
-            resultKind: 'SINGLE',
-            gate: { kind: 'TARGET_CHALLENGE_RATING_AT_MOST', maxChallengeRating: 1 },
-            outcomes: [{ id: testUuid(0x6e315), effectKind: EFFECT_KIND.KILL }]
-          }
+          results: [
+            {
+              id: testUuid(0x6e314),
+              order: 1,
+              resultKind: 'SINGLE',
+              gate: { kind: 'TARGET_CHALLENGE_RATING_AT_MOST', maxChallengeRating: 1 },
+              outcomes: [{ id: testUuid(0x6e315), effectKind: EFFECT_KIND.KILL }]
+            }
+          ]
         }
       ]
     }
@@ -117,7 +120,7 @@ describe('Destroy Undead challenge rating by Cleric level (D202)', () => {
     const effect = cleric.features?.find(({ label }) => label === 'Channel Divinity')?.effects?.[0]
     const path = effect?.paths[1]
     if (path?.selectionKind !== 'FIXED') throw new Error('Turn Undead needs a Destroy Undead path.')
-    return path.resultBlock.gate
+    return path.results[0].gate
   }
   const capAt = (level: number) =>
     challengeRatingGateCap(destroyGate(), {

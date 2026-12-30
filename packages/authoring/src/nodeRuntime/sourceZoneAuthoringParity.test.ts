@@ -55,9 +55,9 @@ function auraZones(equipment: EquipmentAuthored) {
   const path = equipment.effects?.[0]?.paths[0]
   const blocks =
     path?.selectionKind === 'FIXED'
-      ? [path.resultBlock]
+      ? [path.results[0]]
       : path?.selectionKind === 'CHOICE'
-        ? path.options.map((option) => option.resultBlock)
+        ? path.results.map((option) => option.resultBlocks[0])
         : []
   const zones = blocks.flatMap(({ outcomes }) =>
     outcomes[0]?.effectKind === 'MANIFEST' && outcomes[0].manifestKind === 'ZONE'

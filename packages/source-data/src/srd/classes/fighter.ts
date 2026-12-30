@@ -555,27 +555,30 @@ export const fighter: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: classRowId(F, 3, 23) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: classRowId(F, 0x6d, 1),
-                    effectKind: EFFECT_KIND.HEAL,
-                    valueKind: 'DICE',
-                    scalingKind: SCALING.NONE,
-                    diceConfig: '1d10',
-                    bonuses: [
-                      {
-                        id: classRowId(F, 3, 24),
-                        bonusKind: 'CLASS_LEVEL',
-                        classId: CLASS_IDS.FIGHTER,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(F, 3, 23) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: classRowId(F, 0x6d, 1),
+                      effectKind: EFFECT_KIND.HEAL,
+                      valueKind: 'DICE',
+                      scalingKind: SCALING.NONE,
+                      diceConfig: '1d10',
+                      bonuses: [
+                        {
+                          id: classRowId(F, 3, 24),
+                          bonusKind: 'CLASS_LEVEL',
+                          classId: CLASS_IDS.FIGHTER,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -623,33 +626,36 @@ export const fighter: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(F, 0x81, 3),
-                resultKind: 'SINGLE',
-                duration: { id: classRowId(F, 0x83, 3), durationKind: 'TURN', amount: 1 },
-                lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } },
-                outcomes: [
-                  {
-                    id: classRowId(F, 0x82, 3),
-                    effectKind: EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: [
-                        {
-                          id: classRowId(F, 0x84, 3),
-                          grantKind: GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.ACTION_COUNT,
-                          domain: {},
-                          modifierKind: MODIFIER_KIND.SET_VALUE,
-                          scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: { amount: 2 },
-                          order: 1
-                        }
-                      ]
+              results: [
+                {
+                  id: classRowId(F, 0x81, 3),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: { id: classRowId(F, 0x83, 3), durationKind: 'TURN', amount: 1 },
+                  lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } },
+                  outcomes: [
+                    {
+                      id: classRowId(F, 0x82, 3),
+                      effectKind: EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: [
+                          {
+                            id: classRowId(F, 0x84, 3),
+                            grantKind: GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.ACTION_COUNT,
+                            domain: {},
+                            modifierKind: MODIFIER_KIND.SET_VALUE,
+                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: { amount: 2 },
+                            order: 1
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

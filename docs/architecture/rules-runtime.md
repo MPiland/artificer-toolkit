@@ -119,6 +119,18 @@ checksum and reseeds development data in the same change, because published grap
 these checksums. Regenerate with `vitest run -u` on that test only. Passive Creature traits compiled by other
 adapter methods (zones, damage grants) are not covered.
 
+### Authored path results (current, RULES-4a; ADR 0043)
+
+Every authored effect path holds its results in `results`, and `selectionKind` says what an entry is: a result
+block (`FIXED`: every block applies, sorted by `order`), a choice option, a roll-table row or a hit-point tier, each
+of which holds `resultBlocks`. `resolvePathResults` in `packages/shared/src/domains/effects/compilers/effect.ts` is
+the only code that reads `results` by `selectionKind` to reach a block; every other reader takes its resolved lists.
+Authoring and display code may branch on the kind to show the choice. The compiled entry shape did not change: a
+later block of one list takes `entryOrder` after the blocks before it. A `REPEAT_SOURCE_PATH` offer embeds the
+authored Effect it repeats, so that copy has the same shape. Per resolved list, at most one block carries a
+`failureMarginRider`, and a `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
+(`checkResolvedResults`, `packages/schema/src/effects/effect.ts`).
+
 ### Effect-action compiler module map (current, RULES-2.T6f)
 
 `systems/dnd5e/effectActionCompiler.ts` compiles an authored Effect and holds the adapter. Its operation registry and

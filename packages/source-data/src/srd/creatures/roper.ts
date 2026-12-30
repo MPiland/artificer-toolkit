@@ -130,28 +130,31 @@ export const roper: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7072, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7072, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(7072, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7072, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7072, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(7072, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -193,26 +196,29 @@ export const roper: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7072, 7) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  S.grappledOutcome(239, {
-                    localIndex: 1,
-                    escapeDc: 15,
-                    heldAtOnce: 6,
-                    untilEnds: ['RESTRAINED']
-                  }),
-                  {
-                    id: S.actionId(239, 505),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Tendril weakens the grappled target',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      "Until this grapple ends, the target has disadvantage on Strength checks and Strength saving throws, and the roper can't use the same tendril on another target: the GM applies the disadvantage."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7072, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    S.grappledOutcome(239, {
+                      localIndex: 1,
+                      escapeDc: 15,
+                      heldAtOnce: 6,
+                      untilEnds: ['RESTRAINED']
+                    }),
+                    {
+                      id: S.actionId(239, 505),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Tendril weakens the grappled target',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        "Until this grapple ends, the target has disadvantage on Strength checks and Strength saving throws, and the roper can't use the same tendril on another target: the GM applies the disadvantage."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -248,20 +254,23 @@ export const roper: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(7072, 11) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(7072, 11),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Reel in grappled creatures',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'The roper pulls each creature grappled by it up to 25 feet straight toward it; the GM moves each one.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(7072, 11) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(7072, 11),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Reel in grappled creatures',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'The roper pulls each creature grappled by it up to 25 feet straight toward it; the GM moves each one.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

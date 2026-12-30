@@ -50,26 +50,29 @@ export const transportViaPlants: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x212, 1)}__result`,
-            resultKind: 'SINGLE',
-            duration: {
-              id: spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x213, 1),
-              durationKind: DURATION_KIND.ROUND,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x214, 1),
-                effectKind: EFFECT_KIND.PLANT_PORTAL,
-                minimumPlantSize: SIZE_CODE.LARGE,
-                requiresInanimatePlant: true,
-                samePlaneOnly: true,
-                destinationMustBeSeenOrTouched: true,
-                movementCost: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x212, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE',
+              duration: {
+                id: spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x213, 1),
+                durationKind: DURATION_KIND.ROUND,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x214, 1),
+                  effectKind: EFFECT_KIND.PLANT_PORTAL,
+                  minimumPlantSize: SIZE_CODE.LARGE,
+                  requiresInanimatePlant: true,
+                  samePlaneOnly: true,
+                  destinationMustBeSeenOrTouched: true,
+                  movementCost: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
+                }
+              ]
+            }
+          ]
         }
       ]
     }

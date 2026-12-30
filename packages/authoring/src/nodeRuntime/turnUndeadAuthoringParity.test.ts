@@ -37,7 +37,7 @@ const turnedBlock = (record: ClassAuthored, label: string) => {
   const effect = srdByLabel(record.features ?? [], label).effects?.[0]
   const path = effect?.paths[0]
   if (!effect || path?.selectionKind !== 'FIXED') throw new Error(`${label} has no fixed path.`)
-  return { effect, block: path.resultBlock }
+  return { effect, block: path.results[0] }
 }
 
 describe('Turn Undead and Turn the Unholy authored from generic options (SPELLS-31.T4m)', () => {
@@ -46,14 +46,14 @@ describe('Turn Undead and Turn the Unholy authored from generic options (SPELLS-
     const [turned, destroy] = effect.paths
     if (turned?.selectionKind !== 'FIXED' || destroy?.selectionKind !== 'FIXED')
       throw new Error('Turn Undead needs two fixed failed-save paths.')
-    expect(turned.resultBlock.gate).toBeUndefined()
+    expect(turned.results[0].gate).toBeUndefined()
     expect(destroy.pathCode).toBe('ON_SAVE_FAIL')
-    expect(destroy.resultBlock.outcomes).toMatchObject([{ effectKind: 'KILL' }])
-    expect(destroy.resultBlock.gate).toMatchObject({
+    expect(destroy.results[0].outcomes).toMatchObject([{ effectKind: 'KILL' }])
+    expect(destroy.results[0].gate).toMatchObject({
       kind: 'TARGET_CHALLENGE_RATING_AT_MOST',
       scaling: { scalingSource: 'CLASS_LEVEL' }
     })
-    const gate = destroy.resultBlock.gate
+    const gate = destroy.results[0].gate
     expect(
       gate?.kind === 'TARGET_CHALLENGE_RATING_AT_MOST' &&
         gate.scaling?.breakpoints.map(({ level, value }) => [level, value.maxChallengeRating])

@@ -72,76 +72,79 @@ export const thunderwave: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('THUNDER'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '2d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 3),
-                    level: 2,
-                    order: 2,
-                    diceConfig: '3d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 4),
-                    level: 3,
-                    order: 3,
-                    diceConfig: '4d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 5),
-                    level: 4,
-                    order: 4,
-                    diceConfig: '5d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 6),
-                    level: 5,
-                    order: 5,
-                    diceConfig: '6d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 7),
-                    level: 6,
-                    order: 6,
-                    diceConfig: '7d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 8),
-                    level: 7,
-                    order: 7,
-                    diceConfig: '8d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 9),
-                    level: 8,
-                    order: 8,
-                    diceConfig: '9d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 10),
-                    level: 9,
-                    order: 9,
-                    diceConfig: '10d8'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('THUNDER'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '2d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 3),
+                      level: 2,
+                      order: 2,
+                      diceConfig: '3d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 4),
+                      level: 3,
+                      order: 3,
+                      diceConfig: '4d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 5),
+                      level: 4,
+                      order: 4,
+                      diceConfig: '5d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 6),
+                      level: 5,
+                      order: 5,
+                      diceConfig: '6d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 7),
+                      level: 6,
+                      order: 6,
+                      diceConfig: '7d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 8),
+                      level: 7,
+                      order: 7,
+                      diceConfig: '8d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 9),
+                      level: 8,
+                      order: 8,
+                      diceConfig: '9d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x214, 10),
+                      level: 9,
+                      order: 9,
+                      diceConfig: '10d8'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x215, 1),
@@ -150,27 +153,30 @@ export const thunderwave: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x215, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x215, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('THUNDER'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: Array.from({ length: 9 }, (_, index) => ({
-                  id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x215, index + 2),
-                  level: index + 1,
-                  order: index + 1,
-                  diceConfig: `${index + 2}d8`
-                }))
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x215, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x215, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('THUNDER'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: Array.from({ length: 9 }, (_, index) => ({
+                    id: spellChildId(SPELL_IDS.THUNDERWAVE, 0x215, index + 2),
+                    level: index + 1,
+                    order: index + 1,
+                    diceConfig: `${index + 2}d8`
+                  }))
+                }
+              ]
+            }
+          ]
         }
       ]
     }
