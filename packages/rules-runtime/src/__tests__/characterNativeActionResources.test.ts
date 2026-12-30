@@ -16,7 +16,7 @@ import { compileCharacterActionEntryPoints } from '../encounterActionEntryPointC
 import { SRD, evaluateSrdCharacter, itemAction, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
 
 type PrepareInput = Parameters<typeof prepareNativeCharacterActionState>[0]
-type CompiledEntry = Extract<PrepareInput['entry'], { schemaVersion: 4 }>
+type CompiledEntry = Extract<PrepareInput['entry'], { schemaVersion: 5 }>
 type Decision = CharacterRulePolicyOutput['actionDecisions'][number]
 
 const CHARACTER_ID = '00000000-0000-4000-8000-00000000a101'
@@ -48,11 +48,11 @@ const compiledEntry = compileCharacterActionEntryPoints({
 }).find(
   (entry): entry is CompiledEntry =>
     entry.kind === 'CHARACTER_ACTION' &&
-    entry.schemaVersion === 4 &&
+    entry.schemaVersion === 5 &&
     entry.compilation.kind === 'COMPILED' &&
     entry.actionId === candidate.actionId
 )
-if (!compiledEntry) throw new Error('The SRD handaxe attack must compile to a v4 entry.')
+if (!compiledEntry) throw new Error('The SRD handaxe attack must compile to a v5 entry.')
 const entry: CompiledEntry = compiledEntry
 
 function withDecision(

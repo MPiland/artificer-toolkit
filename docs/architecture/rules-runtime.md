@@ -1348,7 +1348,7 @@ uses `pointCubeOutline`), the same geometry the room catches with.
 
 **Placed zones (SPELLS-17, current).** An authored `MANIFEST` `ZONE` `PLACED_SPACE` outcome is a point-area action
 that leaves a zone behind instead of catching creatures. The System compiler (`zonePlacementPlan`) turns the
-outcome into a `zonePlacement` on the v4 `CHARACTER_ACTION` compiled entry: label, shape, trigger modes, the entry
+outcome into a `zonePlacement` on the v5 `CHARACTER_ACTION` compiled entry: label, shape, trigger modes, the entry
 graph (the authored save, `ON_SAVE_FAIL` damage and, when authored, a `STOP_CURRENT_MOVEMENT` that surfaces as the
 graph's `movementInterruption` output; a made save may deal the same dice halved, as a second gated dice set (`damage-success-*`) behind a 0.5 multiplier, and a PER_LEVEL `SPELL_CAST_LEVEL` damage row is picked by the action's own cast level, so each slot level freezes its own graph) and an optional lingering modifier-grant template (its modifiers, senses and
 `LIFECYCLE` `END` `endTriggers`). Only point shapes (`SPHERE`, `CYLINDER`, `CIRCLE`, a cube) compile; a directed zone (cone, line, a
@@ -1483,7 +1483,7 @@ area commit. The zone is
 built by `planEncounterPlacedZone` (FIXED, `SCENE_ABSOLUTE`, a cube as a polygon via `pointCubeOutline`), stored
 through `createPlacedSpatialEffect` (refused with `TARGET_UNAVAILABLE` at `MAX_SPATIAL_RULE_EFFECTS_PER_SCENE`), named
 on the area root in `placedSpatialEffectIds`, and deleted by GM undo (`actionRevert.ts`) like a D99 grant. A concentration
-zone compiles `zonePlacement.maintenance` (the same policy shape as `activeEffectPlan.maintenance`);
+zone compiles `zonePlacement.maintenance` (the same policy shape as a plan's `maintenance` in `activeEffectPlans`);
 `prepareEncounterActionMaintenance` selects it, so a zone-only cast opens Concentration and the zone depends on that
 state (`maintainedEffectStateId`, D135). A zone no Concentration holds whose authored duration is timed
 (Grease, Guardian of Faith; QUALITY-15.T3ag) compiles `zonePlacement.duration { startsAt: 'PLACEMENT', expiration }`
@@ -1516,7 +1516,7 @@ the picked option does not take (`prepareCasterSource`); later triggers run the 
 save (Wall of Fire) authors a PASSIVE `ACTIVATED` behavior whose ON_USE path deals the damage, so its trigger rolls
 the dice with no d20; the caster's controller rolls them. A `CHOICE` path whose options place no zone (Protection from
 Energy's damage type, Blindness/Deafness's condition, SPELLS-30, D148) compiles to `compilation.choice =
-{ options: [{ optionId, label, activeEffectPlan, executionPlan }] }`, exclusive with `zonePlacement`. Both pickers
+{ options: [{ optionId, label, activeEffectPlans, executionPlan }] }`, exclusive with `zonePlacement`. Both pickers
 narrow the action to one option with `castChoiceOptions`, which restores each option's own result kind from the
 compiled entry's `optionGroupKind`. The options must share their test and maintenance graphs, or the action goes
 manual. The top-level plans hold the first option. The choice DTO lists the options as `choiceOptions` on the
@@ -1625,18 +1625,31 @@ save and GM edit paths have no undoable root, so their endings are not undone. T
 receipt: basic action check settlement applies only `STABILIZE` and Cleaving only `DAMAGE` and the releases of the effects that damage ended, neither of which raises hit points,
 and movement reactions and spatial effects run under `MOVE_SCENE_TOKEN`, which is not an undoable root: `REVERT_LAST_ACTION` refuses it, and the Scene undo (`UNDO_LAST_SCENE_MOVE`) refuses a move that recorded rule receipts, because it restores only the token's position. Concealed and unnoticed zones are below (MOVE-3.3 to 3.6).
 
-A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to
-`compilation.hitPointTierPlans`: one active-effect plan per tier, each carrying `hitPointTier: { atMost }`, with
-`activeEffectPlan` null. `hitPointTiers.ts` is the one place a ceiling is compared with current hit points (the
-lowest `atMost` the target satisfies wins, none means no tier); `encounterActiveEffectPlans` picks the target's plan
-with it and the hit-point-gated proposal operations decide with it. Tier plans author no maintenance or source
-immunity, and a cast pick cannot also tier.
+**One list of plans (current, RULES-6.T1a).** A compiled `CHARACTER_ACTION` entry (version 5) and each option of
+its cast pick hold every lasting effect the action can leave in one list, `activeEffectPlans` (at most 60, so a
+20-row table whose rows each hold three effects is legal). A plan that names a `hitPointTier` or a `rollTableRow`
+is made only for that tier or row, a plan that names a `resultGate` only on its result paths, and a plan that
+names none for every target. `encounterActiveEffectPlans` is the one selector, and it is one filter over the
+list: the plans of the tier the target's hit points pick (`selectHitPointTierPlans`) and of the rows the table's
+roll landed in, plus every plan tied to neither. The entry version changed with the shape, and no stored row
+holds a compiled plan (Character entries are compiled on each load, Creature plans on each use), so nothing is
+migrated; an action paused across the deploy is refused by its currentness checksum, which is why the deploy
+belongs in a window with no unfinished Run ([ADR 0043](../adr/0043-effect-path-results-array.md)). Until the
+later RULES-6 slices the compiler still emits at most one plan outside tiers and rows, and the selector still
+refuses several plans outside a table.
+
+A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
+active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
+`compilation.hitPointTiers` (every ceiling, including a tier that authors no plan). `hitPointTiers.ts` is the one
+place a ceiling is compared with current hit points (the lowest `atMost` the target satisfies wins, none means no
+tier); `encounterActiveEffectPlans` picks the target's plan with it and the hit-point-gated proposal operations
+decide with it. Tier plans author no maintenance or source immunity, and a cast pick cannot also tier.
 
 A saving throw's `ROLL_TABLE` path (ATTACK-16.T1a, current) rolls its table die in the path's OUTCOME phase
 (`effectActionRollTable.ts`): one `dnd5e.roll-table-row-gate` per row authorizes only the rolled row's outcomes, and
 the OUTCOME graph's `rollTableRoll` output is the face rolled. A row whose outcome lasts (a timed condition or a grant,
-T1a2) compiles to `compilation.rollTableRowPlans` (at most 20): one active-effect plan per lasting row, each carrying
-`rollTableRow: { min, max }`, with `activeEffectPlan` null. The row's plan is planned from the action narrowed to that
+T1a2) compiles to one active-effect plan per lasting row in `compilation.activeEffectPlans`, each carrying
+`rollTableRow: { min, max }`. The row's plan is planned from the action narrowed to that
 row (`narrowedActions` in `effectActionNarrowing.ts`, the one rule hit-point tiers also narrow by), its outcomes made
 direct results of the table's path, and must hold that row (`compiledEntryId` is the row's entry); a row no timed plan
 holds, a lasting row on an action with two tables, or rows beside hit-point tiers are refused. A row's grant is the
@@ -1716,7 +1729,7 @@ the core options publishes the source's result, and the table, repeat and merged
 A test-less action's table (ATTACK-16.T1c2a, current) amends T1a's "save result path only" rule: an action with no
 attack, save or check may resolve its one path (ON_USE) through one `ROLL_TABLE`, rolled server-side in its single
 DIRECT graph (`directRollTableGraph`). The graph is the same table graph a save's OUTCOME phase runs (table die, row
-gates, path-gated row outcomes, `rollTableRoll` output), admitted by the same rules, so `rollTableRowPlans` and
+gates, path-gated row outcomes, `rollTableRoll` output), admitted by the same rules, so the row plans and
 `encounterActiveEffectPlans` work unchanged from the DIRECT outputs. The table must be the action's only path. Tables on
 an attack's or a check's result paths stay refused.
 
@@ -2739,7 +2752,7 @@ the printed text.
 lasting results of a rolled test, a save or an attack, and `ownsTimedTestCondition` is its one lifetime carrier.
 A hit path may hold several result blocks, an instant one (its damage) and one lasting block whose duration and
 lifecycle end everything in it together: one or more conditions, and any number of grants, which
-`blockGrantEntry` merges into the plan's one grant. The stored `activeEffectPlan` stays one plan. A plan that
+`blockGrantEntry` merges into the plan's one grant. The block compiles to one plan. A plan that
 holds a grant on a rolled test carries `resultGate` (the test's hold paths), so a miss or a successful save
 leaves no effect behind; the condition itself was already a test outcome of its path. Other blocks of the test
 may deal damage or apply a condition that stays, on any result. Until RULES-6 an action keeps one end time:
@@ -3391,7 +3404,7 @@ by one automatic `1dN` (a manual Run, a non-`ACTOR_ROLL` procedure) is seated be
 ### Summon placement (current compile only, SPELLS-4.T2v2a2a)
 
 A spell whose one ON_USE outcome is a timed `SUMMON` manifest with a stat block compiles to `compilation.summonPlacement`
-on the v4 `CHARACTER_ACTION` entry (`compileSummonPlacement` on the System adapter; dnd5e: `effectActionSummons.ts`):
+on the v5 `CHARACTER_ACTION` entry (`compileSummonPlacement` on the System adapter; dnd5e: `effectActionSummons.ts`):
 `{ summonOutcomeId, label, statBlock, entry }`. `entry` is a lasting carrier plan (no contribution, the same shape as a
 zone's lasting entry) that carries the duration in turns and the Concentration the cast opens, and `executionPlan` is
 its frozen graph. It is exclusive with `zonePlacement` and `choice`. A summon that authors `behaviors`, an

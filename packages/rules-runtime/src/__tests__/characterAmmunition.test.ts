@@ -13,7 +13,7 @@ import { AmmunitionChoiceError } from '../encounterErrors.js'
 import { evaluateSrdCharacter, itemAction } from '../testing/dnd5eSrdCharacter.js'
 
 type PrepareInput = Parameters<typeof prepareNativeCharacterActionState>[0]
-type CompiledEntry = Extract<PrepareInput['entry'], { schemaVersion: 4 }>
+type CompiledEntry = Extract<PrepareInput['entry'], { schemaVersion: 5 }>
 
 // A Fighter with an equipped Longbow carrying plain Arrows and Arrows +1, through the real SRD
 // policy and entry compiler.
@@ -41,11 +41,11 @@ const compiledEntry = compileCharacterActionEntryPoints({
 }).find(
   (entry): entry is CompiledEntry =>
     entry.kind === 'CHARACTER_ACTION' &&
-    entry.schemaVersion === 4 &&
+    entry.schemaVersion === 5 &&
     entry.compilation.kind === 'COMPILED' &&
     entry.actionId === candidate.actionId
 )
-if (!compiledEntry) throw new Error('The SRD Longbow attack must compile to a v4 entry.')
+if (!compiledEntry) throw new Error('The SRD Longbow attack must compile to a v5 entry.')
 const entry: CompiledEntry = compiledEntry
 
 const CHARACTER_ID = '00000000-0000-4000-8000-00000000a201'

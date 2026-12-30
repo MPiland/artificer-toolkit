@@ -40,7 +40,7 @@ import type { CharacterSheetState } from '@artificer-toolkit/schema/projections/
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { CompiledActionZonePlacement } from '@artificer-toolkit/schema/projections/characterMechanics'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { hitPointTierCeilings, selectHitPointTierPlan } from './hitPointTiers.js'
+import { hitPointTierCeilings, selectHitPointTierPlans } from './hitPointTiers.js'
 
 type CharacterActionMovementFacts = CharacterMovementFacts & {
   sheetState: Pick<CharacterSheetState, 'resourceUsage' | 'itemUsage'>
@@ -193,41 +193,36 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
 ): readonly CharacterRuleActionActiveEffectPlan[] {
   const plans: readonly CharacterRuleActionActiveEffectPlan[] =
     prepared.source.kind === 'CHARACTER_ACTION'
-      ? [
-          ...(prepared.source.entry.compilation.hitPointTierPlans ?? []),
-          ...(prepared.source.entry.compilation.rollTableRowPlans ?? [])
-        ]
+      ? prepared.source.entry.compilation.activeEffectPlans
       : (prepared.adapter.activeEffectPlans?.({
           action: prepared.source.capability,
           published
         }) ?? [])
-  if (plans.some((plan) => plan.rollTableRow)) {
-    if (!outputs) return plans
-    const { rollTableLanded, rollTableRoll } = outputs
-    const faces =
-      typeof rollTableLanded === 'string' ? rollTableLanded.split(',').map(Number) : [rollTableRoll]
-    return plans.filter(({ rollTableRow: row }) =>
-      faces.some((face) => row && typeof face === 'number' && face >= row.min && face <= row.max)
-    )
-  }
+  const faces = !outputs
+    ? null
+    : typeof outputs.rollTableLanded === 'string'
+      ? outputs.rollTableLanded.split(',').map(Number)
+      : [outputs.rollTableRoll]
   const tiers =
     prepared.source.kind === 'CHARACTER_ACTION'
       ? (prepared.source.entry.compilation.hitPointTiers ?? [])
       : hitPointTierCeilings(prepared.source.capability.compiledEffect.entries)
-  if (tiers.length > 0) {
-    const target = prepared.movementTargets.get(prepared.target.id)
-    if (!target) throw new Error('Encounter action effect target is stale.')
-    const tiered = selectHitPointTierPlan(tiers, plans, target.state.current)
-    return tiered ? [tiered] : []
-  }
-  if (prepared.source.kind === 'CHARACTER_ACTION') {
-    const { activeEffectPlan } = prepared.source.entry.compilation
-    return activeEffectPlan ? [activeEffectPlan] : []
-  }
-  if (plans.length > 1) throw new Error('Encounter action selected multiple active-effect plans.')
-  return plans
+  const target = prepared.movementTargets.get(prepared.target.id)
+  if (tiers.length > 0 && !target) throw new Error('Encounter action effect target is stale.')
+  // One filter: a plan tied to a tier or a row is kept when that tier or row is the outcome's, and
+  // a plan tied to neither always.
+  const selected = (
+    target ? selectHitPointTierPlans(tiers, plans, target.state.current) : plans
+  ).filter(
+    ({ rollTableRow: row }) =>
+      !row ||
+      !faces ||
+      faces.some((face) => typeof face === 'number' && face >= row.min && face <= row.max)
+  )
+  if (selected.length > 1 && !selected.some((plan) => plan.rollTableRow))
+    throw new Error('Encounter action selected multiple active-effect plans.')
+  return selected
 }
-
 /** A Creature snapshot's size, else null. */
 export function creatureSnapshotSize({ snapshot }: { snapshot: unknown }): string | null {
   const payload =

@@ -13,7 +13,7 @@ import { evaluateSrdCharacter, itemAction } from '../testing/dnd5eSrdCharacter.j
 import { DND5E_SYSTEM_ID } from '../systems/dnd5e/identity.js'
 
 type PrepareInput = Parameters<typeof prepareNativeCharacterActionState>[0]
-type CompiledEntry = Extract<PrepareInput['entry'], { schemaVersion: 4 }>
+type CompiledEntry = Extract<PrepareInput['entry'], { schemaVersion: 5 }>
 
 // A Fighter holding a Longsword and a Shield, with a Shortsword and a Greatsword carried: attacking
 // with the Shortsword swaps it for the Longsword, through the real SRD policy and entry compiler.
@@ -49,11 +49,11 @@ function weaponAttack(label: string, grip: 'ONE_HANDED' | 'TWO_HANDED') {
   const entry = entries.find(
     (compiled): compiled is CompiledEntry =>
       compiled.kind === 'CHARACTER_ACTION' &&
-      compiled.schemaVersion === 4 &&
+      compiled.schemaVersion === 5 &&
       compiled.compilation.kind === 'COMPILED' &&
       compiled.actionId === candidate.actionId
   )
-  if (!entry) throw new Error(`The SRD ${label} attack must compile to a v4 entry.`)
+  if (!entry) throw new Error(`The SRD ${label} attack must compile to a v5 entry.`)
   return { candidate, entry }
 }
 

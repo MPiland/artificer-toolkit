@@ -84,8 +84,8 @@ export function smiterWeaponAttack(
     candidates: character.facts.actionCandidates,
     descriptors
   })[index]
-  if (!descriptor || entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 4)
-    throw new Error('The weapon attack must compile to a v4 Character action.')
+  if (!descriptor || entry?.kind !== 'CHARACTER_ACTION' || entry.schemaVersion !== 5)
+    throw new Error('The weapon attack must compile to a v5 Character action.')
   if (entry.compilation.kind !== 'COMPILED') throw new Error('The weapon attack must compile.')
   const compilerSource = buildCompiledActionCompilerSource(descriptor)
   const plan = dnd5eCharacterRuleActionSystemAdapter.compileExecutionPlan?.({

@@ -65,8 +65,8 @@ const harderSave = ({ invocation }: ZoneParts) => {
 /** The pick compiled through the real policy and entry compiler, required to compile. */
 function compiledPick(changeSecond: (parts: ZoneParts) => void) {
   const entry = compileItemEntry(pickBetween(changeSecond))
-  if (entry.schemaVersion !== 4 || entry.compilation.kind !== 'COMPILED')
-    throw new Error('The pick must compile to a v4 entry.')
+  if (entry.schemaVersion !== 5 || entry.compilation.kind !== 'COMPILED')
+    throw new Error('The pick must compile to a v5 entry.')
   return { entry, compilation: entry.compilation }
 }
 
@@ -278,7 +278,7 @@ describe('Fire Shield: a cast-time pick between shields that burn a melee attack
       })
     )
     expect(
-      entry.schemaVersion === 4 &&
+      entry.schemaVersion === 5 &&
         entry.compilation.kind === 'COMPILED' &&
         entry.compilation.zonePlacement
     ).toBeFalsy()

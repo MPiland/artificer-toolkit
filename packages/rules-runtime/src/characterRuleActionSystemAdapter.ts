@@ -756,7 +756,7 @@ export interface CharacterRuleActionSystemAdapter {
    */
   actorRelationship: { authoredPathFactKey: string; stateOperationKey: string }
   compile(input: { action: EffectActionCapabilityDescriptor }): ServerPublishedRuleDefinitionDto
-  /** Chooses the explicit v4 execution arm during projection compilation. */
+  /** Chooses the explicit v5 execution arm during projection compilation. */
   compileExecutionPlan?(input: {
     action: EffectActionCapabilityDescriptor
     compilerSource: CompiledActionCompilerSource

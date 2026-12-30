@@ -4,7 +4,7 @@ import { divineWord } from '@artificer-toolkit/source-data/srd/spells/divine-wor
 import { SRD_ABILITIES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { executeNativeActionGraphs } from '../encounterActionExecution.js'
-import { selectHitPointTierPlan } from '../hitPointTiers.js'
+import { selectHitPointTierPlans } from '../hitPointTiers.js'
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
 import { testUuid } from '../testing/dnd5eSrdEncounter.js'
@@ -32,7 +32,7 @@ const { entry } = compiledTestSpellCast({
   },
   decision: { status: 'AVAILABLE', reasonCode: 'SPELL_SLOT_REMAINING', slotKey: 'STANDARD:7' }
 })
-const { executionPlan, hitPointTierPlans = [], hitPointTiers = [] } = entry.compilation
+const { executionPlan, activeEffectPlans, hitPointTiers = [] } = entry.compilation
 
 /** Casts the tiered save at a target with `hitPoints` that cannot make it. */
 function cast(hitPoints: number) {
@@ -81,7 +81,7 @@ describe('hit point tiered saving throw (SPELLS-4.T2i4b1, Divine Word SPELLS-4.T
     expect(executionPlan.kind).toBe('TEST_OUTCOME')
     expect(hitPointTiers).toEqual([20, 30, 40, 50])
     expect(
-      hitPointTierPlans
+      activeEffectPlans
         .map((plan) => [
           plan.hitPointTier?.atMost,
           plan.initialRemaining,
@@ -106,9 +106,10 @@ describe('hit point tiered saving throw (SPELLS-4.T2i4b1, Divine Word SPELLS-4.T
     [51, null]
   ])('gives a failed %i hit point target the %s tier plan', (hitPoints, atMost) => {
     expect(
-      selectHitPointTierPlan(hitPointTiers, hitPointTierPlans, hitPoints)?.hitPointTier?.atMost ??
-        null
-    ).toBe(atMost)
+      selectHitPointTierPlans(hitPointTiers, activeEffectPlans, hitPoints).map(
+        (plan) => plan.hitPointTier?.atMost
+      )
+    ).toEqual(atMost === null ? [] : [atMost])
   })
 
   it.each([

@@ -9,6 +9,7 @@ import {
 import { discoverCharacterActionCapabilities } from '../characterActionCapabilityDiscovery.js'
 import { compileCharacterActionEntryPoints } from '../encounterActionEntryPointCompiler.js'
 import { evaluateSrdCharacter, itemAction } from '../testing/dnd5eSrdCharacter.js'
+import { solePlan } from '../testing/solePlan.js'
 
 // A Fighter's handaxe attack, compiled through the real SRD policy and entry compiler.
 const fighter = evaluateSrdCharacter({
@@ -34,10 +35,11 @@ describe('compiled Character action entry versions', () => {
     if (entry?.kind !== 'CHARACTER_ACTION' || entry.compilation.kind !== 'COMPILED') {
       throw new Error('The SRD handaxe attack must compile.')
     }
-    expect(entry.schemaVersion).toBe(4)
+    expect(entry.schemaVersion).toBe(5)
     expect(compiledActionEntryPointsSchema.safeParse([entry]).success).toBe(true)
 
     const { compilation } = entry
+    const { activeEffectPlans, ...versionFour } = compilation
     const plan = compilation.executionPlan
     if (plan.kind !== 'TEST_OUTCOME') throw new Error('The handaxe attack must roll a test.')
     const retired = {
@@ -50,7 +52,7 @@ describe('compiled Character action entry versions', () => {
       kind: 'COMPILED' as const,
       published: plan.test.published,
       resourceBinding: compilation.resourceBinding,
-      activeEffectPlan: compilation.activeEffectPlan
+      activeEffectPlan: solePlan(activeEffectPlans)
     }
     expect(
       compiledActionEntryPointsSchema.safeParse([
@@ -63,6 +65,15 @@ describe('compiled Character action entry versions', () => {
           ...retired,
           schemaVersion: 3,
           compilation: { ...retiredCompilation, compilerSource: plan.compilerSource }
+        }
+      ]).success
+    ).toBe(false)
+    expect(
+      compiledActionEntryPointsSchema.safeParse([
+        {
+          ...entry,
+          schemaVersion: 4,
+          compilation: { ...versionFour, activeEffectPlan: solePlan(activeEffectPlans) }
         }
       ]).success
     ).toBe(false)

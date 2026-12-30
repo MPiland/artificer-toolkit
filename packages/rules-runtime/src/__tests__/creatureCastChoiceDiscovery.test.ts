@@ -12,6 +12,7 @@ import {
   srdCreatureActor,
   testUuid
 } from '../testing/dnd5eSrdEncounter.js'
+import { solePlan } from '../testing/solePlan.js'
 
 const SPAWN_ID = testUuid(0xc1)
 
@@ -85,9 +86,9 @@ describe('Creature discovery compiles a cast pick per option (SPELLS-33.T3a6, D1
         capability
       )
       const [damage, grapple] = choice!.options
-      expect(damage).toMatchObject({ label: 'Damage', activeEffectPlan: null })
+      expect(damage).toMatchObject({ label: 'Damage', activeEffectPlans: [] })
       expect(grapple?.label).toBe('Grapple')
-      const hold = grapple?.activeEffectPlan
+      const hold = solePlan(grapple?.activeEffectPlans)
       expect(hold?.resultGate).toEqual({ paths: ['ON_HIT', 'ON_CRIT'] })
       expect(hold?.actorRelationshipContribution).toMatchObject({
         heldAtOnce: 1,

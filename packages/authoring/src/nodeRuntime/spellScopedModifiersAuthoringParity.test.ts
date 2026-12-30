@@ -31,6 +31,7 @@ import {
 
 import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
 import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
+import { solePlan } from '@artificer-toolkit/rules-runtime/testing/solePlan'
 
 /**
  * SPELLS-31.T5i1 (D156, D187a): Empowered Evocation and Elemental Affinity are authored from core
@@ -257,9 +258,9 @@ describe('spell-scoped damage modifiers (SPELLS-31.T5i1)', () => {
       throw new Error('Expected Elemental Affinity to compile.')
     // Every ancestry type is offered; matching your ancestry is the GM's call (DOC rider).
     expect(
-      (entry.compilation.choice?.options ?? []).map(({ label, activeEffectPlan }) => ({
+      (entry.compilation.choice?.options ?? []).map(({ label, activeEffectPlans }) => ({
         label,
-        resistances: activeEffectPlan?.modifierGrantContribution?.modifiers.map(
+        resistances: solePlan(activeEffectPlans)?.modifierGrantContribution?.modifiers.map(
           ({ valueDomainCode, payload }) => ({ valueDomainCode, payload })
         )
       }))

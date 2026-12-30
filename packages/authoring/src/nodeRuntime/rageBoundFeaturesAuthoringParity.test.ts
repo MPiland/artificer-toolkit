@@ -34,6 +34,7 @@ import {
 
 import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
 import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
+import { solePlan } from '@artificer-toolkit/rules-runtime/testing/solePlan'
 
 /**
  * SPELLS-31.T5f1 (D187a): Mindless Rage and Reckless Attack are authored from the core options a
@@ -453,7 +454,7 @@ function compiledFuryEntries(homebrew: FeatureAuthored) {
     if (entry?.kind !== 'CHARACTER_ACTION' || entry.compilation.kind !== 'COMPILED')
       throw new Error(`Expected ${effectId} to compile.`)
     return {
-      plan: entry.compilation.activeEffectPlan,
+      plan: solePlan(entry.compilation.activeEffectPlans),
       holderRestrictions: ('holderRestrictions' in entry && entry.holderRestrictions) || []
     }
   }

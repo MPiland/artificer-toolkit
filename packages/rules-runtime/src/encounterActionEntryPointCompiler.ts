@@ -289,12 +289,7 @@ function compileActionPlans(
       'TEST/OUTCOME actions combine only with grant, repeated-save, creature-form, GM ruling, removal-from-play or object active-effect plans.'
     )
   }
-  return {
-    activeEffectPlan: tiered || rowed ? null : (activeEffectPlans[0] ?? null),
-    ...(tiered && { hitPointTierPlans: activeEffectPlans, hitPointTiers }),
-    ...(rowed && { rollTableRowPlans: activeEffectPlans }),
-    executionPlan
-  }
+  return { activeEffectPlans, ...(tiered && { hitPointTiers }), executionPlan }
 }
 
 /**
@@ -343,11 +338,8 @@ export function compileCastChoicePlans(
     )
   const compiled = castChoiceOptions(descriptor.compiledEffect)?.map((option) => {
     const optionDescriptor = { ...descriptor, compiledEffect: option.compiledEffect }
-    const { hitPointTierPlans, hitPointTiers, rollTableRowPlans, ...plans } = compileActionPlans(
-      adapter,
-      optionDescriptor
-    )
-    if (hitPointTierPlans || hitPointTiers || rollTableRowPlans)
+    const { hitPointTiers, ...plans } = compileActionPlans(adapter, optionDescriptor)
+    if (hitPointTiers || plans.activeEffectPlans.some((plan) => plan.rollTableRow))
       throw new CharacterRuleActionUnsupportedCompilationError(
         'A cast pick cannot also tier on hit points or roll on a table.'
       )
@@ -368,7 +360,10 @@ export function compileCastChoicePlans(
     compiled &&
     new Set(
       compiled.map(({ option, sharedTest }) =>
-        checksumCanonicalJson([sharedTest, option.activeEffectPlan?.maintenance ?? null])
+        checksumCanonicalJson([
+          sharedTest,
+          option.activeEffectPlans.flatMap((plan) => plan.maintenance ?? [])
+        ])
       )
     ).size !== 1
   )
@@ -377,12 +372,8 @@ export function compileCastChoicePlans(
     )
   const plans = options?.[0] ?? compileActionPlans(adapter, descriptor)
   return {
-    activeEffectPlan: plans.activeEffectPlan,
-    ...('hitPointTierPlans' in plans && {
-      hitPointTierPlans: plans.hitPointTierPlans,
-      hitPointTiers: plans.hitPointTiers
-    }),
-    ...('rollTableRowPlans' in plans && { rollTableRowPlans: plans.rollTableRowPlans }),
+    activeEffectPlans: plans.activeEffectPlans,
+    ...('hitPointTiers' in plans && { hitPointTiers: plans.hitPointTiers }),
     executionPlan: plans.executionPlan,
     choice: options ? { options } : null
   }
@@ -463,20 +454,22 @@ export function compileCharacterActionEntryPoints(
           // A condition the zone holds is owned by its hold alone (D146), never by a cast effect
           // the Concentration also maintains, so escaping the hold ends it.
           const held = 'options' in zonePlacement ? null : (zonePlacement.heldCondition ?? null)
-          const castPlan = appear?.activeEffectPlan ?? null
+          const castPlans = appear?.activeEffectPlans ?? []
           if (
             held &&
-            castPlan &&
-            (castPlan.modifierGrantContribution ||
-              castPlan.conditionContributions?.some(
-                ({ conditionId }) => conditionId !== held.conditionId
-              ))
+            castPlans.some(
+              (castPlan) =>
+                castPlan.modifierGrantContribution ||
+                castPlan.conditionContributions?.some(
+                  ({ conditionId }) => conditionId !== held.conditionId
+                )
+            )
           )
             throw new CharacterRuleActionUnsupportedCompilationError(
               'A zone’s appear save holds its condition and nothing else.'
             )
           return {
-            schemaVersion: 4,
+            schemaVersion: 5,
             kind: 'CHARACTER_ACTION',
             actionId: candidate.actionId,
             effectId: candidate.effectId,
@@ -485,7 +478,8 @@ export function compileCharacterActionEntryPoints(
             compilation: {
               kind: 'COMPILED',
               resourceBinding: compiledResourceBinding(candidate),
-              activeEffectPlan: held ? null : castPlan,
+              activeEffectPlans: held ? [] : castPlans,
+              ...(appear?.hitPointTiers && { hitPointTiers: appear.hitPointTiers }),
               zonePlacement,
               choice: null,
               executionPlan: appear?.executionPlan ?? {
@@ -501,7 +495,7 @@ export function compileCharacterActionEntryPoints(
         if (placement?.kind === 'SUMMON') {
           const { summonPlacement } = placement
           return {
-            schemaVersion: 4,
+            schemaVersion: 5,
             kind: 'CHARACTER_ACTION',
             actionId: candidate.actionId,
             effectId: candidate.effectId,
@@ -510,7 +504,7 @@ export function compileCharacterActionEntryPoints(
             compilation: {
               kind: 'COMPILED',
               resourceBinding: compiledResourceBinding(candidate),
-              activeEffectPlan: null,
+              activeEffectPlans: [],
               zonePlacement: null,
               summonPlacement,
               choice: null,
@@ -518,16 +512,12 @@ export function compileCharacterActionEntryPoints(
             }
           }
         }
-        const {
-          activeEffectPlan,
-          hitPointTierPlans,
-          hitPointTiers,
-          rollTableRowPlans,
-          executionPlan,
-          choice
-        } = compileCastChoicePlans(adapter, descriptor)
+        const { activeEffectPlans, hitPointTiers, executionPlan, choice } = compileCastChoicePlans(
+          adapter,
+          descriptor
+        )
         return {
-          schemaVersion: 4,
+          schemaVersion: 5,
           kind: 'CHARACTER_ACTION',
           actionId: candidate.actionId,
           effectId: candidate.effectId,
@@ -536,9 +526,8 @@ export function compileCharacterActionEntryPoints(
           compilation: {
             kind: 'COMPILED',
             resourceBinding: compiledResourceBinding(candidate),
-            activeEffectPlan,
-            ...(hitPointTierPlans && { hitPointTierPlans, hitPointTiers }),
-            ...(rollTableRowPlans && { rollTableRowPlans }),
+            activeEffectPlans,
+            ...(hitPointTiers && { hitPointTiers }),
             zonePlacement: null,
             choice,
             executionPlan

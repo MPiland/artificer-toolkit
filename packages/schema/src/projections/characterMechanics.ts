@@ -594,6 +594,16 @@ const compiledActionActiveEffectPlanSchema: z.ZodMiniType<CompiledActionActiveEf
   compiledActionActiveEffectPlanObjectSchema
 
 /**
+ * Every lasting effect an action can leave on a target, each ending on its own terms. A plan that
+ * names a `hitPointTier` or a `rollTableRow` is made only for the tier the target's hit points
+ * pick or a row the table's roll lands in, and one that names a `resultGate` only on its result
+ * paths; a plan that names none is made for every target. The cap keeps a 20-row table whose rows
+ * each hold three effects legal.
+ */
+const compiledActionActiveEffectPlansSchema = lazySchema(() =>
+  z.array(compiledActionActiveEffectPlanSchema).check(z.maxLength(60))
+)
+/**
  * A zone the action leaves on the Scene: at the point its user picks (PLACED_SPACE), or centered on
  * its user and moving with them (SOURCE). The geometry is fixed when the point or the user's token is
  * known; everything else is compiled from the authored manifest.
@@ -888,7 +898,7 @@ const compiledActionChoiceSchema = lazySchema(() =>
           requiresOptionalRule: z.optional(
             z.strictObject({ definitionId: serverUuidIdentityDtoSchema })
           ),
-          activeEffectPlan: z.nullable(compiledActionActiveEffectPlanSchema),
+          activeEffectPlans: compiledActionActiveEffectPlansSchema,
           executionPlan: compiledActionExecutionPlanSchema
         })
       )
@@ -998,17 +1008,8 @@ export const compiledActionTargetPolicySchema = lazySchema(() =>
 export type CompiledActionTargetPolicy = z.infer<typeof compiledActionTargetPolicySchema>
 
 /**
- * The plans of an action whose result tiers on the target's hit points: one per tier that holds an
- * effect, the target's hit points choosing among them at cast. Absent when `activeEffectPlan`
- * serves every target.
- */
-const compiledActionHitPointTierPlansSchema = lazySchema(() =>
-  z.optional(z.array(compiledActionActiveEffectPlanSchema).check(z.maxLength(8)))
-)
-
-/**
  * The ceilings of every tier of an action whose result tiers on the target's hit points, including
- * a tier that holds no plan (an instant kill). Present exactly when `hitPointTierPlans` is.
+ * a tier that holds no plan (an instant kill). Present exactly when a plan names a `hitPointTier`.
  */
 const compiledActionHitPointTiersSchema = lazySchema(() =>
   z.optional(
@@ -1019,18 +1020,10 @@ const compiledActionHitPointTiersSchema = lazySchema(() =>
   )
 )
 
-/**
- * The plans of an action whose result is a roll table: one per row that holds an effect, the
- * table's roll choosing among them. Absent when `activeEffectPlan` serves every roll.
- */
-const compiledActionRollTableRowPlansSchema = lazySchema(() =>
-  z.optional(z.array(compiledActionActiveEffectPlanSchema).check(z.maxLength(20)))
-)
-
 const compiledActionEntryPointSchema = lazySchema(() =>
   z.union([
     z.strictObject({
-      schemaVersion: z.literal(4),
+      schemaVersion: z.literal(5),
       kind: z.literal('CHARACTER_SPELL_CAST'),
       /** The exact current Character spell-cast candidate identity. */
       actionId: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(1_000)),
@@ -1059,15 +1052,13 @@ const compiledActionEntryPointSchema = lazySchema(() =>
       targetPolicy: compiledActionTargetPolicySchema,
       compilation: z.strictObject({
         kind: z.literal('COMPILED'),
-        activeEffectPlan: z.nullable(compiledActionActiveEffectPlanSchema),
-        hitPointTierPlans: compiledActionHitPointTierPlansSchema,
+        activeEffectPlans: compiledActionActiveEffectPlansSchema,
         hitPointTiers: compiledActionHitPointTiersSchema,
-        rollTableRowPlans: compiledActionRollTableRowPlansSchema,
         executionPlan: compiledActionExecutionPlanSchema
       })
     }),
     z.strictObject({
-      schemaVersion: z.literal(4),
+      schemaVersion: z.literal(5),
       kind: z.literal('CHARACTER_ACTION'),
       actionId: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(240)),
       effectId: serverUuidIdentityDtoSchema,
@@ -1082,10 +1073,8 @@ const compiledActionEntryPointSchema = lazySchema(() =>
       compilation: z.strictObject({
         kind: z.literal('COMPILED'),
         resourceBinding: z.nullable(compiledActionResourceBindingSchema),
-        activeEffectPlan: z.nullable(compiledActionActiveEffectPlanSchema),
-        hitPointTierPlans: compiledActionHitPointTierPlansSchema,
+        activeEffectPlans: compiledActionActiveEffectPlansSchema,
         hitPointTiers: compiledActionHitPointTiersSchema,
-        rollTableRowPlans: compiledActionRollTableRowPlansSchema,
         /**
          * Set for an action that places a zone; its `executionPlan` then runs only as the save each
          * creature in the zone's area makes as it appears (a TEST_OUTCOME, D154), else never.
