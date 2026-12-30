@@ -2284,7 +2284,7 @@ const HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<PathHitPointTierRowAuthored> = hitPoi
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
-          presentation: 'branch',
+          presentation: 'inline',
           requiredIf: true
         })
       )
@@ -2306,7 +2306,7 @@ const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
     .set(
       'resultBlocks',
       groupArray(['resultBlocks'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-        presentation: 'branch',
+        presentation: 'inline',
         requiredIf: true
       })
     )
@@ -2342,7 +2342,7 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
-          presentation: 'branch',
+          presentation: 'inline',
           requiredIf: true
         })
       )
@@ -2379,7 +2379,7 @@ const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
     .set(
       'resultBlocks',
       groupArray(['resultBlocks'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-        presentation: 'branch',
+        presentation: 'inline',
         requiredIf: true
       })
     )
@@ -2465,7 +2465,7 @@ const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.defin
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
-          presentation: 'branch',
+          presentation: 'inline',
           requiredIf: true,
           showIf: local.field(['resolutionKind']).eq('RESULT')
         })
@@ -2529,7 +2529,7 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
     .set(
       'resultBlocks',
       groupArray(['resultBlocks'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-        presentation: 'branch',
+        presentation: 'inline',
         requiredIf: true,
         showIf: local.field(['resolutionKind']).eq('RESULT')
       })
@@ -2659,7 +2659,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .set(
         'results',
         groupArray(['results'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
-          presentation: 'branch',
+          presentation: 'inline',
           showIf: local.field(['selectionKind']).eq('FIXED')
         })
       )
@@ -2685,7 +2685,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .set(
         'options',
         groupArray(['results'], 'Options', () => CHOICE_OPTION_NODE_MAP, {
-          presentation: 'branch',
+          presentation: 'inline',
           showIf: local.field(['selectionKind']).eq('CHOICE')
         })
       )
@@ -2785,7 +2785,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       .set(
         'results',
         groupArray(['results'], 'Result', () => NON_MANIFEST_RESULT_BLOCK_NODE_MAP, {
-          presentation: 'branch',
+          presentation: 'inline',
           showIf: local.field(['selectionKind']).eq('FIXED')
         })
       )
@@ -2811,7 +2811,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       .set(
         'options',
         groupArray(['results'], 'Options', () => NON_MANIFEST_CHOICE_OPTION_NODE_MAP, {
-          presentation: 'branch',
+          presentation: 'inline',
           showIf: local.field(['selectionKind']).eq('CHOICE')
         })
       )

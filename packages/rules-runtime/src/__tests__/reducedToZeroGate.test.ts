@@ -27,13 +27,18 @@ const QUILL_DAMAGE_OUTCOME_ID = '00000000-0000-4000-8000-00000000c007'
 const FOLLOW_UP_OUTCOME_ID = '00000000-0000-4000-8000-00000000c0a1'
 const PIERCING = srdDamageTypeId('PIERCING')
 
-function gatedVolley(followUp: OutcomeAuthored, damageOutcomeId: string): CreatureFeature {
+function gatedVolley(
+  followUp: OutcomeAuthored,
+  damageOutcomeId: string,
+  followUpFirst: boolean
+): CreatureFeature {
   const volley = structuredClone(quillVolley({ charges: 1, cost: 1, rangeFeet: 80 }))
   for (const effect of volley.effects ?? [])
     for (const path of 'paths' in effect ? effect.paths : [])
       if (path.selectionKind === 'FIXED') {
         path.results[0].gate = { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId }
-        path.results[0].outcomes.push(followUp)
+        if (followUpFirst) path.results[0].outcomes.unshift(followUp)
+        else path.results[0].outcomes.push(followUp)
       }
   return volley
 }
@@ -44,12 +49,19 @@ async function shoot(input: {
   hitPoints: number
   resistant?: boolean
   damageOutcomeId?: string
+  followUpFirst?: boolean
 }) {
   const prepared = await prepareCreatureAction({
     actor: creatureActor({
       id: ATTACKER_ID,
       label: 'Quill Beast',
-      features: [gatedVolley(input.followUp, input.damageOutcomeId ?? QUILL_DAMAGE_OUTCOME_ID)]
+      features: [
+        gatedVolley(
+          input.followUp,
+          input.damageOutcomeId ?? QUILL_DAMAGE_OUTCOME_ID,
+          input.followUpFirst ?? false
+        )
+      ]
     }),
     target: creatureActor({
       id: TARGET_ID,
@@ -109,13 +121,19 @@ describe.each([
 })
 
 describe('REDUCED_TO_ZERO_BY gate refusals (SPELLS-33 T4i3a)', () => {
-  it('refuses a gate whose damage outcome the path does not author', async () => {
+  it('refuses a gate whose damage outcome the result does not author, as an invalid Feature', async () => {
     await expect(
       shoot({
         followUp: KILL,
         hitPoints: 3,
         damageOutcomeId: '00000000-0000-4000-8000-00000000c0ff'
       })
-    ).rejects.toThrow(/reduced-to-0 gate/)
+    ).rejects.toThrow('Creature feature capabilities require a valid immutable Feature snapshot.')
+  })
+
+  it('refuses a gate whose damage outcome is owed after the gated outcome', async () => {
+    await expect(shoot({ followUp: KILL, hitPoints: 3, followUpFirst: true })).rejects.toThrow(
+      /reduced-to-0 gate/
+    )
   })
 })

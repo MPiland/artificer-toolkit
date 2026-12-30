@@ -172,20 +172,23 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
                       "order": 1,
                       "originKind": "SOURCE",
                       "pathCode": "ON_USE",
-                      "resultBlock": {
-                        "id": "<uuid:13>__result",
-                        "outcomes": [
-                          {
-                            "amount": 1,
-                            "damageTypeId": "<uuid:14>",
-                            "effectKind": "DAMAGE",
-                            "id": "<uuid:15>",
-                            "scalingKind": "NONE",
-                            "valueKind": "FIXED",
-                          },
-                        ],
-                        "resultKind": "SINGLE",
-                      },
+                      "results": [
+                        {
+                          "id": "<uuid:13>__result",
+                          "order": 1,
+                          "outcomes": [
+                            {
+                              "amount": 1,
+                              "damageTypeId": "<uuid:14>",
+                              "effectKind": "DAMAGE",
+                              "id": "<uuid:15>",
+                              "scalingKind": "NONE",
+                              "valueKind": "FIXED",
+                            },
+                          ],
+                          "resultKind": "SINGLE",
+                        },
+                      ],
                       "selectionKind": "FIXED",
                     },
                   ],

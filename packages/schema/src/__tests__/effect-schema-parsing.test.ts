@@ -1590,6 +1590,26 @@ describe('failure margin rider on a direct saving throw (SPELLS-33.T7b)', () => 
   ])('refuses the rider on %s', (_label, effect) => {
     expect(effectDtoSchema.safeParse(effect).success).toBe(false)
   })
+
+  it('refuses a second rider among the blocks of one result (ADR 0043)', () => {
+    const effect = effectWith('ON_SAVE_FAIL')
+    const [block] = effect.paths[0].results
+    const twice = {
+      ...effect,
+      paths: [
+        {
+          ...effect.paths[0],
+          results: [block, { ...block, id: '00000000-0000-4000-8000-0000000000fb', order: 2 }]
+        }
+      ]
+    }
+    expect(effectDtoSchema.safeParse(twice).error?.issues).toMatchObject([
+      {
+        path: ['paths', 0],
+        message: 'Only one result block of a result can carry a failure margin rider.'
+      }
+    ])
+  })
 })
 
 describe('roll-table coverage (ATTACK-16.T1a)', () => {
@@ -1838,13 +1858,51 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
     })
   })
 
-  it('keeps a reduced-to-0 gate naming the damage outcome it follows', () => {
+  describe('reduced-to-0 gate', () => {
     const gate = {
       kind: 'REDUCED_TO_ZERO_BY',
       damageOutcomeId: '00000000-0000-4000-8000-0000000001b1'
     }
-    expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({
-      results: [{ order: 1, gate }]
+    const damage = {
+      id: gate.damageOutcomeId,
+      effectKind: 'DAMAGE',
+      valueKind: 'FIXED',
+      amount: 3,
+      damageTypeId: '00000000-0000-4000-8000-0000000001b2',
+      scalingKind: 'NONE'
+    }
+    const withResults = (results: Record<string, unknown>[]) => {
+      const effect = gated(gate)
+      return { ...effect, paths: [{ ...effect.paths[0], results }] }
+    }
+    const gatedKill = singleResultBlock('00000000-0000-4000-8000-0000000001a4', kill, { gate })
+
+    it('keeps a reduced-to-0 gate naming the damage outcome it follows', () => {
+      const effect = withResults([
+        sequenceResultBlock('00000000-0000-4000-8000-0000000001a4', [damage, kill], { gate })
+      ])
+      expect(effectDtoSchema.parse(effect).paths[0]).toMatchObject({
+        results: [{ order: 1, gate }]
+      })
+    })
+
+    it('keeps a gate naming damage of another block of the same result (ADR 0043)', () => {
+      const effect = withResults([
+        singleResultBlock('00000000-0000-4000-8000-0000000001b3', damage),
+        { ...gatedKill, order: 2 }
+      ])
+      expect(effectDtoSchema.parse(effect).paths[0]).toMatchObject({
+        results: [{ order: 1 }, { order: 2, gate }]
+      })
+    })
+
+    it('refuses a gate naming a damage outcome the result does not author', () => {
+      expect(effectDtoSchema.safeParse(gated(gate)).error?.issues).toMatchObject([
+        {
+          path: ['paths', 0],
+          message: 'A reduced-to-0 gate names a damage outcome of the same result.'
+        }
+      ])
     })
   })
 
