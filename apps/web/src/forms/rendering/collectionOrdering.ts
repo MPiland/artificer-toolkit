@@ -1,8 +1,8 @@
 import type {
+  NodeRuntimeCollectionOrderingDto,
   NodeRuntimeNodeDto,
   NodeRuntimeResolveResponseDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
-import type { NodeRuntimeCollectionOrderingDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { getAuthoringFieldValue } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
 
@@ -83,9 +83,10 @@ export function restateRowOrder(
   fieldName: string,
   orderPath: readonly [string] | undefined
 ) {
-  if (!orderPath) return
+  const { values } = form.state
+  if (!orderPath || !isRecord(values)) return
   const [key] = orderPath
-  const rows = getAuthoringFieldValue(form.state.values as Record<string, unknown>, fieldName)
+  const rows = getAuthoringFieldValue(values, fieldName)
   if (!Array.isArray(rows)) return
   const isPositioned = rows.every(
     (row, index) => !isRecord(row) || typeof row[key] !== 'number' || row[key] === index + 1
