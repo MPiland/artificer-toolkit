@@ -105,6 +105,19 @@ export function getCollectionRowLabel(
   index: number,
   rowScope?: NodeRuntimeResolveResponseDto
 ) {
+  const name = getCollectionRowName(node, row, rowScope)
+  if (name) return name
+
+  const itemLabel = getCollectionPresentation(node).itemLabel
+  return `${toTitleCase(itemLabel)} ${index + 1}`
+}
+
+/** What a row calls itself, or nothing where only its position could tell it apart. */
+export function getCollectionRowName(
+  node: NodeRuntimeArrayGroupNodeDto,
+  row: unknown,
+  rowScope?: NodeRuntimeResolveResponseDto
+) {
   if (isRecord(row) && typeof row.label === 'string' && row.label.trim()) {
     const availableAtLevel = readNumber(row.availableAtLevel)
     return availableAtLevel === undefined ? row.label : `Level ${availableAtLevel} · ${row.label}`
@@ -114,14 +127,7 @@ export function getCollectionRowLabel(
   const label = summary ? getRowSummaryLabel(summary, row, rowScope) : undefined
   if (label) return label
 
-  const proficiencyLabel = getProficiencyRowLabel(row)
-  if (proficiencyLabel) return proficiencyLabel
-
-  const spellLimitLabel = getClassSpellLimitRowLabel(row)
-  if (spellLimitLabel) return spellLimitLabel
-
-  const itemLabel = getCollectionPresentation(node).itemLabel
-  return `${toTitleCase(itemLabel)} ${index + 1}`
+  return getProficiencyRowLabel(row) ?? getClassSpellLimitRowLabel(row)
 }
 
 function getClassSpellLimitRowLabel(row: unknown): string | undefined {

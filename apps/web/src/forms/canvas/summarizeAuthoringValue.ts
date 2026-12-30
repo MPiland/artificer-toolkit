@@ -1,14 +1,20 @@
 import type {
+  NodeRuntimeArrayGroupNodeDto,
   NodeRuntimeNodeDto,
   NodeRuntimeResolveResponseDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { richHtmlToPlainText } from '#app/lib/richText'
+import { getCollectionRowName } from '../rendering/collectionPresentation'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
 import { getScopeNodes } from './authoringCanvasModel'
 
-/** Reads a field's value back as short text, using the labels its resolved node map gives it. */
+/**
+ * Reads a field's value back as short text, using the labels its resolved node map gives it. Prose is
+ * never quoted, only said to be there. A group of single values reads them back, such as "1 round";
+ * one holding anything larger names what is set in it.
+ */
 export function summarizeAuthoringValue(
   node: NodeRuntimeNodeDto,
   value: unknown,
@@ -27,18 +33,44 @@ export function summarizeAuthoringValue(
       return node.type === 'SELECT_NUMBER' && text ? `${node.label} ${text}` : text
     }
     if (node.type === 'TOGGLE') return value === true ? node.label : ''
-    if (node.type === 'RICH_TEXT') return richHtmlToPlainText(String(value))
+    if (node.type === 'RICH_TEXT') return richHtmlToPlainText(String(value)) ? 'Added' : ''
     return String(value)
   }
 
   if (node.groupKind === 'ARRAY') {
-    const [first, ...rest] = Array.isArray(value) ? value : []
-    const text = summarizeRecord(node.childMapId, first, `${fieldName}[0]`, model, true)
-    return rest.length ? `${text || node.label}, +${rest.length} more` : text
+    return summarizeList(node, Array.isArray(value) ? value : [], fieldName, model)
   }
 
-  return summarizeRecord(node.childMapId, value, fieldName, model)
+  const entries = summarizeEntries(node.childMapId, value, fieldName, model)
+  return entries.every((entry) => isSingleValue(entry.node))
+    ? entries.map((entry) => entry.text).join(' ')
+    : entries.map((entry) => entry.node.label).join(', ')
 }
+
+const NAMED_IN_SUMMARY = 2
+
+/** How many rows a list holds, and what the first of them call themselves. */
+function summarizeList(
+  node: NodeRuntimeArrayGroupNodeDto,
+  rows: readonly unknown[],
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto
+): string {
+  if (!rows.length) return ''
+
+  const names = rows.slice(0, NAMED_IN_SUMMARY).flatMap((row, index) => {
+    // The row's own label, without the level a list row shows beside it.
+    const own = isRecord(row) && typeof row.label === 'string' ? row.label.trim() : ''
+    const scope = getResolvedAuthoringScope(model, node.childMapId, `${fieldName}[${index}]`)
+    const name = own || getCollectionRowName(node, row, scope)
+    return name ? [name] : []
+  })
+  if (!names.length) return String(rows.length)
+  return `${rows.length}: ${names.join(', ')}${rows.length > NAMED_IN_SUMMARY ? '...' : ''}`
+}
+
+const isSingleValue = (node: NodeRuntimeNodeDto) =>
+  node.kind === 'INPUT' && node.type !== 'RICH_TEXT'
 
 /**
  * What the first row of a numbered list holds, and the number it holds it at, such as "4d6 at level
@@ -57,22 +89,6 @@ export function summarizeFirstRow(
   return key?.node.kind === 'INPUT' && key.node.type === 'NUMBER' && amount
     ? `${amount} at ${key.node.label.toLocaleLowerCase()} ${key.text}`
     : ''
-}
-
-function summarizeRecord(
-  mapId: string,
-  value: unknown,
-  fieldName: string,
-  model: NodeRuntimeResolveResponseDto,
-  isRow = false
-): string {
-  return summarizeEntries(mapId, value, fieldName, model)
-    .map(({ node, text }, index) => {
-      // A row that starts with a number is keyed by it ("Level 3 8d6").
-      const isRowKey = isRow && index === 0 && node.kind === 'INPUT' && node.type === 'NUMBER'
-      return isRowKey ? `${node.label} ${text}` : text
-    })
-    .join(' ')
 }
 
 /** A record's filled values as text, in reading order. */

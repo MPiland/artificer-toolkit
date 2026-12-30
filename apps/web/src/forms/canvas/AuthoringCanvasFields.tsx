@@ -232,15 +232,7 @@ export const AuthoringCanvasFields = withForm({
       const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
       const summary = group.fields
         .filter((field) => field.hasContent)
-        .map((field) => {
-          const value = summarizeAuthoringValue(
-            field.node,
-            field.value,
-            field.fieldName,
-            block.scope
-          )
-          return value ? `${field.node.label}: ${value}` : field.node.label
-        })
+        .map((field) => field.node.label)
         .join(', ')
 
       return (

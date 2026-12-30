@@ -9,6 +9,7 @@ import { TestRouterProvider } from '#test/TestRouterProvider'
 import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { buildAuthoringCanvasGraph, CANVAS_ROOT_ID } from '../canvas/authoringCanvasGraph'
 import { layoutAuthoringCanvas } from '../canvas/authoringCanvasLayout'
+import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
 import { summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
 
 // The client is read when the hook runs; awaiting the harness inside the factory would deadlock,
@@ -168,6 +169,27 @@ describe('Authoring canvas graph', () => {
 
     expect(summary(0, 'Casting Time')).toMatch(/^1 round$/i)
     expect(summary(1, 'Range')).toMatch(/150 feet/i)
+    // Prose is only said to be there.
+    expect(summary(0, 'Description')).toBe('Added')
+  })
+
+  it('says how many rows a list holds and names the first of them, never their prose', async () => {
+    const model = await resolveFixtureNodeRuntime({ mapId: 'class', values: barbarian })
+    const root = buildAuthoringCanvasGraph({
+      model,
+      values: barbarian as unknown as FormValues,
+      rootKindLabel: 'Class'
+    })[0]!
+    const summary = (label: string) => {
+      const block = root.blocks.find((entry) => entry.fields.some((f) => f.node.label === label))!
+      const field = block.fields.find((entry) => entry.node.label === label)!
+      return summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
+    }
+    const [first, second] = barbarian.features!
+
+    expect(summary('Features')).toBe(
+      `${barbarian.features!.length}: ${first!.label}, ${second!.label}...`
+    )
   })
 })
 
@@ -640,7 +662,8 @@ describe('Authoring canvas', () => {
 
     // What is stored is said on the closed row, so nothing set is out of sight.
     expect(casting).toHaveAttribute('aria-expanded', 'false')
-    expect(casting).toHaveTextContent(/Evocation.*Components/)
+    // The group is named by what is set in it, not by the values themselves.
+    expect(casting).toHaveTextContent(/Magic School.*Components/)
     expect(spell.queryByRole('combobox', { name: /^magic school/i })).not.toBeInTheDocument()
     // A section with one optional field leaves it on the box, and no box hides anything else.
     expect(spell.getByRole('button', { name: /^description/i })).toBeInTheDocument()
