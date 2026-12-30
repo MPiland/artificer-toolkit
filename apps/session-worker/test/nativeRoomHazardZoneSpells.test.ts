@@ -682,14 +682,18 @@ describe.each(HELD_ZONES)('the SRD $spell.label zone (SPELLS-4.T1e)', (subject) 
 function timedInsteadOfHeld<T>(authored: T): T {
   if (Array.isArray(authored)) return authored.map(timedInsteadOfHeld) as T
   if (authored === null || typeof authored !== 'object') return authored
-  const { lifecycle, ...rest }: { lifecycle?: { heldBySource?: boolean } } = authored
   const mapped = Object.fromEntries(
-    Object.entries(rest).map(([key, value]) => [key, timedInsteadOfHeld(value)])
+    Object.entries(authored as Record<string, unknown>).map(([key, value]) => [
+      key,
+      timedInsteadOfHeld(value)
+    ])
   )
+  const { lifecycle, ...rest } = mapped
+  const held = typeof lifecycle === 'object' && lifecycle !== null && 'heldBySource' in lifecycle
   return (
-    lifecycle?.heldBySource
-      ? { ...mapped, duration: { id: testUuid(0x4e01), durationKind: 'MINUTE', amount: 1 } }
-      : { ...mapped, ...(lifecycle && { lifecycle }) }
+    held
+      ? { ...rest, duration: { id: testUuid(0x4e01), durationKind: 'MINUTE', amount: 1 } }
+      : mapped
   ) as T
 }
 
