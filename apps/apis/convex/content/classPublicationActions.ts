@@ -5,6 +5,7 @@ import {
   authoredSourceFacts,
   authoredSourceRootsForRead,
   normalizeIngressValues,
+  writeBlankMeanings,
   type NodeRuntimeQueryRow,
   type NodeRuntimeSourceReader
 } from '@artificer-toolkit/authoring/nodeRuntime'
@@ -45,15 +46,18 @@ export const publishDraft = action({
     const payload = jsonValueSchema.parse(JSON.parse(prepared.documentJson))
     if (!payload || typeof payload !== 'object' || Array.isArray(payload))
       throw new Error('Stored Class draft is invalid.')
-    const authored = parsePublicationDocument('CLASS', {
-      ...payload,
-      kind: 'CLASS',
-      id: input.subjectId,
-      label: prepared.label,
-      systemId: prepared.systemId,
-      userId: prepared.userId,
-      status: 'ACTIVE'
-    })
+    const authored = parsePublicationDocument(
+      'CLASS',
+      writeBlankMeanings('class', {
+        ...payload,
+        kind: 'CLASS',
+        id: input.subjectId,
+        label: prepared.label,
+        systemId: prepared.systemId,
+        userId: prepared.userId,
+        status: 'ACTIVE'
+      })
+    )
     const draftChecksum = checksumRuleDocument(authored.document)
     const draftFacts = authoredSourceFacts({
       ...authored,

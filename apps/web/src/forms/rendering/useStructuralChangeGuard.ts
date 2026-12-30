@@ -23,6 +23,7 @@ type StructuralChangeRequest = {
 
 type StructuralChangeConfirmation = StructuralChangeRequest & {
   baseValuesFingerprint: string
+  clearLabels: readonly string[]
   clearPaths: readonly NodeRuntimePathDto[]
   opener: HTMLElement | null
 }
@@ -145,6 +146,7 @@ export function useStructuralChangeGuard<TValues extends object>({
             setConfirmation({
               ...change,
               baseValuesFingerprint,
+              clearLabels: verifiedNormalization.clearedLabels ?? [],
               clearPaths: verifiedNormalization.clearedPaths,
               opener
             })

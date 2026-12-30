@@ -1,6 +1,6 @@
 import type { ScalableValueAuthored, ScalingBreakpoint } from '#core'
 import { SCALING_SOURCE_OPTIONS } from '#core'
-import { buildNodeMap, type NodeMap } from '#utils'
+import { buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 export function createBreakpointScalingNodeMap(
   mapId: string,
@@ -18,13 +18,7 @@ export function createBreakpointScalingNodeMap(
     })
 
     map
-      .set(
-        'id',
-        text(['id'], 'ID', {
-          order: 1,
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', { ...SYSTEM_FIELD_AUTHORING, order: 1, requiredIf: true }))
       .set(
         'level',
         number(['level'], 'Level', {
@@ -34,10 +28,7 @@ export function createBreakpointScalingNodeMap(
       )
       .set(
         'order',
-        number(['order'], 'Order', {
-          order: 3,
-          requiredIf: true
-        })
+        number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, order: 3, requiredIf: true })
       )
       .set('value', valueField)
   })
@@ -45,6 +36,7 @@ export function createBreakpointScalingNodeMap(
   const scaling = buildNodeMap<ScalableValueAuthored<Record<string, unknown>>>()
 
   return scaling.define(mapId, ({ map, nodes, cond, data }) => {
+    map.clearWhenHidden(['classId'])
     const { selectSingle, groupArray } = nodes
     const local = cond.local()
     const { table } = data

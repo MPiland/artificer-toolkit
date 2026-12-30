@@ -1,6 +1,6 @@
 import { RACE_CATEGORY_CODE, RACE_SELECTION_MODE_OPTIONS } from '#core'
 import { FEATURE_NODE_MAP, SPEED_NODE_MAP } from '#maps'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, ARRANGED_COLLECTION_AUTHORING, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type {
   DetailAuthored,
   RaceAncestryAuthored,
@@ -31,10 +31,10 @@ export const RACE_DETAIL_NODE_MAP = detailNode.define('raceDetail', ({ map, node
   const { text, richText, number } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set('label', text(['label'], 'Label'))
     .set('description', richText(['description'], 'Description'))
-    .set('order', number(['order'], 'Order'))
+    .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
 })
 
 const ancestryOptionNode = buildNodeMap<RaceAncestryOptionAuthored>()
@@ -45,7 +45,7 @@ const RACE_ANCESTRY_OPTION_NODE_MAP = ancestryOptionNode.define(
     const { text, richText, number, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'label',
         text(['label'], 'Name', { section: RACE_ANCESTRY_OPTION_SECTIONS.basics, order: 10 })
@@ -59,14 +59,19 @@ const RACE_ANCESTRY_OPTION_NODE_MAP = ancestryOptionNode.define(
       )
       .set(
         'order',
-        number(['order'], 'Order', { section: RACE_ANCESTRY_OPTION_SECTIONS.basics, order: 30 })
+        number(['order'], 'Order', {
+          ...SYSTEM_FIELD_AUTHORING,
+          section: RACE_ANCESTRY_OPTION_SECTIONS.basics,
+          order: 30
+        })
       )
       .set(
         'features',
         groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
           presentation: 'branch',
           section: RACE_ANCESTRY_OPTION_SECTIONS.features,
-          order: 10
+          order: 10,
+          authoring: ARRANGED_COLLECTION_AUTHORING
         })
       )
   }
@@ -78,7 +83,7 @@ const RACE_ANCESTRY_NODE_MAP = ancestryNode.define('raceAncestry', ({ map, nodes
   const { text, richText, groupArray } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set('label', text(['label'], 'Name', { section: RACE_ANCESTRY_SECTIONS.details, order: 10 }))
     .set(
       'description',
@@ -108,7 +113,7 @@ export const RACE_NODE_MAP = raceNode.define('race', ({ map, nodes, cond, data }
   const isSubrace = local.field(['category']).eq(RACE_CATEGORY_CODE.SUBRACE)
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'label',
       text(['label'], 'Name', {
@@ -154,7 +159,8 @@ export const RACE_NODE_MAP = raceNode.define('race', ({ map, nodes, cond, data }
       groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: RACE_SECTIONS.features,
-        order: 10
+        order: 10,
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
     .set('userId', text(['userId'], 'User ID'))

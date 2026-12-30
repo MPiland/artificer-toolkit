@@ -57,6 +57,16 @@ const startEquipmentItem = buildNodeMap<StartingEquipmentItemAuthored>()
 export const STARTING_EQUIPMENT_ITEM_NODE_MAP = startEquipmentItem.define(
   'startingEquipmentItem',
   ({ map, logic, cond, nodes, data }) => {
+    map.clearWhenHidden([
+      'selectionKind',
+      'quantity',
+      'count',
+      'authoringModeKind',
+      'category',
+      'properties',
+      'equipmentIds',
+      'currencies'
+    ])
     const local = cond.local()
     const { selectSingle, number, selectMulti, groupArray } = nodes
     const { condition } = data

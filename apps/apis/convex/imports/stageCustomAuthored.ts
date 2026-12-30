@@ -25,7 +25,8 @@ import {
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import {
   authoredSourceFacts,
-  normalizeIngressValues
+  normalizeIngressValues,
+  writeBlankMeanings
 } from '@artificer-toolkit/authoring/nodeRuntime'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import {
@@ -300,14 +301,17 @@ async function prepareActive(
   ownerUserId: string,
   sourceId: string
 ) {
-  const authored = parsePublicationDocument(args.subjectKind, {
-    ...payload,
-    id: args.targetId,
-    label: args.label,
-    systemId: args.systemId,
-    userId: ownerUserId,
-    status: 'ACTIVE'
-  })
+  const authored = parsePublicationDocument(
+    args.subjectKind,
+    writeBlankMeanings(args.subjectKind.toLowerCase(), {
+      ...payload,
+      id: args.targetId,
+      label: args.label,
+      systemId: args.systemId,
+      userId: ownerUserId,
+      status: 'ACTIVE'
+    })
+  )
   requireAuthoredAbilities(authored)
   const initialChecksum = checksumRuleDocument(authored.document)
   const reader = await createSystemSourceReader(

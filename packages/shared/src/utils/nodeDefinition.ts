@@ -287,6 +287,8 @@ export type ScopeFlags = {
 type BaseFrameBinder<TScope extends object> = {
   field<P extends CondPathFor<TScope>>(path: P): FieldHandle<TScope, Extract<P, ShallowPath>>
   id<P extends IdPathFor<TScope>>(path: P): IdRef
+  /** Whether the field holds a value. Unlike `field`, it also takes objects and object lists. */
+  holds(path: readonly [NKey<TScope>]): ConditionIfExpr
 }
 
 type ScopeFrameBinder<TScope extends object> = TScope extends HasAuthoringMode
@@ -422,6 +424,7 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
   ): BaseFrameBinder<HasAuthoringMode> & ScopeFrameBinder<HasAuthoringMode> {
     return {
       field: (path) => handle(from, path, up),
+      holds: (path) => ({ kind: 'NOT', expression: handle(from, path, up).empty() }),
       id: (path) =>
         from === 'LOCAL'
           ? { from: 'LOCAL', path }
@@ -1312,6 +1315,11 @@ export type NodeInput<NLocal extends object> =
       source: NodeSelectSource
       constraints?: AuthoringInputConstraints
       authoring?: NodeAuthoringMeta
+      /**
+       * The value a blank control means. Conditions read it, publication writes it, and the control
+       * does not offer it. A draft stays blank.
+       */
+      blankMeans?: string
     })
 
 export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLocal>> = Pick<
@@ -1438,7 +1446,7 @@ export type NodeBuilder<NLocal extends object> = {
     path: ScalarInputPathFor<NLocal, string>,
     label: string,
     source: NodeSelectSource,
-    meta?: NodeMetaSpec
+    meta?: NodeMetaSpec & { blankMeans?: string }
   ): NodeInput<NLocal>
   selectNumber(
     path: ScalarInputPathFor<NLocal, number>,
@@ -1538,6 +1546,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      blankMeans: meta?.blankMeans,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1593,7 +1602,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
     }),
 
     groupArray: (path, label, child, meta) => {
-      if (meta.authoring?.collection) {
+      if (meta.authoring?.collection?.actions) {
         assertUniqueActionTypes(meta.authoring.collection.actions, `${label} collection`)
       }
       return {
@@ -1628,18 +1637,25 @@ export type NodeMapBuilder<NLocal extends object> = {
   sectionRest(section: NodeSectionSpec): NodeMapBuilder<NLocal>
   /** Puts the named nodes in a section, for a map that lists its sections in one place. */
   inSection(section: NodeSectionSpec, nodeIds: readonly NodeId[]): NodeMapBuilder<NLocal>
+  /** Marks conditional nodes whose value is cleared once their condition hides them. */
+  clearWhenHidden(nodeIds: readonly NodeId[]): NodeMapBuilder<NLocal>
   build(): Record<NodeId, NodeEntry<NLocal>>
 }
 
 function createNodeMapBuilder<NLocal extends object>(): NodeMapBuilder<NLocal> {
   const acc: Record<NodeId, NodeEntry<NLocal>> = {}
   let rest: NodeSectionSpec | undefined
+  const cleared: NodeId[] = []
   const placed: { section: NodeSectionSpec; nodeIds: readonly NodeId[] }[] = []
 
   const api: NodeMapBuilder<NLocal> = {
     set: (nodeId, node) => {
       if (nodeId in acc) throw new Error(`Duplicate node id: ${nodeId}`)
       acc[nodeId] = node
+      return api
+    },
+    clearWhenHidden: (nodeIds) => {
+      cleared.push(...nodeIds)
       return api
     },
     merge: (nodes) => {
@@ -1658,6 +1674,11 @@ function createNodeMapBuilder<NLocal extends object>(): NodeMapBuilder<NLocal> {
       return api
     },
     build: () => {
+      for (const nodeId of cleared) {
+        const node = acc[nodeId]
+        if (!node?.showIf) throw new Error(`Only a conditional node clears when hidden: ${nodeId}`)
+        acc[nodeId] = { ...node, hiddenBehavior: 'CLEAR' }
+      }
       for (const { section, nodeIds } of placed)
         for (const id of nodeIds) {
           const node = acc[id]

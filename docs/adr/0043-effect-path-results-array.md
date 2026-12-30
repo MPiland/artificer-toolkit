@@ -134,7 +134,8 @@ Every stored column that can hold free JSON is classified in `pathResultColumns`
 2. Deploy Convex. The deploy changes no stored validator, so it does not depend on the data. The dry run needs this code deployed.
 3. Run `content/pathResultsMigration:run` with `dryRun: true`. Clear what it refuses, or roll back.
 4. Run it with `dryRun: false`, then again: the second report converts nothing.
-5. Run the SRD seed, then `contentSnapshots/migrations:rebuild`; deploy the Session Worker; run the SRD audit.
+5. Run the SRD seed. Then run `content/sourceMigrations:backfillAuthoringSources`, which re-derives the source facts of every stored root (the Authoring resolver rejects facts of a superseded `AUTHORED_SOURCE_FACTS_VERSION`, and the seed refreshes only canonical ones).
+6. Run `contentSnapshots/migrations:rebuild`; deploy the Session Worker; run the SRD audit.
 
 The migration runs before the seed: after the seed, a pin on canonical content can no longer be matched to the version it was taken from and would read as outdated.
 

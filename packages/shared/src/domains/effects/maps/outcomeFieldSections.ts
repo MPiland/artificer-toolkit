@@ -39,7 +39,6 @@ const OUTCOME_SECTION_NODES = {
   special: [
     'followUpSaveFailureMarginRider',
     'actorRelationshipAppliesWhen',
-    'usesTriggeringWeaponDamageType',
     'recordsSource',
     'fleesSource',
     'endEffectsLevelCheck',
@@ -80,7 +79,7 @@ const OUTCOME_SECTION_NODES = {
   ]
 } as const
 
-const { details, amount, reach, ending, special } = EFFECT_FIELD_SECTIONS
+const { details, amount, reach, ending, special, limits } = EFFECT_FIELD_SECTIONS
 
 /** Which group each optional field of the effect path's maps sits in; the rest stay under details. */
 export const PathSections = {
@@ -106,5 +105,5 @@ export const PathSections = {
     map
       .sectionRest(details)
       .inSection(reach, ['rangeOverride', 'targetingOverride'])
-      .inSection(special, ['groupType', 'restrictions', 'usage'])
+      .inSection(limits, ['restrictions', 'usage'])
 }

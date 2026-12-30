@@ -35,10 +35,12 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
   NonNullable<PathLifecycleAuthored['grantedActions']>[number]
 > = pathLifecycleGrantedAction.define(
   'pathLifecycleGrantedAction',
-  ({ map, nodes, data, cond }) => {
+  ({ map, nodes, data, cond, logic }) => {
     const { selectSingle, selectMulti, number, toggle } = nodes
     const { table } = data
     const isFree = cond.local().field(['activation']).eq('FREE')
+    // An offer that includes a weapon attack may name no other action.
+    const offersNoWeaponAttack = logic.not(cond.local().field(['weaponAttack']).eq(true))
 
     map
       .set(
@@ -70,7 +72,7 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
             kind: 'DATA',
             relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
           },
-          { requiredIf: true }
+          { requiredIf: offersNoWeaponAttack }
         )
       )
       .set('weaponAttack', toggle(['weaponAttack'], 'Includes One Weapon Attack'))

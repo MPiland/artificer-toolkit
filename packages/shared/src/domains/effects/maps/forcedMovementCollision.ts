@@ -1,5 +1,5 @@
 import { type ForcedMovementCollisionAuthored } from '#authored'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/index.js'
 
@@ -12,7 +12,7 @@ export const FORCED_MOVEMENT_COLLISION_NODE_MAP = forcedMovementCollision.define
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'diceConfig',
         text(['diceConfig'], 'Damage Dice Per 10 Feet', {

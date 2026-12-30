@@ -7,7 +7,12 @@ import {
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
 import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
 
@@ -75,12 +80,12 @@ const OPTION_SECTIONS = {
  * its Creature's actions (D51, D57); no other subject authors either.
  */
 function defineOptionNodeMap(mapId: string, creature: boolean) {
-  return option.define(mapId, ({ map, nodes, cond }) => {
+  return option.define(mapId, ({ map, nodes, logic, cond }) => {
     const { text, richText, selectMulti, groupArray, groupObject, number } = nodes
     const local = cond.local()
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('label', text(['label'], 'Label', { section: OPTION_SECTIONS.basics, order: 10 }))
       .set(
         'description',
@@ -106,8 +111,20 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
           order: 40
         })
       )
-      .set('order', number(['order'], 'Order', { section: OPTION_SECTIONS.basics, order: 50 }))
-    const effects = { presentation: 'branch', section: OPTION_SECTIONS.effects, order: 10 } as const
+      .set(
+        'order',
+        number(['order'], 'Order', {
+          ...SYSTEM_FIELD_AUTHORING,
+          section: OPTION_SECTIONS.basics,
+          order: 50
+        })
+      )
+    const effects = {
+      presentation: 'branch',
+      section: OPTION_SECTIONS.effects,
+      order: 10,
+      authoring: ARRANGED_COLLECTION_AUTHORING
+    } as const
     if (creature)
       map
         .set(
@@ -151,7 +168,11 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
           presentation: 'inline',
           section: OPTION_SECTIONS.usage,
           order: 20,
-          showIf: local.field(['attributes']).contains(['LIMITED_USE'])
+          // Compile reads held charges with or without the attribute (Relentless Rage).
+          showIf: logic.or([
+            local.field(['attributes']).contains(['LIMITED_USE']),
+            local.holds(['charges'])
+          ])
         })
       )
       .set(

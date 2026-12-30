@@ -51,7 +51,8 @@ import {
   buildNodeMap,
   type BuildNodeMap,
   type NodeEntry,
-  type NodeMap
+  type NodeMap,
+  SYSTEM_FIELD_AUTHORING
 } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import {
@@ -87,6 +88,7 @@ import {
   FOLLOW_UP_SAVE_REPEAT_ROLL_INFLUENCE_NODE_MAP,
   FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP
 } from './followUpSaveRepeat.js'
+import { PATH_CLEARED_NODES } from './pathClearedNodes.js'
 import { MANIFEST_CAMOUFLAGE_NODE_MAP } from './manifestCamouflage.js'
 import { MANIFEST_ZONE_MOVE_NODE_MAP } from './manifestZoneMove.js'
 import { MANIFEST_LIGHT_NODE_MAP } from './manifestLight.js'
@@ -271,8 +273,8 @@ const MANIFEST_COMPONENT_NODE_MAP: NodeMap<ManifestComponentAuthored> = manifest
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
       .set(
         'region',
@@ -415,7 +417,7 @@ const MANIFEST_PROXIMITY_RULE_NODE_MAP: NodeMap<ManifestProximityRuleNode> =
     const { text, selectMulti, toggle, groupObject } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'events',
         selectMulti(['events'], 'Events', {
@@ -482,7 +484,7 @@ const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRi
           ['lifecycle'],
           'Lifecycle',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP,
-          { presentation: 'inline', requiredIf: true }
+          { presentation: 'inline' }
         )
       )
   }
@@ -497,6 +499,7 @@ function registerOutcomeFields(
   effectKindOptions: readonly { code: string; label: string }[]
 ) {
   PathSections.outcome(map)
+  map.clearWhenHidden(PATH_CLEARED_NODES.outcome)
   const { text, richText, number, selectSingle, selectMulti, toggle, groupArray, groupObject } =
     nodes
   const { and, or, not } = logic
@@ -515,7 +518,7 @@ function registerOutcomeFields(
     groupObject as unknown as ScalarReductionNodeMapApi['nodes']['groupObject']
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'effectKind',
       selectSingle(['effectKind'], 'Effect Kind', inlineOptions(effectKindOptions), {
@@ -761,7 +764,7 @@ function registerOutcomeFields(
           ]
         },
         {
-          requiredIf: true,
+          blankMeans: 'NONE',
           showIf: damageOrHeal
         }
       )
@@ -876,10 +879,17 @@ function registerOutcomeFields(
       'diceConfig',
       text(['diceConfig'], 'Dice Config', {
         constraints: { format: 'DICE' },
+        hiddenBehavior: 'CLEAR',
         requiredIf: true,
+        // A table's rows hold the dice; until scaling is chosen there is no table.
         showIf: and([
           damageOrHeal,
-          local.field(['scalingKind']).eq('NONE'),
+          not(
+            or([
+              local.field(['scalingKind']).eq('PER_LEVEL'),
+              local.field(['scalingKind']).eq('BREAKPOINTS')
+            ])
+          ),
           local.field(['valueKind']).eq('DICE')
         ])
       })
@@ -921,10 +931,7 @@ function registerOutcomeFields(
           showIf: and([
             damageOrHeal,
             or([
-              and([
-                local.field(['scalingKind']).eq('PER_LEVEL'),
-                not(local.field(['valueKind']).eq('POOL'))
-              ]),
+              local.field(['scalingKind']).eq('PER_LEVEL'),
               local.field(['scalingKind']).eq('BREAKPOINTS')
             ])
           ])
@@ -947,10 +954,7 @@ function registerOutcomeFields(
           showIf: and([
             damageOrHeal,
             or([
-              and([
-                local.field(['scalingKind']).eq('PER_LEVEL'),
-                not(local.field(['valueKind']).eq('POOL'))
-              ]),
+              local.field(['scalingKind']).eq('PER_LEVEL'),
               local.field(['scalingKind']).eq('BREAKPOINTS')
             ]),
             local.field(['scalingSource']).eq('CLASS_LEVEL')
@@ -1664,6 +1668,7 @@ function registerOutcomeFields(
 
 const FOLLOW_UP_SAVE_ATTEMPTS_NODE_MAP: NodeMap<FollowUpSaveAttemptsNode> =
   followUpSaveAttempts.define('followUpSaveAttempts', ({ map, nodes, cond }) => {
+    map.clearWhenHidden(PATH_CLEARED_NODES.followUpSaveAttempts)
     const { selectSingle, number, toggle } = nodes
     const local = cond.local()
 
@@ -1708,6 +1713,7 @@ const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUp
   'followUpSaveBranch',
   ({ map, nodes, cond }) => {
     PathSections.followUpSaveBranch(map)
+    map.clearWhenHidden(PATH_CLEARED_NODES.followUpSaveBranch)
     const { selectSingle, toggle, groupArray, groupObject } = nodes
     const local = cond.local()
 
@@ -1787,7 +1793,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
     const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'resultKind',
         selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
@@ -1842,7 +1848,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
     const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'resultKind',
         selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
@@ -1895,8 +1901,8 @@ const HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<PathHitPointTierRowAuthored> = hitPoi
     const { text, number, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'atMost',
         number(['atMost'], 'Hit Points At Most', { constraints: { minimum: 1 }, requiredIf: true })
@@ -1916,8 +1922,8 @@ const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
   const { text, number, groupArray } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
-    .set('order', number(['order'], 'Order', { requiredIf: true }))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+    .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
     .set(
       'atMost',
       number(['atMost'], 'Hit Points At Most', { constraints: { minimum: 1 }, requiredIf: true })
@@ -1938,8 +1944,8 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
       .set('description', richText(['description'], 'Description', { requiredIf: true }))
       .set(
@@ -1975,8 +1981,8 @@ const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
   const { table } = data
 
   map
-    .set('id', text(['id'], 'ID'))
-    .set('order', number(['order'], 'Order', { requiredIf: true }))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+    .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
     .set('label', text(['label'], 'Label', { requiredIf: true }))
     .set('description', richText(['description'], 'Description', { requiredIf: true }))
     .set(
@@ -2008,8 +2014,8 @@ const ROLL_TABLE_REROLL_VALUE_NODE_MAP: NodeMap<RollTableRerollValueNode> =
     const { text, number } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('value', number(['value'], 'Reroll Value', { requiredIf: true }))
   })
 
@@ -2038,18 +2044,14 @@ const ROLL_TABLE_REPEAT_NODE_MAP: NodeMap<RollTableRepeatNode> = rollTableRepeat
 const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.define(
   'rollTableRow',
   ({ map, nodes, cond }) => {
+    map.clearWhenHidden(PATH_CLEARED_NODES.rollTableRow)
     const { text, number, selectSingle, groupObject, groupArray } = nodes
     const local = cond.local()
     const parent = cond.parent<{ rollTableKind: 'RANGE' | 'EXACT' }>()
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'resolutionKind',
         selectSingle(
@@ -2106,13 +2108,8 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
   const parent = cond.parent<{ rollTableKind: 'RANGE' | 'EXACT' }>()
 
   map
-    .set('id', text(['id'], 'ID'))
-    .set(
-      'order',
-      number(['order'], 'Order', {
-        requiredIf: true
-      })
-    )
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+    .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
     .set(
       'resolutionKind',
       selectSingle(
@@ -2172,17 +2169,13 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
   'effectPath',
   ({ map, nodes, cond }) => {
     PathSections.path(map)
+    map.clearWhenHidden(PATH_CLEARED_NODES.effectPath)
     const { text, number, selectSingle, groupObject, groupArray } = nodes
     const local = cond.local()
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'pathCode',
         selectSingle(['pathCode'], 'Outcome Path', inlineOptions(PATH_CODE_OPTIONS), {
@@ -2230,7 +2223,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .set(
         'chosenItem',
         groupObject(['chosenItem'], 'Chosen Item', () => PATH_CHOSEN_ITEM_NODE_MAP, {
-          section: EFFECT_FIELD_SECTIONS.special,
+          section: EFFECT_FIELD_SECTIONS.limits,
           presentation: 'inline'
         })
       )
@@ -2302,13 +2295,8 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
     const local = cond.local()
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'pathCode',
         selectSingle(['pathCode'], 'Behavior Path', inlineOptions(PATH_CODE_OPTIONS), {
@@ -2416,8 +2404,8 @@ export const MANIFEST_BEHAVIOR_NODE_MAP: NodeMap<ManifestBehaviorAuthored> =
     const { text, number, groupObject, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'invocation',
         groupObject(['invocation'], 'How It Starts', () => INVOCATION_NODE_MAP, {
@@ -2427,7 +2415,8 @@ export const MANIFEST_BEHAVIOR_NODE_MAP: NodeMap<ManifestBehaviorAuthored> =
       .set(
         'paths',
         groupArray(['paths'], 'Outcome Paths', () => MANIFEST_BEHAVIOR_PATH_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          requiredIf: true
         })
       )
   })

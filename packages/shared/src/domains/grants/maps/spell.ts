@@ -10,7 +10,12 @@ import {
 } from '#core'
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  type NodeMap,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 
 type SpellGrantProgression = Extract<
   SpellGrantAuthored,
@@ -70,9 +75,9 @@ const SPELL_GRANT_LEVEL_NODE_MAP = spellGrantLevel.define(
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('level', number(['level'], 'Level'))
-      .set('order', number(['order'], 'Order'))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'authoringModeKind',
         selectSingle(['authoringModeKind'], 'Authoring Mode', {
@@ -168,6 +173,13 @@ const spellGrant = buildNodeMap<SpellGrantAuthored>()
 export const SPELL_GRANT_NODE_MAP = spellGrant.define(
   'spellGrant',
   ({ map, nodes, cond, data, logic }) => {
+    map.clearWhenHidden([
+      'authoringModeKind',
+      'count',
+      'selectionDuplicatePolicy',
+      'spellIds',
+      'progression'
+    ])
     const { text, selectMulti, number, groupObject, selectSingle } = nodes
     const local = cond.local()
     const { table } = data
@@ -175,21 +187,31 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
 
     map
       .set('grantKind', text(['grantKind'], 'Grant Kind', { authoring: { exposure: 'system' } }))
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'selectionKind',
-        selectSingle(['selectionKind'], 'Selection Kind', {
-          kind: 'INLINE_OPTIONS',
-          options: AUTHORING_SELECTION_OPTIONS
-        })
+        selectSingle(
+          ['selectionKind'],
+          'Selection Kind',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: AUTHORING_SELECTION_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'scalingKind',
-        selectSingle(['scalingKind'], 'Scaling', {
-          kind: 'INLINE_OPTIONS',
-          options: SCALING_OPTIONS
-        })
+        selectSingle(
+          ['scalingKind'],
+          'Scaling',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: SCALING_OPTIONS
+          },
+          { requiredIf: true }
+        )
       )
       .set(
         'authoringModeKind',
@@ -358,7 +380,8 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
         'progression',
         groupObject(['progression'], 'Progression', () => SPELL_GRANT_PROGRESSION_NODE_MAP, {
           presentation: 'inline',
-          showIf: local.field(['scalingKind']).eq('PER_LEVEL')
+          showIf: local.field(['scalingKind']).eq('PER_LEVEL'),
+          requiredIf: true
         })
       )
   }

@@ -1,5 +1,5 @@
 import { CASTING_TIME_UNIT_OPTIONS, SPELL_COMPONENT_OPTIONS, SPELL_ATTRIBUTE_OPTIONS } from '#core'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, ARRANGED_COLLECTION_AUTHORING, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { EFFECT_NODE_MAP } from '#maps'
 import type { SpellAuthored, CastingTimeAuthored } from '#authored'
 
@@ -25,12 +25,17 @@ export const CASTING_TIME_NODE_MAP = castingTimeNode.define('castingTime', ({ ma
   map
     .set(
       'unit',
-      selectSingle(['unit'], 'Unit', {
-        kind: 'INLINE_OPTIONS',
-        options: CASTING_TIME_UNIT_OPTIONS
-      })
+      selectSingle(
+        ['unit'],
+        'Unit',
+        {
+          kind: 'INLINE_OPTIONS',
+          options: CASTING_TIME_UNIT_OPTIONS
+        },
+        { requiredIf: true }
+      )
     )
-    .set('amount', number(['amount'], 'Amount'))
+    .set('amount', number(['amount'], 'Amount', { requiredIf: true }))
 })
 
 // Spell Node Map - Complete map with ALL SpellAuthored properties
@@ -41,7 +46,7 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
   const local = cond.local()
   map
     .set('kind', text(['kind'], 'Kind', { authoring: { exposure: 'system' } }))
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'label',
       text(['label'], 'Name', {
@@ -61,6 +66,7 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
         'Level',
         { kind: 'INLINE_OPTIONS', options: SPELL_LEVEL_OPTIONS },
         {
+          requiredIf: true,
           constraints: { minimum: 0, maximum: 9 },
           section: SPELL_SECTIONS.basics,
           order: 30
@@ -135,7 +141,8 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
       groupObject(['castingTime'], 'Casting Time', () => CASTING_TIME_NODE_MAP, {
         presentation: 'inline',
         section: SPELL_SECTIONS.casting,
-        order: 5
+        order: 5,
+        requiredIf: true
       })
     )
     .set(
@@ -143,7 +150,8 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
       groupArray(['effects'], 'Effects', () => EFFECT_NODE_MAP, {
         section: SPELL_SECTIONS.effects,
         order: 10,
-        presentation: 'branch'
+        presentation: 'branch',
+        authoring: ARRANGED_COLLECTION_AUTHORING
       })
     )
 })

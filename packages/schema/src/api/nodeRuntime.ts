@@ -344,6 +344,8 @@ const selectInputSchemas = lazySchemaParts(() =>
       options: z.array(nodeRuntimeOptionDtoSchema),
       /** An unknown value is kept (PRESERVE), refused at ingress (REFUSE) or, when unset, cleared. */
       unknownOptions: z.optional(z.enum(['PRESERVE', 'REFUSE'])),
+      /** The value a blank control means; the control does not offer it. */
+      blankMeans: z.optional(z.string()),
       constraints: z.optional(nodeRuntimeInputConstraintsDtoSchema),
       authoring: nodeRuntimeInputAuthoringDtoSchema
     })
@@ -423,7 +425,9 @@ export const nodeRuntimeNormalizeValuesResponseDtoSchema = lazySchema(() =>
     values: z.unknown(),
     clearedPaths: z.array(nodeRuntimePathDtoSchema),
     /** The cleared paths whose node refuses an unknown value; ingress fails on any. */
-    refusedPaths: z.array(nodeRuntimePathDtoSchema)
+    refusedPaths: z.array(nodeRuntimePathDtoSchema),
+    /** What an edit is about to remove, by field label; only an edit's normalization says. */
+    clearedLabels: z.optional(z.array(z.string()))
   })
 )
 
