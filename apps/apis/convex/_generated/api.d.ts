@@ -211,6 +211,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -229,6 +230,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -247,6 +249,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -265,6 +268,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -284,6 +288,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -312,6 +317,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -340,6 +346,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
                 kind: "INPUT";
@@ -535,6 +542,7 @@ export declare const api: {
                 };
                 childMapId: string;
                 clearPaths: Array<Array<string | number>>;
+                description?: string;
                 groupKind: "OBJECT";
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -835,6 +843,7 @@ export declare const api: {
                 };
                 childMapId: string;
                 clearPaths: Array<Array<string | number>>;
+                description?: string;
                 groupKind: "ARRAY";
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -308757,6 +308766,7 @@ export declare const internal: {
               effect_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              effects?: Array<Record<string, string | number | boolean | null>>;
               equipment?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308911,6 +308921,7 @@ export declare const internal: {
               | "damages"
               | "effect_consume_events"
               | "effect_end_events"
+              | "effects"
               | "effect_invocations"
               | "effect_path_result_blocks"
               | "effect_paths"

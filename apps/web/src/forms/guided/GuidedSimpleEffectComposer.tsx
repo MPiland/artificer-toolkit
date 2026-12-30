@@ -13,8 +13,7 @@ import {
 import type { SystemResponseDto } from '@artificer-toolkit/schema/api/systems'
 import { effectDtoSchema, type EffectDto } from '@artificer-toolkit/schema/effects'
 import { parseStandaloneDiceConfiguration } from '@artificer-toolkit/shared/rolls'
-import { createDefaultEffect } from '../rendering/authoringNodeDefaults'
-import { mapGuidedSpellEffect } from './guidedSimpleEffect.mapping'
+import { createGuidedBaseEffect, mapGuidedSpellEffect } from './guidedSimpleEffect.mapping'
 import { rehydrateGuidedSpell } from './guidedSimpleEffect.rehydrate'
 import {
   createGuidedEffectIds,
@@ -59,7 +58,7 @@ export function GuidedSimpleEffectComposer({
       damageTypeId: system.defaults?.damageTypeId ?? system.damageTypes[0]?.id,
       conditionTypeId: system.defaults?.conditionTypeId ?? system.conditionTypes[0]?.id
     })
-    const base = rehydrated?.effect ?? createDefaultEffect(1)
+    const base = rehydrated?.effect ?? createGuidedBaseEffect()
     const ids = rehydrated?.ids ?? createGuidedEffectIds()
     setDraft(nextDraft)
     onChange([effectDtoSchema.parse(mapGuidedSpellEffect(nextDraft, base, ids))])
@@ -83,7 +82,7 @@ export function GuidedSimpleEffectComposer({
     setDraft(next)
     if ((key === 'damageDice' || key === 'healingDice') && !isValidDice(String(value))) return
     const base =
-      rehydrated?.effect ?? effectDtoSchema.safeParse(effects[0]).data ?? createDefaultEffect(1)
+      rehydrated?.effect ?? effectDtoSchema.safeParse(effects[0]).data ?? createGuidedBaseEffect()
     onChange([
       effectDtoSchema.parse(mapGuidedSpellEffect(next, base, rehydrated?.ids ?? fallbackIds))
     ])

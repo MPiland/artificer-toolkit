@@ -8,7 +8,7 @@ describe('equipment authoring helpers', () => {
     vi.restoreAllMocks()
   })
 
-  it('creates editable base equipment defaults', () => {
+  it('creates base equipment with no category chosen for the author', () => {
     vi.spyOn(crypto, 'randomUUID').mockReturnValue(generatedId)
 
     const equipment = createEmptyBaseEquipment({ systemId: 'dnd-5e-srd' })
@@ -18,10 +18,10 @@ describe('equipment authoring helpers', () => {
       id: generatedId,
       label: '',
       status: 'DRAFT',
-      category: 'ADVENTURING_GEAR',
       properties: [],
       systemId: 'dnd-5e-srd'
     })
+    expect(equipment).not.toHaveProperty('category')
   })
 
   it('normalizes base equipment before submit', () => {
@@ -35,12 +35,9 @@ describe('equipment authoring helpers', () => {
 
     expect(normalized).toMatchObject({
       label: '',
-      category: 'ADVENTURING_GEAR',
+      category: undefined,
       properties: [],
-      weight: {
-        amount: 0,
-        unit: 'POUNDS'
-      },
+      weight: undefined,
       requiresAttunement: true
     })
     expect(normalized).not.toHaveProperty('userId')

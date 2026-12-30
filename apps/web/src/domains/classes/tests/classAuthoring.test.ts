@@ -45,9 +45,9 @@ describe('class authoring utilities', () => {
       label: 'Fighter',
       category: 'BASE',
       subclassSelectionLevel: 3,
-      startingGold: expect.any(Object),
+      startingGold: undefined,
       startingEquipment: expect.any(Object),
-      hitpoint: expect.any(Object),
+      hitpoint: undefined,
       multiclass: expect.any(Object)
     })
     expect(subclass).toMatchObject({

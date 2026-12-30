@@ -34,7 +34,7 @@ type NKey<T extends object> = Extract<keyof NormalizeForAccess<T>, string>
  * Shared: Path model (shallow)
  * ────────────────────────────────────────────────────────────── */
 
-export type ShallowPath = readonly [string] | readonly [string, number]
+export type ShallowPath = readonly [string] | readonly [string, number] | readonly [string, string]
 
 type IsArrayLike<T> = T extends readonly unknown[] ? true : T extends unknown[] ? true : false
 type IsObjectLike<T> = T extends object ? (T extends readonly unknown[] ? false : true) : false
@@ -1233,8 +1233,19 @@ export type NodeLocalCollectionSource = {
   /** The ancestor (1 = parent) the collection path starts at; the authored document's root when unset. */
   up?: number
   rootCollectionPath: ShallowPath
+  /** Where the collection sits instead, for a child map that hangs off more than one kind of parent. */
+  fallbackCollectionPath?: ShallowPath
   valuePath: ShallowPath
   labelPath: ShallowPath
+  /** The row's label is a value of this source; a row is named by it and one without is no choice. */
+  labelSource?: NodeDataSource
+  /** A row is never offered to itself. */
+  omitSelf?: boolean
+  /** Only rows holding this value at this path are choices. */
+  where?: { path: ShallowPath; equals: string }
+  /** What a row with no value at `labelPath` is called; without it such a row is no choice. */
+  unnamedLabel?: string
+  preserveUnknownOptions?: boolean
 }
 
 /**
@@ -1245,7 +1256,10 @@ export type NodeLocalCollectionSource = {
  */
 export type NodeDocumentObjectsSource = {
   kind: 'DOCUMENT_OBJECTS'
+  /** The property holding one object or a list of objects, each with its own id. */
   key: string
+  /** Keeps an id the listed documents do not carry, for a reference that may name another one. */
+  preserveUnknownOptions?: boolean
   parent?: {
     /** Where the authored root names its parent document, if it has one. */
     idPath: ShallowPath
@@ -1266,6 +1280,8 @@ export type NodeSelectSource =
 
 type NodeMetaBase = {
   label: string
+  /** One plain sentence on what the field does in play, where its name alone does not say. */
+  description?: string
   order?: number
   section?: NodeSectionSpec
   hiddenBehavior?: HiddenBehavior
@@ -1324,7 +1340,7 @@ export type NodeInput<NLocal extends object> =
 
 export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLocal>> = Pick<
   NodeMetaBase,
-  'label' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'label' | 'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   kind: typeof NODE_KIND.GROUP
   groupKind: 'OBJECT'
@@ -1336,7 +1352,7 @@ export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLoc
 
 export type NodeGroupArray<NLocal extends object, K extends ArrayGroupKey<NLocal>> = Pick<
   NodeMetaBase,
-  'label' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'label' | 'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   kind: typeof NODE_KIND.GROUP
   groupKind: 'ARRAY'
@@ -1400,14 +1416,14 @@ export type RuntimeNodeEntry =
 
 type NodeMetaSpec = Pick<
   NodeMetaBase,
-  'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   constraints?: AuthoringInputConstraints
   authoring?: NodeAuthoringMeta
 }
 type GroupMetaSpec<TPresentation extends GroupPresentation> = Pick<
   NodeMetaBase,
-  'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
+  'description' | 'order' | 'section' | 'hiddenBehavior' | 'showIf' | 'requiredIf'
 > & {
   presentation: TPresentation
 }
@@ -1483,6 +1499,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'TEXT',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1500,6 +1517,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'RICH_TEXT',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1517,6 +1535,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'NUMBER',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1531,6 +1550,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       type: 'TOGGLE',
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1547,6 +1567,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       label,
       source,
       blankMeans: meta?.blankMeans,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1562,6 +1583,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1577,6 +1599,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1592,6 +1615,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       presentation: meta.presentation,
       path,
       label,
+      description: meta?.description,
       order: meta?.order,
       section: meta?.section,
       hiddenBehavior: meta?.hiddenBehavior,
@@ -1611,6 +1635,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
         presentation: meta.presentation,
         path,
         label,
+        description: meta?.description,
         order: meta?.order,
         section: meta?.section,
         hiddenBehavior: meta?.hiddenBehavior,

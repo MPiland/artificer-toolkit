@@ -74,7 +74,7 @@ import {
   TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
 } from './outcomeValueMaps.js'
 import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
-import { PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
+import { ENDS_EARLY, PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
 import { MODIFIER_GRANT_NODE_MAP } from '../../grants/maps/modifier.js'
 import { PROFICIENCY_NODE_MAP } from '../../grants/maps/proficiency.js'
 import { SENSE_GRANT_NODE_MAP } from '../../grants/maps/sense.js'
@@ -98,8 +98,9 @@ import {
 } from './manifestOccupantAura.js'
 import { registerCreatureFormOutcomeFields } from './creatureFormOutcomeFields.js'
 import { SUMMON_STAT_BLOCK_NODE_MAP } from './summonStatBlock.js'
+import { endsWithConditionSource } from './conditionOutcomeFields.js'
 import { registerOutcomeKindFields } from './outcomeKindFields.js'
-import { PATH_LIFECYCLE_END_TRIGGER_NODE_MAP } from './lifecycleEndTrigger.js'
+import { FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP } from './lifecycleEndTrigger.js'
 import { RESULT_BLOCK_GATE_NODE_MAP } from './resultBlockGate.js'
 import { RESULT_BLOCK_LIST_GROUP } from './resultBlockList.js'
 import { CHOICE_OPTION_REQUIRED_RULE_NODE_MAP } from './choiceOptionRequiredRule.js'
@@ -177,8 +178,6 @@ type FollowUpSaveFailureMarginRiderNode = Omit<FailureMarginRiderAuthored, 'outc
   outcomes: OutcomeNode[]
 }
 const followUpSaveFailureMarginRider = buildNodeMap<FollowUpSaveFailureMarginRiderNode>()
-const followUpSaveFailureMarginRiderLifecycle =
-  buildNodeMap<FollowUpSaveFailureMarginRiderNode['lifecycle']>()
 
 const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
   outcomeBreakpointValue.define('outcomeBreakpointValue', ({ map, nodes, cond }) => {
@@ -196,7 +195,7 @@ const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
       )
       .set(
         'diceConfig',
-        text(['diceConfig'], 'Dice Config', {
+        text(['diceConfig'], 'Dice', {
           requiredIf: true,
           showIf: outcome.field(['valueKind']).eq('DICE')
         })
@@ -445,23 +444,10 @@ const MANIFEST_PROXIMITY_RULE_NODE_MAP: NodeMap<ManifestProximityRuleNode> =
       )
   })
 
-const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP =
-  followUpSaveFailureMarginRiderLifecycle.define(
-    'followUpSaveFailureMarginRiderLifecycle',
-    ({ map, nodes }) => {
-      map.set(
-        'endTriggers',
-        nodes.groupArray(['endTriggers'], 'End On', () => PATH_LIFECYCLE_END_TRIGGER_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-    }
-  )
-
 const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRider.define(
   'followUpSaveFailureMarginRider',
-  ({ map, nodes }) => {
-    const { number, text, groupArray, groupObject } = nodes
+  ({ map, nodes, data }) => {
+    const { number, selectSingle, groupArray, groupObject } = nodes
     map
       .set(
         'failedBy',
@@ -477,14 +463,17 @@ const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRi
           requiredIf: true
         })
       )
-      .set('endsWithOutcomeId', text(['endsWithOutcomeId'], 'Ends With Condition Outcome ID'))
+      .set(
+        'endsWithOutcomeId',
+        selectSingle(['endsWithOutcomeId'], 'Ends With Condition', endsWithConditionSource(data))
+      )
       .set(
         'lifecycle',
         groupObject(
           ['lifecycle'],
-          'Lifecycle',
+          'Ends early when',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP,
-          { presentation: 'inline' }
+          ENDS_EARLY
         )
       )
   }
@@ -745,7 +734,7 @@ function registerOutcomeFields(
     )
     .set(
       'valueKind',
-      selectSingle(['valueKind'], 'Value Kind', inlineOptions(DAMAGE_VALUE_OPTIONS), {
+      selectSingle(['valueKind'], 'Amount type', inlineOptions(DAMAGE_VALUE_OPTIONS), {
         requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
       })
@@ -754,24 +743,22 @@ function registerOutcomeFields(
       'scalingKind',
       selectSingle(
         ['scalingKind'],
-        'Scaling Kind',
-        {
-          kind: 'INLINE_OPTIONS',
-          options: [
-            { code: 'NONE', label: 'None' },
-            { code: 'PER_LEVEL', label: 'Per Level' },
-            { code: 'BREAKPOINTS', label: 'Breakpoints' }
-          ]
-        },
+        'Scaling',
+        inlineOptions([
+          { code: 'NONE', label: 'None' },
+          { code: 'PER_LEVEL', label: 'Per Level' },
+          { code: 'BREAKPOINTS', label: 'Breakpoints' }
+        ]),
         {
           blankMeans: 'NONE',
+          description: 'How the amount goes up at higher levels.',
           showIf: damageOrHeal
         }
       )
     )
     .set(
       'amountKind',
-      selectSingle(['amountKind'], 'Amount Modifier', inlineOptions(SCALING_AMOUNT_OPTIONS), {
+      selectSingle(['amountKind'], 'On this result, deal', inlineOptions(SCALING_AMOUNT_OPTIONS), {
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
       })
     )
@@ -877,7 +864,7 @@ function registerOutcomeFields(
     )
     .set(
       'diceConfig',
-      text(['diceConfig'], 'Dice Config', {
+      text(['diceConfig'], 'Dice', {
         constraints: { format: 'DICE' },
         hiddenBehavior: 'CLEAR',
         requiredIf: true,
@@ -916,7 +903,7 @@ function registerOutcomeFields(
       'scalingSource',
       selectSingle(
         ['scalingSource'],
-        'Scaling Source',
+        'Which level',
         {
           kind: 'INLINE_OPTIONS',
           options: [
@@ -1181,7 +1168,7 @@ function registerOutcomeFields(
     )
     .set(
       'activation',
-      groupObject(['activation'], 'Activation', () => ACTIVATION_NODE_MAP, {
+      groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
         presentation: 'inline',
         requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_CHECK)
@@ -1806,9 +1793,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
       )
       .set(
         'lifecycle',
-        groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
-          presentation: 'inline'
-        })
+        groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
       )
       .set(
         'failureMarginRider',
@@ -1861,9 +1846,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
       )
       .set(
         'lifecycle',
-        groupObject(['lifecycle'], 'Lifecycle', () => PATH_LIFECYCLE_NODE_MAP, {
-          presentation: 'inline'
-        })
+        groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
       )
       .set(
         'failureMarginRider',

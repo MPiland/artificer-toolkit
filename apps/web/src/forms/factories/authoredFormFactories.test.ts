@@ -207,6 +207,30 @@ describe('authoredFormFactories', () => {
     }
   )
 
+  it.each([
+    { factory: spellFormFactory, entered: {}, blank: ['level', 'castingTime'] },
+    {
+      factory: creatureFormFactory,
+      entered: {},
+      blank: ['category', 'size', 'naturalArmorBonus', 'hitPoints']
+    },
+    { factory: equipmentFormFactory, entered: {}, blank: ['category', 'weight'] },
+    { factory: raceFormFactory, entered: {}, blank: ['category', 'selectionMode', 'size'] },
+    { factory: vehicleFormFactory, entered: {}, blank: ['category'] },
+    {
+      factory: classFormFactory,
+      entered: { category: 'BASE' },
+      blank: ['startingGold', 'hitpoint']
+    }
+  ])(
+    'saves a new $factory.domain without choosing values for the author',
+    ({ factory, entered, blank }) => {
+      const { submitted } = reopenSavedDraft(factory, entered)
+
+      for (const key of blank) expect(submitted).not.toHaveProperty(key)
+    }
+  )
+
   it('reopens a spell draft saved with a saving throw that has no save ability yet', () => {
     const effect = createDefaultEffect(1)
     const { session, submitted } = reopenSavedDraft(spellFormFactory, {
