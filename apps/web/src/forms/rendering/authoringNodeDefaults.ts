@@ -183,7 +183,7 @@ export function createDefaultAuthoringArrayItem(
 }
 
 export function createDefaultAuthoringObjectItem(
-  node: NodeRuntimeObjectGroupNodeDto
+  node: Pick<NodeRuntimeObjectGroupNodeDto, 'childMapId'>
 ): AuthoringGroupValues {
   return createDefaultAuthoringNodeValue(node.childMapId, 1)
 }
@@ -1038,11 +1038,9 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         | DamageProgressionLevel<{ diceConfig: string }>
     case 'endEffectsSelector':
       return {
-        id: crypto.randomUUID(),
-        order,
         kind: 'CONDITION',
         conditionIds: []
-      } satisfies EndEffectsSelectorAuthored & { id: string; order: number }
+      } satisfies EndEffectsSelectorAuthored
     case 'weight':
       return createMeasurement('POUNDS') satisfies WeightDto
     default:
