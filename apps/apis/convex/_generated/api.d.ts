@@ -308779,6 +308779,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               feats?: Array<Record<string, string | number | boolean | null>>;
+              feature_charges?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               feature_effects?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308798,6 +308801,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               magic_schools?: Array<
+                Record<string, string | number | boolean | null>
+              >;
+              option_charges?: Array<
                 Record<string, string | number | boolean | null>
               >;
               option_effects?: Array<
@@ -308918,6 +308924,7 @@ export declare const internal: {
               | "feat_features"
               | "feat_proficiency_grants"
               | "feats"
+              | "feature_charges"
               | "feature_effects"
               | "feature_options"
               | "feature_proficiency_grants"
@@ -308925,6 +308932,7 @@ export declare const internal: {
               | "heritages"
               | "languages"
               | "magic_schools"
+              | "option_charges"
               | "option_effects"
               | "option_proficiency_grants"
               | "options"
