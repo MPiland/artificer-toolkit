@@ -263,8 +263,13 @@ function freeJsonColumns(json: ValidatorJSON, path: string): string[] {
 describe('the path-results migration', () => {
   it('accounts for every stored column that can hold free JSON', () => {
     // Free JSON is a column the database does not type: `v.any()`, bytes, or text named as JSON.
-    const columns = Object.entries(schema.tables).flatMap(([table, definition]) =>
-      freeJsonColumns(definition.validator.json, table)
+    // Every Convex validator serialises itself as `json`; the Zod-derived validator types omit it.
+    const tables = schema.tables as unknown as Record<
+      string,
+      { validator: { json: ValidatorJSON } }
+    >
+    const columns = Object.entries(tables).flatMap(([table, { validator }]) =>
+      freeJsonColumns(validator.json, table)
     )
 
     expect([...new Set(columns)].sort()).toEqual(Object.keys(pathResultColumns).sort())
