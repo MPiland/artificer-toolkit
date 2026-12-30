@@ -179,9 +179,10 @@ export function* findMissingRequiredFields(
   model: NodeRuntimeResolveResponseDto | undefined
 ): Generator<MissingRequiredField> {
   for (const node of sections.flatMap((section) => section.nodes)) {
-    if (!isUserEditableVisibleNode(node)) continue
+    if (!node.visible) continue
 
     const value = readNodeValue(values, node, fieldPathPrefix)
+    if (node.authoring.exposure === 'system' && !isBlockingSystemField(node, value)) continue
     const invalid = getFormatError(node, value) !== undefined
     if (invalid || (node.required && isMissingRequiredValue(value))) {
       yield {
@@ -234,6 +235,14 @@ function readNodeValue(
   fieldPathPrefix?: string
 ) {
   return getAuthoringFieldValue(values, toAuthoringFieldName(fieldPathPrefix, node.path))
+}
+
+/**
+ * A value the app maintains has no box. One it left blank would refuse activation with nothing to
+ * point at, so it is reported, and drawn, like any other.
+ */
+export function isBlockingSystemField(node: NodeRuntimeNodeDto, value: unknown) {
+  return node.required && isMissingRequiredValue(value)
 }
 
 export function isMissingRequiredValue(value: unknown) {

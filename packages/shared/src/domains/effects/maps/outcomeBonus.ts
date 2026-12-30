@@ -1,5 +1,6 @@
 import type { DamageBonusAuthored, HealBonusAuthored } from '#authored'
 import { buildNodeMap } from '#utils'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type OutcomeBonusAuthored = DamageBonusAuthored | HealBonusAuthored
 
@@ -13,7 +14,7 @@ export const OUTCOME_BONUS_NODE_MAP = outcomeBonus.define(
     const local = cond.local()
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'bonusKind',
         selectSingle(
@@ -87,11 +88,6 @@ export const OUTCOME_BONUS_NODE_MAP = outcomeBonus.define(
       .set('min', number(['min'], 'Min Amount', { constraints: { minimum: 0 } }))
       .set('max', number(['max'], 'Max Amount', { constraints: { minimum: 0 } }))
       .set('multiplier', number(['multiplier'], 'Multiplier', { constraints: { minimum: 0 } }))
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          requiredIf: true
-        })
-      )
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
   }
 )

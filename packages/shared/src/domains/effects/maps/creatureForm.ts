@@ -6,6 +6,7 @@ import type {
 import { buildNodeMap, type NodeMap } from '#utils'
 import { createBreakpointScalingNodeMap, SPEED_NODE_MAP } from '../../shared/maps/index.js'
 import { TARGET_COUNT_SCALING_NODE_MAP } from './targeting.js'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const manifestCreatureForm = buildNodeMap<ManifestCreatureFormAuthored>()
 const manifestCreatureFormFilter = buildNodeMap<ManifestCreatureFormFilterAuthored>()
@@ -22,8 +23,8 @@ export function createManifestCreatureFormNodeMap(
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
       .set(
         'creatureId',
@@ -117,7 +118,7 @@ export const MANIFEST_CREATURE_FORM_FILTER_NODE_MAP: NodeMap<ManifestCreatureFor
       const { or } = logic
 
       map
-        .set('id', text(['id'], 'ID'))
+        .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
         .set(
           'creatureTypeId',
           selectSingle(['creatureTypeId'], 'Creature Type', {

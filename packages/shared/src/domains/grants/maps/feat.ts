@@ -9,6 +9,7 @@ import {
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type FeatGrantProgression = Extract<FeatGrantAuthored, { scalingKind: 'PER_LEVEL' }>['progression']
 type FeatGrantLevel = FeatGrantProgression['levels'][number]
@@ -24,9 +25,9 @@ const FEAT_GRANT_LEVEL_NODE_MAP = featGrantLevel.define(
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('level', number(['level'], 'Level'))
-      .set('order', number(['order'], 'Order'))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'authoringModeKind',
         selectSingle(['authoringModeKind'], 'Authoring Mode', {
@@ -124,8 +125,8 @@ export const FEAT_GRANT_NODE_MAP = featGrant.define('featGrant', ({ map, nodes, 
 
   map
     .set('grantKind', text(['grantKind'], 'Grant Kind', { authoring: { exposure: 'system' } }))
-    .set('id', text(['id'], 'ID'))
-    .set('order', number(['order'], 'Order'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+    .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
     .set(
       'selectionKind',
       selectSingle(['selectionKind'], 'Selection Kind', {

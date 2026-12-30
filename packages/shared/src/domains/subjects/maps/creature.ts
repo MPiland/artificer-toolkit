@@ -26,6 +26,7 @@ import type {
   CreatureSenseAuthored,
   DetailAuthored
 } from '#authored'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 export const CREATURE_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -44,10 +45,10 @@ export const CREATURE_DETAIL_NODE_MAP = detailNode.define('creatureDetail', ({ m
   const { text, richText, number } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set('label', text(['label'], 'Label'))
     .set('description', richText(['description'], 'Description'))
-    .set('order', number(['order'], 'Order'))
+    .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
 })
 
 const mountNode = buildNodeMap<CreatureMountProfile>()
@@ -203,7 +204,7 @@ export const CREATURE_EQUIPMENT_LOADOUT_NODE_MAP = creatureEquipmentLoadoutNode.
   'creatureEquipmentLoadout',
   ({ map, nodes, data }) => {
     map
-      .set('id', nodes.text(['id'], 'ID'))
+      .set('id', nodes.text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'equipmentId',
         nodes.selectSingle(
@@ -368,7 +369,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
 
     map
       // Identity
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'label',
         text(['label'], 'Name', {

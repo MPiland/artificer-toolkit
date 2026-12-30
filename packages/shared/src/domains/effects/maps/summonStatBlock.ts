@@ -2,6 +2,7 @@ import type { SummonAttackAuthored, SummonStatBlockAuthored } from '#authored'
 import { SUMMON_DAMAGEABILITY_KIND, SUMMON_VISIBILITY_KIND } from '#authored'
 import { AUTHORED_LIMITS, buildNodeMap, type NodeMap } from '#utils'
 import { NUMERIC_EXPR_NODE_MAP, SPEED_NODE_MAP } from '../../shared/maps/index.js'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type SummonAbilityScoresNode = NonNullable<SummonStatBlockAuthored['abilityScores']>
 
@@ -41,8 +42,8 @@ const SUMMON_ATTACK_NODE_MAP: NodeMap<SummonAttackAuthored> = summonAttack.defin
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
       .set('attackBonus', number(['attackBonus'], 'Attack Bonus', { requiredIf: true }))
       .set(

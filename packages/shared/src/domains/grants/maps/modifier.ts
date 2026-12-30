@@ -39,6 +39,7 @@ import {
   type ModifierGrantUnion,
   type ModifierPayload
 } from './modifierPayloadParts.js'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type ModifierDomain = ModifierGrantUnion['domain']
 const modifierGrantDomain = buildNodeMap<ModifierDomain>()
@@ -1294,8 +1295,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
           authoring: { exposure: 'system' }
         })
       )
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'selectionKind',
         selectSingle(

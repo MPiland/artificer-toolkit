@@ -4,6 +4,7 @@ import type {
   ManifestOccupantSaveBonusAuthored
 } from '#authored'
 import { buildNodeMap, type NodeMap } from '#utils'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 /** The D155 occupant aura options a zone component lends whoever stands inside it. */
 
@@ -21,7 +22,7 @@ export const MANIFEST_OCCUPANT_SAVE_BONUS_NODE_MAP: NodeMap<ManifestOccupantSave
     const isAbilityModifier = local.field(['amountKind']).eq('SOURCE_ABILITY_MODIFIER')
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'domain',
         selectSingle(
@@ -87,7 +88,7 @@ export const MANIFEST_OCCUPANT_CONDITION_IMMUNITY_NODE_MAP: NodeMap<ManifestOccu
     ({ map, nodes, data }) => {
       const { text, selectSingle, selectMulti } = nodes
       map
-        .set('id', text(['id'], 'ID'))
+        .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
         .set(
           'conditionTypeIds',
           selectMulti(

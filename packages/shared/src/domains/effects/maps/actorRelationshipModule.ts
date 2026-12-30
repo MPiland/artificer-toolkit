@@ -7,6 +7,7 @@ import { EFFECT_ID_NODE_MAP } from '../../shared/maps/index.js'
 import { FORCED_MOVEMENT_NODE_MAP } from './forcedMovement.js'
 import { ACTIVATION_NODE_MAP } from './invocation.js'
 import { SIZE_RANGE_NODE_MAP } from './sizeRange.js'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const actorRelationshipModule = buildNodeMap<AllUnionFields<ActorRelationshipModuleAuthored>>()
 
@@ -27,8 +28,8 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
     ])
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'kind',
         selectSingle(['kind'], 'Module', {

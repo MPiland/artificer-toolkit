@@ -5,7 +5,6 @@ import type { AuthoringPartMeta } from '#utils'
 export const OUTCOME_PART: AuthoringPartMeta = {
   display: 'node',
   kindPath: ['effectKind'],
-  quietFields: ['id'],
   nameFields: ['conditionId'],
   details: {
     scalingKind: ['levels', 'breakpoints', 'scalingSource', 'classId', 'min', 'max']
@@ -43,16 +42,16 @@ export const PATH_PART: AuthoringPartMeta = {
     }
   },
   kindPath: ['pathCode'],
-  quietFields: ['id', 'order', 'groupType', 'originKind'],
+  quietFields: ['groupType', 'originKind'],
   usualValues: { selectionKind: 'FIXED' }
 }
 export const RESULT_BLOCK_PART: AuthoringPartMeta = {
   display: 'merged',
-  quietFields: ['id', 'resultKind'],
+  quietFields: ['resultKind'],
   soleChoice: RESULT_KIND_ALONE
 }
 export const RESULT_BRANCH_PART: AuthoringPartMeta = {
   display: 'node',
-  quietFields: ['id', 'order', 'resultKind'],
+  quietFields: ['resultKind'],
   soleChoice: RESULT_KIND_ALONE
 }

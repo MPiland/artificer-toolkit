@@ -12,6 +12,7 @@ import { ATTACK_SLOT_SET_NODE_MAP } from './attackSlots.js'
 import { CREATURE_OPTION_NODE_MAP, OPTION_NODE_MAP } from './option.js'
 import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
 import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const optionChoice = buildNodeMap<FeatureOptionChoice>()
 const FEATURE_OPTION_CHOICE_NODE_MAP = optionChoice.define(
@@ -87,7 +88,11 @@ export const FEATURE_BASICS_NODE_MAP = feature.define('featureBasics', ({ map, n
     )
     .set(
       'order',
-      number(['order'], 'Order', { section: FEATURE_BASICS_SECTIONS.basics, order: 30 })
+      number(['order'], 'Order', {
+        ...SYSTEM_FIELD_AUTHORING,
+        section: FEATURE_BASICS_SECTIONS.basics,
+        order: 30
+      })
     )
 })
 
@@ -99,7 +104,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('label', text(['label'], 'Name', { section: FEATURE_SECTIONS.basics, order: 10 }))
       .set(
         'description',
@@ -144,7 +149,14 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           order: 50
         })
       )
-      .set('order', number(['order'], 'Order', { section: FEATURE_SECTIONS.basics, order: 60 }))
+      .set(
+        'order',
+        number(['order'], 'Order', {
+          ...SYSTEM_FIELD_AUTHORING,
+          section: FEATURE_SECTIONS.basics,
+          order: 60
+        })
+      )
     const effects = {
       presentation: 'branch',
       section: FEATURE_SECTIONS.effects,

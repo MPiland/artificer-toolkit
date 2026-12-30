@@ -6,7 +6,7 @@ import {
   getCollectionRowLabel,
   getObjectGroupPresentation
 } from '../rendering/collectionPresentation'
-import { toEditorValues } from '../rendering/FormRenderer.utils'
+import { isRenderableNode, toEditorValues } from '../rendering/FormRenderer.utils'
 import {
   getAuthoringFieldValue,
   setAuthoringFieldValue,
@@ -26,6 +26,8 @@ import {
   type CanvasRow,
   type CanvasSlot
 } from './authoringCanvasModel'
+import { listNodes } from '../rendering/shortRows'
+import { isBlockingSystemField } from '../validation/authoringProgress'
 import {
   acceptsEffect,
   effectKinds,
@@ -130,9 +132,13 @@ export function buildAuthoringCanvasGraph({
       ancestors: [blockValues, ...(context.ancestors ?? [])]
     }
 
-    for (const node of getScopeNodes(scope)) {
-      const fieldName = toAuthoringFieldName(prefix, node.path)
+    for (const held of listNodes(scope)) {
+      const fieldName = toAuthoringFieldName(prefix, held.path)
       const value = getAuthoringFieldValue(values, fieldName)
+      const node = isBlockingSystemField(held, value)
+        ? { ...held, authoring: { ...held.authoring, exposure: 'author' as const } }
+        : held
+      if (!isRenderableNode(node)) continue
       const alone = part?.soleChoice
 
       if (alone?.select === node.path.join('.')) {
