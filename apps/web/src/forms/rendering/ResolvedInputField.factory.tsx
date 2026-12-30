@@ -1,7 +1,7 @@
 import type { DeepKeys } from '@tanstack/react-form'
 import type { NodeRuntimeInputNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { withForm } from '../app-form/AppForm'
-import { getRequiredValidators } from './FormRenderer.utils'
+import { getNodeValidators } from './FormRenderer.utils'
 import { ResolvedInputControl } from './ResolvedInputControl'
 
 type ResolvedInputFieldProps<TValues extends object> = {
@@ -15,10 +15,8 @@ export function createResolvedInputField<TValues extends object>(defaultValues: 
     defaultValues,
     props: {} as ResolvedInputFieldProps<TValues>,
     render: function ResolvedInputField({ fieldName, form, node, readOnly }) {
-      const validators = node.required ? getRequiredValidators(node.type, node.label) : undefined
-
       return (
-        <form.AppField name={fieldName} validators={validators}>
+        <form.AppField name={fieldName} validators={getNodeValidators(node)}>
           {() => <ResolvedInputControl node={node} readOnly={readOnly} />}
         </form.AppField>
       )

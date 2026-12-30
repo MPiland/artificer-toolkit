@@ -13,7 +13,13 @@ export const FORCED_MOVEMENT_COLLISION_NODE_MAP = forcedMovementCollision.define
 
     map
       .set('id', text(['id'], 'ID'))
-      .set('diceConfig', text(['diceConfig'], 'Damage Dice Per 10 Feet', { requiredIf: true }))
+      .set(
+        'diceConfig',
+        text(['diceConfig'], 'Damage Dice Per 10 Feet', {
+          constraints: { format: 'DICE' },
+          requiredIf: true
+        })
+      )
       .set(
         'damageTypeId',
         selectSingle(

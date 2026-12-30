@@ -119,7 +119,7 @@ describe('the bounded exact-dice contract', () => {
     })
   })
 
-  it.each(['2d6+1d4', '32d6', '1d1', '1d1001', '4d6kh3'])('refuses %s', (dice) => {
+  it.each(['2d6+1d4', '32d6', '1d1', '1d1001', '4d6kh3', 'abc', '1'])('refuses %s', (dice) => {
     expect(() => parseBoundedDiceConfiguration(dice)).toThrow(
       CharacterRuleActionUnsupportedCompilationError
     )

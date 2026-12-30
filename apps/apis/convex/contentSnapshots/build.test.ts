@@ -14,6 +14,7 @@ import {
   type ContentSnapshotKind,
   type ContentSnapshotPart
 } from '@artificer-toolkit/schema/api/contentSnapshots'
+import type { EquipmentAuthored } from '@artificer-toolkit/shared/authored'
 import { canonicalizeRuleDocument, checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
   SRD_CONTENT_SOURCE,
@@ -21,6 +22,7 @@ import {
 } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { grappler } from '@artificer-toolkit/source-data/srd/feats/grappler.js'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
+import { potionOfHealing } from '@artificer-toolkit/source-data/srd/equipment/potion-of-healing.js'
 import { clubPlus1 } from '@artificer-toolkit/source-data/srd/equipment/club-plus-1.js'
 import { dwarf } from '@artificer-toolkit/source-data/srd/races/dwarf.js'
 import { elf, highElf } from '@artificer-toolkit/source-data/srd/races/elf.js'
@@ -38,6 +40,7 @@ import { api, internal } from '../_generated/api'
 import type { Doc } from '../_generated/dataModel'
 import { catalogueMetadata } from '../content/catalogueMetadata'
 import { insertAuthoredVersion } from '../content/documents'
+import { ensureAuthoredRouteId } from '../content/routeIds'
 import { parsePublicationDocument } from '../content/publicationDocument'
 import { requireDefaultUserContentSource } from '../content/sources'
 import { withSceneVisionTracking } from '../lib/mutations'
@@ -225,7 +228,42 @@ function homebrew(document: HomebrewDocument) {
   return { ...document, id: crypto.randomUUID() }
 }
 
+/** The Potion of Healing's heal with its dice text replaced. */
+function withDice<Document>(document: Document, diceConfig: string): Document {
+  const changed = structuredClone(document)
+  const potion = changed as unknown as EquipmentAuthored
+  const path = potion.effects?.[0]?.paths?.[0]
+  const outcome = path && 'results' in path ? path.results[0]?.outcomes[0] : undefined
+  if (outcome?.effectKind !== 'HEAL') throw new Error('Expected the potion to heal.')
+  Object.assign(outcome, { diceConfig })
+  return changed
+}
+
 describe('content snapshot builds', () => {
+  // Activation refuses this dice text; a record stored before that rule must keep loading.
+  it.each(['abc', '1'])(
+    'loads a stored published record holding the dice "%s" on its detail page and in a snapshot',
+    async (dice) => {
+      const { t, owner, server, userSource, publish, settle, head, readObject } = await setup()
+      try {
+        const id = await publish('EQUIPMENT', homebrew(withDice(potionOfHealing, dice)))
+        await t.run((ctx) => ensureAuthoredRouteId(ctx, 'EQUIPMENT', id))
+        await settle()
+        const snapshot = await head(userSource)
+        const documents = await readObject(userSource, snapshot, 'EQUIPMENT', 'documents')
+        expect(JSON.stringify(documents)).toContain(`\\"diceConfig\\":\\"${dice}\\"`)
+        const detail = await owner.caller.query(api.content.details.get, {
+          subjectKind: 'EQUIPMENT',
+          id
+        })
+        expect(JSON.stringify(detail)).toContain(`"diceConfig":"${dice}"`)
+      } finally {
+        await server.close()
+      }
+    },
+    30_000
+  )
+
   it('rebuilds only the published scope and kind, and a retried build changes nothing', async () => {
     const {
       t,

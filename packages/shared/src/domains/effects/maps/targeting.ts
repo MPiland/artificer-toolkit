@@ -45,6 +45,7 @@ const HIT_POINT_POOL_NODE_MAP = hitPointPool.define('hitPointPool', ({ map, node
   map.set(
     'diceConfig',
     text(['diceConfig'], 'Pool Dice', {
+      constraints: { format: 'DICE' },
       order: 1,
       requiredIf: true
     })

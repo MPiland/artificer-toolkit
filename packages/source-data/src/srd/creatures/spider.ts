@@ -102,9 +102,9 @@ export const spider: CreatureAuthored = {
                       id: S.actionId(258, 3),
                       effectKind: S.EFFECT_KIND.DAMAGE,
                       damageTypeId: S.damageTypeId('PIERCING'),
-                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      valueKind: S.DAMAGE_VALUE_KIND.FIXED,
                       scalingKind: S.SCALING.NONE,
-                      diceConfig: '1'
+                      amount: 1
                     },
                     S.constitutionPoisonDamageSave({
                       id: S.actionId(258, 4),
