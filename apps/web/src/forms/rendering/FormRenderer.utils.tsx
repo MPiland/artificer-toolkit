@@ -5,6 +5,7 @@ import type {
   NodeRuntimeSectionDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import {
+  getFormatError,
   requiredArray,
   requiredBoolean,
   requiredNumber,
@@ -54,6 +55,13 @@ export function getRequiredValidators(type: NodeRuntimeInputNodeDto['type'], lab
 
   requiredValidatorCache.set(cacheKey, validators)
   return validators
+}
+
+/** The validators of a node's control: it is filled if required, in its node map's format if filled. */
+export function getNodeValidators(node: NodeRuntimeInputNodeDto) {
+  const required = node.required ? getRequiredValidators(node.type, node.label) : undefined
+  if (!node.constraints?.format) return required
+  return validatorsFor(({ value }) => required?.onSubmit({ value }) ?? getFormatError(node, value))
 }
 
 export function resetVisibleStepFields<TValues extends object>(

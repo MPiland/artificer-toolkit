@@ -1,7 +1,7 @@
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { withFieldGroup } from '../app-form/AppForm'
 import { toTypedAuthoringFieldName } from '../utils/pathUtils'
-import { getRequiredValidators, isRenderableNode } from './FormRenderer.utils'
+import { getNodeValidators, isRenderableNode } from './FormRenderer.utils'
 import { ResolvedInputControl } from './ResolvedInputControl'
 import * as styles from './FormRenderer.css'
 
@@ -18,12 +18,9 @@ export const ResolvedLeafFieldGroup = withFieldGroup({
         {nodes.map((node) => {
           if (node.kind !== 'INPUT') return null
           const fieldName = toTypedAuthoringFieldName<Record<string, unknown>>(undefined, node.path)
-          const validators = node.required
-            ? getRequiredValidators(node.type, node.label)
-            : undefined
 
           return (
-            <group.AppField key={node.id} name={fieldName} validators={validators}>
+            <group.AppField key={node.id} name={fieldName} validators={getNodeValidators(node)}>
               {() => <ResolvedInputControl node={node} readOnly={readOnly} />}
             </group.AppField>
           )

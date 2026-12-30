@@ -11,6 +11,7 @@ import type {
   ResourceUseAuthored,
   SparesCreaturesAuthored
 } from '#authored'
+import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 import { ACTIVATION_OPTIONS, EQUIPMENT_CATEGORY_OPTIONS, TRIGGER_OPTIONS } from '#core'
 import { buildNodeMap, type NodeMap, type NodeSelectSource } from '#utils'
 import {
@@ -626,6 +627,13 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
     const local = cond.local()
 
     map
+      .sectionRest(EFFECT_FIELD_SECTIONS.details)
+      .inSection(EFFECT_FIELD_SECTIONS.activation, ['kind', 'reactionTrigger', 'resourceUse'])
+      .inSection(EFFECT_FIELD_SECTIONS.special, [
+        'sparesCreatures',
+        'ridesFeatureId',
+        'ridesSpellIds'
+      ])
       .set(
         'kind',
         selectSingle(

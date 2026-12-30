@@ -1,6 +1,11 @@
 import type { RuleValue } from '@artificer-toolkit/shared/rules'
 import { CharacterRuleActionUnsupportedCompilationError } from '../../characterRuleActionSystemAdapter.js'
-import { parseRollExpression, type ParsedRollExpression } from '@artificer-toolkit/shared/rolls'
+import {
+  isBoundedDiceTerm,
+  readBoundedDice,
+  type BoundedDice,
+  type BoundedDiceTerm
+} from '@artificer-toolkit/shared/rolls'
 import {
   damageAddedDiceDtoSchema,
   type DamageAddedDieDto
@@ -328,36 +333,18 @@ function parseResolvedOutcomeExpressions(value: RuleValue | undefined): Record<s
   return Object.fromEntries(entries.sort(([left], [right]) => left.localeCompare(right)))
 }
 
-export type BoundedDiceTerm = ParsedRollExpression['terms'][number]
-
-/** The bounded exact-dice contract: one plain term of 1–31 dice of 2–1000 faces, plus a flat modifier. */
-export type BoundedDice = Readonly<{ term: BoundedDiceTerm; modifier: number }>
-
-const isBoundedTerm = (term: BoundedDiceTerm) =>
-  !term.reroll &&
-  !term.selection &&
-  term.count >= 1 &&
-  term.count <= 31 &&
-  term.die >= 2 &&
-  term.die <= 1000
+export type { BoundedDice, BoundedDiceTerm }
 
 export function parseBoundedDiceConfiguration(value: unknown): BoundedDice {
   if (typeof value !== 'string') unsupported('D&D dice configuration is unavailable.')
-  let parsed: ParsedRollExpression
-  try {
-    parsed = parseRollExpression(value)
-  } catch {
-    unsupported('D&D dice configuration is malformed.')
-  }
-  const term = parsed.terms[0]
-  if (
-    parsed.terms.length !== 1 ||
-    parsed.transform.kind !== 'NONE' ||
-    !term ||
-    !isBoundedTerm(term)
-  )
-    unsupported('D&D dice configuration exceeds the bounded exact-dice contract.')
-  return { term, modifier: parsed.modifier }
+  const read = readBoundedDice(value)
+  if (!read.ok)
+    unsupported(
+      read.reason === 'MALFORMED'
+        ? 'D&D dice configuration is malformed.'
+        : 'D&D dice configuration exceeds the bounded exact-dice contract.'
+    )
+  return read.dice
 }
 
 /** The die count of a dice configuration that is one bounded term with no modifier, or null for any other. */
@@ -379,7 +366,7 @@ export function boundedDiceTerm(diceConfig: string, critical?: { extraDice: numb
   const { term: authoredTerm, modifier } = parseBoundedDiceConfiguration(diceConfig)
   if (!critical) return { term: authoredTerm, modifier }
   const term = { ...authoredTerm, count: authoredTerm.count * 2 + critical.extraDice }
-  if (!isBoundedTerm(term))
+  if (!isBoundedDiceTerm(term))
     unsupported('D&D dice configuration exceeds the bounded exact-dice contract.')
   return { term, modifier }
 }
