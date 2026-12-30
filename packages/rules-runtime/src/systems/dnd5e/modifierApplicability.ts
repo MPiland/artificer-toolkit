@@ -7,8 +7,6 @@ import type {
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
 
 import type { CharacterAttack } from '../../attackProfileCapability.js'
-import type { ModifierScopeCapabilityAdapter } from '../../modifierScopeCapability.js'
-import { DND5E_SYSTEM_ID } from './identity.js'
 
 type ActionCondition = CharacterGrantFoldRestriction[number]['conditions'][number]
 type ActionFacts = Pick<
@@ -269,13 +267,6 @@ export function dnd5eModifierApplies(
     dnd5eActionRequirementsMet(modifier.deferredRequirements, target)
   )
 }
-
-export const dnd5eModifierScopeCapabilityAdapter = {
-  gameSystemId: DND5E_SYSTEM_ID,
-  appliesCharacterWide: (modifier) =>
-    dnd5eModifierApplies(dnd5eAcceptedModifierApplicability(modifier), DND5E_CHARACTER_WIDE_TARGET),
-  saveRequiresSourceSight: dnd5eSaveRequiresSourceSight
-} as const satisfies ModifierScopeCapabilityAdapter
 
 export function dnd5eAcceptedModifierApplicability(
   modifier: CharacterGrantFoldOutput['modifiers'][number]

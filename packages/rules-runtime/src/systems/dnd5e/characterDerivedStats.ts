@@ -38,7 +38,7 @@ function requireModifierSource(
  * `addsProficiency` is whether the statistic already adds a proficiency bonus, which an
  * unproficient-only ability-check bonus yields to.
  */
-function expandBonuses(
+export function dnd5eCharacterWideBonuses(
   bonuses: readonly NumericBonus[],
   grantFold: Pick<CharacterGrantFoldOutput, 'modifiers'>,
   modifierGroups: readonly ResolvedModifierGroup[],
@@ -158,7 +158,9 @@ function resolvedDerivedBonuses(
   const resolved: ResolvedBonus[] = []
   for (const bonus of bonuses) {
     if (bonus.kind !== 'PROFICIENCY') {
-      resolved.push(...expandBonuses([bonus], grantFold, modifierGroups, proficiencyValue !== 0))
+      resolved.push(
+        ...dnd5eCharacterWideBonuses([bonus], grantFold, modifierGroups, proficiencyValue !== 0)
+      )
       continue
     }
     if (proficiencyValue === 0) continue
@@ -184,7 +186,7 @@ export function resolveDnd5eCharacterAbilityBonuses(
   grantFold: Pick<CharacterGrantFoldOutput, 'modifiers'>,
   modifierGroups: CharacterRulePolicyOutput['modifierGroups']
 ): ResolvedBonus[] {
-  const bonuses = expandBonuses(record.bonuses, grantFold, modifierGroups)
+  const bonuses = dnd5eCharacterWideBonuses(record.bonuses, grantFold, modifierGroups)
   const selectedSetIndex = bonuses
     .filter(
       (bonus) =>
@@ -235,7 +237,7 @@ export function evaluateDnd5eCharacterDerivedStats(
             )
     const effectiveModifier = abilityModifier(effectiveScore)
     // A plain check adds no proficiency, so unproficient-only bonuses apply.
-    const checkBonuses = expandBonuses(record.checkBonuses, grantFold, modifierGroups)
+    const checkBonuses = dnd5eCharacterWideBonuses(record.checkBonuses, grantFold, modifierGroups)
     return {
       abilityId: record.abilityId,
       score: {
@@ -391,7 +393,11 @@ export function evaluateDnd5eCharacterDerivedStats(
     }
   })
 
-  const initiativeBonuses = expandBonuses(baseFacts.initiative.bonuses, grantFold, modifierGroups)
+  const initiativeBonuses = dnd5eCharacterWideBonuses(
+    baseFacts.initiative.bonuses,
+    grantFold,
+    modifierGroups
+  )
   const initiativeBase = abilityModifierAt(abilities, baseFacts.initiative.abilityIndex)
   const spellcasting = baseFacts.spellcasting
   const spellcastingModifier =
@@ -399,11 +405,11 @@ export function evaluateDnd5eCharacterDerivedStats(
   const spellSaveDcBonuses =
     spellcasting === null
       ? []
-      : expandBonuses(spellcasting.saveDcBonuses, grantFold, modifierGroups)
+      : dnd5eCharacterWideBonuses(spellcasting.saveDcBonuses, grantFold, modifierGroups)
   const spellAttackBonuses =
     spellcasting === null
       ? []
-      : expandBonuses(spellcasting.attackBonuses, grantFold, modifierGroups)
+      : dnd5eCharacterWideBonuses(spellcasting.attackBonuses, grantFold, modifierGroups)
   const appliedTotal = (bonuses: readonly ResolvedBonus[]): number =>
     bonuses
       .filter((bonus) => bonus.state === 'APPLIED')

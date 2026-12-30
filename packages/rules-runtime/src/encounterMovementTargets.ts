@@ -66,6 +66,7 @@ import {
 } from './encounterActorRuleOutput.js'
 import {
   snapshotAbilityScore,
+  snapshotAbilityScores,
   snapshotCreatureTypeId,
   snapshotFeatureDefinitions
 } from './encounterActorState.js'
@@ -684,7 +685,8 @@ export function buildMovementTarget<
         actorRule.savingThrowDefinitions ?? [],
         actor.id,
         activeEffects,
-        creatureFacts?.modifiers ?? []
+        creatureFacts?.modifiers ?? [],
+        snapshotAbilityScores(actor) ?? {}
       ),
       savingThrowAddedDice: encounterSavingThrowAddedDice(gameSystemId, activeEffects),
       healingMaximized: encounterGrantsEnabledDomain(activeEffects, 'HEALING_RECEIVED'),

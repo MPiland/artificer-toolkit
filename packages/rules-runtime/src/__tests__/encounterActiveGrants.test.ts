@@ -879,7 +879,7 @@ describe('active grants on a System that does not install their policy', () => {
     expect(() => encounterActiveGrantCapabilitySuppressions(unknownSystemId, [])).toThrow(
       'The Game System does not provide action-economy policy.'
     )
-    expect(() => withCreatureActiveGrantSaves(unknownSystemId, [], 'holder', [], [])).toThrow(
+    expect(() => withCreatureActiveGrantSaves(unknownSystemId, [], 'holder', [], [], {})).toThrow(
       'The Game System does not provide ability-score policy.'
     )
     expect(() =>
