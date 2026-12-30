@@ -33,7 +33,7 @@ export const isOwnList = (node: CanvasField['node']) =>
   (node.presentation === 'branch' || node.presentation === 'focused')
 
 /** An optional or bookkeeping field of a sectioned map has one home: its group, or the box. */
-export function isSectionedOptional(node: CanvasNode, block: CanvasBlock, field: CanvasField) {
+function isSectionedOptional(node: CanvasNode, block: CanvasBlock, field: CanvasField) {
   return (
     !node.isDetail &&
     (!field.node.required || (field.isQuiet && field.hasContent)) &&

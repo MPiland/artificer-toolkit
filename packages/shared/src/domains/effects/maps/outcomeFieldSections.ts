@@ -1,8 +1,11 @@
+import type { NodeMapBuilder } from '#utils'
+import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
+
 /**
  * The groups of an outcome's optional fields. The fields that say what the outcome does (its
  * conditions, damage type, distance, grants, forms and so on) are left out, so they stay on the box.
  */
-export const OUTCOME_SECTION_NODES = {
+const OUTCOME_SECTION_NODES = {
   amount: ['amountKind', 'damageMultiplier', 'multiplier', 'bonuses'],
   reach: [
     'applicationTargetKind',
@@ -76,3 +79,28 @@ export const OUTCOME_SECTION_NODES = {
     'suppressionImmunities'
   ]
 } as const
+
+const { details, amount, reach, ending, special } = EFFECT_FIELD_SECTIONS
+
+/** Which group each optional field of the effect path's maps sits in; the rest stay under details. */
+export const PathSections = {
+  outcome: <L extends object>(map: NodeMapBuilder<L>) =>
+    map
+      .sectionRest(details)
+      .inSection(amount, OUTCOME_SECTION_NODES.amount)
+      .inSection(reach, OUTCOME_SECTION_NODES.reach)
+      .inSection(ending, OUTCOME_SECTION_NODES.ending)
+      .inSection(special, OUTCOME_SECTION_NODES.special),
+  followUpSaveBranch: <L extends object>(map: NodeMapBuilder<L>) =>
+    map.sectionRest(details).inSection(ending, ['endCurrent']).inSection(special, ['gate']),
+  resultBlock: <L extends object>(map: NodeMapBuilder<L>) =>
+    map.sectionRest(details).inSection(special, ['gate']),
+  choiceOption: <L extends object>(map: NodeMapBuilder<L>) =>
+    map
+      .sectionRest(details)
+      .inSection(special, ['initiatorCheckInfluence', 'requiresOptionalRule']),
+  path: <L extends object>(map: NodeMapBuilder<L>) =>
+    map
+      .sectionRest(details)
+      .inSection(special, ['groupType', 'selectionKind', 'restrictions', 'usage'])
+}

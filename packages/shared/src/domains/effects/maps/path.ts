@@ -85,7 +85,7 @@ import {
   TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
 } from './outcomeValueMaps.js'
 import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
-import { OUTCOME_SECTION_NODES } from './outcomeFieldSections.js'
+import { PathSections } from './outcomeFieldSections.js'
 import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { MANIFEST_CAMOUFLAGE_NODE_MAP } from './manifestCamouflage.js'
@@ -493,12 +493,7 @@ function registerOutcomeFields(
   const scalarReductionGroupObject =
     groupObject as unknown as ScalarReductionNodeMapApi['nodes']['groupObject']
 
-  map
-    .sectionRest(EFFECT_FIELD_SECTIONS.details)
-    .inSection(EFFECT_FIELD_SECTIONS.amount, OUTCOME_SECTION_NODES.amount)
-    .inSection(EFFECT_FIELD_SECTIONS.reach, OUTCOME_SECTION_NODES.reach)
-    .inSection(EFFECT_FIELD_SECTIONS.ending, OUTCOME_SECTION_NODES.ending)
-    .inSection(EFFECT_FIELD_SECTIONS.special, OUTCOME_SECTION_NODES.special)
+  PathSections.outcome(map)
     .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'effectKind',
@@ -1705,10 +1700,7 @@ const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUp
     const { selectSingle, toggle, groupArray, groupObject } = nodes
     const local = cond.local()
 
-    map
-      .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.ending, ['endCurrent'])
-      .inSection(EFFECT_FIELD_SECTIONS.special, ['gate'])
+    PathSections.followUpSaveBranch(map)
       .set(
         'kind',
         selectSingle(['kind'], 'Result', inlineOptions(FOLLOW_UP_SAVE_BRANCH_KIND_OPTIONS), {
@@ -1785,9 +1777,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
     const { table } = data
     const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
-    map
-      .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.special, ['gate'])
+    PathSections.resultBlock(map)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
@@ -1856,9 +1846,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
       const { table } = data
       const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
-      map
-        .sectionRest(EFFECT_FIELD_SECTIONS.details)
-        .inSection(EFFECT_FIELD_SECTIONS.special, ['gate'])
+      PathSections.resultBlock(map)
         .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
         .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
         .set(
@@ -1972,9 +1960,7 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
     const { text, richText, number, selectSingle, groupObject, groupArray } = nodes
     const { table } = data
 
-    map
-      .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.special, ['initiatorCheckInfluence', 'requiresOptionalRule'])
+    PathSections.choiceOption(map)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
@@ -2013,9 +1999,7 @@ const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
     const { text, richText, number, selectSingle, groupObject, groupArray } = nodes
     const { table } = data
 
-    map
-      .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.special, ['initiatorCheckInfluence', 'requiresOptionalRule'])
+    PathSections.choiceOption(map)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
@@ -2239,14 +2223,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
     const { text, number, selectSingle, groupObject, groupArray } = nodes
     const local = cond.local()
 
-    map
-      .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.special, [
-        'groupType',
-        'selectionKind',
-        'restrictions',
-        'usage'
-      ])
+    PathSections.path(map)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
@@ -2373,14 +2350,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
     const { text, number, selectSingle, groupObject, groupArray } = nodes
     const local = cond.local()
 
-    map
-      .sectionRest(EFFECT_FIELD_SECTIONS.details)
-      .inSection(EFFECT_FIELD_SECTIONS.special, [
-        'groupType',
-        'selectionKind',
-        'restrictions',
-        'usage'
-      ])
+    PathSections.path(map)
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(

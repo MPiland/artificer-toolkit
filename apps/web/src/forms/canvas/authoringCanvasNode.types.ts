@@ -18,6 +18,7 @@ export type AuthoringCanvasNodeData = {
     label: string
     description?: string
     fieldNames: readonly string[]
+    value?: string
     connected: boolean
     unlisted?: boolean
     missing?: 'to-fill' | 'failed'

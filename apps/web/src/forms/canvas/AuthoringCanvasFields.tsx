@@ -24,7 +24,6 @@ import {
   getFieldGroups,
   getRevealKey,
   isOwnList,
-  isSectionedOptional,
   type CanvasFieldGroup
 } from './canvasFieldGroups'
 import { nameValue, summarizeAuthoringValue } from './summarizeAuthoringValue'

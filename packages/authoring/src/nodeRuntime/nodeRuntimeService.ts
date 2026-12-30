@@ -473,7 +473,9 @@ function pathsWithNewEntryMap(
       return (
         previousMap !== undefined &&
         previousMap !== node.childMapId &&
-        (Array.isArray(value) ? value.length > 0 : isRuntimeRecord(value) && Object.keys(value).length > 0)
+        (Array.isArray(value)
+          ? value.length > 0
+          : isRuntimeRecord(value) && Object.keys(value).length > 0)
       )
     })
     .map((node) => node.path)

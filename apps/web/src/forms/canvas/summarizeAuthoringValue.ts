@@ -49,7 +49,6 @@ export function summarizeAuthoringValue(
   if (own) return own
 
   const entries = summarizeEntries(node.childMapId, value, fieldName, model)
-  const [first] = entries
   return entries.every((entry) => isSingleValue(entry.node))
     ? entries.map((entry) => entry.text).join(' ')
     : entries.map((entry) => nameValue(node.label, entry.node, entry.text)).join(', ')

@@ -227,7 +227,7 @@ describe('Authoring canvas graph', () => {
     expect(summary('Hit Point')).toBe('d12')
     expect(summary('Starting Gold')).toBe('10 Gold Piece 2d4')
     expect(summary('Starting Equipment')).toBe('1 set')
-    expect(summary('Multiclass')).toMatch(/^1 group, (\d proficienc|\d: )/)
+    expect(summary('Multiclass')).toBe('1 group, Shield proficiency')
   })
 })
 
