@@ -1,4 +1,8 @@
 import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import {
+  canonicalizeRuleDocument,
+  checksumCanonicalRuleDocument
+} from '@artificer-toolkit/shared/rules/checksum'
 
 /** The key each entry-list selection kind used before every kind kept its entries in `results`. */
 const FORMER_ENTRY_LIST: Record<string, string> = {
@@ -7,7 +11,7 @@ const FORMER_ENTRY_LIST: Record<string, string> = {
   HIT_POINT_TIERS: 'rows'
 }
 
-function isRecord(value: JsonValue | undefined): value is { [key: string]: JsonValue } {
+export function isRecord(value: JsonValue | undefined): value is { [key: string]: JsonValue } {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
@@ -55,4 +59,33 @@ function converted(value: JsonValue, isEntry: boolean): JsonValue {
  */
 export function convertPathResults(value: JsonValue): JsonValue {
   return converted(value, false)
+}
+
+/** `value` with every stored compilation inside it holding its converted projection and checksum. */
+function withConvertedProjections(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withConvertedProjections)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withConvertedProjections(child)])
+  )
+  if (typeof result.projectionJson !== 'string' || typeof result.projectionChecksum !== 'string')
+    return result
+  const stored: JsonValue = JSON.parse(result.projectionJson)
+  const projection = convertPathResults(stored)
+  if (JSON.stringify(projection) === JSON.stringify(stored)) return result
+  const projectionJson = canonicalizeRuleDocument(projection)
+  return {
+    ...result,
+    projectionJson,
+    projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
+  }
+}
+
+/**
+ * `convertPathResults` for a stored row. A stored compilation keeps its projection as JSON text
+ * under a checksum, and a repeat offer in it embeds the authored Effect, so that text is converted
+ * and its checksum follows. The compilation's `authoredChecksum` is its owner's to move.
+ */
+export function convertStoredPathResults(value: JsonValue): JsonValue {
+  return convertPathResults(withConvertedProjections(value))
 }

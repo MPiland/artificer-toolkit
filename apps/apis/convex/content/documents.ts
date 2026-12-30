@@ -1,3 +1,4 @@
+import { v5 as uuidV5 } from 'uuid'
 import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import {
   AUTHORED_CHUNKED_PAYLOAD_MARKER,
@@ -228,6 +229,21 @@ export async function canReadAuthoredRoot(
   return source.ownerUserId === userId && root.ownerUserId === userId
 }
 
+/**
+ * A canonical version's public id, derived from its content: a changed document is another version,
+ * and an unchanged one keeps its id across re-seeds.
+ */
+export function canonicalVersionId(subject: { id: string; subjectKind: string; checksum: string }) {
+  return uuidV5(
+    canonicalizeRuleDocument({
+      id: subject.id,
+      kind: subject.subjectKind,
+      checksum: subject.checksum
+    }),
+    uuidV5.URL
+  )
+}
+
 export async function readAuthoredVersion(
   ctx: QueryCtx,
   root: Doc<'authoredRoots'>,
@@ -363,6 +379,37 @@ export async function insertAuthoredVersion(
     })
   if (compilation) await insertAuthoredVersionCompilation(ctx, metadata, compilation)
   return storedVersionId
+}
+
+/**
+ * Rewrites a stored version's document in place and returns its checksum. The row, its `versionId`,
+ * `version` and creation time stay, so the item's "last changed" time does not move. Publication
+ * never does this: it is for a migration that changes the stored shape, not the content.
+ */
+export async function replaceAuthoredVersionDocument(
+  ctx: MutationCtx,
+  version: Doc<'authoredVersions'>,
+  documentJson: string
+) {
+  for (const chunk of (await loadVersionPayload(ctx, version)).chunks)
+    await ctx.db.delete(chunk._id)
+  const checksum = checksumCanonicalRuleDocument(documentJson)
+  const { chunks, totalByteLength } = encodedPayloadChunks(documentJson)
+  await ctx.db.patch(version._id, {
+    checksum,
+    documentJson: AUTHORED_CHUNKED_PAYLOAD_MARKER,
+    documentChunkCount: chunks.length,
+    documentByteLength: totalByteLength
+  })
+  for (const [chunkIndex, bytes] of chunks.entries())
+    await ctx.db.insert('authoredVersionPayloadChunks', {
+      subjectId: version.id,
+      systemId: version.systemId,
+      versionId: version.versionId,
+      chunkIndex,
+      bytes
+    })
+  return checksum
 }
 
 export async function insertAuthoredVersionCompilation(

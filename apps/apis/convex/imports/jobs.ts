@@ -56,6 +56,15 @@ export function parseImportJob(row: Doc<'importJobs'>): ImportStoredJob {
   return job
 }
 
+/** A job with nothing left to run or clean up: its staged rows are gone or published. */
+export function isImportJobSettled(job: ImportStoredJob) {
+  return (
+    job.status === 'FAILED' ||
+    job.status === 'CANCELLED' ||
+    (job.status === 'COMPLETED' && job.cleanupTableIndex >= 3)
+  )
+}
+
 export async function requireCurrentImportOwner(ctx: QueryCtx | MutationCtx, ownerUserId: string) {
   const profile = await ctx.db
     .query('userProfiles')

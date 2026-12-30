@@ -1,0 +1,580 @@
+import { makeFunctionReference, type TableNamesInDataModel } from 'convex/server'
+import { v, type Infer } from 'convex/values'
+import { readRunState } from '@artificer-toolkit/encounter-persistence/documents'
+import { readCharacterEffect } from '@artificer-toolkit/encounter-persistence/effectReads'
+import { authoredCatalogueMetadataSchema } from '@artificer-toolkit/schema/api/authoredCatalogue'
+import { authoredStoredCompilationSchema } from '@artificer-toolkit/schema/api/authoredPublication'
+import { acquiredEquipmentRulesSchema } from '@artificer-toolkit/schema/projections/acquiredEquipmentRules'
+import { characterCollectionRecord } from '@artificer-toolkit/schema/projections/characterOperationalState'
+import { encounterRunStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
+import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { activeRuleEffectLifecycleDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
+import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
+import { reusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/reusableDefinitions'
+import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import {
+  canonicalizeRuleDocument,
+  checksumRuleDocument
+} from '@artificer-toolkit/shared/rules/checksum'
+import type { DataModel, Doc } from '../_generated/dataModel'
+import { internalAction, type ActionCtx, type MutationCtx } from '../_generated/server'
+import { readCharacterDraftPayload, replaceCharacterDraftPayload } from '../characters/documents'
+import { readBlueprint } from '../encounters/blueprints'
+import { isImportJobSettled, parseImportJob } from '../imports/jobs'
+import { internalMutation } from '../lib/mutations'
+import { syncCatalogueMetadata } from './catalogueMetadata'
+import { encodeDefinitionDocument } from './definitionDocumentJson'
+import {
+  canonicalVersionId,
+  deleteDraftPayload,
+  insertDraftPayload,
+  readAuthoredVersionCompilationRow,
+  readDraftPayloadJson,
+  readStoredAuthoredVersionDocument,
+  replaceAuthoredVersionCompilation,
+  replaceAuthoredVersionDocument
+} from './documents'
+import { convertPathResults, convertStoredPathResults, isRecord } from './pathResultsConversion'
+import { parsePublicationDocument } from './publicationDocumentRead'
+import { readStoredSourceFacts, writeSourceFacts } from './sourceFacts'
+
+/**
+ * RULES-4a (ADR 0043): rewrites every stored effect path to the `results` shape with the one
+ * conversion in `pathResultsConversion`. `run` first reads every store and writes nothing; it then
+ * writes only when that pass refused no row. Each row is either already in the new shape, converted
+ * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
+ * and reason. A second run converts nothing, and a run that stopped part-way is resumed by running
+ * it again. Deleted, with the conversion, once staging has migrated.
+ *
+ * Canonical (SRD) versions and definitions are left to the seed, which replaces them: run this
+ * before the seed, so a pin on canonical content can be matched to the version it was taken from.
+ */
+
+type Table = TableNamesInDataModel<DataModel>
+
+/** A row's outcome: nothing to do, a row nothing parses again, or the write that converts it. */
+type Plan = undefined | 'UNCONVERTED' | (() => Promise<unknown>)
+
+/** Every stored column that can hold free JSON, and how this migration accounts for it. */
+export const pathResultColumns: Record<string, string> = {
+  'authoredVersions.documentJson': 'converted (user-owned); the seed replaces canonical versions',
+  'authoredVersionPayloadChunks.bytes': 'the chunks of authoredVersions.documentJson',
+  'authoredVersionCompilations.compilation.projectionJson': 'converted with its version',
+  'authoredDrafts.payloadJson': 'converted, unfinished paths included',
+  'authoredDraftPayloads.payloadJson': 'the payload of authoredDrafts',
+  'authoredDraftPayloadChunks.bytes': 'the chunks of authoredDrafts payloads',
+  'reusableDefinitions.documentJson': 'converted (user-owned); the seed replaces canonical ones',
+  'reusableDefinitionDrafts.documentJson': 'converted',
+  'encounterBlueprints.setupJson': 'converted, with the pins of its Creature snapshots',
+  'characterInventoryItems.value.retainedRulesJson': 'converted, with its pins',
+  'characterDraftPayloads.payloadJson': 'converted through characterDrafts (held items)',
+  'characterDraftPayloadChunks.bytes': 'the chunks of characterDraftPayloads',
+  'campaignPartyItems.retainedRulesJson': 'converted, with its pins',
+  'characterActiveRuleEffects.definitionJson': 'converted: an effect outlives its Encounter',
+  'characterActiveRuleEffects.lifecycle.carriedCreatureForm.snapshotJson':
+    'converted with its effect',
+  'encounterRuns.stateJson': 'converted when the Run is finished; an unfinished Run is refused',
+  'systems.document': 'scanned: a System holds no effect path',
+  'authoredRoots.catalogue.class.proficiencies[]': 'catalogue facts, no effect path',
+  'authoredRoots.catalogue.background.proficiencies[]': 'catalogue facts, no effect path',
+  'campaignEvents.payloadJson': 'scanned: an event holds no effect path',
+  'campaignCharacterStates.documentJson': 'scanned: Campaign play state holds no effect path',
+  'encounterRunActors.stateJson': 'scanned: typed actor state holds no effect path',
+  'encounterSourceProjectionFacts.factsJson': 'scanned: display facts hold no effect path',
+  'encounterBlueprintUpdates.resultJson': 'scanned: a command receipt holds no effect path',
+  'importJobStages.targetJson': 'scanned: an open import job is refused, a settled one has none',
+  'importJobStages.outputJson': 'scanned, as targetJson',
+  'importJobStages.expectedStateJson': 'scanned, as targetJson',
+  'importJobResults.resultJson': 'scanned: a result report holds no effect path',
+  'characterSheetSections.json':
+    'counted: derived, and rewritten by the Sheet store a converted input queues',
+  'encounterActorSnapshots.snapshotJson': 'counted: only an unfinished Run reads it',
+  'encounterSpellPins.compilationJson': 'counted: only an unfinished Run reads it',
+  'encounterPendingSnapshotParts.partJson': 'counted: only an unfinished Run reads it',
+  'encounterActiveRuleEffects.definitionJson': 'counted: only an unfinished Run reads it',
+  'encounterActiveRuleEffects.lifecycle.carriedCreatureForm.snapshotJson':
+    'counted: only an unfinished Run reads it',
+  'encounterSpatialRuleEffects.definitionJson': 'counted: only an unfinished Run reads it',
+  'encounterSpatialRuleEffects.lifecycle.carriedCreatureForm.snapshotJson':
+    'counted: only an unfinished Run reads it',
+  'encounterMaintainedEffectStates.descriptorJson': 'counted: only an unfinished Run reads it',
+  'receiptLedgers.payload': 'not read: only the commands of an unfinished Run parse a receipt',
+  'receiptLedgerParts.bytes': 'the parts of receiptLedgers.payload'
+}
+
+const same = (left: JsonValue, right: JsonValue) => JSON.stringify(left) === JSON.stringify(right)
+
+/** Whether any of the stored JSON texts holds a path in the former shape. */
+function holdsFormerPaths(...stored: (string | null | undefined)[]) {
+  return stored.some((text) => {
+    if (text === null || text === undefined) return false
+    const value: JsonValue = JSON.parse(text)
+    return !same(convertStoredPathResults(value), value)
+  })
+}
+
+/** A store no reader parses once every Run is finished: its former-shape rows are only counted. */
+const counted = (...stored: (string | null | undefined)[]): Plan =>
+  holdsFormerPaths(...stored) ? 'UNCONVERTED' : undefined
+
+/** A store that never holds an effect path: one that does is refused, so nothing is skipped. */
+function scanned(...stored: (string | null | undefined)[]): Plan {
+  if (holdsFormerPaths(...stored))
+    throw new Error('Holds an effect path in the former shape, and nothing converts this store.')
+  return undefined
+}
+
+/**
+ * The identity a pin of `versionId` at `checksum` has after the conversion, or undefined when it
+ * keeps its own. A pin that was current stays current: a user-owned version keeps its id under the
+ * converted checksum, and a canonical one gets the id the seed derives from that checksum. A pin
+ * that was outdated matches no stored version and stays outdated.
+ */
+async function convertedIdentity(ctx: MutationCtx, versionId: string, checksum: string) {
+  const version = await ctx.db
+    .query('authoredVersions')
+    .withIndex('by_versionId', (query) => query.eq('versionId', versionId))
+    .unique()
+  if (!version || version.checksum !== checksum) return undefined
+  const converted = checksumRuleDocument(
+    convertPathResults(await readStoredAuthoredVersionDocument(ctx, version))
+  )
+  if (converted === checksum) return undefined
+  const root = await ctx.db
+    .query('authoredRoots')
+    .withIndex('by_publicId', (query) => query.eq('id', version.id))
+    .unique()
+  if (!root) throw new Error('A pinned authored version has no root.')
+  return {
+    checksum: converted,
+    versionId:
+      root.ownerUserId === undefined
+        ? canonicalVersionId({ ...version, checksum: converted })
+        : versionId
+  }
+}
+
+/** `pin` with its converted identity; a compilation it carries of that version follows. */
+async function repinned(
+  ctx: MutationCtx,
+  pin: JsonValue,
+  versionKey: string,
+  checksumKey: string
+): Promise<JsonValue> {
+  if (!isRecord(pin)) return pin
+  const versionId = pin[versionKey]
+  const checksum = pin[checksumKey]
+  if (typeof versionId !== 'string' || typeof checksum !== 'string') return pin
+  const identity = await convertedIdentity(ctx, versionId, checksum)
+  if (!identity) return pin
+  return {
+    ...pin,
+    [versionKey]: identity.versionId,
+    [checksumKey]: identity.checksum,
+    ...(isRecord(pin.compilation) && pin.compilation.authoredChecksum === checksum
+      ? { compilation: { ...pin.compilation, authoredChecksum: identity.checksum } }
+      : {})
+  }
+}
+
+/** A stored Creature snapshot in the new shape: its own source pin and its Equipment pins. */
+async function convertedSnapshot(ctx: MutationCtx, stored: JsonValue): Promise<JsonValue> {
+  const snapshot = await repinned(
+    ctx,
+    convertStoredPathResults(stored),
+    'sourceVersionId',
+    'sourceChecksum'
+  )
+  if (!isRecord(snapshot) || !Array.isArray(snapshot.equipmentSources)) return snapshot
+  const equipmentSources = []
+  for (const source of snapshot.equipmentSources)
+    equipmentSources.push(await repinned(ctx, source, 'sourceVersionId', 'sourceChecksum'))
+  return { ...snapshot, equipmentSources }
+}
+
+/** A held item's retained rules in the new shape, or undefined when they already are. */
+async function convertedRetainedRules(ctx: MutationCtx, retainedRulesJson: string | undefined) {
+  if (!retainedRulesJson) return undefined
+  const stored: JsonValue = JSON.parse(retainedRulesJson)
+  const rules = convertStoredPathResults(stored)
+  if (!isRecord(rules) || !Array.isArray(rules.sources))
+    throw new Error('Stored retained rules are not readable.')
+  const sources = []
+  for (const source of rules.sources)
+    sources.push(await repinned(ctx, source, 'versionId', 'checksum'))
+  const converted = { ...rules, sources }
+  return same(converted, stored)
+    ? undefined
+    : JSON.stringify(acquiredEquipmentRulesSchema.parse(converted))
+}
+
+/** A reusable definition's stored document and checksum in the new shape, or undefined when they already are. */
+function convertedDefinition(documentJson: string) {
+  const stored: JsonValue = JSON.parse(documentJson)
+  const converted = convertPathResults(stored)
+  if (same(converted, stored)) return undefined
+  const document = reusableDefinitionDocumentDtoSchema.parse(converted)
+  return {
+    documentJson: encodeDefinitionDocument(document),
+    checksum: checksumRuleDocument(document)
+  }
+}
+
+function store<Name extends Table>(
+  table: Name,
+  pageSize: number,
+  plan: (ctx: MutationCtx, row: Doc<Name>) => Plan | Promise<Plan>
+) {
+  return {
+    table,
+    async page(ctx: MutationCtx, cursor: string | null, write: boolean) {
+      const rows = await ctx.db.query(table).paginate({ cursor, numItems: pageSize })
+      const result: Infer<typeof pageResult> = {
+        current: 0,
+        converted: 0,
+        unconverted: 0,
+        refusals: [],
+        cursor: rows.isDone ? null : rows.continueCursor
+      }
+      for (const row of rows.page) {
+        const id = 'id' in row && typeof row.id === 'string' ? row.id : row._id
+        try {
+          const planned = await plan(ctx, row)
+          if (planned === undefined) result.current += 1
+          else if (planned === 'UNCONVERTED') result.unconverted += 1
+          else {
+            if (write) await planned()
+            result.converted += 1
+          }
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error)
+          if (write) throw new Error(`${table} ${id}: ${reason}`, { cause: error })
+          result.refusals.push({ table, id, reason: reason.slice(0, 400) })
+        }
+      }
+      return result
+    }
+  }
+}
+
+// Pins are matched to the version they were taken from, so every store that holds one comes before
+// `authoredVersions`. A store whose rows can approach the document size limit reads one at a time.
+const stores = [
+  store('authoredDrafts', 1, async (ctx, row) => {
+    const stored: JsonValue = JSON.parse(await readDraftPayloadJson(ctx, row))
+    // No schema: a working draft may hold unfinished paths, and they are kept as they are.
+    const payload = convertPathResults(stored)
+    const root = await ctx.db
+      .query('authoredRoots')
+      .withIndex('by_publicId', (query) => query.eq('id', row.subjectId))
+      .unique()
+    // Publish compares this with the root's checksum: it follows only when it matched before.
+    const base =
+      root && row.basePublishedChecksum !== null
+        ? await convertedIdentity(ctx, root.currentVersionPublicId, row.basePublishedChecksum)
+        : undefined
+    const basePublishedChecksum = base?.checksum ?? row.basePublishedChecksum
+    if (same(payload, stored))
+      return base && (() => ctx.db.patch(row._id, { basePublishedChecksum }))
+    return async () => {
+      const payloadJson = canonicalizeRuleDocument(payload)
+      if ('payloadJson' in row) return ctx.db.patch(row._id, { payloadJson, basePublishedChecksum })
+      const payloadId = await insertDraftPayload(
+        ctx,
+        row.subjectId,
+        row.systemId,
+        payloadJson,
+        row.importJobId
+      )
+      await ctx.db.patch(row._id, { payloadId, basePublishedChecksum })
+      await deleteDraftPayload(ctx, row)
+    }
+  }),
+  store('reusableDefinitions', 1, (ctx, row) => {
+    // The seed replaces canonical definitions; a root with no published version holds no document.
+    if (row.ownerUserId === undefined || row.documentJson === undefined) return undefined
+    const patch = convertedDefinition(row.documentJson)
+    return patch && (() => ctx.db.patch(row._id, patch))
+  }),
+  store('reusableDefinitionDrafts', 1, (ctx, row) => {
+    const patch = convertedDefinition(row.documentJson)
+    return patch && (() => ctx.db.patch(row._id, patch))
+  }),
+  store('encounterBlueprints', 1, async (ctx, row) => {
+    const stored: JsonValue = JSON.parse(row.setupJson)
+    const setup = convertStoredPathResults(stored)
+    if (!isRecord(setup) || !Array.isArray(setup.snapshots))
+      throw new Error('Stored Encounter Blueprint setup is not readable.')
+    const snapshots = []
+    for (const snapshot of setup.snapshots) snapshots.push(await convertedSnapshot(ctx, snapshot))
+    const converted = { ...setup, snapshots }
+    if (same(converted, stored)) return undefined
+    const patch = {
+      setupJson: JSON.stringify(converted),
+      setupChecksum: checksumCanonicalJson({ name: row.name, ...converted })
+    }
+    readBlueprint({ ...row, ...patch })
+    return () => ctx.db.patch(row._id, patch)
+  }),
+  store('characterInventoryItems', 1, async (ctx, row) => {
+    const retainedRulesJson = await convertedRetainedRules(ctx, row.value.retainedRulesJson)
+    if (!retainedRulesJson) return undefined
+    const { checksum, value } = characterCollectionRecord(row.characterId, row.id, row.position, {
+      ...row.value,
+      retainedRulesJson
+    })
+    return () => ctx.db.patch(row._id, { checksum, value })
+  }),
+  // A draft keeps its own copy of held items; its payload is rewritten whole, as a save does.
+  store('characterDrafts', 1, async (ctx, row) => {
+    const payload = await readCharacterDraftPayload(ctx, row)
+    const { character } = payload
+    let changed = false
+    const inventory = []
+    for (const item of character.state.equipment.inventory) {
+      const retainedRulesJson = await convertedRetainedRules(ctx, item.retainedRulesJson)
+      changed ||= retainedRulesJson !== undefined
+      inventory.push(retainedRulesJson ? { ...item, retainedRulesJson } : item)
+    }
+    if (!changed) return undefined
+    return async () => {
+      const written = await replaceCharacterDraftPayload(
+        ctx,
+        row,
+        {
+          ...payload,
+          character: {
+            ...character,
+            state: {
+              ...character.state,
+              equipment: { ...character.state.equipment, inventory }
+            }
+          }
+        },
+        row.updatedAt
+      )
+      await ctx.db.patch(row._id, { payloadId: written.payloadId, checksum: written.checksum })
+    }
+  }),
+  store('campaignPartyItems', 1, async (ctx, row) => {
+    const retainedRulesJson = await convertedRetainedRules(ctx, row.retainedRulesJson)
+    return retainedRulesJson && (() => ctx.db.patch(row._id, { retainedRulesJson }))
+  }),
+  // A Character's effect outlives the Encounter that made it, so it is live data.
+  store('characterActiveRuleEffects', 1, async (ctx, row) => {
+    const stored: JsonValue = JSON.parse(row.definitionJson)
+    const converted = convertStoredPathResults(stored)
+    const form = row.lifecycle.carriedCreatureForm
+    const storedSnapshot: JsonValue = form ? JSON.parse(form.snapshotJson) : null
+    const snapshot = form ? await convertedSnapshot(ctx, storedSnapshot) : null
+    if (same(converted, stored) && same(snapshot, storedSnapshot)) return undefined
+    const definition = activeRuleEffectDefinitionDtoSchema.parse(converted)
+    const lifecycle = activeRuleEffectLifecycleDtoSchema.parse(
+      form
+        ? {
+            ...row.lifecycle,
+            carriedCreatureForm: { ...form, snapshotJson: JSON.stringify(snapshot) }
+          }
+        : row.lifecycle
+    )
+    const patch = {
+      definitionJson: JSON.stringify(definition),
+      definitionChecksum: checksumCanonicalJson(definition),
+      lifecycle,
+      lifecycleChecksum: checksumCanonicalJson(lifecycle)
+    }
+    readCharacterEffect({ ...row, ...patch })
+    return () => ctx.db.patch(row._id, patch)
+  }),
+  // A finished Run keeps its state for the Encounter history. An unfinished one holds rows this
+  // migration does not convert (its actors' snapshots, effects, pending actions and receipts).
+  store('encounterRuns', 1, (ctx, row) => {
+    if (row.status !== 'COMPLETED')
+      throw new Error('This Encounter is not finished. Its GM ends it in the app.')
+    const stored: JsonValue = JSON.parse(row.stateJson)
+    const converted = convertStoredPathResults(stored)
+    if (same(converted, stored)) return undefined
+    const parsed = encounterRunStateSchema.parse(converted)
+    const state = {
+      ...parsed,
+      optionalCombatSnapshotChecksum: checksumCanonicalJson(parsed.optionalCombatSnapshot),
+      initiativePolicySnapshotChecksum:
+        parsed.initiativePolicySnapshot === null
+          ? null
+          : checksumCanonicalJson(parsed.initiativePolicySnapshot)
+    }
+    const patch = { stateJson: JSON.stringify(state), stateChecksum: checksumCanonicalJson(state) }
+    readRunState({ ...row, ...patch })
+    return () => ctx.db.patch(row._id, patch)
+  }),
+  store('campaignLiveAuthorities', 20, () => {
+    throw new Error(
+      'This Campaign has a live table whose state is not checkpointed. Close the table and wait for its final checkpoint.'
+    )
+  }),
+  store('importJobs', 20, (_ctx, row) => {
+    if (!isImportJobSettled(parseImportJob(row)))
+      throw new Error('This import job is still open. Its owner finishes or cancels it.')
+    return undefined
+  }),
+  store('systems', 1, (_ctx, row) => scanned(JSON.stringify(row.document))),
+  store('campaignEvents', 20, (_ctx, row) => scanned(row.payloadJson)),
+  store('campaignCharacterStates', 1, (_ctx, row) => scanned(row.documentJson)),
+  store('encounterRunActors', 1, (_ctx, row) => scanned(row.stateJson)),
+  store('encounterSourceProjectionFacts', 1, (_ctx, row) => scanned(row.factsJson)),
+  store('encounterBlueprintUpdates', 1, (_ctx, row) => scanned(row.resultJson)),
+  store('importJobStages', 1, (_ctx, row) =>
+    scanned(row.targetJson, row.outputJson, row.expectedStateJson)
+  ),
+  store('importJobResults', 20, (_ctx, row) => scanned(row.resultJson)),
+  store('characterSheetSections', 1, (_ctx, row) => counted(row.json)),
+  store('encounterActorSnapshots', 1, (_ctx, row) => counted(row.snapshotJson)),
+  store('encounterSpellPins', 1, (_ctx, row) => counted(row.compilationJson)),
+  store('encounterPendingSnapshotParts', 1, (_ctx, row) => counted(row.partJson)),
+  store('encounterActiveRuleEffects', 1, (_ctx, row) =>
+    counted(row.definitionJson, row.lifecycle.carriedCreatureForm?.snapshotJson)
+  ),
+  store('encounterSpatialRuleEffects', 1, (_ctx, row) =>
+    counted(row.definitionJson, row.lifecycle.carriedCreatureForm?.snapshotJson)
+  ),
+  store('encounterMaintainedEffectStates', 1, (_ctx, row) => counted(row.descriptorJson)),
+  store('authoredVersions', 1, async (ctx, row) => {
+    const root = await ctx.db
+      .query('authoredRoots')
+      .withIndex('by_publicId', (query) => query.eq('id', row.id))
+      .unique()
+    if (!root) throw new Error('Stored authored version has no root.')
+    if (root.ownerUserId === undefined) return undefined
+    const stored = await readStoredAuthoredVersionDocument(ctx, row)
+    const document = convertPathResults(stored)
+    const documentJson = canonicalizeRuleDocument(document)
+    const checksum = checksumRuleDocument(document)
+    const compilationRow = await readAuthoredVersionCompilationRow(ctx, row)
+    const convertedCompilation =
+      compilationRow && convertStoredPathResults(compilationRow.compilation)
+    // The compilation is bound to the document it was compiled from, so it follows the checksum.
+    const compilation =
+      compilationRow &&
+      isRecord(convertedCompilation) &&
+      (checksum !== row.checksum || !same(convertedCompilation, compilationRow.compilation))
+        ? authoredStoredCompilationSchema.parse({
+            ...convertedCompilation,
+            authoredChecksum:
+              convertedCompilation.authoredChecksum === row.checksum
+                ? checksum
+                : convertedCompilation.authoredChecksum
+          })
+        : undefined
+    if (checksum === row.checksum)
+      return compilation && (() => replaceAuthoredVersionCompilation(ctx, row, compilation))
+    parsePublicationDocument(row.subjectKind, document)
+    return async () => {
+      await replaceAuthoredVersionDocument(ctx, row, documentJson)
+      if (compilation) await replaceAuthoredVersionCompilation(ctx, row, compilation)
+      if (root.currentVersionId !== row._id) return
+      // Every row derived from the root is bound to its checksum.
+      await ctx.db.patch(root._id, {
+        checksum,
+        ...(root.equipmentOptions
+          ? { equipmentOptions: { ...root.equipmentOptions, checksum } }
+          : {})
+      })
+      const facts = await readStoredSourceFacts(ctx, root)
+      if (facts) await writeSourceFacts(ctx, root.id, { ...facts, checksum })
+      if (root.catalogue)
+        await syncCatalogueMetadata(
+          ctx,
+          root._id,
+          authoredCatalogueMetadataSchema.parse({ ...root.catalogue, checksum })
+        )
+    }
+  })
+]
+
+const refusal = v.object({ table: v.string(), id: v.string(), reason: v.string() })
+const pageResult = v.object({
+  current: v.number(),
+  converted: v.number(),
+  unconverted: v.number(),
+  refusals: v.array(refusal),
+  cursor: v.union(v.string(), v.null())
+})
+const report = v.object({
+  /** Whether this run wrote: false for a dry run and whenever a row was refused. */
+  written: v.boolean(),
+  stores: v.array(
+    v.object({
+      table: v.string(),
+      current: v.number(),
+      converted: v.number(),
+      unconverted: v.number()
+    })
+  ),
+  refusalCount: v.number(),
+  /** The first refusals; `refusalCount` counts them all. */
+  refusals: v.array(refusal)
+})
+
+const MAX_REPORTED_REFUSALS = 100
+
+/** One page of one store: plans each row, and writes its conversion when `write` is set. */
+export const page = internalMutation({
+  args: () => ({ store: v.number(), cursor: v.union(v.string(), v.null()), write: v.boolean() }),
+  returns: () => pageResult,
+  handler: async (ctx, args): Promise<Infer<typeof pageResult>> => {
+    const target = stores[args.store]
+    if (!target) throw new Error('Unknown path-results store.')
+    return target.page(ctx, args.cursor, args.write)
+  }
+})
+
+const pageReference = makeFunctionReference<
+  'mutation',
+  { store: number; cursor: string | null; write: boolean },
+  Infer<typeof pageResult>
+>('content/pathResultsMigration:page')
+
+async function pass(ctx: ActionCtx, write: boolean) {
+  const result: Omit<Infer<typeof report>, 'written'> = {
+    stores: [],
+    refusalCount: 0,
+    refusals: []
+  }
+  for (const [index, { table }] of stores.entries()) {
+    const count = { table, current: 0, converted: 0, unconverted: 0 }
+    let cursor: string | null = null
+    do {
+      const rows: Infer<typeof pageResult> = await ctx.runMutation(pageReference, {
+        store: index,
+        cursor,
+        write
+      })
+      count.current += rows.current
+      count.converted += rows.converted
+      count.unconverted += rows.unconverted
+      result.refusalCount += rows.refusals.length
+      result.refusals.push(
+        ...rows.refusals.slice(0, MAX_REPORTED_REFUSALS - result.refusals.length)
+      )
+      cursor = rows.cursor
+    } while (cursor !== null)
+    result.stores.push(count)
+  }
+  return result
+}
+
+/**
+ * CLI-only. `dryRun` reports what a run would do and writes nothing. A real run makes the same
+ * pass first and stops there when any row is refused, so it writes nothing while a row is refused.
+ * The counts are those of the reading pass: what was converted when `written` is true.
+ */
+export const run = internalAction({
+  args: { dryRun: v.boolean() },
+  returns: report,
+  handler: async (ctx, { dryRun }): Promise<Infer<typeof report>> => {
+    const planned = await pass(ctx, false)
+    if (dryRun || planned.refusalCount > 0) return { ...planned, written: false }
+    await pass(ctx, true)
+    return { ...planned, written: true }
+  }
+})
