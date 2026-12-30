@@ -63,6 +63,7 @@ export const authoredSourceKindsByTable: Readonly<
   effect_path_roll_table_rows: effectSubjectKinds,
   effect_paths: effectSubjectKinds,
   effect_result_block_outcomes: effectSubjectKinds,
+  effects: effectSubjectKinds.filter((kind) => kind !== 'VEHICLE'),
   equipment: ['EQUIPMENT'],
   equipment_effects: ['EQUIPMENT'],
   equipment_features: ['EQUIPMENT'],
@@ -107,6 +108,7 @@ export const authoredRootKeyColumns: Readonly<
   class_proficiency_grants: { id: 'class_id' },
   class_resources: { id: 'class_id' },
   class_specializations: { id: 'class_id' },
+  effects: { id: 'document_id' },
   classes: { id: 'id', category: 'category', rootRow: true },
   creatures: { id: 'id', rootRow: true },
   equipment: { id: 'id', category: 'category', rootRow: true },
@@ -453,10 +455,11 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
 
   // A vehicle has no document identity for a child to name as its parent.
   if (subject.subjectKind !== 'VEHICLE')
-    for (const { value, label } of unambiguousDocumentObjects(
-      collectDocumentObjects(subject.document, 'charges')
-    ))
-      add('charges', { document_id: subject.document.id, id: value, label })
+    for (const key of ['charges', 'effects'] as const)
+      for (const { value, label } of unambiguousDocumentObjects(
+        collectDocumentObjects(subject.document, key)
+      ))
+        add(key, { document_id: subject.document.id, id: value, label })
 
   for (const tableRows of Object.values(rows))
     tableRows?.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))

@@ -42,9 +42,10 @@ export function resolveLocalCollectionOptions(
   const options: Array<{ value: string; label: string }> = []
   for (const item of collection) {
     if (!isRuntimeRecord(item)) return []
+    if (source.where && getValueAtPath(item, source.where.path) !== source.where.equals) continue
 
     const value = getValueAtPath(item, source.valuePath)
-    const label = getValueAtPath(item, source.labelPath)
+    const label = getValueAtPath(item, source.labelPath) ?? source.unnamedLabel
     if (typeof value !== 'string' || typeof label !== 'string') {
       if (source.labelSource) continue
       return []
@@ -64,18 +65,17 @@ export function collectDocumentObjects(
   key: string
 ): Array<{ id: string; label: string }> {
   const found: Array<{ id: string; label: string }> = []
-  const visit = (node: unknown) => {
-    if (Array.isArray(node)) return node.forEach(visit)
+  const visit = (node: unknown, holder: string) => {
+    if (Array.isArray(node)) return node.forEach((child) => visit(child, holder))
     if (!isRuntimeRecord(node)) return
-    const object = node[key]
-    if (isRuntimeRecord(object) && typeof object.id === 'string')
-      found.push({
-        id: object.id,
-        label: typeof node.label === 'string' ? node.label : object.id
-      })
-    Object.values(node).forEach(visit)
+    // An object is named by the nearest labelled record holding it, never by its id.
+    const label = typeof node.label === 'string' && node.label ? node.label : holder
+    for (const object of [node[key]].flat())
+      if (isRuntimeRecord(object) && typeof object.id === 'string')
+        found.push({ id: object.id, label })
+    Object.values(node).forEach((child) => visit(child, label))
   }
-  visit(root)
+  visit(root, 'Unnamed')
   return found
 }
 
@@ -85,9 +85,22 @@ export function unambiguousDocumentObjects(
 ): Array<{ value: string; label: string }> {
   const counts = new Map<string, number>()
   for (const { id } of objects) counts.set(id, (counts.get(id) ?? 0) + 1)
-  return objects
-    .filter(({ id }) => counts.get(id) === 1)
-    .map(({ id, label }) => ({ value: id, label }))
+  return numberRepeatedLabels(
+    objects.filter(({ id }) => counts.get(id) === 1).map(({ id, label }) => ({ value: id, label }))
+  )
+}
+
+/** Tells apart the options that share a name: "Rage (1)", "Rage (2)". */
+export function numberRepeatedLabels<T extends { label: string }>(options: readonly T[]): T[] {
+  const totals = new Map<string, number>()
+  for (const { label } of options) totals.set(label, (totals.get(label) ?? 0) + 1)
+  const seen = new Map<string, number>()
+  return options.map((option) => {
+    if (totals.get(option.label) === 1) return option
+    const nth = (seen.get(option.label) ?? 0) + 1
+    seen.set(option.label, nth)
+    return { ...option, label: `${option.label} (${nth})` }
+  })
 }
 
 export function resolveIdRef(ref: IdRef, scope: NodeRuntimeScope): unknown {

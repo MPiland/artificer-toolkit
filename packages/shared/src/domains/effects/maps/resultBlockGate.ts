@@ -1,5 +1,6 @@
 import { type ResultBlockGateAuthored } from '#authored'
 import { buildNodeMap } from '#utils'
+import { damageOutcomeSource } from './damageOutcomeSource.js'
 import type { AllUnionFields } from 'type-fest'
 import { createBreakpointScalingNodeMap } from '../../shared/maps/index.js'
 
@@ -30,9 +31,9 @@ const resultBlockGate = buildNodeMap<AllUnionFields<ResultBlockGateAuthored>>()
 
 export const RESULT_BLOCK_GATE_NODE_MAP = resultBlockGate.define(
   'resultBlockGate',
-  ({ map, nodes, cond, logic }) => {
+  ({ map, nodes, cond, data, logic }) => {
     map.clearWhenHidden(['amount', 'scaling', 'damageOutcomeId'])
-    const { number, selectSingle, text, groupObject } = nodes
+    const { number, selectSingle, groupObject } = nodes
     const kind = cond.local().field(['kind'])
     const isReducedToZero = kind.eq('REDUCED_TO_ZERO_BY')
     const isChallengeRatingGate = kind.eq('TARGET_CHALLENGE_RATING_AT_MOST')
@@ -102,7 +103,7 @@ export const RESULT_BLOCK_GATE_NODE_MAP = resultBlockGate.define(
       )
       .set(
         'damageOutcomeId',
-        text(['damageOutcomeId'], 'Damage Outcome ID', {
+        selectSingle(['damageOutcomeId'], 'Damage Outcome', damageOutcomeSource(data, 1), {
           requiredIf: isReducedToZero,
           showIf: isReducedToZero
         })

@@ -32,6 +32,7 @@ import {
   resolveIdRef,
   resolveLocalCollectionOptions,
   isRuntimeRecord,
+  numberRepeatedLabels,
   resolveArrayAuthoringMeta,
   resolveInputAuthoringMeta,
   resolveNodeMapSteps,
@@ -883,7 +884,8 @@ export function readsOnlyCoreCodes(plan: RelationshipPlan): boolean {
 
 // A data source keeps an unknown value when it says so; a System core-code source refuses it.
 function unknownOptionsPolicy(source: NodeSelectSource): 'PRESERVE' | 'REFUSE' | undefined {
-  if (source.kind === 'DOCUMENT_OBJECTS') return 'REFUSE'
+  if (source.kind === 'DOCUMENT_OBJECTS')
+    return source.preserveUnknownOptions ? 'PRESERVE' : 'REFUSE'
   if (source.kind === 'LOCAL_COLLECTION' && source.preserveUnknownOptions) return 'PRESERVE'
   if (source.kind !== 'DATA') return undefined
   if (source.preserveUnknownOptions) return 'PRESERVE'
@@ -942,10 +944,12 @@ async function resolveOptions(
           name.label
         ])
       )
-      return rows.flatMap(({ value, label }) => {
-        const name = names.get(label)
-        return name === undefined ? [] : [{ value, label: name }]
-      })
+      return numberRepeatedLabels(
+        rows.flatMap(({ value, label }) => {
+          const name = label === source.unnamedLabel ? label : names.get(label)
+          return name === undefined ? [] : [{ value, label: name }]
+        })
+      )
     }
     case 'DOCUMENT_OBJECTS':
       return resolveDocumentObjectOptions(db, source, scope)

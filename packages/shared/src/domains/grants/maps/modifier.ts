@@ -23,7 +23,8 @@ import {
   VALUE_DOMAIN_OPTIONS
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
-import { EFFECT_ID_NODE_MAP } from '../../shared/maps/effectId.js'
+import { EFFECT_ID_NODE_MAP, EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
+import { KEPT_CHARGE_SELECT_SOURCE } from '../../effects/maps/invocation.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
 import { AUTHORED_LENGTH_AMOUNT_MAX, AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
@@ -62,7 +63,7 @@ const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       'grantedByEffectId',
       'conditionTypeId'
     ])
-    const { selectSingle, selectMulti, number, toggle, text } = nodes
+    const { selectSingle, selectMulti, number, toggle } = nodes
     const parent = cond.parent<ModifierGrantUnion>()
     const { and, or, not } = logic
     const { table } = data
@@ -280,7 +281,7 @@ const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       )
       .set(
         'usesChargeId',
-        text(['usesChargeId'], 'Charge ID Of The Uses', {
+        selectSingle(['usesChargeId'], 'Charge Of The Uses', KEPT_CHARGE_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY')
         })
       )
@@ -302,7 +303,7 @@ const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       )
       .set(
         'grantedByEffectId',
-        text(['grantedByEffectId'], 'Granted Action Effect ID', {
+        selectSingle(['grantedByEffectId'], 'Granted By Effect', EFFECT_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION'),
           requiredIf: true
         })
@@ -800,7 +801,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       )
       .set(
         'optionEffectId',
-        text(['optionEffectId'], 'Option Effect ID', {
+        selectSingle(['optionEffectId'], 'Option Effect', EFFECT_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION'),
           requiredIf: true
         })

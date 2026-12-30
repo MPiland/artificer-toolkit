@@ -1,6 +1,7 @@
 import { EFFECT_KIND, HEAL_VALUE_OPTIONS } from '#core'
 import { buildNodeMap } from '#utils'
 import type { HealDamageDealtPayload } from '../authored/heal.js'
+import { damageOutcomeSource } from './damageOutcomeSource.js'
 import type { OutcomeNodeMapApi } from './path.js'
 
 const healFraction = buildNodeMap<HealDamageDealtPayload['fraction']>()
@@ -23,9 +24,10 @@ export function registerHealOutcomeFields(
   map: OutcomeNodeMapApi['map'],
   nodes: OutcomeNodeMapApi['nodes'],
   cond: OutcomeNodeMapApi['cond'],
-  logic: OutcomeNodeMapApi['logic']
+  logic: OutcomeNodeMapApi['logic'],
+  data: OutcomeNodeMapApi['data']
 ) {
-  const { text, selectSingle, groupObject } = nodes
+  const { selectSingle, groupObject } = nodes
   const local = cond.local()
   const isHeal = local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
   const isPool = logic.and([isHeal, local.field(['valueKind']).eq('POOL')])
@@ -47,7 +49,10 @@ export function registerHealOutcomeFields(
     )
     .set(
       'healDamageOutcomeId',
-      text(['damageOutcomeId'], 'Damage Outcome ID', { requiredIf: true, showIf: isDamageDealt })
+      selectSingle(['damageOutcomeId'], 'Damage Outcome', damageOutcomeSource(data, 1), {
+        requiredIf: true,
+        showIf: isDamageDealt
+      })
     )
     .set(
       'healFraction',

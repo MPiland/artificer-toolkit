@@ -1253,6 +1253,10 @@ export type NodeLocalCollectionSource = {
   labelSource?: NodeDataSource
   /** A row is never offered to itself. */
   omitSelf?: boolean
+  /** Only rows holding this value at this path are choices. */
+  where?: { path: ShallowPath; equals: string }
+  /** What a row with no value at `labelPath` is called; without it such a row is no choice. */
+  unnamedLabel?: string
   preserveUnknownOptions?: boolean
 }
 
@@ -1264,7 +1268,10 @@ export type NodeLocalCollectionSource = {
  */
 export type NodeDocumentObjectsSource = {
   kind: 'DOCUMENT_OBJECTS'
+  /** The property holding one object or a list of objects, each with its own id. */
   key: string
+  /** Keeps an id the listed documents do not carry, for a reference that may name another one. */
+  preserveUnknownOptions?: boolean
   parent?: {
     /** Where the authored root names its parent document, if it has one. */
     idPath: ShallowPath

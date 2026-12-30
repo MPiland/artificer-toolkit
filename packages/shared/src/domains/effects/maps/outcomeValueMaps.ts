@@ -5,6 +5,7 @@ import type {
   TelepathicLinkAbilityFloorAuthored
 } from '#authored'
 import { buildNodeMap } from '#utils'
+import { damageOutcomeSource } from './damageOutcomeSource.js'
 const hitPointMaximumReductionAmountSource =
   buildNodeMap<HitPointMaximumReductionAuthored['amountSource']>()
 const degradeEquipmentDestroyWhen = buildNodeMap<DegradeEquipmentDestroyWhenAuthored>()
@@ -17,8 +18,8 @@ const CODE_COLUMNS = ['id', 'label', 'description'] as const
 export const HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP =
   hitPointMaximumReductionAmountSource.define(
     'hitPointMaximumReductionAmountSource',
-    ({ map, nodes }) => {
-      const { text, selectSingle } = nodes
+    ({ map, nodes, data }) => {
+      const { selectSingle } = nodes
       map
         .set(
           'kind',
@@ -34,7 +35,9 @@ export const HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP =
         )
         .set(
           'damageOutcomeId',
-          text(['damageOutcomeId'], 'Damage Outcome ID', { requiredIf: true })
+          selectSingle(['damageOutcomeId'], 'Damage Outcome', damageOutcomeSource(data, 2), {
+            requiredIf: true
+          })
         )
     }
   )
