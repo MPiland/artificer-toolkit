@@ -146,7 +146,7 @@ describe('native Feat publication', () => {
       systemId: draft.systemId,
       values: nodeRuntimeValuesDtoSchema.parse(withGrant(switched))
     })
-    const cleared = await save(normalized.values)
+    const cleared = await save(nodeRuntimeValuesDtoSchema.parse(normalized.values))
     await expect(first.caller.mutation(publish, publicationInput(cleared))).resolves.toMatchObject({
       subjectId: draft.subjectId
     })
