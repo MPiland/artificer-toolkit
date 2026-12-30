@@ -19,6 +19,7 @@ import {
 } from '../encounterActionEntryPointCompiler.js'
 import { castChoiceOptions } from '../encounterCastChoice.js'
 import { discoverUncompiledEncounterFeatureActions } from '../encounterFeatureActionCapabilityDiscovery.js'
+import { heldConditionEndsWithZone } from '../encounterSpatialHeldCondition.js'
 import { isActivatedEffect } from '../spellCastCandidates.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
 import {
@@ -507,7 +508,8 @@ describe('SRD effect compile golden', () => {
           ...(zone.proximityComponent ? [zone.proximityComponent] : [])
         ]) {
           if (component.grant) untied.push(`${spell.label}: entry grant`)
-          if (component.heldCondition) tiedConditionIds.add(component.heldCondition.conditionId)
+          if (component.heldCondition && heldConditionEndsWithZone(component.heldCondition))
+            tiedConditionIds.add(component.heldCondition.conditionId)
         }
       }
       for (const { entries } of compileSpell(spell).effects ?? [])

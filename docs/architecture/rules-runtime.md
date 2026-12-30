@@ -1611,7 +1611,9 @@ A zone condition the zone does not hold may author a timed duration (`conditionD
 `planSpatialHeldCondition` plans a ticking effect whose remaining count the holder's own turn-end decrement runs down,
 independent of the zone's lifetime: such an effect carries no maintenance, so it runs on when the zone's Concentration
 ends (current, RULES-6.T1d; `planSpatialHeldCondition` returns `endsWithZone`, which the movement, turn and area
-commits read). `recordsSource` names the zone's source on the condition. This is the held condition's
+commits read). A timed condition whose own result block names the maintenance (`maintenanceDefinitionId`:
+"Concentration, up to 1 minute") compiles `heldCondition.maintained` beside `holderTurns` and ends at whichever
+comes first, its turns or the zone's Concentration; `heldConditionEndsWithZone` is the one rule both read. `recordsSource` names the zone's source on the condition. This is the held condition's
 own expiry; QUALITY-15.T3ag's zone duration, set by `withZoneSettings`, is the separate zone-duration mechanism.
 The multiplier applies to every mover for the footprint share of the walk inside the zone: `preparedMovementCost`
 gives `measureScenePathMovementCost` a segment multiplier (`spatialSegmentMovementMultiplier`), so each stretch of
@@ -1671,6 +1673,7 @@ other options are still offered, and the feature behind the option still runs as
 turn, where it starts the Concentration. An area option is delegated to the area coordinator, which starts
 Concentration as any area action does. No SRD Legendary option names Concentration
 (`encounterLegendaryAction.test.ts`). A left-out option carries no reason to the GM (deferred edge case).
+
 **Several lasting results of a hit or a failed save (current, RULES-6.T1c).** A rolled test whose results hold
 two or more lasting result blocks compiles to a plan per block: `testResultBlocks`
 (`effectActionResultSequences`) splits the action into one block action per lasting block, the first keeping

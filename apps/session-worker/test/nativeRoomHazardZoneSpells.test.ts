@@ -4,6 +4,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { DND5E_SAVE_DC_FACT_KEY } from '@artificer-toolkit/rules-runtime/systems/dnd5e/effectActionContracts'
+import { SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/concentration.js'
 import { brownBear } from '@artificer-toolkit/source-data/srd/creatures/brown-bear.js'
 import { chainLightning } from '@artificer-toolkit/source-data/srd/spells/chain-lightning.js'
 import { cloudkill } from '@artificer-toolkit/source-data/srd/spells/cloudkill.js'
@@ -678,21 +679,29 @@ describe.each(HELD_ZONES)('the SRD $spell.label zone (SPELLS-4.T1e)', (subject) 
   })
 })
 
-/** `authored` with every condition a zone holds timed instead: it lasts 1 minute of its holder's turns. */
-function timedInsteadOfHeld<T>(authored: T): T {
-  if (Array.isArray(authored)) return authored.map(timedInsteadOfHeld) as T
+/**
+ * `authored` with every condition a zone holds timed instead: it lasts 1 minute of its holder's turns,
+ * and its result names `maintenanceDefinitionId` when one is given.
+ */
+function timedInsteadOfHeld<T>(authored: T, maintenanceDefinitionId?: string): T {
+  if (Array.isArray(authored))
+    return authored.map((value) => timedInsteadOfHeld(value, maintenanceDefinitionId)) as T
   if (authored === null || typeof authored !== 'object') return authored
   const mapped = Object.fromEntries(
     Object.entries(authored as Record<string, unknown>).map(([key, value]) => [
       key,
-      timedInsteadOfHeld(value)
+      timedInsteadOfHeld(value, maintenanceDefinitionId)
     ])
   )
   const { lifecycle, ...rest } = mapped
   const held = typeof lifecycle === 'object' && lifecycle !== null && 'heldBySource' in lifecycle
   return (
     held
-      ? { ...rest, duration: { id: testUuid(0x4e01), durationKind: 'MINUTE', amount: 1 } }
+      ? {
+          ...rest,
+          duration: { id: testUuid(0x4e01), durationKind: 'MINUTE', amount: 1 },
+          ...(maintenanceDefinitionId ? { maintenanceDefinitionId } : {})
+        }
       : mapped
   ) as T
 }
@@ -721,6 +730,31 @@ describe('a zone whose failed save applies a condition for its own time (RULES-6
     expect(await readZones(zoneRoomed)).toEqual([])
     expect(await heldEffectsOf(zoneRoomed)).toHaveLength(1)
     expect(await conditionsOf(zoneRoomed, WOLF_ID)).toEqual([{ conditionTypeId: RESTRAINED_ID }])
+  })
+
+  // "Concentration, up to 1 minute": a result that names the Concentration ends with it.
+  it('ends the condition with the Concentration its own result names', async () => {
+    const zoneRoomed = await zoneRoom(
+      { spell: timedInsteadOfHeld(web, SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID) },
+      'Web (2nd level)',
+      OUTSIDE_THE_ZONE
+    )
+    const zone = await castAtTheCenter(zoneRoomed)
+    expect(zone.placement.heldCondition).toEqual({
+      conditionId: RESTRAINED_ID,
+      holderTurns: 10,
+      maintained: true
+    })
+    await zoneRoomed.advanceTurn()
+    await walkerMoves(zoneRoomed, [OUTSIDE_THE_ZONE, ZONE_CENTER])
+    expect(await conditionsOf(zoneRoomed, WOLF_ID)).toEqual([{ conditionTypeId: RESTRAINED_ID }])
+
+    const answer = await endConcentrationAtSheet(zoneRoomed, CASTER_ID)
+
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    expect(await readZones(zoneRoomed)).toEqual([])
+    expect(await heldEffectsOf(zoneRoomed)).toEqual([])
+    expect(await conditionsOf(zoneRoomed, WOLF_ID)).toEqual([])
   })
 })
 

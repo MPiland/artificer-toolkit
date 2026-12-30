@@ -11,6 +11,13 @@ import { discoverEncounterEventHooks } from './events/encounterEventHooks.js'
 const SPATIAL_HELD_CONDITION_NAMESPACE = '8e3c1f52-6a0d-4b7e-a9c4-2d5f7b1e0c93'
 
 /**
+ * A condition timed in its holder's turns runs on when the zone's Concentration ends, unless its
+ * own result names that Concentration.
+ */
+export const heldConditionEndsWithZone = (held: { holderTurns?: number; maintained?: true }) =>
+  held.holderTurns === undefined || held.maintained === true
+
+/**
  * The effect through which a zone holds the condition a creature gained by failing its save
  * (D146). It owns the condition for the zone: unless the condition lasts its own count of the
  * holder's turns (`endsWithZone`), it carries the zone's maintenance, so it ends with the zone's
@@ -113,8 +120,7 @@ export function planSpatialHeldCondition(input: {
       ]
     }),
     lifecycle: { schemaVersion: 1 as const, remainingTicks: remaining ?? null },
-    /** A condition timed in its holder's turns runs on when the zone's Concentration ends. */
-    endsWithZone: held.holderTurns === undefined
+    endsWithZone: heldConditionEndsWithZone(held)
   }
 }
 
