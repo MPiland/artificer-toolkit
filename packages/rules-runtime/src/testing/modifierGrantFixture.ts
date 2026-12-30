@@ -29,12 +29,12 @@ export function grantPublishedIdentity() {
 }
 
 /**
- * `effect` with each of its granted modifiers' `domain` or `payload` replaced (a copy; the authored effect is
- * untouched), for a test that varies a real spell's grant, such as a floor's amount or ability.
+ * `effect` with each of its granted modifiers' `domain`, `payload` or `stacking` replaced (a copy; the
+ * authored effect is untouched), for a test that varies a real spell's grant, such as a floor's amount.
  */
 export function withGrantModifiers(
   effect: EffectAuthored | undefined,
-  changes: Partial<Pick<ModifierGrantAuthored, 'domain' | 'payload'>>
+  changes: Partial<Pick<ModifierGrantAuthored, 'domain' | 'payload' | 'stacking'>>
 ): EffectAuthored {
   if (!effect) throw new Error('The effect to vary is missing.')
   const copy = structuredClone(effect)

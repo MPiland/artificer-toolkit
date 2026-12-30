@@ -352,6 +352,7 @@ export function prepareNativeActionEffectsPlan<
       ...beside.map(({ maintenance }) => maintenance !== null)
     ],
     hitPointMaximumRaise: createdHitPointMaximumRaise(
+      input.prepared.movementTargets.get(input.prepared.target.id)?.activeEffects ?? [],
       [primary.stateEffect, primary.recurringEffect, ...riderEffects].flatMap((effect) =>
         effect ? [effect] : []
       )
@@ -539,6 +540,7 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
      * applications clamp against it (D156); reaction and damage-trigger effects are not its own.
      */
     hitPointMaximumRaise: createdHitPointMaximumRaise(
+      target.activeEffects,
       [effects.stateEffect, finalRecurringEffect, ...riderEffects].flatMap((plan) =>
         plan ? [plan] : []
       )
