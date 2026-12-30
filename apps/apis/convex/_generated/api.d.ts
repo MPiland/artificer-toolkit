@@ -308691,6 +308691,9 @@ export declare const internal: {
               background_features?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              background_proficiency_grants?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               backgrounds?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308708,6 +308711,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               class_specializations?: Array<
+                Record<string, string | number | boolean | null>
+              >;
+              class_spellcasting?: Array<
                 Record<string, string | number | boolean | null>
               >;
               classes?: Array<Record<string, string | number | boolean | null>>;
@@ -308736,6 +308742,9 @@ export declare const internal: {
               effect_end_events?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              effect_invocations?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               effect_path_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308743,6 +308752,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               effect_result_block_outcomes?: Array<
+                Record<string, string | number | boolean | null>
+              >;
+              effect_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
               equipment?: Array<
@@ -308805,6 +308817,9 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               proficiency_grant_languages?: Array<
+                Record<string, string | number | boolean | null>
+              >;
+              proficiency_grant_save_abilities?: Array<
                 Record<string, string | number | boolean | null>
               >;
               proficiency_grant_skills?: Array<
@@ -308871,6 +308886,7 @@ export declare const internal: {
               | "action_traits"
               | "alignments"
               | "background_features"
+              | "background_proficiency_grants"
               | "backgrounds"
               | "challenge_ratings"
               | "charges"
@@ -308878,6 +308894,7 @@ export declare const internal: {
               | "class_proficiency_grants"
               | "class_resources"
               | "class_specializations"
+              | "class_spellcasting"
               | "classes"
               | "condition_types"
               | "conditions"
@@ -308888,9 +308905,11 @@ export declare const internal: {
               | "damages"
               | "effect_consume_events"
               | "effect_end_events"
+              | "effect_invocations"
               | "effect_path_result_blocks"
               | "effect_paths"
               | "effect_result_block_outcomes"
+              | "effect_result_blocks"
               | "equipment"
               | "equipment_effects"
               | "equipment_features"
@@ -308913,6 +308932,7 @@ export declare const internal: {
               | "proficiency_grant_equipment"
               | "proficiency_grant_equipment_properties"
               | "proficiency_grant_languages"
+              | "proficiency_grant_save_abilities"
               | "proficiency_grant_skills"
               | "race_ancestries"
               | "race_ancestry_option_features"
