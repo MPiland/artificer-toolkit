@@ -8,6 +8,7 @@ import type {
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { isRecord } from '../utils/valueGuards'
+import { getFormatError } from './formValidation'
 
 export type AuthoringStepProgressStatus = 'complete' | 'incomplete' | 'warning' | 'error'
 type AuthoringStepDirtyMap = Partial<Record<string, boolean>>
@@ -178,6 +179,7 @@ function hasMissingRequiredFields(
       if (!isUserEditableVisibleNode(node)) continue
 
       const value = readNodeValue(values, node, fieldPathPrefix)
+      if (getFormatError(node, value) !== undefined) return true
       if (node.required && isMissingRequiredValue(value)) return true
       if (
         node.kind === 'GROUP' &&

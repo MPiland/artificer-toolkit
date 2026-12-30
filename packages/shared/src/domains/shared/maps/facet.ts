@@ -589,54 +589,18 @@ function createFacetPredicateNodeMap(
                 )
 
                 return selectedEffects
-                  .union((u) =>
-                    u
-                      .branch((b) =>
-                        b
-                          .mapValues('effect_paths', {
-                            whereColumn: 'effect_id',
-                            valueColumn: 'result_block_id'
-                          })
-                          .mapValues('effect_result_blocks', {
-                            whereColumn: 'id',
-                            valueColumn: 'duration_id'
-                          })
-                          .end()
-                      )
-                      .branch((b) =>
-                        b
-                          .mapValues('effect_paths', {
-                            whereColumn: 'effect_id',
-                            valueColumn: 'id'
-                          })
-                          .mapValues('effect_path_choice_options', {
-                            whereColumn: 'path_id',
-                            valueColumn: 'result_block_id'
-                          })
-                          .mapValues('effect_result_blocks', {
-                            whereColumn: 'id',
-                            valueColumn: 'duration_id'
-                          })
-                          .end()
-                      )
-                      .branch((b) =>
-                        b
-                          .mapValues('effect_paths', {
-                            whereColumn: 'effect_id',
-                            valueColumn: 'id'
-                          })
-                          .mapValues('effect_path_roll_table_rows', {
-                            whereColumn: 'path_id',
-                            valueColumn: 'result_block_id'
-                          })
-                          .mapValues('effect_result_blocks', {
-                            whereColumn: 'id',
-                            valueColumn: 'duration_id'
-                          })
-                          .end()
-                      )
-                      .end()
-                  )
+                  .mapValues('effect_paths', {
+                    whereColumn: 'effect_id',
+                    valueColumn: 'id'
+                  })
+                  .mapValues('effect_path_result_blocks', {
+                    whereColumn: 'path_id',
+                    valueColumn: 'result_block_id'
+                  })
+                  .mapValues('effect_result_blocks', {
+                    whereColumn: 'id',
+                    valueColumn: 'duration_id'
+                  })
                   .mapValues('characteristic_durations', {
                     whereColumn: 'characteristic_id',
                     valueColumn: 'kind'
@@ -1556,54 +1520,18 @@ function createFacetPredicateNodeMap(
                           )
                           .end()
                       )
-                      .union((u) =>
-                        u
-                          .branch((b) =>
-                            b
-                              .mapValues('effect_paths', {
-                                whereColumn: 'effect_id',
-                                valueColumn: 'result_block_id'
-                              })
-                              .mapValues('effect_result_block_outcomes', {
-                                whereColumn: 'result_block_id',
-                                valueColumn: 'outcome_id'
-                              })
-                              .end()
-                          )
-                          .branch((b) =>
-                            b
-                              .mapValues('effect_paths', {
-                                whereColumn: 'effect_id',
-                                valueColumn: 'id'
-                              })
-                              .mapValues('effect_path_choice_options', {
-                                whereColumn: 'path_id',
-                                valueColumn: 'result_block_id'
-                              })
-                              .mapValues('effect_result_block_outcomes', {
-                                whereColumn: 'result_block_id',
-                                valueColumn: 'outcome_id'
-                              })
-                              .end()
-                          )
-                          .branch((b) =>
-                            b
-                              .mapValues('effect_paths', {
-                                whereColumn: 'effect_id',
-                                valueColumn: 'id'
-                              })
-                              .mapValues('effect_path_roll_table_rows', {
-                                whereColumn: 'path_id',
-                                valueColumn: 'result_block_id'
-                              })
-                              .mapValues('effect_result_block_outcomes', {
-                                whereColumn: 'result_block_id',
-                                valueColumn: 'outcome_id'
-                              })
-                              .end()
-                          )
-                          .end()
-                      )
+                      .mapValues('effect_paths', {
+                        whereColumn: 'effect_id',
+                        valueColumn: 'id'
+                      })
+                      .mapValues('effect_path_result_blocks', {
+                        whereColumn: 'path_id',
+                        valueColumn: 'result_block_id'
+                      })
+                      .mapValues('effect_result_block_outcomes', {
+                        whereColumn: 'result_block_id',
+                        valueColumn: 'outcome_id'
+                      })
                       .mapValues('damages', {
                         whereColumn: 'id',
                         valueColumn: 'damage_type_id'
@@ -1687,54 +1615,18 @@ function createFacetPredicateNodeMap(
                     )
                     .end()
                 )
-                .union((u) =>
-                  u
-                    .branch((b) =>
-                      b
-                        .mapValues('effect_paths', {
-                          whereColumn: 'effect_id',
-                          valueColumn: 'result_block_id'
-                        })
-                        .mapValues('effect_result_block_outcomes', {
-                          whereColumn: 'result_block_id',
-                          valueColumn: 'outcome_id'
-                        })
-                        .end()
-                    )
-                    .branch((b) =>
-                      b
-                        .mapValues('effect_paths', {
-                          whereColumn: 'effect_id',
-                          valueColumn: 'id'
-                        })
-                        .mapValues('effect_path_choice_options', {
-                          whereColumn: 'path_id',
-                          valueColumn: 'result_block_id'
-                        })
-                        .mapValues('effect_result_block_outcomes', {
-                          whereColumn: 'result_block_id',
-                          valueColumn: 'outcome_id'
-                        })
-                        .end()
-                    )
-                    .branch((b) =>
-                      b
-                        .mapValues('effect_paths', {
-                          whereColumn: 'effect_id',
-                          valueColumn: 'id'
-                        })
-                        .mapValues('effect_path_roll_table_rows', {
-                          whereColumn: 'path_id',
-                          valueColumn: 'result_block_id'
-                        })
-                        .mapValues('effect_result_block_outcomes', {
-                          whereColumn: 'result_block_id',
-                          valueColumn: 'outcome_id'
-                        })
-                        .end()
-                    )
-                    .end()
-                )
+                .mapValues('effect_paths', {
+                  whereColumn: 'effect_id',
+                  valueColumn: 'id'
+                })
+                .mapValues('effect_path_result_blocks', {
+                  whereColumn: 'path_id',
+                  valueColumn: 'result_block_id'
+                })
+                .mapValues('effect_result_block_outcomes', {
+                  whereColumn: 'result_block_id',
+                  valueColumn: 'outcome_id'
+                })
                 .mapValues('conditions', {
                   whereColumn: 'id',
                   valueColumn: 'condition_type_id'

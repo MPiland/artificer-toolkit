@@ -1,3 +1,12 @@
+import type { NodeRuntimeNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
+import { diceConfigurationError } from '@artificer-toolkit/shared/rolls'
+
+/** Why a filled value does not have the form its node map asks for. */
+export function getFormatError(node: NodeRuntimeNodeDto, value: unknown) {
+  if (node.kind !== 'INPUT' || node.constraints?.format !== 'DICE') return undefined
+  return typeof value === 'string' && value.trim() ? diceConfigurationError(value) : undefined
+}
+
 type FieldValidator = ({ value }: { value: unknown }) => string | undefined
 
 export function requiredString(label: string): FieldValidator {

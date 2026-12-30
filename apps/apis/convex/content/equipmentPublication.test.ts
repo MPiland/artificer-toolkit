@@ -2,6 +2,7 @@ import { makeFunctionReference } from 'convex/server'
 import { describe, expect, it } from 'vitest'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
 import { clubPlus1 } from '@artificer-toolkit/source-data/srd/equipment/club-plus-1.js'
+import { potionOfHealing } from '@artificer-toolkit/source-data/srd/equipment/potion-of-healing.js'
 import type { AuthoredDraftResult } from '@artificer-toolkit/schema/api/authoredDrafts'
 import {
   authoredDeleteActiveInputSchema,
@@ -56,7 +57,13 @@ async function fixture() {
   return publicationFixture(
     import.meta.glob('/apps/apis/convex/**/*.*s'),
     import.meta.glob('../betterAuth/**/*.*s'),
-    [[canonicalBase, canonicalVariant]]
+    [
+      [
+        canonicalBase,
+        canonicalVariant,
+        importedSubject({ subjectKind: 'EQUIPMENT', ...potionOfHealing, document: potionOfHealing })
+      ]
+    ]
   )
 }
 
@@ -78,7 +85,41 @@ function input(draft: AuthoredDraftResult) {
   })
 }
 
+/** The Potion of Healing's heal with its dice text replaced. */
+function withDice<Document>(document: Document, diceConfig: string): Document {
+  const changed = structuredClone(document)
+  const potion = changed as unknown as EquipmentAuthored
+  const path = potion.effects?.[0]?.paths?.[0]
+  const block = path && 'results' in path ? path.results[0] : undefined
+  const outcome = block && 'outcomes' in block ? block.outcomes[0] : undefined
+  if (outcome?.effectKind !== 'HEAL') throw new Error('Expected the potion to heal.')
+  Object.assign(outcome, { diceConfig })
+  return changed
+}
+
 describe('native Equipment publication', () => {
+  it.each(['abc', '1'])(
+    'saves and reopens a draft holding the dice "%s" and refuses to activate it',
+    async (dice) => {
+      const { first } = await fixture()
+      const draft = await copy(first.caller, potionOfHealing.id)
+      const saved = await first.caller.mutation(api.content.drafts.save, {
+        subjectKind: 'EQUIPMENT',
+        subjectId: draft.subjectId,
+        systemId: draft.systemId,
+        label: draft.label,
+        payload: withDice(draft.payload, dice)
+      })
+      const lookup = { subjectKind: 'EQUIPMENT' as const, subjectId: draft.subjectId }
+      const reopened = await first.caller.query(api.content.drafts.get, lookup)
+      expect(reopened?.payload).toEqual(saved.payload)
+      expect(JSON.stringify(reopened?.payload)).toContain(`"diceConfig":"${dice}"`)
+      await expect(first.caller.mutation(publish, input(saved))).rejects.toThrow(
+        'Enter one kind of die, such as 2d8 or 1d4 + 1, with at most 31 dice. (at effects.0.paths.0.results.0.outcomes.0.diceConfig)'
+      )
+    }
+  )
+
   it('rejects wrong-kind and cross-System parents at the current-source boundary', async () => {
     const { t, first } = await fixture()
     const draft = await copy(first.caller, clubPlus1.id)

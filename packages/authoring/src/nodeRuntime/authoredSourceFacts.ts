@@ -59,8 +59,7 @@ export const authoredSourceKindsByTable: Readonly<
   conditions: effectSubjectKinds,
   creatures: ['CREATURE'],
   damages: effectSubjectKinds,
-  effect_path_choice_options: effectSubjectKinds,
-  effect_path_roll_table_rows: effectSubjectKinds,
+  effect_path_result_blocks: effectSubjectKinds,
   effect_paths: effectSubjectKinds,
   effect_result_block_outcomes: effectSubjectKinds,
   equipment: ['EQUIPMENT'],
@@ -219,40 +218,15 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
 
   const addEffect = (effect: EffectFacts) => {
     for (const path of effect.paths) {
-      if (path.selectionKind !== 'FIXED' || path.results.length === 0)
-        add('effect_paths', { effect_id: effect.id, id: path.id, result_block_id: null })
-      switch (path.selectionKind) {
-        case 'FIXED':
-          for (const resultBlock of path.results) {
-            add('effect_paths', {
-              effect_id: effect.id,
-              id: path.id,
-              result_block_id: resultBlock.id
-            })
-            addResultBlock(resultBlock)
-          }
-          break
-        case 'CHOICE':
-          for (const resultBlock of path.results.flatMap((option) => option.resultBlocks)) {
-            add('effect_path_choice_options', {
-              path_id: path.id,
-              result_block_id: resultBlock.id
-            })
-            addResultBlock(resultBlock)
-          }
-          break
-        case 'ROLL_TABLE':
-          for (const row of path.results) {
-            if (row.resolutionKind !== 'RESULT') continue
-            for (const resultBlock of row.resultBlocks) {
-              add('effect_path_roll_table_rows', {
-                path_id: path.id,
-                result_block_id: resultBlock.id
-              })
-              addResultBlock(resultBlock)
-            }
-          }
-          break
+      add('effect_paths', { effect_id: effect.id, id: path.id })
+      // A choice option, a roll table row and a hit point tier each hold their own blocks.
+      const resultBlocks =
+        path.selectionKind === 'FIXED'
+          ? path.results
+          : path.results.flatMap((result) => ('resultBlocks' in result ? result.resultBlocks : []))
+      for (const resultBlock of resultBlocks) {
+        add('effect_path_result_blocks', { path_id: path.id, result_block_id: resultBlock.id })
+        addResultBlock(resultBlock)
       }
     }
   }

@@ -61,7 +61,10 @@ const SUMMON_ATTACK_NODE_MAP: NodeMap<SummonAttackAuthored> = summonAttack.defin
           { requiredIf: true }
         )
       )
-      .set('diceConfig', text(['diceConfig'], 'Damage Dice', { requiredIf: true }))
+      .set(
+        'diceConfig',
+        text(['diceConfig'], 'Damage Dice', { constraints: { format: 'DICE' }, requiredIf: true })
+      )
   }
 )
 
