@@ -186,7 +186,7 @@ describe('non-character authored domain layout coverage', () => {
     await open('Effects')
     const effects = await canvas().findAllByRole('button', { name: 'Saving Throw' })
     await user.click(effects.at(-1)!)
-    await expectFields(['Kind', 'Trigger', 'Activation', 'Targeting'])
+    await expectFields(['Kind', 'Trigger', 'Action used', 'Targeting'])
     const [kind, trigger] = ['Kind', 'Trigger'].map(
       (label) => canvas().getAllByText(label, { selector: 'label' })[0]!
     )

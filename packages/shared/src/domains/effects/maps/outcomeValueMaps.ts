@@ -66,7 +66,7 @@ export const SCALAR_REDUCTION_AMOUNT_NODE_MAP = scalarReductionAmount.define(
           options: [{ code: 'DICE', label: 'Dice' }]
         })
       )
-      .set('diceConfig', text(['diceConfig'], 'Dice Config', { constraints: { format: 'DICE' } }))
+      .set('diceConfig', text(['diceConfig'], 'Dice', { constraints: { format: 'DICE' } }))
   }
 )
 

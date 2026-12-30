@@ -87,7 +87,7 @@ const FEAT_GRANT_PROGRESSION_NODE_MAP = featGrantProgression.define(
     map
       .set(
         'scalingSource',
-        selectSingle(['scalingSource'], 'Scaling Source', {
+        selectSingle(['scalingSource'], 'Which level', {
           kind: 'INLINE_OPTIONS',
           options: SCALING_SOURCE_OPTIONS
         })

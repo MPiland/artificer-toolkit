@@ -195,7 +195,7 @@ const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
       )
       .set(
         'diceConfig',
-        text(['diceConfig'], 'Dice Config', {
+        text(['diceConfig'], 'Dice', {
           requiredIf: true,
           showIf: outcome.field(['valueKind']).eq('DICE')
         })
@@ -471,7 +471,7 @@ const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRi
         'lifecycle',
         groupObject(
           ['lifecycle'],
-          'Lifecycle',
+          'Ends early when',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP,
           { presentation: 'inline' }
         )
@@ -734,7 +734,7 @@ function registerOutcomeFields(
     )
     .set(
       'valueKind',
-      selectSingle(['valueKind'], 'Value Kind', inlineOptions(DAMAGE_VALUE_OPTIONS), {
+      selectSingle(['valueKind'], 'Amount type', inlineOptions(DAMAGE_VALUE_OPTIONS), {
         requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
       })
@@ -743,7 +743,7 @@ function registerOutcomeFields(
       'scalingKind',
       selectSingle(
         ['scalingKind'],
-        'Scaling Kind',
+        'Scaling',
         inlineOptions([
           { code: 'NONE', label: 'None' },
           { code: 'PER_LEVEL', label: 'Per Level' },
@@ -758,7 +758,7 @@ function registerOutcomeFields(
     )
     .set(
       'amountKind',
-      selectSingle(['amountKind'], 'Amount Modifier', inlineOptions(SCALING_AMOUNT_OPTIONS), {
+      selectSingle(['amountKind'], 'On this result, deal', inlineOptions(SCALING_AMOUNT_OPTIONS), {
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
       })
     )
@@ -864,7 +864,7 @@ function registerOutcomeFields(
     )
     .set(
       'diceConfig',
-      text(['diceConfig'], 'Dice Config', {
+      text(['diceConfig'], 'Dice', {
         constraints: { format: 'DICE' },
         hiddenBehavior: 'CLEAR',
         requiredIf: true,
@@ -903,7 +903,7 @@ function registerOutcomeFields(
       'scalingSource',
       selectSingle(
         ['scalingSource'],
-        'Scaling Source',
+        'Which level',
         {
           kind: 'INLINE_OPTIONS',
           options: [
@@ -1168,7 +1168,7 @@ function registerOutcomeFields(
     )
     .set(
       'activation',
-      groupObject(['activation'], 'Activation', () => ACTIVATION_NODE_MAP, {
+      groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
         presentation: 'inline',
         requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_CHECK)
