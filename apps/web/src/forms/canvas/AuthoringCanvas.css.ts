@@ -415,6 +415,11 @@ export const arrangedRow = style({
   }
 })
 
+/** The dragged row is drawn outside the canvas, so its contents are scaled as the canvas is. */
+globalStyle(`${canvas} [data-dnd-dragging]:not([data-dnd-placeholder]) > *`, {
+  zoom: 'var(--canvas-zoom)'
+})
+
 export const portLabel = style({
   '@layer': {
     [app]: {

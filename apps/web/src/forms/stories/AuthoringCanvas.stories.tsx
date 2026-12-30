@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { mocked } from 'storybook/test'
 import { useConvex } from 'convex/react'
 import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
+import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { guidingBolt } from '@artificer-toolkit/source-data/srd/spells/guiding-bolt.js'
 import { holdPerson } from '@artificer-toolkit/source-data/srd/spells/hold-person.js'
@@ -40,6 +41,15 @@ export const NewSpell: Story = {
 
 export const GuidingBolt: Story = {
   args: { initialValues: guidingBolt as unknown as Record<string, unknown> }
+}
+
+/** A class, whose features are a list the author arranges. */
+export const Barbarian: Story = {
+  args: {
+    initialValues: barbarian as unknown as Record<string, unknown>,
+    mapId: 'class',
+    rootKindLabel: 'Class'
+  }
 }
 
 /** Damage and one condition that lasts a minute: the duration belongs to the condition alone. */

@@ -31,6 +31,7 @@ import {
   type MissingRequiredField
 } from '../validation/authoringProgress'
 import { AuthoringCanvasAddMenu } from './AuthoringCanvasAddMenu'
+import { AuthoringCanvasZoom } from './AuthoringCanvasZoom'
 import { AuthoringCanvasChoiceMenu } from './AuthoringCanvasChoiceMenu'
 import { AuthoringCanvasFields } from './AuthoringCanvasFields'
 import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
@@ -549,6 +550,7 @@ export const AuthoringCanvas = withForm({
             >
               <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
               <Controls showInteractive={false} />
+              <AuthoringCanvasZoom />
             </ReactFlow>
           </div>
           <Modal
