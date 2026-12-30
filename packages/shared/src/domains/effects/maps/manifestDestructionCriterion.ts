@@ -21,6 +21,14 @@ export const MANIFEST_DESTRUCTION_CRITERION_NODE_MAP: NodeMap<ManifestDestructio
   manifestDestructionCriterion.define(
     'manifestDestructionCriterion',
     ({ map, nodes, cond, data }) => {
+      map.clearWhenHidden([
+        'damageTypeId',
+        'amount',
+        'capability',
+        'minimumSpellLevel',
+        'exampleSpellIds',
+        'objectLabel'
+      ])
       const { text, number, selectSingle, selectMulti } = nodes
       const local = cond.local()
       const { table } = data

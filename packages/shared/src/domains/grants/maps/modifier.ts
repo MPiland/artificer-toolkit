@@ -47,6 +47,21 @@ const modifierGrantDomain = buildNodeMap<ModifierDomain>()
 const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
   'modifierGrantDomain',
   ({ map, nodes, cond, data, logic }) => {
+    map.clearWhenHidden([
+      'skillId',
+      'speedId',
+      'attackDomain',
+      'trait',
+      'requiresHolderSeesAttacker',
+      'againstEffectSource',
+      'againstHeldConditionTypeId',
+      'proficientOnly',
+      'unproficientOnly',
+      'requiresHolderSeesSource',
+      'addsSpellLevel',
+      'grantedByEffectId',
+      'conditionTypeId'
+    ])
     const { selectSingle, selectMulti, number, toggle, text } = nodes
     const parent = cond.parent<ModifierGrantUnion>()
     const { and, or, not } = logic
@@ -335,6 +350,56 @@ const modifierPayload = buildNodeMap<ModifierPayload>()
 const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
   'modifierGrantPayload',
   ({ map, nodes, cond, data, logic }) => {
+    map.clearWhenHidden([
+      'valueKind',
+      'ability',
+      'skillId',
+      'classId',
+      'rounding',
+      'subtractLevels',
+      'levelsPerStep',
+      'maximum',
+      'count',
+      'faces',
+      'sign',
+      'timing',
+      'facesScaling',
+      'recipient',
+      'countPerCastLevelAbove',
+      'conditionTypeId',
+      'magicSchoolId',
+      'optionEffectId',
+      'label',
+      'creatures',
+      'mayEndInCreature',
+      'blockingBarriers',
+      'costMultiplier',
+      'abilities',
+      'rangeKind',
+      'amountKind',
+      'resetKind',
+      'equalsSpeedId',
+      'numerator',
+      'denominator',
+      'unit',
+      'armorClass',
+      'thresholds',
+      'dropToHitPoints',
+      'negatesKill',
+      'save',
+      'excludes',
+      'maxDamageTaken',
+      'events',
+      'effectIds',
+      'incomingDamageKind',
+      'saveAbilities',
+      'onSaveSuccess',
+      'onSaveFailure',
+      'bonuses',
+      'savingThrow',
+      'attackerCreatureTypeIds',
+      'successImmunity'
+    ])
     const { text, number, toggle, selectSingle, selectMulti, groupArray, groupObject } = nodes
     const parent = cond.parent<ModifierGrantUnion>()
     const local = cond.local()
@@ -1123,7 +1188,9 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             kind: 'DATA',
             relationship: table('effect_end_events', {
               selectColumns: ['id', 'label', 'description']
-            })
+            }),
+            // The list offers end events, and publication takes any lifecycle code.
+            preserveUnknownOptions: true
           },
           {
             requiredIf: true,
@@ -1135,6 +1202,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'effectIds',
         groupArray(['effectIds'], 'Effects', () => EFFECT_ID_NODE_MAP, {
           presentation: 'inline',
+          requiredIf: true,
           showIf: or([
             parent.field(['valueDomainCode']).eq('END_EVENT_EXEMPTION'),
             parent.field(['valueDomainCode']).eq('DELEGATED_ATTACK')
@@ -1282,6 +1350,7 @@ const MODIFIER_GRANT_SECTIONS = {
 export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
   'modifierGrant',
   ({ map, nodes, cond, logic }) => {
+    map.clearWhenHidden(['payload'])
     const { text, number, selectSingle, groupObject } = nodes
     const local = cond.local()
     const { and, or } = logic

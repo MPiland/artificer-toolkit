@@ -25,6 +25,16 @@ const proficiencyNodeMap = buildNodeMap<ProficiencyGrantUnion>()
 export const PROFICIENCY_NODE_MAP = proficiencyNodeMap.define(
   'proficiencyGrant',
   ({ map, nodes, cond, logic, data }) => {
+    map.clearWhenHidden([
+      'count',
+      'selectionDuplicatePolicy',
+      'skillIds',
+      'abilities',
+      'languageIds',
+      'equipmentIds',
+      'category',
+      'properties'
+    ])
     const { text, number, selectSingle, selectMulti, groupObject } = nodes
     const { and, or } = logic
     const local = cond.local()

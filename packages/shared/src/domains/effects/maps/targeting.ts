@@ -81,6 +81,7 @@ const targetRequirement = buildNodeMap<TargetRequirementAuthored>()
 const TARGET_REQUIREMENT_NODE_MAP: NodeMap<TargetRequirementAuthored> = targetRequirement.define(
   'targetRequirement',
   ({ map, nodes, cond, logic, data }) => {
+    map.clearWhenHidden(['conditionIds', 'source', 'direction'])
     const { selectSingle, selectMulti } = nodes
     const local = cond.local()
     const { table } = data
@@ -183,6 +184,20 @@ const TARGET_REQUIREMENT_NODE_MAP: NodeMap<TargetRequirementAuthored> = targetRe
 export const TARGETING_NODE_MAP: NodeMap<TargetingAuthored> = targeting.define(
   'targeting',
   ({ map, nodes, cond, logic, data }) => {
+    map.clearWhenHidden([
+      'dispositionKind',
+      'self',
+      'heldBySource',
+      'targetRequirements',
+      'maxTargets',
+      'maxTargetsScaling',
+      'hitPointPool',
+      'hitPointPoolScaling',
+      'hitPointPoolIgnoredConditionIds',
+      'allowedCreatureTypeIds',
+      'excludedCreatureTypeIds',
+      'allowRepeatedTargets'
+    ])
     const { selectSingle, selectMulti, number, groupObject, groupArray } = nodes
     const { not } = logic
     const local = cond.local()

@@ -9,6 +9,7 @@ const outcomeBonus = buildNodeMap<OutcomeBonusAuthored>()
 export const OUTCOME_BONUS_NODE_MAP = outcomeBonus.define(
   'outcomeBonus',
   ({ map, nodes, cond, data }) => {
+    map.clearWhenHidden(['ability', 'classId'])
     const { selectSingle, number, text } = nodes
     const { table } = data
     const local = cond.local()

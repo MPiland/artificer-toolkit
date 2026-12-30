@@ -13,6 +13,7 @@ const savingThrow = buildNodeMap<SavingThrowAuthored>()
 const SAVING_THROW_DC_BONUS_NODE_MAP = savingThrowDcBonus.define(
   'savingThrowDcBonus',
   ({ map, cond, nodes, data }) => {
+    map.clearWhenHidden(['abilityDefinitionId'])
     const { selectSingle, number } = nodes
     const local = cond.local()
     const { table } = data
@@ -66,6 +67,7 @@ const SAVING_THROW_DC_BONUS_NODE_MAP = savingThrowDcBonus.define(
 export const SAVING_THROW_NODE_MAP = savingThrow.define(
   'savingThrow',
   ({ map, cond, nodes, logic, data }) => {
+    map.clearWhenHidden(['baseDc', 'bonuses'])
     const { selectSingle, number, groupArray } = nodes
     const { or } = logic
     const local = cond.local()

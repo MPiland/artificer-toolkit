@@ -8,6 +8,17 @@ const CODE_COLUMNS = ['id', 'label', 'description'] as const
 const pathLifecycleEndTrigger = buildNodeMap<PathLifecycleEndTriggerNode>()
 export const PATH_LIFECYCLE_END_TRIGGER_NODE_MAP: NodeMap<PathLifecycleEndTriggerNode> =
   pathLifecycleEndTrigger.define('pathLifecycleEndTrigger', ({ map, nodes, data, cond }) => {
+    map.clearWhenHidden([
+      'timing',
+      'code',
+      'by',
+      'trait',
+      'against',
+      'of',
+      'from',
+      'beyondFeet',
+      'actionDefinitionIds'
+    ])
     const { selectSingle, selectMulti, number } = nodes
     const { table, condition } = data
     const local = cond.local()

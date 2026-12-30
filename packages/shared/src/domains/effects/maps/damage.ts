@@ -29,6 +29,7 @@ const damageLevelScalingEntry = buildNodeMap<DamageArrayElement>()
 export const DAMAGE_LEVEL_SCALING_ENTRY_NODE_MAP = damageLevelScalingEntry.define(
   'damageLevelScalingEntry',
   ({ map, nodes, cond }) => {
+    map.clearWhenHidden(['diceConfig', 'amount'])
     const { number, text } = nodes
     const parent = cond.parent<DamageUnioned>()
 

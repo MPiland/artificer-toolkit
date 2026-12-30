@@ -16,6 +16,7 @@ const actorRelationshipRecurrenceOutcome =
 const ACTOR_RELATIONSHIP_RECURRENCE_OUTCOME_NODE_MAP = actorRelationshipRecurrenceOutcome.define(
   'actorRelationshipRecurrenceOutcome',
   ({ map, nodes, cond, data }) => {
+    map.clearWhenHidden(['damageTypeId', 'valueKind', 'scalingKind'])
     const { text, selectSingle } = nodes
     const local = cond.local()
     const dealsDamage = local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)

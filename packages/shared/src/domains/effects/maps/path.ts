@@ -84,6 +84,7 @@ import {
   SCALAR_REDUCTION_AMOUNT_NODE_MAP,
   TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
 } from './outcomeValueMaps.js'
+import { PATH_CLEARED_NODES } from './pathClearedNodes.js'
 import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
 import { PathSections } from './outcomeFieldSections.js'
 import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
@@ -469,6 +470,7 @@ function registerOutcomeFields(
   data: OutcomeNodeMapApi['data'],
   effectKindOptions: readonly { code: string; label: string }[]
 ) {
+  map.clearWhenHidden(PATH_CLEARED_NODES.outcome)
   const { text, richText, number, selectSingle, selectMulti, toggle, groupArray, groupObject } =
     nodes
   const { and, or, not } = logic
@@ -1648,6 +1650,7 @@ function registerOutcomeFields(
 
 const FOLLOW_UP_SAVE_ATTEMPTS_NODE_MAP: NodeMap<FollowUpSaveAttemptsNode> =
   followUpSaveAttempts.define('followUpSaveAttempts', ({ map, nodes, cond }) => {
+    map.clearWhenHidden(PATH_CLEARED_NODES.followUpSaveAttempts)
     const { selectSingle, number, toggle } = nodes
     const local = cond.local()
 
@@ -1691,6 +1694,7 @@ const FOLLOW_UP_SAVE_ATTEMPTS_NODE_MAP: NodeMap<FollowUpSaveAttemptsNode> =
 const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUpSaveBranch.define(
   'followUpSaveBranch',
   ({ map, nodes, cond }) => {
+    map.clearWhenHidden(PATH_CLEARED_NODES.followUpSaveBranch)
     const { selectSingle, toggle, groupArray, groupObject } = nodes
     const local = cond.local()
 
@@ -2059,6 +2063,7 @@ const ROLL_TABLE_REPEAT_NODE_MAP: NodeMap<RollTableRepeatNode> = rollTableRepeat
 const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.define(
   'rollTableRow',
   ({ map, nodes, cond }) => {
+    map.clearWhenHidden(PATH_CLEARED_NODES.rollTableRow)
     const { text, number, selectSingle, groupObject, groupArray } = nodes
     const local = cond.local()
     const parent = cond.parent<{ rollTableKind: 'RANGE' | 'EXACT' }>()
@@ -2214,6 +2219,7 @@ const PATH_RESTRICTIONS_GROUP = {
 export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
   'effectPath',
   ({ map, nodes, cond }) => {
+    map.clearWhenHidden(PATH_CLEARED_NODES.effectPath)
     const { text, number, selectSingle, groupObject, groupArray } = nodes
     const local = cond.local()
 

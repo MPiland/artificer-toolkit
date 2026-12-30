@@ -50,6 +50,7 @@ export const SHAPE_MEASUREMENT_NODE_MAP = shapeMeasurement.define(
 const shape = buildNodeMap<ShapeAuthored>()
 
 export const SHAPE_NODE_MAP = shape.define('shape', ({ map, cond, nodes, logic }) => {
+  map.clearWhenHidden(['length', 'edgeLength', 'width', 'height', 'radius', 'thickness'])
   const { or } = logic
   const { selectSingle, groupObject, toggle } = nodes
   const local = cond.local()

@@ -22,6 +22,9 @@ function createRangeNodeMap(
   withAttackRangeFields: boolean
 ) {
   return range.define(mapId, ({ map, cond, nodes }) => {
+    map.clearWhenHidden(
+      withAttackRangeFields ? ['amount', 'unit', 'longAmount', 'closeAmount'] : ['amount', 'unit']
+    )
     const local = cond.local()
     const { selectSingle, number, groupObject } = nodes
     map

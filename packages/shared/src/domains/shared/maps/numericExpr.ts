@@ -99,6 +99,7 @@ const NUMERIC_ATOM_NODE_MAP: NodeMap<NumericAtom> = numericAtom.define(
 export const NUMERIC_EXPR_NODE_MAP: NodeMap<NumericExpr> = numericExpr.define(
   'numericExpr',
   ({ map, nodes, cond, data }) => {
+    map.clearWhenHidden(['value'])
     const { selectSingle, number, groupObject } = nodes
     const local = cond.local()
     const { table } = data
