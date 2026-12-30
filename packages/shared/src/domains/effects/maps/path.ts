@@ -51,7 +51,8 @@ import {
   buildNodeMap,
   type BuildNodeMap,
   type NodeEntry,
-  type NodeMap
+  type NodeMap,
+  SYSTEM_FIELD_AUTHORING
 } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import {
@@ -122,7 +123,6 @@ type NodeMapBuildApi<NLocal extends object> = Parameters<
 >[1] extends (api: infer TApi) => void
   ? TApi
   : never
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 export type OutcomeNodeMapApi = NodeMapBuildApi<OutcomeNode>
 type ScalarReductionNodeMapApi = NodeMapBuildApi<ScalarReductionAuthored>
 

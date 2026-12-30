@@ -28,7 +28,12 @@ import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
 import { EFFECT_ID_NODE_MAP } from '../../shared/maps/effectId.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
-import { AUTHORED_LENGTH_AMOUNT_MAX, AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
+import {
+  AUTHORED_LENGTH_AMOUNT_MAX,
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import {
   DAMAGE_DIE_CAST_LEVEL_SCALING_NODE_MAP,
   DAMAGE_INTERCEPTION_EXCLUDES_NODE_MAP,
@@ -42,7 +47,6 @@ import {
   type ModifierPayload
 } from './modifierPayloadParts.js'
 import { offeredOrHeld } from './offeredOrHeld.js'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type ModifierDomain = ModifierGrantUnion['domain']
 const modifierGrantDomain = buildNodeMap<ModifierDomain>()

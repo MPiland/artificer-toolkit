@@ -1,16 +1,12 @@
 import { RACE_CATEGORY_CODE, RACE_SELECTION_MODE_OPTIONS } from '#core'
 import { FEATURE_NODE_MAP, SPEED_NODE_MAP } from '#maps'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, ARRANGED_COLLECTION_AUTHORING, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type {
   DetailAuthored,
   RaceAncestryAuthored,
   RaceAncestryOptionAuthored,
   RaceAuthored
 } from '#authored'
-import {
-  ARRANGED_COLLECTION_AUTHORING,
-  SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
 
 const RACE_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },

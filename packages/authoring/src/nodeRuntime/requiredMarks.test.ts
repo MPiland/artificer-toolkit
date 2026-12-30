@@ -61,6 +61,18 @@ const STARTS_AS_EMPTY_TEXT = new Set([
   'spell.description',
   'spell.magicSchoolId'
 ])
+/**
+ * Publication needs these of some objects only, and the node maps cannot say which. A grip belongs
+ * to a weapon attack, whose trigger sits in the effect's invocation, out of a condition's reach.
+ * Outcome paths are one node shared by every effect: an equipment effect needs them, while a Feature
+ * effect that casts a granted spell or attacks with each wielded weapon has none.
+ */
+const NEEDED_BY_SOME_ONLY = new Set(['equipmentEffect.grip', 'equipmentEffect.paths'])
+/** Marks older than this test that SRD records leave blank and publish. */
+const MARKED_BUT_PUBLISHED_BLANK = new Set([
+  'followUpSaveFailureMarginRider.lifecycle',
+  'pathLifecycleGrantedAction.actionDefinitionIds'
+])
 const STAMPED_ON_EVERY_OBJECT = new Set(['id', 'order'])
 
 const subjects = {
@@ -199,6 +211,7 @@ describe('required marks in the node maps', () => {
               if (('type' in node && node.type === 'TOGGLE') || STAMPED_BY_THE_FORM.has(field))
                 continue
               if (STARTS_AS_EMPTY_TEXT.has(field)) continue
+              if (NEEDED_BY_SOME_ONLY.has(field)) continue
               if (STAMPED_ON_EVERY_OBJECT.has(String(node.path.at(-1)))) continue
 
               const path = [...scope.path, ...node.path]
@@ -218,4 +231,43 @@ describe('required marks in the node maps', () => {
       expect([...unmarked].sort()).toEqual([])
     }
   )
+
+  /** The other direction: an SRD record publishes, so a field it leaves blank is not required. */
+  it('marks no field required that an SRD record leaves blank', { timeout: 900_000 }, async () => {
+    const marked = new Map<string, string>()
+
+    for (const [, [mapId, records]] of Object.entries(subjects)) {
+      for (const subject of records) {
+        const record = JSON.parse(JSON.stringify(subject)) as Record<string, unknown>
+        const model = await resolveNodeRuntime(reader, {
+          mapId,
+          systemId: srdSystemRecord.id,
+          values: record
+        })
+        for (const scope of [{ ...model, path: [] as Path }, ...model.scopes]) {
+          if (typeof valueAt(record, scope.path) !== 'object') continue
+          for (const node of scope.steps.flatMap((step) =>
+            step.sections.flatMap((section) => section.nodes)
+          )) {
+            if (!node.visible || !node.required || node.authoring.exposure === 'system') continue
+            const value = valueAt(record, [...scope.path, ...node.path])
+            const blank =
+              value === undefined ||
+              value === null ||
+              value === '' ||
+              (typeof value === 'object' && Object.keys(value).length === 0)
+            const field = `${scope.mapId}.${node.path.join('.')}`
+            if (blank && !MARKED_BUT_PUBLISHED_BLANK.has(field)) {
+              marked.set(
+                field,
+                `${String(subject.label)} ${scope.path.join('.')} = ${JSON.stringify(value)}`
+              )
+            }
+          }
+        }
+      }
+    }
+
+    expect(Object.fromEntries([...marked].sort())).toEqual({})
+  })
 })

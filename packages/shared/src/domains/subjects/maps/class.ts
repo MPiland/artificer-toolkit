@@ -15,7 +15,7 @@ import {
   PROFICIENCY_NODE_MAP,
   STARTING_EQUIPMENT_NODE_MAP
 } from '#maps'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, ARRANGED_COLLECTION_AUTHORING, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type {
   ClassAuthored,
   ClassHitpointAuthored,
@@ -31,10 +31,6 @@ import type {
   ClassSpecializationAuthored,
   DetailAuthored
 } from '#authored'
-import {
-  ARRANGED_COLLECTION_AUTHORING,
-  SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
 
 const CLASS_STEPS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },

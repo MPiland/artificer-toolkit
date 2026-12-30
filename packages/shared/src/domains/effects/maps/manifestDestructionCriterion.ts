@@ -1,12 +1,11 @@
 import type { AllUnionFields } from 'type-fest'
 import type { ManifestDestructionCriterionAuthored } from '#authored'
 import { MANIFEST_SPELL_CAPABILITY_OPTIONS } from '#authored'
-import { buildNodeMap, type NodeMap } from '#utils'
+import { buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { inlineOptions } from './inlineOptions.js'
 
 type ManifestDestructionCriterionNode = AllUnionFields<ManifestDestructionCriterionAuthored>
 
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 const MANIFEST_DESTRUCTION_KIND_OPTIONS = [
   { code: 'DAMAGE_THRESHOLD', label: 'Damage Threshold' },
   { code: 'STRONG_WIND', label: 'Strong Wind' },

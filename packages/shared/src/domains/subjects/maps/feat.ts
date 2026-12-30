@@ -6,12 +6,14 @@ import {
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
-import type { FacetAuthored, FeatAuthored } from '#authored'
 import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  type NodeMap,
   ARRANGED_COLLECTION_AUTHORING,
   SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
+} from '#utils'
+import type { FacetAuthored, FeatAuthored } from '#authored'
 
 const featNode = buildNodeMap<FeatAuthored>()
 export const FEAT_PREREQUISITES_NODE_MAP = CHARACTER_FACET_NODE_MAP as NodeMap<

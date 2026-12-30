@@ -15,7 +15,12 @@ import {
   SENSE_RANGE_NODE_MAP,
   SPEED_NODE_MAP
 } from '#maps'
-import { AUTHORED_LIMITS, buildNodeMap } from '#utils'
+import {
+  AUTHORED_LIMITS,
+  buildNodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import type {
   CapacityAuthored,
   CostAuthored,
@@ -28,10 +33,6 @@ import type {
   CreatureSenseAuthored,
   DetailAuthored
 } from '#authored'
-import {
-  ARRANGED_COLLECTION_AUTHORING,
-  SYSTEM_FIELD_AUTHORING
-} from '../../../utils/authoringSchema.js'
 
 export const CREATURE_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },

@@ -207,6 +207,7 @@ const optionCharges = (option: FeatureOptionFacts, feature: FeatureFacts) => {
     )
   return option.charges ?? (spendsOwnerPool ? feature.charges : undefined)
 }
+
 function projectionRows() {
   const rows: Partial<Record<NodeRuntimeSourceTable, Row[]>> = {}
   const identities = new Map<NodeRuntimeSourceTable, Map<string, string>>()

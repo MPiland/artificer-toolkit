@@ -1,9 +1,8 @@
 import type { ModifierGrantAuthored } from '#authored'
 import { MAX_ROLLED_DIE_COUNT, ROLLED_DIE_FACES } from '#core'
 import { DURATION_NODE_MAP } from '../../shared/maps/duration.js'
-import { buildNodeMap } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 export type ModifierGrantUnion = AllUnionFields<ModifierGrantAuthored>
 export type ModifierPayload = NonNullable<ModifierGrantUnion['payload']>

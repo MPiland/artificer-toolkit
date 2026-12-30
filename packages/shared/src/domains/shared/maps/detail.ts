@@ -1,6 +1,5 @@
 import type { DetailAuthored } from '#authored'
-import { buildNodeMap } from '#utils'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 const detailNode = buildNodeMap<DetailAuthored>()
 

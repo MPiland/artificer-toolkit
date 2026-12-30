@@ -10,9 +10,13 @@ import {
   SCALING_AMOUNT_OPTIONS
 } from '#core'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  type NodeMap,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 import type { AllUnionFields } from 'type-fest'
-import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type ProficiencyGrantUnion = AllUnionFields<ProficiencyGrantAuthored>
 
