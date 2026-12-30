@@ -57,7 +57,7 @@ export function parseImportJob(row: Doc<'importJobs'>): ImportStoredJob {
 }
 
 /** A job with nothing left to run or clean up: its staged rows are gone or published. */
-export function isImportJobSettled(job: ImportStoredJob) {
+export function isImportJobSettled(job: Pick<ImportStoredJob, 'status' | 'cleanupTableIndex'>) {
   return (
     job.status === 'FAILED' ||
     job.status === 'CANCELLED' ||

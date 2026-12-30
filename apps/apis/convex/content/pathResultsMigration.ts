@@ -20,7 +20,7 @@ import type { DataModel, Doc } from '../_generated/dataModel'
 import { internalAction, type ActionCtx, type MutationCtx } from '../_generated/server'
 import { readCharacterDraftPayload, replaceCharacterDraftPayload } from '../characters/documents'
 import { readBlueprint } from '../encounters/blueprints'
-import { isImportJobSettled, parseImportJob } from '../imports/jobs'
+import { isImportJobSettled } from '../imports/jobs'
 import { internalMutation } from '../lib/mutations'
 import { syncCatalogueMetadata } from './catalogueMetadata'
 import { encodeDefinitionDocument } from './definitionDocumentJson'
@@ -75,8 +75,8 @@ export const pathResultColumns: Record<string, string> = {
     'converted with its effect',
   'encounterRuns.stateJson': 'converted when the Run is finished; an unfinished Run is refused',
   'systems.document': 'scanned: a System holds no effect path',
-  'authoredRoots.catalogue.class.proficiencies[]': 'catalogue facts, no effect path',
-  'authoredRoots.catalogue.background.proficiencies[]': 'catalogue facts, no effect path',
+  'authoredRoots.catalogue.class.proficiencies': 'catalogue facts, no effect path',
+  'authoredRoots.catalogue.background.proficiencies': 'catalogue facts, no effect path',
   'campaignEvents.payloadJson': 'scanned: an event holds no effect path',
   'campaignCharacterStates.documentJson': 'scanned: Campaign play state holds no effect path',
   'encounterRunActors.stateJson': 'scanned: typed actor state holds no effect path',
@@ -330,7 +330,7 @@ const stores = [
     const payload = await readCharacterDraftPayload(ctx, row)
     const { character } = payload
     let changed = false
-    const inventory = []
+    const inventory: typeof character.state.equipment.inventory = []
     for (const item of character.state.equipment.inventory) {
       const retainedRulesJson = await convertedRetainedRules(ctx, item.retainedRulesJson)
       changed ||= retainedRulesJson !== undefined
@@ -358,7 +358,7 @@ const stores = [
   }),
   store('campaignPartyItems', 1, async (ctx, row) => {
     const retainedRulesJson = await convertedRetainedRules(ctx, row.retainedRulesJson)
-    return retainedRulesJson && (() => ctx.db.patch(row._id, { retainedRulesJson }))
+    return retainedRulesJson ? () => ctx.db.patch(row._id, { retainedRulesJson }) : undefined
   }),
   // A Character's effect outlives the Encounter that made it, so it is live data.
   store('characterActiveRuleEffects', 1, async (ctx, row) => {
@@ -413,7 +413,7 @@ const stores = [
     )
   }),
   store('importJobs', 20, (_ctx, row) => {
-    if (!isImportJobSettled(parseImportJob(row)))
+    if (!isImportJobSettled(row))
       throw new Error('This import job is still open. Its owner finishes or cancels it.')
     return undefined
   }),
