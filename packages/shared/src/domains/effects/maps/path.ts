@@ -484,7 +484,7 @@ const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRi
           ['lifecycle'],
           'Lifecycle',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP,
-          { presentation: 'inline', requiredIf: true }
+          { presentation: 'inline' }
         )
       )
   }

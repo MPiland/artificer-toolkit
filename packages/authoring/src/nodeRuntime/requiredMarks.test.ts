@@ -68,11 +68,6 @@ const STARTS_AS_EMPTY_TEXT = new Set([
  * effect that casts a granted spell or attacks with each wielded weapon has none.
  */
 const NEEDED_BY_SOME_ONLY = new Set(['equipmentEffect.grip', 'equipmentEffect.paths'])
-/** Marks older than this test that SRD records leave blank and publish. */
-const MARKED_BUT_PUBLISHED_BLANK = new Set([
-  'followUpSaveFailureMarginRider.lifecycle',
-  'pathLifecycleGrantedAction.actionDefinitionIds'
-])
 const STAMPED_ON_EVERY_OBJECT = new Set(['id', 'order'])
 
 const subjects = {
@@ -257,7 +252,7 @@ describe('required marks in the node maps', () => {
               value === '' ||
               (typeof value === 'object' && Object.keys(value).length === 0)
             const field = `${scope.mapId}.${node.path.join('.')}`
-            if (blank && !MARKED_BUT_PUBLISHED_BLANK.has(field)) {
+            if (blank) {
               marked.set(
                 field,
                 `${String(subject.label)} ${scope.path.join('.')} = ${JSON.stringify(value)}`
