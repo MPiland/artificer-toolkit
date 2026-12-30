@@ -32,6 +32,7 @@ import {
   buildRegistryOptionGroups,
   type NodeMap
 } from '#utils'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const weightNode = buildNodeMap<WeightAuthored>()
 
@@ -237,7 +238,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
 
     map
       .set('kind', text(['kind'], 'Kind', { authoring: { exposure: 'system' } }))
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'label',
         text(['label'], 'Name', {

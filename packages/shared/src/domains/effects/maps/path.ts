@@ -121,6 +121,7 @@ type NodeMapBuildApi<NLocal extends object> = Parameters<
 >[1] extends (api: infer TApi) => void
   ? TApi
   : never
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 export type OutcomeNodeMapApi = NodeMapBuildApi<OutcomeNode>
 type ScalarReductionNodeMapApi = NodeMapBuildApi<ScalarReductionAuthored>
 
@@ -271,8 +272,8 @@ const MANIFEST_COMPONENT_NODE_MAP: NodeMap<ManifestComponentAuthored> = manifest
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
       .set(
         'region',
@@ -415,7 +416,7 @@ const MANIFEST_PROXIMITY_RULE_NODE_MAP: NodeMap<ManifestProximityRuleNode> =
     const { text, selectMulti, toggle, groupObject } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'events',
         selectMulti(['events'], 'Events', {
@@ -515,7 +516,7 @@ function registerOutcomeFields(
     groupObject as unknown as ScalarReductionNodeMapApi['nodes']['groupObject']
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'effectKind',
       selectSingle(['effectKind'], 'Effect Kind', inlineOptions(effectKindOptions), {
@@ -1787,7 +1788,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
     const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'resultKind',
         selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
@@ -1842,7 +1843,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
     const { text, selectSingle, selectMulti, groupObject, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'resultKind',
         selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
@@ -1895,8 +1896,8 @@ const HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<PathHitPointTierRowAuthored> = hitPoi
     const { text, number, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'atMost',
         number(['atMost'], 'Hit Points At Most', { constraints: { minimum: 1 }, requiredIf: true })
@@ -1916,8 +1917,8 @@ const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
   const { text, number, groupArray } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
-    .set('order', number(['order'], 'Order', { requiredIf: true }))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+    .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
     .set(
       'atMost',
       number(['atMost'], 'Hit Points At Most', { constraints: { minimum: 1 }, requiredIf: true })
@@ -1938,8 +1939,8 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('label', text(['label'], 'Label', { requiredIf: true }))
       .set('description', richText(['description'], 'Description', { requiredIf: true }))
       .set(
@@ -1975,8 +1976,8 @@ const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
   const { table } = data
 
   map
-    .set('id', text(['id'], 'ID'))
-    .set('order', number(['order'], 'Order', { requiredIf: true }))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+    .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
     .set('label', text(['label'], 'Label', { requiredIf: true }))
     .set('description', richText(['description'], 'Description', { requiredIf: true }))
     .set(
@@ -2008,8 +2009,8 @@ const ROLL_TABLE_REROLL_VALUE_NODE_MAP: NodeMap<RollTableRerollValueNode> =
     const { text, number } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order', { requiredIf: true }))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('value', number(['value'], 'Reroll Value', { requiredIf: true }))
   })
 
@@ -2043,13 +2044,8 @@ const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.defin
     const parent = cond.parent<{ rollTableKind: 'RANGE' | 'EXACT' }>()
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'resolutionKind',
         selectSingle(
@@ -2106,13 +2102,8 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
   const parent = cond.parent<{ rollTableKind: 'RANGE' | 'EXACT' }>()
 
   map
-    .set('id', text(['id'], 'ID'))
-    .set(
-      'order',
-      number(['order'], 'Order', {
-        requiredIf: true
-      })
-    )
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+    .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
     .set(
       'resolutionKind',
       selectSingle(
@@ -2176,13 +2167,8 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
     const local = cond.local()
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'pathCode',
         selectSingle(['pathCode'], 'Outcome Path', inlineOptions(PATH_CODE_OPTIONS), {
@@ -2302,13 +2288,8 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
     const local = cond.local()
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set(
-        'order',
-        number(['order'], 'Order', {
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set(
         'pathCode',
         selectSingle(['pathCode'], 'Behavior Path', inlineOptions(PATH_CODE_OPTIONS), {
@@ -2416,8 +2397,8 @@ export const MANIFEST_BEHAVIOR_NODE_MAP: NodeMap<ManifestBehaviorAuthored> =
     const { text, number, groupObject, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'invocation',
         groupObject(['invocation'], 'How It Starts', () => INVOCATION_NODE_MAP, {

@@ -1,6 +1,7 @@
 import type { ScalableValueAuthored, ScalingBreakpoint } from '#core'
 import { SCALING_SOURCE_OPTIONS } from '#core'
 import { buildNodeMap, type NodeMap } from '#utils'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 export function createBreakpointScalingNodeMap(
   mapId: string,
@@ -18,13 +19,7 @@ export function createBreakpointScalingNodeMap(
     })
 
     map
-      .set(
-        'id',
-        text(['id'], 'ID', {
-          order: 1,
-          requiredIf: true
-        })
-      )
+      .set('id', text(['id'], 'ID', { ...SYSTEM_FIELD_AUTHORING, order: 1, requiredIf: true }))
       .set(
         'level',
         number(['level'], 'Level', {
@@ -34,10 +29,7 @@ export function createBreakpointScalingNodeMap(
       )
       .set(
         'order',
-        number(['order'], 'Order', {
-          order: 3,
-          requiredIf: true
-        })
+        number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, order: 3, requiredIf: true })
       )
       .set('value', valueField)
   })

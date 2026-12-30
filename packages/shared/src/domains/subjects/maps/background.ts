@@ -6,6 +6,7 @@ import {
   STARTING_EQUIPMENT_NODE_MAP
 } from '#maps'
 import { buildNodeMap, type NodeMap } from '#utils'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const BACKGROUND_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -32,7 +33,14 @@ export const BACKGROUND_DETAIL_NODE_MAP = detailNode.define(
         'description',
         richText(['description'], 'Description', { section: DETAIL_SECTIONS.details, order: 20 })
       )
-      .set('order', number(['order'], 'Order', { section: DETAIL_SECTIONS.details, order: 30 }))
+      .set(
+        'order',
+        number(['order'], 'Order', {
+          ...SYSTEM_FIELD_AUTHORING,
+          section: DETAIL_SECTIONS.details,
+          order: 30
+        })
+      )
   }
 )
 
@@ -55,7 +63,7 @@ export const BACKGROUND_NODE_MAP: NodeMap<BackgroundAuthored> = background.defin
 
     map
       .set('kind', text(['kind'], 'Kind', { authoring: { exposure: 'system' } }))
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'label',
         text(['label'], 'Name', {

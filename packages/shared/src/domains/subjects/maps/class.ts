@@ -31,6 +31,7 @@ import type {
   ClassSpecializationAuthored,
   DetailAuthored
 } from '#authored'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const CLASS_STEPS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -64,10 +65,10 @@ export const CLASS_DETAIL_NODE_MAP = detailNode.define('classDetail', ({ map, no
   const { text, richText, number } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set('label', text(['label'], 'Label'))
     .set('description', richText(['description'], 'Description'))
-    .set('order', number(['order'], 'Order'))
+    .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
 })
 
 const classSpellSlot = buildNodeMap<ClassSpellSlotAuthored>()
@@ -235,7 +236,7 @@ export const CLASS_RESOURCE_NODE_MAP = classResourceNode.define(
     const { text, richText, number, groupObject } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('label', text(['label'], 'Label'))
       .set('description', richText(['description'], 'Description'))
       .set('availableAtLevel', number(['availableAtLevel'], 'Available At Level'))
@@ -284,7 +285,7 @@ const CLASS_MULTICLASS_REQUIREMENT_NODE_MAP = classRequirementNode.define(
     const { text, selectSingle, number } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'ability',
         selectSingle(['ability'], 'Ability', {
@@ -303,7 +304,7 @@ const CLASS_MULTICLASS_REQUIREMENT_GROUP_NODE_MAP = classRequirementGroupNode.de
   ({ map, nodes }) => {
     const { text, groupArray } = nodes
 
-    map.set('id', text(['id'], 'ID')).set(
+    map.set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING)).set(
       'requirements',
       groupArray(['requirements'], 'Requirements', () => CLASS_MULTICLASS_REQUIREMENT_NODE_MAP, {
         presentation: 'inline'
@@ -320,7 +321,7 @@ const CLASS_MULTICLASS_NODE_MAP = classMulticlassNode.define(
     const { text, groupObject, groupArray } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'requirementGroups',
         groupObject(
@@ -363,9 +364,9 @@ const CLASS_SPECIALIZATION_NODE_MAP = classSpecializationNode.define(
     const { text, number } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('label', text(['label'], 'Label'))
-      .set('order', number(['order'], 'Order'))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
   }
 )
 
@@ -380,7 +381,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
   const isSubclass = local.field(['category']).eq(CLASS_CATEGORY.SUBCLASS)
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'label',
       text(['label'], 'Name', { section: CLASS_SECTIONS.basics, order: 10, requiredIf: true })

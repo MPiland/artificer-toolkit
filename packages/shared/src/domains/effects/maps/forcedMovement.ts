@@ -9,6 +9,7 @@ import {
 import { buildNodeMap, type BuildNodeMap } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 import { FORCED_MOVEMENT_COLLISION_NODE_MAP } from './forcedMovementCollision.js'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type ForcedMovementNode = AllUnionFields<ForcedMovementAuthored>
 type ForcedMovementNodeMapApi = Parameters<BuildNodeMap<ForcedMovementNode>['define']>[1] extends (
@@ -99,7 +100,7 @@ export const FORCED_MOVEMENT_NODE_MAP = forcedMovement.define(
   ({ map, nodes, cond, logic }) => {
     const { text, selectSingle } = nodes
 
-    map.set('id', text(['id'], 'ID')).set(
+    map.set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING)).set(
       'effectKind',
       selectSingle(
         ['effectKind'],

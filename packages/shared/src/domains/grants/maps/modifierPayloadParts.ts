@@ -3,6 +3,7 @@ import { MAX_ROLLED_DIE_COUNT, ROLLED_DIE_FACES } from '#core'
 import { DURATION_NODE_MAP } from '../../shared/maps/duration.js'
 import { buildNodeMap } from '#utils'
 import type { AllUnionFields } from 'type-fest'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 export type ModifierGrantUnion = AllUnionFields<ModifierGrantAuthored>
 export type ModifierPayload = NonNullable<ModifierGrantUnion['payload']>
@@ -25,7 +26,7 @@ export const MODIFIER_CHARGE_LIMIT_LEVEL_NODE_MAP = chargeLimitLevel.define(
     const { text, number } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('level', number(['level'], 'Level'))
       .set('amount', number(['amount'], 'Amount'))
   }
@@ -56,7 +57,7 @@ export const MODIFIER_ATTACK_DECOY_THRESHOLD_NODE_MAP = attackDecoyThreshold.def
     const { text, number } = nodes
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set(
         'remaining',
         number(['remaining'], 'Decoys Remaining', { constraints: { minimum: 1, maximum: 20 } })

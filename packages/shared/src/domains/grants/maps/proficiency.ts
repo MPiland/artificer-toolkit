@@ -12,6 +12,7 @@ import {
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, type NodeMap } from '#utils'
 import type { AllUnionFields } from 'type-fest'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type ProficiencyGrantUnion = AllUnionFields<ProficiencyGrantAuthored>
 
@@ -30,8 +31,8 @@ export const PROFICIENCY_NODE_MAP = proficiencyNodeMap.define(
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'selectionKind',
         selectSingle(['selectionKind'], 'Selection Kind', {

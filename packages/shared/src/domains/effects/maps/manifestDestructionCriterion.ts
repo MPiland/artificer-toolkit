@@ -6,6 +6,7 @@ import { inlineOptions } from './inlineOptions.js'
 
 type ManifestDestructionCriterionNode = AllUnionFields<ManifestDestructionCriterionAuthored>
 
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 const MANIFEST_DESTRUCTION_KIND_OPTIONS = [
   { code: 'DAMAGE_THRESHOLD', label: 'Damage Threshold' },
   { code: 'STRONG_WIND', label: 'Strong Wind' },
@@ -25,8 +26,8 @@ export const MANIFEST_DESTRUCTION_CRITERION_NODE_MAP: NodeMap<ManifestDestructio
       const { table } = data
 
       map
-        .set('id', text(['id'], 'ID'))
-        .set('order', number(['order'], 'Order', { requiredIf: true }))
+        .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+        .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
         .set(
           'kind',
           selectSingle(['kind'], 'Criterion', inlineOptions(MANIFEST_DESTRUCTION_KIND_OPTIONS), {

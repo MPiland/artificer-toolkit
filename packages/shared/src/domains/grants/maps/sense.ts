@@ -10,6 +10,7 @@ import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
 import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
 import { SENSE_RANGE_NODE_MAP } from '../../shared/maps/range.js'
 import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap } from '#utils'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 type SenseGrantProgression = Extract<
   SenseGrantAuthored,
@@ -28,9 +29,9 @@ const SENSE_GRANT_LEVEL_NODE_MAP = senseGrantLevel.define(
     const { table } = data
 
     map
-      .set('id', text(['id'], 'ID'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('level', number(['level'], 'Level'))
-      .set('order', number(['order'], 'Order'))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'authoringModeKind',
         selectSingle(['authoringModeKind'], 'Authoring Mode', {
@@ -133,8 +134,8 @@ export const SENSE_GRANT_NODE_MAP = senseGrant.define(
 
     map
       .set('grantKind', text(['grantKind'], 'Grant Kind', { authoring: { exposure: 'system' } }))
-      .set('id', text(['id'], 'ID'))
-      .set('order', number(['order'], 'Order'))
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
       .set(
         'selectionKind',
         selectSingle(['selectionKind'], 'Selection Kind', {

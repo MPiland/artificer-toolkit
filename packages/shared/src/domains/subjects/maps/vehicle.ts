@@ -2,6 +2,7 @@ import { VEHICLE_CATEGORY_OPTIONS } from '#core'
 import { COST_NODE_MAP, FEATURE_NODE_MAP, WEIGHT_NODE_MAP } from '#maps'
 import { AUTHORED_LIMITS, buildNodeMap } from '#utils'
 import type { DetailAuthored, VehicleAuthored } from '#authored'
+import { SYSTEM_FIELD_AUTHORING } from '../../../utils/authoringSchema.js'
 
 const VEHICLE_STEPS = {
   overview: { id: 'overview', label: 'Overview', order: 10 },
@@ -27,10 +28,10 @@ export const VEHICLE_DETAIL_NODE_MAP = detailNode.define('vehicleDetail', ({ map
   const { text, richText, number } = nodes
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set('label', text(['label'], 'Label'))
     .set('description', richText(['description'], 'Description'))
-    .set('order', number(['order'], 'Order'))
+    .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
 })
 
 const vehicleNode = buildNodeMap<VehicleAuthored>()
@@ -46,7 +47,7 @@ export const VEHICLE_NODE_MAP = vehicleNode.define('vehicle', ({ map, nodes, dat
   )
 
   map
-    .set('id', text(['id'], 'ID'))
+    .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
     .set(
       'label',
       text(['label'], 'Name', {
