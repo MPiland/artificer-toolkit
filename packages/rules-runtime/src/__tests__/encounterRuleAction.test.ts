@@ -82,15 +82,17 @@ function selfEffect(input: {
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: ids[2],
-          resultKind: 'SINGLE',
-          ...(input.timed && {
-            duration: { id: ids[3], durationKind: 'ROUND', amount: 1 },
-            lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } }
-          }),
-          outcomes: input.outcomes
-        }
+        results: [
+          {
+            id: ids[2],
+            resultKind: 'SINGLE',
+            ...(input.timed && {
+              duration: { id: ids[3], durationKind: 'ROUND', amount: 1 },
+              lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } }
+            }),
+            outcomes: input.outcomes
+          }
+        ]
       }
     ]
   }

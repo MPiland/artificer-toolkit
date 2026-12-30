@@ -86,7 +86,7 @@ function choicePath(
     pathCode,
     groupType: 'CHOICE',
     selectionKind: 'CHOICE',
-    options,
+    results,
     ...extra
   }
 }
@@ -106,7 +106,7 @@ function exactRollTablePath(
     selectionKind: 'ROLL_TABLE',
     rollTableKind: 'EXACT',
     dieConfig: '1d4',
-    rows,
+    results,
     ...extra
   }
 }
@@ -148,7 +148,7 @@ describe('effect schema parsing', () => {
           )
         )
         expect(parsed).toMatchObject({
-          resultBlock: { outcomes: [{ effectKind: outcome.effectKind }] }
+          resultBlocks: [{ order: 1, outcomes: [{ effectKind: outcome.effectKind }] }]
         })
       }
       for (const outcome of malformedOutcomes) {
@@ -203,7 +203,9 @@ describe('effect schema parsing', () => {
               singleResultBlock(`${outcome.id}-result`, outcome)
             )
           )
-        ).toMatchObject({ resultBlock: { outcomes: [{ effectKind: outcome.effectKind }] } })
+        ).toMatchObject({
+          resultBlocks: [{ order: 1, outcomes: [{ effectKind: outcome.effectKind }] }]
+        })
     }
   )
 
@@ -1560,14 +1562,18 @@ describe('failure margin rider on a direct saving throw (SPELLS-33.T7b)', () => 
   it('keeps the rider on the failed result of a saving-throw action', () => {
     const parsed = effectDtoSchema.parse(effectWith('ON_SAVE_FAIL'))
 
-    expect(parsed.paths[0]).toMatchObject({ resultBlock: { failureMarginRider: rider } })
+    expect(parsed.paths[0]).toMatchObject({
+      resultBlocks: [{ order: 1, failureMarginRider: rider }]
+    })
   })
 
   it('keeps the condition outcome the rider ends with (D172)', () => {
     const linked = { ...rider, endsWithOutcomeId: '00000000-0000-4000-8000-0000000000fa' }
     const parsed = effectDtoSchema.parse(effectWith('ON_SAVE_FAIL', 'SAVING_THROW', linked))
 
-    expect(parsed.paths[0]).toMatchObject({ resultBlock: { failureMarginRider: linked } })
+    expect(parsed.paths[0]).toMatchObject({
+      resultBlocks: [{ order: 1, failureMarginRider: linked }]
+    })
   })
 
   it.each([
@@ -1619,7 +1625,9 @@ describe('roll-table coverage (ATTACK-16.T1a)', () => {
         selectionKind: 'ROLL_TABLE',
         rollTableKind: 'RANGE',
         dieConfig,
-        rows: ranges.map((rollRange, index) => resultRow(`shock-row-${index + 1}`, { rollRange }))
+        results: ranges.map((rollRange, index) =>
+          resultRow(`shock-row-${index + 1}`, { rollRange })
+        )
       }
     ]
   })
@@ -1809,13 +1817,15 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
   it('keeps a whole-number hit-point gate around a kill', () => {
     const gate = { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 }
     expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({
-      resultBlock: { gate, outcomes: [{ effectKind: 'KILL' }] }
+      resultBlocks: [{ order: 1, gate, outcomes: [{ effectKind: 'KILL' }] }]
     })
   })
 
   it('keeps an at-least hit-point gate', () => {
     const gate = { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 }
-    expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({ resultBlock: { gate } })
+    expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({
+      resultBlocks: [{ order: 1, gate }]
+    })
   })
 
   it('keeps a reduced-to-0 gate naming the damage outcome it follows', () => {
@@ -1823,7 +1833,9 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
       kind: 'REDUCED_TO_ZERO_BY',
       damageOutcomeId: '00000000-0000-4000-8000-0000000001b1'
     }
-    expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({ resultBlock: { gate } })
+    expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({
+      resultBlocks: [{ order: 1, gate }]
+    })
   })
 
   it.each([
@@ -1847,7 +1859,7 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
           pathCode: 'ON_USE',
           groupType: 'SINGLE',
           selectionKind: 'HIT_POINT_TIERS',
-          rows: [
+          results: [
             {
               id: '00000000-0000-4000-8000-0000000001a6',
               order: 1,

@@ -551,11 +551,14 @@ function halvedOnMadeSave(diceConfig: string, change?: (outcome: Record<string, 
       id: extraId(6),
       order: 2,
       pathCode: 'ON_SAVE_SUCCESS',
-      resultBlock: {
-        id: `${extraId(6)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [made as typeof damage]
-      }
+      results: [
+        {
+          id: `${extraId(6)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [made as typeof damage]
+        }
+      ]
     })
   }
 }
@@ -641,7 +644,9 @@ describe('a zone whose made entry save deals half the dice (SPELLS-20 T4a)', () 
           id: extraId(8),
           order: 2,
           pathCode: 'ON_SAVE_SUCCESS',
-          resultBlock: { id: `${extraId(8)}__result`, resultKind: 'SINGLE', outcomes: [grant] }
+          results: [
+            { id: `${extraId(8)}__result`, order: 1, resultKind: 'SINGLE', outcomes: [grant] }
+          ]
         })
       }
     ],
@@ -689,11 +694,14 @@ const madeSave =
       id: extraId(27),
       order: 2,
       pathCode: 'ON_SAVE_SUCCESS',
-      resultBlock: {
-        id: `${extraId(27)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [outcome(parts)]
-      }
+      results: [
+        {
+          id: `${extraId(27)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [outcome(parts)]
+        }
+      ]
     })
   }
 
@@ -969,11 +977,14 @@ describe('a zone a mover enters whose failed save applies a condition alone (SPE
         id: extraId(12),
         order: 2,
         pathCode: 'ON_SAVE_SUCCESS',
-        resultBlock: {
-          id: `${extraId(12)}__result`,
-          resultKind: 'SINGLE',
-          outcomes: [{ id: extraId(13), effectKind: 'CONDITION', conditionId: PRONE_ID }]
-        }
+        results: [
+          {
+            id: `${extraId(12)}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [{ id: extraId(13), effectKind: 'CONDITION', conditionId: PRONE_ID }]
+          }
+        ]
       })
     }
     expect(compileItemEntry(variantEquipment(change)).compilation).toMatchObject({

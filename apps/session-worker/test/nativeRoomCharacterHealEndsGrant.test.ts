@@ -52,18 +52,20 @@ const healingWolf: CreatureAuthored = {
                 : {
                     ...path,
                     pathCode: 'ON_USE' as const,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      outcomes: [
-                        {
-                          id: testUuid(0x5510),
-                          effectKind: 'HEAL' as const,
-                          valueKind: 'FIXED' as const,
-                          scalingKind: 'NONE' as const,
-                          amount: 1
-                        }
-                      ]
-                    }
+                    results: [
+                      {
+                        ...path.resultBlock,
+                        outcomes: [
+                          {
+                            id: testUuid(0x5510),
+                            effectKind: 'HEAL' as const,
+                            valueKind: 'FIXED' as const,
+                            scalingKind: 'NONE' as const,
+                            amount: 1
+                          }
+                        ]
+                      }
+                    ]
                   }
             )
           }))

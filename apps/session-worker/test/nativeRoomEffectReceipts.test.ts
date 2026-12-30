@@ -75,21 +75,23 @@ const chargedBite = withBite(plainWolf, (bite) => ({
       return {
         ...path,
         pathCode: 'ON_USE' as const,
-        resultBlock: {
-          ...path.resultBlock,
-          outcomes: path.resultBlock.outcomes.map((outcome) => {
-            if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
-              throw new Error('Expected Bite damage.')
-            return {
-              id: outcome.id,
-              effectKind: 'DAMAGE' as const,
-              damageTypeId: outcome.damageTypeId,
-              valueKind: 'FIXED' as const,
-              scalingKind: 'NONE' as const,
-              amount: 1
-            }
-          })
-        }
+        results: [
+          {
+            ...path.resultBlock,
+            outcomes: path.resultBlock.outcomes.map((outcome) => {
+              if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
+                throw new Error('Expected Bite damage.')
+              return {
+                id: outcome.id,
+                effectKind: 'DAMAGE' as const,
+                damageTypeId: outcome.damageTypeId,
+                valueKind: 'FIXED' as const,
+                scalingKind: 'NONE' as const,
+                amount: 1
+              }
+            })
+          }
+        ]
       }
     })
   }))
@@ -111,25 +113,27 @@ const recurringHealBite = withBite(plainWolf, (bite) => ({
       return {
         ...path,
         pathCode: 'ON_USE' as const,
-        resultBlock: {
-          ...path.resultBlock,
-          id: '00000000-0000-4000-8000-0000000007c1',
-          duration: {
-            id: '00000000-0000-4000-8000-0000000007c2',
-            durationKind: 'ROUND' as const,
-            amount: 2
-          },
-          lifecycle: { recurringKind: 'START_OF_TURN' as const },
-          outcomes: [
-            {
-              id: '00000000-0000-4000-8000-0000000007c3',
-              effectKind: 'HEAL' as const,
-              valueKind: 'FIXED' as const,
-              scalingKind: 'NONE' as const,
-              amount: 1
-            }
-          ]
-        }
+        results: [
+          {
+            ...path.resultBlock,
+            id: '00000000-0000-4000-8000-0000000007c1',
+            duration: {
+              id: '00000000-0000-4000-8000-0000000007c2',
+              durationKind: 'ROUND' as const,
+              amount: 2
+            },
+            lifecycle: { recurringKind: 'START_OF_TURN' as const },
+            outcomes: [
+              {
+                id: '00000000-0000-4000-8000-0000000007c3',
+                effectKind: 'HEAL' as const,
+                valueKind: 'FIXED' as const,
+                scalingKind: 'NONE' as const,
+                amount: 1
+              }
+            ]
+          }
+        ]
       }
     })
   }))
@@ -149,37 +153,40 @@ const frighteningBite = withBite(biteWolf('SAVE'), (bite) => ({
         groupType: 'SEQUENTIAL' as const,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: '00000000-0000-4000-8000-0000000007ca',
-          resultKind: 'SEQUENCE' as const,
-          duration: {
-            id: '00000000-0000-4000-8000-0000000007c4',
-            durationKind: 'ROUND' as const,
-            amount: 2
-          },
-          outcomes: [
-            {
-              id: '00000000-0000-4000-8000-0000000007c5',
-              effectKind: 'CONDITION' as const,
-              conditionId: conditionId('FRIGHTENED')
+        results: [
+          {
+            id: '00000000-0000-4000-8000-0000000007ca',
+            order: 1,
+            resultKind: 'SEQUENCE' as const,
+            duration: {
+              id: '00000000-0000-4000-8000-0000000007c4',
+              durationKind: 'ROUND' as const,
+              amount: 2
             },
-            {
-              id: '00000000-0000-4000-8000-0000000007c6',
-              effectKind: 'FOLLOW_UP_SAVE' as const,
-              timing: 'TARGET_TURN_END' as const,
-              savingThrow: {
-                id: '00000000-0000-4000-8000-0000000007c7',
-                dcMethod: 'FIXED_DC' as const,
-                abilityDefinitionId: dexterityId,
-                baseDc: 10
+            outcomes: [
+              {
+                id: '00000000-0000-4000-8000-0000000007c5',
+                effectKind: 'CONDITION' as const,
+                conditionId: conditionId('FRIGHTENED')
               },
-              attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-              onSuccess: { kind: 'END' as const },
-              onFailure: { kind: 'CONTINUE' as const },
-              onDurationComplete: { kind: 'END' as const }
-            }
-          ]
-        }
+              {
+                id: '00000000-0000-4000-8000-0000000007c6',
+                effectKind: 'FOLLOW_UP_SAVE' as const,
+                timing: 'TARGET_TURN_END' as const,
+                savingThrow: {
+                  id: '00000000-0000-4000-8000-0000000007c7',
+                  dcMethod: 'FIXED_DC' as const,
+                  abilityDefinitionId: dexterityId,
+                  baseDc: 10
+                },
+                attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                onSuccess: { kind: 'END' as const },
+                onFailure: { kind: 'CONTINUE' as const },
+                onDurationComplete: { kind: 'END' as const }
+              }
+            ]
+          }
+        ]
       }
     })
   }))

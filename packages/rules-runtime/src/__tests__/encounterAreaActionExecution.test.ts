@@ -144,11 +144,14 @@ function acidCloud(input: { half: boolean; successDice?: string }): CreatureFeat
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE' as const,
       selectionKind: 'FIXED' as const,
-      resultBlock: {
-        id: `${id}__result`,
-        resultKind: 'SINGLE' as const,
-        outcomes: [{ ...damage, id }]
-      }
+      results: [
+        {
+          id: `${id}__result`,
+          order: 1,
+          resultKind: 'SINGLE' as const,
+          outcomes: [{ ...damage, id }]
+        }
+      ]
     }
   }
   return {

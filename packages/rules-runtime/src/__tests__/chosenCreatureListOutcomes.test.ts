@@ -74,7 +74,9 @@ function listFeature(outcome: FeatureOutcome): CreatureFeature {
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: { id: testUuid(0x6e213), resultKind: 'SINGLE', outcomes: [outcome] }
+            results: [
+              { id: testUuid(0x6e213), order: 1, resultKind: 'SINGLE', outcomes: [outcome] }
+            ]
           }
         ]
       }

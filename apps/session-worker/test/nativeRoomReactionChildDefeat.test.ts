@@ -103,20 +103,23 @@ const backlashBurster = (() => {
                 groupType: PATH_GROUP_TYPE.SINGLE,
                 originKind: 'SOURCE',
                 selectionKind: 'FIXED',
-                resultBlock: {
-                  id: testUuid(0x9cb),
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: testUuid(0x9cc),
-                      effectKind: EFFECT_KIND.DAMAGE,
-                      damageTypeId: biteDamageTypeId,
-                      valueKind: 'FIXED',
-                      scalingKind: 'NONE',
-                      amount: 5
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    id: testUuid(0x9cb),
+                    order: 1,
+                    resultKind: 'SINGLE',
+                    outcomes: [
+                      {
+                        id: testUuid(0x9cc),
+                        effectKind: EFFECT_KIND.DAMAGE,
+                        damageTypeId: biteDamageTypeId,
+                        valueKind: 'FIXED',
+                        scalingKind: 'NONE',
+                        amount: 5
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

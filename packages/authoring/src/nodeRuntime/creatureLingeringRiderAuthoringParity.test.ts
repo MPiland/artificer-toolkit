@@ -112,10 +112,13 @@ describe('lingering creature riders from core options (D187a)', () => {
     const [path] = screech?.paths ?? []
     expect(path).toMatchObject({
       selectionKind: 'FIXED',
-      resultBlock: {
-        duration: { durationKind: 'ROUND', amount: 1 },
-        lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } }
-      }
+      results: [
+        {
+          order: 1,
+          duration: { durationKind: 'ROUND', amount: 1 },
+          lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } }
+        }
+      ]
     })
   })
 })

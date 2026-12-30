@@ -45,12 +45,15 @@ function lastingRow(order: number, rollRange: [number, number], condition: strin
     order,
     rollRange,
     resolutionKind: 'RESULT',
-    resultBlock: {
-      id: testUuid(0xf60 + order),
-      resultKind: 'SINGLE',
-      duration: { id: testUuid(0xf70 + order), durationKind: 'ROUND', amount: 1 },
-      outcomes: [{ id: testUuid(0xf80 + order), effectKind: 'CONDITION', conditionId: condition }]
-    }
+    resultBlocks: [
+      {
+        id: testUuid(0xf60 + order),
+        order: 1,
+        resultKind: 'SINGLE',
+        duration: { id: testUuid(0xf70 + order), durationKind: 'ROUND', amount: 1 },
+        outcomes: [{ id: testUuid(0xf80 + order), effectKind: 'CONDITION', conditionId: condition }]
+      }
+    ]
   }
 }
 
@@ -80,7 +83,7 @@ const shock: SpellAuthored = {
           selectionKind: 'ROLL_TABLE',
           rollTableKind: 'RANGE',
           dieConfig: '1d6',
-          rows: [lastingRow(1, [1, 3], BLINDED), lastingRow(2, [4, 6], DEAFENED)]
+          results: [lastingRow(1, [1, 3], BLINDED), lastingRow(2, [4, 6], DEAFENED)]
         }
       ]
     }

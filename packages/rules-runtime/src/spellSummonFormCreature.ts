@@ -80,20 +80,23 @@ function summonAttackFeature(attack: SummonAttack): CreatureFeature {
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: `${attackPartId(attack.id, 4)}__result`,
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: attackPartId(attack.id, 5),
-                  effectKind: EFFECT_KIND.DAMAGE,
-                  damageTypeId: attack.damageTypeId,
-                  valueKind: DAMAGE_VALUE_KIND.DICE,
-                  scalingKind: SCALING.NONE,
-                  diceConfig: attack.diceConfig
-                }
-              ]
-            }
+            results: [
+              {
+                id: `${attackPartId(attack.id, 4)}__result`,
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: attackPartId(attack.id, 5),
+                    effectKind: EFFECT_KIND.DAMAGE,
+                    damageTypeId: attack.damageTypeId,
+                    valueKind: DAMAGE_VALUE_KIND.DICE,
+                    scalingKind: SCALING.NONE,
+                    diceConfig: attack.diceConfig
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

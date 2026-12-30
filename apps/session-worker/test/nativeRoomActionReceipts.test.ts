@@ -51,21 +51,23 @@ function oneDamagePath(path: Path, pathCode: 'ON_USE' | 'ON_HIT'): Path {
   return {
     ...path,
     pathCode,
-    resultBlock: {
-      ...path.resultBlock,
-      outcomes: path.resultBlock.outcomes.map((outcome) => {
-        if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
-          throw new Error('Expected Bite damage.')
-        return {
-          id: outcome.id,
-          effectKind: 'DAMAGE' as const,
-          damageTypeId: outcome.damageTypeId,
-          valueKind: 'FIXED' as const,
-          scalingKind: 'NONE' as const,
-          amount: 1
-        }
-      })
-    }
+    results: [
+      {
+        ...path.resultBlock,
+        outcomes: path.resultBlock.outcomes.map((outcome) => {
+          if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
+            throw new Error('Expected Bite damage.')
+          return {
+            id: outcome.id,
+            effectKind: 'DAMAGE' as const,
+            damageTypeId: outcome.damageTypeId,
+            valueKind: 'FIXED' as const,
+            scalingKind: 'NONE' as const,
+            amount: 1
+          }
+        })
+      }
+    ]
   }
 }
 
@@ -140,23 +142,25 @@ const recurringConditionWolf = wolfWithBite((bite) => ({
       return {
         ...path,
         pathCode: 'ON_USE' as const,
-        resultBlock: {
-          ...path.resultBlock,
-          id: '00000000-0000-4000-8000-000000000096',
-          duration: {
-            id: '00000000-0000-4000-8000-000000000098',
-            durationKind: 'ROUND' as const,
-            amount: 2
-          },
-          lifecycle: { recurringKind: 'START_OF_TURN' as const },
-          outcomes: [
-            {
-              id: '00000000-0000-4000-8000-0000000000aa',
-              effectKind: 'CONDITION' as const,
-              conditionId: frightened.id
-            }
-          ]
-        }
+        results: [
+          {
+            ...path.resultBlock,
+            id: '00000000-0000-4000-8000-000000000096',
+            duration: {
+              id: '00000000-0000-4000-8000-000000000098',
+              durationKind: 'ROUND' as const,
+              amount: 2
+            },
+            lifecycle: { recurringKind: 'START_OF_TURN' as const },
+            outcomes: [
+              {
+                id: '00000000-0000-4000-8000-0000000000aa',
+                effectKind: 'CONDITION' as const,
+                conditionId: frightened.id
+              }
+            ]
+          }
+        ]
       }
     })
   }))

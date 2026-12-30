@@ -133,20 +133,23 @@ const testFormDefaults: TestFormValues = {
           pathCode: 'ON_SAVE_FAIL',
           selectionKind: 'FIXED',
           rangeOverride: { rangeKind: 'SELF' },
-          resultBlock: {
-            id: 'result-1',
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: 'outcome-1',
-                effectKind: 'DAMAGE',
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '2d6',
-                damageTypeId: 'acid'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'result-1',
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: 'outcome-1',
+                  effectKind: 'DAMAGE',
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '2d6',
+                  damageTypeId: 'acid'
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -238,53 +241,59 @@ const manifestBehaviorDefaults: TestFormValues = {
           order: 1,
           pathCode: 'ON_USE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: 'manifest-result-1',
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: 'manifest-outcome-1',
-                effectKind: 'MANIFEST',
-                manifestKind: 'ZONE',
-                attachmentKind: 'SOURCE',
-                label: 'Burning Aura',
-                behaviors: [
-                  {
-                    id: 'manifest-behavior-1',
-                    order: 1,
-                    invocation: {
-                      kind: 'ACTION',
-                      triggerCode: 'ACTIVATED',
-                      activation: { code: 'ACTION', amount: 1 },
-                      range: { rangeKind: 'SELF' }
-                    },
-                    paths: [
-                      {
-                        id: 'manifest-behavior-path-1',
-                        order: 1,
-                        pathCode: 'ON_USE',
-                        selectionKind: 'FIXED',
-                        resultBlock: {
-                          id: 'manifest-behavior-result-1',
-                          resultKind: 'SINGLE',
-                          outcomes: [
+          results: [
+            {
+              id: 'manifest-result-1',
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: 'manifest-outcome-1',
+                  effectKind: 'MANIFEST',
+                  manifestKind: 'ZONE',
+                  attachmentKind: 'SOURCE',
+                  label: 'Burning Aura',
+                  behaviors: [
+                    {
+                      id: 'manifest-behavior-1',
+                      order: 1,
+                      invocation: {
+                        kind: 'ACTION',
+                        triggerCode: 'ACTIVATED',
+                        activation: { code: 'ACTION', amount: 1 },
+                        range: { rangeKind: 'SELF' }
+                      },
+                      paths: [
+                        {
+                          id: 'manifest-behavior-path-1',
+                          order: 1,
+                          pathCode: 'ON_USE',
+                          selectionKind: 'FIXED',
+                          results: [
                             {
-                              id: 'manifest-behavior-damage-1',
-                              effectKind: 'DAMAGE',
-                              valueKind: 'DICE',
-                              scalingKind: 'NONE',
-                              diceConfig: '1d4',
-                              damageTypeId: 'acid'
+                              id: 'manifest-behavior-result-1',
+                              order: 1,
+                              resultKind: 'SINGLE',
+                              outcomes: [
+                                {
+                                  id: 'manifest-behavior-damage-1',
+                                  effectKind: 'DAMAGE',
+                                  valueKind: 'DICE',
+                                  scalingKind: 'NONE',
+                                  diceConfig: '1d4',
+                                  damageTypeId: 'acid'
+                                }
+                              ]
                             }
                           ]
                         }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

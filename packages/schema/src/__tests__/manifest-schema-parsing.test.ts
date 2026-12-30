@@ -70,7 +70,7 @@ function exactRollTablePath(
     selectionKind: 'ROLL_TABLE',
     rollTableKind: 'EXACT',
     dieConfig: '1d4',
-    rows,
+    results,
     ...extra
   }
 }

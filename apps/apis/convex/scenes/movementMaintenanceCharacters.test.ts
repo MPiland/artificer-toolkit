@@ -159,28 +159,30 @@ async function setup() {
                 ? {
                     ...path,
                     pathCode: 'ON_SAVE_FAIL' as const,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      id: crypto.randomUUID(),
-                      maintenanceDefinitionId,
-                      duration: {
+                    results: [
+                      {
+                        ...path.resultBlock,
                         id: crypto.randomUUID(),
-                        durationKind: 'ROUND' as const,
-                        amount: 3
-                      },
-                      lifecycle: { recurringKind: 'START_OF_TURN' as const },
-                      outcomes: path.resultBlock.outcomes.map((outcome) =>
-                        outcome.effectKind === 'DAMAGE'
-                          ? {
-                              ...outcome,
-                              valueKind: 'FIXED' as const,
-                              scalingKind: 'NONE' as const,
-                              bonuses: [],
-                              amount: 1
-                            }
-                          : outcome
-                      )
-                    }
+                        maintenanceDefinitionId,
+                        duration: {
+                          id: crypto.randomUUID(),
+                          durationKind: 'ROUND' as const,
+                          amount: 3
+                        },
+                        lifecycle: { recurringKind: 'START_OF_TURN' as const },
+                        outcomes: path.resultBlock.outcomes.map((outcome) =>
+                          outcome.effectKind === 'DAMAGE'
+                            ? {
+                                ...outcome,
+                                valueKind: 'FIXED' as const,
+                                scalingKind: 'NONE' as const,
+                                bonuses: [],
+                                amount: 1
+                              }
+                            : outcome
+                        )
+                      }
+                    ]
                   }
                 : path
             )

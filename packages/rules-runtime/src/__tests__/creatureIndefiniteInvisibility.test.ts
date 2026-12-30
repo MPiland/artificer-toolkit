@@ -198,15 +198,18 @@ describe('a Creature trait that turns it invisible with no duration (SPELLS-27.T
               groupType: 'SINGLE',
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: testUuid(0x2103),
-                resultKind: 'SINGLE',
-                maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
-                lifecycle: {
-                  endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_ATTACK_ROLL' }]
-                },
-                outcomes: [{ id: pathId, effectKind: 'CONDITION', conditionId: INVISIBLE }]
-              }
+              results: [
+                {
+                  id: testUuid(0x2103),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
+                  lifecycle: {
+                    endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_ATTACK_ROLL' }]
+                  },
+                  outcomes: [{ id: pathId, effectKind: 'CONDITION', conditionId: INVISIBLE }]
+                }
+              ]
             }
           ]
         }

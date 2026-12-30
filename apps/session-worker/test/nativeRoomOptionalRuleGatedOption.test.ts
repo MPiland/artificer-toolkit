@@ -65,13 +65,16 @@ function tripDefinition() {
                 label: 'Trip',
                 description: 'The target has the Prone condition.',
                 requiresOptionalRule: { definitionId: DND5E_SHOVE_ASIDE_DEFINITION_ID },
-                resultBlock: {
-                  id: testUuid(0xb35),
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    { id: testUuid(0xb36), effectKind: 'CONDITION' as const, conditionId: PRONE }
-                  ]
-                }
+                resultBlocks: [
+                  {
+                    id: testUuid(0xb35),
+                    order: 1,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      { id: testUuid(0xb36), effectKind: 'CONDITION' as const, conditionId: PRONE }
+                    ]
+                  }
+                ]
               }
             ]
           }

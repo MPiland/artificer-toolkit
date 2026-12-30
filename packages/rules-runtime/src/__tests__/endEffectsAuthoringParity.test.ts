@@ -80,18 +80,23 @@ describe('Lesser Restoration is authorable from core options (D174, SPELLS-4.T2f
           groupType: 'SINGLE' as const,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: testUuid(0x2253),
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: testUuid(0x2254),
-                effectKind: 'END_EFFECTS' as const,
-                scope: 'ALL' as const,
-                selectors: [{ kind: 'CONDITION' as const, conditionIds: [conditionId('CHARMED')] }]
-              }
-            ]
-          }
+          results: [
+            {
+              id: testUuid(0x2253),
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: testUuid(0x2254),
+                  effectKind: 'END_EFFECTS' as const,
+                  scope: 'ALL' as const,
+                  selectors: [
+                    { kind: 'CONDITION' as const, conditionIds: [conditionId('CHARMED')] }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -146,18 +151,21 @@ describe('a spell-level END_EFFECTS outcome is authorable from core options (D18
         groupType: 'SINGLE' as const,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: testUuid(0x2263),
-          resultKind: 'SINGLE' as const,
-          outcomes: [
-            {
-              id: testUuid(0x2264),
-              effectKind: 'END_EFFECTS' as const,
-              scope: 'ALL' as const,
-              selectors: [selector]
-            }
-          ]
-        }
+        results: [
+          {
+            id: testUuid(0x2263),
+            order: 1,
+            resultKind: 'SINGLE' as const,
+            outcomes: [
+              {
+                id: testUuid(0x2264),
+                effectKind: 'END_EFFECTS' as const,
+                scope: 'ALL' as const,
+                selectors: [selector]
+              }
+            ]
+          }
+        ]
       }
     ]
   })

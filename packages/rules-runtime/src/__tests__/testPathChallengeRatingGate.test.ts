@@ -64,12 +64,15 @@ const killingSave: CreatureFeature = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0x6e314),
-            resultKind: 'SINGLE',
-            gate: { kind: 'TARGET_CHALLENGE_RATING_AT_MOST', maxChallengeRating: 1 },
-            outcomes: [{ id: testUuid(0x6e315), effectKind: EFFECT_KIND.KILL }]
-          }
+          results: [
+            {
+              id: testUuid(0x6e314),
+              order: 1,
+              resultKind: 'SINGLE',
+              gate: { kind: 'TARGET_CHALLENGE_RATING_AT_MOST', maxChallengeRating: 1 },
+              outcomes: [{ id: testUuid(0x6e315), effectKind: EFFECT_KIND.KILL }]
+            }
+          ]
         }
       ]
     }

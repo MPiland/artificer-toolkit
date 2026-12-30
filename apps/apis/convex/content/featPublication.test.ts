@@ -159,7 +159,7 @@ describe('native Feat publication', () => {
     const pinPath = document.features?.[1]?.effects?.[0]?.paths?.[0]
     expect(pinPath).toMatchObject({
       groupType: 'SINGLE',
-      resultBlock: { resultKind: 'SINGLE' }
+      resultBlocks: [{ order: 1, resultKind: 'SINGLE' }]
     })
     if (pinPath?.selectionKind !== 'FIXED') throw new Error('Missing Grappler pin result block')
     expect(pinPath.resultBlock.outcomes?.[0]).toMatchObject({

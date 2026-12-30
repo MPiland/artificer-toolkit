@@ -41,27 +41,30 @@ export function unconditionalSneakAttack(rogueClassId: string): FeatureAuthored 
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(0xa06),
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: testUuid(0xa05),
-                  effectKind: 'DAMAGE',
-                  usesTriggeringWeaponDamageType: true,
-                  valueKind: 'DICE',
-                  scalingKind: 'PER_LEVEL',
-                  scalingSource: 'CLASS_LEVEL',
-                  classId: rogueClassId,
-                  levels: SNEAK_ATTACK_DICE.map(([level, diceConfig], index) => ({
-                    id: testUuid(0xa10 + index),
-                    level,
-                    order: index + 1,
-                    diceConfig
-                  }))
-                }
-              ]
-            }
+            results: [
+              {
+                id: testUuid(0xa06),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: testUuid(0xa05),
+                    effectKind: 'DAMAGE',
+                    usesTriggeringWeaponDamageType: true,
+                    valueKind: 'DICE',
+                    scalingKind: 'PER_LEVEL',
+                    scalingSource: 'CLASS_LEVEL',
+                    classId: rogueClassId,
+                    levels: SNEAK_ATTACK_DICE.map(([level, diceConfig], index) => ({
+                      id: testUuid(0xa10 + index),
+                      level,
+                      order: index + 1,
+                      diceConfig
+                    }))
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

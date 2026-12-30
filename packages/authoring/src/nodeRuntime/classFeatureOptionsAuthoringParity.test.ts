@@ -620,20 +620,23 @@ function poolRiderFeature(input: {
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: '00000000-0000-4000-8000-0000000000a5',
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: '00000000-0000-4000-8000-0000000000a6',
-                  effectKind: 'DAMAGE',
-                  damageTypeId: input.damageTypeId,
-                  valueKind: 'DICE',
-                  diceConfig: input.diceConfig,
-                  scalingKind: 'NONE'
-                }
-              ]
-            }
+            results: [
+              {
+                id: '00000000-0000-4000-8000-0000000000a5',
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: '00000000-0000-4000-8000-0000000000a6',
+                    effectKind: 'DAMAGE',
+                    damageTypeId: input.damageTypeId,
+                    valueKind: 'DICE',
+                    diceConfig: input.diceConfig,
+                    scalingKind: 'NONE'
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

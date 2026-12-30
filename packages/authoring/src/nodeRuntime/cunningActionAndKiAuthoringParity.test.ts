@@ -71,14 +71,17 @@ function homebrewQuickStep(): FeatureAuthored {
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: idFor(4),
-              resultKind: 'SINGLE',
-              lifecycle: {
-                grantedActions: [{ activation: 'BONUS_ACTION', actionDefinitionIds: [DISENGAGE] }]
-              },
-              outcomes: [{ id: idFor(5), effectKind: 'APPLY_GRANT', grants: {} }]
-            }
+            results: [
+              {
+                id: idFor(4),
+                order: 1,
+                resultKind: 'SINGLE',
+                lifecycle: {
+                  grantedActions: [{ activation: 'BONUS_ACTION', actionDefinitionIds: [DISENGAGE] }]
+                },
+                outcomes: [{ id: idFor(5), effectKind: 'APPLY_GRANT', grants: {} }]
+              }
+            ]
           }
         ]
       }

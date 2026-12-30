@@ -137,14 +137,16 @@ async function setup(
                   ? {
                       ...path,
                       pathCode: 'ON_HIT' as const,
-                      resultBlock: {
-                        ...path.resultBlock,
-                        outcomes: path.resultBlock.outcomes.map((outcome) =>
-                          outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
-                            ? { ...outcome, amount: 40 }
-                            : outcome
-                        )
-                      }
+                      results: [
+                        {
+                          ...path.resultBlock,
+                          outcomes: path.resultBlock.outcomes.map((outcome) =>
+                            outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
+                              ? { ...outcome, amount: 40 }
+                              : outcome
+                          )
+                        }
+                      ]
                     }
                   : path
               )

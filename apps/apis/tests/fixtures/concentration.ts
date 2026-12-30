@@ -53,21 +53,23 @@ const creature = {
                 ? {
                     ...path,
                     pathCode: 'ON_USE' as const,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      outcomes: path.resultBlock.outcomes.map((outcome) =>
-                        outcome.effectKind === 'DAMAGE'
-                          ? {
-                              id: outcome.id,
-                              effectKind: 'DAMAGE' as const,
-                              damageTypeId: outcome.damageTypeId,
-                              valueKind: 'FIXED' as const,
-                              scalingKind: 'NONE' as const,
-                              amount: 1
-                            }
-                          : outcome
-                      )
-                    }
+                    results: [
+                      {
+                        ...path.resultBlock,
+                        outcomes: path.resultBlock.outcomes.map((outcome) =>
+                          outcome.effectKind === 'DAMAGE'
+                            ? {
+                                id: outcome.id,
+                                effectKind: 'DAMAGE' as const,
+                                damageTypeId: outcome.damageTypeId,
+                                valueKind: 'FIXED' as const,
+                                scalingKind: 'NONE' as const,
+                                amount: 1
+                              }
+                            : outcome
+                        )
+                      }
+                    ]
                   }
                 : path
             )

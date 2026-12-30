@@ -54,21 +54,23 @@ export const automaticChargedCreature = {
                 ? {
                     ...path,
                     pathCode: 'ON_USE' as const,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      outcomes: path.resultBlock.outcomes.map((outcome) =>
-                        outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
-                          ? {
-                              id: outcome.id,
-                              effectKind: 'DAMAGE' as const,
-                              damageTypeId: outcome.damageTypeId,
-                              valueKind: 'FIXED' as const,
-                              scalingKind: 'NONE' as const,
-                              amount: 1
-                            }
-                          : outcome
-                      )
-                    }
+                    results: [
+                      {
+                        ...path.resultBlock,
+                        outcomes: path.resultBlock.outcomes.map((outcome) =>
+                          outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
+                            ? {
+                                id: outcome.id,
+                                effectKind: 'DAMAGE' as const,
+                                damageTypeId: outcome.damageTypeId,
+                                valueKind: 'FIXED' as const,
+                                scalingKind: 'NONE' as const,
+                                amount: 1
+                              }
+                            : outcome
+                        )
+                      }
+                    ]
                   }
                 : path
             )
@@ -90,24 +92,26 @@ function fixedDamagePaths(pathCode: 'ON_USE' | 'ON_HIT' | 'ON_MISS' | 'ON_CRIT')
             ...path,
             id: crypto.randomUUID(),
             pathCode,
-            resultBlock: {
-              ...path.resultBlock,
-              id: crypto.randomUUID(),
-              outcomes: path.resultBlock.outcomes.flatMap((outcome) =>
-                outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
-                  ? [
-                      {
-                        id: crypto.randomUUID(),
-                        effectKind: 'DAMAGE' as const,
-                        damageTypeId: outcome.damageTypeId,
-                        valueKind: 'FIXED' as const,
-                        scalingKind: 'NONE' as const,
-                        amount: 1
-                      }
-                    ]
-                  : []
-              )
-            }
+            results: [
+              {
+                ...path.resultBlock,
+                id: crypto.randomUUID(),
+                outcomes: path.resultBlock.outcomes.flatMap((outcome) =>
+                  outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
+                    ? [
+                        {
+                          id: crypto.randomUUID(),
+                          effectKind: 'DAMAGE' as const,
+                          damageTypeId: outcome.damageTypeId,
+                          valueKind: 'FIXED' as const,
+                          scalingKind: 'NONE' as const,
+                          amount: 1
+                        }
+                      ]
+                    : []
+                )
+              }
+            ]
           }
         : path
     )

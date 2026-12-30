@@ -63,20 +63,23 @@ export function optionalPoolStrike(input: {
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(0xb25),
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: testUuid(0xb26),
-                  effectKind: 'DAMAGE',
-                  damageTypeId: damageType.id,
-                  valueKind: 'DICE',
-                  diceConfig: input.diceConfig,
-                  scalingKind: 'NONE'
-                }
-              ]
-            }
+            results: [
+              {
+                id: testUuid(0xb25),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: testUuid(0xb26),
+                    effectKind: 'DAMAGE',
+                    damageTypeId: damageType.id,
+                    valueKind: 'DICE',
+                    diceConfig: input.diceConfig,
+                    scalingKind: 'NONE'
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
@@ -124,26 +127,29 @@ export function optionalSmite(triggerCode: RiderTrigger = 'MELEE_WEAPON_ATTACK')
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(0xb05),
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: testUuid(0xb06),
-                  effectKind: 'DAMAGE',
-                  damageTypeId: radiant.id,
-                  valueKind: 'DICE',
-                  scalingKind: 'PER_LEVEL',
-                  scalingSource: 'SPELL_CAST_LEVEL',
-                  levels: SMITE_DICE.map(([level, diceConfig], index) => ({
-                    id: testUuid(0xb10 + index),
-                    level,
-                    order: index + 1,
-                    diceConfig
-                  }))
-                }
-              ]
-            }
+            results: [
+              {
+                id: testUuid(0xb05),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: testUuid(0xb06),
+                    effectKind: 'DAMAGE',
+                    damageTypeId: radiant.id,
+                    valueKind: 'DICE',
+                    scalingKind: 'PER_LEVEL',
+                    scalingSource: 'SPELL_CAST_LEVEL',
+                    levels: SMITE_DICE.map(([level, diceConfig], index) => ({
+                      id: testUuid(0xb10 + index),
+                      level,
+                      order: index + 1,
+                      diceConfig
+                    }))
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

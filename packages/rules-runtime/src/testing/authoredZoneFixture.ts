@@ -268,63 +268,69 @@ export function creatureAuraFeature(
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: `${auraId(5)}__result`,
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: auraId(6),
-                  effectKind: 'MANIFEST',
-                  manifestKind: 'ZONE',
-                  attachmentKind: 'SOURCE',
-                  label: 'Searing Aura',
-                  shape: shape(7),
-                  components: [
-                    {
-                      id: auraId(8),
-                      order: 1,
-                      label: 'Searing heat',
-                      interactionKinds,
-                      behaviors: [
-                        {
-                          id: auraId(9),
-                          order: 1,
-                          invocation: {
-                            kind: 'PASSIVE',
-                            triggerCode: 'ACTIVATED',
-                            range: self(10)
-                          },
-                          paths: [
-                            {
-                              id: auraId(11),
-                              order: 1,
-                              pathCode: 'ON_USE',
-                              groupType: 'SINGLE',
-                              originKind: 'SOURCE',
-                              selectionKind: 'FIXED',
-                              resultBlock: {
-                                id: `${auraId(11)}__result`,
-                                resultKind: 'SINGLE',
-                                outcomes: [
+            results: [
+              {
+                id: `${auraId(5)}__result`,
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: auraId(6),
+                    effectKind: 'MANIFEST',
+                    manifestKind: 'ZONE',
+                    attachmentKind: 'SOURCE',
+                    label: 'Searing Aura',
+                    shape: shape(7),
+                    components: [
+                      {
+                        id: auraId(8),
+                        order: 1,
+                        label: 'Searing heat',
+                        interactionKinds,
+                        behaviors: [
+                          {
+                            id: auraId(9),
+                            order: 1,
+                            invocation: {
+                              kind: 'PASSIVE',
+                              triggerCode: 'ACTIVATED',
+                              range: self(10)
+                            },
+                            paths: [
+                              {
+                                id: auraId(11),
+                                order: 1,
+                                pathCode: 'ON_USE',
+                                groupType: 'SINGLE',
+                                originKind: 'SOURCE',
+                                selectionKind: 'FIXED',
+                                results: [
                                   {
-                                    id: auraId(12),
-                                    effectKind: 'DAMAGE',
-                                    damageTypeId: FIRE,
-                                    valueKind: 'DICE',
-                                    diceConfig,
-                                    scalingKind: 'NONE'
+                                    id: `${auraId(11)}__result`,
+                                    order: 1,
+                                    resultKind: 'SINGLE',
+                                    outcomes: [
+                                      {
+                                        id: auraId(12),
+                                        effectKind: 'DAMAGE',
+                                        damageTypeId: FIRE,
+                                        valueKind: 'DICE',
+                                        diceConfig,
+                                        scalingKind: 'NONE'
+                                      }
+                                    ]
                                   }
                                 ]
                               }
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

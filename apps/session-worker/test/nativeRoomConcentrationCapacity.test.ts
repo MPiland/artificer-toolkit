@@ -65,33 +65,36 @@ function wardFeature(seed: number, label: string): ClassFeature {
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(seed + 4),
-              resultKind: 'SINGLE',
-              maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
-              duration: { id: testUuid(seed + 5), durationKind: 'MINUTE', amount: 1 },
-              outcomes: [
-                {
-                  id: testUuid(seed + 6),
-                  effectKind: 'APPLY_GRANT',
-                  grants: {
-                    modifiers: [
-                      {
-                        id: testUuid(seed + 7),
-                        grantKind: 'MODIFIER_GRANT',
-                        valueDomainCode: 'ARMOR_CLASS',
-                        domain: {},
-                        modifierKind: 'BONUS',
-                        scope: 'GLOBAL',
-                        selectionKind: 'GRANTED',
-                        payload: { valueKind: 'FIXED', amount: 2 },
-                        order: 1
-                      }
-                    ]
+            results: [
+              {
+                id: testUuid(seed + 4),
+                order: 1,
+                resultKind: 'SINGLE',
+                maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
+                duration: { id: testUuid(seed + 5), durationKind: 'MINUTE', amount: 1 },
+                outcomes: [
+                  {
+                    id: testUuid(seed + 6),
+                    effectKind: 'APPLY_GRANT',
+                    grants: {
+                      modifiers: [
+                        {
+                          id: testUuid(seed + 7),
+                          grantKind: 'MODIFIER_GRANT',
+                          valueDomainCode: 'ARMOR_CLASS',
+                          domain: {},
+                          modifierKind: 'BONUS',
+                          scope: 'GLOBAL',
+                          selectionKind: 'GRANTED',
+                          payload: { valueKind: 'FIXED', amount: 2 },
+                          order: 1
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }
         ]
       }
@@ -131,22 +134,25 @@ function backlashFeature(
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(seed + 4),
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: testUuid(seed + 5),
-                  effectKind: 'DAMAGE',
-                  damageTypeId: srdSystemRecord.damageTypes!.find(
-                    ({ code }) => code === damageTypeCode
-                  )!.id,
-                  valueKind: 'FIXED',
-                  scalingKind: 'NONE',
-                  amount
-                }
-              ]
-            }
+            results: [
+              {
+                id: testUuid(seed + 4),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: testUuid(seed + 5),
+                    effectKind: 'DAMAGE',
+                    damageTypeId: srdSystemRecord.damageTypes!.find(
+                      ({ code }) => code === damageTypeCode
+                    )!.id,
+                    valueKind: 'FIXED',
+                    scalingKind: 'NONE',
+                    amount
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

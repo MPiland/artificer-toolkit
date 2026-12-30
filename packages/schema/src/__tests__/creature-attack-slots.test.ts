@@ -52,20 +52,23 @@ function attackAction(id: string, label: string, base: number) {
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: uuid(base + 5),
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: uuid(base + 6),
-                  effectKind: 'DAMAGE',
-                  damageTypeId: uuid(base + 7),
-                  valueKind: 'DICE',
-                  scalingKind: 'NONE',
-                  diceConfig: '1d8'
-                }
-              ]
-            }
+            results: [
+              {
+                id: uuid(base + 5),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: uuid(base + 6),
+                    effectKind: 'DAMAGE',
+                    damageTypeId: uuid(base + 7),
+                    valueKind: 'DICE',
+                    scalingKind: 'NONE',
+                    diceConfig: '1d8'
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

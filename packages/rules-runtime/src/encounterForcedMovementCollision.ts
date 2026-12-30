@@ -139,11 +139,14 @@ function collisionCapability(input: {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE' as const,
         selectionKind: 'FIXED' as const,
-        resultBlock: {
-          id: `${pathId}__result`,
-          resultKind: 'SINGLE' as const,
-          outcomes: input.outcomes
-        }
+        results: [
+          {
+            id: `${pathId}__result`,
+            order: 1,
+            resultKind: 'SINGLE' as const,
+            outcomes: input.outcomes
+          }
+        ]
       }
     ]
   }

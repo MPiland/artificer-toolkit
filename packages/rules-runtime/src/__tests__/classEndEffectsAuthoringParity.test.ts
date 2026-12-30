@@ -133,18 +133,21 @@ describe('Cleansing Touch is authorable from core options', () => {
           groupType: 'SINGLE' as const,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: testUuid(0x2273),
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: testUuid(0x2274),
-                effectKind: 'END_EFFECTS' as const,
-                scope: 'ONE_CHOSEN' as const,
-                selectors: [{ kind: 'SPELL_LEVEL' as const, limit: 'FIXED' as const, level: 9 }]
-              }
-            ]
-          }
+          results: [
+            {
+              id: testUuid(0x2273),
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: testUuid(0x2274),
+                  effectKind: 'END_EFFECTS' as const,
+                  scope: 'ONE_CHOSEN' as const,
+                  selectors: [{ kind: 'SPELL_LEVEL' as const, limit: 'FIXED' as const, level: 9 }]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

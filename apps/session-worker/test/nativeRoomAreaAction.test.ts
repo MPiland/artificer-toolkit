@@ -1478,20 +1478,24 @@ const charcoalBurst: ClassFeature = {
           groupType: 'SINGLE',
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0x7a7),
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: testUuid(0x7a8),
-                effectKind: 'DAMAGE',
-                damageTypeId: srdSystemRecord.damageTypes!.find(({ code }) => code === 'FIRE')!.id,
-                valueKind: 'FIXED',
-                scalingKind: 'NONE',
-                amount: 1
-              }
-            ]
-          }
+          results: [
+            {
+              id: testUuid(0x7a7),
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: testUuid(0x7a8),
+                  effectKind: 'DAMAGE',
+                  damageTypeId: srdSystemRecord.damageTypes!.find(({ code }) => code === 'FIRE')!
+                    .id,
+                  valueKind: 'FIXED',
+                  scalingKind: 'NONE',
+                  amount: 1
+                }
+              ]
+            }
+          ]
         }
       ]
     }

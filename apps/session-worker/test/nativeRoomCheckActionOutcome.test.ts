@@ -468,12 +468,14 @@ const stunningWolf = creatureAuthoredDtoSchema.parse({
             paths: effect.paths.slice(0, 1).map((path) => ({
               ...path,
               pathCode: 'ON_CHECK_SUCCESS',
-              resultBlock: {
-                ...('resultBlock' in path ? path.resultBlock : {}),
-                outcomes: [
-                  { id: testUuid(0xcb1), ...bludgeoning({ valueKind: 'FIXED', amount: 3 }) }
-                ]
-              }
+              results: [
+                {
+                  ...('resultBlock' in path ? path.resultBlock : {}),
+                  outcomes: [
+                    { id: testUuid(0xcb1), ...bludgeoning({ valueKind: 'FIXED', amount: 3 }) }
+                  ]
+                }
+              ]
             }))
           }))
         }

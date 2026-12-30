@@ -705,20 +705,23 @@ describe('a timed condition on a failed save (SPELLS-19.T3, RULES-3.T2)', () => 
         groupType: 'SEQUENTIAL',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: '00000000-0000-4000-8000-000000008302',
-          resultKind: 'SEQUENCE',
-          duration: {
-            id: '00000000-0000-4000-8000-000000008303',
-            durationKind: 'MINUTE',
-            amount: 1
-          },
-          outcomes: codes.map((code, index) => ({
-            id: `00000000-0000-4000-8000-00000000831${index}`,
-            effectKind: 'CONDITION' as const,
-            conditionId: conditionId(code)
-          }))
-        }
+        results: [
+          {
+            id: '00000000-0000-4000-8000-000000008302',
+            order: 1,
+            resultKind: 'SEQUENCE',
+            duration: {
+              id: '00000000-0000-4000-8000-000000008303',
+              durationKind: 'MINUTE',
+              amount: 1
+            },
+            outcomes: codes.map((code, index) => ({
+              id: `00000000-0000-4000-8000-00000000831${index}`,
+              effectKind: 'CONDITION' as const,
+              conditionId: conditionId(code)
+            }))
+          }
+        ]
       }
     ]
   })
@@ -809,23 +812,26 @@ describe('hit-point pool area compilation from the SRD (SPELLS-27.T8)', () => {
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: '00000000-0000-4000-8000-000000008205',
-          resultKind: 'SINGLE',
-          duration: {
-            id: '00000000-0000-4000-8000-000000008206',
-            durationKind: 'MINUTE',
-            amount: 1
-          },
-          lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }] },
-          outcomes: [
-            {
-              id: '00000000-0000-4000-8000-000000008207',
-              effectKind: 'CONDITION',
-              conditionId: unconscious.id
-            }
-          ]
-        }
+        results: [
+          {
+            id: '00000000-0000-4000-8000-000000008205',
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: '00000000-0000-4000-8000-000000008206',
+              durationKind: 'MINUTE',
+              amount: 1
+            },
+            lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }] },
+            outcomes: [
+              {
+                id: '00000000-0000-4000-8000-000000008207',
+                effectKind: 'CONDITION',
+                conditionId: unconscious.id
+              }
+            ]
+          }
+        ]
       }
     ]
   }

@@ -46,20 +46,23 @@ export function joltingGauntlet(
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: `${testUuid(0xf33)}__result`,
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: testUuid(0xf34),
-                  effectKind: 'DAMAGE',
-                  damageTypeId: lightning.id,
-                  valueKind: 'FIXED',
-                  scalingKind: 'NONE',
-                  amount: 2
-                }
-              ]
-            }
+            results: [
+              {
+                id: `${testUuid(0xf33)}__result`,
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: testUuid(0xf34),
+                    effectKind: 'DAMAGE',
+                    damageTypeId: lightning.id,
+                    valueKind: 'FIXED',
+                    scalingKind: 'NONE',
+                    amount: 2
+                  }
+                ]
+              }
+            ]
           },
           ...grantPaths.map((pathCode, index) => ({
             id: testUuid(0xf40 + index * 0x10),
@@ -68,39 +71,42 @@ export function joltingGauntlet(
             groupType: 'SEQUENTIAL' as const,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            resultBlock: {
-              id: `${testUuid(0xf40 + index * 0x10)}__result`,
-              resultKind: 'SEQUENCE' as const,
-              duration: {
-                id: testUuid(0xf41 + index * 0x10),
-                durationKind: 'ROUND' as const,
-                amount: 1
-              },
-              lifecycle: {
-                turnAnchor: { actor: 'TARGET' as const, boundary: 'START_OF_TURN' as const }
-              },
-              outcomes: [
-                {
-                  id: testUuid(0xf42 + index * 0x10),
-                  effectKind: 'APPLY_GRANT' as const,
-                  grants: {
-                    modifiers: [
-                      {
-                        id: testUuid(0xf43 + index * 0x10),
-                        grantKind: 'MODIFIER_GRANT' as const,
-                        valueDomainCode: 'REACTION_COUNT' as const,
-                        domain: {},
-                        modifierKind: 'SET_VALUE' as const,
-                        scope: 'GLOBAL' as const,
-                        selectionKind: 'GRANTED' as const,
-                        payload: { amount: reactionCount },
-                        order: 1
-                      }
-                    ]
+            results: [
+              {
+                id: `${testUuid(0xf40 + index * 0x10)}__result`,
+                order: 1,
+                resultKind: 'SEQUENCE' as const,
+                duration: {
+                  id: testUuid(0xf41 + index * 0x10),
+                  durationKind: 'ROUND' as const,
+                  amount: 1
+                },
+                lifecycle: {
+                  turnAnchor: { actor: 'TARGET' as const, boundary: 'START_OF_TURN' as const }
+                },
+                outcomes: [
+                  {
+                    id: testUuid(0xf42 + index * 0x10),
+                    effectKind: 'APPLY_GRANT' as const,
+                    grants: {
+                      modifiers: [
+                        {
+                          id: testUuid(0xf43 + index * 0x10),
+                          grantKind: 'MODIFIER_GRANT' as const,
+                          valueDomainCode: 'REACTION_COUNT' as const,
+                          domain: {},
+                          modifierKind: 'SET_VALUE' as const,
+                          scope: 'GLOBAL' as const,
+                          selectionKind: 'GRANTED' as const,
+                          payload: { amount: reactionCount },
+                          order: 1
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }))
         ]
       }

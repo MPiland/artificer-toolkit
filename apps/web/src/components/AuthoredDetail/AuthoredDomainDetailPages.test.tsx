@@ -91,25 +91,28 @@ const spellResponse: NonNullable<SpellResponseDto> = {
             pathCode: 'ON_USE',
             groupType: 'SINGLE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: 'spell-sea-step-result',
-              resultKind: 'SINGLE',
-              duration: {
-                id: 'spell-sea-step-duration',
-                durationKind: 'MINUTE',
-                amount: 1
-              },
-              outcomes: [
-                {
-                  id: 'spell-sea-step-outcome',
-                  effectKind: 'DAMAGE',
-                  damageTypeId: 'damage-acid',
-                  valueKind: 'DICE',
-                  scalingKind: 'NONE',
-                  diceConfig: '1d6'
-                }
-              ]
-            }
+            results: [
+              {
+                id: 'spell-sea-step-result',
+                order: 1,
+                resultKind: 'SINGLE',
+                duration: {
+                  id: 'spell-sea-step-duration',
+                  durationKind: 'MINUTE',
+                  amount: 1
+                },
+                outcomes: [
+                  {
+                    id: 'spell-sea-step-outcome',
+                    effectKind: 'DAMAGE',
+                    damageTypeId: 'damage-acid',
+                    valueKind: 'DICE',
+                    scalingKind: 'NONE',
+                    diceConfig: '1d6'
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
@@ -344,20 +347,23 @@ const brassDragonResponse: NonNullable<CreatureResponseDto> = {
                 pathCode: 'ON_HIT',
                 groupType: 'SINGLE',
                 selectionKind: 'FIXED',
-                resultBlock: {
-                  id: 'bite-result',
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: 'bite-damage',
-                      effectKind: 'DAMAGE',
-                      damageTypeId: 'piercing',
-                      valueKind: 'DICE',
-                      scalingKind: 'NONE',
-                      diceConfig: '2d10'
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    id: 'bite-result',
+                    order: 1,
+                    resultKind: 'SINGLE',
+                    outcomes: [
+                      {
+                        id: 'bite-damage',
+                        effectKind: 'DAMAGE',
+                        damageTypeId: 'piercing',
+                        valueKind: 'DICE',
+                        scalingKind: 'NONE',
+                        diceConfig: '2d10'
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

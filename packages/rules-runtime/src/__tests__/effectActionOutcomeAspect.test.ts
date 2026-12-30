@@ -84,21 +84,23 @@ function action(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: testUuid(0x15d03),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: testUuid(0x15d04),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: FIRE_ID,
-              valueKind: 'FIXED',
-              scalingKind: 'NONE',
-              amount: 3
-            }
-          ],
-          ...block
-        },
+        results: [
+          {
+            id: testUuid(0x15d03),
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: testUuid(0x15d04),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: FIRE_ID,
+                valueKind: 'FIXED',
+                scalingKind: 'NONE',
+                amount: 3
+              }
+            ],
+            ...block
+          }
+        ],
         ...path
       }
     ]

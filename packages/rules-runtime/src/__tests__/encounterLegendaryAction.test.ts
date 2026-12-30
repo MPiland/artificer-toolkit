@@ -102,36 +102,38 @@ function standInLegendaryActions(ruling: boolean): typeof srdLegendaryActions {
                 groupType: 'SINGLE' as const,
                 originKind: 'SOURCE' as const,
                 selectionKind: 'FIXED' as const,
-                resultBlock: {
-                  id: `${effect.id}-use__result`,
-                  resultKind: 'SINGLE' as const,
-                  ...(ruling && {
-                    duration: {
-                      id: `${effect.id}-duration`,
-                      durationKind: 'DAY' as const,
-                      amount: 30
-                    }
-                  }),
-                  outcomes: [
-                    ruling
-                      ? {
-                          // A held ruling's outcome id is a UUID, which the effect id's suffix is not.
-                          id: testUuid(0xb100 + (rulingOrdinal += 1)),
-                          effectKind: 'MANUAL_ADJUDICATION' as const,
-                          label: 'Judge the Curse',
-                          reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                          instructions: 'The GM rules on the lingering curse.'
-                        }
-                      : {
-                          id: `${effect.id}-use`,
-                          effectKind: 'DAMAGE' as const,
-                          damageTypeId: srdDamageTypeId('Fire'),
-                          valueKind: 'FIXED' as const,
-                          scalingKind: 'NONE' as const,
-                          amount: 1
-                        }
-                  ]
-                }
+                results: [
+                  {
+                    id: `${effect.id}-use__result`,
+                    resultKind: 'SINGLE' as const,
+                    ...(ruling && {
+                      duration: {
+                        id: `${effect.id}-duration`,
+                        durationKind: 'DAY' as const,
+                        amount: 30
+                      }
+                    }),
+                    outcomes: [
+                      ruling
+                        ? {
+                            // A held ruling's outcome id is a UUID, which the effect id's suffix is not.
+                            id: testUuid(0xb100 + (rulingOrdinal += 1)),
+                            effectKind: 'MANUAL_ADJUDICATION' as const,
+                            label: 'Judge the Curse',
+                            reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                            instructions: 'The GM rules on the lingering curse.'
+                          }
+                        : {
+                            id: `${effect.id}-use`,
+                            effectKind: 'DAMAGE' as const,
+                            damageTypeId: srdDamageTypeId('Fire'),
+                            valueKind: 'FIXED' as const,
+                            scalingKind: 'NONE' as const,
+                            amount: 1
+                          }
+                    ]
+                  }
+                ]
               }
             ]
           }

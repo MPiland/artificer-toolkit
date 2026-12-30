@@ -49,12 +49,15 @@ function lastingRow(order: number, from: number, to: number, condition: string):
     order,
     rollRange: [from, to],
     resolutionKind: 'RESULT',
-    resultBlock: {
-      id: idFor(0x20 + order),
-      resultKind: 'SINGLE',
-      duration: { id: idFor(0x30 + order), durationKind: 'ROUND', amount: 1 },
-      outcomes: [{ id: idFor(0x40 + order), effectKind: 'CONDITION', conditionId: condition }]
-    }
+    resultBlocks: [
+      {
+        id: idFor(0x20 + order),
+        order: 1,
+        resultKind: 'SINGLE',
+        duration: { id: idFor(0x30 + order), durationKind: 'ROUND', amount: 1 },
+        outcomes: [{ id: idFor(0x40 + order), effectKind: 'CONDITION', conditionId: condition }]
+      }
+    ]
   }
 }
 
@@ -102,20 +105,23 @@ function chromaticBurst(): SpellAuthored {
                 order: 3,
                 rollRange: [5, 5],
                 resolutionKind: 'RESULT',
-                resultBlock: {
-                  id: idFor(0x23),
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: idFor(0x43),
-                      effectKind: 'DAMAGE',
-                      damageTypeId: FIRE,
-                      valueKind: 'DICE',
-                      scalingKind: 'NONE',
-                      diceConfig: '4d6'
-                    }
-                  ]
-                }
+                resultBlocks: [
+                  {
+                    id: idFor(0x23),
+                    order: 1,
+                    resultKind: 'SINGLE',
+                    outcomes: [
+                      {
+                        id: idFor(0x43),
+                        effectKind: 'DAMAGE',
+                        damageTypeId: FIRE,
+                        valueKind: 'DICE',
+                        scalingKind: 'NONE',
+                        diceConfig: '4d6'
+                      }
+                    ]
+                  }
+                ]
               },
               {
                 id: idFor(0x14),

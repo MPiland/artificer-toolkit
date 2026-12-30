@@ -9,7 +9,7 @@ const path = {
   pathCode: 'ON_HIT',
   groupType: 'SINGLE',
   selectionKind: 'FIXED',
-  resultBlock: { id: `${id}-result`, resultKind: 'SINGLE', outcomes: [] }
+  results: [{ id: `${id}-result`, order: 1, resultKind: 'SINGLE', outcomes: [] }]
 }
 
 function effect(triggerCode: string, extra: Record<string, unknown>, paths: unknown[] = []) {

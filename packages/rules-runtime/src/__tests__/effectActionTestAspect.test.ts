@@ -79,20 +79,23 @@ function action(change: Partial<Record<string, unknown>>, pathCode: string): Eff
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: testUuid(0x15b04),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: testUuid(0x15b05),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: FIRE_ID,
-              valueKind: 'FIXED',
-              scalingKind: 'NONE',
-              amount: 3
-            }
-          ]
-        }
+        results: [
+          {
+            id: testUuid(0x15b04),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: testUuid(0x15b05),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: FIRE_ID,
+                valueKind: 'FIXED',
+                scalingKind: 'NONE',
+                amount: 3
+              }
+            ]
+          }
+        ]
       }
     ]
   } as EffectAuthored

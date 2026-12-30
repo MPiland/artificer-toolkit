@@ -46,20 +46,23 @@ describe('resolveEquipmentAuthored', () => {
               pathCode: 'ON_HIT',
               groupType: 'SINGLE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: 'parent-path-1__result',
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: 'parent-outcome-1',
-                    effectKind: 'DAMAGE',
-                    damageTypeId: 'slashing',
-                    valueKind: 'FIXED',
-                    scalingKind: 'NONE',
-                    amount: 8
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: 'parent-path-1__result',
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: 'parent-outcome-1',
+                      effectKind: 'DAMAGE',
+                      damageTypeId: 'slashing',
+                      valueKind: 'FIXED',
+                      scalingKind: 'NONE',
+                      amount: 8
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

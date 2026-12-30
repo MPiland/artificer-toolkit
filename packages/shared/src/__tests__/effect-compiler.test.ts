@@ -67,27 +67,30 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_SAVE_FAIL,
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: 'repeat-roll-influence-result',
-            resultKind: 'SEQUENCE',
-            outcomes: [
-              {
-                id: 'repeat-roll-influence-follow-up',
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END',
-                [name]: policy,
-                savingThrow: {
-                  id: 'repeat-roll-influence-follow-up-save',
-                  dcMethod: 'FIXED_DC',
-                  abilityDefinitionId: '00000000-0000-4000-8000-000000000001',
-                  baseDc: 10
-                },
-                attempts: { kind: 'ONCE', repeatOnFailure: true },
-                onSuccess: { kind: 'END' },
-                onFailure: { kind: 'CONTINUE' }
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'repeat-roll-influence-result',
+              order: 1,
+              resultKind: 'SEQUENCE',
+              outcomes: [
+                {
+                  id: 'repeat-roll-influence-follow-up',
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END',
+                  [name]: policy,
+                  savingThrow: {
+                    id: 'repeat-roll-influence-follow-up-save',
+                    dcMethod: 'FIXED_DC',
+                    abilityDefinitionId: '00000000-0000-4000-8000-000000000001',
+                    baseDc: 10
+                  },
+                  attempts: { kind: 'ONCE', repeatOnFailure: true },
+                  onSuccess: { kind: 'END' },
+                  onFailure: { kind: 'CONTINUE' }
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -118,28 +121,31 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'canonical-damage-result',
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: 'canonical-damage-outcome',
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: 'canonical-damage-type',
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig: '1d6',
-                bonuses: [
-                  {
-                    id: 'canonical-damage-bonus',
-                    bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                    ability: 'STRENGTH',
-                    order: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'canonical-damage-result',
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: 'canonical-damage-outcome',
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: 'canonical-damage-type',
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '1d6',
+                  bonuses: [
+                    {
+                      id: 'canonical-damage-bonus',
+                      bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                      ability: 'STRENGTH',
+                      order: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -166,20 +172,23 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_HIT,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'weapon-type-rider-result',
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: 'weapon-type-rider-outcome',
-                effectKind: EFFECT_KIND.DAMAGE,
-                usesTriggeringWeaponDamageType: true,
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig: '1d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'weapon-type-rider-result',
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: 'weapon-type-rider-outcome',
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  usesTriggeringWeaponDamageType: true,
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '1d6'
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -209,17 +218,20 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'resource-use-result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: 'resource-use-outcome',
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: 'resource-use-condition'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'resource-use-result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: 'resource-use-outcome',
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: 'resource-use-condition'
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -252,40 +264,46 @@ describe('effect compiler', () => {
           selectionKind: 'ROLL_TABLE' as const,
           dieConfig: 'd6',
           rollTableKind: PATH_ROLL_TABLE_KIND.EXACT,
-          rows: [
+          results: [
             {
               id: 'slowed',
               order: 1,
               rollValue: 1,
               resolutionKind: 'RESULT',
-              resultBlock: {
-                id: 'slowed__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: 'slowed',
-                    effectKind: EFFECT_KIND.CONDITION,
-                    conditionId: 'slowed'
-                  }
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: 'slowed__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: 'slowed',
+                      effectKind: EFFECT_KIND.CONDITION,
+                      conditionId: 'slowed'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: 'poisoned',
               order: 2,
               rollValue: 2,
               resolutionKind: 'RESULT',
-              resultBlock: {
-                id: 'poisoned__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: 'poisoned',
-                    effectKind: EFFECT_KIND.CONDITION,
-                    conditionId: 'poisoned'
-                  }
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: 'poisoned__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: 'poisoned',
+                      effectKind: EFFECT_KIND.CONDITION,
+                      conditionId: 'poisoned'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -360,34 +378,37 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_CAST,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'shield-buff__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: 'shield-buff',
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      id: 'shield-ac',
-                      order: 1,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      valueDomainCode: 'ARMOR_CLASS',
-                      domain: {},
-                      modifierKind: 'BONUS',
-                      scope: 'GLOBAL',
-                      payload: {
-                        valueKind: 'FIXED',
-                        amount: 5
+          results: [
+            {
+              id: 'shield-buff__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: 'shield-buff',
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        id: 'shield-ac',
+                        order: 1,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        valueDomainCode: 'ARMOR_CLASS',
+                        domain: {},
+                        modifierKind: 'BONUS',
+                        scope: 'GLOBAL',
+                        payload: {
+                          valueKind: 'FIXED',
+                          amount: 5
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         },
         {
           id: 'shield-rule',
@@ -395,19 +416,22 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_CAST,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'shield-rule__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: 'shield-rule',
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve shield rule',
-                reasonCode: 'NARRATIVE_JUDGMENT',
-                instructions: 'Apply the remaining shield rule as written.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'shield-rule__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: 'shield-rule',
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve shield rule',
+                  reasonCode: 'NARRATIVE_JUDGMENT',
+                  instructions: 'Apply the remaining shield rule as written.'
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -491,27 +515,30 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'second-wind-heal__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: 'second-wind-heal',
-                effectKind: EFFECT_KIND.HEAL,
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '1d10',
-                bonuses: [
-                  {
-                    id: 'second-wind-fighter-level',
-                    bonusKind: 'CLASS_LEVEL',
-                    classId: 'fighter',
-                    order: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'second-wind-heal__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: 'second-wind-heal',
+                  effectKind: EFFECT_KIND.HEAL,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '1d10',
+                  bonuses: [
+                    {
+                      id: 'second-wind-fighter-level',
+                      bonusKind: 'CLASS_LEVEL',
+                      classId: 'fighter',
+                      order: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -556,19 +583,22 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_HIT,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'choice-copy-direct__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: 'choice-copy-direct-entry',
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve direct choice',
-                reasonCode: 'NARRATIVE_JUDGMENT',
-                instructions: 'Resolve the authored direct choice.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'choice-copy-direct__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: 'choice-copy-direct-entry',
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve direct choice',
+                  reasonCode: 'NARRATIVE_JUDGMENT',
+                  instructions: 'Resolve the authored direct choice.'
+                }
+              ]
+            }
+          ]
         },
         {
           id: 'choice-copy-roll',
@@ -578,25 +608,28 @@ describe('effect compiler', () => {
           selectionKind: 'ROLL_TABLE' as const,
           dieConfig: '1d4',
           rollTableKind: PATH_ROLL_TABLE_KIND.EXACT,
-          rows: [
+          results: [
             {
               id: 'choice-copy-roll-entry',
               order: 1,
               rollValue: 1,
               resolutionKind: 'RESULT',
-              resultBlock: {
-                id: 'choice-copy-roll-entry__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: 'choice-copy-roll-entry',
-                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Resolve rolled choice',
-                    reasonCode: 'NARRATIVE_JUDGMENT',
-                    instructions: 'Resolve the authored rolled choice.'
-                  }
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: 'choice-copy-roll-entry__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: 'choice-copy-roll-entry',
+                      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Resolve rolled choice',
+                      reasonCode: 'NARRATIVE_JUDGMENT',
+                      instructions: 'Resolve the authored rolled choice.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -672,21 +705,24 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'find-familiar-path__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: 'find-familiar-duration',
-              durationKind: 'UNTIL_DISPELLED'
-            },
-            outcomes: [
-              {
-                id: 'find-familiar-path',
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: 'CREATURE'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'find-familiar-path__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: 'find-familiar-duration',
+                durationKind: 'UNTIL_DISPELLED'
+              },
+              outcomes: [
+                {
+                  id: 'find-familiar-path',
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: 'CREATURE'
+                }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -723,42 +759,45 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'arcane-hand-path__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: 'arcane-hand-entry',
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: 'SUMMON',
-                statBlock: {
-                  size: 'LARGE',
-                  armorClass: {
-                    kind: NUMERIC_EXPR_CODE.FIXED,
-                    value: 20
-                  },
-                  hitPoints: {
-                    kind: NUMERIC_EXPR_CODE.HIT_POINT_MAXIMUM
-                  },
-                  speeds: [
-                    {
-                      speedId: 'arcane-hand-speed',
-                      amount: 60,
-                      unit: 'FEET'
-                    }
-                  ],
-                  abilityScores: {
-                    STRENGTH: {
+          results: [
+            {
+              id: 'arcane-hand-path__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: 'arcane-hand-entry',
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: 'SUMMON',
+                  statBlock: {
+                    size: 'LARGE',
+                    armorClass: {
                       kind: NUMERIC_EXPR_CODE.FIXED,
-                      value: 26
-                    }
-                  },
-                  damageabilityKind: 'INVULNERABLE',
-                  occupiesSpace: true
+                      value: 20
+                    },
+                    hitPoints: {
+                      kind: NUMERIC_EXPR_CODE.HIT_POINT_MAXIMUM
+                    },
+                    speeds: [
+                      {
+                        speedId: 'arcane-hand-speed',
+                        amount: 60,
+                        unit: 'FEET'
+                      }
+                    ],
+                    abilityScores: {
+                      STRENGTH: {
+                        kind: NUMERIC_EXPR_CODE.FIXED,
+                        value: 26
+                      }
+                    },
+                    damageabilityKind: 'INVULNERABLE',
+                    occupiesSpace: true
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     })
@@ -825,26 +864,29 @@ describe('effect compiler', () => {
           pathCode: PATH_CODE.ON_SAVE_FAIL,
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: 'dw-forced-movement__result',
-            resultKind: 'SEQUENCE' as const,
-            lifecycle: {
-              recurringKind: 'NONE',
-              endTriggers: [
-                { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ATTACK_ROLL' },
-                { event: 'LIFECYCLE', timing: 'END', code: 'ON_CAST_SPELL' }
+          results: [
+            {
+              id: 'dw-forced-movement__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              lifecycle: {
+                recurringKind: 'NONE',
+                endTriggers: [
+                  { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ATTACK_ROLL' },
+                  { event: 'LIFECYCLE', timing: 'END', code: 'ON_CAST_SPELL' }
+                ]
+              },
+              outcomes: [
+                {
+                  id: 'dw-forced-movement',
+                  effectKind: EFFECT_KIND.FORCED_MOVEMENT,
+                  direction: FORCED_MOVEMENT_DIRECTION.AWAY_FROM_SOURCE,
+                  distanceMode: 'UP_TO_SPEED',
+                  actionEconomy: FORCED_MOVEMENT_ACTION_ECONOMY.REACTION
+                }
               ]
-            },
-            outcomes: [
-              {
-                id: 'dw-forced-movement',
-                effectKind: EFFECT_KIND.FORCED_MOVEMENT,
-                direction: FORCED_MOVEMENT_DIRECTION.AWAY_FROM_SOURCE,
-                distanceMode: 'UP_TO_SPEED',
-                actionEconomy: FORCED_MOVEMENT_ACTION_ECONOMY.REACTION
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     })
@@ -908,12 +950,15 @@ describe('hit-point gate and tiers (SPELLS-4.T2i)', () => {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: 'gated-result',
-            resultKind: 'SINGLE',
-            gate: { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 },
-            outcomes: [kill]
-          }
+          results: [
+            {
+              id: 'gated-result',
+              order: 1,
+              resultKind: 'SINGLE',
+              gate: { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 },
+              outcomes: [kill]
+            }
+          ]
         }
       ]
     })
@@ -942,12 +987,15 @@ describe('hit-point gate and tiers (SPELLS-4.T2i)', () => {
           pathCode: PATH_CODE.PASSIVE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: 'regen-result',
-            resultKind: 'SINGLE',
-            gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
-            outcomes: [heal]
-          }
+          results: [
+            {
+              id: 'regen-result',
+              order: 1,
+              resultKind: 'SINGLE',
+              gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
+              outcomes: [heal]
+            }
+          ]
         }
       ]
     })
@@ -973,12 +1021,15 @@ describe('hit-point gate and tiers (SPELLS-4.T2i)', () => {
           pathCode: PATH_CODE.ON_HIT,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: 'slay-result',
-            resultKind: 'SINGLE',
-            gate,
-            outcomes: [kill]
-          }
+          results: [
+            {
+              id: 'slay-result',
+              order: 1,
+              resultKind: 'SINGLE',
+              gate,
+              outcomes: [kill]
+            }
+          ]
         }
       ]
     })
@@ -998,18 +1049,20 @@ describe('hit-point gate and tiers (SPELLS-4.T2i)', () => {
           pathCode: PATH_CODE.ON_USE,
           groupType: PATH_GROUP_TYPE.SINGLE,
           selectionKind: 'HIT_POINT_TIERS',
-          rows: [
+          results: [
             {
               id: 'low',
               order: 1,
               atMost: 20,
-              resultBlock: { id: 'low-result', resultKind: 'SINGLE', outcomes: [kill] }
+              resultBlocks: [{ id: 'low-result', order: 1, resultKind: 'SINGLE', outcomes: [kill] }]
             },
             {
               id: 'high',
               order: 2,
               atMost: 30,
-              resultBlock: { id: 'high-result', resultKind: 'SINGLE', outcomes: [kill] }
+              resultBlocks: [
+                { id: 'high-result', order: 1, resultKind: 'SINGLE', outcomes: [kill] }
+              ]
             }
           ]
         }

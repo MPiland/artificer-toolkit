@@ -93,22 +93,25 @@ function roaringOgre(): CreatureAuthored {
                 groupType: 'SINGLE' as const,
                 originKind: 'SOURCE' as const,
                 selectionKind: 'FIXED' as const,
-                resultBlock: {
-                  id: testUuid(0x5115),
-                  resultKind: 'SINGLE' as const,
-                  duration: { id: testUuid(0x5116), durationKind: 'ROUND' as const, amount: 1 },
-                  lifecycle: {
-                    turnAnchor: { actor: 'SOURCE' as const, boundary: 'END_OF_TURN' as const }
-                  },
-                  outcomes: [
-                    {
-                      id: testUuid(0x5117),
-                      effectKind: 'CONDITION' as const,
-                      conditionId: FRIGHTENED,
-                      recordsSource: true
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    id: testUuid(0x5115),
+                    order: 1,
+                    resultKind: 'SINGLE' as const,
+                    duration: { id: testUuid(0x5116), durationKind: 'ROUND' as const, amount: 1 },
+                    lifecycle: {
+                      turnAnchor: { actor: 'SOURCE' as const, boundary: 'END_OF_TURN' as const }
+                    },
+                    outcomes: [
+                      {
+                        id: testUuid(0x5117),
+                        effectKind: 'CONDITION' as const,
+                        conditionId: FRIGHTENED,
+                        recordsSource: true
+                      }
+                    ]
+                  }
+                ]
               },
               {
                 id: testUuid(0x5118),
@@ -117,12 +120,15 @@ function roaringOgre(): CreatureAuthored {
                 groupType: 'SINGLE' as const,
                 originKind: 'SOURCE' as const,
                 selectionKind: 'FIXED' as const,
-                resultBlock: {
-                  id: testUuid(0x5119),
-                  resultKind: 'SINGLE' as const,
-                  duration: { id: testUuid(0x511a), durationKind: 'HOUR' as const, amount: 1 },
-                  outcomes: [{ id: testUuid(0x511b), effectKind: 'SOURCE_IMMUNITY' as const }]
-                }
+                results: [
+                  {
+                    id: testUuid(0x5119),
+                    order: 1,
+                    resultKind: 'SINGLE' as const,
+                    duration: { id: testUuid(0x511a), durationKind: 'HOUR' as const, amount: 1 },
+                    outcomes: [{ id: testUuid(0x511b), effectKind: 'SOURCE_IMMUNITY' as const }]
+                  }
+                ]
               }
             ]
           }

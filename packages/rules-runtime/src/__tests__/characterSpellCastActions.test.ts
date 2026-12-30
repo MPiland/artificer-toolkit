@@ -331,51 +331,54 @@ const HYPNOTIC_PATTERN_FROM_CORE_OPTIONS = {
           groupType: 'SINGLE',
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0x3105),
-            resultKind: 'SINGLE',
-            duration: { id: testUuid(0x3106), durationKind: 'MINUTE', amount: 1 },
-            lifecycle: {
-              endTriggers: [
-                { event: 'DAMAGE_TAKEN', by: 'ANYONE' },
+          results: [
+            {
+              id: testUuid(0x3105),
+              order: 1,
+              resultKind: 'SINGLE',
+              duration: { id: testUuid(0x3106), durationKind: 'MINUTE', amount: 1 },
+              lifecycle: {
+                endTriggers: [
+                  { event: 'DAMAGE_TAKEN', by: 'ANYONE' },
+                  {
+                    event: 'ACTION_USED_ON_HOLDER',
+                    actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  event: 'ACTION_USED_ON_HOLDER',
-                  actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                  id: testUuid(0x3107),
+                  effectKind: 'CONDITION',
+                  conditionId: conditionId('CHARMED')
+                },
+                {
+                  id: testUuid(0x3108),
+                  effectKind: 'CONDITION',
+                  conditionId: conditionId('INCAPACITATED')
+                },
+                {
+                  id: testUuid(0x3109),
+                  effectKind: 'APPLY_GRANT',
+                  grants: {
+                    modifiers: [
+                      {
+                        id: testUuid(0x310a),
+                        grantKind: 'MODIFIER_GRANT',
+                        valueDomainCode: 'SPEED',
+                        domain: {},
+                        modifierKind: 'MULTIPLY',
+                        scope: 'GLOBAL',
+                        selectionKind: 'GRANTED',
+                        payload: { numerator: 0, denominator: 1 },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: testUuid(0x3107),
-                effectKind: 'CONDITION',
-                conditionId: conditionId('CHARMED')
-              },
-              {
-                id: testUuid(0x3108),
-                effectKind: 'CONDITION',
-                conditionId: conditionId('INCAPACITATED')
-              },
-              {
-                id: testUuid(0x3109),
-                effectKind: 'APPLY_GRANT',
-                grants: {
-                  modifiers: [
-                    {
-                      id: testUuid(0x310a),
-                      grantKind: 'MODIFIER_GRANT',
-                      valueDomainCode: 'SPEED',
-                      domain: {},
-                      modifierKind: 'MULTIPLY',
-                      scope: 'GLOBAL',
-                      selectionKind: 'GRANTED',
-                      payload: { numerator: 0, denominator: 1 },
-                      order: 1
-                    }
-                  ]
-                }
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     }
@@ -411,28 +414,31 @@ const CONTACT_OTHER_PLANE_FROM_CORE_OPTIONS = {
           groupType: 'SEQUENTIAL',
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0x3305),
-            resultKind: 'SEQUENCE',
-            lifecycle: {
-              endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_LONG_REST' }]
-            },
-            outcomes: [
-              {
-                id: testUuid(0x3306),
-                effectKind: 'DAMAGE',
-                damageTypeId: SRD_DAMAGE_TYPES.find(({ code }) => code === 'PSYCHIC')?.id,
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '6d6'
+          results: [
+            {
+              id: testUuid(0x3305),
+              order: 1,
+              resultKind: 'SEQUENCE',
+              lifecycle: {
+                endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_LONG_REST' }]
               },
-              {
-                id: testUuid(0x3307),
-                effectKind: 'CONDITION',
-                conditionId: conditionId('INCAPACITATED')
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: testUuid(0x3306),
+                  effectKind: 'DAMAGE',
+                  damageTypeId: SRD_DAMAGE_TYPES.find(({ code }) => code === 'PSYCHIC')?.id,
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '6d6'
+                },
+                {
+                  id: testUuid(0x3307),
+                  effectKind: 'CONDITION',
+                  conditionId: conditionId('INCAPACITATED')
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -1260,13 +1266,15 @@ const sequentialPath = (
   groupType: 'SEQUENTIAL',
   originKind: 'SOURCE',
   selectionKind: 'FIXED',
-  resultBlock: {
-    id: testUuid(id + 1),
-    resultKind: 'SEQUENCE',
-    duration: { id: testUuid(id + 2), ...duration },
-    ...(lifecycle && { lifecycle }),
-    outcomes
-  }
+  results: [
+    {
+      id: testUuid(id + 1),
+      resultKind: 'SEQUENCE',
+      duration: { id: testUuid(id + 2), ...duration },
+      ...(lifecycle && { lifecycle }),
+      outcomes
+    }
+  ]
 })
 const advantageOn = (id: number, ability: string) => ({
   id: testUuid(id),
@@ -1373,38 +1381,44 @@ const ENHANCE_ABILITY_FROM_CORE_OPTIONS = touchSpellFromCoreOptions(
       groupType: 'CHOICE',
       originKind: 'SOURCE',
       selectionKind: 'CHOICE',
-      options: [
+      results: [
         {
           id: testUuid(0x3420),
           order: 1,
           label: "Bear's Endurance",
-          resultBlock: {
-            id: testUuid(0x3421),
-            resultKind: 'SEQUENCE',
-            duration: { id: testUuid(0x3422), durationKind: 'HOUR', amount: 1 },
-            outcomes: [
-              advantageOn(0x3423, 'CONSTITUTION'),
-              {
-                id: testUuid(0x3425),
-                effectKind: 'HEAL',
-                temporary: true,
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '2d6'
-              }
-            ]
-          }
+          resultBlocks: [
+            {
+              id: testUuid(0x3421),
+              order: 1,
+              resultKind: 'SEQUENCE',
+              duration: { id: testUuid(0x3422), durationKind: 'HOUR', amount: 1 },
+              outcomes: [
+                advantageOn(0x3423, 'CONSTITUTION'),
+                {
+                  id: testUuid(0x3425),
+                  effectKind: 'HEAL',
+                  temporary: true,
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '2d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: testUuid(0x3430),
           order: 2,
           label: "Bull's Strength",
-          resultBlock: {
-            id: testUuid(0x3431),
-            resultKind: 'SINGLE',
-            duration: { id: testUuid(0x3432), durationKind: 'HOUR', amount: 1 },
-            outcomes: [advantageOn(0x3433, 'STRENGTH')]
-          }
+          resultBlocks: [
+            {
+              id: testUuid(0x3431),
+              order: 1,
+              resultKind: 'SINGLE',
+              duration: { id: testUuid(0x3432), durationKind: 'HOUR', amount: 1 },
+              outcomes: [advantageOn(0x3433, 'STRENGTH')]
+            }
+          ]
         }
       ]
     }
@@ -3063,29 +3077,32 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
         chosenItem,
-        resultBlock: {
-          id: testUuid(0x3711),
-          resultKind: 'SINGLE',
-          duration: { id: testUuid(0x3712), durationKind: 'MINUTE', amount: 1 },
-          // The grant ends when the target lets go of the item it is bound to.
-          lifecycle: {
-            endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CHOSEN_ITEM_RELEASED' }]
-          },
-          outcomes: [
-            {
-              id: testUuid(0x3713),
-              effectKind: 'APPLY_GRANT',
-              bindsChosenItem: true,
-              grants: {
-                modifiers: modifiers.map((modifier, index) => ({
-                  id: testUuid(0x3720 + index),
-                  order: index + 1,
-                  ...(modifier as object)
-                }))
+        results: [
+          {
+            id: testUuid(0x3711),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: testUuid(0x3712), durationKind: 'MINUTE', amount: 1 },
+            // The grant ends when the target lets go of the item it is bound to.
+            lifecycle: {
+              endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CHOSEN_ITEM_RELEASED' }]
+            },
+            outcomes: [
+              {
+                id: testUuid(0x3713),
+                effectKind: 'APPLY_GRANT',
+                bindsChosenItem: true,
+                grants: {
+                  modifiers: modifiers.map((modifier, index) => ({
+                    id: testUuid(0x3720 + index),
+                    order: index + 1,
+                    ...(modifier as object)
+                  }))
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ])
   const SHILLELAGH_MODIFIERS = [

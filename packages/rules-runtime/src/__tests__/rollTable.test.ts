@@ -137,7 +137,7 @@ function tablePath(
     selectionKind: 'ROLL_TABLE',
     rollTableKind: 'RANGE',
     dieConfig: '1d6',
-    rows: RANGE_ROWS,
+    results: RANGE_ROWS,
     ...path
   }
 }
@@ -499,11 +499,14 @@ function sprayWithRowsEmptied(emptied: (order: number) => boolean): SpellAuthore
                       order: tableRow.order,
                       rollValue: tableRow.order,
                       resolutionKind: 'RESULT' as const,
-                      resultBlock: {
-                        id: `${tableRow.id}__result`,
-                        resultKind: 'SINGLE' as const,
-                        outcomes: []
-                      }
+                      resultBlocks: [
+                        {
+                          id: `${tableRow.id}__result`,
+                          order: 1,
+                          resultKind: 'SINGLE' as const,
+                          outcomes: []
+                        }
+                      ]
                     }
                   : tableRow
               )
@@ -678,11 +681,14 @@ describe('a roll table on a test-less action (ATTACK-16.T1c2a)', () => {
       groupType: 'SINGLE',
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: testUuid(0xa134),
-        resultKind: 'SINGLE',
-        outcomes: [{ ...fixedFire, id: testUuid(0xa135) }]
-      }
+      results: [
+        {
+          id: testUuid(0xa134),
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [{ ...fixedFire, id: testUuid(0xa135) }]
+        }
+      ]
     } satisfies SpellEffect['paths'][number]
     expect(() =>
       compileTable({ ...spell, effects: [{ ...effect!, paths: [path!, direct] }] })

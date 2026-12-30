@@ -50,7 +50,7 @@ function homebrewGaze(requirements: unknown[]): CreatureAuthored {
       ...damage,
       id: `${damage.id}-gaze`,
       pathCode: 'ON_SAVE_FAIL',
-      resultBlock: { ...damage.resultBlock, id: `${damage.id}-gaze__result` }
+      results: [{ ...damage.resultBlock, id: `${damage.id}-gaze__result` }]
     }
   ] as typeof effect.paths
   delete (effect.invocation as { savingThrow?: unknown }).savingThrow

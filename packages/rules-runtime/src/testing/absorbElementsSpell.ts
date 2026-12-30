@@ -72,50 +72,53 @@ export function absorbElementsSpell(
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            resultBlock: {
-              id: `${childId(0x212, 1)}__result`,
-              resultKind: 'SINGLE' as const,
-              duration: {
-                id: childId(0x213, 1),
-                durationKind: 'ROUND' as const,
-                amount: 1
-              },
-              lifecycle: {
-                turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
-                endTriggers: [{ event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ATTACK_ROLL' }]
-              },
-              outcomes: [
-                {
-                  id: childId(0x212, 1),
-                  effectKind: EFFECT_KIND.APPLY_GRANT,
-                  grants: {
-                    modifiers: [
-                      {
-                        ...grantShape,
-                        id: childId(0x214, 1),
-                        valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
-                        domain: {},
-                        modifierKind: MODIFIER_KIND.ADD_OPTION,
-                        payload: { damageTypeSource: 'TRIGGER' as const },
-                        order: 1
-                      },
-                      {
-                        ...grantShape,
-                        id: childId(0x215, 1),
-                        valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
-                        domain: { attackDomain: 'MELEE' as const },
-                        modifierKind: MODIFIER_KIND.BONUS,
-                        payload: {
-                          valueKind: 'SPELL_SLOT_LEVEL' as const,
-                          multiplier: ABSORB_ELEMENTS_MELEE_BONUS_PER_LEVEL
+            results: [
+              {
+                id: `${childId(0x212, 1)}__result`,
+                order: 1,
+                resultKind: 'SINGLE' as const,
+                duration: {
+                  id: childId(0x213, 1),
+                  durationKind: 'ROUND' as const,
+                  amount: 1
+                },
+                lifecycle: {
+                  turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
+                  endTriggers: [{ event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ATTACK_ROLL' }]
+                },
+                outcomes: [
+                  {
+                    id: childId(0x212, 1),
+                    effectKind: EFFECT_KIND.APPLY_GRANT,
+                    grants: {
+                      modifiers: [
+                        {
+                          ...grantShape,
+                          id: childId(0x214, 1),
+                          valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
+                          domain: {},
+                          modifierKind: MODIFIER_KIND.ADD_OPTION,
+                          payload: { damageTypeSource: 'TRIGGER' as const },
+                          order: 1
                         },
-                        order: 2
-                      }
-                    ]
+                        {
+                          ...grantShape,
+                          id: childId(0x215, 1),
+                          valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
+                          domain: { attackDomain: 'MELEE' as const },
+                          modifierKind: MODIFIER_KIND.BONUS,
+                          payload: {
+                            valueKind: 'SPELL_SLOT_LEVEL' as const,
+                            multiplier: ABSORB_ELEMENTS_MELEE_BONUS_PER_LEVEL
+                          },
+                          order: 2
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }
         ]
       }

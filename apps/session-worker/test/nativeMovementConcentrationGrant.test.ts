@@ -95,33 +95,36 @@ const reactionWard: ClassFeature = (() => {
             groupType: 'SEQUENTIAL' as const,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            resultBlock: {
-              id: `${testUuid(0xe103)}__result`,
-              resultKind: 'SEQUENCE' as const,
-              maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
-              duration: { id: testUuid(0xe104), durationKind: 'MINUTE' as const, amount: 1 },
-              outcomes: [
-                {
-                  id: testUuid(0xe105),
-                  effectKind: 'APPLY_GRANT' as const,
-                  grants: {
-                    modifiers: [
-                      {
-                        id: testUuid(0xe106),
-                        grantKind: 'MODIFIER_GRANT' as const,
-                        valueDomainCode: 'ARMOR_CLASS' as const,
-                        domain: {},
-                        modifierKind: 'BONUS' as const,
-                        scope: 'GLOBAL' as const,
-                        selectionKind: 'GRANTED' as const,
-                        payload: { valueKind: 'FIXED' as const, amount: 2 },
-                        order: 1
-                      }
-                    ]
+            results: [
+              {
+                id: `${testUuid(0xe103)}__result`,
+                order: 1,
+                resultKind: 'SEQUENCE' as const,
+                maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
+                duration: { id: testUuid(0xe104), durationKind: 'MINUTE' as const, amount: 1 },
+                outcomes: [
+                  {
+                    id: testUuid(0xe105),
+                    effectKind: 'APPLY_GRANT' as const,
+                    grants: {
+                      modifiers: [
+                        {
+                          id: testUuid(0xe106),
+                          grantKind: 'MODIFIER_GRANT' as const,
+                          valueDomainCode: 'ARMOR_CLASS' as const,
+                          domain: {},
+                          modifierKind: 'BONUS' as const,
+                          scope: 'GLOBAL' as const,
+                          selectionKind: 'GRANTED' as const,
+                          payload: { valueKind: 'FIXED' as const, amount: 2 },
+                          order: 1
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }
         ]
       }
