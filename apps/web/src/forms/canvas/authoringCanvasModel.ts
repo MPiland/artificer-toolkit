@@ -91,7 +91,15 @@ export type CanvasRow = {
     join: (kind: string | undefined) => CanvasSlot | undefined
     /** The list of blocks that takes another one for an effect no block accepts. */
     grow: () => CanvasSlot | undefined
+    /** Other shapes the result's record can take, offered until it has one. */
+    shapes?: CanvasShapes
   }
+}
+
+export type CanvasShapes = {
+  path: string
+  label: string
+  options: readonly { value: string; label: string; description?: string }[]
 }
 
 export type CanvasRemoval = {

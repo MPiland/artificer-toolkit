@@ -28,7 +28,7 @@ export const fixtureNodeRuntimeClient = {
   }
 }
 
-function createFixtureQueryClient() {
+export function createFixtureQueryClient() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryDefaults(['convexQuery'], {
     queryFn: async ({ queryKey }) =>

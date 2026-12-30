@@ -20,7 +20,8 @@ import {
   ROLLED_DIE_TIMING_OPTIONS,
   SCALING_AMOUNT_OPTIONS,
   SHAPE_KIND_OPTIONS,
-  VALUE_DOMAIN_OPTIONS
+  VALUE_DOMAIN_OPTIONS,
+  IDLE_TURN_END_CODE
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
 import { EFFECT_ID_NODE_MAP, EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
@@ -1188,9 +1189,10 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           {
             kind: 'DATA',
             relationship: table('effect_end_events', {
-              selectColumns: ['id', 'label', 'description']
+              selectColumns: ['id', 'label', 'description'],
+              where: (col) => col('id').in([IDLE_TURN_END_CODE])
             }),
-            // The list offers end events, and publication takes any lifecycle code.
+            // Only an idle turn is exempted at the table; a stored code of another kind is kept.
             preserveUnknownOptions: true
           },
           {

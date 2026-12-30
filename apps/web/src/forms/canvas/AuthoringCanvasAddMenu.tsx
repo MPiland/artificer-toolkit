@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import * as selectStyles from '#ui/primitives/Select/Select.css'
-import { findScopeNode, type CanvasSlot } from './authoringCanvasModel'
+import { findScopeNode, type CanvasShapes, type CanvasSlot } from './authoringCanvasModel'
 import { getCanvasPartIcon } from './canvasPartIcons'
 import { createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
@@ -16,7 +16,9 @@ type AuthoringCanvasAddMenuProps = {
   label: string
   onAdd: (slot: CanvasSlot, kind?: string) => void
   onOpenedChange: (opened: boolean) => void
+  onShape?: (shape: Record<string, string>) => void
   opened: boolean
+  shapes?: CanvasShapes
   /** The row already has something on it, so another is the lesser action. */
   quiet: boolean
   slots: readonly CanvasSlot[]
@@ -29,8 +31,10 @@ export function AuthoringCanvasAddMenu({
   label,
   onAdd,
   onOpenedChange,
+  onShape,
   opened,
   quiet,
+  shapes,
   slots,
   systemId
 }: AuthoringCanvasAddMenuProps) {
@@ -45,10 +49,15 @@ export function AuthoringCanvasAddMenu({
       withinPortal
       classNames={{ dropdown: selectStyles.dropdown, option: selectStyles.option }}
       onOptionSubmit={(value) => {
-        const { fieldName, kind } = JSON.parse(value) as { fieldName: string; kind?: string }
+        const { fieldName, kind, shape } = JSON.parse(value) as {
+          fieldName?: string
+          kind?: string
+          shape?: string
+        }
         const slot = slots.find((candidate) => candidate.fieldName === fieldName)
         onOpenedChange(false)
         if (slot) onAdd(slot, kind)
+        if (shapes && shape) onShape?.({ [shapes.path]: shape })
       }}
     >
       <Combobox.Target withAriaAttributes={false}>
@@ -67,7 +76,9 @@ export function AuthoringCanvasAddMenu({
         </button>
       </Combobox.Target>
       <Combobox.Dropdown>
-        {opened ? <AddMenuOptions label={label} slots={slots} systemId={systemId} /> : null}
+        {opened ? (
+          <AddMenuOptions label={label} shapes={shapes} slots={slots} systemId={systemId} />
+        ) : null}
       </Combobox.Dropdown>
     </Combobox>
   )
@@ -75,9 +86,10 @@ export function AuthoringCanvasAddMenu({
 
 function AddMenuOptions({
   label: menuLabel,
+  shapes,
   slots,
   systemId
-}: Pick<AuthoringCanvasAddMenuProps, 'label' | 'slots' | 'systemId'>) {
+}: Pick<AuthoringCanvasAddMenuProps, 'label' | 'shapes' | 'slots' | 'systemId'>) {
   const [search, setSearch] = useState('')
   // Kept for as long as the menu is open: a default part has new ids each time it is built.
   const [requests] = useState(() =>
@@ -125,6 +137,10 @@ function AddMenuOptions({
     const firstOther = matches.findIndex((part) => rank(part.kind) === usual.length)
     return matches.length ? [{ slot, parts: matches, firstOther }] : []
   })
+  const otherShapes =
+    shapes?.options.filter((option) =>
+      `${option.label} ${option.description ?? ''}`.toLocaleLowerCase().includes(terms)
+    ) ?? []
 
   return (
     <>
@@ -165,7 +181,21 @@ function AddMenuOptions({
             })}
           </Combobox.Group>
         ))}
-        {groups.length ? null : (
+        {shapes && otherShapes.length ? (
+          <Combobox.Group label={shapes.label}>
+            {otherShapes.map(({ description, label, value }) => (
+              <Combobox.Option key={value} value={JSON.stringify({ shape: value })}>
+                <span>
+                  {label}
+                  {description ? (
+                    <span className={styles.menuDescription}>{description}</span>
+                  ) : null}
+                </span>
+              </Combobox.Option>
+            ))}
+          </Combobox.Group>
+        ) : null}
+        {groups.length || otherShapes.length ? null : (
           <Combobox.Empty>
             {results.some((result) => result.isPending) ? (
               <Loader size='sm' aria-label='Loading parts' />

@@ -476,6 +476,19 @@ export function buildAuthoringCanvasGraph({
       })
     }
 
+    const [usual] = Object.entries(group.authoring.part?.usualValues ?? {})
+    const shapeNode = usual && blank && findScopeNode(blank, usual[0].split('.'))
+    const shapes =
+      shapeNode && 'options' in shapeNode
+        ? {
+            path: usual[0],
+            label: shapeNode.label,
+            options: shapeNode.options.flatMap(({ description, disabled, label, value }) =>
+              disabled || value === usual[1] ? [] : [{ description, label, value: String(value) }]
+            )
+          }
+        : undefined
+
     for (const code of codes) {
       const rowId = `${slot.fieldName}:${code}`
       const children: Pending[] = []
@@ -514,7 +527,8 @@ export function buildAuthoringCanvasGraph({
             code,
             records: slot,
             join: (kind) => held.map((entry) => entry.join(kind)).find(Boolean),
-            grow: () => held.map((entry) => entry.grow).find(Boolean)
+            grow: () => held.map((entry) => entry.grow).find(Boolean),
+            shapes: held.length ? undefined : shapes
           }
         },
         children

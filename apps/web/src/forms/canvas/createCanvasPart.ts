@@ -10,7 +10,8 @@ import { fetchNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import {
   createDefaultAuthoringArrayItem,
-  createDefaultAuthoringObjectItem
+  createDefaultAuthoringObjectItem,
+  createEmptyResultBlock
 } from '../rendering/authoringNodeDefaults'
 import {
   getAuthoringFieldValue,
@@ -32,14 +33,22 @@ type CreateCanvasPartOptions = {
   /** The chosen option of the part's kind field, when it has one. */
   kind?: string
   rowCount: number
+  /** How the record is to be, where the author picked that instead of an effect for it. */
+  shape?: Record<string, unknown>
   slot: CanvasSlot
   systemId: string
 }
 
 export function createDefaultCanvasPart({ group }: CanvasSlot, rowCount: number) {
-  return group.groupKind === 'ARRAY'
-    ? createDefaultAuthoringArrayItem(group, rowCount)
-    : createDefaultAuthoringObjectItem(group)
+  const item =
+    group.groupKind === 'ARRAY'
+      ? createDefaultAuthoringArrayItem(group, rowCount)
+      : createDefaultAuthoringObjectItem(group)
+  const { applies, usualValues } = group.authoring.part ?? {}
+  // A record built for the effects an author picks holds them in its usual shape, in a first block.
+  return applies && usualValues
+    ? { ...item, ...usualValues, [applies.list]: [createEmptyResultBlock(1)] }
+    : item
 }
 
 /** Builds a new part of the chosen kind, holding only what the node map allows for that kind. */
@@ -48,11 +57,17 @@ export async function createCanvasPart({
   kind,
   queryClient,
   rowCount,
+  shape,
   slot,
   systemId
 }: CreateCanvasPartOptions): Promise<Record<string, unknown>> {
   const { context, group } = slot
-  const defaults = createDefaultCanvasPart(slot, rowCount)
+  const usual = createDefaultCanvasPart(slot, rowCount)
+  // Another shape holds its own list, so it starts without the usual one's first block.
+  const defaults =
+    shape && group.authoring.part?.applies
+      ? { ...usual, [group.authoring.part.applies.list]: [], ...shape }
+      : usual
   const kindPath = group.authoring.part?.kindPath
   const kindFieldName = kindPath && toAuthoringFieldName(undefined, kindPath)
   const changesKind =
@@ -89,6 +104,7 @@ export async function createCanvasPart({
 /**
  * Fills in the maps that read as the node's own fields, so they are there to be edited. Child
  * parts of a default record were chosen for its default kind, so another kind starts without them.
+ * A row's records are made by adding to the row, so a new part starts with none of them.
  */
 function completeMergedParts({
   dropsChildParts,
@@ -127,7 +143,11 @@ function completeMergedParts({
             values: completed
           })
         : setAuthoringFieldValue(completed, fieldName, createDefaultAuthoringObjectItem(node))
-    } else if (dropsChildParts && isNodePart(node) && node.groupKind === 'ARRAY') {
+    } else if (
+      isNodePart(node) &&
+      node.groupKind === 'ARRAY' &&
+      (dropsChildParts || node.authoring.part.display === 'row')
+    ) {
       completed = setAuthoringFieldValue(completed, fieldName, [])
     }
   }

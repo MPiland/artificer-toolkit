@@ -130,6 +130,7 @@ export type OutcomeNodeMapApi = NodeMapBuildApi<OutcomeNode>
 type ScalarReductionNodeMapApi = NodeMapBuildApi<ScalarReductionAuthored>
 
 /** The columns a select drawn from a System code list shows. */
+const ORIGIN_KINDS = inlineOptions(PATH_ORIGIN_KIND_OPTIONS)
 const CODE_COLUMNS = ['id', 'label', 'description'] as const
 
 const ROLL_TABLE_ROW_RESOLUTION_OPTIONS = [
@@ -2224,6 +2225,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .set(
         'groupType',
         selectSingle(['groupType'], 'Outcome Group', inlineOptions(PATH_GROUP_TYPE_OPTIONS), {
+          ...SYSTEM_FIELD_AUTHORING,
           requiredIf: true
         })
       )
@@ -2240,9 +2242,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       )
       .set(
         'originKind',
-        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS), {
-          section: EFFECT_FIELD_SECTIONS.reach
-        })
+        selectSingle(['originKind'], 'Starts From', ORIGIN_KINDS, SYSTEM_FIELD_AUTHORING)
       )
       .set(
         'restrictions',
@@ -2351,6 +2351,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       .set(
         'groupType',
         selectSingle(['groupType'], 'Outcome Group', inlineOptions(PATH_GROUP_TYPE_OPTIONS), {
+          ...SYSTEM_FIELD_AUTHORING,
           requiredIf: true
         })
       )
@@ -2367,9 +2368,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       )
       .set(
         'originKind',
-        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS), {
-          section: EFFECT_FIELD_SECTIONS.reach
-        })
+        selectSingle(['originKind'], 'Starts From', ORIGIN_KINDS, SYSTEM_FIELD_AUTHORING)
       )
       .set(
         'restrictions',

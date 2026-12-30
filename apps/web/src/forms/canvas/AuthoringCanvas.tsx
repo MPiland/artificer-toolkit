@@ -239,13 +239,14 @@ export const AuthoringCanvas = withForm({
           moveAndRenumberCollectionRows(rows, place.index, toIndex, place.orderPath)
         )
     }
-    const build = (slot: CanvasSlot, kind?: string) => {
+    const build = (slot: CanvasSlot, kind?: string, shape?: Record<string, string>) => {
       const rows = getAuthoringFieldValue(form.state.values, slot.fieldName)
       return createCanvasPart({
         convex,
         kind,
         queryClient,
         rowCount: Array.isArray(rows) ? rows.length : 0,
+        shape,
         slot,
         systemId
       })
@@ -285,6 +286,11 @@ export const AuthoringCanvas = withForm({
         }
         if (!list) throw new Error('No record accepts the new effect.')
         return attachCanvasPart(canvasForm, list, await build(list, kind))
+      })
+    const addShaped = ({ result }: CanvasRow, shape: Record<string, string>) =>
+      change('The part was not added', async () => {
+        const { records, code } = result!
+        return attachCanvasPart(canvasForm, records, await build(records, code, shape))
       })
     // A new effect leaves the record it shares, so that the setting does not reach the others.
     const split = (node: CanvasNode, field: CanvasField) =>
@@ -423,8 +429,10 @@ export const AuthoringCanvas = withForm({
               label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
               onAdd={(chosen, kind) => void add(row, chosen, kind)}
               onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
+              onShape={(shape) => void addShaped(row, shape)}
               opened={menuId === menuKey}
               quiet={row.connected}
+              shapes={row.result?.shapes}
               slots={[slot]}
               systemId={systemId}
             />

@@ -852,14 +852,14 @@ function createFollowUpSaveRepeatPerception() {
   } satisfies FollowUpSaveRepeatPerceptionAuthored
 }
 
-function createEmptyResultBlock(order: number) {
+export function createEmptyResultBlock(order: number) {
   return { id: crypto.randomUUID(), order, outcomes: [] } satisfies Unfinished<ResultBlockAuthored>
 }
 
-// Record shape, not rules content: the node maps keep these quiet, and without them a new
-// record offers no activation and nowhere to add an outcome. Everything else starts blank.
+// Record shape, not rules content: the node maps never ask for these, and the save contract needs
+// them. Everything else starts blank.
 const PLAIN_INVOCATION_SHAPE = { kind: 'ACTION' } as const
-const PLAIN_PATH_SHAPE = { groupType: 'SINGLE', selectionKind: 'FIXED' } as const
+const PLAIN_PATH_SHAPE = { groupType: 'SINGLE' } as const
 
 /** A new effect is identity and empty containers: every rules value waits for the author. */
 export function createDefaultEffect(order: number) {
@@ -876,7 +876,7 @@ function createDefaultPath(order: number) {
     id: crypto.randomUUID(),
     order,
     ...PLAIN_PATH_SHAPE,
-    results: [createEmptyResultBlock(1)]
+    results: []
   }
 }
 

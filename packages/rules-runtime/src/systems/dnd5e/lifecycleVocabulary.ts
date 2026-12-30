@@ -1,3 +1,4 @@
+import { IDLE_TURN_END_CODE } from '@artificer-toolkit/shared/core'
 import type { EncounterEventSubscription } from '../../events/encounterEventTable.js'
 import type { SystemCoreCodeEntry } from '../../systemCoreCodeCapability.js'
 
@@ -86,7 +87,7 @@ export const LIFECYCLE_EVENTS: readonly {
     end: { description: 'Ends on incapacitation.', grantable: true }
   },
   {
-    code: 'ON_IDLE_TURN',
+    code: IDLE_TURN_END_CODE,
     label: 'On Idle Turn',
     subscription: { event: 'IDLE_TURN' },
     end: {

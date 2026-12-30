@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
+import {
+  AuthoringCanvasHarness,
+  createFixtureQueryClient,
+  fixtureNodeRuntimeClient
+} from '#test/AuthoringCanvasHarness'
+import { createCanvasPart } from '../canvas/createCanvasPart'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
@@ -512,6 +517,65 @@ describe('Authoring canvas', () => {
     expect(within(kept).getByRole('combobox', { name: /^outcome path/i })).toHaveValue('On Hit')
   }, 120_000)
 
+  // An unused record would hold required fields that no box draws.
+  it('starts a new effect with no result record until the author adds to one', async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values: blank })
+    const slot = buildAuthoringCanvasGraph({ model, values: blank, rootKindLabel: 'Spell' })[0]!
+      .rows[0]!.slot!
+
+    for (const kind of ['ACTION', 'SAVING_THROW']) {
+      const effect = await createCanvasPart({
+        convex: fixtureNodeRuntimeClient as unknown as Parameters<
+          typeof createCanvasPart
+        >[0]['convex'],
+        kind,
+        queryClient: createFixtureQueryClient(),
+        rowCount: 0,
+        slot,
+        systemId: srdSystemRecord.id
+      })
+
+      expect(effect.paths).toEqual([])
+    }
+  })
+  it('takes how a result is picked from what the author adds to it', async () => {
+    const blank = authoredFormFactories.spell.createEmptyValues({
+      systemId: srdSystemRecord.id
+    }) as unknown as FormValues
+    const { user } = await renderCanvas(blank, 'Spell')
+    // With portals off, the + list sits on the pane, where jsdom cannot take a mouse press.
+    const pickPart = async (name: RegExp) =>
+      fireEvent.click(await screen.findByRole('option', { name }, { timeout: 20_000 }))
+    const open = async (name: RegExp | string) =>
+      user.click(await screen.findByRole('button', { name }, { timeout: 20_000 }))
+    await user.type(node('Spell').getByRole('textbox', { name: /^name/i }), 'Ember Bolt')
+    await open(/^Add effect/)
+    await pickPart(/^Ranged Spell Attack/)
+
+    await open('Add to On Hit')
+    await pickPart(/^Damage/)
+    const damage = await findGroup(/^Damage, under On Hit$/)
+    expect(
+      within(damage).queryByRole('combobox', { name: /^selection model/i })
+    ).not.toBeInTheDocument()
+
+    await open('Add to On Miss')
+    await pickPart(/^Choose One/)
+    const choice = await findGroup(/under On Miss$/)
+    expect(
+      await within(choice).findByRole(
+        'combobox',
+        { name: /^selection model/i },
+        { timeout: 20_000 }
+      )
+    ).toHaveValue('Choose One')
+    expect(
+      screen.queryByRole('group', { name: /^Damage.*, under On Miss$/ })
+    ).not.toBeInTheDocument()
+  }, 120_000)
   it("asks for a box's empty fields once a box follows it, or activation is refused", async () => {
     const blank = authoredFormFactories.spell.createEmptyValues({
       systemId: srdSystemRecord.id
