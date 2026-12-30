@@ -221,7 +221,7 @@ describe('SRD Creature attack sweep', () => {
       const [unit] = units
       const hitKinds = unit.effect.paths.flatMap((path) =>
         path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-          ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
+          ? path.results.flatMap((block) => block.outcomes).map(({ effectKind }) => effectKind)
           : []
       )
       expect(hitKinds).toEqual([...Array(parts).fill('DAMAGE'), 'MANUAL_ADJUDICATION'])
@@ -242,7 +242,7 @@ describe('SRD Creature attack sweep', () => {
       const [unit] = units
       const hitKinds = unit.effect.paths.flatMap((path) =>
         path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-          ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
+          ? path.results.flatMap((block) => block.outcomes).map(({ effectKind }) => effectKind)
           : []
       )
       expect(hitKinds).toEqual(['DAMAGE', 'MANUAL_ADJUDICATION'])
@@ -265,7 +265,7 @@ describe('SRD Creature attack sweep', () => {
       const [unit] = units
       const hitKinds = unit.effect.paths.flatMap((path) =>
         path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-          ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
+          ? path.results.flatMap((block) => block.outcomes).map(({ effectKind }) => effectKind)
           : []
       )
       expect(hitKinds).toEqual(expected)
@@ -277,7 +277,7 @@ describe('SRD Creature attack sweep', () => {
       .map((unit) =>
         unit.effect.paths.flatMap((path) =>
           path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-            ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
+            ? path.results.flatMap((block) => block.outcomes).map(({ effectKind }) => effectKind)
             : []
         )
       )
@@ -295,7 +295,9 @@ describe('SRD Creature attack sweep', () => {
       expect(units).toHaveLength(1)
       const [unit] = units
       const hitOutcomes = unit.effect.paths.flatMap((path) =>
-        path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
+        path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
+          ? path.results.flatMap((block) => block.outcomes)
+          : []
       )
       expect(hitOutcomes.map(({ effectKind }) => effectKind)).toEqual(['DAMAGE', 'FOLLOW_UP_SAVE'])
       const save = hitOutcomes.find((outcome) => outcome.effectKind === 'FOLLOW_UP_SAVE')

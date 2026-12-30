@@ -194,27 +194,21 @@ export function plannedModifierGrant(input: {
   const effectId = input.keepAuthoredEffectId ? authored.id : ACTION_EFFECT_ID
   const grantPath = {
     ...authored,
-    paths: authored.paths.flatMap((path) =>
-      path.selectionKind === 'FIXED' &&
-      path.results[0].outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT')
-        ? [
-            {
-              ...path,
-              results: [
-                {
-                  ...path.results[0],
-                  duration: path.results[0].duration && {
-                    ...path.results[0].duration,
-                    durationKind: 'ROUND' as const,
-                    amount: input.rounds ?? 1
-                  },
-                  lifecycle: { ...path.results[0].lifecycle, ...input.lifecycle }
-                }
-              ]
-            }
-          ]
-        : []
-    )
+    paths: authored.paths.flatMap((path) => {
+      if (path.selectionKind !== 'FIXED') return []
+      const results = path.results
+        .filter((block) => block.outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT'))
+        .map((block) => ({
+          ...block,
+          duration: block.duration && {
+            ...block.duration,
+            durationKind: 'ROUND' as const,
+            amount: input.rounds ?? 1
+          },
+          lifecycle: { ...block.lifecycle, ...input.lifecycle }
+        }))
+      return results.length > 0 ? [{ ...path, results }] : []
+    })
   }
   const action = {
     ...characterActionDescriptor(

@@ -642,8 +642,9 @@ describe('room reaction to a hit (REACTION-4.4)', () => {
     it('to a Character that can’t take reactions (D99)', async () => {
       // The Bite's hit, like the Jolting Gauntlet's, sets the target's REACTION_COUNT to 0.
       const [gauntletEffect] = joltingGauntlet().effects ?? []
-      const grantPath = gauntletEffect?.paths[1]
-      if (!grantPath) throw new Error('The gauntlet has no grant path.')
+      const hitPath = gauntletEffect?.paths[0]
+      const grantBlock = hitPath?.selectionKind === 'FIXED' ? hitPath.results[1] : undefined
+      if (!grantBlock) throw new Error('The gauntlet has no grant block.')
       const jarringBite = creatureAuthoredDtoSchema.parse({
         ...attackBite,
         features: attackBite.features?.map((feature) =>
@@ -653,7 +654,17 @@ describe('room reaction to a hit (REACTION-4.4)', () => {
                 ...feature,
                 effects: feature.effects?.map((effect) => ({
                   ...effect,
-                  paths: [...effect.paths, grantPath]
+                  paths: effect.paths.map((path) =>
+                    path.selectionKind === 'FIXED' && path.pathCode === 'ON_HIT'
+                      ? {
+                          ...path,
+                          results: [
+                            ...path.results,
+                            { ...grantBlock, order: path.results.length + 1 }
+                          ]
+                        }
+                      : path
+                  )
                 }))
               }
         )

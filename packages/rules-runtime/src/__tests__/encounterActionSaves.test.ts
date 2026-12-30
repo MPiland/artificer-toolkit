@@ -76,35 +76,38 @@ function saveFeature(input: {
           range: { id: '00000000-0000-4000-8000-0000000d0006', rangeKind: RANGE_KIND.UNLIMITED },
           targeting: { selectionKind: 'SINGLE_TARGET' as const, dispositionKind: 'ANY' as const }
         },
-        paths: input.paths.map(({ pathCode, outcome }, index) => {
-          const id = `00000000-0000-4000-8000-0000000d01${index}0`
+        // The outcomes of one save result are the result blocks of its one path (ADR 0043).
+        paths: [...new Set(input.paths.map(({ pathCode }) => pathCode))].map((pathCode, order) => {
+          const blocks = input.paths.flatMap((path, index) =>
+            path.pathCode === pathCode
+              ? [{ id: `00000000-0000-4000-8000-0000000d01${index}0`, outcome: path.outcome }]
+              : []
+          )
           return {
-            id,
-            order: index + 1,
+            id: blocks[0]!.id,
+            order: order + 1,
             pathCode,
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            results: [
-              {
-                id: `${id}__result`,
-                order: 1,
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  outcome.kind === 'CONDITION'
-                    ? { id, effectKind: EFFECT_KIND.CONDITION, conditionId: outcome.conditionId }
-                    : {
-                        id,
-                        effectKind: EFFECT_KIND.DAMAGE,
-                        damageTypeId: srdDamageTypeId(input.damageType ?? 'ACID'),
-                        scalingKind: 'NONE' as const,
-                        ...(outcome.kind === 'DAMAGE'
-                          ? { valueKind: 'FIXED' as const, amount: outcome.amount }
-                          : { valueKind: 'DICE' as const, diceConfig: outcome.diceConfig })
-                      }
-                ]
-              }
-            ]
+            results: blocks.map(({ id, outcome }, blockIndex) => ({
+              id: `${id}__result`,
+              order: blockIndex + 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                outcome.kind === 'CONDITION'
+                  ? { id, effectKind: EFFECT_KIND.CONDITION, conditionId: outcome.conditionId }
+                  : {
+                      id,
+                      effectKind: EFFECT_KIND.DAMAGE,
+                      damageTypeId: srdDamageTypeId(input.damageType ?? 'ACID'),
+                      scalingKind: 'NONE' as const,
+                      ...(outcome.kind === 'DAMAGE'
+                        ? { valueKind: 'FIXED' as const, amount: outcome.amount }
+                        : { valueKind: 'DICE' as const, diceConfig: outcome.diceConfig })
+                    }
+              ]
+            }))
           }
         })
       }

@@ -101,32 +101,30 @@ function authoredReactionBite(input: {
           ]
         })
   }
+  // One path per result, with a result block for each outcome (ADR 0043).
   const path = (
-    order: number,
     pathCode: 'ON_HIT' | 'ON_SAVE_FAIL',
-    outcome: typeof damage | { id: string; effectKind: 'CONDITION'; conditionId: string }
+    ...outcomes: (typeof damage | { id: string; effectKind: 'CONDITION'; conditionId: string })[]
   ) => ({
     id: crypto.randomUUID(),
-    order,
+    order: 1,
     pathCode,
     groupType: 'SINGLE' as const,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    results: [
-      {
-        id: crypto.randomUUID(),
-        order: 1,
-        resultKind: 'SINGLE' as const,
-        outcomes: [outcome],
-        ...(input.save?.maintenanceDefinitionId
-          ? {
-              maintenanceDefinitionId: input.save.maintenanceDefinitionId,
-              duration: { id: crypto.randomUUID(), durationKind: 'ROUND' as const, amount: 3 },
-              lifecycle: { recurringKind: 'START_OF_TURN' as const }
-            }
-          : {})
-      }
-    ]
+    results: outcomes.map((outcome, index) => ({
+      id: crypto.randomUUID(),
+      order: index + 1,
+      resultKind: 'SINGLE' as const,
+      outcomes: [outcome],
+      ...(input.save?.maintenanceDefinitionId
+        ? {
+            maintenanceDefinitionId: input.save.maintenanceDefinitionId,
+            duration: { id: crypto.randomUUID(), durationKind: 'ROUND' as const, amount: 3 },
+            lifecycle: { recurringKind: 'START_OF_TURN' as const }
+          }
+        : {})
+    }))
   })
   return {
     id: crypto.randomUUID(),
@@ -183,10 +181,9 @@ function authoredReactionBite(input: {
           }
         },
         paths: input.save
-          ? [path(1, 'ON_SAVE_FAIL', damage)]
+          ? [path('ON_SAVE_FAIL', damage)]
           : [
-              path(1, 'ON_HIT', damage),
-              path(2, 'ON_HIT', {
+              path('ON_HIT', damage, {
                 id: crypto.randomUUID(),
                 effectKind: 'CONDITION',
                 conditionId: conditionTypeId('PRONE')

@@ -98,18 +98,20 @@ function authoredModifiers(spell: SpellAuthored) {
   return (spell.effects ?? []).flatMap(({ paths }) =>
     paths.flatMap((path) =>
       path.selectionKind === 'FIXED'
-        ? path.results[0]!.outcomes.flatMap((outcome) =>
-            outcome.effectKind === 'APPLY_GRANT'
-              ? (outcome.grants.modifiers ?? []).map(
-                  ({ valueDomainCode, modifierKind, domain, payload }) => ({
-                    valueDomainCode,
-                    modifierKind,
-                    domain,
-                    payload
-                  })
-                )
-              : []
-          )
+        ? path.results
+            .flatMap((block) => block.outcomes)
+            .flatMap((outcome) =>
+              outcome.effectKind === 'APPLY_GRANT'
+                ? (outcome.grants.modifiers ?? []).map(
+                    ({ valueDomainCode, modifierKind, domain, payload }) => ({
+                      valueDomainCode,
+                      modifierKind,
+                      domain,
+                      payload
+                    })
+                  )
+                : []
+            )
         : []
     )
   )
