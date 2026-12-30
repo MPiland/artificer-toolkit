@@ -151,6 +151,11 @@ export type NodeObjectAuthoringMeta = NodeAuthoringMeta & {
   actions?: readonly ObjectGroupAction[]
   appearance?: AuthoringGroupAppearance
   emptyLabel?: string
+  /**
+   * How the group reads back as one line, naming its fields in braces, such as "{dice} x {count}".
+   * Used once every named field holds a value.
+   */
+  summaryPattern?: string
 }
 
 /** Authoring semantics that apply only to array groups. */
@@ -221,6 +226,7 @@ export type ResolvedObjectAuthoringMeta = {
   actions: readonly ObjectGroupAction[]
   appearance?: AuthoringGroupAppearance
   emptyLabel?: string
+  summaryPattern?: string
   part?: AuthoringPartMeta
 }
 
@@ -275,6 +281,9 @@ export function resolveObjectAuthoringMeta(
     actions,
     ...(authoring?.appearance === undefined ? {} : { appearance: authoring.appearance }),
     ...(authoring?.emptyLabel === undefined ? {} : { emptyLabel: authoring.emptyLabel }),
+    ...(authoring?.summaryPattern === undefined
+      ? {}
+      : { summaryPattern: authoring.summaryPattern }),
     ...(mapAuthoring?.part === undefined ? {} : { part: mapAuthoring.part })
   }
 }

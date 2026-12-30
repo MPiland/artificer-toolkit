@@ -224,8 +224,8 @@ describe('Authoring canvas graph', () => {
     }
 
     // A typed value reads by itself; a choice or a bare number needs its question.
-    expect(summary('Hit Point')).toBe('d12')
-    expect(summary('Starting Gold')).toBe('10 Gold Piece 2d4')
+    expect(summary('Hit points')).toBe('d12')
+    expect(summary('Starting Gold')).toBe('2d4 × 10 Gold Piece')
     expect(summary('Starting Equipment')).toBe('1 set')
     expect(summary('Multiclass')).toBe('1 group, Shield proficiency')
   })

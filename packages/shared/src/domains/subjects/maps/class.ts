@@ -499,6 +499,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
       'startingGold',
       groupObject(['startingGold'], 'Starting Gold', () => CLASS_STARTING_GOLD_NODE_MAP, {
         presentation: 'inline',
+        authoring: { summaryPattern: '{dieConfig} × {multiplier} {currencyId}' },
         section: CLASS_SECTIONS.equipment,
         order: 10,
         showIf: isBaseClass,
@@ -517,7 +518,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
     )
     .set(
       'hitpoint',
-      groupObject(['hitpoint'], 'Hit Point', () => CLASS_HITPOINT_NODE_MAP, {
+      groupObject(['hitpoint'], 'Hit points', () => CLASS_HITPOINT_NODE_MAP, {
         presentation: 'inline',
         section: CLASS_SECTIONS.classDetails,
         order: 40,

@@ -522,6 +522,7 @@ export declare const api: {
                   };
                   emptyLabel?: string;
                   exposure: "author" | "system";
+                  summaryPattern?: string;
                 };
                 childMapId: string;
                 clearPaths: Array<Array<string | number>>;

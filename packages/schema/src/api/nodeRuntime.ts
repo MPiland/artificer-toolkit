@@ -328,6 +328,7 @@ const nodeRuntimeObjectAuthoringDtoSchema = lazySchema(() =>
     ),
     appearance: z.optional(nodeRuntimeGroupAppearanceDtoSchema),
     emptyLabel: z.optional(z.string().check(z.minLength(1))),
+    summaryPattern: z.optional(z.string().check(z.minLength(1))),
     part: z.optional(nodeRuntimePartAuthoringDtoSchema)
   })
 )

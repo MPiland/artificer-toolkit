@@ -49,6 +49,9 @@ export function summarizeAuthoringValue(
   if (own) return own
 
   const entries = summarizeEntries(node.childMapId, value, fieldName, model)
+  const written = node.authoring?.summaryPattern
+  const read = written && fillSummaryPattern(written, entries)
+  if (read) return read
   return entries.every((entry) => isSingleValue(entry.node))
     ? entries.map((entry) => entry.text).join(' ')
     : entries.map((entry) => nameValue(node.label, entry.node, entry.text)).join(', ')
@@ -134,6 +137,21 @@ export function summarizeFirstRow(
 }
 
 /** A record's filled values as text, in reading order. */
+/** A group's authored line, or nothing while a field it names is blank. */
+function fillSummaryPattern(
+  pattern: string,
+  entries: readonly { node: NodeRuntimeNodeDto; text: string }[]
+) {
+  const texts = new Map(entries.map(({ node, text }) => [node.path.join('.'), text]))
+  let isWhole = true
+  const filled = pattern.replace(/\{([\w.]+)\}/g, (_, path: string) => {
+    const text = texts.get(path)
+    isWhole &&= Boolean(text)
+    return text ?? ''
+  })
+  return isWhole ? filled : ''
+}
+
 function summarizeEntries(
   mapId: string,
   value: unknown,
