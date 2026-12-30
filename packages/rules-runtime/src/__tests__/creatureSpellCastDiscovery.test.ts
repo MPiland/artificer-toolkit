@@ -316,7 +316,7 @@ describe('Creature innate casts from a charge pool (SPELLS-33.T3c2c)', () => {
     ])
   })
 
-  it('recovers a spent pool on the rest its reset names, and an X/day pool on neither', () => {
+  it('recovers a spent pool on the rest its reset names, and an X/day pool on a long rest', () => {
     const acolytePool = grantOf(ACOLYTE, 'Cure Wounds').pool!.id
     const djinniPool = grantOf(DJINNI, 'Tongues').pool!.id
     const acolyte = srdCreatureActor({
@@ -331,7 +331,8 @@ describe('Creature innate casts from a charge pool (SPELLS-33.T3c2c)', () => {
       creature: DJINNI,
       featureCharges: { [djinniPool]: 1 }
     })
-    expect(planCreatureRest(djinni, 'LONG').resets).toEqual([])
+    expect(planCreatureRest(djinni, 'SHORT').resets).toEqual([])
+    expect(planCreatureRest(djinni, 'LONG').resets).toEqual([{ key: djinniPool, beforeUsed: 1 }])
   })
 
   it('offers no limited-use spell whose grant has no pool a Creature can count', () => {
