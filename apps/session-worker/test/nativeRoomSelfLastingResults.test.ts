@@ -20,8 +20,8 @@ import { readRoomHistory } from './roomHistoryReads.js'
 
 /**
  * RULES-6.1: the SRD's Empty Body and Gaze of Two Minds each leave their user several lasting
- * results from one use. The turn each ends on is not asserted here: a result its user starts on its
- * own turn is counted from that turn, which a later slice settles.
+ * results from one use. RULES-7: a result its user starts on its own turn is counted from its next
+ * end of turn, so Empty Body lasts its full minute; Gaze counts its user's turn ends by authoring.
  */
 
 const HERO_ACTOR_ID = testUuid(0xd730)
@@ -125,21 +125,31 @@ describe('a self action that leaves several lasting results (RULES-6.1)', () => 
     await fixture.advanceTurn()
 
     expect(await held(fixture)).toEqual(invisibleAndResistant)
-  }, 120000)
+
+    // RULES-7: the turn it was used on takes none of the minute. It is held through the Monk's
+    // tenth following turn and ends with that turn.
+    for (let turn = 2; turn < 20; turn += 1) await fixture.advanceTurn()
+    expect(await held(fixture)).toEqual(invisibleAndResistant)
+    await fixture.advanceTurn()
+    expect(await held(fixture)).toEqual({ conditions: [], used: KI_COST, grants: [] })
+  }, 240000)
 
   it('Gaze of Two Minds blinds and deafens its user, and both end together', async () => {
     const fixture = await selfActionRoom('Gaze of Two Minds', {
       characterClassFeatures: [gazeOfTwoMinds]
     })
-    expect(await held(fixture)).toEqual({
+    const blindAndDeaf = await held(fixture)
+    expect(blindAndDeaf).toEqual({
       conditions: [conditionTypeId('BLINDED'), conditionTypeId('DEAFENED')].sort(),
       used: 0,
       grants: [[]]
     })
 
-    // Two full rounds: the end of the Warlock's next turn has passed.
-    for (let turn = 0; turn < 4; turn += 1) await fixture.advanceTurn()
-
+    // The turn it was used on ends, then the Wolf's: it lasts until the end of the Warlock's next turn.
+    await fixture.advanceTurn()
+    await fixture.advanceTurn()
+    expect(await held(fixture)).toEqual(blindAndDeaf)
+    await fixture.advanceTurn()
     expect(await held(fixture)).toEqual({ conditions: [], used: 0, grants: [] })
   }, 120000)
 })

@@ -264,6 +264,10 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
     ),
     /** The recurring entry first fires at its stage, not at cast (D156). */
     recurrenceDeferred: z.optional(z.boolean()),
+    /** The effect's graph gives a result at each recurrence stage (a heal, damage), not only its count. */
+    recurringResult: z.optional(z.literal(true)),
+    /** The duration is authored for the turn (`TURN`): it already counts the turn the effect is made in. */
+    includesCurrentTurn: z.optional(z.literal(true)),
     /** The effect owns the temporary hit points it gives, released when it ends (D156). */
     ownsTemporaryHitPoints: z.optional(z.boolean()),
     perceptionContributions: combatPerceptionContributionsDtoSchema,
@@ -293,7 +297,6 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
             applyGrantOutcomeId: serverUuidIdentityDtoSchema,
             modifiers: z.array(modifierOperationSchema).check(z.maxLength(200)),
             senses: z.array(senseOperationSchema).check(z.maxLength(200)),
-            includesCurrentTurn: z.boolean(),
             countedByTurnEffects: z.optional(z.boolean()),
             endTriggers: activeEffectEndTriggersSchema,
             endOnConditionIds: activeGrantEndConditionIdsSchema,

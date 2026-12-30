@@ -194,9 +194,9 @@ describe('an ability with no attack or save that applies several results (RULES-
       effectHolders: [CHARACTER_ACTOR_ID]
     }
     expect(await room.held()).toMatchObject(warded)
-    // Two actors: the Character ends the turn it howled in at the first turn change, its ninth
-    // turn at the 17th and its tenth at the 19th.
-    await room.advanceTurns(18)
+    // Two actors: the Character ends the turn it howled in at the first turn change, which is not
+    // one of the ten, and its tenth turn after it at the 21st.
+    await room.advanceTurns(20)
     expect(await room.held()).toMatchObject(warded)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)
@@ -223,8 +223,8 @@ describe('an ability with no attack or save that applies several results (RULES-
 
     const warded = { invisible: [WOLF_ID], resistant: [WOLF_ID], effectHolders: [WOLF_ID] }
     expect(await room.held()).toMatchObject(warded)
-    // The Wolf ends the turn it howled in at the next turn change, and its tenth at the 19th.
-    await room.advanceTurns(18)
+    // The Wolf ends the turn it howled in at the next turn change, and its tenth after it at the 21st.
+    await room.advanceTurns(20)
     expect(await room.held()).toMatchObject(warded)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)
@@ -258,7 +258,12 @@ describe('an ability with no attack or save that applies several results (RULES-
       effectHolders: [CHARACTER_ACTOR_ID],
       hitPoints: { [CHARACTER_ACTOR_ID]: 8, [WOLF_ID]: 5 }
     })
-    await room.advanceTurns(19)
+    await room.advanceTurns(20)
+    expect(await room.held()).toMatchObject({
+      invisible: [CHARACTER_ACTOR_ID],
+      effectHolders: [CHARACTER_ACTOR_ID]
+    })
+    await room.advanceTurns(1)
     expect(await room.held()).toMatchObject({
       ...NOTHING_HELD,
       hitPoints: { [CHARACTER_ACTOR_ID]: 8 }
@@ -301,8 +306,8 @@ describe('an ability with no attack or save whose results end at different times
       effectHolders: [CHARACTER_ACTOR_ID]
     }
     expect(await room.held()).toMatchObject(invisibleOnly)
-    // The invisibility counts the turn it was made in: its tenth turn ends at the 19th change.
-    await room.advanceTurns(15)
+    // Nor does the invisibility: its tenth turn after the howl ends at the 21st change.
+    await room.advanceTurns(17)
     expect(await room.held()).toMatchObject(invisibleOnly)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)
@@ -320,7 +325,7 @@ describe('an ability with no attack or save whose results end at different times
     await room.advanceTurns(1)
     const invisibleOnly = { invisible: [WOLF_ID], resistant: [], effectHolders: [WOLF_ID] }
     expect(await room.held()).toMatchObject(invisibleOnly)
-    await room.advanceTurns(15)
+    await room.advanceTurns(17)
     expect(await room.held()).toMatchObject(invisibleOnly)
     await room.advanceTurns(1)
     expect(await room.held()).toMatchObject(NOTHING_HELD)

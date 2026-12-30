@@ -12,7 +12,7 @@ import {
 } from '../encounterActiveGrants.js'
 import { withEncounterHolderDefense } from '../encounterHolderDefense.js'
 import { buildMovementTarget, type MovementTarget } from '../encounterMovementTargets.js'
-import { selectDnd5eTargetSavingThrow } from '../systems/dnd5e/effectActionCompiler.js'
+import { selectDnd5eTargetSavingThrow } from '../systems/dnd5e/targetSavingThrow.js'
 import {
   CAMPAIGN_ID,
   SRD_SYSTEM_ID,

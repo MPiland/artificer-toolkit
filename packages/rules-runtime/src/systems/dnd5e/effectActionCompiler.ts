@@ -127,6 +127,7 @@ import { selectScalingRow } from '../../scalingRowSelection.js'
 import { dnd5eAttackModifierDomain } from './attackKind.js'
 import { DND5E_SYSTEM_ID } from './characterActionCapabilityDiscovery.js'
 import { DND5E_KEEP_BY_ROLL_MODE, resolveDnd5eRollMode } from './rollModePolicy.js'
+import { selectDnd5eTargetSavingThrow } from './targetSavingThrow.js'
 import {
   DND5E_POISON_DAMAGE_TYPE_DEFINITION_ID,
   DND5E_POISONED_CONDITION_DEFINITION_ID
@@ -775,6 +776,9 @@ function timedImmediateConditionPlan(
     recurrenceStage: turnAnchor?.boundary ?? 'END_OF_TURN',
     tickAnchor: planTickAnchor(turnAnchor),
     initialRemaining,
+    ...(band?.primary.condition.duration?.durationKind === 'TURN' && {
+      includesCurrentTurn: true as const
+    }),
     conditionContributions: [
       {
         conditionId: condition.conditionId,
@@ -2287,10 +2291,18 @@ function dnd5eActiveEffectPlans(
     throw new Dnd5eEffectActionCompilerError(
       'The D&D active effect plan does not bind one exact authored result block.'
     )
+  // A duration authored "for the turn" already counts the turn the effect is made in.
+  const forTheTurn = action.compiledEffect.entries.some(
+    (entry) =>
+      'outcome' in entry &&
+      (entry.entryId === plan.compiledEntryId || entry.resultBlockId === plan.compiledEntryId) &&
+      entry.duration?.durationKind === 'TURN'
+  )
   return [
     {
       ...plan,
       frozenGraph,
+      ...(forTheTurn && { includesCurrentTurn: true as const }),
       ...(sourceImmunity && { sourceImmunity }),
       ...(repeatCarrier && { repeatCarrier })
     }
@@ -2467,89 +2479,6 @@ function compileEffectActionGraph(
       : {})
   }
   return bindMovementInterruptionOutput({ action, published: publishedGraph(definition) })
-}
-
-/**
- * The target's save for one ability. A save against a condition the action imposes also takes the
- * grants scoped to that condition (Steel Will against frightened), merged across such conditions.
- */
-export function selectDnd5eTargetSavingThrow(input: {
-  savingThrowDefinitions: unknown
-  abilityDefinitionId: string
-  conditionIds: readonly string[]
-}): {
-  modifier: number
-  rollMode: 'NORMAL' | 'ADVANTAGE' | 'DISADVANTAGE'
-  contributors: ReceiptD20ContributorDto[]
-} {
-  type SaveDefinition = {
-    conditionTypeId: unknown
-    modifier: number
-    rollMode: 'NORMAL' | 'ADVANTAGE' | 'DISADVANTAGE'
-    contributors: ReceiptD20ContributorDto[]
-  }
-  if (!Array.isArray(input.savingThrowDefinitions))
-    throw new Dnd5eEffectActionCompilerError('D&D target saving throws are unavailable.')
-  const definitions = input.savingThrowDefinitions.flatMap(
-    (candidate: unknown): SaveDefinition[] => {
-      const row =
-        typeof candidate === 'object' && candidate !== null
-          ? (candidate as Record<string, unknown>)
-          : null
-      if (
-        row === null ||
-        row.abilityDefinitionId !== input.abilityDefinitionId ||
-        row.ruleDefinitionId !== undefined
-      )
-        return []
-      if (typeof row.modifier !== 'number' || !Number.isSafeInteger(row.modifier))
-        throw new Dnd5eEffectActionCompilerError('D&D target save modifier is unavailable.')
-      const rollMode = row.rollMode
-      if (rollMode !== 'NORMAL' && rollMode !== 'ADVANTAGE' && rollMode !== 'DISADVANTAGE')
-        throw new Dnd5eEffectActionCompilerError('D&D target save roll mode is invalid.')
-      const contributors = (Array.isArray(row.contributors) ? row.contributors : []).map(
-        ({ sourceId, grantId, domainKey, influence, source }: ReceiptD20ContributorDto) => ({
-          sourceId,
-          grantId,
-          domainKey,
-          influence,
-          source
-        })
-      )
-      return [
-        {
-          conditionTypeId: row.conditionTypeId,
-          modifier: row.modifier,
-          rollMode,
-          contributors
-        }
-      ]
-    }
-  )
-  const base = definitions.find((definition) => definition.conditionTypeId === undefined)
-  if (base === undefined)
-    throw new Dnd5eEffectActionCompilerError('D&D target save modifier is unavailable.')
-  const conditional = definitions.filter(
-    (definition) =>
-      typeof definition.conditionTypeId === 'string' &&
-      input.conditionIds.includes(definition.conditionTypeId)
-  )
-  if (conditional.length === 0) return base
-  const contributors = [
-    ...new Map(
-      conditional
-        .flatMap((definition) => definition.contributors)
-        .map((contributor) => [JSON.stringify(contributor), contributor])
-    ).values()
-  ].sort(compareCanonicalD20Contributors)
-  return {
-    modifier: conditional.reduce(
-      (sum, definition) => sum + definition.modifier - base.modifier,
-      base.modifier
-    ),
-    rollMode: resolveDnd5eRollMode(contributors).rollMode,
-    contributors
-  }
 }
 
 /**

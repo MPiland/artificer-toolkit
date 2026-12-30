@@ -159,6 +159,7 @@ function dnd5eRecurringPlan(action: Dnd5eCompiledEffectActionSource): LifetimePl
       : activeEffectGraphNodeId(entry.resultBlockId),
     capabilityContractVersion: DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
     recurrenceStage: recurringStage,
+    recurringResult: true,
     initialRemaining: recurringAmount,
     ...(repeatSave ?? { adapterFacts: {} }),
     perceptionContributions: [],

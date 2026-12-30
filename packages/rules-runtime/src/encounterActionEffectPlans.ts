@@ -42,6 +42,24 @@ type RiderEndsWith = NonNullable<
 
 export class EncounterActionEffectPlanError extends Error {}
 
+/**
+ * Whether the plan gives a result at the end of each turn it counts (a turn-end roll, a recurring
+ * heal or damage). Its count is of those results and the end of the turn it is made in is the first
+ * of them, so it takes no extra turn; an effect that only lasts, or whose result comes at a turn's
+ * start, does not count that end of turn.
+ */
+function firesAtCountedTurnEnd(
+  plan: Pick<
+    CharacterRuleActionActiveEffectPlan,
+    'recurrenceStage' | 'recurrenceDeferred' | 'recurringResult' | 'turnEndGate'
+  >
+) {
+  return (
+    plan.recurrenceStage === 'END_OF_TURN' &&
+    Boolean(plan.recurrenceDeferred || plan.recurringResult || plan.turnEndGate)
+  )
+}
+
 /** The Campaign minute a plan counted in Campaign minutes ends at; null for a Campaign with no clock. */
 function campaignExpiry(minutes: number, clockMinute: number | null | undefined) {
   if (clockMinute === undefined)
@@ -577,12 +595,12 @@ export function prepareRecurringActiveEffect(
     ? !grantContribution.countedByTurnEffects
     : tickAnchor === 'SOURCE' && baseRemaining !== null && !plan.countedByTurnEffects
   // An effect made on its anchor actor's own turn would otherwise lose a counted turn to the very
-  // end of turn it was made in, so "until the end of the next turn" counts one more. A duration
-  // "for the turn" already is that end of turn.
+  // end of turn it was made in, whichever counter runs it, so "until the end of the next turn" and
+  // "for 1 minute" count one more. A duration "for the turn" already is that end of turn.
   const initialRemaining =
     baseRemaining !== null &&
-    countedByGrantTicks &&
-    !grantContribution?.includesCurrentTurn &&
+    !plan.includesCurrentTurn &&
+    !firesAtCountedTurnEnd(plan) &&
     plan.recurrenceStage === 'END_OF_TURN' &&
     input.currentActorId === (tickAnchor === 'SOURCE' ? input.sourceActorId : input.target.actorId)
       ? baseRemaining + 1
@@ -912,7 +930,6 @@ function prepareRepeatCarrierEffect(
         applyGrantOutcomeId: carrier.applyGrantOutcomeId,
         modifiers: [],
         senses: [],
-        includesCurrentTurn: false,
         endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CHOSEN_ITEM_RELEASED' }],
         endOnConditionIds: [],
         holderEnd: null,
