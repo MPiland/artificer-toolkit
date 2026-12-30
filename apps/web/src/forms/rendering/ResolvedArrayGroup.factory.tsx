@@ -4,6 +4,7 @@ import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeArrayGroupNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { withForm } from '../app-form/AppForm'
 import { toAuthoringFieldName, toTypedAuthoringArrayFieldName } from '../utils/pathUtils'
+import { AddRowButton } from './AddRowButton'
 import { createDefaultAuthoringArrayItem } from './authoringNodeDefaults'
 import { getCollectionPresentation, getCollectionRowLabel } from './collectionPresentation'
 import * as collectionStyles from './CollectionField.css'
@@ -115,6 +116,31 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                 )
               }
             }
+            const addRow = (opener: HTMLElement) => {
+              if (!addAction) return
+              const rowIndex = rows.length
+              const snapshot = captureGroupEditorSnapshot({
+                collection: rows,
+                collectionFieldName: String(fieldName),
+                fieldMeta: form.state.fieldMeta,
+                rowIndex
+              })
+              field.pushValue(
+                createDefaultAuthoringArrayItem(node, rowIndex) as Parameters<
+                  typeof field.pushValue
+                >[0]
+              )
+              restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
+              if (!usesDrawerEditor) return
+              setGroupEditor({
+                fieldName: String(fieldName),
+                label: addAction.label,
+                mode: 'add',
+                opener,
+                rowIndex,
+                ...snapshot
+              })
+            }
             const closeEditor = (restore: boolean) => {
               if (!editorForField) return
               if (restore) {
@@ -183,7 +209,7 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                   presentationContext
                 )}
               >
-                {collectionHeading !== null || canAdd ? (
+                {collectionHeading !== null || (canAdd && !shortRows) ? (
                   <Group
                     className={classSet.header || undefined}
                     justify={collectionHeading === null ? 'flex-end' : 'space-between'}
@@ -201,37 +227,13 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                         {collectionHeading}
                       </Text>
                     )}
-                    {canAdd && addAction ? (
+                    {canAdd && addAction && !shortRows ? (
                       <AuthoringActionControl
                         action={addAction}
                         icon={<Plus size={15} aria-hidden='true' />}
                         onClick={(event) =>
                           dispatchCollectionAction(addAction, event, {
-                            'collection.add': (actionEvent) => {
-                              const rowIndex = rows.length
-                              const snapshot = captureGroupEditorSnapshot({
-                                collection: rows,
-                                collectionFieldName: String(fieldName),
-                                fieldMeta: form.state.fieldMeta,
-                                rowIndex
-                              })
-                              field.pushValue(
-                                createDefaultAuthoringArrayItem(node, rowIndex) as Parameters<
-                                  typeof field.pushValue
-                                >[0]
-                              )
-                              restateRowOrder(form, String(fieldName), getRowOrderPath(model, node))
-                              if (usesDrawerEditor) {
-                                setGroupEditor({
-                                  fieldName: String(fieldName),
-                                  label: addAction.label,
-                                  mode: 'add',
-                                  opener: actionEvent.currentTarget,
-                                  rowIndex,
-                                  ...snapshot
-                                })
-                              }
-                            }
+                            'collection.add': (actionEvent) => addRow(actionEvent.currentTarget)
                           })
                         }
                       />
@@ -408,6 +410,12 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                     </div>
                   </ManualCollectionOrderingProvider>
                 )}
+                {canAdd && shortRows ? (
+                  <AddRowButton
+                    item={collection.itemLabel}
+                    onClick={(event) => addRow(event.currentTarget)}
+                  />
+                ) : null}
                 {usesDrawerEditor && editorForField ? (
                   <GroupEditorDrawer
                     editor={editorForField}

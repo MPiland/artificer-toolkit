@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { ActionIcon, Button } from '@mantine/core'
-import { Plus, Trash2 } from 'lucide-react'
+import { ActionIcon } from '@mantine/core'
+import { Trash2 } from 'lucide-react'
 import type { DeepKeys } from '@tanstack/react-form'
 import type { NodeRuntimeArrayGroupNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { useNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
@@ -10,6 +10,7 @@ import { createDefaultAuthoringArrayItem } from './authoringNodeDefaults'
 import * as styles from './CollectionField.css'
 import { useAuthoringRendererScope } from './FormRenderer.context'
 import { createResolvedInputField } from './ResolvedInputField.factory'
+import { AddRowButton } from './AddRowButton'
 import { listNodes, shortRowColumns } from './shortRows'
 
 type ResolvedShortRowsProps = {
@@ -133,11 +134,8 @@ export function createResolvedShortRows<TValues extends object>(defaultValues: T
             )
           })}
           {onAdd ? (
-            <Button
-              type='button'
-              variant='default'
-              fullWidth
-              aria-label={`Add ${item}`}
+            <AddRowButton
+              item={item}
               onClick={(event) => {
                 const table = event.currentTarget.parentElement
                 const first = columns[0]
@@ -149,9 +147,7 @@ export function createResolvedShortRows<TValues extends object>(defaultValues: T
                   0
                 )
               }}
-            >
-              <Plus size={16} aria-hidden='true' />
-            </Button>
+            />
           ) : null}
         </div>
       )

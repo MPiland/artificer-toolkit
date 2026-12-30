@@ -1,6 +1,11 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '../../css/foundations.css.ts'
 import { app } from '../../css/layers.css.ts'
+import {
+  collectionItem,
+  manualOrderingHandle,
+  manualOrderingRow
+} from '../rendering/CollectionField.css.ts'
 
 const focusRing = {
   '&:focus-visible': {
@@ -418,6 +423,22 @@ export const arrangedRow = style({
 /** The dragged row is drawn outside the canvas, so its contents are scaled as the canvas is. */
 globalStyle(`${canvas} [data-dnd-dragging]:not([data-dnd-placeholder]) > *`, {
   zoom: 'var(--canvas-zoom)'
+})
+
+// An arranged row reads as one line: handle, chevron, name, action and bin, closely set. The handle
+// column follows its content, so the dragged copy, drawn at the view's scale, keeps the same shape.
+globalStyle(`${canvas} ${manualOrderingRow}`, {
+  '@layer': {
+    [app]: { gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 0, alignItems: 'center' }
+  }
+})
+
+globalStyle(`${canvas} ${manualOrderingHandle}`, {
+  '@layer': { [app]: { inlineSize: '1.75rem' } }
+})
+
+globalStyle(`${canvas} ${manualOrderingRow} ${collectionItem}`, {
+  '@layer': { [app]: { gap: 0, paddingBlock: 0 } }
 })
 
 export const portLabel = style({
