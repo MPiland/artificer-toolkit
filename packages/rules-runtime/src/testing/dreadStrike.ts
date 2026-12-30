@@ -7,6 +7,7 @@ import {
   SRD_DAMAGE_TYPES
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
+import { DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '../systems/dnd5e/concentrationIdentity.js'
 import { SRD, srdByLabel } from './dnd5eSrdCharacter.js'
 import { srdCondition, testUuid } from './dnd5eSrdEncounter.js'
 
@@ -39,6 +40,8 @@ export type DreadStrikeBlock = {
   turnAnchor?: { actor: 'TARGET' | 'SOURCE'; boundary: 'START_OF_TURN' | 'END_OF_TURN' }
   /** The result the block applies on; a hit, or a failed save, when omitted. */
   pathCode?: 'ON_HIT' | 'ON_CRIT' | 'ON_MISS' | 'ON_SAVE_FAIL' | 'ON_SAVE_SUCCESS'
+  /** The block lasts only while its user concentrates on it. */
+  concentration?: true
 }
 
 /** A hit that frightens for 1 minute. */
@@ -56,6 +59,9 @@ function lastingBlock(block: DreadStrikeBlock, index: number) {
     id: testUuid(seed),
     order: index + 2,
     resultKind: 'SEQUENCE' as const,
+    ...(block.concentration && {
+      maintenanceDefinitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
+    }),
     duration: { id: testUuid(seed + 1), ...block.duration },
     ...(block.turnAnchor && { lifecycle: { turnAnchor: block.turnAnchor } }),
     outcomes: [
@@ -207,9 +213,12 @@ export const DREAD_GAZE_LABEL = 'Dread Gaze'
 /**
  * The Dread Gaze, homebrew written from core options alone: an action that asks one creature within
  * 30 feet for a DC 15 Wisdom saving throw. A failed save deals 2 psychic damage and leaves each of
- * `blocks`.
+ * `blocks`. As a `burst` it asks every creature in a 20-foot sphere centered on a point within 30 feet.
  */
-export function dreadGazeEffect(blocks: readonly DreadStrikeBlock[]): EffectAuthored {
+export function dreadGazeEffect(
+  blocks: readonly DreadStrikeBlock[],
+  burst = false
+): EffectAuthored {
   return {
     id: DREAD_STRIKE_EFFECT_ID,
     order: 1,
@@ -224,14 +233,28 @@ export function dreadGazeEffect(blocks: readonly DreadStrikeBlock[]): EffectAuth
       },
       activation: { code: 'ACTION', amount: 1 },
       range: { id: testUuid(0xd511), rangeKind: 'DISTANCE', amount: 30, unit: 'FEET' },
-      targeting: { selectionKind: 'SINGLE_TARGET', dispositionKind: 'ANY' }
+      ...(burst
+        ? {
+            targeting: { selectionKind: 'AREA_CONTENTS' as const, dispositionKind: 'ANY' as const },
+            shape: {
+              id: testUuid(0xd515),
+              shapeKind: 'SPHERE' as const,
+              radius: { amount: 20, unit: 'FEET' as const }
+            }
+          }
+        : {
+            targeting: { selectionKind: 'SINGLE_TARGET' as const, dispositionKind: 'ANY' as const }
+          })
     },
     paths: dreadStrikePaths(blocks, 'SAVE')
   }
 }
 
 /** The Dread Gaze as a feature of a homebrew Wolf, with the rest of the SRD stat block. */
-export function dreadGazeWolf(blocks: readonly DreadStrikeBlock[]): CreatureAuthored {
+export function dreadGazeWolf(
+  blocks: readonly DreadStrikeBlock[],
+  burst = false
+): CreatureAuthored {
   const wolf = srdByLabel(SRD.creatures, 'Wolf')
   return {
     ...wolf,
@@ -241,8 +264,39 @@ export function dreadGazeWolf(blocks: readonly DreadStrikeBlock[]): CreatureAuth
         id: testUuid(0xd514),
         label: DREAD_GAZE_LABEL,
         description: 'The wolf fixes one creature with a gaze that breaks its nerve.',
-        effects: [dreadGazeEffect(blocks)],
+        effects: [dreadGazeEffect(blocks, burst)],
         order: 4
+      }
+    ]
+  }
+}
+
+/**
+ * The Dread Gaze Wolf with Legendary Actions: the pool and lifecycle of `legendaryActions` (an SRD
+ * creature's feature), whose options are the Wolf's Dread Gaze and its Bite, at 1 action each.
+ */
+export function dreadGazeLegend(
+  blocks: readonly DreadStrikeBlock[],
+  legendaryActions: NonNullable<CreatureAuthored['features']>[number]
+): CreatureAuthored {
+  const wolf = dreadGazeWolf(blocks)
+  return {
+    ...wolf,
+    features: [
+      ...(wolf.features ?? []),
+      {
+        ...legendaryActions,
+        options: [DREAD_GAZE_LABEL, 'Bite'].map((label, index) => {
+          const feature = wolf.features?.find((candidate) => candidate.label === label)
+          if (!feature) throw new Error(`The Wolf has no ${label}.`)
+          return {
+            id: testUuid(0xd540 + index),
+            label,
+            description: `The wolf uses its ${label}.`,
+            order: index + 1,
+            actionReference: { featureId: feature.id, chargeCost: 1 }
+          }
+        })
       }
     ]
   }

@@ -36,13 +36,16 @@ import {
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
 import { catalogueBasicActionEffect } from '../testing/concealmentFixture.js'
-import { testUuid } from '../testing/dnd5eSrdEncounter.js'
+import { srdCondition, testUuid } from '../testing/dnd5eSrdEncounter.js'
 
 const FIRE_ID = SRD_DAMAGE_TYPES.find(({ code }) => code === 'FIRE')?.id ?? ''
 const MAINTAINED_CONCEALMENT =
   'D&D concealment cannot be maintained: its check settles it with no maintenance link.'
 const ONE_RESULT =
   'D&D Effect action must have one fixed direct result without lifecycle overrides.'
+const UNCOUNTED_RECURRENCE =
+  'D&D recurring results need a duration counted in turns, at most an encounter can hold.'
+const ONE_RECURRENCE = 'D&D tests hold one result that repeats each turn.'
 const TEN_ROUNDS = { duration: { id: testUuid(0x1c01), durationKind: 'ROUND', amount: 10 } }
 const EACH_TURN_END = { lifecycle: { recurringKind: 'END_OF_TURN' } }
 
@@ -60,7 +63,8 @@ function authoredAction(
   trigger: Record<string, unknown>,
   pathCode: string,
   outcome: Record<string, unknown>,
-  block: Record<string, unknown> = {}
+  block: Record<string, unknown> = {},
+  furtherBlocks: readonly Record<string, unknown>[] = []
 ): EffectAuthored {
   return {
     id: ACTION_EFFECT_ID,
@@ -88,7 +92,15 @@ function authoredAction(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        results: [{ id: testUuid(0x1c04), resultKind: 'SINGLE', outcomes: [outcome], ...block }]
+        results: [
+          { id: testUuid(0x1c04), order: 1, resultKind: 'SINGLE', outcomes: [outcome], ...block },
+          ...furtherBlocks.map((further, index) => ({
+            id: testUuid(0x1c10 + index),
+            order: index + 2,
+            resultKind: 'SINGLE',
+            ...further
+          }))
+        ]
       }
     ]
   } as EffectAuthored
@@ -157,6 +169,56 @@ describe('the lifetime aspect chooses one plan for what an action leaves behind 
       initialRemaining: 10,
       maintenance: null
     })
+  })
+
+  // RULES-6.T1d (d): a recurrence timed in minutes was dropped, and its result fired once.
+  it.each([
+    { name: 'a minute', durationKind: 'MINUTE', amount: 1, turns: 10 },
+    { name: 'three turns', durationKind: 'TURN', amount: 3, turns: 3 },
+    { name: 'an hour', durationKind: 'HOUR', amount: 1, turns: 600 }
+  ])(
+    'holds a recurrence that lasts $name for its $turns turns',
+    ({ durationKind, amount, turns }) => {
+      for (const [trigger, pathCode] of [
+        [SAVING_THROW, PATH_CODE.ON_SAVE_FAIL],
+        [{ triggerCode: TRIGGER.ACTIVATED }, PATH_CODE.ON_USE]
+      ] as const) {
+        const action = pinned(
+          compileEffect(
+            authoredAction(trigger, pathCode, THREE_FIRE, {
+              duration: { id: testUuid(0x1c01), durationKind, amount },
+              ...EACH_TURN_END
+            })
+          )
+        )
+        expect(lasting(dnd5eLifetime(action, NO_COMPILER_PLAN))).toMatchObject({
+          kind: 'RECURRING',
+          plan: { recurrenceStage: 'END_OF_TURN', initialRemaining: turns }
+        })
+      }
+    }
+  )
+
+  it.each([
+    { name: 'has no duration', block: {} },
+    {
+      name: 'outlasts what an encounter counts',
+      block: { duration: { id: testUuid(0x1c01), durationKind: 'DAY', amount: 30 } }
+    },
+    {
+      name: 'lasts until dispelled',
+      block: { duration: { id: testUuid(0x1c01), durationKind: 'UNTIL_DISPELLED' } }
+    }
+  ])('refuses a recurrence that $name, which would fire once and stop', ({ block }) => {
+    const action = pinned(
+      compileEffect(
+        authoredAction(SAVING_THROW, PATH_CODE.ON_SAVE_FAIL, THREE_FIRE, {
+          ...block,
+          ...EACH_TURN_END
+        })
+      )
+    )
+    expect(() => dnd5eLifetime(action, NO_COMPILER_PLAN)).toThrow(UNCOUNTED_RECURRENCE)
   })
 
   it('holds a Hide in an unmaintained concealment, and nothing for an instant result', () => {
@@ -246,6 +308,33 @@ describe('the compiler holds lifetimes by the aspect (QUALITY-15.T1c admissions)
     expect(() => dnd5eCharacterRuleActionSystemAdapter.compile({ action })).toThrow(
       MAINTAINED_CONCEALMENT
     )
+  })
+
+  // RULES-6.T1d (c): the second recurrence was left unbound, and planning the action threw.
+  it('refuses a second result of one test that fires again each turn, with a reason', () => {
+    const recurs = (id: number, label: string, rounds: number) => ({
+      outcomes: [
+        { id: testUuid(id), effectKind: EFFECT_KIND.CONDITION, conditionId: srdCondition(label) }
+      ],
+      duration: { id: testUuid(id + 1), durationKind: 'ROUND', amount: rounds },
+      ...EACH_TURN_END
+    })
+    const [first, second] = [recurs(0x1c20, 'Frightened', 10), recurs(0x1c30, 'Poisoned', 2)]
+    const failedSave = (furtherBlocks: Record<string, unknown>[]) => {
+      const { outcomes, ...block } = first
+      return pinned(
+        compileEffect(
+          authoredAction(SAVING_THROW, PATH_CODE.ON_SAVE_FAIL, outcomes[0]!, block, furtherBlocks)
+        )
+      )
+    }
+    const { compile, activeEffectPlans } = dnd5eCharacterRuleActionSystemAdapter
+
+    expect(() => compile({ action: failedSave([second]) })).toThrow(ONE_RECURRENCE)
+    // One recurrence beside a condition that only lasts stays two plans.
+    const { lifecycle: _lifecycle, ...lasts } = second
+    const action = failedSave([lasts])
+    expect(activeEffectPlans?.({ action, published: compile({ action }) })).toHaveLength(2)
   })
 
   it('refuses a used hold whose result block authors a recurrence its relationship plan drops', () => {

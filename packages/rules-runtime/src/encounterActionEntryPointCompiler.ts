@@ -9,6 +9,7 @@ import {
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import { MAX_ACTION_LASTING_EFFECTS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { characterResourcePoolIdentitySchema } from '@artificer-toolkit/schema/shared/characterResourceIdentity'
 
 import { normalizeCharacterGrantRestrictions } from './character/characterGrantFoldRestrictionFacts.js'
@@ -276,31 +277,43 @@ function compileActionPlans(
       'An active-effect plan names a hit-point tier its action does not have.'
     )
   }
-  for (const [index, plan] of activeEffectPlans.entries()) {
-    for (const other of activeEffectPlans.slice(index + 1)) {
-      // Plans of different tiers, different table rows or result paths that share none never meet.
-      if (
-        (plan.hitPointTier &&
-          other.hitPointTier &&
-          other.hitPointTier.atMost !== plan.hitPointTier.atMost) ||
-        (plan.rollTableRow &&
-          other.rollTableRow &&
-          other.rollTableRow.min !== plan.rollTableRow.min) ||
-        (plan.resultGate &&
-          other.resultGate &&
-          !plan.resultGate.paths.some((path) => other.resultGate!.paths.includes(path)))
-      )
-        continue
-
-      if (carriesRiders(plan) && carriesRiders(other)) {
-        throw new CharacterRuleActionUnsupportedCompilationError(
-          'Only one lasting effect of an outcome can carry riders or a source immunity.'
+  // An outcome is one tier, one table row and one result path. Each axis the plans do not use has
+  // the single outcome `undefined`, which every plan belongs to.
+  const outcomesOf = <T>(named: (plan: CharacterRuleActionActiveEffectPlan) => readonly T[]) => {
+    const found = [...new Set(activeEffectPlans.flatMap(named))]
+    return found.length > 0 ? found : [undefined]
+  }
+  const rows = outcomesOf((plan) => (plan.rollTableRow ? [plan.rollTableRow.min] : []))
+  const paths = outcomesOf((plan) => plan.resultGate?.paths ?? [])
+  for (const tier of tiered ? hitPointTiers : [undefined]) {
+    for (const row of rows) {
+      for (const path of paths) {
+        const outcome = activeEffectPlans.filter(
+          (plan) =>
+            (!plan.hitPointTier || plan.hitPointTier.atMost === tier) &&
+            (!plan.rollTableRow || plan.rollTableRow.min === row) &&
+            (!plan.resultGate || plan.resultGate.paths.some((gated) => gated === path))
         )
-      }
-      if (PER_CAST_CONTRIBUTIONS.some((key) => plan[key] && other[key])) {
-        throw new CharacterRuleActionUnsupportedCompilationError(
-          'One outcome holds at most one chosen item, concealment, link, form, relationship, removal from play or object.'
+        if (outcome.filter(carriesRiders).length > 1) {
+          throw new CharacterRuleActionUnsupportedCompilationError(
+            'Only one lasting effect of an outcome can carry riders or a source immunity.'
+          )
+        }
+        if (PER_CAST_CONTRIBUTIONS.some((key) => outcome.filter((plan) => plan[key]).length > 1)) {
+          throw new CharacterRuleActionUnsupportedCompilationError(
+            'One outcome holds at most one chosen item, concealment, link, form, relationship, removal from play or object.'
+          )
+        }
+        // Each plan makes one effect, and each of its riders one more.
+        const lastingEffects = outcome.reduce(
+          (count, plan) => count + 1 + (plan.marginRiders.length || Number(carriesRiders(plan))),
+          0
         )
+        if (lastingEffects > MAX_ACTION_LASTING_EFFECTS) {
+          throw new CharacterRuleActionUnsupportedCompilationError(
+            `One outcome leaves at most ${MAX_ACTION_LASTING_EFFECTS} lasting effects.`
+          )
+        }
       }
     }
   }

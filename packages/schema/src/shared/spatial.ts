@@ -240,6 +240,11 @@ export function spatialHeldConditionDtoSchema<
     holderTurns: z.optional(
       z.number().check(z.int()).check(z.gte(1)).check(z.lte(MAX_ACTIVE_EFFECT_TURNS))
     ),
+    /**
+     * A condition counted in its holder's turns whose own result names the zone's maintenance, so
+     * it also ends when that maintenance does.
+     */
+    maintained: z.optional(z.literal(true)),
     /** The condition records the zone's source as the creature that applied it. */
     recordsSource: z.optional(z.literal(true)),
     escape: z.optional(

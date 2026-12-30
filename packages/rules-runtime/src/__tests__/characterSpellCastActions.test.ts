@@ -51,7 +51,10 @@ import { compileCharacterActionEntryPoints } from '../encounterActionEntryPointC
 import { singleTargetMeasure } from '../encounterActionTargetPolicy.js'
 import { encounterActionChoiceTarget, evaluateEncounterZoneTarget } from '../encounterAreaAction.js'
 import { planEncounterPlacedZone, planEncounterZoneLayers } from '../encounterPlacedZone.js'
-import { planSpatialHeldCondition } from '../encounterSpatialHeldCondition.js'
+import {
+  heldConditionEndsWithZone,
+  planSpatialHeldCondition
+} from '../encounterSpatialHeldCondition.js'
 import { evaluateDnd5e2014CharacterActions } from '../systems/dnd5e/characterActions.js'
 import {
   DND5E_ACTIVE_EFFECT_REPEAT_SAVE_ESCALATION_CONDITION_FACT_KEY,
@@ -2603,6 +2606,31 @@ describe('the save each creature in the area makes as a zone appears (SPELLS-4.T
       maintenance: { definitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID }
     })
     expect(zone).not.toHaveProperty('turnTriggers')
+  })
+
+  it('ties a zone condition timed in its holder’s turns to the Concentration its own result names (RULES-6.T1d)', () => {
+    const timedHold = (maintenanceDefinitionId?: string) => {
+      const timed = structuredClone(spell('Entangle'))
+      const fail = timed.effects?.[0]?.paths.find(({ pathCode }) => pathCode === 'ON_SAVE_FAIL')
+      if (fail?.selectionKind !== 'FIXED') throw new Error('Entangle’s failed save is one path.')
+      const [block] = fail.results
+      delete block.lifecycle
+      block.duration = { id: testUuid(0x4e01), durationKind: 'MINUTE', amount: 1 }
+      if (maintenanceDefinitionId) block.maintenanceDefinitionId = maintenanceDefinitionId
+      return zoneOf(timed)[0]?.heldCondition
+    }
+
+    // "1 minute": the condition runs on its holder's own turns, whatever becomes of the zone.
+    expect(timedHold()).toEqual({ conditionId: conditionTypeId('RESTRAINED'), holderTurns: 10 })
+    expect(heldConditionEndsWithZone(timedHold() ?? {})).toBe(false)
+    // "Concentration, up to 1 minute": it ends with the Concentration as well.
+    const maintained = timedHold(SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID)
+    expect(maintained).toEqual({
+      conditionId: conditionTypeId('RESTRAINED'),
+      holderTurns: 10,
+      maintained: true
+    })
+    expect(heldConditionEndsWithZone(maintained ?? {})).toBe(true)
   })
 
   it('places Wind Wall as a zone no creature interacts with', () => {
