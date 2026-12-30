@@ -26,9 +26,8 @@ export const nodeRuntimeSourceManifest = {
   damages: ['damage_type_id', 'id'],
   effect_consume_events: ['description', 'id', 'label'],
   effect_end_events: ['description', 'id', 'label'],
-  effect_path_choice_options: ['path_id', 'result_block_id'],
-  effect_path_roll_table_rows: ['path_id', 'result_block_id'],
-  effect_paths: ['effect_id', 'id', 'result_block_id'],
+  effect_path_result_blocks: ['path_id', 'result_block_id'],
+  effect_paths: ['effect_id', 'id'],
   effect_result_block_outcomes: ['outcome_id', 'result_block_id'],
   equipment: ['category', 'id', 'label'],
   equipment_effects: ['effect_id', 'equipment_id'],
@@ -112,7 +111,7 @@ export function isNodeRuntimeSourceColumn(table: NodeRuntimeSourceTable, column:
  * different rows from the same document; an older or absent version is re-derived by the seed
  * (canonical rows) and `content/sourceMigrations` (all rows), never treated as a conflict.
  */
-export const AUTHORED_SOURCE_FACTS_VERSION = 5
+export const AUTHORED_SOURCE_FACTS_VERSION = 6
 
 // Server-derived, checksum-bound option metadata on a cohesive authored root. These
 // source keys adapt the existing resolver, not independent editable SQL-style tables.
