@@ -108,8 +108,9 @@ describe('arranging a list on the canvas', () => {
     )
 
     const root = await screen.findByRole('group', { name: barbarian.label })
-    await userEvent.click(await within(root).findByRole('button', { name: /^Advancement/ }))
-    await userEvent.click(within(root).getByRole('button', { name: /^Features/ }))
+    // The list the box exists to hold is on it from the start, behind nothing.
+    await within(root).findByRole('button', { name: 'Add feature' })
+    expect(within(root).queryByRole('button', { name: /^Add Features/ })).not.toBeInTheDocument()
     const handles = () =>
       within(root)
         .getAllByRole('button', { name: /^Reorder / })

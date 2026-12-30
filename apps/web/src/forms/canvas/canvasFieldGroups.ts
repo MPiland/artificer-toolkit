@@ -19,12 +19,22 @@ function getFieldSection(block: CanvasBlock, field: CanvasField) {
   return section?.id === UNNAMED_SECTION_ID ? undefined : section
 }
 
+/**
+ * A list its box exists to hold, which the node map gives a page of its own in the Advanced form. It
+ * sits open on the box, never behind a group or a row of its own.
+ */
+export const isOwnList = (node: CanvasField['node']) =>
+  node.kind === 'GROUP' &&
+  node.groupKind === 'ARRAY' &&
+  (node.presentation === 'branch' || node.presentation === 'focused')
+
 /** An optional field of a sectioned map has one home: its section's group, or the box itself. */
 export function isSectionedOptional(node: CanvasNode, block: CanvasBlock, field: CanvasField) {
   return (
     !node.isDetail &&
     !field.node.required &&
     !field.opensDetail &&
+    !isOwnList(field.node) &&
     !isMergedPart(field.node) &&
     getFieldSection(block, field) !== undefined
   )

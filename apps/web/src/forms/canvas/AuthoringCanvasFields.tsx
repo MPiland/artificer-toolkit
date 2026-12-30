@@ -22,6 +22,7 @@ import {
 import {
   getFieldGroupKey,
   getFieldGroups,
+  isOwnList,
   isSectionedOptional,
   type CanvasFieldGroup
 } from './canvasFieldGroups'
@@ -84,6 +85,7 @@ export const AuthoringCanvasFields = withForm({
     const isOnNode = (block: CanvasBlock, field: CanvasField) =>
       node.isDetail ||
       isSectionedOptional(node, block, field) ||
+      isOwnList(field.node) ||
       expanded.has(field.fieldName) ||
       editedFieldNames.has(field.fieldName) ||
       (field.isQuiet
@@ -282,8 +284,18 @@ export const AuthoringCanvasFields = withForm({
           return (
             <div key={block.fieldPathPrefix ?? ''} className={styles.block}>
               {/* Not the node's title, which changes, and would remount the field, as it is typed. */}
-              {drawFields(block, 'Fields', fields)}
+              {drawFields(
+                block,
+                'Fields',
+                fields.filter((field) => !isOwnList(field.node))
+              )}
               {groups.map((group) => drawGroup(block, group))}
+              {/* Last, so a long list does not push the box's single fields out of sight. */}
+              {drawFields(
+                block,
+                'Lists',
+                fields.filter((field) => isOwnList(field.node))
+              )}
               {removal && showsAll ? (
                 <Button
                   type='button'
@@ -347,5 +359,5 @@ export const AuthoringCanvasFields = withForm({
 
 /** Fields too large to sit on the node as one control. */
 function opensOnDemand(node: NodeRuntimeNodeDto) {
-  return node.kind === 'GROUP' || node.type === 'RICH_TEXT'
+  return (node.kind === 'GROUP' && !isOwnList(node)) || node.type === 'RICH_TEXT'
 }
