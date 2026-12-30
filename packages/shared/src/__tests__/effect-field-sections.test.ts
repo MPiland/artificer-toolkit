@@ -39,6 +39,34 @@ function dependentsOf(map: NodeMapEntries, field: string) {
   )
 }
 
+/** The headings a map draws, apart from the "Details" every map opens with. */
+function sectionLabels(map: NodeMapEntries) {
+  return new Set(
+    Object.values(map).flatMap((node) =>
+      node.section && node.section.id !== 'default' ? [node.section.label] : []
+    )
+  )
+}
+
+/** The maps drawn on this map's page: branch, summary and focused groups open elsewhere. */
+function shownWith(
+  map: NodeMapEntries,
+  trail: string[] = [],
+  open: ReadonlySet<NodeMapEntries> = new Set([map])
+): { through: string; map: NodeMapEntries }[] {
+  return Object.entries(map).flatMap(([id, node]) => {
+    if (node.kind !== 'GROUP') return []
+    if (['branch', 'summary', 'focused'].includes(String(node.presentation))) return []
+    const nested = node.nodes().nodes
+    if (open.has(nested)) return []
+    const through = [...trail, id]
+    return [
+      { through: through.join(' > '), map: nested },
+      ...shownWith(nested, through, new Set([...open, nested]))
+    ]
+  })
+}
+
 const maps = reachableMaps(EFFECT_NODE_MAP)
 
 describe('effect editor field sections', () => {
@@ -76,5 +104,21 @@ describe('effect editor field sections', () => {
     })
 
     expect(clashes).toEqual([])
+  })
+
+  // Only the three pages' own headings are checked. Editors nested two levels down may still repeat.
+  it("never repeats an effect, path or result page's own heading before a nested effect is chosen", () => {
+    const path = EFFECT_NODE_MAP.nodes.paths.nodes()
+    const pages = { effect: EFFECT_NODE_MAP, path, result: path.nodes.results.nodes() }
+    const repeats = Object.entries(pages).flatMap(([page, { nodes }]) => {
+      const own = sectionLabels(nodes)
+      return shownWith(nodes).flatMap((nested) =>
+        [...sectionLabels(nested.map)]
+          .filter((label) => own.has(label))
+          .map((label) => `${page} > ${nested.through}: ${label}`)
+      )
+    })
+
+    expect([...new Set(repeats)].sort()).toEqual([])
   })
 })
