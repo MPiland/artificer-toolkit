@@ -108,7 +108,9 @@ export function collectOnHitRiders(
  * A rider scoped to one Feature rides only that Feature's attacks, and joins the result block of the
  * attack's first `ON_HIT` damage as one sequence with it, so its damage and its follow-up save
  * resolve as part of the hit (D164 Charge). A rider that calls a follow-up save joins the hit the
- * same way, scoped or not (Stunning Strike). A rider scoped to Spells rides only the cast of one of
+ * same way, scoped or not (Stunning Strike), and so does every rider of an attack whose own hit
+ * calls one (a poisoned blade with Sneak Attack): the riders' damage is dealt before that save, which
+ * stays the hit's last outcome. A rider scoped to Spells rides only the cast of one of
  * them, and `castSpellId` names the Spell a cast is of (a Feature's attack names none).
  */
 export function mergeOnHitRiders<TEffect extends CompiledEffectGroup>(
@@ -136,12 +138,21 @@ export function mergeOnHitRiders<TEffect extends CompiledEffectGroup>(
     ...effect.entries.map((entry) => entry.entryOrder),
     weaponDamage.entryOrder
   )
-  // A Feature-scoped rider, or any rider beside a rider that calls a save, resolves as part of the hit.
-  const joinsHit = matching.some(
-    (rider) =>
-      rider.ridesFeatureId !== undefined ||
-      rider.entries.some((entry) => entry.outcome.effectKind === 'FOLLOW_UP_SAVE')
+  const ownSave = effect.entries.find(
+    (entry) =>
+      'outcome' in entry &&
+      entry.outcome.effectKind === 'FOLLOW_UP_SAVE' &&
+      entry.resultBlockId === weaponDamage.resultBlockId
   )
+  // A Feature-scoped rider, or any rider beside a save the hit calls (its own or a rider's),
+  // resolves as part of the hit.
+  const joinsHit =
+    ownSave !== undefined ||
+    matching.some(
+      (rider) =>
+        rider.ridesFeatureId !== undefined ||
+        rider.entries.some((entry) => entry.outcome.effectKind === 'FOLLOW_UP_SAVE')
+    )
   // A Feature acquired from two sources collects twice; its rider still applies once.
   const merged = [
     ...new Map(
@@ -176,7 +187,15 @@ export function mergeOnHitRiders<TEffect extends CompiledEffectGroup>(
           : entry
       )
     : effect.entries
-  return { ...effect, entries: [...sequenced, ...merged] }
+  if (!ownSave) return { ...effect, entries: [...sequenced, ...merged] }
+  return {
+    ...effect,
+    entries: [
+      ...sequenced.filter((entry) => entry.entryId !== ownSave.entryId),
+      ...merged,
+      { ...ownSave, entryOrder: Math.max(...merged.map((entry) => entry.entryOrder)) + 1 }
+    ]
+  }
 }
 
 function withWeaponDamageType(

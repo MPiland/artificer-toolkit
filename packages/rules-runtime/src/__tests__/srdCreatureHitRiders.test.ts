@@ -854,6 +854,87 @@ describe('SRD Creature hits that force a saving throw', () => {
       lifecycle: { remainingTicks: 10 }
     })
   })
+
+  it.each([
+    // Shortsword, +6: 6 (1d6 + 3) piercing. Light Crossbow, +6: 7 (1d8 + 3) piercing.
+    { feature: 'Shortsword', piercing: 3 + 3 },
+    { feature: 'Light Crossbow', piercing: 3 + 3 }
+  ])(
+    'adds the Assassin’s $feature poison only on its hit: full on a failed save, half on a success (RULES-7)',
+    async ({ feature, piercing }) => {
+      // Then DC 15 Constitution: 24 (7d6) poison, half on a success.
+      const poisonDice = Array<number>(7).fill(1)
+      const failed = await attackOgre({
+        attacker: 'Assassin',
+        feature,
+        rolls: [9, 2, 0, ...poisonDice]
+      })
+      expect(failed.execution.nestedD20).toMatchObject({
+        defenseOrDc: 15,
+        resultPath: 'ON_SAVE_FAIL'
+      })
+      expect(failed.damage).toEqual([
+        [piercing, srdDamageTypeId('PIERCING')],
+        [14, srdDamageTypeId('POISON')]
+      ])
+
+      const saved = await attackOgre({
+        attacker: 'Assassin',
+        feature,
+        rolls: [9, 2, 19, ...poisonDice]
+      })
+      expect(saved.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_SUCCESS' })
+      expect(saved.damage.map(([amount]) => amount)).toEqual([piercing, 7])
+
+      const missed = await attackOgre({ attacker: 'Assassin', feature, rolls: [0] })
+      expect(missed.execution.d20).toMatchObject({ resultPath: 'ON_MISS' })
+      expect(missed.execution.nestedD20).toBeNull()
+      expect(missed.damage).toEqual([])
+    }
+  )
+
+  it('poisons the target of the Bone Devil’s Sting for 1 minute only on a hit and a failed save, repeating the save each turn (RULES-7)', async () => {
+    // Sting, +8: 13 (2d8 + 4) piercing plus 17 (5d6) poison, then DC 14 Constitution or poisoned.
+    const hitDice = [1, 2, ...Array<number>(5).fill(1)]
+    const failed = await attackOgre({
+      attacker: 'Bone Devil',
+      feature: 'Sting',
+      rolls: [9, ...hitDice, 9]
+    })
+    expect(failed.execution.nestedD20).toMatchObject({
+      total: 10 + 3,
+      defenseOrDc: 14,
+      resultPath: 'ON_SAVE_FAIL'
+    })
+    expect(failed.damage).toEqual([
+      [2 + 3 + 4, srdDamageTypeId('PIERCING')],
+      [10, srdDamageTypeId('POISON')]
+    ])
+    expect(failed.conditionIds).toEqual([srdCondition('Poisoned')])
+    expect(failed.effects.recurringEffect).toMatchObject({
+      definition: {
+        recurrence: {
+          recurrenceStage: 'END_OF_TURN',
+          anchor: 'HOLDER',
+          expiration: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' }
+        }
+      }
+    })
+
+    const saved = await attackOgre({
+      attacker: 'Bone Devil',
+      feature: 'Sting',
+      rolls: [9, ...hitDice, 10]
+    })
+    expect(saved.execution.nestedD20).toMatchObject({ total: 14, resultPath: 'ON_SAVE_SUCCESS' })
+    expect(saved.damage.map(([amount]) => amount)).toEqual([9, 10])
+    expect(saved.conditionIds).toEqual([])
+    expect(saved.effects.recurringEffect).toBeNull()
+
+    const missed = await attackOgre({ attacker: 'Bone Devil', feature: 'Sting', rolls: [0] })
+    expect(missed.execution.nestedD20).toBeNull()
+    expect(missed.conditionIds).toEqual([])
+  })
 })
 
 describe('a straight-line Charge rides only its named attack (SPELLS-33 T5n2, D164)', () => {

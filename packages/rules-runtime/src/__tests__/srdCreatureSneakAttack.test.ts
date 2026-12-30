@@ -62,6 +62,13 @@ async function attackOgre(input: {
   )
 }
 
+/**
+ * The Assassin's hit also calls its blade's poison save (RULES-7): a natural 20 against DC 15, then
+ * 7d6 of 1 each, halved to 3 poison.
+ */
+const SAVED_POISON_ROLLS = [19, ...Array<number>(7).fill(0)]
+const SAVED_POISON = [3, srdDamageTypeId('POISON')] as const
+
 describe('the SRD Assassin’s and Spy’s Sneak Attack, authored from core options (D156)', () => {
   it.each([
     ['Assassin', 'Sneak Attack'],
@@ -89,12 +96,13 @@ describe('the SRD Assassin’s and Spy’s Sneak Attack, authored from core opti
     const damage = await attackOgre({
       attacker: 'Assassin',
       feature: 'Shortsword',
-      rolls: [14, 14, 2, 0, 0, 0, 0],
+      rolls: [14, 14, 2, 0, 0, 0, 0, ...SAVED_POISON_ROLLS],
       advantage: 'MELEE'
     })
     expect(damage).toEqual([
       [3 + 3, srdDamageTypeId('PIERCING')],
-      [4, srdDamageTypeId('PIERCING')]
+      [4, srdDamageTypeId('PIERCING')],
+      SAVED_POISON
     ])
   })
 
@@ -103,16 +111,20 @@ describe('the SRD Assassin’s and Spy’s Sneak Attack, authored from core opti
     const damage = await attackOgre({
       attacker: 'Assassin',
       feature: 'Shortsword',
-      rolls: [14, 14, 2],
+      rolls: [14, 14, 2, ...SAVED_POISON_ROLLS],
       advantage: 'MELEE',
       turnUses: [creatureFeature(assassin, 'Sneak Attack').id]
     })
-    expect(damage).toEqual([[3 + 3, srdDamageTypeId('PIERCING')]])
+    expect(damage).toEqual([[3 + 3, srdDamageTypeId('PIERCING')], SAVED_POISON])
   })
 
   it('adds nothing to a normal Shortsword hit when no ally of the Assassin can be read near the target', async () => {
-    const damage = await attackOgre({ attacker: 'Assassin', feature: 'Shortsword', rolls: [14, 2] })
-    expect(damage).toEqual([[3 + 3, srdDamageTypeId('PIERCING')]])
+    const damage = await attackOgre({
+      attacker: 'Assassin',
+      feature: 'Shortsword',
+      rolls: [14, 2, ...SAVED_POISON_ROLLS]
+    })
+    expect(damage).toEqual([[3 + 3, srdDamageTypeId('PIERCING')], SAVED_POISON])
   })
 
   it('folds no rider from the Bugbear’s description-only Surprise Attack', async () => {

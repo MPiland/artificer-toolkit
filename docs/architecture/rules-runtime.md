@@ -3976,7 +3976,9 @@ a rider and the way it is paid: a slot level (`SPELL_SLOT`) or a resource pool a
 `chargeId` and holds `cost`). Each option also carries `riderLabel`, the name of the Feature, option or feat that grants the rider, which
 `collectOnHitRiders` takes from its owner when the rider is collected (nothing is authored for it), so the decision drawer can tell two on-hit
 options apart and title them by name and cost. The use option id hashes the hit, the way of paying and that label, so a changed pool, cost or
-label is stale. A rider that calls a follow-up save (Stunning Strike) joins the hit's result block like a Feature-scoped rider; a derived-DC
+label is stale. A rider that calls a follow-up save (Stunning Strike) joins the hit's result block like a Feature-scoped rider, and when
+the attack's own hit calls a follow-up save (the Assassin's poisoned Shortsword with Sneak Attack, RULES-7) every rider joins that block
+ahead of the save, which stays the hit's last outcome, so the riders' damage is dealt and doubled on a critical hit before the save is rolled; a derived-DC
 save is supported there, with the DC a FACT bound from the holder. Answering rebuilds the OUTCOME under the chosen binding (`onHitOutcomeBinding`); the slot
 spend (or, for a pool, the `resourceConsumption` that `spendCharacterResource` also builds for an action's own
 `resourceUse`) rides in the attack's own character-mechanics batch with a spell-less receipt (`spellId` and `candidateId`
