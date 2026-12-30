@@ -6545,6 +6545,86 @@
               "text": "Add roll tables on a hit, follow-up saves on character attacks and restrictions on save paths, each as a generic option."
             }
           ]
+        },
+        {
+          "id": "RULES-8",
+          "title": "A spell states its casting time once, as the book prints it",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+          ],
+          "acs": [
+            {
+              "id": "RULES-8.1",
+              "text": "A spell states its casting time once, as an action, bonus action, reaction or a number of minutes or hours; a reaction can say when it is taken; and every SRD spell matches the book's Casting Time line.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            },
+            {
+              "id": "RULES-8.2",
+              "text": "An effect that happens when the spell is cast has no action of its own and uses the spell's; an effect used on a later turn states its own. Creatures, items and features are authored as before, and compiled SRD actions do not change.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            },
+            {
+              "id": "RULES-8.3",
+              "text": "The spell page, spell list and Character Sheet show the same casting time, such as \"1 reaction\" or \"10 minutes\", including for a spell with no effects.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            },
+            {
+              "id": "RULES-8.4",
+              "text": "Choosing a spell that takes a minute or longer in an Encounter shows how long it takes before the cast is confirmed, and the cast still runs.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 3,
+            "rr": 5,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "RULES-8.T1",
+              "status": "TODO",
+              "closes": ["RULES-8.1", "RULES-8.2", "RULES-8.3"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Change the casting time contract, node map, compiler and readers; make a spell effect's activation optional and fill it from the spell when compiling; convert SRD data and stored spells, and check each SRD spell against its printed line."
+            },
+            {
+              "id": "RULES-8.T2",
+              "status": "TODO",
+              "closes": ["RULES-8.4"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 2,
+                "rr": 2,
+                "size": 2
+              },
+              "text": "Show the casting time of a minute-or-longer spell in the Encounter cast step, without refusing the cast."
+            }
+          ]
         }
       ]
     },

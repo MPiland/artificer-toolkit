@@ -77,13 +77,23 @@ export const authoredPublicationNameBackfillResultSchema = lazySchema(() =>
   })
 )
 
+/** An authored Effect the game saves but cannot run automatically, named the way its author knows it. */
+export const authoredUnautomatedEffectSchema = lazySchema(() =>
+  z.strictObject({
+    effectId: postgresUuidSchema,
+    label: z.string().check(z.minLength(1))
+  })
+)
+
 export const authoredPublicationResultSchema = lazySchema(() =>
   z.strictObject({
     subjectKind: authoredSubjectKindSchema,
     subjectId: z.uuid(),
     publicId: z.string().check(z.minLength(1)),
     checksum: projectionChecksumSchema,
-    activeUpdatedAt: z.iso.datetime()
+    activeUpdatedAt: z.iso.datetime(),
+    /** The published Effects an Encounter cannot run; empty when it runs them all. Never blocks publication. */
+    unautomatedEffects: z.array(authoredUnautomatedEffectSchema)
   })
 )
 
@@ -126,6 +136,7 @@ export const authoredCurrentSourceIdentitySchema = lazySchema(() =>
 export type AuthoredCurrentSourceIdentity = z.infer<typeof authoredCurrentSourceIdentitySchema>
 
 export type AuthoredPublicationResult = z.infer<typeof authoredPublicationResultSchema>
+export type AuthoredUnautomatedEffect = z.infer<typeof authoredUnautomatedEffectSchema>
 export type AuthoredPublishDraftInput = z.infer<typeof authoredPublishDraftInputSchema>
 export type AuthoredDeleteActiveInput = z.infer<typeof authoredDeleteActiveInputSchema>
 export type AuthoredStoredCompilation = z.infer<typeof authoredStoredCompilationSchema>

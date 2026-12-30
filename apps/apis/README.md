@@ -754,6 +754,12 @@ the original 40 resolver tests remain reusable through the SQL adapter.
 Class uses the `content/classPublicationActions.publishDraft` action because its pure normalization
 and compilation exceed the query/mutation CPU budget. Both accept the exact `expectedDraftUpdatedAt`
 token and return the shared publication summary; reactive detail reads supply the document.
+The summary's `unautomatedEffects` names each published Effect an Encounter cannot run automatically
+(empty when it runs them all), so the author is warned at Activate. The verdict comes from
+`judgeAuthoredEffectAutomation` in `packages/rules-runtime`, which reads the document through the
+compiler the Encounter uses and keeps no list of its own; an Effect authored as a GM ruling is not
+reported. It never blocks publication: a verdict that fails unexpectedly is logged with the document
+kind, id and Effect id, and no Effect is reported.
 The Class action reads trusted source rows through internal queries and sends the normalized ACTIVE
 document, compilation, and request-only source-row checksums to an internal commit mutation.
 That mutation rechecks identity, draft/base tokens, canonical document metadata, parent relationships,
