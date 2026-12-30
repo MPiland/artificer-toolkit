@@ -97,20 +97,23 @@ const tail: typeof sourceTail = {
           groupType: 'SINGLE' as const,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${effect.id}-use__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: `${effect.id}-use`,
-                effectKind: 'DAMAGE' as const,
-                damageTypeId: fire.id,
-                valueKind: 'FIXED' as const,
-                scalingKind: 'NONE' as const,
-                amount: 1
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${effect.id}-use__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: `${effect.id}-use`,
+                  effectKind: 'DAMAGE' as const,
+                  damageTypeId: fire.id,
+                  valueKind: 'FIXED' as const,
+                  scalingKind: 'NONE' as const,
+                  amount: 1
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -151,20 +154,23 @@ const tailAttackOf = (damageTypeId: string): typeof sourceTail => ({
           groupType: 'SINGLE' as const,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${effect.id}-hit__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: `${effect.id}-hit`,
-                effectKind: 'DAMAGE' as const,
-                damageTypeId,
-                valueKind: 'FIXED' as const,
-                scalingKind: 'NONE' as const,
-                amount: 10
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${effect.id}-hit__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: `${effect.id}-hit`,
+                  effectKind: 'DAMAGE' as const,
+                  damageTypeId,
+                  valueKind: 'FIXED' as const,
+                  scalingKind: 'NONE' as const,
+                  amount: 10
+                }
+              ]
+            }
+          ]
         }
       ]
     }

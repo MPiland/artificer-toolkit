@@ -74,7 +74,7 @@ export const extraId = (offset: number) => testUuid(0x1800 + offset)
 export function zoneParts(equipment: EquipmentAuthored) {
   const effect = equipment.effects?.[0]
   const path = effect?.paths[0]
-  const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (!effect || outcome?.effectKind !== 'MANIFEST' || outcome.manifestKind !== 'ZONE')
     throw new Error('The record must author a zone action.')
   return { effect, ...zoneBehaviorParts(outcome) }
@@ -125,7 +125,7 @@ export function environmentalZones() {
   const caltropField = zoneParts(structuredClone(caltropsBagOf20)).zone
   const pit = structuredClone(caltropField)
   const { component, savePath, invocation } = zoneBehaviorParts(pit)
-  const stop = savePath.resultBlock.outcomes.find(
+  const stop = savePath.results[0].outcomes.find(
     (outcome) => outcome.effectKind === 'MOVEMENT_RULE'
   )
   if (!stop || invocation.savingThrow?.dcMethod !== 'FIXED_DC')
@@ -135,8 +135,8 @@ export function environmentalZones() {
   Object.assign(component, { id: extraId(42), label: 'Fall into the pit' })
   delete component.bypassAtHalfSpeed
   invocation.savingThrow = { ...invocation.savingThrow, baseDc: 10 }
-  delete savePath.resultBlock.lifecycle
-  savePath.resultBlock.outcomes = [
+  delete savePath.results[0].lifecycle
+  savePath.results[0].outcomes = [
     stop,
     {
       id: extraId(43),
@@ -156,7 +156,7 @@ export function carryingZone(zone: ZoneParts['zone']): EquipmentAuthored {
   return variantEquipment(({ effect }) => {
     const path = effect.paths[0]
     if (path?.selectionKind !== 'FIXED') throw new Error('Caltrops must author one fixed path.')
-    path.resultBlock.outcomes = [zone]
+    path.results[0].outcomes = [zone]
   })
 }
 
@@ -168,7 +168,7 @@ const conditionIdOf = (code: string) =>
 /** The authored zone damage, as dice instead of the fixed amount. */
 export function diceDamage(diceConfig: string, change?: (damage: Record<string, unknown>) => void) {
   return ({ savePath }: ZoneParts) => {
-    const damage = savePath.resultBlock.outcomes.find((outcome) => outcome.effectKind === 'DAMAGE')
+    const damage = savePath.results[0].outcomes.find((outcome) => outcome.effectKind === 'DAMAGE')
     if (!damage) throw new Error('The zone must author damage.')
     const authored: Record<string, unknown> = damage
     delete authored.amount
@@ -177,7 +177,7 @@ export function diceDamage(diceConfig: string, change?: (damage: Record<string, 
   }
 }
 
-type FailedSaveOutcome = ZoneParts['savePath']['resultBlock']['outcomes'][number]
+type FailedSaveOutcome = ZoneParts['savePath']['results'][number]['outcomes'][number]
 
 /** A failed-save outcome that costs the target its Action for the turn (D141). */
 export const lostActionOutcome = (offset = 20): FailedSaveOutcome => ({
@@ -188,15 +188,15 @@ export const lostActionOutcome = (offset = 20): FailedSaveOutcome => ({
 
 /** The zone's failed save also costs the target its Action. */
 export function losesAction({ savePath }: ZoneParts) {
-  savePath.resultBlock.outcomes.push(lostActionOutcome())
+  savePath.results[0].outcomes.push(lostActionOutcome())
 }
 
 /** The zone's failed save has only `outcomes`; the grant's lifetime goes with the grant. */
 export function failedSaveOnly(...outcomes: FailedSaveOutcome[]) {
   return ({ savePath }: ZoneParts) => {
-    savePath.resultBlock.outcomes = outcomes
+    savePath.results[0].outcomes = outcomes
     if (!outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT'))
-      delete savePath.resultBlock.lifecycle
+      delete savePath.results[0].lifecycle
   }
 }
 
@@ -214,10 +214,10 @@ export function noSave(
     delete component.bypassAtHalfSpeed
     behavior.invocation = { kind: 'PASSIVE', triggerCode: 'ACTIVATED', range: invocation.range }
     savePath.pathCode = 'ON_USE'
-    savePath.resultBlock.outcomes = savePath.resultBlock.outcomes.filter(
+    savePath.results[0].outcomes = savePath.results[0].outcomes.filter(
       (outcome) => outcome.effectKind === 'DAMAGE'
     )
-    delete savePath.resultBlock.lifecycle
+    delete savePath.results[0].lifecycle
   }
 }
 
@@ -268,63 +268,69 @@ export function creatureAuraFeature(
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: `${auraId(5)}__result`,
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: auraId(6),
-                  effectKind: 'MANIFEST',
-                  manifestKind: 'ZONE',
-                  attachmentKind: 'SOURCE',
-                  label: 'Searing Aura',
-                  shape: shape(7),
-                  components: [
-                    {
-                      id: auraId(8),
-                      order: 1,
-                      label: 'Searing heat',
-                      interactionKinds,
-                      behaviors: [
-                        {
-                          id: auraId(9),
-                          order: 1,
-                          invocation: {
-                            kind: 'PASSIVE',
-                            triggerCode: 'ACTIVATED',
-                            range: self(10)
-                          },
-                          paths: [
-                            {
-                              id: auraId(11),
-                              order: 1,
-                              pathCode: 'ON_USE',
-                              groupType: 'SINGLE',
-                              originKind: 'SOURCE',
-                              selectionKind: 'FIXED',
-                              resultBlock: {
-                                id: `${auraId(11)}__result`,
-                                resultKind: 'SINGLE',
-                                outcomes: [
+            results: [
+              {
+                id: `${auraId(5)}__result`,
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: auraId(6),
+                    effectKind: 'MANIFEST',
+                    manifestKind: 'ZONE',
+                    attachmentKind: 'SOURCE',
+                    label: 'Searing Aura',
+                    shape: shape(7),
+                    components: [
+                      {
+                        id: auraId(8),
+                        order: 1,
+                        label: 'Searing heat',
+                        interactionKinds,
+                        behaviors: [
+                          {
+                            id: auraId(9),
+                            order: 1,
+                            invocation: {
+                              kind: 'PASSIVE',
+                              triggerCode: 'ACTIVATED',
+                              range: self(10)
+                            },
+                            paths: [
+                              {
+                                id: auraId(11),
+                                order: 1,
+                                pathCode: 'ON_USE',
+                                groupType: 'SINGLE',
+                                originKind: 'SOURCE',
+                                selectionKind: 'FIXED',
+                                results: [
                                   {
-                                    id: auraId(12),
-                                    effectKind: 'DAMAGE',
-                                    damageTypeId: FIRE,
-                                    valueKind: 'DICE',
-                                    diceConfig,
-                                    scalingKind: 'NONE'
+                                    id: `${auraId(11)}__result`,
+                                    order: 1,
+                                    resultKind: 'SINGLE',
+                                    outcomes: [
+                                      {
+                                        id: auraId(12),
+                                        effectKind: 'DAMAGE',
+                                        damageTypeId: FIRE,
+                                        valueKind: 'DICE',
+                                        diceConfig,
+                                        scalingKind: 'NONE'
+                                      }
+                                    ]
                                   }
                                 ]
                               }
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

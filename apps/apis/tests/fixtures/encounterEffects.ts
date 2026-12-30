@@ -1,4 +1,4 @@
-import { srdWolf as wolf } from './srdCreatures'
+import { plainWolf as wolf } from './srdCreatures'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 export const encounterEffectCreatureId = '00000000-0000-4000-8000-0000000008b0'
@@ -50,37 +50,40 @@ export const encounterEffectCreature = {
                 groupType: 'SEQUENTIAL' as const,
                 originKind: 'SOURCE' as const,
                 selectionKind: 'FIXED' as const,
-                resultBlock: {
-                  id: '00000000-0000-4000-8000-0000000008b5',
-                  resultKind: 'SEQUENCE' as const,
-                  duration: {
-                    id: '00000000-0000-4000-8000-0000000008b6',
-                    durationKind: 'ROUND' as const,
-                    amount: 10
-                  },
-                  outcomes: [
-                    {
-                      id: '00000000-0000-4000-8000-0000000008b7',
-                      effectKind: 'CONDITION' as const,
-                      conditionId: frightened.id
+                results: [
+                  {
+                    id: '00000000-0000-4000-8000-0000000008b5',
+                    order: 1,
+                    resultKind: 'SEQUENCE' as const,
+                    duration: {
+                      id: '00000000-0000-4000-8000-0000000008b6',
+                      durationKind: 'ROUND' as const,
+                      amount: 10
                     },
-                    {
-                      id: '00000000-0000-4000-8000-0000000008b8',
-                      effectKind: 'FOLLOW_UP_SAVE' as const,
-                      timing: 'TARGET_TURN_END' as const,
-                      savingThrow: {
-                        id: '00000000-0000-4000-8000-0000000008b9',
-                        dcMethod: 'FIXED_DC' as const,
-                        abilityDefinitionId: dexterity.id,
-                        baseDc: 10
+                    outcomes: [
+                      {
+                        id: '00000000-0000-4000-8000-0000000008b7',
+                        effectKind: 'CONDITION' as const,
+                        conditionId: frightened.id
                       },
-                      attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                      onSuccess: { kind: 'END' as const },
-                      onFailure: { kind: 'CONTINUE' as const },
-                      onDurationComplete: { kind: 'END' as const }
-                    }
-                  ]
-                }
+                      {
+                        id: '00000000-0000-4000-8000-0000000008b8',
+                        effectKind: 'FOLLOW_UP_SAVE' as const,
+                        timing: 'TARGET_TURN_END' as const,
+                        savingThrow: {
+                          id: '00000000-0000-4000-8000-0000000008b9',
+                          dcMethod: 'FIXED_DC' as const,
+                          abilityDefinitionId: dexterity.id,
+                          baseDc: 10
+                        },
+                        attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                        onSuccess: { kind: 'END' as const },
+                        onFailure: { kind: 'CONTINUE' as const },
+                        onDurationComplete: { kind: 'END' as const }
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }))

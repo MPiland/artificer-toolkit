@@ -88,7 +88,7 @@ function authoredAction(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: { id: testUuid(0x1c04), resultKind: 'SINGLE', outcomes: [outcome], ...block }
+        results: [{ id: testUuid(0x1c04), resultKind: 'SINGLE', outcomes: [outcome], ...block }]
       }
     ]
   } as EffectAuthored
@@ -134,7 +134,7 @@ const hide = catalogueBasicActionEffect(SRD_BASIC_ACTION_IDS.HIDE)
 const grappleEffect = catalogueBasicActionEffect(SRD_BASIC_ACTION_IDS.GRAPPLE)
 const grapple = pinned(compileEffect(grappleEffect))
 const [grappleHold] = grappleEffect.paths.flatMap((path) =>
-  'resultBlock' in path ? path.resultBlock.outcomes : []
+  path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
 )
 
 function lasting(lifetime: Dnd5eLifetime | null) {

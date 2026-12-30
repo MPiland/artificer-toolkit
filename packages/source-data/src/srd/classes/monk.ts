@@ -321,18 +321,25 @@ function bonusActionOfferEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: classRowId(M, 0xa3, discipline),
-          resultKind: 'SINGLE',
-          duration: { id: classRowId(M, 0xa4, discipline), durationKind: 'TURN', amount: 1 },
-          lifecycle: {
-            turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
-            grantedActions: [grantedAction]
-          },
-          outcomes: [
-            { id: classRowId(M, 0xa5, discipline), effectKind: EFFECT_KIND.APPLY_GRANT, grants: {} }
-          ]
-        }
+        results: [
+          {
+            id: classRowId(M, 0xa3, discipline),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: classRowId(M, 0xa4, discipline), durationKind: 'TURN', amount: 1 },
+            lifecycle: {
+              turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
+              grantedActions: [grantedAction]
+            },
+            outcomes: [
+              {
+                id: classRowId(M, 0xa5, discipline),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {}
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -852,52 +859,55 @@ export const monk: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(M, 0x81, 10),
-                resultKind: 'SINGLE',
-                // "Stunned until the end of your next turn" counts the monk's turns.
-                duration: {
-                  id: classRowId(M, 0x83, 10),
-                  durationKind: DURATION_KIND.ROUND,
-                  amount: 1
-                },
-                lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
-                outcomes: [
-                  {
-                    id: classRowId(M, 0x82, 10),
-                    effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: classRowId(M, 0x84, 10),
-                      dcMethod: 'DERIVED_DC',
-                      abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 8,
-                      bonuses: [
-                        {
-                          id: classRowId(M, 0x85, 40),
-                          bonusKind: 'ABILITY_MODIFIER',
-                          abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM
-                        },
-                        { id: classRowId(M, 0x85, 41), bonusKind: 'PROFICIENCY_BONUS' }
-                      ]
-                    },
-                    attempts: { kind: 'ONCE' },
-                    onSuccess: { kind: 'END' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SINGLE',
-                      outcomes: [
-                        {
-                          id: classRowId(M, 0x6c, 10),
-                          effectKind: EFFECT_KIND.CONDITION,
-                          conditionId: conditionTypeId('STUNNED')
-                        }
-                      ]
+              results: [
+                {
+                  id: classRowId(M, 0x81, 10),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  // "Stunned until the end of your next turn" counts the monk's turns.
+                  duration: {
+                    id: classRowId(M, 0x83, 10),
+                    durationKind: DURATION_KIND.ROUND,
+                    amount: 1
+                  },
+                  lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                  outcomes: [
+                    {
+                      id: classRowId(M, 0x82, 10),
+                      effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: classRowId(M, 0x84, 10),
+                        dcMethod: 'DERIVED_DC',
+                        abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 8,
+                        bonuses: [
+                          {
+                            id: classRowId(M, 0x85, 40),
+                            bonusKind: 'ABILITY_MODIFIER',
+                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM
+                          },
+                          { id: classRowId(M, 0x85, 41), bonusKind: 'PROFICIENCY_BONUS' }
+                        ]
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onSuccess: { kind: 'END' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: classRowId(M, 0x6c, 10),
+                            effectKind: EFFECT_KIND.CONDITION,
+                            conditionId: conditionTypeId('STUNNED')
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -971,23 +981,26 @@ export const monk: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(M, 0x81, 14),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(M, 0x82, 14),
-                    effectKind: EFFECT_KIND.END_EFFECTS,
-                    scope: 'ONE_CHOSEN',
-                    selectors: [
-                      {
-                        kind: 'CONDITION',
-                        conditionIds: ['CHARMED', 'FRIGHTENED'].map(conditionTypeId)
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(M, 0x81, 14),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(M, 0x82, 14),
+                      effectKind: EFFECT_KIND.END_EFFECTS,
+                      scope: 'ONE_CHOSEN',
+                      selectors: [
+                        {
+                          kind: 'CONDITION',
+                          conditionIds: ['CHARMED', 'FRIGHTENED'].map(conditionTypeId)
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -1030,20 +1043,23 @@ export const monk: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(M, 0x94, 16),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(M, 0x95, 16),
-                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Unarmored Movement Improvement',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
-                    instructions:
-                      'You can move along vertical surfaces and across liquids on your turn without falling during the move. The table applies this.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(M, 0x94, 16),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(M, 0x95, 16),
+                      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Unarmored Movement Improvement',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
+                      instructions:
+                        'You can move along vertical surfaces and across liquids on your turn without falling during the move. The table applies this.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -1215,37 +1231,40 @@ export const monk: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(M, 0x81, 25),
-                resultKind: 'SINGLE',
-                duration: { id: classRowId(M, 0x83, 25), durationKind: 'MINUTE', amount: 1 },
-                outcomes: [
-                  {
-                    id: classRowId(M, 0x82, 25),
-                    effectKind: EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('INVISIBLE')
-                  },
-                  {
-                    id: classRowId(M, 0x84, 25),
-                    effectKind: EFFECT_KIND.APPLY_GRANT,
-                    grants: {
-                      modifiers: SRD_DAMAGE_TYPES.filter(({ code }) => code !== 'FORCE').map(
-                        (damageType, index) => ({
-                          id: classRowId(M, 0x85, index + 1),
-                          grantKind: GRANT_KIND.MODIFIER_GRANT,
-                          valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
-                          domain: {},
-                          modifierKind: MODIFIER_KIND.ADD_OPTION,
-                          scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: { damageTypeId: damageType.id },
-                          order: index
-                        })
-                      )
+              results: [
+                {
+                  id: classRowId(M, 0x81, 25),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: { id: classRowId(M, 0x83, 25), durationKind: 'MINUTE', amount: 1 },
+                  outcomes: [
+                    {
+                      id: classRowId(M, 0x82, 25),
+                      effectKind: EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('INVISIBLE')
+                    },
+                    {
+                      id: classRowId(M, 0x84, 25),
+                      effectKind: EFFECT_KIND.APPLY_GRANT,
+                      grants: {
+                        modifiers: SRD_DAMAGE_TYPES.filter(({ code }) => code !== 'FORCE').map(
+                          (damageType, index) => ({
+                            id: classRowId(M, 0x85, index + 1),
+                            grantKind: GRANT_KIND.MODIFIER_GRANT,
+                            valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
+                            domain: {},
+                            modifierKind: MODIFIER_KIND.ADD_OPTION,
+                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                            payload: { damageTypeId: damageType.id },
+                            order: index
+                          })
+                        )
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -1288,19 +1307,22 @@ export const monk: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(M, 0x81, 27),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(M, 0x82, 27),
-                    effectKind: EFFECT_KIND.RESTORE_RESOURCE,
-                    chargeId: kiCharge.id,
-                    floor: 4,
-                    whenAtOrBelow: 0
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(M, 0x81, 27),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(M, 0x82, 27),
+                      effectKind: EFFECT_KIND.RESTORE_RESOURCE,
+                      chargeId: kiCharge.id,
+                      floor: 4,
+                      whenAtOrBelow: 0
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

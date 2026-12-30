@@ -80,63 +80,69 @@ export const blackPudding: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(47, 105)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(47, 107),
-                    effectKind: S.EFFECT_KIND.MANIFEST,
-                    manifestKind: MANIFEST_KIND.ZONE,
-                    attachmentKind: 'SOURCE',
-                    label: 'Corrosive Form',
-                    shape: corrosiveShape(112),
-                    components: [
-                      {
-                        id: S.actionId(47, 113),
-                        order: 1,
-                        label: 'Acid',
-                        interactionKinds: ['MELEE_HIT_ON_SOURCE'],
-                        behaviors: [
-                          {
-                            id: S.actionId(47, 114),
-                            order: 1,
-                            invocation: {
-                              kind: 'PASSIVE',
-                              triggerCode: S.TRIGGER.ACTIVATED,
-                              range: { id: S.actionId(47, 115), rangeKind: S.RANGE_KIND.SELF }
-                            },
-                            paths: [
-                              {
-                                id: S.actionId(47, 116),
-                                order: 1,
-                                pathCode: S.PATH_CODE.ON_USE,
-                                groupType: S.PATH_GROUP_TYPE.SINGLE,
-                                originKind: 'SOURCE',
-                                selectionKind: 'FIXED',
-                                resultBlock: {
-                                  id: `${S.actionId(47, 116)}__result`,
-                                  resultKind: 'SINGLE',
-                                  outcomes: [
+              results: [
+                {
+                  id: `${S.actionId(47, 105)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(47, 107),
+                      effectKind: S.EFFECT_KIND.MANIFEST,
+                      manifestKind: MANIFEST_KIND.ZONE,
+                      attachmentKind: 'SOURCE',
+                      label: 'Corrosive Form',
+                      shape: corrosiveShape(112),
+                      components: [
+                        {
+                          id: S.actionId(47, 113),
+                          order: 1,
+                          label: 'Acid',
+                          interactionKinds: ['MELEE_HIT_ON_SOURCE'],
+                          behaviors: [
+                            {
+                              id: S.actionId(47, 114),
+                              order: 1,
+                              invocation: {
+                                kind: 'PASSIVE',
+                                triggerCode: S.TRIGGER.ACTIVATED,
+                                range: { id: S.actionId(47, 115), rangeKind: S.RANGE_KIND.SELF }
+                              },
+                              paths: [
+                                {
+                                  id: S.actionId(47, 116),
+                                  order: 1,
+                                  pathCode: S.PATH_CODE.ON_USE,
+                                  groupType: S.PATH_GROUP_TYPE.SINGLE,
+                                  originKind: 'SOURCE',
+                                  selectionKind: 'FIXED',
+                                  results: [
                                     {
-                                      id: S.actionId(47, 106),
-                                      effectKind: S.EFFECT_KIND.DAMAGE,
-                                      damageTypeId: S.damageTypeId('ACID'),
-                                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                                      scalingKind: S.SCALING.NONE,
-                                      diceConfig: '1d8'
+                                      id: `${S.actionId(47, 116)}__result`,
+                                      order: 1,
+                                      resultKind: 'SINGLE',
+                                      outcomes: [
+                                        {
+                                          id: S.actionId(47, 106),
+                                          effectKind: S.EFFECT_KIND.DAMAGE,
+                                          damageTypeId: S.damageTypeId('ACID'),
+                                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                                          scalingKind: S.SCALING.NONE,
+                                          diceConfig: '1d8'
+                                        }
+                                      ]
                                     }
                                   ]
                                 }
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -156,22 +162,25 @@ export const blackPudding: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(47, 119)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(47, 120),
-                    effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
-                    subject: 'ATTACKER_WEAPON' as const,
-                    category: 'WEAPON' as const,
-                    nonmagical: true,
-                    materials: ['METAL' as const, 'WOOD' as const],
-                    step: 1,
-                    destroyWhen: { kind: 'PENALTY_REACHES' as const, value: 5 }
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(47, 119)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(47, 120),
+                      effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
+                      subject: 'ATTACKER_WEAPON' as const,
+                      category: 'WEAPON' as const,
+                      nonmagical: true,
+                      materials: ['METAL' as const, 'WOOD' as const],
+                      step: 1,
+                      destroyWhen: { kind: 'PENALTY_REACHES' as const, value: 5 }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -234,36 +243,39 @@ export const blackPudding: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5665, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5665, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(5665, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(47, 110),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('ACID'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d8'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5665, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5665, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(5665, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    {
+                      id: S.actionId(47, 110),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('ACID'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d8'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(5665, 5),
@@ -272,21 +284,24 @@ export const blackPudding: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(5665, 5) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(5665, 5),
-                    effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
-                    category: 'ARMOR' as const,
-                    nonmagical: true,
-                    materials: [],
-                    step: 1,
-                    destroyWhen: { kind: 'ARMOR_CLASS_OFFERED_AT_MOST' as const, value: 10 }
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(5665, 5) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(5665, 5),
+                      effectKind: S.EFFECT_KIND.DEGRADE_EQUIPMENT,
+                      category: 'ARMOR' as const,
+                      nonmagical: true,
+                      materials: [],
+                      step: 1,
+                      destroyWhen: { kind: 'ARMOR_CLASS_OFFERED_AT_MOST' as const, value: 10 }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

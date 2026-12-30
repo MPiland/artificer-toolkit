@@ -1,7 +1,6 @@
 import { paginationOptsValidator, type RegisteredMutation } from 'convex/server'
 import { v } from 'convex/values'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
-import { v5 as uuidV5 } from 'uuid'
 import {
   sourceImportBatchResultDtoSchema,
   sourceImportBootstrapInputSchema,
@@ -63,6 +62,7 @@ import {
 } from '@artificer-toolkit/schema/api/authoredCatalogue'
 import { authoredStoredCompilationSchema } from '@artificer-toolkit/schema/api/authoredPublication'
 import {
+  canonicalVersionId,
   insertAuthoredVersion,
   readAuthoredVersionCompilation,
   readAuthoredVersionCompilationRow,
@@ -280,14 +280,7 @@ export const importSubjects: RegisteredMutation<
           current.contentSourceId !== contentSourceId)
       )
         throw new Error('Canonical content conflict.')
-      const versionId = uuidV5(
-        canonicalizeRuleDocument({
-          id: subject.id,
-          kind: subject.subjectKind,
-          checksum: subject.checksum
-        }),
-        uuidV5.URL
-      )
+      const versionId = canonicalVersionId(subject)
       const parsed = authoredDocumentVersionSchema.parse({
         subjectKind: subject.subjectKind,
         subjectId: subject.id,

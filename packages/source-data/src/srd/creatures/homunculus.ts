@@ -78,35 +78,38 @@ export const homunculus: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(166, 9),
-                resultKind: 'SEQUENCE' as const,
-                // Poisoned for 1 minute (D62.2); the "fails by 5" unconsciousness stays description-only.
-                duration: {
-                  id: S.actionId(166, 8),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(166, 4),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.FIXED,
-                    scalingKind: S.SCALING.NONE,
+              results: [
+                {
+                  id: S.actionId(166, 9),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  // Poisoned for 1 minute (D62.2); the "fails by 5" unconsciousness stays description-only.
+                  duration: {
+                    id: S.actionId(166, 8),
+                    durationKind: DURATION_KIND.MINUTE,
                     amount: 1
                   },
-                  S.conditionSave({
-                    id: S.actionId(166, 5),
-                    savingThrowId: S.actionId(166, 6),
-                    ability: 'CONSTITUTION',
-                    dc: 10,
-                    conditionOutcomeId: S.actionId(166, 7),
-                    conditionId: conditionTypeId('POISONED'),
-                    repeatsAtTurnEnd: false
-                  })
-                ]
-              }
+                  outcomes: [
+                    {
+                      id: S.actionId(166, 4),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.FIXED,
+                      scalingKind: S.SCALING.NONE,
+                      amount: 1
+                    },
+                    S.conditionSave({
+                      id: S.actionId(166, 5),
+                      savingThrowId: S.actionId(166, 6),
+                      ability: 'CONSTITUTION',
+                      dc: 10,
+                      conditionOutcomeId: S.actionId(166, 7),
+                      conditionId: conditionTypeId('POISONED'),
+                      repeatsAtTurnEnd: false
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

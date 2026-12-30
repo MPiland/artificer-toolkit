@@ -11,18 +11,16 @@ import {
   createSceneFogAreaPatch,
   extendSceneMovementPath,
   isSceneMovementPathValid,
-  requireSceneIlluminationLevel,
-  resolveSceneIlluminationAt,
+  createSceneSight,
+  sceneSenseReaches,
   sceneTokenLights,
   SceneBarrierIndex,
   sceneTokenMovementIndex,
   visibilityPolygon,
   visibilityPolygonForLight,
-  visibilityPolygonForToken,
-  visionRangeInMapPixels,
   type ScenePoint,
-  type SceneToken,
-  type SceneTokenVision,
+  type SceneSenseEffect,
+  type SceneSenseReach,
   type SceneZoneLight
 } from '@artificer-toolkit/shared/vtt'
 import type {
@@ -53,10 +51,8 @@ import {
   formatSceneRoute,
   hasCommittedSceneTokenPositionChanged,
   interpolateScenePoint,
-  isTokenRevealed,
   isWithinTokenVisual,
   lightRadii,
-  lightTintAlpha,
   maxStatusSegments,
   positionVttMapTiles,
   resolveVttMapLoadDecision,
@@ -64,9 +60,6 @@ import {
   resolveVttTokenFocusScale,
   resolveVttZoomScale,
   sceneIlluminationAreas,
-  senseAccessLevel,
-  senseEffect,
-  senseReachRadius,
   selectionOutlineColor,
   sceneTokenAppearanceKey,
   stableVttMapPartIds,
@@ -80,9 +73,13 @@ import {
   type VttIlluminationArea,
   type VttScenePresentationOverlay,
   type VttSquarePick,
-  type VttSenseEffect,
-  type VttSenseReach,
-  type VttTokenPresentation
+  type VttTokenPresentation,
+  destroyChildren,
+  drawnCount,
+  isBarrierTool,
+  pointsEqual,
+  positionKey,
+  sceneTokenScreenRect
 } from './vttSceneRenderer.model'
 import {
   addFacingArcWedges,
@@ -101,6 +98,10 @@ import type { VttSceneRendererDiagnostics } from './vttSceneRendererDiagnostics'
 import { createVttPingPress, isVttPingKey, vttPingRingFrame } from './vttPing'
 import { clampVttZoomScale } from './vttZoom.model'
 import { createVttFrameEntries } from './vttFrameEntries'
+import { createSharedTextures } from './vttSharedTextures'
+import { createTokenArt, tokenArtDiagnostics } from './vttTokenArt'
+import { createVttLightGlow } from './vttLightGlow'
+import { createVttSightLook } from './vttSightLook'
 
 export type CampaignVttMode = 'PLAY' | 'EDIT'
 export type CampaignVttTool =
@@ -154,7 +155,7 @@ interface VttSceneRendererCallbacks {
   onTokenPick?: (tokenId: string) => void
   /** The caster pressed Escape while targeting. */
   onTargetingCancel?: () => void
-  /** The pointer entered a token, or left it (null). */
+  /** The pointer entered a token, or left it (null), which a drag, pan or zoom also reports. */
   onTokenHover?: (tokenId: string | null) => void
   /** The SELECT tool pressed a token (any token), or the empty map (null). */
   onTokenSelect?: (tokenId: string | null) => void
@@ -200,8 +201,8 @@ export interface VttSceneRendererUpdate {
   targeting?: boolean
   tool: CampaignVttTool
   /**
-   * The token whose view is drawn: its sight is not clamped to an authored range, and its senses
-   * change the darkness it sees. The Stage resolves it (`resolveViewTokenId`); null draws none.
+   * The token whose view is drawn: its senses change the darkness it sees. The Stage resolves it
+   * (`resolveViewTokenId`); null draws the light alone.
    */
   viewTokenId?: string | null
 }
@@ -217,14 +218,26 @@ export interface VttSceneRenderer {
   previewDoorState: (barrierId: string, state: 'CLOSED' | 'LOCKED' | 'OPEN' | null) => void
   retryMap: (delivery: SignedVttMapDeliveryDto) => void
   /**
-   * Reads the drawn darkness overlay at scene points: its alpha as the viewer sees it, whether the
-   * vision mask hides the point, and whether the map is drawn in greyscale there (darkvision).
+   * Reads the drawn lighting at scene points: the darkness overlay's alpha as the viewer sees it,
+   * whether blocked sight hides the point, and whether the map is drawn in greyscale (darkvision) or
+   * in the night tint (ordinary darkness) there.
    */
-  sampleDarkness: (
-    points: readonly ScenePoint[]
-  ) => { alpha: number; greyscale: boolean; masked: boolean; point: ScenePoint }[]
+  sampleDarkness: (points: readonly ScenePoint[]) => {
+    alpha: number
+    greyscale: boolean
+    masked: boolean
+    night: boolean
+    point: ScenePoint
+  }[]
   /** Zooms about the view centre to an absolute scale (1 = one map pixel per screen pixel), clamped to the range. */
   setZoomScale: (scale: number) => void
+  /** Where a token of the drawn scene sits in the canvas now, in CSS pixels. */
+  tokenScreenRect: (token: { height: number; position: ScenePoint; width: number }) => {
+    height: number
+    width: number
+    x: number
+    y: number
+  }
   update: (next: VttSceneRendererUpdate) => void
   zoomIn: () => void
   zoomOut: () => void
@@ -242,8 +255,7 @@ const colors = {
   ping: 0x6bd8cb,
   plate: 0x101315,
   token: 0xec8c06,
-  tokenOutline: 0xffffff,
-  vision: 0x6bd8cb
+  tokenOutline: 0xffffff
 } as const
 
 const transientVisualLifetimeMs = 1_200
@@ -270,41 +282,12 @@ const zoomFactor = 1.1
 const maxLightingTextureSize = 2048
 /** A zone whose System level dispels light; other zones are labelled by their render class. */
 const darknessZoneSuppressingLabel = `${darknessZoneLabelPrefix}SUPPRESSES_LIGHT`
-const lightTintDimLabel = 'light-tint-dim'
-const lightTintBrightLabel = 'light-tint-bright'
 
-type SceneLight = CampaignSceneStateDto['lights'][number]
+/** One sense of the token whose view is drawn, with the line of sight it reaches through. */
+type ViewSense = SceneSenseReach & { polygon: readonly ScenePoint[] }
 
 function lightingTextureScale(map: CampaignSceneStateDto['map']): number {
   return Math.min(1, maxLightingTextureSize / Math.max(map.width, map.height))
-}
-
-function isBarrierTool(
-  tool: CampaignVttTool
-): tool is 'DOOR' | 'WALL' | 'WINDOW' | 'ONE_WAY' | 'TERRAIN' {
-  return (
-    tool === 'WALL' ||
-    tool === 'DOOR' ||
-    tool === 'WINDOW' ||
-    tool === 'ONE_WAY' ||
-    tool === 'TERRAIN'
-  )
-}
-
-function drawnCount(container: Container | null, label: string): number {
-  return container?.children.filter((child) => child.label === label).length ?? 0
-}
-
-function destroyChildren(container: Container): void {
-  for (const child of container.removeChildren()) child.destroy({ children: true })
-}
-
-function positionKey(point: ScenePoint): string {
-  return `${Math.round(point.x)}:${Math.round(point.y)}`
-}
-
-function pointsEqual(left: ScenePoint, right: ScenePoint): boolean {
-  return left.x === right.x && left.y === right.y
 }
 
 export async function createVttSceneRenderer(
@@ -313,8 +296,6 @@ export async function createVttSceneRenderer(
   callbacks: VttSceneRendererCallbacks
 ): Promise<VttSceneRenderer> {
   const { illuminationLevels } = combatPerceptionCapabilityRegistry.require(gameSystemId)
-  const levelOf = (code: CampaignSceneStateDto['ambientIllumination']) =>
-    requireSceneIlluminationLevel(illuminationLevels, code)
   // @ts-expect-error -- Pixi publishes this CSP fallback without a declaration file.
   await import('pixi.js/unsafe-eval')
   const pixi = await import('pixi.js')
@@ -343,12 +324,18 @@ export async function createVttSceneRenderer(
   const greyMapLayer = new pixi.Container()
   const greyscaleMask = new pixi.Sprite()
   const gridLayer = new pixi.Container()
+  // Ordinary darkness draws the map and grid again in the night tint, masked to the dark ground.
+  const nightLayer = new pixi.Container()
+  const nightPicture = new pixi.Container()
+  const nightMapLayer = new pixi.Container()
+  const nightGridLayer = new pixi.Container()
+  const nightMask = new pixi.Sprite()
   const fogLayer = new pixi.Container()
-  const lightTintLayer = new pixi.Container()
+  const lightGlow = createVttLightGlow(pixi)
   // The darkness overlay is one black sprite whose alpha encodes the illumination class.
   const darknessSprite = new pixi.Sprite()
   const obscurementLayer = new pixi.Container()
-  // The player's map is black outside the union of their sight polygons.
+  // While a condition blocks the viewer's sight, their map is black outside a sense that is not sight.
   const sightMaskSprite = new pixi.Sprite()
   const presentationLayer = new pixi.Container()
   const tokenLayer = new pixi.Container()
@@ -362,8 +349,9 @@ export async function createVttSceneRenderer(
     mapLayer,
     greyscaleLayer,
     gridLayer,
+    nightLayer,
     fogLayer,
-    lightTintLayer,
+    lightGlow.layer,
     darknessSprite,
     obscurementLayer,
     sightMaskSprite,
@@ -376,12 +364,16 @@ export async function createVttSceneRenderer(
     visionRevealLayer,
     transientLayer
   )
-  const greyscaleFilter = new pixi.ColorMatrixFilter()
-  greyscaleFilter.desaturate()
-  greyMapLayer.filters = [greyscaleFilter]
+  const sightLook = createVttSightLook(pixi, app.renderer)
+  greyMapLayer.filters = [sightLook.darkvision]
   greyscaleLayer.addChild(greyMapLayer, greyscaleMask)
   greyscaleLayer.mask = greyscaleMask
   greyscaleLayer.visible = false
+  nightPicture.filters = [sightLook.night]
+  nightPicture.addChild(nightMapLayer, nightGridLayer)
+  nightLayer.addChild(nightPicture, nightMask)
+  nightLayer.mask = nightMask
+  nightLayer.visible = false
   app.stage.addChild(world)
   app.stage.eventMode = 'static'
   app.stage.hitArea = app.screen
@@ -392,10 +384,9 @@ export async function createVttSceneRenderer(
   let mapGeneration = 0
   let mapLoadComplete = false
   let mapLoadStatus: VttMapLoadStatus | null = null
-  let overviewLayer: Container | null = null
-  let tileLayer: Container | null = null
-  let greyOverviewLayer: Container | null = null
-  let greyTileLayer: Container | null = null
+  /** The map's overview and tile layers in each drawing of it: colour, greyscale and night. */
+  let overviewLayers: Container[] = []
+  let tileLayers: Container[] = []
   let fogTexture: Texture | null = null
   let renderedFogLayers: CampaignSceneStateDto['fogLayers'] | null = null
   let renderedFogMode: CampaignSceneStateDto['fogMode'] | null = null
@@ -416,31 +407,19 @@ export async function createVttSceneRenderer(
   /** The reach polygon of every light, which clears darkness; the sense textures are rebuilt from them. */
   let lightCutPolygons: ScenePoint[][] = []
   let lightingRevision = 0
-  /** The darkness overlay as the view token's senses change it; shown while a sense applies. */
+  /** The darkness overlay as the viewer sees it: changed by their senses, with the night cut out. */
   let viewOverlayTexture: RenderTexture | null = null
-  let senseOverlayActive = false
   let greyscaleTexture: RenderTexture | null = null
-  let senseReaches: VttSenseReach[] = []
-  let renderedSenses: {
+  let nightTexture: RenderTexture | null = null
+  let sightMaskTexture: RenderTexture | null = null
+  let renderedSight: {
     grid: CampaignSceneStateDto['grid']
     lightingRevision: number
+    sightBlocked: boolean
+    sightGoverned: boolean
     viewToken: CampaignSceneStateDto['tokens'][number] | undefined
   } | null = null
-  let sightMaskTexture: RenderTexture | null = null
-  let sightPolygonCount = 0
-  let renderedVision: {
-    barriers: CampaignSceneStateDto['barriers']
-    boundTokenControl: VttSceneRendererUpdate['boundTokenControl']
-    currentUserId: string
-    doorStates: CampaignSceneStateDto['doorStates']
-    grid: CampaignSceneStateDto['grid']
-    map: CampaignSceneStateDto['map']
-    previewTokenId: string | null
-    role: VttSceneRendererUpdate['role']
-    tokens: CampaignSceneStateDto['tokens']
-  } | null = null
   let tokenSummary = 'No visible tokens'
-  let visionLabels: string[] = []
   let renderedLightingDoorStates: CampaignSceneStateDto['doorStates'] | null = null
   let renderedMeasurements: CampaignSceneStateDto['measurements'] | null = null
   let renderedTokens: CampaignSceneStateDto['tokens'] | null = null
@@ -501,7 +480,7 @@ export async function createVttSceneRenderer(
     }
   >()
   const doorPreviews = new Map<string, 'CLOSED' | 'LOCKED' | 'OPEN'>()
-  const loadedTokenArtUrls = new Set<string>()
+  const tokenArt = createSharedTextures(pixi.Assets)
   const transientVisuals = new Map<
     string,
     | { container: Graphics; kind: 'TOKEN_DRAG_PREVIEW' }
@@ -538,6 +517,7 @@ export async function createVttSceneRenderer(
     }
   >()
   const loadedMapUrls = new Set<string>()
+  const mapPictures = createSharedTextures(pixi.Assets)
   const loadedMapParts = new Map<string, { url: string }>()
   const pendingMapPartUrls = new Map<string, string>()
   const mapPartRequestIds = new Map<string, number>()
@@ -652,6 +632,7 @@ export async function createVttSceneRenderer(
       (app.screen.height - height * world.scale.y) / 2
     )
     requestRender()
+    callbacks.onTokenHover?.(null)
     callbacks.onZoomChange?.(world.scale.x, origin)
   }
 
@@ -669,6 +650,7 @@ export async function createVttSceneRenderer(
       app.screen.height / 2 - point.y * world.scale.y
     )
     requestRender()
+    callbacks.onTokenHover?.(null)
   }
 
   function focusToken(token: { height: number; position: ScenePoint; width: number }): void {
@@ -685,6 +667,7 @@ export async function createVttSceneRenderer(
     world.position.x += point.x - after.x
     world.position.y += point.y - after.y
     requestRender()
+    callbacks.onTokenHover?.(null)
     callbacks.onZoomChange?.(nextScale, 'USER')
   }
 
@@ -693,13 +676,13 @@ export async function createVttSceneRenderer(
   }
 
   function drawMap(scene: CampaignSceneStateDto, delivery: SignedVttMapDeliveryDto | null): void {
-    destroyChildren(mapLayer)
-    destroyChildren(greyMapLayer)
+    const mapLayers = [mapLayer, greyMapLayer, nightMapLayer]
+    for (const layer of mapLayers) destroyChildren(layer)
     releaseMapAssets()
     mapLoadComplete = false
     mapLoadStatus = null
     const generation = ++mapGeneration
-    for (const layer of [mapLayer, greyMapLayer]) {
+    for (const layer of mapLayers) {
       layer.addChild(
         new pixi.Graphics().rect(0, 0, scene.map.width, scene.map.height).fill(colors.mapFallback)
       )
@@ -709,12 +692,8 @@ export async function createVttSceneRenderer(
       emitMapLoadStatus('ERROR')
       return
     }
-    overviewLayer = new pixi.Container()
-    tileLayer = new pixi.Container()
-    mapLayer.addChild(overviewLayer, tileLayer)
-    greyOverviewLayer = new pixi.Container()
-    greyTileLayer = new pixi.Container()
-    greyMapLayer.addChild(greyOverviewLayer, greyTileLayer)
+    overviewLayers = mapLayers.map((layer) => layer.addChild(new pixi.Container()))
+    tileLayers = mapLayers.map((layer) => layer.addChild(new pixi.Container()))
     loadMissingMapParts(scene, delivery, generation)
   }
 
@@ -739,12 +718,11 @@ export async function createVttSceneRenderer(
     const scaleY = scene.map.height / delivery.height
     if (missingPartIds.includes('overview')) {
       loadMapPart('overview', delivery.overview.url, generation, (texture) => {
-        if (!overviewLayer) return
-        for (const layer of [overviewLayer, greyOverviewLayer]) {
+        for (const layer of overviewLayers) {
           const sprite = new pixi.Sprite(texture)
           sprite.width = scene.map.width
           sprite.height = scene.map.height
-          layer?.addChild(sprite)
+          layer.addChild(sprite)
         }
       })
     }
@@ -752,13 +730,12 @@ export async function createVttSceneRenderer(
       const partId = `tile:${tile.row}:${tile.column}`
       if (!missingPartIds.includes(partId)) continue
       loadMapPart(partId, tile.url, generation, (texture) => {
-        if (!tileLayer) return
-        for (const layer of [tileLayer, greyTileLayer]) {
+        for (const layer of tileLayers) {
           const sprite = new pixi.Sprite(texture)
           sprite.position.set(tile.x * scaleX, tile.y * scaleY)
           sprite.width = tile.width * scaleX
           sprite.height = tile.height * scaleY
-          layer?.addChild(sprite)
+          layer.addChild(sprite)
         }
       })
     }
@@ -773,7 +750,7 @@ export async function createVttSceneRenderer(
     const requestId = (mapPartRequestIds.get(partId) ?? 0) + 1
     mapPartRequestIds.set(partId, requestId)
     pendingMapPartUrls.set(partId, url)
-    void pixi.Assets.load(url).then(
+    void mapPictures.load(url).then(
       (texture) => {
         if (generation !== mapGeneration || mapPartRequestIds.get(partId) !== requestId) {
           unloadMapUrlUnlessInUse(url)
@@ -822,13 +799,14 @@ export async function createVttSceneRenderer(
     ) {
       return
     }
-    void pixi.Assets.unload(url)
+    mapPictures.release(url)
   }
 
   function drawGrid(scene: CampaignSceneStateDto): void {
-    destroyChildren(gridLayer)
+    const gridLayers = [gridLayer, nightGridLayer]
+    for (const layer of gridLayers) destroyChildren(layer)
     if (scene.grid.kind !== 'SQUARE') return
-    const grid = new pixi.Graphics()
+    const grid = new pixi.GraphicsContext()
     const { cellSize, origin } = scene.grid
     for (const x of visibleGridLinePositions(origin.x, cellSize, scene.map.width)) {
       grid.moveTo(x, 0).lineTo(x, scene.map.height)
@@ -837,7 +815,7 @@ export async function createVttSceneRenderer(
       grid.moveTo(0, y).lineTo(scene.map.width, y)
     }
     grid.stroke({ alpha: 0.16, color: colors.grid, pixelLine: true, width: 1 })
-    gridLayer.addChild(grid)
+    for (const layer of gridLayers) layer.addChild(new pixi.Graphics(grid))
   }
 
   function drawFog(scene: CampaignSceneStateDto): void {
@@ -960,18 +938,6 @@ export async function createVttSceneRenderer(
     return shape
   }
 
-  function tintShape(
-    points: readonly ScenePoint[],
-    light: SceneLight,
-    label: typeof lightTintDimLabel | typeof lightTintBrightLabel
-  ): Graphics {
-    const shape = new pixi.Graphics()
-      .poly(points.flatMap((point) => [point.x, point.y]))
-      .fill({ alpha: lightTintAlpha(light), color: light.color })
-    shape.label = label
-    return shape
-  }
-
   /**
    * Composes the darkness overlay in D108 order: ambient, then dim and ordinary zones darken
    * (darker wins), then lights cut the darkness back inside their radii (brighter wins), then
@@ -1005,7 +971,6 @@ export async function createVttSceneRenderer(
     renderedDarknessZones = scene.darknessZones
     const barrierIndex = new SceneBarrierIndex(scene.barriers)
     lightingBarrierIndex = barrierIndex
-    destroyChildren(lightTintLayer)
     destroyChildren(obscurementLayer)
     darknessClassMap?.destroy({ children: true })
     const classMap = new pixi.Container()
@@ -1013,6 +978,7 @@ export async function createVttSceneRenderer(
     lightCutPolygons = []
     lightingRevision += 1
     const { map } = scene
+    lightGlow.reset(map)
     const areas = sceneIlluminationAreas(scene, illuminationLevels)
     // Each area is drawn at its level's class; a level that dispels light goes over every light.
     const drawArea = ({ level, points, zone }: VttIlluminationArea) => {
@@ -1041,13 +1007,13 @@ export async function createVttSceneRenderer(
         const reach = clampPolygonToRadius(polygon.points, light.position, radii.dim)
         classMap.addChild(overlayShape(reach, bandAlpha.dim, 'min', 'light-dim'))
         lightCutPolygons.push(reach)
-        lightTintLayer.addChild(tintShape(reach, light, lightTintDimLabel))
+        lightGlow.add(reach, light, 'dim')
       }
       if (radii.bright > 0) {
         const core = clampPolygonToRadius(polygon.points, light.position, radii.bright)
         classMap.addChild(overlayShape(core, bandAlpha.bright, 'min', 'light-bright'))
         lightCutPolygons.push(core)
-        lightTintLayer.addChild(tintShape(core, light, lightTintBrightLabel))
+        lightGlow.add(core, light, 'bright')
       }
     }
     // A placed zone sheds its light from its whole area: the reach of each radius is the area
@@ -1073,78 +1039,6 @@ export async function createVttSceneRenderer(
       drawDarknessZoneCues(pixi, obscurementLayer, zone, illuminationLevels, colors)
     darknessTexture = textureForMap(darknessTexture, map)
     renderLightingTexture(classMap, darknessTexture, map)
-    darknessSprite.texture = darknessTexture
-    darknessSprite.scale.set(map.width / darknessTexture.width)
-  }
-
-  /**
-   * Draws what the viewer sees. A Player map is black outside the union of their controlled
-   * Token sight polygons. The GM sees the whole map with darkness capped; previewing a Token
-   * draws full darkness and that Token sight, as a Player controlling it would see.
-   */
-  function drawVision(next: VttSceneRendererUpdate): void {
-    const previewTokenId = next.role === 'OWNER' ? (next.previewTokenId ?? null) : null
-    const { barriers, doorStates, grid, map, tokens } = next.scene
-    const inputs = {
-      barriers,
-      boundTokenControl: next.boundTokenControl,
-      currentUserId: next.currentUserId,
-      doorStates,
-      grid,
-      map,
-      previewTokenId,
-      role: next.role,
-      tokens
-    }
-    if (
-      renderedVision &&
-      (Object.keys(inputs) as (keyof typeof inputs)[]).every(
-        (key) => renderedVision?.[key] === inputs[key]
-      )
-    ) {
-      return
-    }
-    renderedVision = inputs
-    darknessSprite.alpha = next.role === 'OWNER' && !previewTokenId ? gmDarknessCapAlpha : 1
-    visionLabels = []
-    sightPolygonCount = 0
-    // A Player, or the GM previewing a Token, sees only what their Tokens' sight reaches: with no
-    // seeing Token the whole map stays black.
-    const sightGoverned = next.role === 'PLAYER' || previewTokenId !== null
-    sightMaskSprite.visible = sightGoverned
-    if (!sightGoverned) return
-    const seers = tokens.filter(
-      (token): token is SceneToken & { vision: SceneTokenVision } =>
-        Boolean(token.vision?.enabled) &&
-        (next.role === 'PLAYER' ? canControlSceneToken(token, next) : token.id === previewTokenId)
-    )
-    const barrierIndex = lightingBarrierIndex ?? new SceneBarrierIndex(barriers)
-    const mask = new pixi.Container()
-    mask.addChild(
-      new pixi.Graphics().rect(0, 0, map.width, map.height).fill({ alpha: 1, color: 0 })
-    )
-    for (const token of seers) {
-      // Every seeing token sees along its line of sight. The shared visibility polygon already
-      // stops at the authored range, and server fog reads that same polygon, so what is drawn
-      // and what is explored match by construction; within it, the light and the view token's
-      // senses decide what shows.
-      const sight = visibilityPolygonForToken(
-        token.position,
-        visionRangeInMapPixels(grid, token.vision),
-        barriers,
-        doorStates,
-        barrierIndex
-      )
-      if (!sight || sight.points.length < 3) continue
-      mask.addChild(overlayShape(sight.points, 1, 'erase', `sight:${token.id}`))
-      visionLabels.push(token.label)
-      sightPolygonCount += 1
-    }
-    sightMaskTexture = textureForMap(sightMaskTexture, map)
-    renderLightingTexture(mask, sightMaskTexture, map)
-    mask.destroy({ children: true })
-    sightMaskSprite.texture = sightMaskTexture
-    sightMaskSprite.scale.set(map.width / sightMaskTexture.width)
   }
 
   /**
@@ -1172,80 +1066,87 @@ export async function createVttSceneRenderer(
   }
 
   /**
-   * The widest reach of each sense the view token has. Darkvision, truesight and blindsight reach
-   * as far as their range and its line of sight go; tremorsense is felt through walls.
+   * Whose sight the map is drawn by: the GM's previewed token, or for a Player their view token, else
+   * every token they control. The GM's own view has none and shows everything.
    */
-  function senseReachesOf(
+  function viewEyes(next: VttSceneRendererUpdate): CampaignSceneStateDto['tokens'] {
+    const { scene, viewTokenId } = next
+    const viewToken = scene.tokens.find((token) => token.id === viewTokenId)
+    if (viewToken) return [viewToken]
+    return next.role === 'PLAYER'
+      ? scene.tokens.filter((token) => canControlSceneToken(token, next))
+      : []
+  }
+
+  /** Whether a condition blocks the sight of every token the map is drawn by. */
+  function isSightBlocked(eyes: CampaignSceneStateDto['tokens']): boolean {
+    return eyes.length > 0 && eyes.every((token) => token.sightSuppressed)
+  }
+
+  /** The widest reach of each sense the view token has, with the line of sight it reaches through. */
+  function viewSensesOf(
     scene: CampaignSceneStateDto,
     viewToken: CampaignSceneStateDto['tokens'][number]
-  ): VttSenseReach[] {
+  ): Map<SceneSenseEffect, ViewSense> {
     const { barriers, doorStates, grid, map } = scene
-    const lineOfSight = viewToken.senses.length
-      ? visibilityPolygon(
-          viewToken.position,
-          Math.hypot(map.width, map.height),
-          barriers,
-          doorStates,
-          lightingBarrierIndex ?? new SceneBarrierIndex(barriers)
-        ).points
-      : []
-    const widest = new Map<VttSenseEffect, VttSenseReach>()
-    for (const sense of viewToken.senses) {
-      const effect = senseEffect(sense, illuminationLevels)
-      if (!effect) continue
-      const radius = senseReachRadius(grid, viewToken, sense)
-      if ((widest.get(effect)?.radius ?? -1) >= radius) continue
-      widest.set(effect, {
-        access: senseAccessLevel(sense, illuminationLevels),
-        effect,
-        origin: viewToken.position,
-        polygon:
-          effect === 'TREMORSENSE'
-            ? []
-            : clampPolygonToRadius(lineOfSight, viewToken.position, radius),
-        radius
-      })
+    const widest = new Map<SceneSenseEffect, SceneSenseReach>()
+    for (const reach of sceneSenseReaches(grid, viewToken, illuminationLevels)) {
+      if ((widest.get(reach.effect)?.radius ?? -1) < reach.radius) widest.set(reach.effect, reach)
     }
-    return [...widest.values()]
+    if (widest.size === 0) return new Map()
+    const lineOfSight = visibilityPolygon(
+      viewToken.position,
+      Math.hypot(map.width, map.height),
+      barriers,
+      doorStates,
+      lightingBarrierIndex ?? new SceneBarrierIndex(barriers)
+    ).points
+    return new Map(
+      [...widest].map(([effect, reach]) => [
+        effect,
+        { ...reach, polygon: clampPolygonToRadius(lineOfSight, reach.origin, reach.radius) }
+      ])
+    )
   }
 
   /**
-   * Draws what the view token's senses change in the darkness. Each sense applies inside its reach
+   * Draws the darkness as the viewer sees it (D239). The GM's own view is the overlay, capped so the
+   * whole map stays readable. A Player, or the GM previewing a token, sees ordinary darkness as a
+   * night tint and magical darkness as black. Each sense of the view token applies inside its reach
    * (range from the footprint edge, within line of sight): darkvision turns ordinary darkness dim
    * and dim light bright, drawing the newly lit ground in greyscale; truesight clears ordinary and
-   * magical darkness; blindsight clears all darkness. The best sense wins at each point. Sense
-   * textures are composed from the Scene again because ordinary and magical darkness look the
-   * same once drawn.
+   * magical darkness; blindsight clears all darkness. The best sense wins at each point. While a
+   * condition blocks sight, the map is black outside blindsight. Textures are composed from the
+   * Scene again because ordinary and magical darkness look the same once drawn.
    */
-  function drawSenses(next: VttSceneRendererUpdate): void {
+  function drawSight(next: VttSceneRendererUpdate): void {
     const { scene } = next
     const viewToken = scene.tokens.find((token) => token.id === next.viewTokenId)
-    const inputs = { grid: scene.grid, lightingRevision, viewToken }
+    const inputs = {
+      grid: scene.grid,
+      lightingRevision,
+      sightBlocked: isSightBlocked(viewEyes(next)),
+      sightGoverned: next.role === 'PLAYER' || Boolean(next.previewTokenId),
+      viewToken
+    }
     if (
-      renderedSenses &&
+      renderedSight &&
       (Object.keys(inputs) as (keyof typeof inputs)[]).every(
-        (key) => renderedSenses?.[key] === inputs[key]
+        (key) => renderedSight?.[key] === inputs[key]
       )
     ) {
       return
     }
-    renderedSenses = inputs
-    senseReaches = viewToken ? senseReachesOf(scene, viewToken) : []
-    const reachOf = (effect: VttSenseEffect) =>
-      senseReaches.find((reach) => reach.effect === effect)
-    const darkvision = reachOf('DARKVISION')
-    const truesight = reachOf('TRUESIGHT')
-    const blindsight = reachOf('BLINDSIGHT')
+    renderedSight = inputs
+    const { sightBlocked, sightGoverned } = inputs
     const baseTexture = darknessTexture
-    senseOverlayActive = Boolean(baseTexture && (darkvision || truesight || blindsight))
-    greyscaleLayer.visible = Boolean(baseTexture && darkvision)
     if (!baseTexture) return
-    if (!senseOverlayActive) {
-      darknessSprite.texture = baseTexture
-      return
-    }
     const { map } = scene
     const wholeMap = wholeMapPolygon(map)
+    const senses = viewToken ? viewSensesOf(scene, viewToken) : null
+    const darkvision = senses?.get('DARKVISION')
+    const truesight = senses?.get('TRUESIGHT')
+    const blindsight = senses?.get('BLINDSIGHT')
     const scratch: RenderTexture[] = []
     const spriteOf = (
       texture: RenderTexture,
@@ -1265,8 +1166,20 @@ export async function createVttSceneRenderer(
       scratch.push(texture)
       return texture
     }
+    /** Renders a composition into a kept texture and shows it, its edges softened, on its sprite. */
+    const show = (
+      composition: Container,
+      previous: RenderTexture | null,
+      sprite: Sprite
+    ): RenderTexture => {
+      const texture = textureForMap(previous, map)
+      renderLightingTexture(composition, texture, map)
+      composition.destroy({ children: true })
+      sightLook.showSoftened(sprite, texture, scene)
+      return texture
+    }
     /** Opaque everywhere a sense does not reach, so a min against it leaves those points alone. */
-    const keepOutside = (reach: VttSenseReach, inside?: RenderTexture): RenderTexture => {
+    const keepOutside = (reach: ViewSense, inside?: RenderTexture): RenderTexture => {
       const composition = new pixi.Container()
       composition.addChild(
         overlayShape(wholeMap, 1, 'max', 'sense-outside', 0xffffff),
@@ -1280,12 +1193,29 @@ export async function createVttSceneRenderer(
       addDarknessIndicator(composition, scene, ordinaryAlpha, magical)
       return compose(composition)
     }
+    /** The unlit ordinary darkness that none of these senses clears. */
+    const ordinaryDarknessBeyond = (clearing: readonly (ViewSense | undefined)[]): Container => {
+      const composition = new pixi.Container()
+      addDarknessIndicator(composition, scene, 1, 'erase')
+      for (const sense of clearing) {
+        if (sense)
+          composition.addChild(overlayShape(sense.polygon, 1, 'erase', 'sense-cleared', 0xffffff))
+      }
+      return composition
+    }
     const view = new pixi.Container()
     view.addChild(spriteOf(baseTexture, 'normal'))
     if (darkvision) {
       // Ordinary darkness becomes dim and dim light bright; magical darkness stays dark.
       view.addChild(
         spriteOf(keepOutside(darkvision, indicatorTexture(dimOverlayAlpha, 'max')), 'min')
+      )
+      // Greyscale marks ordinary darkness that no better sense clears. It runs on under the night
+      // tint beyond the darkvision, so no colour shows where the two fade into each other.
+      greyscaleTexture = show(
+        ordinaryDarknessBeyond([truesight, blindsight]),
+        greyscaleTexture,
+        greyscaleMask
       )
     }
     if (truesight) {
@@ -1298,56 +1228,48 @@ export async function createVttSceneRenderer(
       view.addChild(spriteOf(keepOutside(truesight, compose(clearedDarkness)), 'min'))
     }
     if (blindsight) view.addChild(spriteOf(keepOutside(blindsight), 'min'))
-    viewOverlayTexture = textureForMap(viewOverlayTexture, map)
-    renderLightingTexture(view, viewOverlayTexture, map)
-    view.destroy({ children: true })
-    darknessSprite.texture = viewOverlayTexture
-    darknessSprite.scale.set(map.width / viewOverlayTexture.width)
-    if (darkvision) {
-      // Greyscale marks ordinary darkness the darkvision reaches and no better sense clears.
-      const newlyLit = new pixi.Container()
-      addDarknessIndicator(newlyLit, scene, 1, 'erase')
-      newlyLit.addChild(spriteOf(keepOutside(darkvision), 'erase'))
-      for (const better of [truesight, blindsight]) {
-        if (better) {
-          newlyLit.addChild(overlayShape(better.polygon, 1, 'erase', 'sense-better', 0xffffff))
-        }
-      }
-      greyscaleTexture = textureForMap(greyscaleTexture, map)
-      renderLightingTexture(newlyLit, greyscaleTexture, map)
-      newlyLit.destroy({ children: true })
-      greyscaleMask.texture = greyscaleTexture
-      greyscaleMask.scale.set(map.width / greyscaleTexture.width)
+    if (sightGoverned) {
+      nightTexture = show(
+        ordinaryDarknessBeyond([darkvision, truesight, blindsight]),
+        nightTexture,
+        nightMask
+      )
+      view.addChild(spriteOf(nightTexture, 'erase'))
     }
+    viewOverlayTexture = show(view, viewOverlayTexture, darknessSprite)
+    if (sightBlocked) {
+      const black = new pixi.Container()
+      black.addChild(overlayShape(wholeMap, 1, 'max', 'sight-blocked'))
+      if (blindsight) black.addChild(overlayShape(blindsight.polygon, 1, 'erase', 'sense-reach'))
+      sightMaskTexture = show(black, sightMaskTexture, sightMaskSprite)
+    }
+    greyscaleLayer.visible = Boolean(darkvision)
+    nightLayer.visible = sightGoverned
+    sightMaskSprite.visible = sightBlocked
+    darknessSprite.alpha = sightGoverned ? 1 : gmDarknessCapAlpha
     for (const texture of scratch) texture.destroy(true)
   }
 
   /**
-   * Hides the tokens the view token cannot perceive: one in darkness is seen only through a sense
-   * that reaches it. The view token and a Player's own tokens always show.
+   * A Player's Scene holds only what the server lets them see, so all of it is drawn. The GM's
+   * preview of a token, and a view whose sight is blocked, hide what those eyes cannot see. The
+   * eyes themselves and a Player's own tokens always show.
    */
   function concealTokens(next: VttSceneRendererUpdate): void {
-    const { scene, viewTokenId } = next
-    const barrierIndex = lightingBarrierIndex ?? new SceneBarrierIndex(scene.barriers)
+    const eyes = viewEyes(next)
+    const eyeIds = new Set(eyes.map(({ id }) => id))
+    const sees =
+      eyes.length > 0 && (next.role === 'OWNER' || isSightBlocked(eyes))
+        ? createSceneSight(next.scene, eyes, {
+            illuminationLevels,
+            zoneLights: next.zoneLights ?? []
+          })
+        : () => true
     for (const [id, { token, visual }] of tokenVisuals) {
       visual.visible =
-        !viewTokenId ||
-        id === viewTokenId ||
+        eyeIds.has(id) ||
         (next.role === 'PLAYER' && canControlSceneToken(token, next)) ||
-        isTokenRevealed({
-          halfSize: Math.max(token.height, token.width) / 2,
-          illumination: levelOf(
-            resolveSceneIlluminationAt(
-              { ...scene, zoneLights: next.zoneLights },
-              token.position,
-              barrierIndex,
-              illuminationLevels
-            ).illumination
-          ),
-          illuminationLevels,
-          point: token.position,
-          reaches: senseReaches
-        })
+        sees(token)
     }
   }
 
@@ -1367,7 +1289,8 @@ export async function createVttSceneRenderer(
     const sentences = [
       tokenSummary,
       describeAreaOverlays(next.overlays),
-      describeSceneLighting(next.scene, visionLabels, illuminationLevels)
+      describeSceneLighting(next.scene, illuminationLevels),
+      isSightBlocked(viewEyes(next)) ? 'Your sight is blocked' : null
     ]
     app.canvas.setAttribute('aria-description', sentences.filter(Boolean).join('. '))
   }
@@ -1624,7 +1547,10 @@ export async function createVttSceneRenderer(
     const visual = new pixi.Container()
     visual.eventMode = 'static'
     visual.cursor = presentation?.targetable ? 'pointer' : tokenCanMove(token) ? 'grab' : 'default'
-    visual.on('pointerover', () => callbacks.onTokenHover?.(token.id))
+    // A token passing under a drag or a pan is not being looked at.
+    visual.on('pointerover', () => {
+      if (!drag && !panStart) callbacks.onTokenHover?.(token.id)
+    })
     visual.on('pointerout', () => callbacks.onTokenHover?.(null))
     if (presentation?.halo) {
       const halo = new pixi.Graphics()
@@ -1665,22 +1591,18 @@ export async function createVttSceneRenderer(
     label.anchor.set(0.5)
     visual.addChild(label)
     if (presentation?.artUrl) {
-      const artUrl = presentation.artUrl
-      void pixi.Assets.load<Texture>(artUrl)
-        .then((texture) => {
-          loadedTokenArtUrls.add(artUrl)
+      void tokenArt.load(presentation.artUrl).then(
+        (texture) => {
           if (visual.destroyed) return
-          const art = new pixi.Sprite(texture)
-          art.anchor.set(0.5)
-          art.height = Math.max(1, 2 * insetRadiusY - 4)
-          art.width = Math.max(1, 2 * insetRadiusX - 4)
+          const art = createTokenArt(pixi, texture, { x: insetRadiusX, y: insetRadiusY })
           visual.addChildAt(art, visual.getChildIndex(fill) + 1)
           label.visible = false
           requestRender()
-        })
-        .catch(() => {
+        },
+        () => {
           label.visible = true
-        })
+        }
+      )
     }
     if (presentation?.facing) visual.addChild(createFacingIndicator(pixi, token))
     if (presentation?.marked) {
@@ -1970,8 +1892,7 @@ export async function createVttSceneRenderer(
       renderedFogRole = next.role
     }
     drawLighting(next.scene, next.zoneLights)
-    drawVision(next)
-    drawSenses(next)
+    drawSight(next)
     drawPresentationOverlays(next.overlays)
     drawTokens(next.scene, next.tokenPresentations, next.selectedTokenId ?? null)
     concealTokens(next)
@@ -2147,6 +2068,7 @@ export async function createVttSceneRenderer(
         panStart.world.x + event.global.x - panStart.pointer.x,
         panStart.world.y + event.global.y - panStart.pointer.y
       )
+      callbacks.onTokenHover?.(null)
       return
     }
     const point = worldPoint(event)
@@ -2169,6 +2091,7 @@ export async function createVttSceneRenderer(
           movementIndexFor(current.scene, token)
         )
         drag.last = position
+        callbacks.onTokenHover?.(null)
         callbacks.onTokenPreview(drag.tokenId, position)
       }
       drawDragRoute()
@@ -2443,11 +2366,9 @@ export async function createVttSceneRenderer(
     },
     destroy() {
       mapGeneration += 1
-      destroyChildren(mapLayer)
-      destroyChildren(greyMapLayer)
+      for (const layer of [mapLayer, greyMapLayer, nightMapLayer]) destroyChildren(layer)
       releaseMapAssets()
-      for (const url of loadedTokenArtUrls) void pixi.Assets.unload(url)
-      loadedTokenArtUrls.clear()
+      tokenArt.releaseAll()
       pingPress.end()
       clearTransientVisuals()
       app.ticker.remove(onTickerUpdate)
@@ -2458,7 +2379,9 @@ export async function createVttSceneRenderer(
       darknessTexture?.destroy(true)
       viewOverlayTexture?.destroy(true)
       greyscaleTexture?.destroy(true)
+      nightTexture?.destroy(true)
       sightMaskTexture?.destroy(true)
+      sightLook.destroy()
       app.canvas.removeEventListener('wheel', onWheel)
       app.canvas.removeEventListener('keydown', onKeyDown)
       app.canvas.removeEventListener('contextmenu', onContextMenu)
@@ -2498,7 +2421,8 @@ export async function createVttSceneRenderer(
         fogRenderCount,
         lighting: {
           ambientIllumination: renderedAmbient,
-          brightLightCount: drawnCount(lightTintLayer, lightTintBrightLabel),
+          viewTokenId: renderedSight?.viewToken?.id ?? null,
+          brightLightCount: drawnCount(lightGlow.shapes, 'bright'),
           darknessZones: {
             dim: drawnCount(darknessClassMap, `${darknessZoneLabelPrefix}DIM`),
             heavyObscured: drawnCount(obscurementLayer, `${obscurementLabelPrefix}HEAVY`),
@@ -2507,22 +2431,15 @@ export async function createVttSceneRenderer(
             ordinary: drawnCount(darknessClassMap, `${darknessZoneLabelPrefix}DARK`),
             unspecified: drawnCount(obscurementLayer, `${darknessZoneLabelPrefix}VISUAL`)
           },
-          dimLightCount: drawnCount(lightTintLayer, lightTintDimLabel),
-          lightTints: lightTintLayer.children.flatMap((child) => {
-            const fill = drawnStyles(child, 'fill')[0]
-            return fill
-              ? [
-                  {
-                    alpha: fill.alpha,
-                    color: fill.color,
-                    polygonCount: fill.paths.length,
-                    radius:
-                      child.label === lightTintBrightLabel ? ('bright' as const) : ('dim' as const)
-                  }
-                ]
-              : []
-          }),
-          visionCount: sightPolygonCount,
+          dimLightCount: drawnCount(lightGlow.shapes, 'dim'),
+          lightTints: lightGlow.shapes.children.flatMap((child) =>
+            drawnStyles(child, 'fill').map(({ alpha, color, paths }) => ({
+              alpha,
+              color,
+              polygonCount: paths.length,
+              radius: child.label === 'bright' ? ('bright' as const) : ('dim' as const)
+            }))
+          ),
           visualZoneAlphas: obscurementLayer.children
             .filter((child) => child.label === `${darknessZoneLabelPrefix}VISUAL`)
             .flatMap((child) => drawnStyles(child, 'fill').map((fill) => fill.alpha))
@@ -2555,6 +2472,7 @@ export async function createVttSceneRenderer(
           const selectionStroke = drawnStyles(selection, 'stroke')[0]
           const haloColor = drawnStyles(halo ?? null, 'stroke')[0]?.color
           return {
+            art: tokenArtDiagnostics(pixi, visual),
             bodyFillColor:
               drawnStyles(visual.getChildByLabel(tokenFillLabel), 'fill')[0]?.color ?? null,
             crosshairDrawn: visual.getChildByLabel(tokenCrosshairLabel) !== null,
@@ -2603,16 +2521,15 @@ export async function createVttSceneRenderer(
       }
     },
     sampleDarkness(points) {
-      const darkness = textureAlphasAt(
-        senseOverlayActive ? viewOverlayTexture : darknessTexture,
-        points
-      )
+      const darkness = textureAlphasAt(viewOverlayTexture, points)
       const hidden = textureAlphasAt(sightMaskSprite.visible ? sightMaskTexture : null, points)
       const grey = textureAlphasAt(greyscaleLayer.visible ? greyscaleTexture : null, points)
+      const night = textureAlphasAt(nightLayer.visible ? nightTexture : null, points)
       return points.map((point, index) => ({
         alpha: (darkness[index] ?? 0) * darknessSprite.alpha,
-        greyscale: (grey[index] ?? 0) > 0.5,
+        greyscale: (grey[index] ?? 0) > 0.5 && (night[index] ?? 0) <= 0.5,
         masked: (hidden[index] ?? 0) > 0.5,
+        night: (night[index] ?? 0) > 0.5,
         point
       }))
     },
@@ -2637,6 +2554,7 @@ export async function createVttSceneRenderer(
       loadMissingMapParts(current.scene, delivery)
     },
     setZoomScale,
+    tokenScreenRect: (token) => sceneTokenScreenRect(world, token),
     update: draw,
     zoomIn: () => zoomAtCanvasCenter(zoomFactor),
     zoomOut: () => zoomAtCanvasCenter(1 / zoomFactor)
@@ -2754,16 +2672,14 @@ export async function createVttSceneRenderer(
   }
 
   function releaseMapAssets(): void {
-    for (const url of loadedMapUrls) void pixi.Assets.unload(url)
+    mapPictures.releaseAll()
     loadedMapUrls.clear()
     loadedMapParts.clear()
     pendingMapPartUrls.clear()
     mapPartRequestIds.clear()
     mapExpectedPartIds.clear()
-    overviewLayer = null
-    tileLayer = null
-    greyOverviewLayer = null
-    greyTileLayer = null
+    overviewLayers = []
+    tileLayers = []
   }
 
   function measurementLabel(path: readonly ScenePoint[], text: string): PixiText {

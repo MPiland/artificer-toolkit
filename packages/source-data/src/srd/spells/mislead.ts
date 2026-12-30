@@ -54,25 +54,28 @@ export const mislead: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MISLEAD, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MISLEAD, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MISLEAD, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Create the Illusory Double',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'You become invisible at the same time that an illusory double of you appears where you are standing.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MISLEAD, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MISLEAD, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MISLEAD, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Create the Illusory Double',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'You become invisible at the same time that an illusory double of you appears where you are standing.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

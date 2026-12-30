@@ -65,45 +65,48 @@ export const alterSelf: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ALTER_SELF, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ALTER_SELF, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ALTER_SELF, 0x2f0, 1),
-                // The Aquatic Adaptation option; the other two options stay with the description.
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.ALTER_SELF, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
-                      domain: { speedId: swimSpeedId },
-                      modifierKind: MODIFIER_KIND.SET_VALUE,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { equalsSpeedId: walkSpeedId },
-                      order: 1
-                    }
-                  ]
-                }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ALTER_SELF, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ALTER_SELF, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.ALTER_SELF, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Choose Appearance',
-                reasonCode: 'PLAYER_DECLARATION' as const,
-                instructions:
-                  'You decide what you look like, including your height, weight, facial features, sound of your voice, hair length, coloration, and distinguishing characteristics, if any.'
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ALTER_SELF, 0x2f0, 1),
+                  // The Aquatic Adaptation option; the other two options stay with the description.
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.ALTER_SELF, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
+                        domain: { speedId: swimSpeedId },
+                        modifierKind: MODIFIER_KIND.SET_VALUE,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { equalsSpeedId: walkSpeedId },
+                        order: 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.ALTER_SELF, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Choose Appearance',
+                  reasonCode: 'PLAYER_DECLARATION' as const,
+                  instructions:
+                    'You decide what you look like, including your height, weight, facial features, sound of your voice, hair length, coloration, and distinguishing characteristics, if any.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

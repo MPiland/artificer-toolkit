@@ -396,7 +396,7 @@ describe('chosen-creature heal compilation from the SRD (D118)', () => {
       const polymorphShaped = JSON.parse(JSON.stringify(GIANT_INSECT)) as typeof GIANT_INSECT
       for (const path of polymorphShaped.paths ?? [])
         if (path.selectionKind === 'FIXED')
-          for (const outcome of path.resultBlock.outcomes)
+          for (const outcome of path.results[0].outcomes)
             if (outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'CREATURE')
               outcome.excessDamageCarriesOver = true
       expect(formPlan(polymorphShaped)).toMatchObject({
@@ -434,7 +434,7 @@ describe('chosen-creature heal compilation from the SRD (D118)', () => {
     it('refuses a creature form after a save that no bounded timed form can carry', () => {
       const untimed = JSON.parse(JSON.stringify(spellEffect('Polymorph'))) as typeof GIANT_INSECT
       for (const path of untimed.paths ?? [])
-        if (path.selectionKind === 'FIXED') path.resultBlock.duration = undefined
+        if (path.selectionKind === 'FIXED') path.results[0].duration = undefined
       expect(() => compile({}, untimed, 4)).toThrow(CharacterRuleActionUnsupportedCompilationError)
     })
   })
@@ -687,34 +687,64 @@ describe('chosen-creature spells in the SRD corpus (SPELLS-26.1)', () => {
   )
 })
 
-describe('a timed save condition with no authored way to end early (SPELLS-19.T3)', () => {
-  /** `effect` with its repeat save left unauthored, as a spell that prints one but does not author it. */
-  const withoutRepeatSave = (effect: typeof FIREBALL): typeof FIREBALL => ({
-    ...effect,
-    paths: effect.paths.map((path) =>
-      path.selectionKind === 'FIXED'
-        ? {
-            ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              resultKind: 'SINGLE' as const,
-              outcomes: path.resultBlock.outcomes.filter(
-                ({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE'
-              )
-            }
+describe('a timed condition on a failed save (SPELLS-19.T3, RULES-3.T2)', () => {
+  const conditionId = (code: string) => {
+    const condition = SRD_CONDITION_TYPES.find((type) => type.code === code)
+    if (!condition) throw new Error(`The SRD names no ${code} condition.`)
+    return condition.id
+  }
+
+  /** Fireball's save, whose failure leaves `codes` for 1 minute with nothing that ends them early. */
+  const minuteOf = (codes: readonly string[]): typeof FIREBALL => ({
+    ...FIREBALL,
+    paths: [
+      {
+        id: '00000000-0000-4000-8000-000000008301',
+        order: 1,
+        pathCode: 'ON_SAVE_FAIL',
+        groupType: 'SEQUENTIAL',
+        originKind: 'SOURCE',
+        selectionKind: 'FIXED',
+        results: [
+          {
+            id: '00000000-0000-4000-8000-000000008302',
+            order: 1,
+            resultKind: 'SEQUENCE',
+            duration: {
+              id: '00000000-0000-4000-8000-000000008303',
+              durationKind: 'MINUTE',
+              amount: 1
+            },
+            outcomes: codes.map((code, index) => ({
+              id: `00000000-0000-4000-8000-00000000831${index}`,
+              effectKind: 'CONDITION' as const,
+              conditionId: conditionId(code)
+            }))
           }
-        : path
-    )
+        ]
+      }
+    ]
   })
 
-  // A spell that prints a repeat save or an early end the effect does not author would run its
-  // condition to its full duration and drop that rule.
+  it.each([[['BLINDED']], [['BLINDED', 'DEAFENED']]])(
+    'compiles %j for 1 minute with no authored early end',
+    (codes) => {
+      const { plan } = compile({}, minuteOf(codes))
+      expect(plan?.kind).toBe('TEST_OUTCOME')
+      for (const code of codes) expect(JSON.stringify(plan)).toContain(conditionId(code))
+    }
+  )
+
+  // The compiler runs a condition as authored, so a printed repeat save is the record's to author.
   it.each(['Dominate Beast', 'Dominate Person', 'Dominate Monster'])(
-    'refuses %s rather than run its condition without the rider the spell prints',
+    'finds the damage-triggered repeat save %s prints authored in its SRD record',
     (label) => {
-      expect(() => compile({}, withoutRepeatSave(spellEffect(label)), 9, 20)).toThrow(
-        CharacterRuleActionUnsupportedCompilationError
-      )
+      const repeatSaves = spellEffect(label)
+        .paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
+        .filter(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE')
+      expect(repeatSaves).toMatchObject([
+        { timing: 'ON_TRIGGERS_ONLY', repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE' }] }
+      ])
     }
   )
 
@@ -782,23 +812,26 @@ describe('hit-point pool area compilation from the SRD (SPELLS-27.T8)', () => {
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: '00000000-0000-4000-8000-000000008205',
-          resultKind: 'SINGLE',
-          duration: {
-            id: '00000000-0000-4000-8000-000000008206',
-            durationKind: 'MINUTE',
-            amount: 1
-          },
-          lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }] },
-          outcomes: [
-            {
-              id: '00000000-0000-4000-8000-000000008207',
-              effectKind: 'CONDITION',
-              conditionId: unconscious.id
-            }
-          ]
-        }
+        results: [
+          {
+            id: '00000000-0000-4000-8000-000000008205',
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: '00000000-0000-4000-8000-000000008206',
+              durationKind: 'MINUTE',
+              amount: 1
+            },
+            lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }] },
+            outcomes: [
+              {
+                id: '00000000-0000-4000-8000-000000008207',
+                effectKind: 'CONDITION',
+                conditionId: unconscious.id
+              }
+            ]
+          }
+        ]
       }
     ]
   }

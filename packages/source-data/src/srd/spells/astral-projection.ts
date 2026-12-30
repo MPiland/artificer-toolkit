@@ -65,20 +65,23 @@ export const astralProjection: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ASTRAL_PROJECTION, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ASTRAL_PROJECTION, 0x214, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Project Into the Astral Plane',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'You and up to eight willing creatures within range project your astral bodies into the Astral Plane (the spell fails and the casting is wasted if you are already on that plane).'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ASTRAL_PROJECTION, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ASTRAL_PROJECTION, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Project Into the Astral Plane',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'You and up to eight willing creatures within range project your astral bodies into the Astral Plane (the spell fails and the casting is wasted if you are already on that plane).'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

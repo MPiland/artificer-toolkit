@@ -1,4 +1,4 @@
-import { srdWolf as wolf } from './srdCreatures'
+import { plainWolf as wolf } from './srdCreatures'
 import { reactionBinding } from './reactionBinding'
 
 export const automaticChargedCreatureId = '00000000-0000-4000-8000-0000000008a0'
@@ -50,25 +50,27 @@ export const automaticChargedCreature = {
               resourceUse: { chargeId, cost: 1 }
             },
             paths: effect.paths?.slice(0, 1).map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
                     pathCode: 'ON_USE' as const,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      outcomes: path.resultBlock.outcomes.map((outcome) =>
-                        outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
-                          ? {
-                              id: outcome.id,
-                              effectKind: 'DAMAGE' as const,
-                              damageTypeId: outcome.damageTypeId,
-                              valueKind: 'FIXED' as const,
-                              scalingKind: 'NONE' as const,
-                              amount: 1
-                            }
-                          : outcome
-                      )
-                    }
+                    results: [
+                      {
+                        ...path.results[0],
+                        outcomes: path.results[0].outcomes.map((outcome) =>
+                          outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
+                            ? {
+                                id: outcome.id,
+                                effectKind: 'DAMAGE' as const,
+                                damageTypeId: outcome.damageTypeId,
+                                valueKind: 'FIXED' as const,
+                                scalingKind: 'NONE' as const,
+                                amount: 1
+                              }
+                            : outcome
+                        )
+                      }
+                    ]
                   }
                 : path
             )
@@ -80,34 +82,36 @@ function fixedDamagePaths(pathCode: 'ON_USE' | 'ON_HIT' | 'ON_MISS' | 'ON_CRIT')
   return bite.effects?.[0]?.paths
     ?.filter(
       (path) =>
-        'resultBlock' in path &&
-        path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
+        path.selectionKind === 'FIXED' &&
+        path.results[0].outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
     )
     .slice(0, 1)
     .map((path) =>
-      'resultBlock' in path
+      path.selectionKind === 'FIXED'
         ? {
             ...path,
             id: crypto.randomUUID(),
             pathCode,
-            resultBlock: {
-              ...path.resultBlock,
-              id: crypto.randomUUID(),
-              outcomes: path.resultBlock.outcomes.flatMap((outcome) =>
-                outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
-                  ? [
-                      {
-                        id: crypto.randomUUID(),
-                        effectKind: 'DAMAGE' as const,
-                        damageTypeId: outcome.damageTypeId,
-                        valueKind: 'FIXED' as const,
-                        scalingKind: 'NONE' as const,
-                        amount: 1
-                      }
-                    ]
-                  : []
-              )
-            }
+            results: [
+              {
+                ...path.results[0],
+                id: crypto.randomUUID(),
+                outcomes: path.results[0].outcomes.flatMap((outcome) =>
+                  outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
+                    ? [
+                        {
+                          id: crypto.randomUUID(),
+                          effectKind: 'DAMAGE' as const,
+                          damageTypeId: outcome.damageTypeId,
+                          valueKind: 'FIXED' as const,
+                          scalingKind: 'NONE' as const,
+                          amount: 1
+                        }
+                      ]
+                    : []
+                )
+              }
+            ]
           }
         : path
     )

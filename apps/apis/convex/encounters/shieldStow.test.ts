@@ -13,7 +13,7 @@ import { encounterBasicActionId } from '@artificer-toolkit/rules-runtime/encount
 import { planEncounterMechanicsBatch } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 import { createCharacterResourceOwnerKey } from '@artificer-toolkit/shared/character'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { srdWolf as wolf } from '../../tests/fixtures/srdCreatures'
+import { plainWolf as wolf } from '../../tests/fixtures/srdCreatures'
 import { dagger } from '@artificer-toolkit/source-data/srd/equipment/dagger.js'
 import { greatsword } from '@artificer-toolkit/source-data/srd/equipment/greatsword.js'
 import { longbow } from '@artificer-toolkit/source-data/srd/equipment/longbow.js'

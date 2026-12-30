@@ -161,6 +161,7 @@ export declare const api: {
           ancestors?: Array<Record<string, any>>;
           mapId: string;
           parentValues?: Record<string, any>;
+          previousValues?: Record<string, any>;
           systemId: string;
           values?: Record<string, any>;
         },
@@ -22502,6 +22503,7 @@ export declare const api: {
             | "RACE"
             | "SPELL"
             | "VEHICLE";
+          unautomatedEffects: Array<{ effectId: string; label: string }>;
         }
       >;
     };
@@ -290932,6 +290934,7 @@ export declare const api: {
         "query",
         "public",
         {
+          campaignId?: string;
           id: string;
           meta?: Array<string>;
           subjectKind:
@@ -291261,7 +291264,7 @@ export declare const api: {
               | "VEHICLE";
             label: string;
           }>;
-          version: 1;
+          version: 2;
         }
       >;
     };
@@ -291295,6 +291298,7 @@ export declare const api: {
             | "RACE"
             | "SPELL"
             | "VEHICLE";
+          unautomatedEffects: Array<{ effectId: string; label: string }>;
         }
       >;
     };
@@ -295908,7 +295912,23 @@ export declare const api: {
                   defeated: boolean;
                   disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
                   encounterId: string;
+                  equipment?: Array<{
+                    equipmentId: string;
+                    label: string;
+                    loadoutEntryId: string;
+                    quantity: number;
+                    useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+                  }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -298275,7 +298295,23 @@ export declare const api: {
                   defeated: boolean;
                   disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
                   encounterId: string;
+                  equipment?: Array<{
+                    equipmentId: string;
+                    label: string;
+                    loadoutEntryId: string;
+                    quantity: number;
+                    useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+                  }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -299877,7 +299913,23 @@ export declare const api: {
               defeated: boolean;
               disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
               encounterId: string;
+              equipment?: Array<{
+                equipmentId: string;
+                label: string;
+                loadoutEntryId: string;
+                quantity: number;
+                useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+              }>;
               features?: Array<{
+                attacks?: Array<{
+                  attackBonus: number;
+                  damage: Array<{
+                    damageTypeId: string;
+                    expression: string;
+                    halfHitPointsExpression?: string;
+                  }>;
+                  grip?: "ONE_HANDED" | "TWO_HANDED";
+                }>;
                 description: string;
                 id: string;
                 label: string;
@@ -300312,7 +300364,23 @@ export declare const api: {
                   defeated: boolean;
                   disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
                   encounterId: string;
+                  equipment?: Array<{
+                    equipmentId: string;
+                    label: string;
+                    loadoutEntryId: string;
+                    quantity: number;
+                    useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+                  }>;
                   features?: Array<{
+                    attacks?: Array<{
+                      attackBonus: number;
+                      damage: Array<{
+                        damageTypeId: string;
+                        expression: string;
+                        halfHitPointsExpression?: string;
+                      }>;
+                      grip?: "ONE_HANDED" | "TWO_HANDED";
+                    }>;
                     description: string;
                     id: string;
                     label: string;
@@ -301626,7 +301694,23 @@ export declare const api: {
             defeated: boolean;
             disposition: "FRIENDLY" | "NEUTRAL" | "HOSTILE";
             encounterId: string;
+            equipment?: Array<{
+              equipmentId: string;
+              label: string;
+              loadoutEntryId: string;
+              quantity: number;
+              useState: "MAIN_HAND" | "OFF_HAND" | "CARRIED" | "WORN";
+            }>;
             features?: Array<{
+              attacks?: Array<{
+                attackBonus: number;
+                damage: Array<{
+                  damageTypeId: string;
+                  expression: string;
+                  halfHitPointsExpression?: string;
+                }>;
+                grip?: "ONE_HANDED" | "TWO_HANDED";
+              }>;
               description: string;
               id: string;
               label: string;
@@ -303684,13 +303768,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 };
@@ -303983,13 +304061,7 @@ export declare const api: {
                       | { amount: number; rangeKind: "DISTANCE" };
                     senseId: string;
                   }>;
-                  vision: {
-                    angleDegrees: number;
-                    brightRange: number;
-                    dimRange: number;
-                    directionDegrees: number;
-                    enabled: boolean;
-                  } | null;
+                  sightSuppressed?: true;
                   width: number;
                 }>;
                 offset: number;
@@ -304326,13 +304398,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 };
@@ -304627,13 +304693,7 @@ export declare const api: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 }
@@ -304862,13 +304922,7 @@ export declare const api: {
                   | { amount: number; rangeKind: "DISTANCE" };
                 senseId: string;
               }>;
-              vision: {
-                angleDegrees: number;
-                brightRange: number;
-                dimRange: number;
-                directionDegrees: number;
-                enabled: boolean;
-              } | null;
+              sightSuppressed?: true;
               width: number;
             }>;
             version: number;
@@ -308887,6 +308941,7 @@ export declare const internal: {
             | "RACE"
             | "SPELL"
             | "VEHICLE";
+          unautomatedEffects: Array<{ effectId: string; label: string }>;
         }
       >;
       prepareDraft: FunctionReference<
@@ -309517,6 +309572,36 @@ export declare const internal: {
         "internal",
         { checksum: string; id: string },
         null
+      >;
+    };
+    pathResultsMigration: {
+      page: FunctionReference<
+        "mutation",
+        "internal",
+        { cursor: string | null; store: number; write: boolean },
+        {
+          converted: number;
+          current: number;
+          cursor: string | null;
+          refusals: Array<{ id: string; reason: string; table: string }>;
+          unconverted: number;
+        }
+      >;
+      run: FunctionReference<
+        "action",
+        "internal",
+        { dryRun: boolean },
+        {
+          refusalCount: number;
+          refusals: Array<{ id: string; reason: string; table: string }>;
+          stores: Array<{
+            converted: number;
+            current: number;
+            table: string;
+            unconverted: number;
+          }>;
+          written: boolean;
+        }
       >;
     };
     publicationNames: {
@@ -312215,6 +312300,14 @@ export declare const internal: {
         }
       >;
     };
+    authoredActions: {
+      creatureThumbnail: FunctionReference<
+        "action",
+        "internal",
+        { subjectId: string },
+        { url: string | null }
+      >;
+    };
     authoredAssets: {
       beginSave: FunctionReference<
         "mutation",
@@ -312408,6 +312501,109 @@ export declare const internal: {
             | "VEHICLE";
           type: "AUTHORED_IMAGE";
         },
+        {
+          asset: {
+            chargedBytes: number;
+            cleanupAt: number | null;
+            contentHash: string | null;
+            cropThumbnails: Array<{
+              crop: { height: number; width: number; x: number; y: number };
+              cropHash: string;
+              variant: {
+                byteSize: number;
+                height: number;
+                kind: "THUMBNAIL";
+                mimeType: "image/webp";
+                objectKey: string;
+                width: number;
+              };
+            }>;
+            id: string;
+            operation: {
+              binding:
+                | {
+                    crop: {
+                      height: number;
+                      width: number;
+                      x: number;
+                      y: number;
+                    };
+                    expectedRevision: number;
+                    type: "ACCOUNT_AVATAR";
+                  }
+                | {
+                    characterId: string;
+                    crop: {
+                      height: number;
+                      width: number;
+                      x: number;
+                      y: number;
+                    };
+                    expectedRevision: number;
+                    type: "CHARACTER_PORTRAIT";
+                  }
+                | {
+                    crop: {
+                      height: number;
+                      width: number;
+                      x: number;
+                      y: number;
+                    };
+                    draftId: string;
+                    expectedRevision: number;
+                    subjectId: string;
+                    subjectKind:
+                      | "BACKGROUND"
+                      | "CLASS"
+                      | "CREATURE"
+                      | "EQUIPMENT"
+                      | "FEAT"
+                      | "RACE"
+                      | "SPELL"
+                      | "VEHICLE";
+                    type: "AUTHORED_IMAGE";
+                  }
+                | null;
+              expiresAt: number;
+              id: string;
+              outputs: Array<{
+                kind: "SOURCE" | "DISPLAY" | "THUMBNAIL";
+                objectKey: string;
+              }>;
+            } | null;
+            ownerUserId: string;
+            profileClass: "CONTENT_ART";
+            rawObjectKey: string | null;
+            status:
+              | "PENDING_UPLOAD"
+              | "PROCESSING"
+              | "READY"
+              | "REJECTED"
+              | "DELETED";
+            storageAssetId: string;
+            upload: {
+              declaredBytes: number;
+              declaredMimeType: "image/jpeg" | "image/png" | "image/webp";
+              idempotencyKey: string;
+              originalFileName: string;
+            };
+            uploadExpiresAt: number;
+            variants: Array<{
+              byteSize: number;
+              height: number;
+              kind: "SOURCE" | "DISPLAY" | "THUMBNAIL";
+              mimeType: "image/webp";
+              objectKey: string;
+              width: number;
+            }>;
+          };
+          crop: { height: number; width: number; x: number; y: number } | null;
+        } | null
+      >;
+      readForRoom: FunctionReference<
+        "query",
+        "internal",
+        { subjectId: string },
         {
           asset: {
             chargedBytes: number;
@@ -313691,13 +313887,7 @@ export declare const internal: {
                         | { amount: number; rangeKind: "DISTANCE" };
                       senseId: string;
                     }>;
-                    vision: {
-                      angleDegrees: number;
-                      brightRange: number;
-                      dimRange: number;
-                      directionDegrees: number;
-                      enabled: boolean;
-                    } | null;
+                    sightSuppressed?: true;
                     width: number;
                   };
                 }
@@ -313713,6 +313903,50 @@ export declare const internal: {
           }>;
           version: number;
         }
+      >;
+    };
+    tokenVisionMigration: {
+      definitionTokens: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+      liveTokens: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
+      >;
+      run: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun?: boolean;
+          fn?: string;
+          next?: Array<string>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        any
       >;
     };
     transientFogReads: {

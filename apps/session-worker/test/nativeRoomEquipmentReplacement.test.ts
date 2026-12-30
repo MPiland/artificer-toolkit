@@ -49,6 +49,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** What the GM reads when a replacement would break an attack the Creature makes with its weapon. */
+const INCOMPATIBLE = {
+  type: 'COMMAND_REJECTED',
+  reason: 'SOURCE_REQUIREMENTS_NOT_MET',
+  message: 'Replacement Equipment is incompatible with the Creature Feature actions.'
+}
+
 /** Zero-based d20 face of a hit that is not a critical. */
 const HIT_FACE = 18
 const RANGE = ['TARGET_RANGE_UNCHECKED' as const]
@@ -119,8 +126,11 @@ async function equipmentRoom(
         commandId,
         expectedVersion: input.expectedVersion ?? (await runVersion()),
         actorId: input.actorId ?? OGRE_ID,
-        loadoutEntryId: heldEntryId,
-        equipmentId: input.equipmentId
+        changed: [
+          { loadoutEntryId: heldEntryId, equipmentId: input.equipmentId, useState: 'MAIN_HAND' }
+        ],
+        added: [],
+        droppedLoadoutEntryIds: []
       }
     })
   }
@@ -150,8 +160,9 @@ async function equipmentRoom(
     runVersion,
     attack,
     /**
-     * A replacement the rules refuse: the member is told only that the command could not be
-     * completed, so the cause is read off what the room logged.
+     * A refused replacement. The member reads a rule's refusal in the answer; for any other failure
+     * they are told only that the command could not be completed, so its cause is read off what the
+     * room logged.
      */
     async refusedReplace(input: { equipmentId: string; actorId?: string }) {
       const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -206,11 +217,17 @@ describe('REPLACE_CREATURE_EQUIPMENT in the room with R2-seeded Equipment (ROOM-
       commandType: 'REPLACE_CREATURE_EQUIPMENT',
       creatureEquipmentReplacement: {
         actorId: OGRE_ID,
-        loadoutEntryId: room.heldEntryId,
-        equipmentId: compatibleGreatclub.id,
-        sourceRevision: source!.sourceRevision,
-        sourceVersionId: source!.sourceVersionId,
-        sourceChecksum: source!.sourceChecksum
+        changed: [
+          {
+            loadoutEntryId: room.heldEntryId,
+            equipmentId: compatibleGreatclub.id,
+            sourceRevision: source!.sourceRevision,
+            sourceVersionId: source!.sourceVersionId,
+            sourceChecksum: source!.sourceChecksum
+          }
+        ],
+        added: [],
+        droppedLoadoutEntryIds: []
       }
     })
     const payloadOf = (actor: typeof before) =>
@@ -231,22 +248,24 @@ describe('REPLACE_CREATURE_EQUIPMENT in the room with R2-seeded Equipment (ROOM-
     {
       label: 'an Equipment the content does not publish',
       equipmentId: testUuid(0xd99),
-      cause: 'Encounter source is unavailable in the selected Game System.'
+      refusal: { type: 'COMMAND_REJECTED' },
+      logged: ['Encounter source is unavailable in the selected Game System.']
     },
     {
       label: 'a published Equipment the Feature action does not fit',
       equipmentId: dagger.id,
-      cause: 'Replacement Equipment is incompatible with the Creature Feature actions.'
+      refusal: INCOMPATIBLE,
+      logged: []
     }
-  ])('refuses $label without a write', async ({ equipmentId, cause }) => {
+  ])('refuses $label without a write', async ({ equipmentId, refusal, logged }) => {
     const room = await equipmentRoom()
     const before = await room.storedOgre()
     const versionBefore = await room.runVersion()
 
     const { answer, causes } = await room.refusedReplace({ equipmentId })
 
-    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_REJECTED')
-    expect(causes).toEqual([cause])
+    expect(answer).toMatchObject(refusal)
+    expect(causes).toEqual(logged)
     expect(await room.runVersion()).toBe(versionBefore)
     expect(await room.storedOgre()).toEqual(before)
   })
@@ -271,10 +290,8 @@ describe('REPLACE_CREATURE_EQUIPMENT in the room with R2-seeded Equipment (ROOM-
           )?.equipmentId
         ).toBe(equipment.id)
       } else {
-        expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_REJECTED')
-        expect(causes).toEqual([
-          'Replacement Equipment is incompatible with the Creature Feature actions.'
-        ])
+        expect(answer).toMatchObject(INCOMPATIBLE)
+        expect(causes).toEqual([])
         expect(await room.storedOgre()).toEqual(before)
       }
     }

@@ -142,20 +142,23 @@ export const behir: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(43, 34) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(43, 34),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('LIGHTNING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '12d10'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(43, 34) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(43, 34),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('LIGHTNING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '12d10'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(43, 35),
@@ -164,21 +167,24 @@ export const behir: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(43, 35) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(43, 35),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('LIGHTNING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '12d10',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(43, 35) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(43, 35),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('LIGHTNING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '12d10',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

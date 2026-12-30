@@ -259,7 +259,6 @@ export async function verifyEncounterArea({
       position: { x: entry.x, y: entry.y },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 50
     }
   }

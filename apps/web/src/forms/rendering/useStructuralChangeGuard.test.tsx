@@ -65,7 +65,8 @@ describe('useStructuralChangeGuard', () => {
     expect(mocks.nativeQuery.mock.calls[0]?.[1]).toEqual({
       mapId: rootMapId,
       systemId: 'system-5e',
-      values: { selectionMode: 'REQUIRES_SUBRACE' }
+      values: { selectionMode: 'REQUIRES_SUBRACE' },
+      previousValues: { selectionMode: 'DIRECT' }
     })
   })
 
@@ -182,6 +183,41 @@ describe('useStructuralChangeGuard', () => {
     await waitFor(() => expect(mocks.notification).toHaveBeenCalledOnce())
     expect(commit).not.toHaveBeenCalled()
     expect(form.setFieldValue).not.toHaveBeenCalled()
+  })
+
+  it('keeps the old kind and its entries when the confirmation is cancelled', async () => {
+    mocks.nativeQuery.mockResolvedValue({
+      clearedPaths: [['results']],
+      refusedPaths: [],
+      values: { selectionKind: 'CHOICE' }
+    })
+    const commit = vi.fn()
+    const values = { selectionKind: 'FIXED', results: [{ order: 1, resultKind: 'SINGLE' }] }
+    const form: ResolvedNodeClearableForm<Record<string, unknown>> = {
+      setFieldValue: vi.fn(),
+      state: { values: structuredClone(values) }
+    }
+    const { result } = renderHook(() =>
+      useStructuralChangeGuard({ form, rootMapId: 'spell', rootSystemId: 'system-5e' })
+    )
+
+    act(() => {
+      result.current.request({
+        commit,
+        fieldName: 'selectionKind',
+        label: 'Selection Model',
+        nextValue: 'CHOICE'
+      })
+    })
+    await waitFor(() => expect(result.current.confirmation?.clearPaths).toEqual([['results']]))
+    expect(mocks.nativeQuery.mock.calls[0]?.[1]).toMatchObject({ previousValues: values })
+
+    act(() => result.current.cancel())
+
+    expect(result.current.confirmation).toBeUndefined()
+    expect(commit).not.toHaveBeenCalled()
+    expect(form.setFieldValue).not.toHaveBeenCalled()
+    expect(form.state.values).toEqual(values)
   })
 
   it('does not apply child-map changes without a native client', async () => {

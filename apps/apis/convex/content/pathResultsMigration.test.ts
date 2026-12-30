@@ -1,0 +1,387 @@
+import { makeFunctionReference } from 'convex/server'
+import type { ValidatorJSON } from 'convex/values'
+import { describe, expect, it } from 'vitest'
+import { authoredCatalogueMetadataSchema } from '@artificer-toolkit/schema/api/authoredCatalogue'
+import type {
+  AuthoredDetailReadInput,
+  AuthoredDetailReadResult
+} from '@artificer-toolkit/schema/api/content'
+import {
+  authoredPublishDraftInputSchema,
+  authoredStoredCompilationSchema,
+  type AuthoredPublicationResult,
+  type AuthoredPublishDraftInput
+} from '@artificer-toolkit/schema/api/authoredPublication'
+import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import {
+  canonicalizeRuleDocument,
+  checksumCanonicalRuleDocument
+} from '@artificer-toolkit/shared/rules/checksum'
+import { bard } from '@artificer-toolkit/source-data/srd/classes/bard.js'
+import { druid } from '@artificer-toolkit/source-data/srd/classes/druid.js'
+import { sorcerer } from '@artificer-toolkit/source-data/srd/classes/sorcerer.js'
+import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
+import { heatMetal } from '@artificer-toolkit/source-data/srd/spells/heat-metal.js'
+import { prismaticSpray } from '@artificer-toolkit/source-data/srd/spells/prismatic-spray.js'
+import {
+  convertedCounts,
+  formerPathShape,
+  pathResultsMigrationPage,
+  publishedRootAndVersion,
+  runPathResultsMigration
+} from '../../tests/fixtures/pathResultsMigration'
+import {
+  importedSubject,
+  publicationFixture,
+  readSpellClassRows
+} from '../../tests/fixtures/publication'
+import { api } from '../_generated/api'
+import type { MutationCtx, QueryCtx } from '../_generated/server'
+import schema from '../schema'
+import { syncCatalogueMetadata } from './catalogueMetadata'
+import {
+  deleteDraftPayload,
+  insertDraftPayload,
+  readAuthoredVersionCompilationRow,
+  readDraftPayloadJson,
+  readStoredAuthoredVersionDocument,
+  replaceAuthoredVersionCompilation,
+  replaceAuthoredVersionDocument
+} from './documents'
+import { convertPathResults } from './pathResultsConversion'
+import { pathResultColumns } from './pathResultsMigration'
+import { readStoredSourceFacts, writeSourceFacts } from './sourceFacts'
+
+const publish = makeFunctionReference<
+  'mutation',
+  AuthoredPublishDraftInput,
+  AuthoredPublicationResult
+>('content/publication:publishDraft')
+const details = makeFunctionReference<'query', AuthoredDetailReadInput, AuthoredDetailReadResult>(
+  'content/details:get'
+)
+
+const STALE_CHECKSUM = 'f'.repeat(64)
+
+/**
+ * A homebrew copy of Heat Metal (its repeat offers embed the authored Effect in its compilation),
+ * published and then being edited, an unpublished copy of Prismatic Spray, and both SRD Spells.
+ */
+async function fixture() {
+  const base = await publicationFixture(
+    import.meta.glob('/apps/apis/convex/**/*.*s'),
+    import.meta.glob('../betterAuth/**/*.*s'),
+    [
+      [heatMetal, prismaticSpray].map((spell) =>
+        importedSubject({ subjectKind: 'SPELL', ...spell, document: spell })
+      ),
+      ...[bard, druid, sorcerer, wizard].map((record) => [
+        importedSubject({ subjectKind: 'CLASS', ...record, document: record })
+      ])
+    ]
+  )
+  const { caller } = base.first
+  const copy = await caller.mutation(api.content.drafts.duplicate, {
+    subjectKind: 'SPELL',
+    subjectId: heatMetal.id
+  })
+  await caller.mutation(
+    publish,
+    authoredPublishDraftInputSchema.parse({
+      subjectKind: 'SPELL',
+      subjectId: copy.subjectId,
+      expectedDraftUpdatedAt: copy.updatedAt
+    })
+  )
+  const edit = await caller.mutation(api.content.drafts.save, {
+    subjectKind: 'SPELL',
+    subjectId: copy.subjectId,
+    systemId: copy.systemId,
+    label: 'Hotter Metal',
+    payload: { ...copy.payload, description: 'Unpublished' }
+  })
+  const unfinished = await caller.mutation(api.content.drafts.duplicate, {
+    subjectKind: 'SPELL',
+    subjectId: prismaticSpray.id
+  })
+  return { ...base, homebrewId: copy.subjectId, edit, unfinishedId: unfinished.subjectId }
+}
+
+async function readDraftRow(ctx: QueryCtx, subjectId: string) {
+  const draft = await ctx.db
+    .query('authoredDrafts')
+    .withIndex('by_subjectId', (query) => query.eq('subjectId', subjectId))
+    .unique()
+  if (!draft) throw new Error('Missing draft fixture.')
+  return draft
+}
+
+async function readDraftState(ctx: QueryCtx, subjectId: string) {
+  const draft = await readDraftRow(ctx, subjectId)
+  const payload: JsonValue = JSON.parse(await readDraftPayloadJson(ctx, draft))
+  return {
+    basePublishedChecksum: draft.basePublishedChecksum,
+    updatedAt: draft.updatedAt,
+    payload
+  }
+}
+
+/** Everything stored for a published item: its root, version row, document and derived rows. */
+async function readPublishedState(ctx: QueryCtx, subjectId: string) {
+  const { root, version } = await publishedRootAndVersion(ctx, subjectId)
+  return {
+    root,
+    version,
+    document: await readStoredAuthoredVersionDocument(ctx, version),
+    compilation: (await readAuthoredVersionCompilationRow(ctx, version))?.compilation,
+    facts: await readStoredSourceFacts(ctx, root)
+  }
+}
+
+/** Stores a published item as it was before the conversion, with every row bound to its checksum. */
+async function storeFormerPublished(ctx: MutationCtx, subjectId: string) {
+  const { root, version } = await publishedRootAndVersion(ctx, subjectId)
+  const original = await readStoredAuthoredVersionDocument(ctx, version)
+  const document = formerPathShape(original)
+  expect(document).not.toEqual(original)
+  expect(convertPathResults(document)).toEqual(original)
+  const checksum = await replaceAuthoredVersionDocument(
+    ctx,
+    version,
+    canonicalizeRuleDocument(document)
+  )
+  const stored = await readAuthoredVersionCompilationRow(ctx, version)
+  if (stored) {
+    const projectionJson = canonicalizeRuleDocument(
+      formerPathShape(JSON.parse(stored.compilation.projectionJson))
+    )
+    await replaceAuthoredVersionCompilation(
+      ctx,
+      version,
+      authoredStoredCompilationSchema.parse({
+        ...stored.compilation,
+        authoredChecksum: checksum,
+        projectionJson,
+        projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
+      })
+    )
+  }
+  await ctx.db.patch(root._id, { checksum })
+  const facts = await readStoredSourceFacts(ctx, root)
+  if (facts) await writeSourceFacts(ctx, root.id, { ...facts, checksum })
+  if (root.catalogue)
+    await syncCatalogueMetadata(
+      ctx,
+      root._id,
+      authoredCatalogueMetadataSchema.parse({ ...root.catalogue, checksum })
+    )
+  return checksum
+}
+
+/** Stores a draft's payload as it was before the conversion, optionally left unfinished. */
+async function storeFormerDraft(
+  ctx: MutationCtx,
+  subjectId: string,
+  change: { basePublishedChecksum?: string; unfinish?: (payload: JsonValue) => JsonValue }
+) {
+  const draft = await readDraftRow(ctx, subjectId)
+  const former = formerPathShape(JSON.parse(await readDraftPayloadJson(ctx, draft)))
+  const payloadJson = canonicalizeRuleDocument(change.unfinish?.(former) ?? former)
+  const basePublishedChecksum = change.basePublishedChecksum ?? draft.basePublishedChecksum
+  if ('payloadJson' in draft) return ctx.db.patch(draft._id, { payloadJson, basePublishedChecksum })
+  const payloadId = await insertDraftPayload(
+    ctx,
+    draft.subjectId,
+    draft.systemId,
+    payloadJson,
+    draft.importJobId
+  )
+  await ctx.db.patch(draft._id, { payloadId, basePublishedChecksum })
+  await deleteDraftPayload(ctx, draft)
+}
+
+type AuthoredPath = Record<string, JsonValue>
+
+/** The first path of a Spell payload's first Effect. */
+function firstPath(payload: JsonValue) {
+  return (payload as { effects: { paths: AuthoredPath[] }[] }).effects[0]!.paths[0]!
+}
+
+/** An author who has added a path and not yet given it any result. */
+function withoutFirstPathResults(payload: JsonValue): JsonValue {
+  const copy: JsonValue = JSON.parse(JSON.stringify(payload))
+  const path = firstPath(copy)
+  for (const key of ['resultBlock', 'options', 'rows']) delete path[key]
+  return copy
+}
+
+/**
+ * The fixture as staging holds it: the homebrew Spell, its edit and the unpublished copy in the
+ * former shape, and one SRD Spell too. Returns what the product had stored for them.
+ */
+async function storeFormerContent(
+  { t, homebrewId, unfinishedId }: Awaited<ReturnType<typeof fixture>>,
+  editBase?: string
+) {
+  const before = await t.run(async (ctx) => ({
+    homebrew: await readPublishedState(ctx, homebrewId),
+    edit: await readDraftState(ctx, homebrewId),
+    unfinished: await readDraftState(ctx, unfinishedId)
+  }))
+  const classRows = await readSpellClassRows(t, homebrewId)
+  await t.run(async (ctx) => {
+    const formerChecksum = await storeFormerPublished(ctx, homebrewId)
+    await storeFormerPublished(ctx, prismaticSpray.id)
+    await storeFormerDraft(ctx, homebrewId, { basePublishedChecksum: editBase ?? formerChecksum })
+    await storeFormerDraft(ctx, unfinishedId, { unfinish: withoutFirstPathResults })
+  })
+  return { ...before, classRows }
+}
+
+function freeJsonColumns(json: ValidatorJSON, path: string): string[] {
+  switch (json.type) {
+    case 'any':
+    case 'bytes':
+      return [path]
+    case 'string':
+      return /json$/i.test(path) ? [path] : []
+    case 'object':
+      return Object.entries(json.value).flatMap(([field, { fieldType }]) =>
+        freeJsonColumns(fieldType, `${path}.${field}`)
+      )
+    case 'union':
+      return json.value.flatMap((member) => freeJsonColumns(member, path))
+    case 'array':
+      return freeJsonColumns(json.value, path)
+    case 'record':
+      return freeJsonColumns(json.values.fieldType, path)
+    default:
+      return []
+  }
+}
+
+describe('the path-results migration', () => {
+  it('accounts for every stored column that can hold free JSON', () => {
+    // Free JSON is a column the database does not type: `v.any()`, bytes, or text named as JSON.
+    // Every Convex validator serialises itself as `json`; the Zod-derived validator types omit it.
+    const tables = schema.tables as unknown as Record<
+      string,
+      { validator: { json: ValidatorJSON } }
+    >
+    const columns = Object.entries(tables).flatMap(([table, { validator }]) =>
+      freeJsonColumns(validator.json, table)
+    )
+
+    expect([...new Set(columns)].sort()).toEqual(Object.keys(pathResultColumns).sort())
+  })
+
+  it('reports a dry run without writing, then converts homebrew in place and only once', async () => {
+    const base = await fixture()
+    const { t, first, homebrewId, unfinishedId, edit } = base
+    const before = await storeFormerContent(base)
+    const former = await t.run(async (ctx) => ({
+      homebrew: await readPublishedState(ctx, homebrewId),
+      srd: await readPublishedState(ctx, prismaticSpray.id),
+      edit: await readDraftState(ctx, homebrewId),
+      unfinished: await readDraftState(ctx, unfinishedId)
+    }))
+    // The code this migration ships with cannot read the former shape: the item shows as invalid.
+    await expect(
+      first.caller.query(details, { subjectKind: 'SPELL', id: homebrewId })
+    ).resolves.toMatchObject({ item: null })
+
+    const dryRun = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(dryRun.written).toBe(false)
+    expect(dryRun.refusals).toEqual([])
+    expect(convertedCounts(dryRun)).toEqual({ authoredDrafts: 2, authoredVersions: 1 })
+    expect(
+      await t.run(async (ctx) => ({
+        homebrew: await readPublishedState(ctx, homebrewId),
+        srd: await readPublishedState(ctx, prismaticSpray.id),
+        edit: await readDraftState(ctx, homebrewId),
+        unfinished: await readDraftState(ctx, unfinishedId)
+      }))
+    ).toEqual(former)
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(report).toEqual({ ...dryRun, written: true })
+    const after = await t.run(async (ctx) => ({
+      homebrew: await readPublishedState(ctx, homebrewId),
+      srd: await readPublishedState(ctx, prismaticSpray.id),
+      edit: await readDraftState(ctx, homebrewId),
+      unfinished: await readDraftState(ctx, unfinishedId)
+    }))
+    // The version row is the same row: its id, `versionId`, `version` and creation time are kept,
+    // and its document, compilation and every row bound to its checksum are what publication wrote.
+    expect(after.homebrew).toEqual(before.homebrew)
+    const classRows = await readSpellClassRows(t, homebrewId)
+    expect(classRows.rows).toEqual(classRows.expected)
+    expect(classRows).toEqual(before.classRows)
+    // Canonical content is the seed's to replace.
+    expect(after.srd).toEqual(former.srd)
+    // The edit still starts from the published version, so it publishes.
+    expect(after.edit).toEqual(before.edit)
+    // An unfinished path is kept as the author left it, and the rest of the draft is converted.
+    expect(firstPath(after.unfinished.payload)).toEqual(firstPath(former.unfinished.payload))
+    expect(firstPath(after.unfinished.payload)).not.toHaveProperty('results')
+    expect(after.unfinished).toEqual({
+      ...former.unfinished,
+      payload: convertPathResults(former.unfinished.payload)
+    })
+    expect(after.unfinished.payload).not.toEqual(former.unfinished.payload)
+    await expect(
+      first.caller.query(api.content.drafts.get, { subjectKind: 'SPELL', subjectId: unfinishedId })
+    ).resolves.toMatchObject({ subjectId: unfinishedId })
+    await expect(
+      first.caller.query(details, { subjectKind: 'SPELL', id: homebrewId })
+    ).resolves.toMatchObject({ item: { id: homebrewId } })
+
+    const again = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(again.written).toBe(true)
+    expect(convertedCounts(again)).toEqual({})
+    await first.caller.mutation(
+      publish,
+      authoredPublishDraftInputSchema.parse({
+        subjectKind: 'SPELL',
+        subjectId: homebrewId,
+        expectedDraftUpdatedAt: edit.updatedAt
+      })
+    )
+  })
+
+  it('resumes a run that stopped part-way, and leaves a draft that was behind its published version behind', async () => {
+    const base = await fixture()
+    const { t, homebrewId } = base
+    const before = await storeFormerContent(base, STALE_CHECKSUM)
+    const formerDocument = await t.run(
+      async (ctx) => (await readPublishedState(ctx, homebrewId)).document
+    )
+
+    // The first store is the drafts: a run that wrote them and then stopped.
+    let cursor: string | null = null
+    do {
+      cursor = (await t.mutation(pathResultsMigrationPage, { store: 0, cursor, write: true }))
+        .cursor
+    } while (cursor !== null)
+    const stopped = await t.run(async (ctx) => ({
+      document: (await readPublishedState(ctx, homebrewId)).document,
+      edit: await readDraftState(ctx, homebrewId)
+    }))
+    expect(stopped.document).toEqual(formerDocument)
+    expect(stopped.edit).toEqual({ ...before.edit, basePublishedChecksum: STALE_CHECKSUM })
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(report.written).toBe(true)
+    expect(convertedCounts(report)).toEqual({ authoredVersions: 1 })
+    const after = await t.run(async (ctx) => ({
+      homebrew: await readPublishedState(ctx, homebrewId),
+      edit: await readDraftState(ctx, homebrewId)
+    }))
+    expect(after.homebrew).toEqual(before.homebrew)
+    expect(after.edit).toEqual(stopped.edit)
+  })
+})

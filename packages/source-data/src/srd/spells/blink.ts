@@ -52,23 +52,26 @@ export const blink: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.BLINK, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.BLINK, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            lifecycle: { turnEndGate: { minimumRoll: 11 } },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.BLINK, 0x212, 1),
-                effectKind: EFFECT_KIND.REMOVE_FROM_PLAY,
-                keepsTurn: true
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.BLINK, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.BLINK, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              lifecycle: { turnEndGate: { minimumRoll: 11 } },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.BLINK, 0x212, 1),
+                  effectKind: EFFECT_KIND.REMOVE_FROM_PLAY,
+                  keepsTurn: true
+                }
+              ]
+            }
+          ]
         }
       ]
     }

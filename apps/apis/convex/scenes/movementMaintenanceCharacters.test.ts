@@ -18,7 +18,7 @@ import { withEncounterRuleUsageUsed } from '@artificer-toolkit/rules-runtime/enc
 import { createDnd5eMovementReactionEligibilityDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
 import { srdMovementReactionChoiceDefinition } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { srdWolf as wolf } from '../../tests/fixtures/srdCreatures'
+import { plainWolf as wolf } from '../../tests/fixtures/srdCreatures'
 import {
   SRD_REACTION_ALLOWANCE_DEFINITION_ID,
   SRD_RULE_STATE_DEFINITIONS
@@ -150,37 +150,39 @@ async function setup() {
           paths: effect.paths
             ?.filter(
               (path) =>
-                'resultBlock' in path &&
-                path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
+                path.selectionKind === 'FIXED' &&
+                path.results[0].outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
             )
             .slice(0, 1)
             .map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
                     pathCode: 'ON_SAVE_FAIL' as const,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      id: crypto.randomUUID(),
-                      maintenanceDefinitionId,
-                      duration: {
+                    results: [
+                      {
+                        ...path.results[0],
                         id: crypto.randomUUID(),
-                        durationKind: 'ROUND' as const,
-                        amount: 3
-                      },
-                      lifecycle: { recurringKind: 'START_OF_TURN' as const },
-                      outcomes: path.resultBlock.outcomes.map((outcome) =>
-                        outcome.effectKind === 'DAMAGE'
-                          ? {
-                              ...outcome,
-                              valueKind: 'FIXED' as const,
-                              scalingKind: 'NONE' as const,
-                              bonuses: [],
-                              amount: 1
-                            }
-                          : outcome
-                      )
-                    }
+                        maintenanceDefinitionId,
+                        duration: {
+                          id: crypto.randomUUID(),
+                          durationKind: 'ROUND' as const,
+                          amount: 3
+                        },
+                        lifecycle: { recurringKind: 'START_OF_TURN' as const },
+                        outcomes: path.results[0].outcomes.map((outcome) =>
+                          outcome.effectKind === 'DAMAGE'
+                            ? {
+                                ...outcome,
+                                valueKind: 'FIXED' as const,
+                                scalingKind: 'NONE' as const,
+                                bonuses: [],
+                                amount: 1
+                              }
+                            : outcome
+                        )
+                      }
+                    ]
                   }
                 : path
             )

@@ -13,6 +13,10 @@ import type {
   ManifestBehaviorAuthored,
   ManifestComponentAuthored,
   ManifestProximityRuleAuthored,
+  OutcomeAuthored,
+  PathChoiceOptionAuthored,
+  PathHitPointTierRowAuthored,
+  PathRollTableRowAuthored,
   OptionalOnHitAuthored,
   RestoreResourceAuthored,
   SpellSlotExchangeAuthored,
@@ -357,9 +361,7 @@ function compileFollowUpCheck(outcome: FollowUpCheckAuthored): CompiledFollowUpC
   }
 }
 
-function compileOutcomePayload(
-  outcome: import('#authored').OutcomeAuthored
-): CompiledEffectOutcome[] {
+function compileOutcomePayload(outcome: OutcomeAuthored): CompiledEffectOutcome[] {
   switch (outcome.effectKind) {
     case EFFECT_KIND.CONDITION:
       return compileConditionEffect(outcome)
@@ -418,10 +420,10 @@ function groupKindFromResultKind(
  * sibling Effect of the same subject whole (its invocation is what the repeat does).
  */
 function repeatedEffect(
-  effect: EffectAuthored<Trigger, import('#authored').OutcomeAuthored>,
+  effect: EffectAuthored<Trigger, OutcomeAuthored>,
   offer: AuthoredEffectOffer,
-  siblings: readonly EffectAuthored<Trigger, import('#authored').OutcomeAuthored>[]
-): EffectAuthored<Trigger, import('#authored').OutcomeAuthored> {
+  siblings: readonly EffectAuthored<Trigger, OutcomeAuthored>[]
+): EffectAuthored<Trigger, OutcomeAuthored> {
   if (offer.effectId !== undefined) {
     const sibling = siblings.find(({ id }) => id === offer.effectId)
     if (!sibling || sibling.id === effect.id)
@@ -436,9 +438,9 @@ function repeatedEffect(
 }
 
 function compileLifecycle(
-  effect: EffectAuthored<Trigger, import('#authored').OutcomeAuthored>,
+  effect: EffectAuthored<Trigger, OutcomeAuthored>,
   lifecycle: PathLifecycleAuthored,
-  siblings: readonly EffectAuthored<Trigger, import('#authored').OutcomeAuthored>[]
+  siblings: readonly EffectAuthored<Trigger, OutcomeAuthored>[]
 ): CompiledPathLifecycle {
   const { effectOffers, ...rest } = lifecycle
   if (!effectOffers) return rest
@@ -486,27 +488,32 @@ function compileLifecycle(
   }
 }
 
-function compileResultBlock(
-  effect: EffectAuthored<Trigger, import('#authored').OutcomeAuthored>,
-  path: EffectPathAuthored<Trigger, import('#authored').OutcomeAuthored>,
-  resultBlock: ResultBlockAuthored,
-  siblings: readonly EffectAuthored<Trigger, import('#authored').OutcomeAuthored>[],
-  meta?: {
-    entryId?: string
-    entryOrderBase?: number
-    label?: string
-    description?: string
-    hitPointTier?: { atMost: number }
-    initiatorCheckInfluence?: string
-    requiresOptionalRule?: { definitionId: string }
-  },
-  rollTableMeta?: {
+type ResultEntryMeta = {
+  entryId?: string
+  entryOrderBase?: number
+  label?: string
+  description?: string
+  hitPointTier?: { atMost: number }
+  initiatorCheckInfluence?: string
+  requiresOptionalRule?: { definitionId: string }
+  rollTable?: {
     rollTableKind: PathRollTableKind
     die: string
     rollRange?: [number, number]
     rollValue?: number
   }
+}
+
+function compileResultBlock(
+  effect: EffectAuthored<Trigger, OutcomeAuthored>,
+  path: EffectPathAuthored<Trigger, OutcomeAuthored>,
+  resultBlock: ResultBlockAuthored,
+  siblings: readonly EffectAuthored<Trigger, OutcomeAuthored>[],
+  meta: ResultEntryMeta,
+  /** The compiled outcome groups of the blocks before this one in the same resolved result. */
+  entryOffset: number
 ): CompiledEffect[] {
+  const rollTableMeta = meta.rollTable
   const duration = resultBlock.duration ? compileDuration(resultBlock.duration) : undefined
 
   const compiled: CompiledEffect[] = []
@@ -530,14 +537,14 @@ function compileResultBlock(
     for (const compiledOutcome of outcomeGroup.outcomes) {
       const base = {
         id: compiledOutcome.id,
-        entryId: meta?.entryId ?? outcomeGroup.sourceId,
+        entryId: meta.entryId ?? outcomeGroup.sourceId,
         resultBlockId: resultBlock.id,
         pathGroupId: path.id,
         pathCode: path.pathCode,
         pathOrder: path.order,
-        entryOrder: meta?.entryOrderBase != null ? meta.entryOrderBase + index : index + 1,
-        ...(meta?.label !== undefined ? { label: meta.label } : {}),
-        ...(meta?.description !== undefined ? { description: meta.description } : {}),
+        entryOrder: (meta.entryOrderBase ?? 1) + entryOffset + index,
+        ...(meta.label !== undefined ? { label: meta.label } : {}),
+        ...(meta.description !== undefined ? { description: meta.description } : {}),
         ...(resultBlock.maintenanceDefinitionId
           ? { maintenanceDefinitionId: resultBlock.maintenanceDefinitionId }
           : {}),
@@ -553,8 +560,8 @@ function compileResultBlock(
         ...(resultBlock.suppressedByDamageTypeIds
           ? { suppressedByDamageTypeIds: resultBlock.suppressedByDamageTypeIds }
           : {}),
-        ...(meta?.hitPointTier ? { hitPointTier: meta.hitPointTier } : {}),
-        ...(meta?.requiresOptionalRule ? { requiresOptionalRule: meta.requiresOptionalRule } : {}),
+        ...(meta.hitPointTier ? { hitPointTier: meta.hitPointTier } : {}),
+        ...(meta.requiresOptionalRule ? { requiresOptionalRule: meta.requiresOptionalRule } : {}),
         ...(path.restrictions ? { restrictions: path.restrictions } : {}),
         ...(path.usage ? { usage: path.usage } : {}),
         ...(path.rangeOverride ? { rangeOverride: path.rangeOverride } : {}),
@@ -593,7 +600,7 @@ function compileResultBlock(
           ? {
               groupKind: PATH_GROUP_TYPE.CHOICE,
               optionGroupKind: groupKindFromResultKind(resultBlock.resultKind),
-              ...(meta?.initiatorCheckInfluence !== undefined
+              ...(meta.initiatorCheckInfluence !== undefined
                 ? { initiatorCheckInfluence: meta.initiatorCheckInfluence }
                 : {})
             }
@@ -605,109 +612,156 @@ function compileResultBlock(
   return compiled
 }
 
+/** What picks one resolved result of a path; a FIXED path has a single result that always applies. */
+export type PathResultSelection<TOutcome extends OutcomeAuthored = OutcomeAuthored> =
+  | { kind: 'FIXED' }
+  | { kind: 'CHOICE'; option: PathChoiceOptionAuthored<TOutcome> }
+  | { kind: 'HIT_POINT_TIERS'; tier: PathHitPointTierRowAuthored<TOutcome> }
+  | {
+      kind: 'ROLL_TABLE'
+      row: PathRollTableRowAuthored<TOutcome>
+      rollTableKind: PathRollTableKind
+      dieConfig: string
+    }
+
+/**
+ * A path as its resolved results (ADR 0043): each holds the result blocks that apply together, in
+ * `order`, and what selects them. This is the only place that reads `results` by `selectionKind`;
+ * a roll-table row that repeats the table resolves to no blocks.
+ */
+export function resolvePathResults<
+  TTrigger extends Trigger = Trigger,
+  TOutcome extends OutcomeAuthored = OutcomeAuthored
+>(
+  path: EffectPathAuthored<TTrigger, TOutcome>
+): { selection: PathResultSelection<TOutcome>; resultBlocks: ResultBlockAuthored<TOutcome>[] }[] {
+  const ordered = (blocks: ResultBlockAuthored<TOutcome>[]) =>
+    [...blocks].sort((left, right) => left.order - right.order)
+  switch (path.selectionKind) {
+    case 'FIXED':
+      return [{ selection: { kind: 'FIXED' }, resultBlocks: ordered(path.results) }]
+    case 'CHOICE':
+      return path.results.map((option) => ({
+        selection: { kind: 'CHOICE', option },
+        resultBlocks: ordered(option.resultBlocks)
+      }))
+    case 'HIT_POINT_TIERS':
+      return path.results.map((tier) => ({
+        selection: { kind: 'HIT_POINT_TIERS', tier },
+        resultBlocks: ordered(tier.resultBlocks)
+      }))
+    case 'ROLL_TABLE':
+      return path.results.map((row) => ({
+        selection: {
+          kind: 'ROLL_TABLE',
+          row,
+          rollTableKind: path.rollTableKind,
+          dieConfig: path.dieConfig
+        },
+        resultBlocks: row.resolutionKind === 'RESULT' ? ordered(row.resultBlocks) : []
+      }))
+    default:
+      return assertNever(path)
+  }
+}
+
+function compileRollTableRepeat(
+  path: EffectPathAuthored<Trigger, OutcomeAuthored>,
+  selection: Extract<PathResultSelection, { kind: 'ROLL_TABLE' }>,
+  repeat: Extract<PathRollTableRowAuthored, { resolutionKind: 'REPEAT_TABLE' }>['repeat']
+): CompiledRollTableRepeat {
+  const { row } = selection
+  const base = {
+    id: row.id,
+    entryId: row.id,
+    pathGroupId: path.id,
+    pathCode: path.pathCode,
+    pathOrder: path.order,
+    entryOrder: row.order * 1000,
+    resolutionKind: PATH_RESOLUTION_KIND.ROLL_TABLE_REPEAT,
+    groupKind: path.groupType,
+    die: selection.dieConfig,
+    repeatCount: repeat.count,
+    rerollValues: [...repeat.rerollValues]
+      .sort((left, right) => left.order - right.order)
+      .map(({ value }) => value)
+  }
+  return selection.rollTableKind === PATH_ROLL_TABLE_KIND.RANGE
+    ? {
+        ...base,
+        rollTableKind: PATH_ROLL_TABLE_KIND.RANGE,
+        rollRange: row.rollRange as [number, number]
+      }
+    : {
+        ...base,
+        rollTableKind: PATH_ROLL_TABLE_KIND.EXACT,
+        rollValue: row.rollValue as number
+      }
+}
+
+/** What a selection adds to the compiled entries of its blocks. */
+function selectionEntryMeta(selection: PathResultSelection): ResultEntryMeta {
+  switch (selection.kind) {
+    case 'FIXED':
+      return {}
+    case 'CHOICE': {
+      const { option } = selection
+      return {
+        entryId: option.id,
+        entryOrderBase: option.order * 1000,
+        ...(option.label !== undefined ? { label: option.label } : {}),
+        ...(option.description !== undefined ? { description: option.description } : {}),
+        ...(option.initiatorCheckInfluence !== undefined
+          ? { initiatorCheckInfluence: option.initiatorCheckInfluence }
+          : {}),
+        ...(option.requiresOptionalRule
+          ? { requiresOptionalRule: option.requiresOptionalRule }
+          : {})
+      }
+    }
+    case 'HIT_POINT_TIERS':
+      return {
+        entryOrderBase: selection.tier.order * 1000,
+        hitPointTier: { atMost: selection.tier.atMost }
+      }
+    case 'ROLL_TABLE': {
+      const { row } = selection
+      return {
+        entryId: row.id,
+        entryOrderBase: row.order * 1000,
+        rollTable: {
+          rollTableKind: selection.rollTableKind,
+          die: selection.dieConfig,
+          ...(row.rollRange ? { rollRange: row.rollRange } : { rollValue: row.rollValue as number })
+        }
+      }
+    }
+    default:
+      return assertNever(selection)
+  }
+}
+
 export function compileEffectResult<
   TTrigger extends Trigger = Trigger,
-  TOutcome extends import('#authored').OutcomeAuthored = import('#authored').OutcomeAuthored
+  TOutcome extends OutcomeAuthored = OutcomeAuthored
 >(
   effect: EffectAuthored<TTrigger, TOutcome>,
   siblings: readonly EffectAuthored[] = []
 ): CompileResult<CompiledEffectGroup> {
   const rules: CompiledEffectEntry[] = []
 
-  for (const path of effect.paths as EffectPathAuthored<
-    Trigger,
-    import('#authored').OutcomeAuthored
-  >[]) {
-    switch (path.selectionKind) {
-      case 'FIXED':
-        rules.push(...compileResultBlock(effect, path, path.resultBlock, siblings))
-        break
-      case 'CHOICE':
-        for (const option of path.options) {
-          rules.push(
-            ...compileResultBlock(effect, path, option.resultBlock, siblings, {
-              entryId: option.id,
-              entryOrderBase: option.order * 1000,
-              ...(option.label !== undefined ? { label: option.label } : {}),
-              ...(option.description !== undefined ? { description: option.description } : {}),
-              ...(option.initiatorCheckInfluence !== undefined
-                ? { initiatorCheckInfluence: option.initiatorCheckInfluence }
-                : {}),
-              ...(option.requiresOptionalRule
-                ? { requiresOptionalRule: option.requiresOptionalRule }
-                : {})
-            })
-          )
-        }
-        break
-      case 'HIT_POINT_TIERS':
-        for (const row of path.rows) {
-          rules.push(
-            ...compileResultBlock(effect, path, row.resultBlock, siblings, {
-              entryOrderBase: row.order * 1000,
-              hitPointTier: { atMost: row.atMost }
-            })
-          )
-        }
-        break
-      case 'ROLL_TABLE':
-        for (const row of path.rows) {
-          if (row.resolutionKind === 'REPEAT_TABLE') {
-            const base = {
-              id: row.id,
-              entryId: row.id,
-              pathGroupId: path.id,
-              pathCode: path.pathCode,
-              pathOrder: path.order,
-              entryOrder: row.order * 1000,
-              resolutionKind: PATH_RESOLUTION_KIND.ROLL_TABLE_REPEAT,
-              groupKind: path.groupType,
-              die: path.dieConfig,
-              repeatCount: row.repeat.count,
-              rerollValues: [...row.repeat.rerollValues]
-                .sort((left, right) => left.order - right.order)
-                .map(({ value }) => value)
-            }
-
-            rules.push(
-              path.rollTableKind === PATH_ROLL_TABLE_KIND.RANGE
-                ? {
-                    ...base,
-                    rollTableKind: PATH_ROLL_TABLE_KIND.RANGE,
-                    rollRange: row.rollRange as [number, number]
-                  }
-                : {
-                    ...base,
-                    rollTableKind: PATH_ROLL_TABLE_KIND.EXACT,
-                    rollValue: row.rollValue as number
-                  }
-            )
-            continue
-          }
-
-          rules.push(
-            ...compileResultBlock(
-              effect,
-              path,
-              row.resultBlock,
-              siblings,
-              {
-                entryId: row.id,
-                entryOrderBase: row.order * 1000
-              },
-              {
-                rollTableKind: path.rollTableKind,
-                die: path.dieConfig,
-                ...(row.rollRange
-                  ? { rollRange: row.rollRange }
-                  : { rollValue: row.rollValue as number })
-              }
-            )
-          )
-        }
-        break
-      default:
-        return assertNever(path)
+  for (const path of effect.paths as EffectPathAuthored<Trigger, OutcomeAuthored>[]) {
+    for (const { selection, resultBlocks } of resolvePathResults(path)) {
+      if (selection.kind === 'ROLL_TABLE' && selection.row.resolutionKind === 'REPEAT_TABLE') {
+        rules.push(compileRollTableRepeat(path, selection, selection.row.repeat))
+        continue
+      }
+      const meta = selectionEntryMeta(selection)
+      let entryOffset = 0
+      for (const resultBlock of resultBlocks) {
+        rules.push(...compileResultBlock(effect, path, resultBlock, siblings, meta, entryOffset))
+        entryOffset += Math.max(resultBlock.outcomes.length, 1)
+      }
     }
   }
 
@@ -718,10 +772,9 @@ export function compileEffectResult<
     entries: rules
   })
 }
-
 export function compileEffect<
   TTrigger extends Trigger = Trigger,
-  TOutcome extends import('#authored').OutcomeAuthored = import('#authored').OutcomeAuthored
+  TOutcome extends OutcomeAuthored = OutcomeAuthored
 >(
   effect: EffectAuthored<TTrigger, TOutcome>,
   /** The other Effects of the subject, which a repeat offer's `effectId` names. */

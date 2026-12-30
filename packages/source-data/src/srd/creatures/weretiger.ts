@@ -145,21 +145,24 @@ export const weretiger: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(290, 214),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(290, 215),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10+3'
-                  },
-                  lycanthropyCurseOutcome(S.actionId(290, 216), 'weretiger', 13)
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(290, 214),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(290, 215),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10+3'
+                    },
+                    lycanthropyCurseOutcome(S.actionId(290, 216), 'weretiger', 13)
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -198,20 +201,23 @@ export const weretiger: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(290, 220),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(290, 221),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+3'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(290, 220),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(290, 221),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+3'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -250,20 +256,23 @@ export const weretiger: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(290, 225),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(290, 226),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+3'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(290, 225),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(290, 226),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+3'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -303,20 +312,23 @@ export const weretiger: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(290, 230),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(290, 231),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(290, 230),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(290, 231),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

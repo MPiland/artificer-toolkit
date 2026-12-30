@@ -17,9 +17,10 @@ import { planNativeEncounterActionMechanics } from '../encounterActionMechanicsP
 import { castChoiceOptions } from '../encounterCastChoice.js'
 import { prepareEncounterActionMechanics } from '../encounterActionMechanicsPreparation.js'
 import { resolveEncounterActionSource } from '../encounterActionSources.js'
+import { creatureFeatureAttacks } from '../encounterFeatureActionCapabilityDiscovery.js'
 import { discoverEncounterFeatureActions } from '../encounterFeatureActionCapabilityDiscoveryRegistry.js'
 import { dnd5eAttackKind } from '../systems/dnd5e/attackKind.js'
-import { resolveCreatureDamageExpression } from '../systems/dnd5e/effectActionCompiler.js'
+import { resolveCreatureDamageExpression } from '../systems/dnd5e/creatureDamageExpression.js'
 import {
   createSrdRulesRuntime,
   ENCOUNTER_ID,
@@ -170,6 +171,30 @@ function failureReason(stage: 'DISCOVERY' | 'PREPARE' | 'EXECUTE' | 'PLAN', erro
 }
 
 describe('SRD Creature attack sweep', () => {
+  it('shows the GM every SRD Creature attack with its printed bonus and hit damage', () => {
+    const mismatches: string[] = []
+    for (const creature of creatures) {
+      const shown = creatureFeatureAttacks(srdCreatureActor({ id: ACTOR_ID, creature }))
+      for (const unit of attackUnits(creature)) {
+        const printed = printedHitDamage(unit).sort().join(', ')
+        const found = (shown.get(unit.owner.id) ?? []).some(
+          (attack) =>
+            attack.attackBonus === unit.attackBonus &&
+            attack.damage
+              .map(
+                ({ expression, damageTypeId }) =>
+                  `${canonicalDamage(expression)} ${damageTypeCodes.get(damageTypeId)}`
+              )
+              .sort()
+              .join(', ') === printed
+        )
+        if (!found) mismatches.push(`${unit.label}: ${printed}`)
+      }
+    }
+
+    expect(mismatches).toEqual([])
+  })
+
   it('resolves every SRD Creature attack to its printed hit damage', () => {
     const mismatches: Record<string, string> = {}
     const effectIds = new Set<string>()
@@ -196,7 +221,7 @@ describe('SRD Creature attack sweep', () => {
       const [unit] = units
       const hitKinds = unit.effect.paths.flatMap((path) =>
         path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-          ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+          ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
           : []
       )
       expect(hitKinds).toEqual([...Array(parts).fill('DAMAGE'), 'MANUAL_ADJUDICATION'])
@@ -217,7 +242,7 @@ describe('SRD Creature attack sweep', () => {
       const [unit] = units
       const hitKinds = unit.effect.paths.flatMap((path) =>
         path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-          ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+          ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
           : []
       )
       expect(hitKinds).toEqual(['DAMAGE', 'MANUAL_ADJUDICATION'])
@@ -240,7 +265,7 @@ describe('SRD Creature attack sweep', () => {
       const [unit] = units
       const hitKinds = unit.effect.paths.flatMap((path) =>
         path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-          ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+          ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
           : []
       )
       expect(hitKinds).toEqual(expected)
@@ -252,7 +277,7 @@ describe('SRD Creature attack sweep', () => {
       .map((unit) =>
         unit.effect.paths.flatMap((path) =>
           path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-            ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+            ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
             : []
         )
       )
@@ -270,9 +295,7 @@ describe('SRD Creature attack sweep', () => {
       expect(units).toHaveLength(1)
       const [unit] = units
       const hitOutcomes = unit.effect.paths.flatMap((path) =>
-        path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED'
-          ? path.resultBlock.outcomes
-          : []
+        path.pathCode === 'ON_HIT' && path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
       )
       expect(hitOutcomes.map(({ effectKind }) => effectKind)).toEqual(['DAMAGE', 'FOLLOW_UP_SAVE'])
       const save = hitOutcomes.find((outcome) => outcome.effectKind === 'FOLLOW_UP_SAVE')
@@ -287,7 +310,6 @@ describe('SRD Creature attack sweep', () => {
     const runtime = createSrdRulesRuntime()
     const ogre = creatures.find((creature) => creature.label === 'Ogre')
     if (!ogre) throw new Error('The SRD Ogre is missing.')
-    const target = srdCreatureActor({ id: TARGET_ID, creature: ogre })
     const failures: Record<string, string> = {}
     /** Every working attack hits the Ogre with the scripted face plus its authored attack bonus. */
     const hits: Record<string, { total: number | undefined; resultPath: string | undefined }> = {}
@@ -305,17 +327,29 @@ describe('SRD Creature attack sweep', () => {
         effectIds.add(unit.effectId)
       }
       const actor = srdCreatureActor({ id: ACTOR_ID, creature })
-      const actors = [actor, target]
       const discovery = discoverEncounterFeatureActions({
         spells: new Map(),
         actor,
         conditionDefinitionIds: srdSystemRecord.conditionTypes.map((condition) => condition.id),
         abilityDefinitions: SRD_ABILITIES.map(({ id, code }) => ({ id, code }))
       })
-      const state = srdEncounterState({ actors, currentActorId: actor.id })
-      const movementTargets = new Map(actors.map((entry) => [entry.id, srdCreatureTarget(entry)]))
 
       for (const unit of units) {
+        const targeting = unit.effect.invocation?.targeting
+        // An attack that needs a condition on its target ("one prone creature") finds the Ogre holding it.
+        const target = srdCreatureActor({
+          id: TARGET_ID,
+          creature: ogre,
+          conditionIds: (targeting && 'targetRequirements' in targeting
+            ? (targeting.targetRequirements ?? [])
+            : []
+          ).flatMap((requirement) =>
+            requirement.kind === 'HAS_CONDITION' ? requirement.conditionIds.slice(0, 1) : []
+          )
+        })
+        const actors = [actor, target]
+        const state = srdEncounterState({ actors, currentActorId: actor.id })
+        const movementTargets = new Map(actors.map((entry) => [entry.id, srdCreatureTarget(entry)]))
         const capability = discovery.available.find(
           (entry) =>
             entry.effectId === unit.effectId &&
@@ -344,8 +378,7 @@ describe('SRD Creature attack sweep', () => {
             wieldConflictAcceptance: { kind: 'PROMPTED', accepted: null, handHolds: 0 },
             overridable: true,
             movementTargets:
-              unit.effect.invocation?.targeting &&
-              'heldBySource' in unit.effect.invocation.targeting
+              targeting && 'heldBySource' in targeting
                 ? new Map([
                     ...movementTargets,
                     [target.id, srdCreatureTarget(target, [heldByAttacker])]

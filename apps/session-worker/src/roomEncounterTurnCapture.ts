@@ -570,6 +570,9 @@ export async function readRoomEncounterTurnCapture(
     response = {
       kind: 'INPUTS',
       state,
+      departedActors: (await readRunActors(ctx, state)).filter(
+        (actor) => actor.kind === 'CHARACTER' && actor.frozenState
+      ),
       system: await ctx.ports.requireSystem(state.gameSystemId)
     }
   } else if (request.kind === 'ACTOR_TOKEN_BINDINGS') {

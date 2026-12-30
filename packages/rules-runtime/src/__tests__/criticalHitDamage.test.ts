@@ -8,7 +8,12 @@ import { executeNativeActionGraphs } from '../encounterActionExecution.js'
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
 import { DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from '../systems/dnd5e/reactionEligibilityPolicy.js'
 import { SRD, evaluateSrdCharacter, itemAction, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
-import { creatureFeature, srdCreatureActor, testUuid } from '../testing/dnd5eSrdEncounter.js'
+import {
+  creatureFeature,
+  srdCreatureActor,
+  testUuid,
+  withoutFollowUpSaves
+} from '../testing/dnd5eSrdEncounter.js'
 import {
   creatureActor,
   outcomeDice,
@@ -78,7 +83,11 @@ describe('critical hits double every damage die of the attack (SRD 5.1)', () => 
 
   it('doubles an opportunity attack’s dice', async () => {
     // The Wolf's Bite as a movement reaction: 2d4 + 2 piercing; a critical is 4d4 + 2.
-    const wolfBite = creatureFeature(srdByLabel(SRD.creatures, 'Wolf'), 'Bite')
+    // The Bite's damage alone; the save it prints is not the subject here.
+    const wolfBite = creatureFeature(
+      withoutFollowUpSaves(srdByLabel(SRD.creatures, 'Wolf')),
+      'Bite'
+    )
     const bite = wolfBite.effects?.[0]
     if (!bite || bite.invocation.kind !== 'ACTION' || bite.invocation.triggerCode === 'CHECK') {
       throw new Error('The Wolf Bite is missing.')
@@ -98,9 +107,7 @@ describe('critical hits double every damage die of the attack (SRD 5.1)', () => 
               eligibilityDefinitionId: DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
               movementInterruption: null
             }
-          },
-          // The Bite's damage alone; its prone rider is not the subject here.
-          paths: bite.paths.slice(0, 1)
+          }
         }
       ]
     }

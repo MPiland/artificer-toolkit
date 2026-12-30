@@ -13,7 +13,9 @@ import {
   getEncounterActionTargetModifiersInputDtoSchema
 } from './encounterActionTargetModifiers.js'
 import { MAX_ENCOUNTER_ACTORS } from '../shared/authoredLimits.js'
+import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { encounterEvidenceRollDtoSchema, getEncounterInputDtoSchema } from './encounterData.js'
+import { creatureArtUrlSchema } from './liveSessionCreatureArt.js'
 import { sceneEncounterBindingInputSchema, sceneEncounterBindingSchema } from './sceneRecipient.js'
 import { encounterSceneActorTokenBindingDtoSchema } from './vttScenes.js'
 
@@ -45,6 +47,13 @@ export const encounterReadDtoSchema = lazySchema(() =>
     z.strictObject({
       kind: z.literal('ACTOR_TOKEN_BINDINGS'),
       input: sceneEncounterBindingInputSchema
+    }),
+    z.strictObject({
+      kind: z.literal('TOKEN_ART'),
+      input: z.strictObject({
+        ...getEncounterInputDtoSchema.shape,
+        tokenIds: z.array(postgresUuidSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))
+      })
     })
   ])
 )
@@ -85,6 +94,16 @@ export const encounterReadResultDtoSchema = lazySchema(() =>
       kind: z.literal('ACTOR_TOKEN_BINDINGS'),
       /** The actor behind each Scene token the reader can see, and no other. */
       result: z.array(encounterSceneActorTokenBindingDtoSchema)
+    }),
+    z.strictObject({
+      kind: z.literal('TOKEN_ART'),
+      /**
+       * One picture per creature among the asked tokens the reader's map draws, naming the tokens
+       * only, never the creature or its asset.
+       */
+      result: z.array(
+        z.strictObject({ tokenIds: z.array(postgresUuidSchema), url: creatureArtUrlSchema })
+      )
     })
   ])
 )

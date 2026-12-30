@@ -62,25 +62,28 @@ export const detectMagic: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.DETECT_MAGIC, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.DETECT_MAGIC, 0x213, 1),
-              durationKind: 'MINUTE',
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.DETECT_MAGIC, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Reveal Nearby Magic',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'For the duration, you sense the presence of magic within 30 feet of you.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.DETECT_MAGIC, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.DETECT_MAGIC, 0x213, 1),
+                durationKind: 'MINUTE',
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.DETECT_MAGIC, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Reveal Nearby Magic',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'For the duration, you sense the presence of magic within 30 feet of you.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

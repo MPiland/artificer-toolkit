@@ -9,7 +9,7 @@ import {
   SRD_CONCENTRATION_DEFINITIONS,
   SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
 } from '@artificer-toolkit/source-data/srd/concentration.js'
-import { srdWolf as wolf } from './srdCreatures'
+import { plainWolf as wolf } from './srdCreatures'
 import { SRD_RULE_STATE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/ruleState.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { api, internal } from '../../convex/_generated/api'
@@ -49,25 +49,27 @@ const creature = {
               }
             },
             paths: effect.paths?.slice(0, 1).map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
                     pathCode: 'ON_USE' as const,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      outcomes: path.resultBlock.outcomes.map((outcome) =>
-                        outcome.effectKind === 'DAMAGE'
-                          ? {
-                              id: outcome.id,
-                              effectKind: 'DAMAGE' as const,
-                              damageTypeId: outcome.damageTypeId,
-                              valueKind: 'FIXED' as const,
-                              scalingKind: 'NONE' as const,
-                              amount: 1
-                            }
-                          : outcome
-                      )
-                    }
+                    results: [
+                      {
+                        ...path.results[0],
+                        outcomes: path.results[0].outcomes.map((outcome) =>
+                          outcome.effectKind === 'DAMAGE'
+                            ? {
+                                id: outcome.id,
+                                effectKind: 'DAMAGE' as const,
+                                damageTypeId: outcome.damageTypeId,
+                                valueKind: 'FIXED' as const,
+                                scalingKind: 'NONE' as const,
+                                amount: 1
+                              }
+                            : outcome
+                        )
+                      }
+                    ]
                   }
                 : path
             )

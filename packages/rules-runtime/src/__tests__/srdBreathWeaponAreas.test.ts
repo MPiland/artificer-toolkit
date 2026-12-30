@@ -91,8 +91,8 @@ const breathRows = srdBaselineContent.subjects.creatures.flatMap((creature, crea
           effectCount: effects.length,
           printed: printed[index],
           leavesLastingEffect: effect.paths.some((path) =>
-            'resultBlock' in path
-              ? path.resultBlock.outcomes.some(({ effectKind }) => effectKind !== 'DAMAGE')
+            path.selectionKind === 'FIXED'
+              ? path.results[0].outcomes.some(({ effectKind }) => effectKind !== 'DAMAGE')
               : false
           ),
           capability,

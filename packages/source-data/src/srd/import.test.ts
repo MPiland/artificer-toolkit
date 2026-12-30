@@ -47,13 +47,13 @@ function basicActionOf(
 /** A basic action's path resolves one fixed result block. */
 function fixedResultBlock(path: EffectPathAuthored) {
   if (path.selectionKind !== 'FIXED') throw new Error('A basic action path must be FIXED.')
-  return path.resultBlock
+  return path.results[0]
 }
 
 /** The result blocks a basic action's path may resolve: its fixed one, or each option it offers. */
 function pathResultBlocks(path: EffectPathAuthored) {
   return path.selectionKind === 'CHOICE'
-    ? path.options.map(({ resultBlock }) => resultBlock)
+    ? path.results.map(({ resultBlocks }) => resultBlocks[0])
     : [fixedResultBlock(path)]
 }
 

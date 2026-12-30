@@ -172,7 +172,8 @@ export const liveSessionRoomWriteSetSchema = lazySchema(() => {
         remove: z.array(id)
       }),
       z.strictObject({ op: z.literal('REPLACE'), id, fields: canonicalJsonRecordSchema }),
-      z.strictObject({ op: z.literal('DELETE'), id }),
+      // FORGET is an authorized Convex input read that found the document gone from the product base.
+      z.strictObject({ op: z.enum(['DELETE', 'FORGET']), id }),
       z.strictObject({ op: z.literal('RECORD_SET'), record }),
       z.strictObject({ op: z.literal('RECORD_DELETE'), kind: id, key: id })
     ])

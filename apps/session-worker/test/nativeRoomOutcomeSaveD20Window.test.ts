@@ -44,60 +44,62 @@ const hitThenSaveBite = (() => {
             effects: feature.effects?.map((effect) => ({
               ...effect,
               paths: effect.paths.map((path) =>
-                !('resultBlock' in path)
+                path.selectionKind !== 'FIXED'
                   ? path
                   : {
                       ...path,
                       groupType: 'SEQUENTIAL' as const,
-                      resultBlock: {
-                        ...path.resultBlock,
-                        id: '00000000-0000-4000-8000-0000000007e7',
-                        resultKind: 'SEQUENCE' as const,
-                        duration: {
-                          id: '00000000-0000-4000-8000-0000000007e3',
-                          durationKind: 'ROUND' as const,
-                          amount: 2
-                        },
-                        outcomes: [
-                          ...path.resultBlock.outcomes.map((outcome) => {
-                            if (outcome.effectKind !== 'DAMAGE')
-                              throw new Error('Expected Bite damage.')
-                            return {
-                              id: outcome.id,
-                              effectKind: 'DAMAGE' as const,
-                              damageTypeId: outcome.damageTypeId,
-                              valueKind: 'DICE' as const,
-                              scalingKind: 'NONE' as const,
-                              diceConfig: '1d6'
+                      results: [
+                        {
+                          ...path.results[0]!,
+                          id: '00000000-0000-4000-8000-0000000007e7',
+                          resultKind: 'SEQUENCE' as const,
+                          duration: {
+                            id: '00000000-0000-4000-8000-0000000007e3',
+                            durationKind: 'ROUND' as const,
+                            amount: 2
+                          },
+                          outcomes: [
+                            ...path.results[0]!.outcomes.map((outcome) => {
+                              if (outcome.effectKind !== 'DAMAGE')
+                                throw new Error('Expected Bite damage.')
+                              return {
+                                id: outcome.id,
+                                effectKind: 'DAMAGE' as const,
+                                damageTypeId: outcome.damageTypeId,
+                                valueKind: 'DICE' as const,
+                                scalingKind: 'NONE' as const,
+                                diceConfig: '1d6'
+                              }
+                            }),
+                            {
+                              id: '00000000-0000-4000-8000-0000000007e4',
+                              effectKind: 'FOLLOW_UP_SAVE' as const,
+                              timing: 'IMMEDIATE' as const,
+                              savingThrow: {
+                                id: '00000000-0000-4000-8000-0000000007e5',
+                                dcMethod: 'FIXED_DC' as const,
+                                abilityDefinitionId: dexterityId,
+                                baseDc: 10
+                              },
+                              attempts: { kind: 'ONCE' as const },
+                              onFailure: {
+                                kind: 'OUTCOMES' as const,
+                                endCurrent: false,
+                                resultKind: 'SINGLE' as const,
+                                outcomes: [
+                                  {
+                                    id: '00000000-0000-4000-8000-0000000007e6',
+                                    effectKind: 'CONDITION' as const,
+                                    conditionId: frightened.id
+                                  }
+                                ]
+                              },
+                              onSuccess: { kind: 'END' as const }
                             }
-                          }),
-                          {
-                            id: '00000000-0000-4000-8000-0000000007e4',
-                            effectKind: 'FOLLOW_UP_SAVE' as const,
-                            timing: 'IMMEDIATE' as const,
-                            savingThrow: {
-                              id: '00000000-0000-4000-8000-0000000007e5',
-                              dcMethod: 'FIXED_DC' as const,
-                              abilityDefinitionId: dexterityId,
-                              baseDc: 10
-                            },
-                            attempts: { kind: 'ONCE' as const },
-                            onFailure: {
-                              kind: 'OUTCOMES' as const,
-                              endCurrent: false,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [
-                                {
-                                  id: '00000000-0000-4000-8000-0000000007e6',
-                                  effectKind: 'CONDITION' as const,
-                                  conditionId: frightened.id
-                                }
-                              ]
-                            },
-                            onSuccess: { kind: 'END' as const }
-                          }
-                        ]
-                      }
+                          ]
+                        }
+                      ]
                     }
               )
             }))

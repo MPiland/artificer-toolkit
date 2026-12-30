@@ -126,18 +126,20 @@ const measuredSubjects: Readonly<Record<MeasuredKind, string>> = {
 
 // Measured with the SRD seed plus two Homebrew rounds; a publish that reads more has regressed.
 // T36: each includes the content-snapshot head trigger's two re-reads and its source lookup.
+// RULES-3.T3: each includes the System and its vocabulary snapshot, read for the Effect verdict.
 const publishDocumentCeiling: Readonly<Record<MeasuredKind, number>> = {
-  BACKGROUND: 41,
-  CREATURE: 34,
-  EQUIPMENT: 32,
-  FEAT: 32,
-  RACE: 44,
-  SPELL: 36,
-  VEHICLE: 32
+  BACKGROUND: 43,
+  CREATURE: 36,
+  EQUIPMENT: 34,
+  FEAT: 34,
+  RACE: 46,
+  SPELL: 38,
+  VEHICLE: 34
 }
 // The Bard names 763 records; most of its reads are the referenced spell roots and their facts.
 // T36: the commit includes the content-snapshot head trigger's two re-reads and source lookup.
-const classDocumentCeiling = { action: 1_804, commit: 1_216 } as const
+// RULES-3.T3: the commit includes the System and its vocabulary snapshot, read for the Effect verdict.
+const classDocumentCeiling = { action: 1_804, commit: 1_218 } as const
 
 // One round of unrelated Homebrew in every kind a measured draft can name.
 async function publishUnrelatedHomebrew(caller: Caller, round: number) {

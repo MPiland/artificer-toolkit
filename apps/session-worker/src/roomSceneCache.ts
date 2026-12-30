@@ -7,6 +7,7 @@ import { hydrateNativeLiveSessionState } from './nativeLiveSessionState.js'
 import { callLiveSessionRoute, LiveSessionRouteError } from './liveSessionRoutes.js'
 import { type SocketAttachment, type TransientCache } from './roomSocket.js'
 import { readRoomSceneState } from './roomSceneRead.js'
+import { roomVisionCurrent } from './roomAuthorization.js'
 import { composeRoomSceneVision } from './roomSceneVision.js'
 import type { RoomCommandHost } from './roomCommandHost.js'
 
@@ -174,6 +175,8 @@ export class RoomSceneCache {
       return {
         baseOrdinals: { tokens: [], barriers: [] },
         characterRevisions: [],
+        unassignedCharacterIds: [],
+        light: null,
         scene: null,
         uncomposedScene: null
       }
@@ -197,8 +200,7 @@ export class RoomSceneCache {
       })
       return {
         baseOrdinals,
-        characterRevisions: composition.characterRevisions,
-        scene: composition.scene,
+        ...composition,
         uncomposedScene
       }
     })
@@ -228,16 +230,18 @@ export class RoomSceneCache {
     }
     if (generation !== this.#generation || this.port.presentationChanging()) return null
     const key = cacheKey(capture)
-    if (this.#value?.key === key) return capture
+    // A vision composed before the room learned of an assignment has the right key but is stale.
+    const authorization = this.port.authorization.current(value.authorityEpoch)
+    if (
+      this.#value?.key === key &&
+      (!authorization || roomVisionCurrent(authorization, this.#value))
+    )
+      return capture
 
-    const hydrated = await this.#hydrate(value, capture, serialized)
-    let scene = hydrated.scene
-    let uncomposedScene = hydrated.uncomposedScene
-    let revisions = hydrated.characterRevisions
-    let baseOrdinals = hydrated.baseOrdinals
+    let hydrated = await this.#hydrate(value, capture, serialized)
     let finalCapture: LiveSessionRoomSceneCapture
     try {
-      finalCapture = await this.#capture(value, revisions)
+      finalCapture = await this.#capture(value, hydrated.characterRevisions)
     } catch (error) {
       if (!(error instanceof LiveSessionRouteError) || error.status !== 409) throw error
       if (generation !== this.#generation || this.port.presentationChanging()) return null
@@ -245,12 +249,8 @@ export class RoomSceneCache {
       staleRetryUsed = true
       this.set(null)
       const retry = await this.#capture(value, [])
-      const hydratedRetry = await this.#hydrate(value, retry, serialized)
-      scene = hydratedRetry.scene
-      uncomposedScene = hydratedRetry.uncomposedScene
-      revisions = hydratedRetry.characterRevisions
-      baseOrdinals = hydratedRetry.baseOrdinals
-      finalCapture = await this.#capture(value, revisions)
+      hydrated = await this.#hydrate(value, retry, serialized)
+      finalCapture = await this.#capture(value, hydrated.characterRevisions)
       if (!equalCanonicalJson(authorityFingerprint(retry), authorityFingerprint(finalCapture)))
         return null
     }
@@ -260,12 +260,9 @@ export class RoomSceneCache {
       return null
     }
     this.set({
-      baseOrdinals,
-      characterRevisions: revisions,
+      ...hydrated,
       encounterId: finalCapture.sceneEncounterId,
       key: cacheKey(finalCapture),
-      scene,
-      uncomposedScene,
       sceneHeader: finalCapture.sceneHeader,
       presentation: finalCapture.presentation
         ? { expectedPresentationVersion: finalCapture.presentation.version }

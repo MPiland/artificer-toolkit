@@ -61,53 +61,56 @@ export const freedomOfMovement: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  // Spells and other magical effects cannot paralyze or restrain the target.
-                  modifiers: (['PARALYZED', 'RESTRAINED'] as const).map((code, index) => ({
-                    id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x214, index + 1),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
-                    domain: {},
-                    modifierKind: MODIFIER_KIND.ADD_OPTION,
-                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    payload: { conditionTypeId: conditionTypeId(code) },
-                    restrictions: sourceTraitRestriction(
-                      (entry) =>
-                        spellChildId(
-                          SPELL_IDS.FREEDOM_OF_MOVEMENT,
-                          0x220 + index * 0x10,
-                          entry + 1
-                        ),
-                      'INCLUDE',
-                      ['MAGICAL']
-                    ),
-                    order: index + 1
-                  }))
-                }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x215, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Freedom of Movement',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "For the duration, the target's movement is unaffected by difficult terrain, and spells and other magical effects can't reduce the target's speed. The target can spend 5 feet of movement to automatically escape from nonmagical restraints, such as manacles or a creature that has it grappled. Being underwater imposes no penalties on the target's movement or attacks."
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    // Spells and other magical effects cannot paralyze or restrain the target.
+                    modifiers: (['PARALYZED', 'RESTRAINED'] as const).map((code, index) => ({
+                      id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x214, index + 1),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
+                      domain: {},
+                      modifierKind: MODIFIER_KIND.ADD_OPTION,
+                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      payload: { conditionTypeId: conditionTypeId(code) },
+                      restrictions: sourceTraitRestriction(
+                        (entry) =>
+                          spellChildId(
+                            SPELL_IDS.FREEDOM_OF_MOVEMENT,
+                            0x220 + index * 0x10,
+                            entry + 1
+                          ),
+                        'INCLUDE',
+                        ['MAGICAL']
+                      ),
+                      order: index + 1
+                    }))
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x215, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Freedom of Movement',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "For the duration, the target's movement is unaffected by difficult terrain, and spells and other magical effects can't reduce the target's speed. The target can spend 5 feet of movement to automatically escape from nonmagical restraints, such as manacles or a creature that has it grappled. Being underwater imposes no penalties on the target's movement or attacks."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

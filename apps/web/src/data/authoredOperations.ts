@@ -80,7 +80,8 @@ export function createAuthoredOperations<TSubjectKind extends AuthoredOperations
             })
       return {
         publicId: published.publicId,
-        item: { id: published.subjectId, label: draft.label }
+        item: { id: published.subjectId, label: draft.label },
+        unautomatedEffects: published.unautomatedEffects
       }
     },
     async deleteActive(subjectId: string) {

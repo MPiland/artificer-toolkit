@@ -80,17 +80,20 @@ export const cuttingWordsReaction: EffectAuthored = {
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: classRowId(BD, 24, 1),
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: classRowId(BD, 25, 1),
-            effectKind: EFFECT_KIND.SUBTRACT_FROM_TRIGGERING_ROLL,
-            die: bardicInspirationDie(ROLLED_DIE_SIGN.SUBTRACT)
-          }
-        ]
-      }
+      results: [
+        {
+          id: classRowId(BD, 24, 1),
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: classRowId(BD, 25, 1),
+              effectKind: EFFECT_KIND.SUBTRACT_FROM_TRIGGERING_ROLL,
+              die: bardicInspirationDie(ROLLED_DIE_SIGN.SUBTRACT)
+            }
+          ]
+        }
+      ]
     }
   ]
 }

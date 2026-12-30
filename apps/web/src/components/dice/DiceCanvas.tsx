@@ -1,33 +1,48 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Physics, useRapier, type RapierContext } from '@react-three/rapier'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Group, Mesh, MeshStandardMaterial, Quaternion } from 'three'
+import {
+  Group,
+  Quaternion,
+  TextureLoader,
+  type BufferGeometry,
+  type Mesh,
+  type MeshStandardMaterial
+} from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 import type { DicePresentationPreferences } from '#app/settings/dicePreferences'
 import {
-  getScaledColliderVertices,
-  getTargetQuaternion,
+  getLaunchPosition,
   getVisualDiceStages,
   isDieNearlyStill,
   type VisualDie
 } from './dice3d.utils'
+import { DICE_GRAIN_URL, dieModelUrl } from './diceModelPreload'
+import {
+  DIE_PARTS,
+  getRestingRotation,
+  readDieModel,
+  type DieModel,
+  type DiePart
+} from './dieModel'
+import {
+  createForgedMaterials,
+  createForgeEnvironment,
+  FLARE_SECONDS,
+  numberGlow
+} from './forgedDice'
 import * as diceStyles from './dice.css'
 
 type VectorTuple = [number, number, number]
 type RotationTuple = [number, number, number, number]
-type DieAsset = {
-  colliderVertices: Float32Array
-  material: MeshStandardMaterial
-  mesh: Mesh
-  scale: number
-}
+type DieMaterials = Record<DiePart, MeshStandardMaterial>
 type DieFrame = { position: VectorTuple; rotation: RotationTuple }
 type DiePlayback = {
-  asset: DieAsset
   correction: Quaternion
   die: VisualDie
   frames: DieFrame[]
+  model: DieModel
 }
 
 function getLaunch(dieId: string, index: number, width: number, height: number) {
@@ -36,16 +51,11 @@ function getLaunch(dieId: string, index: number, width: number, height: number) 
     seed = Math.imul(seed ^ dieId.charCodeAt(cursor), 16_777_619)
   }
   const sample = (shift: number) => ((seed >>> shift) & 255) / 255
-  const column = index % 4
-  const row = Math.floor(index / 4)
+  const [x, y, z] = getLaunchPosition(index, width, height)
 
   return {
     angularVelocity: [4.5 + sample(0) * 3, 6 + sample(8) * 3, 5 + sample(16) * 3] as VectorTuple,
-    position: [
-      -Math.max(width / 2 - 2, 4) + column * 2.4,
-      Math.max(height / 2 - 2, 4) - row * 2.4,
-      3 + sample(24) * 0.8
-    ] as VectorTuple,
+    position: [x, y, z + sample(24) * 0.8] as VectorTuple,
     velocity: [8.5 + sample(16) * 3, -2.5 - sample(8) * 2, 3.5 + sample(0) * 1.5] as VectorTuple
   }
 }
@@ -53,7 +63,7 @@ function getLaunch(dieId: string, index: number, width: number, height: number) 
 function buildPlayback(
   rapier: RapierContext['rapier'],
   dice: VisualDie[],
-  assets: Map<VisualDie['die'], DieAsset>,
+  models: Map<VisualDie['die'], DieModel>,
   width: number,
   height: number
 ) {
@@ -71,14 +81,14 @@ function buildPlayback(
       world.createCollider(collider, table)
     }
     addTableCollider([halfWidth, halfHeight, 0.25], [0, 0, -1.35])
-    addTableCollider([0.25, halfHeight, 4], [-halfWidth, 0, 2])
-    addTableCollider([0.25, halfHeight, 4], [halfWidth, 0, 2])
-    addTableCollider([halfWidth, 0.25, 4], [0, -halfHeight, 2])
-    addTableCollider([halfWidth, 0.25, 4], [0, halfHeight, 2])
+    addTableCollider([0.25, halfHeight, 12], [-halfWidth, 0, 10])
+    addTableCollider([0.25, halfHeight, 12], [halfWidth, 0, 10])
+    addTableCollider([halfWidth, 0.25, 12], [0, -halfHeight, 10])
+    addTableCollider([halfWidth, 0.25, 12], [0, halfHeight, 10])
 
     const prepared = dice.map((die, index) => {
-      const asset = assets.get(die.die)
-      if (!asset) throw new Error(`The d${die.die} model is unavailable.`)
+      const model = models.get(die.die)
+      if (!model) throw new Error(`The d${die.die} model is unavailable.`)
       const launch = getLaunch(die.id, index, width, height)
       const body = world.createRigidBody(
         rapier.RigidBodyDesc.dynamic()
@@ -93,11 +103,11 @@ function buildPlayback(
           .setAngularDamping(0.28)
           .setCanSleep(false)
       )
-      const collider = rapier.ColliderDesc.convexHull(asset.colliderVertices)
+      const collider = rapier.ColliderDesc.convexHull(model.colliderVertices)
       if (!collider) throw new Error(`The d${die.die} model cannot form a convex collider.`)
       collider.setFriction(0.72).setRestitution(0.42)
       world.createCollider(collider, body)
-      return { asset, body, die, frames: [] as DieFrame[] }
+      return { body, die, frames: [] as DieFrame[], model }
     })
     const stableFrames = prepared.map(() => 0)
 
@@ -123,13 +133,13 @@ function buildPlayback(
       if (step >= 60 && stableFrames.every((count) => count >= 12)) break
     }
 
-    return prepared.map(({ asset, die, frames }) => {
+    return prepared.map(({ die, frames, model }) => {
       const finalRotation = frames.at(-1)?.rotation
       if (!finalRotation) throw new Error(`The d${die.die} simulation did not produce a frame.`)
       const correction = new Quaternion(...finalRotation)
         .invert()
-        .multiply(getTargetQuaternion(die.die, die.faceValue))
-      return { asset, correction, die, frames } satisfies DiePlayback
+        .multiply(getRestingRotation(model, die.die, die.faceValue))
+      return { correction, die, frames, model } satisfies DiePlayback
     })
   } finally {
     world.free()
@@ -137,76 +147,103 @@ function buildPlayback(
 }
 
 function PlaybackDie({
+  materials,
   playback,
   onSettled
 }: {
+  materials: DieMaterials
   playback: DiePlayback
   onSettled: (id: string) => void
 }) {
   const groupRef = useRef<Group>(null)
+  const numberRef = useRef<Mesh<BufferGeometry, MeshStandardMaterial>>(null)
   const startedAtRef = useRef<number | null>(null)
   const settledRef = useRef(false)
-  const firstFrame = playback.frames[0]
-  const initialRotation = useMemo(() => new Quaternion(...firstFrame.rotation), [firstFrame])
-  const material = useMemo(() => {
-    const clonedMaterial = playback.asset.material.clone()
-    clonedMaterial.opacity = playback.die.kept ? 1 : 0.38
-    clonedMaterial.transparent = !playback.die.kept
-    return clonedMaterial
-  }, [playback.asset.material, playback.die.kept])
+  const cooledRef = useRef(false)
+  // A die keeps the motion it was thrown with. A later stage simulates the table again, and that
+  // run's frames and face correction would turn a die that has already come to rest.
+  const [{ correction, frames, model }] = useState(playback)
+  const initialRotation = useMemo(() => new Quaternion(...frames[0].rotation), [frames])
+  // Each die fades and flares on its own, so it has its own copy of the style's materials.
+  const dieMaterials = useMemo(() => {
+    const copy = (part: DiePart) => {
+      const material = materials[part].clone()
+      material.opacity = playback.die.kept ? 1 : 0.38
+      material.transparent = !playback.die.kept
+      return material
+    }
+    return {
+      body: copy('body'),
+      edge: copy('edge'),
+      number: copy('number'),
+      accent: copy('accent')
+    }
+  }, [materials, playback.die.kept])
 
-  useEffect(() => () => material.dispose(), [material])
+  useEffect(() => () => DIE_PARTS.forEach((part) => dieMaterials[part].dispose()), [dieMaterials])
 
   useFrame(({ clock, invalidate }) => {
     const group = groupRef.current
-    if (!group || settledRef.current) return
+    const number = numberRef.current
+    if (!group || !number || cooledRef.current) return
     startedAtRef.current ??= clock.elapsedTime
     const elapsed = clock.elapsedTime - startedAtRef.current
-    const frameIndex = Math.min(Math.floor(elapsed * 60), playback.frames.length - 1)
-    const frame = playback.frames[frameIndex]
+    const frameIndex = Math.min(Math.floor(elapsed * 60), frames.length - 1)
+    const frame = frames[frameIndex]
     group.position.set(...frame.position)
     group.quaternion.set(...frame.rotation)
 
-    if (frameIndex < playback.frames.length - 1) invalidate()
-    else {
+    const sinceLanding = elapsed - (frames.length - 1) / 60
+    number.material.emissiveIntensity = numberGlow(sinceLanding)
+    if (sinceLanding < FLARE_SECONDS) invalidate()
+    else cooledRef.current = true
+
+    if (frameIndex === frames.length - 1 && !settledRef.current) {
       settledRef.current = true
       onSettled(playback.die.id)
     }
   })
 
   return (
-    <group position={firstFrame.position} quaternion={initialRotation} ref={groupRef}>
-      <group quaternion={playback.correction}>
-        <mesh
-          castShadow
-          geometry={playback.asset.mesh.geometry}
-          material={material}
-          receiveShadow
-          scale={playback.asset.scale}
-        />
+    <group position={frames[0].position} quaternion={initialRotation} ref={groupRef}>
+      <group quaternion={correction}>
+        {DIE_PARTS.map((part) => (
+          <mesh
+            castShadow
+            geometry={model.geometries[part]}
+            key={part}
+            material={dieMaterials[part]}
+            name={part}
+            receiveShadow
+            ref={part === 'number' ? numberRef : undefined}
+            scale={model.scale}
+          />
+        ))}
       </group>
     </group>
   )
 }
 
 function DicePlayback({
-  assets,
   dice,
+  materials,
+  models,
   onDieSettled
 }: {
-  assets: Map<VisualDie['die'], DieAsset>
   dice: VisualDie[]
+  materials: DieMaterials
+  models: Map<VisualDie['die'], DieModel>
   onDieSettled: (id: string) => void
 }) {
   const { rapier } = useRapier()
   const viewport = useThree((state) => state.viewport)
   const playback = useMemo(
-    () => buildPlayback(rapier, dice, assets, viewport.width, viewport.height),
-    [assets, dice, rapier, viewport.height, viewport.width]
+    () => buildPlayback(rapier, dice, models, viewport.width, viewport.height),
+    [dice, models, rapier, viewport.height, viewport.width]
   )
 
   return playback.map((die) => (
-    <PlaybackDie key={die.die.id} onSettled={onDieSettled} playback={die} />
+    <PlaybackDie key={die.die.id} materials={materials} onSettled={onDieSettled} playback={die} />
   ))
 }
 
@@ -224,33 +261,14 @@ function DiceTable({
   shadowMapSize: number
 }) {
   const diceTypes = useMemo(() => [...new Set(dice.map((die) => die.die))], [dice])
-  const models = useLoader(
-    GLTFLoader,
-    diceTypes.map((die) => `/models/d${die}.glb`)
-  )
-  const assets = useMemo(
+  const files = useLoader(GLTFLoader, diceTypes.map(dieModelUrl))
+  const grain = useLoader(TextureLoader, DICE_GRAIN_URL)
+  const materials = useMemo(() => createForgedMaterials(grain), [grain])
+  const environment = useMemo(() => createForgeEnvironment(), [])
+  const models = useMemo(
     () =>
-      new Map(
-        diceTypes.map((die, index) => {
-          const mesh = models[index].scene.getObjectByName(`d${die}`)
-          if (!(mesh instanceof Mesh)) throw new Error(`The d${die} model is missing its mesh.`)
-          if (!(mesh.material instanceof MeshStandardMaterial)) {
-            throw new Error(`The d${die} model is missing its standard material.`)
-          }
-          mesh.geometry.computeBoundingSphere()
-          const scale = 1.1 / (mesh.geometry.boundingSphere?.radius || 1)
-          return [
-            die,
-            {
-              colliderVertices: getScaledColliderVertices(mesh.geometry.attributes.position, scale),
-              material: mesh.material,
-              mesh,
-              scale
-            }
-          ] as const
-        })
-      ),
-    [diceTypes, models]
+      new Map(diceTypes.map((die, index) => [die, readDieModel(files[index].scene, die)] as const)),
+    [diceTypes, files]
   )
 
   useEffect(() => {
@@ -259,17 +277,22 @@ function DiceTable({
 
   return (
     <>
-      <ambientLight intensity={1.15} />
+      <primitive attach='environment' object={environment} />
       <directionalLight
         castShadow
-        intensity={3.2}
+        intensity={2.4}
         position={[-10, -8, 18]}
         shadow-mapSize-height={shadowMapSize}
         shadow-mapSize-width={shadowMapSize}
       />
-      <directionalLight intensity={1.1} position={[12, 7, 10]} />
+      <directionalLight intensity={0.6} position={[12, 7, 10]} />
       <Physics colliders={false} gravity={[0, 0, -18]} paused updateLoop='independent'>
-        <DicePlayback assets={assets} dice={dice} onDieSettled={onDieSettled} />
+        <DicePlayback
+          dice={dice}
+          materials={materials}
+          models={models}
+          onDieSettled={onDieSettled}
+        />
       </Physics>
     </>
   )

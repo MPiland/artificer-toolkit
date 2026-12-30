@@ -189,7 +189,7 @@ const collaborationAuthors: Array<{
 const sessionControlOwners = new Set<string>()
 const inventoryOwners = new Set<string>()
 const sceneOwners = new Set<string>()
-const workloadCampaignOwners = new Set<string>()
+const deletedCampaignOwners = new Set<string>()
 const vttCampaigns: Array<{ owner: ConvexHttpClient; campaignId: string }> = []
 const characterBrowserAuthors: Array<{
   client: ConvexHttpClient
@@ -761,7 +761,7 @@ async function cleanup() {
     assert.equal(campaigns.isDone, true, 'Fresh Encounter fixture exceeds one Campaign page.')
     for (const campaign of campaigns.page) {
       assert.equal(campaign.name, 'Encounter execution fixture')
-      if (workloadCampaignOwners.has(fixture.ownerUserId)) {
+      if (deletedCampaignOwners.has(fixture.ownerUserId)) {
         assert.deepEqual(
           await client.mutation(api.campaigns.deletion.remove, {
             campaignId: campaign.id,
@@ -778,7 +778,7 @@ async function cleanup() {
           remaining.page.some((item) => item.id === campaign.id),
           false
         )
-        await waitForCampaignDeletion(client, campaign.id, 'Workload')
+        await waitForCampaignDeletion(client, campaign.id, 'Fixture')
         continue
       }
       if (sceneOwners.has(fixture.ownerUserId)) {
@@ -1761,6 +1761,15 @@ try {
               blocksMovementWhenClosed: true,
               initialState: 'CLOSED',
               openAngleDegrees: 90
+            },
+            // Keeps each player's token out of the other's sight; both still see part of the door.
+            {
+              id: crypto.randomUUID(),
+              kind: 'WALL',
+              a: { x: 24, y: 0 },
+              b: { x: 24, y: 64 },
+              blocksLight: true,
+              blocksMovement: true
             }
           ],
           tokens: [
@@ -1775,7 +1784,6 @@ try {
               position: { x: 8, y: 8 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 8
             },
             {
@@ -1789,7 +1797,6 @@ try {
               position: { x: 32, y: 8 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 8
             },
             {
@@ -1803,7 +1810,6 @@ try {
               position: { x: 56, y: 8 },
               rotationDegrees: 0,
               senses: [],
-              vision: null,
               width: 8
             }
           ]
@@ -2670,22 +2676,23 @@ try {
   } else if (process.argv.includes('--campaign-content-browser')) {
     const owner = await createAuthor()
     const other = await createAuthor()
+    // The Player withdraws a share here, which removeFixtureCampaign refuses to clean up.
+    deletedCampaignOwners.add(owner.identity.userId)
     encounterCampaignAuthors.push({
       client: owner.client,
       ownerUserId: owner.identity.userId,
       playerUserId: other.identity.userId,
       characterId: crypto.randomUUID()
     })
-    publicationAuthors.push({
-      client: owner.client,
-      userId: owner.identity.userId,
-      systemId: srdSystemRecord.id,
-      subjectKind: 'EQUIPMENT'
-    })
-    browserDraftAuthors.push({
-      client: owner.client,
-      subjectKind: 'EQUIPMENT'
-    })
+    for (const author of [owner, other]) {
+      publicationAuthors.push({
+        client: author.client,
+        userId: author.identity.userId,
+        systemId: srdSystemRecord.id,
+        subjectKind: 'EQUIPMENT'
+      })
+      browserDraftAuthors.push({ client: author.client, subjectKind: 'EQUIPMENT' })
+    }
     const { SRD_RULES_CATALOGUE } = await import('@artificer-toolkit/source-data/srd/catalogue.js')
     const { backpack } = await import('@artificer-toolkit/source-data/srd/equipment/backpack.js')
     const { club } = await import('@artificer-toolkit/source-data/srd/equipment/club.js')
@@ -2697,24 +2704,36 @@ try {
       gameSystemId: srdSystemRecord.id,
       primaryRulesCatalogueId: SRD_RULES_CATALOGUE.id
     })
-    for (const source of [backpack, club]) {
-      const draft = await owner.client.mutation(api.content.drafts.duplicate, {
+    await cli(
+      'encounters/developmentCampaign:admitFixturePlayer',
+      {
+        ownerUserId: owner.identity.userId,
+        playerUserId: other.identity.userId,
+        campaignId: campaign.id
+      },
+      false
+    )
+    const publishAndShare = async (client: typeof owner.client, source: { id: string }) => {
+      const draft = await client.mutation(api.content.drafts.duplicate, {
         subjectKind: 'EQUIPMENT',
         subjectId: source.id
       })
       assert.ok(draft.updatedAt)
-      await owner.client.mutation(api.content.publication.publishDraft, {
+      await client.mutation(api.content.publication.publishDraft, {
         subjectKind: 'EQUIPMENT',
         subjectId: draft.subjectId,
         expectedDraftUpdatedAt: draft.updatedAt
       })
-      await owner.client.mutation(api.campaigns.contentShares.share, {
+      await client.mutation(api.campaigns.contentShares.share, {
         campaignId: campaign.id,
         subjectKind: 'EQUIPMENT',
         subjectId: draft.subjectId
       })
+      return draft
     }
-    const initial = await owner.client.query(api.campaigns.queries.get, {
+    for (const source of [backpack, club]) await publishAndShare(owner.client, source)
+    const sharedByOther = await publishAndShare(other.client, club)
+    let initial = await owner.client.query(api.campaigns.queries.get, {
       id: campaign.id
     })
     const { verifyCampaignContentBrowser } =
@@ -2729,6 +2748,20 @@ try {
           import.meta.url
         )
       ),
+      sharedByOther: {
+        label: sharedByOther.label,
+        withdraw: async () => {
+          await other.client.mutation(api.campaigns.contentShares.unshare, {
+            campaignId: campaign.id,
+            subjectKind: 'EQUIPMENT',
+            subjectId: sharedByOther.subjectId,
+            sharedBy: other.identity.userId,
+            expectedCampaignVersion: initial.version,
+            commandId: crypto.randomUUID()
+          })
+          initial = await owner.client.query(api.campaigns.queries.get, { id: campaign.id })
+        }
+      },
       verifyRemoved: async (count) => {
         const detail = await owner.client.query(api.campaigns.queries.get, {
           id: campaign.id
@@ -2798,7 +2831,6 @@ try {
             position: tokenPosition,
             rotationDegrees: 0,
             senses: [],
-            vision: null,
             width: 100
           },
           {
@@ -2812,7 +2844,6 @@ try {
             position: { x: 324, y: 1024 },
             rotationDegrees: 0,
             senses: [],
-            vision: null,
             width: 100
           }
         ]
@@ -2937,7 +2968,8 @@ try {
       zoneMoveBrowser ||
       workload
     if (lifecycle) sceneOwners.add(owner.identity.userId)
-    if (workload) workloadCampaignOwners.add(owner.identity.userId)
+    // The player journey adds an onlooker, which only the product's own Campaign deletion removes.
+    if (workload || playerBrowser) deletedCampaignOwners.add(owner.identity.userId)
     characterFixtures.push({ userId: player.identity.userId, characterId })
     encounterCampaignAuthors.push({
       client: owner.client,
@@ -3316,12 +3348,32 @@ try {
           label: wolf.label,
           payload: wolf
         })
-        assert.ok(draft.updatedAt)
+        const { HERO_PICTURE_COLOR, WOLF_PICTURE_COLOR, ...tokenArt } =
+          await import('./developmentTokenArt')
+        await tokenArt.uploadCreatureDraftArt(owner.client, draft.subjectId)
+        await tokenArt.uploadCharacterPortrait(player.client, characterId)
+        const pictured = await owner.client.query(api.content.drafts.get, {
+          subjectKind: 'CREATURE',
+          subjectId: draft.subjectId
+        })
+        assert.ok(pictured?.updatedAt)
         await owner.client.mutation(api.content.publication.publishDraft, {
           subjectKind: 'CREATURE',
           subjectId: draft.subjectId,
-          expectedDraftUpdatedAt: draft.updatedAt
+          expectedDraftUpdatedAt: pictured.updatedAt
         })
+        // A second member with no Character, to whom the player's token is another player's.
+        const onlooker = await createAuthor()
+        sceneOwners.add(player.identity.userId)
+        await cli(
+          'encounters/developmentCampaign:admitFixturePlayer',
+          {
+            ownerUserId: owner.identity.userId,
+            playerUserId: onlooker.identity.userId,
+            campaignId: campaign.id
+          },
+          false
+        )
         const { verifyEncounterPlayer } = await import('./developmentEncounterPlayer')
         await verifyEncounterPlayer({
           owner: owner.client,
@@ -3349,6 +3401,8 @@ try {
                 ...fixture,
                 owner,
                 player,
+                onlooker,
+                pictureColors: { hero: HERO_PICTURE_COLOR, wolf: WOLF_PICTURE_COLOR },
                 campaign,
                 evidenceDirectory: fileURLToPath(
                   new URL(
@@ -4220,7 +4274,7 @@ try {
             label: 'Movement reaction mover',
             ...movementPath
           },
-          reactor: fixture.reactor,
+          reactor: { ...fixture.reactor, label: 'Movement reaction reactor' },
           evidenceDirectory: fileURLToPath(
             new URL(
               `../../../local-validation/local-convex-proofs/${passageBrowser ? 'scene-passage-coordinator-20260914' : 'scene-reaction-coordinator-20260913'}/browser/attempt-${Date.now()}/`,
@@ -4371,6 +4425,17 @@ try {
               )
               return
             }
+            // Convex sends a player no token but their own (D239); the browser checks what the room
+            // sends of the reactor.
+            const assertReactorStaysInRoom = () =>
+              assert.rejects(
+                () =>
+                  readAuthoritativeSceneToken(player.client, {
+                    sceneId: fixture.scene.liveSceneId,
+                    tokenId: fixture.reactor.tokenId
+                  }),
+                /Cutover fixture token is absent from the authoritative Scene\./
+              )
             const [ownerToken, playerToken, run, occurrence] = await Promise.all([
               readAuthoritativeSceneToken(owner.client, {
                 sceneId: fixture.scene.liveSceneId,
@@ -4406,22 +4471,7 @@ try {
               assert.equal(run.id, fixture.run.id)
               if (stage === 'reconnected' || stage === 'replayed')
                 await assertRecipientConvergence()
-              // Movement exploration persists after the reactor leaves the current vision range.
-              if (stage !== 'hydrated') {
-                await readAuthoritativeSceneToken(player.client, {
-                  sceneId: fixture.scene.liveSceneId,
-                  tokenId: fixture.reactor.tokenId
-                })
-              } else {
-                await assert.rejects(
-                  () =>
-                    readAuthoritativeSceneToken(player.client, {
-                      sceneId: fixture.scene.liveSceneId,
-                      tokenId: fixture.reactor.tokenId
-                    }),
-                  /Cutover fixture token is absent from the authoritative Scene\./
-                )
-              }
+              await assertReactorStaysInRoom()
               if (stage === 'passage-issued') {
                 assert.equal(occurrence?.kind, 'MOVEMENT_PASSAGE_CHOICE')
                 assert.equal(actionAllowanceUsed(run, fixture.mover.actorId), 0)
@@ -4469,22 +4519,7 @@ try {
               )
             assert.equal(run.id, fixture.run.id)
             if (stage === 'reconnected' || stage === 'replayed') await assertRecipientConvergence()
-            // The revealed, non-hidden reactor remains in the player's explored area.
-            if (stage !== 'hydrated') {
-              await readAuthoritativeSceneToken(player.client, {
-                sceneId: fixture.scene.liveSceneId,
-                tokenId: fixture.reactor.tokenId
-              })
-            } else {
-              await assert.rejects(
-                () =>
-                  readAuthoritativeSceneToken(player.client, {
-                    sceneId: fixture.scene.liveSceneId,
-                    tokenId: fixture.reactor.tokenId
-                  }),
-                /Cutover fixture token is absent from the authoritative Scene\./
-              )
-            }
+            await assertReactorStaysInRoom()
             if (stage === 'reaction-resolved') {
               assert.equal(occurrence, null)
               assert.notDeepEqual(run, fixture.run, 'The selected reaction must advance the Run.')

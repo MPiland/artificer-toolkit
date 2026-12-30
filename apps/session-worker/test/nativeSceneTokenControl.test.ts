@@ -20,13 +20,6 @@ function token(
     position: { x: 10, y: 10 },
     rotationDegrees: 0,
     senses: [],
-    vision: {
-      angleDegrees: 360,
-      brightRange: 0,
-      dimRange: 0,
-      directionDegrees: 0,
-      enabled: false
-    },
     width: 5,
     ...overrides
   }

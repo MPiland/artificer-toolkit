@@ -79,28 +79,31 @@ export const brassDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(53, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(53, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(53, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(53, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(53, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(53, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -142,20 +145,23 @@ export const brassDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(53, 8) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(53, 8),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d6'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(53, 8) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(53, 8),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d6'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(53, 9),
@@ -164,21 +170,24 @@ export const brassDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(53, 9) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(53, 9),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('FIRE'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '4d6',
-                    multiplier: 0.5
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(53, 9) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(53, 9),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('FIRE'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '4d6',
+                      multiplier: 0.5
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -208,25 +217,28 @@ export const brassDragonWyrmling: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(53, 13) + '__result',
-                resultKind: 'SINGLE' as const,
-                duration: {
-                  id: S.actionId(53, 14),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                lifecycle: {
-                  endTriggers: [{ event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const }]
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(53, 13),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('UNCONSCIOUS')
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(53, 13) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  duration: {
+                    id: S.actionId(53, 14),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
+                  lifecycle: {
+                    endTriggers: S.WAKE_END_TRIGGERS
+                  },
+                  outcomes: [
+                    {
+                      id: S.actionId(53, 13),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('UNCONSCIOUS')
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

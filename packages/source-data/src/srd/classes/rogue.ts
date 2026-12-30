@@ -210,27 +210,30 @@ function sneakAttackEffect(variant: 'MELEE' | 'RANGED'): EffectAuthored {
         selectionKind: 'FIXED',
         usage: PATH_USAGE.ONCE_PER_TURN,
         restrictions: sneakAttackGate(variant, base),
-        resultBlock: {
-          id: id(1),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: id(2),
-              effectKind: EFFECT_KIND.DAMAGE,
-              usesTriggeringWeaponDamageType: true,
-              valueKind: 'DICE',
-              scalingKind: SCALING.PER_LEVEL,
-              scalingSource: 'CLASS_LEVEL',
-              classId: CLASS_IDS.ROGUE,
-              levels: SNEAK_ATTACK_LEVELS.map((level, index) => ({
-                id: id(0x20 + index),
-                level,
-                order: index + 1,
-                diceConfig: `${index + 1}d6`
-              }))
-            }
-          ]
-        }
+        results: [
+          {
+            id: id(1),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: id(2),
+                effectKind: EFFECT_KIND.DAMAGE,
+                usesTriggeringWeaponDamageType: true,
+                valueKind: 'DICE',
+                scalingKind: SCALING.PER_LEVEL,
+                scalingSource: 'CLASS_LEVEL',
+                classId: CLASS_IDS.ROGUE,
+                levels: SNEAK_ATTACK_LEVELS.map((level, index) => ({
+                  id: id(0x20 + index),
+                  level,
+                  order: index + 1,
+                  diceConfig: `${index + 1}d6`
+                }))
+              }
+            ]
+          }
+        ]
       }
     ]
   }

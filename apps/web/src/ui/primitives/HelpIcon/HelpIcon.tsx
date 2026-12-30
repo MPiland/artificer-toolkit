@@ -34,6 +34,8 @@ export function HelpIcon({ children, label }: { children: ReactNode; label: stri
       position='top-start'
       width={288}
       withArrow
+      // Above the live table's drawers (400 to 410), which hold some of these triggers.
+      zIndex={420}
     >
       <Popover.Target>
         <button

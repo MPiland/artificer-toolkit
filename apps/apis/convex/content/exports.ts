@@ -33,7 +33,7 @@ export const get = query({
     // Validate the portable bounds before performing reference lookups.
     const content = artificerPortableContentDtoSchema.parse({
       format: 'artificer-content',
-      version: 1,
+      version: 2,
       item: { kind: input.subjectKind, data: stripPortableMetadata(item) },
       references: []
     })

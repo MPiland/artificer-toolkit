@@ -72,75 +72,78 @@ export const arcaneHand: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // The caster strikes with the hand's Clenched Fist, measured from it: free once on the
-            // cast turn, then as a bonus action. Moving the hand, and the Forceful, Grasping and
-            // Interposing hands (contested or cover from the hand's own Strength), are GM rulings
-            // (D187a, D190a).
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // The caster strikes with the hand's Clenched Fist, measured from it: free once on the
+              // cast turn, then as a bonus action. Moving the hand, and the Forceful, Grasping and
+              // Interposing hands (contested or cover from the hand's own Strength), are GM rulings
+              // (D187a, D190a).
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH' as const,
+                    offeredTo: 'SOURCE' as const,
+                    activation: ACTIVATION_CODE.BONUS_ACTION,
+                    effectId: CLENCHED_FIST_EFFECT_ID,
+                    target: 'INVOCATION' as const,
+                    origin: 'CONJURED' as const,
+                    castTurnUse: 'FREE_ONCE' as const
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH' as const,
-                  offeredTo: 'SOURCE' as const,
-                  activation: ACTIVATION_CODE.BONUS_ACTION,
-                  effectId: CLENCHED_FIST_EFFECT_ID,
-                  target: 'INVOCATION' as const,
-                  origin: 'CONJURED' as const,
-                  castTurnUse: 'FREE_ONCE' as const
+                  id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  label: 'Arcane Hand',
+                  statBlock: {
+                    size: SIZE_CODE.LARGE,
+                    armorClass: {
+                      kind: NUMERIC_EXPR_CODE.FIXED,
+                      value: 20
+                    },
+                    hitPoints: {
+                      kind: NUMERIC_EXPR_CODE.HIT_POINT_MAXIMUM
+                    },
+                    speeds: [
+                      {
+                        speedId: flySpeedId,
+                        amount: 60,
+                        unit: MEASUREMENT_UNIT_CODE.FEET
+                      }
+                    ],
+                    abilityScores: {
+                      STRENGTH: {
+                        kind: NUMERIC_EXPR_CODE.FIXED,
+                        value: 26
+                      },
+                      DEXTERITY: {
+                        kind: NUMERIC_EXPR_CODE.FIXED,
+                        value: 10
+                      }
+                    },
+                    damageabilityKind: 'NORMAL',
+                    // The hand doesn't fill its space.
+                    occupiesSpace: false
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x215, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                label: 'Arcane Hand',
-                statBlock: {
-                  size: SIZE_CODE.LARGE,
-                  armorClass: {
-                    kind: NUMERIC_EXPR_CODE.FIXED,
-                    value: 20
-                  },
-                  hitPoints: {
-                    kind: NUMERIC_EXPR_CODE.HIT_POINT_MAXIMUM
-                  },
-                  speeds: [
-                    {
-                      speedId: flySpeedId,
-                      amount: 60,
-                      unit: MEASUREMENT_UNIT_CODE.FEET
-                    }
-                  ],
-                  abilityScores: {
-                    STRENGTH: {
-                      kind: NUMERIC_EXPR_CODE.FIXED,
-                      value: 26
-                    },
-                    DEXTERITY: {
-                      kind: NUMERIC_EXPR_CODE.FIXED,
-                      value: 10
-                    }
-                  },
-                  damageabilityKind: 'NORMAL',
-                  // The hand doesn't fill its space.
-                  occupiesSpace: false
-                }
-              },
-              {
-                id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x215, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -173,27 +176,30 @@ export const arcaneHand: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.ARCANE_HAND, 0x244, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x245, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FORCE'),
-                valueKind: 'DICE' as const,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                // 4d8, and 2d8 more for each slot level above 5th.
-                levels: Array.from({ length: 5 }, (_, index) => ({
-                  id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x246, index + 1),
-                  level: index + 5,
-                  order: index + 1,
-                  diceConfig: `${4 + 2 * index}d8`
-                }))
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.ARCANE_HAND, 0x244, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x245, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FORCE'),
+                  valueKind: 'DICE' as const,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  // 4d8, and 2d8 more for each slot level above 5th.
+                  levels: Array.from({ length: 5 }, (_, index) => ({
+                    id: spellChildId(SPELL_IDS.ARCANE_HAND, 0x246, index + 1),
+                    level: index + 5,
+                    order: index + 1,
+                    diceConfig: `${4 + 2 * index}d8`
+                  }))
+                }
+              ]
+            }
+          ]
         }
       ]
     }

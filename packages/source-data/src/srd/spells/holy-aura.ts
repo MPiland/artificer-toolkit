@@ -89,25 +89,36 @@ export const holyAura: SpellAuthored = {
           id: spellChildId(SPELL_IDS.HOLY_AURA, 0x212, 1),
           order: 1,
           pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HOLY_AURA, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HOLY_AURA, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HOLY_AURA, 0x215, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: { modifiers: holyAuraModifiers }
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HOLY_AURA, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HOLY_AURA, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.HOLY_AURA, 0x215, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: { modifiers: holyAuraModifiers }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.HOLY_AURA, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Flash of light',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The game does not blind attackers. When a fiend or an undead hits an affected creature with a melee attack, the attacker makes a Constitution saving throw against the spell save DC and is blinded until the spell ends on a failure. Each affected creature also sheds dim light in a 5-foot radius.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -1207,41 +1207,60 @@ describe('encounter contracts', () => {
   })
 
   it('closes Creature equipment replacement commands to exact identifiers', () => {
-    const loadoutEntryId = '00000000-0000-4000-8000-000000000009'
+    const loadoutEntryId = '00000000-0000-4000-8000-00000000000a'
     const equipmentId = '00000000-0000-4000-8000-000000000010'
+    const command = {
+      type: 'REPLACE_CREATURE_EQUIPMENT',
+      encounterId,
+      commandId,
+      expectedVersion: 2,
+      actorId: encounterId,
+      changed: [{ loadoutEntryId, equipmentId, useState: 'OFF_HAND' }],
+      added: [{ equipmentId, useState: 'CARRIED' }],
+      droppedLoadoutEntryIds: ['00000000-0000-4000-8000-000000000011']
+    }
+    const accepts = (change: object) =>
+      encounterCommandInputDtoSchema.safeParse({ ...command, ...change }).success
+
+    expect(encounterCommandInputDtoSchema.parse(command)).toEqual(command)
+    expect(accepts({ replacementPayload: {} })).toBe(false)
     expect(
-      encounterCommandInputDtoSchema.parse({
-        type: 'REPLACE_CREATURE_EQUIPMENT',
-        encounterId,
-        commandId,
-        expectedVersion: 2,
-        actorId: encounterId,
-        loadoutEntryId,
-        equipmentId
-      })
-    ).toMatchObject({ type: 'REPLACE_CREATURE_EQUIPMENT', loadoutEntryId, equipmentId })
-    expect(() =>
-      encounterCommandInputDtoSchema.parse({
-        type: 'REPLACE_CREATURE_EQUIPMENT',
-        encounterId,
-        commandId,
-        expectedVersion: 2,
-        actorId: encounterId,
-        loadoutEntryId,
-        equipmentId,
-        replacementPayload: {}
-      })
-    ).toThrow()
-    expect(() =>
-      encounterCommandInputDtoSchema.parse({
-        type: 'REPLACE_CREATURE_EQUIPMENT',
-        encounterId,
-        commandId,
-        expectedVersion: 2,
-        actorId: encounterId,
-        loadoutEntryId: 'not-a-uuid',
-        equipmentId
-      })
-    ).toThrow()
+      accepts({ changed: [{ loadoutEntryId: 'not-a-uuid', equipmentId, useState: 'OFF_HAND' }] })
+    ).toBe(false)
+    expect(accepts({ droppedLoadoutEntryIds: ['not-a-uuid'] })).toBe(false)
+    expect(accepts({ added: [{ equipmentId, useState: 'BELT' }] })).toBe(false)
+    // The room gives an added item its entry id and quantity.
+    expect(accepts({ added: [{ loadoutEntryId, equipmentId, useState: 'CARRIED' }] })).toBe(false)
+  })
+
+  it('refuses a Creature equipment command that names an entry twice or changes nothing', () => {
+    const loadoutEntryId = '00000000-0000-4000-8000-00000000000a'
+    const change = {
+      loadoutEntryId,
+      equipmentId: '00000000-0000-4000-8000-000000000010',
+      useState: 'CARRIED'
+    }
+    const messages = (changes: object) =>
+      encounterCommandInputDtoSchema
+        .safeParse({
+          type: 'REPLACE_CREATURE_EQUIPMENT',
+          encounterId,
+          commandId,
+          expectedVersion: 2,
+          actorId: encounterId,
+          changed: [],
+          added: [],
+          droppedLoadoutEntryIds: [],
+          ...changes
+        })
+        .error?.issues.map(({ message }) => message)
+
+    const twice = ['Each loadout entry can be changed or dropped only once.']
+    expect(messages({ changed: [change, change] })).toEqual(twice)
+    expect(
+      messages({ changed: [change], droppedLoadoutEntryIds: [loadoutEntryId.toUpperCase()] })
+    ).toEqual(twice)
+    expect(messages({})).toEqual(['Change, add or drop at least one item.'])
+    expect(messages({ changed: [change] })).toBeUndefined()
   })
 })

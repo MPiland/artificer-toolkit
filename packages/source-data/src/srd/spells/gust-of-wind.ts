@@ -79,33 +79,36 @@ export const gustOfWind: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve the Gust',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  'Each creature that starts its turn in the line must succeed on a Strength saving throw or be pushed 15 feet away from you in a direction following the line. Any creature in the line must spend 2 feet of movement for every 1 foot it moves when moving closer to you. As a bonus action on each of your turns before the spell ends, you can change the direction in which the line blasts from you.'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve Flames and Vapors',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'The gust disperses gas or vapor, and it extinguishes candles, torches, and similar unprotected flames in the area. It causes protected flames, such as those of lanterns, to dance wildly and has a 50 percent chance to extinguish them.'
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve the Gust',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    'Each creature that starts its turn in the line must succeed on a Strength saving throw or be pushed 15 feet away from you in a direction following the line. Any creature in the line must spend 2 feet of movement for every 1 foot it moves when moving closer to you. As a bonus action on each of your turns before the spell ends, you can change the direction in which the line blasts from you.'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.GUST_OF_WIND, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve Flames and Vapors',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'The gust disperses gas or vapor, and it extinguishes candles, torches, and similar unprotected flames in the area. It causes protected flames, such as those of lanterns, to dance wildly and has a 50 percent chance to extinguish them.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -1,6 +1,6 @@
 import { convexTest } from '../../tests/convexTest'
 import { describe, expect, it } from 'vitest'
-import { seededSrdCreature, srdWolf as wolf } from '../../tests/fixtures/srdCreatures'
+import { seededSrdCreature, plainWolf as wolf } from '../../tests/fixtures/srdCreatures'
 import { blueprintEnemySnapshot } from '@artificer-toolkit/encounter-persistence/blueprintEnemySnapshot'
 import { MAX_ENCOUNTER_ACTORS } from '@artificer-toolkit/schema/shared/authoredLimits'
 import { AUTHORED_LIMITS } from '@artificer-toolkit/shared/utils/authoringLimits'

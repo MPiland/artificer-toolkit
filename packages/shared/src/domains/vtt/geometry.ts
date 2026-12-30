@@ -11,23 +11,26 @@ import {
   type SceneGrid,
   type SceneLight,
   type ScenePoint,
-  type ScenePolygon,
-  type SceneTokenVision
+  type ScenePolygon
 } from './scene.js'
 
 const EPSILON = 1e-9
 const RAY_ANGLE_OFFSET = 1e-7
 const FULL_CIRCLE_RAY_COUNT = 64
 const CONE_RAY_COUNT = 32
+const FIRST_RAY_STEP_DIVISOR = 32
 
-interface IndexedBarrier {
-  barrier: SceneBarrier
+/** An axis-aligned box in Scene coordinates. */
+export interface SceneBounds {
   maxX: number
   maxY: number
   minX: number
   minY: number
 }
 
+interface IndexedBarrier extends SceneBounds {
+  barrier: SceneBarrier
+}
 function bounds(a: ScenePoint, b: ScenePoint) {
   return {
     maxX: Math.max(a.x, b.x),
@@ -50,14 +53,38 @@ export class SceneBarrierIndex {
     return this.#tree.search(bounds(a, b)).map((entry) => entry.barrier)
   }
 
-  searchWithin(searchBounds: {
-    minX: number
-    minY: number
-    maxX: number
-    maxY: number
-  }): SceneBarrier[] {
+  searchWithin(searchBounds: SceneBounds): SceneBarrier[] {
     return this.#tree.search(searchBounds).map((entry) => entry.barrier)
   }
+}
+
+/** Finds the boxed values (lights, zones) that can reach a point. */
+export class SceneBoundsIndex<T> {
+  readonly #tree = new RBush<SceneBounds & { value: T }>()
+
+  constructor(entries: readonly { bounds: SceneBounds; value: T }[]) {
+    this.#tree.load(entries.map(({ bounds: box, value }) => ({ ...box, value })))
+  }
+
+  at(point: ScenePoint): T[] {
+    return this.#tree.search(bounds(point, point)).map((entry) => entry.value)
+  }
+}
+
+export function scenePolygonBounds(polygon: ScenePolygon): SceneBounds {
+  const box = {
+    maxX: Number.NEGATIVE_INFINITY,
+    maxY: Number.NEGATIVE_INFINITY,
+    minX: Number.POSITIVE_INFINITY,
+    minY: Number.POSITIVE_INFINITY
+  }
+  for (const point of polygon.points) {
+    box.maxX = Math.max(box.maxX, point.x)
+    box.maxY = Math.max(box.maxY, point.y)
+    box.minX = Math.min(box.minX, point.x)
+    box.minY = Math.min(box.minY, point.y)
+  }
+  return box
 }
 
 function closedDoor(
@@ -462,21 +489,29 @@ function visibleRayEndpoint(
   index: SceneBarrierIndex,
   doorStates: Readonly<Record<string, SceneDoorState>>
 ): ScenePoint {
-  let nearest: ScenePoint = {
-    x: origin.x + Math.cos(angle) * maximum,
-    y: origin.y + Math.sin(angle) * maximum
-  }
+  const along = (distance: number) => ({
+    x: origin.x + Math.cos(angle) * distance,
+    y: origin.y + Math.sin(angle) * distance
+  })
+  let nearest = along(maximum)
   let nearestDistance = maximum
-  for (const barrier of index
-    .search(origin, nearest)
-    .filter((candidate) => blocksLight(candidate, doorStates))) {
-    const hit = raySegmentIntersection(origin, angle, barrier.a, barrier.b, maximum)
-    if (!hit) continue
-    const distance = Math.hypot(hit.x - origin.x, hit.y - origin.y)
-    if (distance < nearestDistance) {
-      nearest = hit
-      nearestDistance = distance
+  // Widening steps find a near wall without searching everything a long ray's box covers.
+  let searched = 0
+  let reach = maximum / FIRST_RAY_STEP_DIVISOR
+  while (searched < nearestDistance) {
+    const next = Math.min(maximum, reach)
+    for (const barrier of index.search(along(searched), along(next))) {
+      if (!blocksLight(barrier, doorStates)) continue
+      const hit = raySegmentIntersection(origin, angle, barrier.a, barrier.b, maximum)
+      if (!hit) continue
+      const distance = Math.hypot(hit.x - origin.x, hit.y - origin.y)
+      if (distance < nearestDistance) {
+        nearest = hit
+        nearestDistance = distance
+      }
     }
+    searched = next
+    reach *= 2
   }
   return nearest
 }
@@ -534,45 +569,6 @@ export function visibilityPolygonForLight(
       )
     )
   return { points: [light.position, ...rays] }
-}
-
-/** Resolve a token's full-circle or directional sight polygon against light-blocking barriers. */
-export function visibilityPolygonForToken(
-  position: ScenePoint,
-  vision: SceneTokenVision,
-  barriers: readonly SceneBarrier[],
-  doorStates: Readonly<Record<string, SceneDoorState>>,
-  index = new SceneBarrierIndex(barriers)
-): ScenePolygon | null {
-  if (!vision.enabled) return null
-  const maximum = Math.max(vision.brightRange, vision.dimRange)
-  if (maximum <= 0) return null
-  return visibilityPolygonForLight(
-    vision.angleDegrees >= 360
-      ? {
-          brightRadius: vision.brightRange,
-          color: '#ffffff',
-          dimRadius: vision.dimRange,
-          id: 'TOKEN_VISION',
-          intensity: 1,
-          kind: 'POINT',
-          position
-        }
-      : {
-          angleDegrees: vision.angleDegrees,
-          brightRadius: vision.brightRange,
-          color: '#ffffff',
-          dimRadius: vision.dimRange,
-          directionDegrees: vision.directionDegrees,
-          id: 'TOKEN_VISION',
-          intensity: 1,
-          kind: 'CONE',
-          position
-        },
-    barriers,
-    doorStates,
-    index
-  )
 }
 
 export function measureSceneDistance(grid: SceneGrid, from: ScenePoint, to: ScenePoint): number {

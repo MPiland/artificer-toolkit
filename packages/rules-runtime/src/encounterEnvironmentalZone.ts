@@ -54,7 +54,7 @@ export function planEncounterEnvironmentalZone(input: {
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: { id: `${zone.id}__result`, resultKind: 'SINGLE', outcomes: [zone] }
+        results: [{ id: `${zone.id}__result`, order: 1, resultKind: 'SINGLE', outcomes: [zone] }]
       }
     ]
   }

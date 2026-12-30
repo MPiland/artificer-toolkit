@@ -40,6 +40,7 @@ const flamesShape = (kind: number) => ({
  */
 const shieldResult = (resistance: 'COLD' | 'FIRE', eruption: 'FIRE' | 'COLD', bucket: number) => ({
   id: spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x13, 1) + '__result',
+  order: 1,
   resultKind: 'SINGLE' as const,
   duration: {
     id: spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x14, 1),
@@ -80,20 +81,23 @@ const shieldResult = (resistance: 'COLD' | 'FIRE', eruption: 'FIRE' | 'COLD', bu
                   groupType: PATH_GROUP_TYPE.SINGLE,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: `${spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x25, 1)}__result`,
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
-                      {
-                        id: spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x26, 1),
-                        effectKind: EFFECT_KIND.DAMAGE,
-                        damageTypeId: damageTypeId(eruption),
-                        valueKind: DAMAGE_VALUE_KIND.DICE,
-                        diceConfig: '2d8',
-                        scalingKind: SCALING.NONE
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: `${spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x25, 1)}__result`,
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [
+                        {
+                          id: spellChildId(SPELL_IDS.FIRE_SHIELD, bucket + 0x26, 1),
+                          effectKind: EFFECT_KIND.DAMAGE,
+                          damageTypeId: damageTypeId(eruption),
+                          valueKind: DAMAGE_VALUE_KIND.DICE,
+                          diceConfig: '2d8',
+                          scalingKind: SCALING.NONE
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -164,7 +168,7 @@ export const fireShield: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: [
+          results: [
             {
               label: 'Warm shield',
               resistance: 'COLD' as const,
@@ -183,7 +187,7 @@ export const fireShield: SpellAuthored = {
             label,
             description:
               '<p>The warm shield grants resistance to cold damage and burns a melee attacker with fire; the chill shield grants resistance to fire damage and burns a melee attacker with cold.</p>',
-            resultBlock: shieldResult(resistance, eruption, bucket)
+            resultBlocks: [shieldResult(resistance, eruption, bucket)]
           }))
         }
       ]

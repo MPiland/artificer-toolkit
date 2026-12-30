@@ -65,46 +65,49 @@ export const acidSplash: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('ACID'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '1d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 3),
-                    level: 5,
-                    order: 2,
-                    diceConfig: '2d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 4),
-                    level: 11,
-                    order: 3,
-                    diceConfig: '3d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 5),
-                    level: 17,
-                    order: 4,
-                    diceConfig: '4d6'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('ACID'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '1d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 3),
+                      level: 5,
+                      order: 2,
+                      diceConfig: '2d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 4),
+                      level: 11,
+                      order: 3,
+                      diceConfig: '3d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.ACID_SPLASH, 0x212, 5),
+                      level: 17,
+                      order: 4,
+                      diceConfig: '4d6'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

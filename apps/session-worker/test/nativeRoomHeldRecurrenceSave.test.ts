@@ -38,7 +38,7 @@ function chainDevilWith(
   const creature = structuredClone(seededSrdCreature('Chain Devil'))
   const outcome = creatureFeature(creature, 'Chain')
     .effects?.flatMap((effect) => effect.paths)
-    .flatMap((path) => ('resultBlock' in path && path.resultBlock ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((candidate) => candidate.effectKind === 'ACTOR_RELATIONSHIP')
   if (outcome?.effectKind !== 'ACTOR_RELATIONSHIP' || !outcome.recurrence)
     throw new Error('The Chain Devil’s Chain holds no recurring relationship.')

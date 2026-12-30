@@ -37,7 +37,7 @@ function useOutcomes(creature: CreatureAuthored, label: string) {
   const path = creature.features?.find((candidate) => candidate.label.startsWith(label))
     ?.effects?.[0]?.paths[0]
   if (path?.selectionKind !== 'FIXED') throw new Error(`The creature must author ${label}.`)
-  return path.resultBlock.outcomes
+  return path.results[0].outcomes
 }
 
 const CLOSED_RULE_PATTERN =

@@ -66,78 +66,81 @@ export const shillelagh: SpellAuthored = {
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
           chosenItem: { equipmentIds: [club.id, quarterstaff.id] },
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SHILLELAGH, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SHILLELAGH, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            lifecycle: {
-              endTriggers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SHILLELAGH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SHILLELAGH, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              lifecycle: {
+                endTriggers: [
+                  {
+                    event: 'LIFECYCLE' as const,
+                    timing: 'END' as const,
+                    code: 'ON_CHOSEN_ITEM_RELEASED'
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  event: 'LIFECYCLE' as const,
-                  timing: 'END' as const,
-                  code: 'ON_CHOSEN_ITEM_RELEASED'
+                  id: spellChildId(SPELL_IDS.SHILLELAGH, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  bindsChosenItem: true,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
+                        modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
+                        scope: MODIFIER_SCOPE_KIND.SOURCE,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { abilities: [SPELLCASTING_ABILITY_REFERENCE] },
+                        order: 1
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 2),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
+                        modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
+                        scope: MODIFIER_SCOPE_KIND.SOURCE,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { abilities: [SPELLCASTING_ABILITY_REFERENCE] },
+                        order: 2
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 3),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.WEAPON_DAMAGE_DIE,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.SET_VALUE,
+                        scope: MODIFIER_SCOPE_KIND.SOURCE,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: { amount: 8 },
+                        order: 3
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 4),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_TRAIT,
+                        domain: { trait: DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL },
+                        modifierKind: MODIFIER_KIND.ENABLE,
+                        scope: MODIFIER_SCOPE_KIND.SOURCE,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 4
+                      }
+                    ]
+                  }
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SHILLELAGH, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                bindsChosenItem: true,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-                      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-                      scope: MODIFIER_SCOPE_KIND.SOURCE,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { abilities: [SPELLCASTING_ABILITY_REFERENCE] },
-                      order: 1
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 2),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-                      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-                      scope: MODIFIER_SCOPE_KIND.SOURCE,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { abilities: [SPELLCASTING_ABILITY_REFERENCE] },
-                      order: 2
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 3),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.WEAPON_DAMAGE_DIE,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.SET_VALUE,
-                      scope: MODIFIER_SCOPE_KIND.SOURCE,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { amount: 8 },
-                      order: 3
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.SHILLELAGH, 0x214, 4),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_TRAIT,
-                      domain: { trait: DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL },
-                      modifierKind: MODIFIER_KIND.ENABLE,
-                      scope: MODIFIER_SCOPE_KIND.SOURCE,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 4
-                    }
-                  ]
-                }
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     }

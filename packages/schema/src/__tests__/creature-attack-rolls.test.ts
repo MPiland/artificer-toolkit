@@ -44,20 +44,23 @@ function feature(input: { triggerCode: string; rollDefinitions: unknown[]; asOpt
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: uuid(14),
-              resultKind: 'SINGLE',
-              outcomes: [
-                {
-                  id: uuid(15),
-                  effectKind: 'DAMAGE',
-                  damageTypeId: uuid(16),
-                  valueKind: 'DICE',
-                  scalingKind: 'NONE',
-                  diceConfig: '2d4'
-                }
-              ]
-            }
+            results: [
+              {
+                id: uuid(14),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [
+                  {
+                    id: uuid(15),
+                    effectKind: 'DAMAGE',
+                    damageTypeId: uuid(16),
+                    valueKind: 'DICE',
+                    scalingKind: 'NONE',
+                    diceConfig: '2d4'
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

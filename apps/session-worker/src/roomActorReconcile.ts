@@ -1,6 +1,7 @@
 import { reconcileRunActorDepartures } from '@artificer-toolkit/encounter-persistence/actorDepartures'
 import { removeMissingCharacterActors } from '@artificer-toolkit/encounter-persistence/actorRemovalCommand'
 import { readRunActors, readRunState } from '@artificer-toolkit/encounter-persistence/documents'
+import { turnDecisionNeedsDepartedCharacter } from '@artificer-toolkit/encounter-persistence/occurrenceVoid'
 import type { EncounterProjectionTransaction } from '@artificer-toolkit/encounter-persistence/ports'
 import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
@@ -23,11 +24,12 @@ async function* openRuns(store: RoomEncounterStore) {
 }
 
 function departures(authorization: LiveSessionRoomAuthorization) {
-  const { members, assignments } = authorization.campaign
+  const { members, assignments, ownerUserId } = authorization.campaign
   const memberIds = new Set(members.map((member) => member.userId))
   const assigned = new Set(assignments.map((assignment) => assignment.characterId))
   return {
     archived: members.length === 0,
+    ownerUserId,
     isDeparted: (userId: string) => !memberIds.has(userId),
     isUnassigned: (characterId: string) => !assigned.has(characterId)
   }
@@ -35,8 +37,8 @@ function departures(authorization: LiveSessionRoomAuthorization) {
 
 /**
  * The departures the open Runs name: the unfrozen Character actors whose assignment is gone, or
- * `null` when no open Run names a departed controller or such a Character and the room holds no
- * cached inputs of an unassigned Character.
+ * `null` when no open Run names a departed controller or such a Character or waits on a turn decision
+ * that needs a frozen one, and the room holds no cached inputs of an unassigned Character.
  */
 export async function readRoomActorDepartures(
   store: RoomEncounterStore,
@@ -47,12 +49,15 @@ export async function readRoomActorDepartures(
   if (archived) return null
   const unassigned = new Set<string>()
   let departed = false
-  for await (const state of openRuns(store))
-    for (const actor of await readRunActors({ db: store.store }, state)) {
+  for await (const state of openRuns(store)) {
+    const actors = await readRunActors({ db: store.store }, state)
+    for (const actor of actors) {
       if (actor.kind === 'CHARACTER' && !actor.frozenState && isUnassigned(actor.sourceId))
         unassigned.add(actor.sourceId)
       departed ||= actor.controllerUserIds.some(isDeparted)
     }
+    departed ||= await turnDecisionNeedsDepartedCharacter({ db: store.store }, state.id, actors)
+  }
   return departed || unassigned.size || inputs.cachedCharacterIds().some(isUnassigned)
     ? { unassignedCharacterIds: [...unassigned] }
     : null
@@ -82,7 +87,8 @@ export async function readFrozenUnassignedCharacterIds(
 /**
  * Runs inside the caller's room transaction; the caller journals it. Actors of Characters that no
  * longer exist are removed last, as account deletion removes them in Convex: the removal projects
- * every remaining actor, so the ones whose assignment is gone freeze first.
+ * every remaining actor, so the ones whose assignment is gone freeze first. Returns whether a pending
+ * turn decision was discarded.
  */
 export async function reconcileRoomActorDepartures(input: {
   store: RoomEncounterStore
@@ -92,11 +98,11 @@ export async function reconcileRoomActorDepartures(input: {
   campaignId: string
   epoch: string
   deletedCharacterIds: ReadonlySet<string>
-}): Promise<void> {
+}): Promise<boolean> {
   const { store, transaction, inputs, authorization, campaignId, epoch, deletedCharacterIds } =
     input
-  const { archived, isDeparted, isUnassigned } = departures(authorization)
-  if (archived) return
+  const { archived, ownerUserId, isDeparted, isUnassigned } = departures(authorization)
+  if (archived) return false
   const isMissing = async (characterId: string) => deletedCharacterIds.has(characterId)
   const ctx: EncounterProjectionTransaction & { db: RoomEncounterStore['store'] } = {
     db: store.store,
@@ -106,12 +112,20 @@ export async function reconcileRoomActorDepartures(input: {
       isRoomHeldRun: async () => true
     }
   }
+  let discarded = false
   for await (const state of openRuns(store))
-    await reconcileRunActorDepartures(ctx, state, { isDeparted, isUnassigned, isMissing })
+    if (
+      await reconcileRunActorDepartures(ctx, state, {
+        ownerUserId,
+        isDeparted,
+        isUnassigned,
+        isMissing
+      })
+    )
+      discarded = true
   for (const characterId of inputs.cachedCharacterIds())
     if (isUnassigned(characterId)) inputs.evictCharacter(characterId, transaction)
   if (deletedCharacterIds.size) {
-    const { ownerUserId } = authorization.campaign
     const context = await roomEncounterWriteTransaction({
       store,
       transaction,
@@ -125,4 +139,5 @@ export async function reconcileRoomActorDepartures(input: {
     const { campaign } = await context.ports.requireCampaignAuthority(campaignId, ownerUserId)
     await removeMissingCharacterActors(context, campaign, ownerUserId, isMissing)
   }
+  return discarded
 }

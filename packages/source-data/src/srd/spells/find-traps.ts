@@ -66,20 +66,23 @@ export const findTraps: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FIND_TRAPS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FIND_TRAPS, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Reveal Nearby Traps',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'You sense the presence of any trap within range that is within line of sight.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FIND_TRAPS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FIND_TRAPS, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Reveal Nearby Traps',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'You sense the presence of any trap within range that is within line of sight.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

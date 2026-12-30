@@ -26,8 +26,9 @@ export function rehydrateGuidedSpell(
   const path = effect.paths[0]
   if (!path || path.selectionKind !== 'FIXED') return null
 
-  const outcome = path.resultBlock.outcomes[0]
-  if (!outcome) return null
+  const block = path.results[0]
+  const outcome = block?.outcomes[0]
+  if (!block || !outcome) return null
 
   const intent = toIntent(outcome.effectKind)
   if (!intent) return null
@@ -49,10 +50,10 @@ export function rehydrateGuidedSpell(
       : '1d6'
   const conditionTypeId = outcome.effectKind === 'CONDITION' ? outcome.conditionId : ''
   const conditionDuration =
-    path.resultBlock.duration?.durationKind === 'INSTANTANEOUS' ||
-    path.resultBlock.duration?.durationKind === 'MINUTE' ||
-    path.resultBlock.duration?.durationKind === 'UNTIL_DISPELLED'
-      ? path.resultBlock.duration.durationKind
+    block.duration?.durationKind === 'INSTANTANEOUS' ||
+    block.duration?.durationKind === 'MINUTE' ||
+    block.duration?.durationKind === 'UNTIL_DISPELLED'
+      ? block.duration.durationKind
       : 'ROUND'
   const healingDice =
     outcome.effectKind === 'HEAL' && outcome.valueKind === 'DICE' && outcome.scalingKind === 'NONE'
@@ -75,7 +76,7 @@ export function rehydrateGuidedSpell(
       effect.invocation.triggerCode === 'SAVING_THROW'
         ? effect.invocation.savingThrow.id
         : fallbackIds.savingThrowId,
-    durationId: path.resultBlock.duration?.id ?? fallbackIds.durationId
+    durationId: block.duration?.id ?? fallbackIds.durationId
   }
 
   return {
@@ -169,26 +170,34 @@ function isGuidedSpellEffect(effect: EffectAuthored): boolean {
   const path = effect.paths[0]
   if (
     !path ||
-    !hasOnlyKeys(path, ['id', 'order', 'pathCode', 'groupType', 'selectionKind', 'resultBlock']) ||
+    !hasOnlyKeys(path, ['id', 'order', 'pathCode', 'groupType', 'selectionKind', 'results']) ||
     path.pathCode !== 'ON_USE' ||
     path.groupType !== 'SINGLE' ||
     path.selectionKind !== 'FIXED' ||
-    path.resultBlock.resultKind !== 'SINGLE' ||
-    !hasOnlyKeys(path.resultBlock, ['id', 'resultKind', 'duration', 'lifecycle', 'outcomes']) ||
-    'lifecycle' in path.resultBlock ||
-    path.resultBlock.outcomes.length !== 1
+    path.results.length !== 1
   ) {
     return false
   }
 
-  const outcome = path.resultBlock.outcomes[0]
+  const block = path.results[0]
+  if (
+    !block ||
+    block.resultKind !== 'SINGLE' ||
+    !hasOnlyKeys(block, ['id', 'order', 'resultKind', 'duration', 'lifecycle', 'outcomes']) ||
+    'lifecycle' in block ||
+    block.outcomes.length !== 1
+  ) {
+    return false
+  }
+
+  const outcome = block.outcomes[0]
   if (!outcome || !hasSupportedGuidedOutcome(outcome)) return false
   if (outcome.effectKind === 'HEAL' && invocation.triggerCode === 'SAVING_THROW') return false
   if (outcome.effectKind === 'CONDITION') {
-    return Boolean(path.resultBlock.duration && isGuidedDuration(path.resultBlock.duration))
+    return Boolean(block.duration && isGuidedDuration(block.duration))
   }
 
-  return !path.resultBlock.duration
+  return !block.duration
 }
 
 function toIntent(effectKind: string): GuidedSpellIntent | null {
@@ -292,7 +301,7 @@ function hasActionActivation(value: unknown): value is { code: 'ACTION'; amount:
   )
 }
 
-function hasOnlyKeys(value: object, allowed: readonly string[]): boolean {
+export function hasOnlyKeys(value: object, allowed: readonly string[]): boolean {
   return Object.keys(value).every((key) => allowed.includes(key))
 }
 

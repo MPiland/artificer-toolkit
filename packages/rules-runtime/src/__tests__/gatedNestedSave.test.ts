@@ -31,7 +31,7 @@ type FixedPath = Extract<
   { selectionKind: 'FIXED' }
 >
 type FollowUpSave = Extract<
-  FixedPath['resultBlock']['outcomes'][number],
+  FixedPath['results'][number]['outcomes'][number],
   { effectKind: 'FOLLOW_UP_SAVE' }
 >
 type Branch = Extract<FollowUpSave['onFailure'], { kind: 'OUTCOMES' }>
@@ -52,15 +52,17 @@ function spiderWithFailureBranch(rewrite: (failure: Branch) => Branch): Creature
                   ? path
                   : {
                       ...path,
-                      resultBlock: {
-                        ...path.resultBlock,
-                        outcomes: path.resultBlock.outcomes.map((outcome) =>
-                          outcome.effectKind === 'FOLLOW_UP_SAVE' &&
-                          outcome.onFailure.kind === 'OUTCOMES'
-                            ? { ...outcome, onFailure: rewrite(outcome.onFailure) }
-                            : outcome
-                        )
-                      }
+                      results: [
+                        {
+                          ...path.results[0],
+                          outcomes: path.results[0].outcomes.map((outcome) =>
+                            outcome.effectKind === 'FOLLOW_UP_SAVE' &&
+                            outcome.onFailure.kind === 'OUTCOMES'
+                              ? { ...outcome, onFailure: rewrite(outcome.onFailure) }
+                              : outcome
+                          )
+                        }
+                      ]
                     }
               )
             }))
@@ -74,7 +76,7 @@ function poisonOutcome(): Branch['outcomes'][number] {
   const failure = SPIDER.features
     ?.flatMap((feature) => feature.effects ?? [])
     .flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
     .find((outcome) => outcome.effectKind === 'FOLLOW_UP_SAVE')
   if (failure?.effectKind !== 'FOLLOW_UP_SAVE' || failure.onFailure.kind !== 'OUTCOMES')
     throw new Error('Expected the Giant Spider’s poison save.')

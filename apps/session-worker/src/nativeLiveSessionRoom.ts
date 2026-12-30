@@ -20,7 +20,12 @@ import {
   type CampaignSceneStateDto,
   type SceneCommandResultDto
 } from '@artificer-toolkit/schema/api/vttScenes'
-import { projectSceneDeltaForViewer, projectSceneForViewer } from '@artificer-toolkit/shared/vtt'
+import {
+  projectSceneDeltaForViewer,
+  projectSceneForViewer,
+  sceneTokenVisibility,
+  type SceneSightContext
+} from '@artificer-toolkit/shared/vtt'
 import type { RulesRuntimeService } from '@artificer-toolkit/rules-runtime/rulesRuntimeService'
 import { DurableCommandJournal } from './durableCommandJournal.js'
 import type { SessionWorkerEnvironment } from './environment.js'
@@ -64,6 +69,7 @@ import { readFrozenCharacterIds } from './roomActorReconcile.js'
 import { restoreLocalPlayAuthorization } from './roomLocalPlayAuthorization.js'
 import { RoomSceneCommandRefusal } from './roomSceneEdits.js'
 import { RoomSceneFogUploads } from './roomSceneFogUploads.js'
+import type { RoomSceneLight } from './roomSceneVision.js'
 import { executeCharacterSheetCommand } from './roomCharacterSheetCommands.js'
 import { executeCampaignChatCommand } from './roomChatCommands.js'
 import { RoomAccountBuckets, RoomRateLimitedError } from './roomRateLimits.js'
@@ -269,7 +275,8 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
     this.#encounterReads = new RoomEncounterReads({
       ...feedDependencies,
       authorization: (scope) => this.#authorization.currentPlay(scope.authorityEpoch),
-      presentedSceneId: () => this.#sceneCache.current()?.scene?.id ?? null
+      presentedSceneId: () => this.#sceneCache.current()?.scene?.id ?? null,
+      creatureArt: (subjectId) => callLiveSessionRoute(this.env, null, 'creatureArt', { subjectId })
     })
     // Hibernation must be transparent: whatever is valid while awake is persisted when it changes
     // and restored here. A socket that held an admission keeps it (its attachment records the token
@@ -330,9 +337,12 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
       rejectRoomFailure: (...args) => this.#rejectRoomFailure(...args),
       rejectSceneCommand: (...args) => this.#rejectSceneCommand(...args),
       sendDomainRejection: (...args) => this.#sendDomainRejection(...args),
-      controlledScene: (scene, epoch) => this.#controlledScene(scene, epoch),
-      boundTokenControl: (scene, admission, epoch) =>
-        this.#boundTokenControl(scene, admission, epoch)
+      projectedScene: (admission, epoch) => {
+        const presented = this.#presentedScene(admission, epoch)
+        return (
+          presented && projectSceneForViewer(presented.scene, viewer(admission), presented.sight)
+        )
+      }
     }
     this.#sceneCache = new RoomSceneCache(this.#host)
     this.#outbox = new RoomOutbox(this.#host)
@@ -675,11 +685,16 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
       return
     }
     if (parsed.data.type === 'ENCOUNTER_READ') {
-      // Behind the running command, so the read sees one committed version.
+      // Behind the running command, so the read sees one committed version. What the answer still
+      // fetches from Convex runs after, off the chain, so commands never wait on it.
       const message = parsed.data
-      const next = this.#commandChain.then(() => this.#encounterReads.answer(socket, message))
+      let fetchRest: Awaited<ReturnType<RoomEncounterReads['answer']>> | undefined
+      const next = this.#commandChain.then(async () => {
+        fetchRest = await this.#encounterReads.answer(socket, message)
+      })
       this.#commandChain = next
       await next
+      await fetchRest?.()
       return
     }
     if (parsed.data.type === 'COMMAND') {
@@ -965,11 +980,9 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
       if (!value) return
       try {
         const authorization = await this.#reloadAuthorization(current.authorityEpoch)
+        const cached = this.#sceneCache.current()
         if (this.#aggregateNeedsReload) await reloadRoomAggregate(this.#host, value)
-        else if (
-          this.#sceneCache.current() &&
-          !roomVisionCurrent(authorization, this.#sceneCache.current()?.characterRevisions ?? [])
-        ) {
+        else if (cached && !roomVisionCurrent(authorization, cached)) {
           await this.#sceneCache.refresh(value)
           this.#broadcastStateSync()
         }
@@ -1010,24 +1023,36 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
     return new Map(control.map(({ tokenId, controlled }) => [tokenId, controlled]))
   }
 
+  /** The presented Scene and what decides a member's sight of it; null while the room holds none. */
+  #presentedScene(
+    admission: Pick<Admission, 'role' | 'userId'>,
+    authorityEpoch: string
+  ): { scene: CampaignSceneStateDto; sight: SceneSightContext } | null {
+    const cached = this.#sceneCache.current()
+    if (!cached?.scene || !cached.light) return null
+    return {
+      scene: this.#controlledScene(cached.scene, authorityEpoch),
+      sight: {
+        ...cached.light,
+        boundTokenControl: this.#boundTokenControl(cached.scene, admission, authorityEpoch)
+      }
+    }
+  }
+
   /**
-   * The tokens the presented Scene draws for a member, by the same projection as their map, so the
+   * The tokens the presented Scene draws for a member, by the same rule as their map, so the
    * Encounter list and the map cannot disagree on who is seen (ATTACK-17.3). Null while the room holds
    * no Scene.
    */
   #sceneTokens(authorityEpoch: string): RoomSceneTokens {
     return async (member) => {
-      const scene = this.#sceneCache.current()?.scene
-      if (!scene) return null
+      const presented = this.#presentedScene(member, authorityEpoch)
+      if (!presented) return null
+      const { scene, sight } = presented
+      const sees = sceneTokenVisibility(scene, viewer(member), sight)
       return {
         sceneId: scene.id,
-        visibleTokenIds: new Set(
-          projectSceneForViewer(
-            this.#controlledScene(scene, authorityEpoch),
-            viewer(member),
-            this.#boundTokenControl(scene, member, authorityEpoch)
-          ).tokens.map(({ id }) => id)
-        )
+        visibleTokenIds: new Set(scene.tokens.filter(sees).map(({ id }) => id))
       }
     }
   }
@@ -1042,17 +1067,13 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
       this.#admissions.liveAdmission(socket)?.generation !== admission.generation
     )
       return this.#admissions.challenge(socket, admission.generation)
-    const cached = this.#sceneCache.current()
     send(socket, {
       authorityEpoch: current.authorityEpoch,
       sequence: current.sequence,
       state: projectNativeLiveSessionState(
-        { scene: cached?.scene ? this.#controlledScene(cached.scene, value.authorityEpoch) : null },
+        this.#presentedScene(admission, value.authorityEpoch),
         admission,
-        cached?.presentation?.expectedPresentationVersion ?? null,
-        cached?.scene
-          ? this.#boundTokenControl(cached.scene, admission, value.authorityEpoch)
-          : new Map()
+        this.#sceneCache.current()?.presentation?.expectedPresentationVersion ?? null
       ),
       type: 'STATE_SYNC'
     })
@@ -1322,6 +1343,7 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
     committed: { commandId: string; sequence: number },
     before: CampaignSceneStateDto,
     after: CampaignSceneStateDto,
+    light: RoomSceneLight,
     result: SceneCommandResultDto,
     sender: { socket: WebSocket; message: LiveSessionWebSocketServerMessageDto } | null
   ): void {
@@ -1339,6 +1361,7 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
               committed,
               before,
               after,
+              light,
               result,
               occurrence: null
             })
@@ -1357,6 +1380,7 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
     committed,
     before,
     after,
+    light,
     result,
     occurrence
   }: {
@@ -1365,6 +1389,8 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
     committed: { commandId: string; sequence: number }
     before: CampaignSceneStateDto
     after: CampaignSceneStateDto
+    /** The light after the change; a changed zone light reaches members in the sync that follows. */
+    light: RoomSceneLight
     result: SceneCommandResultDto
     occurrence: SceneCommandResultDto['occurrence']
   }): LiveSessionWebSocketServerMessageDto {
@@ -1374,7 +1400,7 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
           this.#controlledScene(after, epoch),
           viewer(admission),
           result.delta,
-          this.#boundTokenControl(after, admission, epoch)
+          { ...light, boundTokenControl: this.#boundTokenControl(after, admission, epoch) }
         )
       : null
     return {

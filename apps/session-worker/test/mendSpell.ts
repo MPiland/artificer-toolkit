@@ -18,7 +18,7 @@ export const unlimitedCureWounds: SpellAuthored = (() => {
 export const mend: SpellAuthored = (() => {
   const spell = structuredClone(unlimitedCureWounds)
   const path = spell.effects?.[0]?.paths?.[0]
-  const outcome = path && 'resultBlock' in path ? path.resultBlock.outcomes?.[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0]!.outcomes?.[0] : undefined
   if (outcome?.effectKind !== 'HEAL') throw new Error('Cure Wounds heals.')
   Object.assign(outcome, { valueKind: 'FIXED', scalingKind: 'NONE', amount: 2 })
   for (const key of ['diceConfig', 'levels', 'scalingSource', 'bonuses'])

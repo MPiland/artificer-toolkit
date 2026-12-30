@@ -1,0 +1,1487 @@
+{
+  "spells": [
+    {
+      "kind": "SPELL",
+      "id": "00000000-0000-0000-0020-00ee00000000",
+      "label": "Prismatic Spray",
+      "description": "<p>Eight multicolored rays of light flash from your hand. Each ray is a different color and has a different power and purpose. Each creature in a 60-foot cone must make a Dexterity saving throw. For each target, roll a d8 to determine which color ray affects it. 1. Red. The target takes 10d6 fire damage on a failed save, or half as much damage on a successful one. 2. Orange. The target takes 10d6 acid damage on a failed save, or half as much damage on a successful one. 3. Yellow. The target takes 10d6 lightning damage on a failed save, or half as much damage on a successful one. 4. Green. The target takes 10d6 poison damage on a failed save, or half as much damage on a successful one. 5. Blue. The target takes 10d6 cold damage on a failed save, or half as much damage on a successful one. 6. Indigo. On a failed save, the target is restrained. It must then make a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the spell ends. If it fails its save three times, it permanently turns to stone and is subjected to the petrified condition. The successes and failures don't need to be consecutive; keep track of both until the target collects three of a kind.</p><p>7. Violet. On a failed save, the target is blinded. It must then make a Wisdom saving throw at the start of your next turn. A successful save ends the blindness. If it fails that save, the creature is transported to another plane of existence of the GM's choosing and is no longer blinded. (Typically, a creature that is on a plane that isn't its home plane is banished home, while other creatures are usually cast into the Astral or Ethereal planes.) 8. Special. The target is struck by two rays. Roll twice more, rerolling any 8.</p>",
+      "castingTime": { "unit": "ROUND", "amount": 1 },
+      "level": 7,
+      "classIds": ["00000000-0000-0000-0010-000a00000000", "00000000-0000-0000-0010-000c00000000"],
+      "components": ["VERBAL", "SOMATIC"],
+      "magicSchoolId": "00000000-0000-0000-0007-000500000000",
+      "effects": [
+        {
+          "id": "00000020-0000-0210-00ee-000000000001",
+          "order": 1,
+          "invocation": {
+            "kind": "ACTION",
+            "triggerCode": "SAVING_THROW",
+            "savingThrow": {
+              "id": "00000020-0000-0214-00ee-000000000001",
+              "dcMethod": "SOURCE_SAVE_DC",
+              "abilityDefinitionId": "00000000-0000-0000-0011-000200000000"
+            },
+            "activation": { "code": "ACTION", "amount": 1 },
+            "range": { "id": "00000020-0000-0211-00ee-000000000001", "rangeKind": "SELF" },
+            "targeting": { "selectionKind": "AREA_CONTENTS", "dispositionKind": "ANY" },
+            "shape": {
+              "id": "00000020-0000-0212-00ee-000000000001",
+              "shapeKind": "CONE",
+              "length": { "amount": 60, "unit": "FEET" }
+            }
+          },
+          "paths": [
+            {
+              "id": "00000020-0000-0213-00ee-000000000001",
+              "order": 1,
+              "pathCode": "ON_SAVE_FAIL",
+              "groupType": "SINGLE",
+              "originKind": "SOURCE",
+              "selectionKind": "ROLL_TABLE",
+              "rollTableKind": "EXACT",
+              "dieConfig": "1d8",
+              "rows": [
+                {
+                  "id": "00000020-0000-0220-00ee-000000000001",
+                  "order": 1,
+                  "rollValue": 1,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0220-00ee-000000000001__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0230-00ee-000000000001",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-00ee-000000000002",
+                  "order": 2,
+                  "rollValue": 2,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0220-00ee-000000000002__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0230-00ee-000000000002",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000100000000",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-00ee-000000000003",
+                  "order": 3,
+                  "rollValue": 3,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0220-00ee-000000000003__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0230-00ee-000000000003",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000600000000",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-00ee-000000000004",
+                  "order": 4,
+                  "rollValue": 4,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0220-00ee-000000000004__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0230-00ee-000000000004",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000900000000",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-00ee-000000000005",
+                  "order": 5,
+                  "rollValue": 5,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0220-00ee-000000000005__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0230-00ee-000000000005",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000300000000",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-00ee-000000000006",
+                  "order": 6,
+                  "rollValue": 6,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-00ee-000000000006",
+                    "resultKind": "SEQUENCE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0230-00ee-000000000006",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000d00000000"
+                      },
+                      {
+                        "id": "00000020-0000-0231-00ee-000000000006",
+                        "effectKind": "FOLLOW_UP_SAVE",
+                        "timing": "TARGET_TURN_END",
+                        "savingThrow": {
+                          "id": "00000020-0000-0232-00ee-000000000006",
+                          "dcMethod": "SOURCE_SAVE_DC",
+                          "abilityDefinitionId": "00000000-0000-0000-0011-000300000000"
+                        },
+                        "attempts": {
+                          "kind": "THRESHOLDS",
+                          "successesToEnd": 3,
+                          "failuresToResolve": 3,
+                          "consecutive": false
+                        },
+                        "onSuccess": { "kind": "END" },
+                        "onFailure": {
+                          "kind": "OUTCOMES",
+                          "endCurrent": true,
+                          "resultKind": "SINGLE",
+                          "outcomes": [
+                            {
+                              "id": "00000020-0000-0233-00ee-000000000006",
+                              "effectKind": "CONDITION",
+                              "conditionId": "00000000-0000-0000-0002-000a00000000"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-00ee-000000000007",
+                  "order": 7,
+                  "rollValue": 7,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-00ee-000000000007",
+                    "resultKind": "SEQUENCE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0230-00ee-000000000007",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000100000000"
+                      },
+                      {
+                        "id": "00000020-0000-0231-00ee-000000000007",
+                        "effectKind": "FOLLOW_UP_SAVE",
+                        "timing": "SOURCE_NEXT_TURN_START",
+                        "savingThrow": {
+                          "id": "00000020-0000-0232-00ee-000000000007",
+                          "dcMethod": "SOURCE_SAVE_DC",
+                          "abilityDefinitionId": "00000000-0000-0000-0011-000500000000"
+                        },
+                        "attempts": { "kind": "ONCE" },
+                        "onSuccess": { "kind": "END" },
+                        "onFailure": {
+                          "kind": "OUTCOMES",
+                          "endCurrent": true,
+                          "resultKind": "SEQUENCE",
+                          "outcomes": [
+                            {
+                              "id": "00000020-0000-0233-00ee-000000000007",
+                              "effectKind": "TELEPORT",
+                              "targetKind": "TARGET",
+                              "destinationKind": "SPECIAL"
+                            },
+                            {
+                              "id": "00000020-0000-0234-00ee-000000000007",
+                              "effectKind": "MANUAL_ADJUDICATION",
+                              "label": "Choose destination plane",
+                              "reasonCode": "GM_CHOICE",
+                              "instructions": "If it fails that save, the creature is transported to another plane of existence of the GM's choosing and is no longer blinded."
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-00ee-000000000008",
+                  "order": 8,
+                  "rollValue": 8,
+                  "resolutionKind": "REPEAT_TABLE",
+                  "repeat": {
+                    "count": 2,
+                    "rerollValues": [
+                      { "id": "00000020-0000-0221-00ee-000000000008", "order": 1, "value": 8 }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "00000020-0000-0215-00ee-000000000001",
+              "order": 2,
+              "pathCode": "ON_SAVE_SUCCESS",
+              "groupType": "SINGLE",
+              "originKind": "SOURCE",
+              "selectionKind": "ROLL_TABLE",
+              "rollTableKind": "EXACT",
+              "dieConfig": "1d8",
+              "rows": [
+                {
+                  "id": "00000020-0000-0240-00ee-000000000001",
+                  "order": 1,
+                  "rollValue": 1,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0240-00ee-000000000001__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0250-00ee-000000000001",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                        "amountKind": "HALF",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0240-00ee-000000000002",
+                  "order": 2,
+                  "rollValue": 2,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0240-00ee-000000000002__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0250-00ee-000000000002",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000100000000",
+                        "amountKind": "HALF",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0240-00ee-000000000003",
+                  "order": 3,
+                  "rollValue": 3,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0240-00ee-000000000003__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0250-00ee-000000000003",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000600000000",
+                        "amountKind": "HALF",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0240-00ee-000000000004",
+                  "order": 4,
+                  "rollValue": 4,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0240-00ee-000000000004__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0250-00ee-000000000004",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000900000000",
+                        "amountKind": "HALF",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0240-00ee-000000000005",
+                  "order": 5,
+                  "rollValue": 5,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0240-00ee-000000000005__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0250-00ee-000000000005",
+                        "effectKind": "DAMAGE",
+                        "damageTypeId": "00000000-0000-0000-0004-000300000000",
+                        "amountKind": "HALF",
+                        "valueKind": "DICE",
+                        "scalingKind": "NONE",
+                        "diceConfig": "10d6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0240-00ee-000000000006",
+                  "order": 6,
+                  "rollValue": 6,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0240-00ee-000000000006__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": []
+                  }
+                },
+                {
+                  "id": "00000020-0000-0240-00ee-000000000007",
+                  "order": 7,
+                  "rollValue": 7,
+                  "resolutionKind": "RESULT",
+                  "resultBlock": {
+                    "id": "00000020-0000-0240-00ee-000000000007__result",
+                    "resultKind": "SINGLE",
+                    "outcomes": []
+                  }
+                },
+                {
+                  "id": "00000020-0000-0240-00ee-000000000008",
+                  "order": 8,
+                  "rollValue": 8,
+                  "resolutionKind": "REPEAT_TABLE",
+                  "repeat": {
+                    "count": 2,
+                    "rerollValues": [
+                      { "id": "00000020-0000-0241-00ee-000000000008", "order": 1, "value": 8 }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "userId": "00000000-0000-0000-0000-000000000000",
+      "systemId": "00000000-0000-0000-0000-000000000001"
+    },
+    {
+      "kind": "SPELL",
+      "id": "00000000-0000-0000-0020-005d00000000",
+      "label": "Divine Word",
+      "description": "<p>You utter a divine word, imbued with the power that shaped the world at the dawn of creation. Choose any number of creatures you can see within range. Each creature that can hear you must make a Charisma saving throw. On a failed save, a creature suffers an effect based on its current hit points: * 50 hit points or fewer: deafened for 1 minute * 40 hit points or fewer: deafened and blinded for 10 minutes * 30 hit points or fewer: blinded, deafened, and stunned for 1 hour * 20 hit points or fewer: killed instantly Regardless of its current hit points, a celestial, an elemental, a fey, or a fiend that fails its save is forced back to its plane of origin (if it isn't there already) and can't return to your current plane for 24 hours by any means short of a wish spell.</p>",
+      "castingTime": { "unit": "ROUND", "amount": 1 },
+      "level": 7,
+      "classIds": ["00000000-0000-0000-0010-000300000000"],
+      "components": ["VERBAL"],
+      "magicSchoolId": "00000000-0000-0000-0007-000500000000",
+      "effects": [
+        {
+          "id": "00000020-0000-0210-005d-000000000001",
+          "order": 1,
+          "invocation": {
+            "kind": "ACTION",
+            "triggerCode": "SAVING_THROW",
+            "savingThrow": {
+              "id": "00000020-0000-0214-005d-000000000001",
+              "dcMethod": "SOURCE_SAVE_DC",
+              "abilityDefinitionId": "00000000-0000-0000-0011-000600000000"
+            },
+            "activation": { "code": "BONUS_ACTION", "amount": 1 },
+            "range": {
+              "id": "00000020-0000-0211-005d-000000000001",
+              "rangeKind": "DISTANCE",
+              "amount": 30,
+              "unit": "FEET"
+            },
+            "targeting": { "selectionKind": "CHOSEN_CREATURES", "dispositionKind": "ANY" }
+          },
+          "paths": [
+            {
+              "id": "00000020-0000-0212-005d-000000000001",
+              "order": 1,
+              "pathCode": "ON_SAVE_FAIL",
+              "groupType": "SINGLE",
+              "originKind": "SOURCE",
+              "selectionKind": "HIT_POINT_TIERS",
+              "rows": [
+                {
+                  "id": "00000020-0000-0218-005d-000000000001",
+                  "order": 1,
+                  "atMost": 50,
+                  "resultBlock": {
+                    "id": "00000020-0000-0219-005d-000000000001",
+                    "resultKind": "SEQUENCE",
+                    "duration": {
+                      "id": "00000020-0000-021a-005d-000000000001",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-021b-005d-00000000000a",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000300000000"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0218-005d-000000000002",
+                  "order": 2,
+                  "atMost": 40,
+                  "resultBlock": {
+                    "id": "00000020-0000-0219-005d-000000000002",
+                    "resultKind": "SEQUENCE",
+                    "duration": {
+                      "id": "00000020-0000-021a-005d-000000000002",
+                      "durationKind": "MINUTE",
+                      "amount": 10
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-021b-005d-000000000014",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000300000000"
+                      },
+                      {
+                        "id": "00000020-0000-021b-005d-000000000015",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000100000000"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0218-005d-000000000003",
+                  "order": 3,
+                  "atMost": 30,
+                  "resultBlock": {
+                    "id": "00000020-0000-0219-005d-000000000003",
+                    "resultKind": "SEQUENCE",
+                    "duration": {
+                      "id": "00000020-0000-021a-005d-000000000003",
+                      "durationKind": "MINUTE",
+                      "amount": 60
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-021b-005d-00000000001e",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000100000000"
+                      },
+                      {
+                        "id": "00000020-0000-021b-005d-00000000001f",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000300000000"
+                      },
+                      {
+                        "id": "00000020-0000-021b-005d-000000000020",
+                        "effectKind": "CONDITION",
+                        "conditionId": "00000000-0000-0000-0002-000e00000000"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0218-005d-000000000004",
+                  "order": 4,
+                  "atMost": 20,
+                  "resultBlock": {
+                    "id": "00000020-0000-0219-005d-000000000004",
+                    "resultKind": "SINGLE",
+                    "outcomes": [
+                      { "id": "00000020-0000-021b-005d-000000000028", "effectKind": "KILL" }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "userId": "00000000-0000-0000-0000-000000000000",
+      "systemId": "00000000-0000-0000-0000-000000000001"
+    },
+    {
+      "kind": "SPELL",
+      "id": "00000000-0000-0000-0020-001900000000",
+      "label": "Bestow Curse",
+      "description": "<p>You touch a creature, and that creature must succeed on a Wisdom saving throw or become cursed for the duration of the spell. When you cast this spell, choose the nature of the curse from the following options: * Choose one ability score. While cursed, the target has disadvantage on ability checks and saving throws made with that ability score. * While cursed, the target has disadvantage on attack rolls against you. * While cursed, the target must make a Wisdom saving throw at the start of each of its turns. If it fails, it wastes its action that turn doing nothing. * While the target is cursed, your attacks and spells deal an extra 1d8 necrotic damage to the target. A remove curse spell ends this effect. At the GM's option, you may choose an alternative curse effect, but it should be no more powerful than those described above. The GM has final say on such a curse's effect. At Higher Levels. If you cast this spell using a spell slot of 4th level or higher, the duration is concentration, up to 10 minutes. If you use a spell slot of 5th level or higher, the duration is 8 hours. If you use a spell slot of 7th level or higher, the duration is 24 hours. If you use a 9th level spell slot, the spell lasts until it is dispelled. Using a spell slot of 5th level or higher grants a duration that doesn't require concentration.</p>",
+      "castingTime": { "unit": "ROUND", "amount": 1 },
+      "level": 3,
+      "classIds": [
+        "00000000-0000-0000-0010-000200000000",
+        "00000000-0000-0000-0010-000300000000",
+        "00000000-0000-0000-0010-000c00000000"
+      ],
+      "components": ["VERBAL", "SOMATIC"],
+      "magicSchoolId": "00000000-0000-0000-0007-000700000000",
+      "attributes": ["CONCENTRATION"],
+      "effects": [
+        {
+          "id": "00000020-0000-0210-0019-000000000001",
+          "order": 1,
+          "invocation": {
+            "kind": "ACTION",
+            "triggerCode": "SAVING_THROW",
+            "savingThrow": {
+              "id": "00000020-0000-0214-0019-000000000001",
+              "dcMethod": "SOURCE_SAVE_DC",
+              "abilityDefinitionId": "00000000-0000-0000-0011-000500000000"
+            },
+            "activation": { "code": "ACTION", "amount": 1 },
+            "range": { "id": "00000020-0000-0211-0019-000000000001", "rangeKind": "TOUCH" },
+            "targeting": { "selectionKind": "SINGLE_TARGET", "dispositionKind": "ANY" }
+          },
+          "paths": [
+            {
+              "id": "00000020-0000-0212-0019-000000000001",
+              "order": 1,
+              "pathCode": "ON_SAVE_FAIL",
+              "groupType": "CHOICE",
+              "originKind": "SOURCE",
+              "selectionKind": "CHOICE",
+              "options": [
+                {
+                  "id": "00000020-0000-0220-0019-000000000001",
+                  "order": 1,
+                  "label": "Strength",
+                  "description": "Disadvantage on Strength checks and Strength saving throws.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000001",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000001",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000001",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0230-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ABILITY_CHECK",
+                              "domain": { "ability": "STRENGTH" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 1
+                            },
+                            {
+                              "id": "00000020-0000-0230-0019-000000000002",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "SAVING_THROW_MODIFIER",
+                              "domain": { "ability": "STRENGTH" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 2
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000002",
+                  "order": 2,
+                  "label": "Dexterity",
+                  "description": "Disadvantage on Dexterity checks and Dexterity saving throws.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000002",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000002",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000002",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0231-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ABILITY_CHECK",
+                              "domain": { "ability": "DEXTERITY" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 1
+                            },
+                            {
+                              "id": "00000020-0000-0231-0019-000000000002",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "SAVING_THROW_MODIFIER",
+                              "domain": { "ability": "DEXTERITY" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 2
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000003",
+                  "order": 3,
+                  "label": "Constitution",
+                  "description": "Disadvantage on Constitution checks and Constitution saving throws.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000003",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000003",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000003",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0232-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ABILITY_CHECK",
+                              "domain": { "ability": "CONSTITUTION" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 1
+                            },
+                            {
+                              "id": "00000020-0000-0232-0019-000000000002",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "SAVING_THROW_MODIFIER",
+                              "domain": { "ability": "CONSTITUTION" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 2
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000004",
+                  "order": 4,
+                  "label": "Intelligence",
+                  "description": "Disadvantage on Intelligence checks and Intelligence saving throws.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000004",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000004",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000004",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0233-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ABILITY_CHECK",
+                              "domain": { "ability": "INTELLIGENCE" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 1
+                            },
+                            {
+                              "id": "00000020-0000-0233-0019-000000000002",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "SAVING_THROW_MODIFIER",
+                              "domain": { "ability": "INTELLIGENCE" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 2
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000005",
+                  "order": 5,
+                  "label": "Wisdom",
+                  "description": "Disadvantage on Wisdom checks and Wisdom saving throws.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000005",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000005",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000005",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0234-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ABILITY_CHECK",
+                              "domain": { "ability": "WISDOM" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 1
+                            },
+                            {
+                              "id": "00000020-0000-0234-0019-000000000002",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "SAVING_THROW_MODIFIER",
+                              "domain": { "ability": "WISDOM" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 2
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000006",
+                  "order": 6,
+                  "label": "Charisma",
+                  "description": "Disadvantage on Charisma checks and Charisma saving throws.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000006",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000006",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000006",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0235-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ABILITY_CHECK",
+                              "domain": { "ability": "CHARISMA" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 1
+                            },
+                            {
+                              "id": "00000020-0000-0235-0019-000000000002",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "SAVING_THROW_MODIFIER",
+                              "domain": { "ability": "CHARISMA" },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 2
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000007",
+                  "order": 7,
+                  "label": "Attacks Against You",
+                  "description": "Disadvantage on attack rolls against you.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000007",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000007",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000007",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0236-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ATTACK_ROLL",
+                              "domain": { "attackDomain": "MELEE", "againstEffectSource": true },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 1
+                            },
+                            {
+                              "id": "00000020-0000-0236-0019-000000000002",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ATTACK_ROLL",
+                              "domain": { "attackDomain": "RANGED", "againstEffectSource": true },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 2
+                            },
+                            {
+                              "id": "00000020-0000-0236-0019-000000000003",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ATTACK_ROLL",
+                              "domain": { "attackDomain": "SPELL", "againstEffectSource": true },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 3
+                            },
+                            {
+                              "id": "00000020-0000-0236-0019-000000000004",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "ATTACK_ROLL",
+                              "domain": { "attackDomain": "UNARMED", "againstEffectSource": true },
+                              "modifierKind": "ROLL_INFLUENCE",
+                              "payload": { "influence": "DISADVANTAGE" },
+                              "order": 4
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000008",
+                  "order": 8,
+                  "label": "Wasted Action",
+                  "description": "A Wisdom saving throw at the start of each of its turns; on a failure it wastes its action that turn.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000008",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000008",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000008",
+                        "effectKind": "MANUAL_ADJUDICATION",
+                        "label": "Wasted Action",
+                        "reasonCode": "GM_CHOICE",
+                        "instructions": "At the start of each of its turns, the target makes a Wisdom saving throw against your spell save DC. If it fails, it wastes its action that turn doing nothing."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-000000000009",
+                  "order": 9,
+                  "label": "Necrotic Damage",
+                  "description": "Your attacks and spells deal an extra 1d8 necrotic damage to the target.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-000000000009",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-000000000009",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-000000000009",
+                        "effectKind": "APPLY_GRANT",
+                        "grants": {
+                          "modifiers": [
+                            {
+                              "id": "00000020-0000-0238-0019-000000000001",
+                              "grantKind": "MODIFIER_GRANT",
+                              "scope": "GLOBAL",
+                              "selectionKind": "GRANTED",
+                              "valueDomainCode": "DAMAGE",
+                              "domain": {},
+                              "modifierKind": "ADD_BONUS_DIE",
+                              "payload": {
+                                "count": 1,
+                                "faces": 8,
+                                "sign": "ADD",
+                                "recipient": "SOURCE_DEALS_TO_HOLDER",
+                                "damageTypeId": "00000000-0000-0000-0004-000700000000"
+                              },
+                              "order": 1
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "00000020-0000-0220-0019-00000000000a",
+                  "order": 10,
+                  "label": "Alternative Curse",
+                  "description": "A GM-approved curse no more powerful than the others.",
+                  "resultBlock": {
+                    "id": "00000020-0000-0221-0019-00000000000a",
+                    "resultKind": "SINGLE",
+                    "duration": {
+                      "id": "00000020-0000-0222-0019-00000000000a",
+                      "durationKind": "MINUTE",
+                      "amount": 1
+                    },
+                    "outcomes": [
+                      {
+                        "id": "00000020-0000-0223-0019-00000000000a",
+                        "effectKind": "MANUAL_ADJUDICATION",
+                        "label": "Choose an Alternative Curse",
+                        "reasonCode": "GM_CHOICE",
+                        "instructions": "At the GM's option, you may choose an alternative curse effect, but it should be no more powerful than those described above. The GM has final say on such a curse's effect."
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "userId": "00000000-0000-0000-0000-000000000000",
+      "systemId": "00000000-0000-0000-0000-000000000001"
+    },
+    {
+      "kind": "SPELL",
+      "id": "00000000-0000-0000-0020-00a200000000",
+      "label": "Heat Metal",
+      "description": "<p>Choose a manufactured metal object, such as a metal weapon or a suit of heavy or medium metal armor, that you can see within range. You cause the object to glow red-hot. Any creature in physical contact with the object takes 2d8 fire damage when you cast the spell. Until the spell ends, you can use a bonus action on each of your subsequent turns to cause this damage again. If a creature is holding or wearing the object and takes the damage from it, the creature must succeed on a Constitution saving throw or drop the object if it can. If it doesn't drop the object, it has disadvantage on attack rolls and ability checks until the start of your next turn.</p><p>At Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, the damage increases by 1d8 for each slot level above 2nd.</p>",
+      "castingTime": { "unit": "ROUND", "amount": 1 },
+      "level": 2,
+      "classIds": ["00000000-0000-0000-0010-000200000000", "00000000-0000-0000-0010-000400000000"],
+      "components": ["VERBAL", "SOMATIC", "MATERIAL"],
+      "materialDescription": "a piece of iron and a flame",
+      "magicSchoolId": "00000000-0000-0000-0007-000800000000",
+      "attributes": ["CONCENTRATION"],
+      "effects": [
+        {
+          "id": "00000020-0000-0210-00a2-000000000001",
+          "order": 1,
+          "invocation": {
+            "kind": "ACTION",
+            "triggerCode": "SAVING_THROW",
+            "savingThrow": {
+              "id": "00000020-0000-0217-00a2-000000000001",
+              "dcMethod": "SOURCE_SAVE_DC",
+              "abilityDefinitionId": "00000000-0000-0000-0011-000300000000"
+            },
+            "activation": { "code": "ACTION", "amount": 1 },
+            "range": {
+              "id": "00000020-0000-0211-00a2-000000000001",
+              "rangeKind": "DISTANCE",
+              "amount": 60,
+              "unit": "FEET"
+            },
+            "targeting": { "selectionKind": "SINGLE_TARGET", "dispositionKind": "ANY" }
+          },
+          "paths": [
+            {
+              "id": "00000020-0000-0213-00a2-000000000001",
+              "order": 1,
+              "pathCode": "ON_SAVE_FAIL",
+              "groupType": "SEQUENTIAL",
+              "originKind": "SOURCE",
+              "selectionKind": "FIXED",
+              "chosenItem": { "requiredProperties": ["METAL"] },
+              "resultBlock": {
+                "id": "00000020-0000-0213-00a2-000000000001__result",
+                "resultKind": "SEQUENCE",
+                "outcomes": [
+                  {
+                    "id": "00000020-0000-0213-00a2-000000000001",
+                    "effectKind": "DAMAGE",
+                    "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                    "valueKind": "DICE",
+                    "scalingKind": "PER_LEVEL",
+                    "scalingSource": "SPELL_CAST_LEVEL",
+                    "levels": [
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000002",
+                        "level": 2,
+                        "order": 1,
+                        "diceConfig": "2d8"
+                      },
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000003",
+                        "level": 3,
+                        "order": 2,
+                        "diceConfig": "3d8"
+                      },
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000004",
+                        "level": 4,
+                        "order": 3,
+                        "diceConfig": "4d8"
+                      },
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000005",
+                        "level": 5,
+                        "order": 4,
+                        "diceConfig": "5d8"
+                      },
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000006",
+                        "level": 6,
+                        "order": 5,
+                        "diceConfig": "6d8"
+                      },
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000007",
+                        "level": 7,
+                        "order": 6,
+                        "diceConfig": "7d8"
+                      },
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000008",
+                        "level": 8,
+                        "order": 7,
+                        "diceConfig": "8d8"
+                      },
+                      {
+                        "id": "00000020-0000-0213-00a2-000000000009",
+                        "level": 9,
+                        "order": 8,
+                        "diceConfig": "9d8"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "00000020-0000-0213-00a2-000000000014",
+                    "effectKind": "RELEASE_CHOSEN_ITEM"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "00000020-0000-0214-00a2-000000000001",
+              "order": 2,
+              "pathCode": "ON_SAVE_FAIL",
+              "groupType": "SEQUENTIAL",
+              "originKind": "SOURCE",
+              "selectionKind": "FIXED",
+              "chosenItem": { "requiredProperties": ["METAL"] },
+              "resultBlock": {
+                "id": "00000020-0000-0214-00a2-000000000001__result",
+                "resultKind": "SEQUENCE",
+                "duration": {
+                  "id": "00000020-0000-0214-00a2-000000000002",
+                  "durationKind": "ROUND",
+                  "amount": 1
+                },
+                "lifecycle": { "turnAnchor": { "actor": "SOURCE", "boundary": "START_OF_TURN" } },
+                "outcomes": [
+                  {
+                    "id": "00000020-0000-0214-00a2-000000000001",
+                    "effectKind": "APPLY_GRANT",
+                    "unlessChosenItemReleased": true,
+                    "grants": {
+                      "modifiers": [
+                        {
+                          "id": "00000020-0000-0214-00a2-000000000003",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "MELEE" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 1
+                        },
+                        {
+                          "id": "00000020-0000-0214-00a2-000000000004",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "RANGED" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 2
+                        },
+                        {
+                          "id": "00000020-0000-0214-00a2-000000000005",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "SPELL" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 3
+                        },
+                        {
+                          "id": "00000020-0000-0214-00a2-000000000006",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "UNARMED" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 4
+                        },
+                        {
+                          "id": "00000020-0000-0214-00a2-000000000007",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ABILITY_CHECK",
+                          "domain": {},
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 5
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "00000020-0000-0215-00a2-000000000001",
+              "order": 3,
+              "pathCode": "ON_SAVE_SUCCESS",
+              "groupType": "SEQUENTIAL",
+              "originKind": "SOURCE",
+              "selectionKind": "FIXED",
+              "chosenItem": { "requiredProperties": ["METAL"] },
+              "resultBlock": {
+                "id": "00000020-0000-0215-00a2-000000000001__result",
+                "resultKind": "SEQUENCE",
+                "outcomes": [
+                  {
+                    "id": "00000020-0000-0215-00a2-000000000001",
+                    "effectKind": "DAMAGE",
+                    "damageTypeId": "00000000-0000-0000-0004-000400000000",
+                    "valueKind": "DICE",
+                    "scalingKind": "PER_LEVEL",
+                    "scalingSource": "SPELL_CAST_LEVEL",
+                    "levels": [
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000002",
+                        "level": 2,
+                        "order": 1,
+                        "diceConfig": "2d8"
+                      },
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000003",
+                        "level": 3,
+                        "order": 2,
+                        "diceConfig": "3d8"
+                      },
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000004",
+                        "level": 4,
+                        "order": 3,
+                        "diceConfig": "4d8"
+                      },
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000005",
+                        "level": 5,
+                        "order": 4,
+                        "diceConfig": "5d8"
+                      },
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000006",
+                        "level": 6,
+                        "order": 5,
+                        "diceConfig": "6d8"
+                      },
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000007",
+                        "level": 7,
+                        "order": 6,
+                        "diceConfig": "7d8"
+                      },
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000008",
+                        "level": 8,
+                        "order": 7,
+                        "diceConfig": "8d8"
+                      },
+                      {
+                        "id": "00000020-0000-0215-00a2-000000000009",
+                        "level": 9,
+                        "order": 8,
+                        "diceConfig": "9d8"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "00000020-0000-0216-00a2-000000000001",
+              "order": 4,
+              "pathCode": "ON_SAVE_SUCCESS",
+              "groupType": "SEQUENTIAL",
+              "originKind": "SOURCE",
+              "selectionKind": "FIXED",
+              "chosenItem": { "requiredProperties": ["METAL"] },
+              "resultBlock": {
+                "id": "00000020-0000-0216-00a2-000000000001__result",
+                "resultKind": "SEQUENCE",
+                "duration": {
+                  "id": "00000020-0000-0216-00a2-000000000002",
+                  "durationKind": "ROUND",
+                  "amount": 1
+                },
+                "lifecycle": { "turnAnchor": { "actor": "SOURCE", "boundary": "START_OF_TURN" } },
+                "outcomes": [
+                  {
+                    "id": "00000020-0000-0216-00a2-000000000001",
+                    "effectKind": "APPLY_GRANT",
+                    "grants": {
+                      "modifiers": [
+                        {
+                          "id": "00000020-0000-0216-00a2-000000000003",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "MELEE" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 1
+                        },
+                        {
+                          "id": "00000020-0000-0216-00a2-000000000004",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "RANGED" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 2
+                        },
+                        {
+                          "id": "00000020-0000-0216-00a2-000000000005",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "SPELL" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 3
+                        },
+                        {
+                          "id": "00000020-0000-0216-00a2-000000000006",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ATTACK_ROLL",
+                          "domain": { "attackDomain": "UNARMED" },
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 4
+                        },
+                        {
+                          "id": "00000020-0000-0216-00a2-000000000007",
+                          "grantKind": "MODIFIER_GRANT",
+                          "valueDomainCode": "ABILITY_CHECK",
+                          "domain": {},
+                          "modifierKind": "ROLL_INFLUENCE",
+                          "payload": { "influence": "DISADVANTAGE" },
+                          "scope": "GLOBAL",
+                          "selectionKind": "GRANTED",
+                          "order": 5
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "00000020-0000-0218-00a2-000000000001",
+              "order": 5,
+              "pathCode": "ON_SAVE_FAIL",
+              "groupType": "SEQUENTIAL",
+              "originKind": "SOURCE",
+              "selectionKind": "FIXED",
+              "chosenItem": { "requiredProperties": ["METAL"] },
+              "resultBlock": {
+                "id": "00000020-0000-0218-00a2-000000000001__result",
+                "resultKind": "SEQUENCE",
+                "duration": {
+                  "id": "00000020-0000-0218-00a2-000000000002",
+                  "durationKind": "MINUTE",
+                  "amount": 1
+                },
+                "lifecycle": {
+                  "endTriggers": [
+                    { "event": "LIFECYCLE", "timing": "END", "code": "ON_CHOSEN_ITEM_RELEASED" }
+                  ],
+                  "effectOffers": [
+                    {
+                      "kind": "REPEAT_SOURCE_PATH",
+                      "offeredTo": "SOURCE",
+                      "activation": "BONUS_ACTION",
+                      "pathIds": [
+                        "00000020-0000-0213-00a2-000000000001",
+                        "00000020-0000-0214-00a2-000000000001",
+                        "00000020-0000-0215-00a2-000000000001",
+                        "00000020-0000-0216-00a2-000000000001"
+                      ]
+                    }
+                  ]
+                },
+                "outcomes": [
+                  {
+                    "id": "00000020-0000-0218-00a2-000000000001",
+                    "effectKind": "APPLY_GRANT",
+                    "bindsChosenItem": true,
+                    "unlessChosenItemReleased": true,
+                    "grants": {}
+                  }
+                ]
+              }
+            },
+            {
+              "id": "00000020-0000-0219-00a2-000000000001",
+              "order": 6,
+              "pathCode": "ON_SAVE_SUCCESS",
+              "groupType": "SEQUENTIAL",
+              "originKind": "SOURCE",
+              "selectionKind": "FIXED",
+              "chosenItem": { "requiredProperties": ["METAL"] },
+              "resultBlock": {
+                "id": "00000020-0000-0219-00a2-000000000001__result",
+                "resultKind": "SEQUENCE",
+                "duration": {
+                  "id": "00000020-0000-0219-00a2-000000000002",
+                  "durationKind": "MINUTE",
+                  "amount": 1
+                },
+                "lifecycle": {
+                  "endTriggers": [
+                    { "event": "LIFECYCLE", "timing": "END", "code": "ON_CHOSEN_ITEM_RELEASED" }
+                  ],
+                  "effectOffers": [
+                    {
+                      "kind": "REPEAT_SOURCE_PATH",
+                      "offeredTo": "SOURCE",
+                      "activation": "BONUS_ACTION",
+                      "pathIds": [
+                        "00000020-0000-0213-00a2-000000000001",
+                        "00000020-0000-0214-00a2-000000000001",
+                        "00000020-0000-0215-00a2-000000000001",
+                        "00000020-0000-0216-00a2-000000000001"
+                      ]
+                    }
+                  ]
+                },
+                "outcomes": [
+                  {
+                    "id": "00000020-0000-0219-00a2-000000000001",
+                    "effectKind": "APPLY_GRANT",
+                    "bindsChosenItem": true,
+                    "grants": {}
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "userId": "00000000-0000-0000-0000-000000000000",
+      "systemId": "00000000-0000-0000-0000-000000000001"
+    }
+  ]
+}

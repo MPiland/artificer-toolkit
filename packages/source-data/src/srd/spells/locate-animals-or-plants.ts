@@ -59,19 +59,22 @@ export const locateAnimalsOrPlants: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.LOCATE_ANIMALS_OR_PLANTS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.LOCATE_ANIMALS_OR_PLANTS, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Reveal the Nearest Match',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions: 'Describe or name a specific kind of beast or plant.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.LOCATE_ANIMALS_OR_PLANTS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.LOCATE_ANIMALS_OR_PLANTS, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Reveal the Nearest Match',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions: 'Describe or name a specific kind of beast or plant.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

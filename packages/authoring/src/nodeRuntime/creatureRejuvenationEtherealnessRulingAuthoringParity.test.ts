@@ -39,7 +39,7 @@ describe('Rejuvenation and Etherealness as GM rulings (D187a)', () => {
     const effect = creature.features?.find((candidate) => candidate.label === label)?.effects?.[0]
     expect(effect?.invocation).toMatchObject({ kind, triggerCode: 'ACTIVATED' })
     const outcomes = (effect?.paths ?? []).flatMap((path) =>
-      path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+      path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
     )
     expect(outcomes).toHaveLength(1)
     expect(outcomes[0]).toMatchObject({ effectKind: 'MANUAL_ADJUDICATION', label })

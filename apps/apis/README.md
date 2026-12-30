@@ -754,6 +754,12 @@ the original 40 resolver tests remain reusable through the SQL adapter.
 Class uses the `content/classPublicationActions.publishDraft` action because its pure normalization
 and compilation exceed the query/mutation CPU budget. Both accept the exact `expectedDraftUpdatedAt`
 token and return the shared publication summary; reactive detail reads supply the document.
+The summary's `unautomatedEffects` names each published Effect an Encounter cannot run automatically
+(empty when it runs them all), so the author is warned at Activate. The verdict comes from
+`judgeAuthoredEffectAutomation` in `packages/rules-runtime`, which reads the document through the
+compiler the Encounter uses and keeps no list of its own; an Effect authored as a GM ruling is not
+reported. It never blocks publication: a verdict that fails unexpectedly is logged with the document
+kind, id and Effect id, and no Effect is reported.
 The Class action reads trusted source rows through internal queries and sends the normalized ACTIVE
 document, compilation, and request-only source-row checksums to an internal commit mutation.
 That mutation rechecks identity, draft/base tokens, canonical document metadata, parent relationships,
@@ -769,7 +775,7 @@ transitional and require their own integration proof.
 
 Spell web authoring now uses the shared native detail/draft, publication, artwork, export and
 node-runtime adapters locally. The approved generic JSON-depth guard is now 25, independently of
-the unchanged 20-level nested-facet limit. Prismatic Wall's depth-22 document passes local resolution,
+the unchanged 20-level nested-facet limit. Prismatic Wall's depth-24 document passes local resolution,
 normalization and publication without flattening its mechanics. Class UUIDs remain in the published document/compilation;
 canonical Spell import now stores the same checksum-bound compilation, including Prismatic Wall,
 without running form normalization or changing the authored document. Exact replay backfills only
@@ -831,7 +837,7 @@ flowchart LR
     Export --> References["authoredRoots + owner-scoped authoredImportRefs"]
     Detail --> Portable["Shared portable metadata stripping and reference collection"]
     References --> Portable
-    Portable --> File["artificer-content v1 JSON"]
+    Portable --> File["artificer-content v2 JSON"]
 ```
 
 Background/Class/Feat/Equipment downloads use the current Convex client; a missing client or rejected query

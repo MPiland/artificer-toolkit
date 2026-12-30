@@ -41,7 +41,7 @@ export const freezingSphere: SpellAuthored = {
         savingThrow: {
           id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x211, 1),
           dcMethod: 'SOURCE_SAVE_DC',
-          abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY
+          abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
         },
         activation: {
           code: ACTIVATION_CODE.ACTION,
@@ -74,20 +74,23 @@ export const freezingSphere: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x214, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x214, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('COLD'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '10d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x214, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('COLD'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '10d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x215, 1),
@@ -96,21 +99,24 @@ export const freezingSphere: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x215, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x215, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('COLD'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '10d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x215, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FREEZING_SPHERE, 0x215, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('COLD'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '10d6'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

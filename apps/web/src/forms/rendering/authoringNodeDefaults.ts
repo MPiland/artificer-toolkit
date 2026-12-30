@@ -620,12 +620,12 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         order,
         label: '',
         description: '',
-        resultBlock: createEmptyResultBlock()
+        resultBlocks: [createEmptyResultBlock(1)]
       } satisfies Unfinished<PathChoiceOptionAuthored>
     case 'pathChoiceOptionRequiredRule':
       return { definitionId: '' } satisfies PathChoiceOptionAuthored['requiresOptionalRule']
     case 'resultBlock':
-      return createEmptyResultBlock()
+      return createEmptyResultBlock(order)
     case 'numericExpr':
       return {} satisfies Unfinished<NumericExpr>
     case 'pathChosenItem':
@@ -658,13 +658,13 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {
         id: crypto.randomUUID(),
         order,
-        resultBlock: createEmptyResultBlock()
+        resultBlocks: [createEmptyResultBlock(1)]
       } satisfies Unfinished<PathHitPointTierRowAuthored>
     case 'pathRollTableRow':
       return {
         id: crypto.randomUUID(),
         order,
-        resultBlock: createEmptyResultBlock()
+        resultBlocks: [createEmptyResultBlock(1)]
       } satisfies Unfinished<Extract<PathRollTableRowAuthored, { resolutionKind: 'RESULT' }>>
     case 'rollTableRerollValue':
       return { id: crypto.randomUUID(), order } satisfies Unfinished<
@@ -852,8 +852,8 @@ function createFollowUpSaveRepeatPerception() {
   } satisfies FollowUpSaveRepeatPerceptionAuthored
 }
 
-function createEmptyResultBlock() {
-  return { id: crypto.randomUUID(), outcomes: [] } satisfies Unfinished<ResultBlockAuthored>
+function createEmptyResultBlock(order: number) {
+  return { id: crypto.randomUUID(), order, outcomes: [] } satisfies Unfinished<ResultBlockAuthored>
 }
 
 // Record shape, not rules content: the node maps keep these quiet, and without them a new
@@ -876,7 +876,7 @@ function createDefaultPath(order: number) {
     id: crypto.randomUUID(),
     order,
     ...PLAIN_PATH_SHAPE,
-    resultBlock: createEmptyResultBlock()
+    results: [createEmptyResultBlock(1)]
   }
 }
 

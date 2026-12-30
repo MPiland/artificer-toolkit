@@ -153,26 +153,29 @@ export const glabrezu: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(142, 207),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(142, 208),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d10+5'
-                  },
-                  S.grappledOutcome(142, {
-                    localIndex: 1,
-                    escapeDc: 15,
-                    heldAtOnce: 2,
-                    largestTarget: S.SIZE_CODE.MEDIUM
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(142, 207),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(142, 208),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d10+5'
+                    },
+                    S.grappledOutcome(142, {
+                      localIndex: 1,
+                      escapeDc: 15,
+                      heldAtOnce: 2,
+                      largestTarget: S.SIZE_CODE.MEDIUM
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -211,20 +214,23 @@ export const glabrezu: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(142, 213),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(142, 214),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d4+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(142, 213),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(142, 214),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d4+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

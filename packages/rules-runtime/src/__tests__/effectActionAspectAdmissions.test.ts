@@ -84,20 +84,23 @@ function saveAction(change: InvocationChange = {}): EffectAuthored {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: testUuid(0x15a04),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: testUuid(0x15a05),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: FIRE_ID,
-              valueKind: 'FIXED',
-              scalingKind: 'NONE',
-              amount: 3
-            }
-          ]
-        }
+        results: [
+          {
+            id: testUuid(0x15a04),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: testUuid(0x15a05),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: FIRE_ID,
+                valueKind: 'FIXED',
+                scalingKind: 'NONE',
+                amount: 3
+              }
+            ]
+          }
+        ]
       }
     ]
   }

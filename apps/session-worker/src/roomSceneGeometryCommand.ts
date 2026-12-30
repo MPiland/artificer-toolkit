@@ -178,7 +178,7 @@ export async function executeRoomSceneGeometry(input: {
   }
   const prepared = await prepareStagedSceneCommit({
     actor,
-    assignments: authorization.campaign.assignments,
+    authorization,
     command,
     context,
     runtime: input.runtime,

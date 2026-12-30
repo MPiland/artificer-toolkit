@@ -1,7 +1,7 @@
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { ancientRedDragon } from '@artificer-toolkit/source-data/srd/creatures/ancient-red-dragon.js'
 import { blackDragonWyrmling } from '@artificer-toolkit/source-data/srd/creatures/black-dragon-wyrmling.js'
-import { srdCreatureRecord, srdWolf } from './srdCreatures'
+import { srdCreatureRecord, plainWolf } from './srdCreatures'
 
 /**
  * The SRD Ancient Red Dragon's Legendary Actions narrowed to its Wing Attack and redrawn as a
@@ -48,11 +48,11 @@ export function createAreaCaster(id: string, label: string) {
   )
   if (!breath) throw new Error('The SRD Acid Breath action is missing.')
   return creatureAuthoredDtoSchema.parse({
-    ...srdWolf,
+    ...plainWolf,
     id,
     label,
     features: [
-      ...(srdWolf.features ?? []),
+      ...(plainWolf.features ?? []),
       legendaryBreath(),
       {
         ...breath,
@@ -87,5 +87,5 @@ export function createAreaCaster(id: string, label: string) {
 
 /** An SRD Wolf under another label, a creature the area can catch or miss. */
 export function createAreaWolf(id: string, label: string) {
-  return creatureAuthoredDtoSchema.parse({ ...srdWolf, id, label })
+  return creatureAuthoredDtoSchema.parse({ ...plainWolf, id, label })
 }

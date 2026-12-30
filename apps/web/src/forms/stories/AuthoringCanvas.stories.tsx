@@ -68,11 +68,12 @@ function withFailedSaveCondition(spell: SpellAuthored, timed: SpellAuthored) {
   const block = copy.effects![0]!.paths!.find(
     (path) => 'pathCode' in path && path.pathCode === PATH_CODE.ON_SAVE_FAIL
   )!
-  if ('resultBlock' in block) {
+  if (block.selectionKind === 'FIXED') {
+    const result = block.results[0]!
     const [first] = timed.effects![0]!.paths!
-    block.resultBlock.resultKind = 'SEQUENCE'
-    block.resultBlock.duration = 'resultBlock' in first! ? first.resultBlock.duration : undefined
-    block.resultBlock.outcomes.push({
+    result.resultKind = 'SEQUENCE'
+    result.duration = first!.selectionKind === 'FIXED' ? first!.results[0]!.duration : undefined
+    result.outcomes.push({
       id: '00000000-0000-4000-8000-000000000001',
       effectKind: EFFECT_KIND.CONDITION,
       conditionId: conditionTypeId('PRONE')

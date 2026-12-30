@@ -37,28 +37,31 @@ export const spikedBoneClub: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${S.equipmentChildId(S.equipId(380), 0x212, 1)}__result`,
-            resultKind: 'SEQUENCE',
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(380), 0x212, 1),
-                effectKind: S.EFFECT_KIND.DAMAGE,
-                damageTypeId: S.damageTypeId('BLUDGEONING'),
-                valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                scalingKind: S.SCALING.NONE,
-                diceConfig: '1d4'
-              },
-              {
-                id: S.equipmentChildId(S.equipId(380), 0x212, 2),
-                effectKind: S.EFFECT_KIND.DAMAGE,
-                damageTypeId: S.damageTypeId('PIERCING'),
-                valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                scalingKind: S.SCALING.NONE,
-                diceConfig: '1d4'
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${S.equipmentChildId(S.equipId(380), 0x212, 1)}__result`,
+              order: 1,
+              resultKind: 'SEQUENCE',
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(380), 0x212, 1),
+                  effectKind: S.EFFECT_KIND.DAMAGE,
+                  damageTypeId: S.damageTypeId('BLUDGEONING'),
+                  valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: S.SCALING.NONE,
+                  diceConfig: '1d4'
+                },
+                {
+                  id: S.equipmentChildId(S.equipId(380), 0x212, 2),
+                  effectKind: S.EFFECT_KIND.DAMAGE,
+                  damageTypeId: S.damageTypeId('PIERCING'),
+                  valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: S.SCALING.NONE,
+                  diceConfig: '1d4'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -67,20 +67,23 @@ export const purifyFoodAndDrink: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PURIFY_FOOD_AND_DRINK, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PURIFY_FOOD_AND_DRINK, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Purify Food and Drink',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'All nonmagical food and drink within a 5-foot-radius sphere centered on a point of your choice within range is purified and rendered free of poison and disease.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PURIFY_FOOD_AND_DRINK, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PURIFY_FOOD_AND_DRINK, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Purify Food and Drink',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'All nonmagical food and drink within a 5-foot-radius sphere centered on a point of your choice within range is purified and rendered free of poison and disease.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

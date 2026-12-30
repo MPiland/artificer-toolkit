@@ -58,49 +58,52 @@ export const shapechange: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x2f0, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.CREATURE,
-                excessDamageCarriesOver: true,
-                retainedAbilityDefinitionIds: [
-                  SRD_ABILITY_DEFINITION_IDS.INTELLIGENCE,
-                  SRD_ABILITY_DEFINITION_IDS.WISDOM,
-                  SRD_ABILITY_DEFINITION_IDS.CHARISMA
-                ],
-                retainsProficiencies: true,
-                formFilter: {
-                  id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x214, 1),
-                  challengeRatingCapKind: 'TARGET'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.CREATURE,
+                  excessDamageCarriesOver: true,
+                  retainedAbilityDefinitionIds: [
+                    SRD_ABILITY_DEFINITION_IDS.INTELLIGENCE,
+                    SRD_ABILITY_DEFINITION_IDS.WISDOM,
+                    SRD_ABILITY_DEFINITION_IDS.CHARISMA
+                  ],
+                  retainsProficiencies: true,
+                  formFilter: {
+                    id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x214, 1),
+                    challengeRatingCapKind: 'TARGET'
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x2f1, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Shapechange Limits',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The GM refuses a construct or undead form and lets the caster take a new form as an action on a later turn. The caster keeps its proficiencies, using the higher bonus, its class features, legendary actions and lair actions only where the form allows, and its senses where the form has none.'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Determine Equipment Practicality',
+                  reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                  instructions:
+                    "The GM determines whether it is practical for the new form to wear a piece of equipment, based on the creature's shape and size."
                 }
-              },
-              {
-                id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x2f1, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Shapechange Limits',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'The GM refuses a construct or undead form and lets the caster take a new form as an action on a later turn. The caster keeps its proficiencies, using the higher bonus, its class features, legendary actions and lair actions only where the form allows, and its senses where the form has none.'
-              },
-              {
-                id: spellChildId(SPELL_IDS.SHAPECHANGE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Determine Equipment Practicality',
-                reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                instructions:
-                  "The GM determines whether it is practical for the new form to wear a piece of equipment, based on the creature's shape and size."
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

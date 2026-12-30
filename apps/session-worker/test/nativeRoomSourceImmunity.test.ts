@@ -43,26 +43,29 @@ function immuneOnSave(base: CreatureAuthored): CreatureAuthored {
                   groupType: 'SINGLE' as const,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: '00000000-0000-4000-8000-0000000009b1',
-                    resultKind: 'SINGLE' as const,
-                    duration: {
-                      id: '00000000-0000-4000-8000-0000000009b2',
-                      durationKind: 'ROUND' as const,
-                      amount: 1
-                    },
-                    lifecycle: {
-                      turnAnchor: { actor: 'SOURCE' as const, boundary: 'END_OF_TURN' as const }
-                    },
-                    outcomes: [
-                      {
-                        id: '00000000-0000-4000-8000-0000000009b3',
-                        effectKind: 'CONDITION' as const,
-                        conditionId: frightenedId(),
-                        recordsSource: true
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0000-4000-8000-0000000009b1',
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      duration: {
+                        id: '00000000-0000-4000-8000-0000000009b2',
+                        durationKind: 'ROUND' as const,
+                        amount: 1
+                      },
+                      lifecycle: {
+                        turnAnchor: { actor: 'SOURCE' as const, boundary: 'END_OF_TURN' as const }
+                      },
+                      outcomes: [
+                        {
+                          id: '00000000-0000-4000-8000-0000000009b3',
+                          effectKind: 'CONDITION' as const,
+                          conditionId: frightenedId(),
+                          recordsSource: true
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   id: '00000000-0000-4000-8000-0000000009b4',
@@ -71,21 +74,24 @@ function immuneOnSave(base: CreatureAuthored): CreatureAuthored {
                   groupType: 'SINGLE' as const,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: '00000000-0000-4000-8000-0000000009b5',
-                    resultKind: 'SINGLE' as const,
-                    duration: {
-                      id: '00000000-0000-4000-8000-0000000009b6',
-                      durationKind: 'HOUR' as const,
-                      amount: 1
-                    },
-                    outcomes: [
-                      {
-                        id: '00000000-0000-4000-8000-0000000009b7',
-                        effectKind: 'SOURCE_IMMUNITY' as const
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0000-4000-8000-0000000009b5',
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      duration: {
+                        id: '00000000-0000-4000-8000-0000000009b6',
+                        durationKind: 'HOUR' as const,
+                        amount: 1
+                      },
+                      outcomes: [
+                        {
+                          id: '00000000-0000-4000-8000-0000000009b7',
+                          effectKind: 'SOURCE_IMMUNITY' as const
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }))

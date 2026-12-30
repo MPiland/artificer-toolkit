@@ -10,7 +10,7 @@ import {
   takesInitiativeTurns,
   validateInitiativeCursor
 } from '../encounterInitiativeCursor.js'
-import { anchorOwnedActors } from '../encounterInitiativeStaging.js'
+import { anchorOwnedActors, seatDepartedActors } from '../encounterInitiativeStaging.js'
 import { initiativePolicySnapshot } from '../testing/initiativePolicySnapshot.js'
 import {
   ACTOR_A,
@@ -251,6 +251,68 @@ describe('anchorOwnedActors', () => {
         { id: summonA, sideId: SIDE_FOES, owner: after(crypto.randomUUID()) }
       ])
     ).toThrow('An owned actor has no owner in the initiative order.')
+  })
+})
+
+describe('a Character who left the Campaign (D74, D81)', () => {
+  const left = { id: '00000000-0000-4000-8000-0000000000c1', sideId: SIDE_HEROES, frozenState: {} }
+  const order = (state: Awaited<ReturnType<typeof roundAt>>) =>
+    [...state.participants]
+      .sort((first, second) => first.turnOrderOrdinal! - second.turnOrderOrdinal!)
+      .map(({ actorId }) => actorId)
+
+  it('neither rolls nor declares, but holds a place', () => {
+    expect(rollsInitiative(left)).toBe(false)
+    expect(takesInitiativeTurns({ ...left, owner: null })).toBe(true)
+    const staged = preparingRound({
+      actors: [{ id: ACTOR_A, sideId: SIDE_HEROES }, left],
+      policy: initiativePolicySnapshot({ procedure: 'SIDE_ROLL', cadence: 'ENCOUNTER_START' })
+    })
+    expect(staged.participants.map(({ actorId }) => actorId)).toEqual([ACTOR_A])
+  })
+
+  it('sits last in a settled round without a declaration', async () => {
+    const actors = [...ORDER.map((id) => ({ id, sideId: SIDE_FOES })), left]
+    const settled = seatDepartedActors(await roundAt(ORDER, ACTOR_A, 'ENCOUNTER_START'), actors)
+    expect(order(settled)).toEqual([...ORDER, left.id])
+    expect(settled.round.nextTurnOrderOrdinal).toBe(ORDER.length + 1)
+    expect(settled.participants.find(({ actorId }) => actorId === left.id)).toMatchObject({
+      sideId: SIDE_HEROES,
+      status: 'READY',
+      declaration: null
+    })
+  })
+
+  it('sits behind its own side in side-roll initiative, and last when it was the whole side', () => {
+    const staged = preparingRound({
+      actors: [
+        { id: ACTOR_A, sideId: SIDE_HEROES },
+        { id: ACTOR_B, sideId: SIDE_FOES }
+      ],
+      policy: initiativePolicySnapshot({ procedure: 'SIDE_ROLL', cadence: 'ENCOUNTER_START' })
+    })
+    const settled = {
+      ...staged,
+      participants: staged.participants.map((participant) => ({
+        ...participant,
+        turnOrderOrdinal: participant.actorId === ACTOR_A ? 0 : 1
+      }))
+    }
+    expect(order(seatDepartedActors(settled, [left]))).toEqual([ACTOR_A, left.id, ACTOR_B])
+    const sideId = crypto.randomUUID()
+    const alone = seatDepartedActors(settled, [{ ...left, sideId }])
+    expect(order(alone)).toEqual([ACTOR_A, ACTOR_B, left.id])
+    expect(alone.sides.find((side) => side.sideId === sideId)?.sideOrderOrdinal).toBe(2)
+  })
+
+  it('leaves the round as it is when no one left', async () => {
+    const state = await roundAt(ORDER, ACTOR_A, 'ENCOUNTER_START')
+    expect(
+      seatDepartedActors(
+        state,
+        ORDER.map((id) => ({ id, sideId: SIDE_FOES }))
+      )
+    ).toBe(state)
   })
 })
 

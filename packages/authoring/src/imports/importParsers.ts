@@ -627,16 +627,27 @@ export function parseFoundryActorPayload(payload: unknown): ParsedExternalCharac
   }
 }
 
+/**
+ * Reads one Artificer export. Version 1 files hold effect paths in the shape ADR 0043 retired and
+ * are refused by name, so the person knows a fresh export of the item is all it takes.
+ */
 export function parseArtificerPortableEntry(
   entry: JsonImportEntryDto
-): { envelope: ArtificerPortableContentDto; issues: ImportIssueDto[] } | null {
+): { envelope: ArtificerPortableContentDto } | { refusal: string } {
+  const refusal = 'The file is not a supported Artificer content export.'
   try {
     const parsedJson: unknown = JSON.parse(entry.text)
     const parsed = artificerPortableContentDtoSchema.safeParse(parsedJson)
-    if (!parsed.success) return null
-    return { envelope: parsed.data, issues: [] }
+    if (parsed.success) return { envelope: parsed.data }
+    const former = asRecord(parsedJson)
+    return former?.format === 'artificer-content' && former.version === 1
+      ? {
+          refusal:
+            'This file was exported before a change to how effects are saved. Export the item again and import the new file.'
+        }
+      : { refusal }
   } catch {
-    return null
+    return { refusal }
   }
 }
 

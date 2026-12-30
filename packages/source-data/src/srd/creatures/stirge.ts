@@ -72,43 +72,46 @@ export const stirge: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(4592, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(4592, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4+3'
-                  },
-                  {
-                    id: S.actionId(4592, 4),
-                    effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
-                    heldAtOnce: 1,
-                    recurrence: {
-                      turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
-                      outcome: {
-                        id: S.actionId(4592, 8),
-                        effectKind: 'HIT_POINT_LOSS' as const,
-                        diceConfig: '1d4+3'
-                      }
+              results: [
+                {
+                  id: S.actionId(4592, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(4592, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4+3'
                     },
-                    modules: [
-                      { id: S.actionId(4592, 5), order: 1, kind: 'SOURCE_FOLLOWS_TARGET' },
-                      {
-                        id: S.actionId(4592, 6),
-                        order: 2,
-                        kind: 'SOURCE_RELEASE_MOVEMENT_COST',
-                        amount: 5,
-                        unit: S.MEASUREMENT_UNIT_CODE.FEET
-                      }
-                    ]
-                  }
-                ]
-              }
+                    {
+                      id: S.actionId(4592, 4),
+                      effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
+                      heldAtOnce: 1,
+                      recurrence: {
+                        turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
+                        outcome: {
+                          id: S.actionId(4592, 8),
+                          effectKind: 'HIT_POINT_LOSS' as const,
+                          diceConfig: '1d4+3'
+                        }
+                      },
+                      modules: [
+                        { id: S.actionId(4592, 5), order: 1, kind: 'SOURCE_FOLLOWS_TARGET' },
+                        {
+                          id: S.actionId(4592, 6),
+                          order: 2,
+                          kind: 'SOURCE_RELEASE_MOVEMENT_COST',
+                          amount: 5,
+                          unit: S.MEASUREMENT_UNIT_CODE.FEET
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

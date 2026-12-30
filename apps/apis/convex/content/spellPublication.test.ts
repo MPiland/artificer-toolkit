@@ -503,7 +503,7 @@ describe('native Spell publication', () => {
     expect(await readSpellClassRows(t, draft.subjectId)).toEqual({ rows: [], expected: [] })
   })
 
-  it('publishes the depth-22 Prismatic Wall document without flattening its mechanics', async () => {
+  it('publishes the depth-24 Prismatic Wall document without flattening its mechanics', async () => {
     const { t, first } = await fixture()
     await importSeededSubjects(t, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
@@ -513,8 +513,8 @@ describe('native Spell publication', () => {
     })
     const draft = await copyDraft(first.caller, prismaticWall.id)
     const copied = spellAuthoredDtoSchema.parse(draft.payload)
-    expect(depth(prismaticWall)).toBe(22)
-    expect(depth(copied)).toBe(22)
+    expect(depth(prismaticWall)).toBe(24)
+    expect(depth(copied)).toBe(24)
     const runtimeInput = nodeRuntimeResolveRequestDtoSchema.parse({
       mapId: 'spell',
       systemId: copied.systemId,
@@ -547,7 +547,7 @@ describe('native Spell publication', () => {
     const document = spellAuthoredDtoSchema.parse(stored.document)
     expect(document.classIds).toEqual(prismaticWall.classIds)
     expect(document.effects).toEqual(copied.effects)
-    expect(depth(document)).toBe(22)
+    expect(depth(document)).toBe(24)
     const projection = jsonValueSchema.parse(
       JSON.parse(stored.version!.compilation!.projectionJson)
     )
@@ -686,4 +686,36 @@ describe('native Spell publication', () => {
       )
     ).toBeNull()
   })
+
+  it('names the Effect an Encounter cannot run with the published Spell, and none when it runs them all', async () => {
+    const { first } = await fixture()
+    const draft = await copyDraft(first.caller)
+    expect(
+      (await first.caller.mutation(publish, publicationInput(draft))).unautomatedEffects
+    ).toEqual([])
+
+    const copied = spellAuthoredDtoSchema.parse(draft.payload)
+    const [effect] = copied.effects!
+    const edited = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'SPELL',
+      subjectId: draft.subjectId,
+      systemId: draft.systemId,
+      label: draft.label,
+      payload: {
+        ...copied,
+        // A reaction that names no trigger: the Encounter has nothing to offer the cast on.
+        effects: [
+          {
+            ...effect,
+            invocation: { ...effect!.invocation, activation: { code: 'REACTION', amount: 1 } }
+          }
+        ]
+      }
+    })
+
+    const republished = await first.caller.mutation(publish, publicationInput(edited))
+
+    expect(republished.subjectId).toBe(draft.subjectId)
+    expect(republished.unautomatedEffects).toEqual([{ effectId: effect!.id, label: draft.label }])
+  }, 30_000)
 })

@@ -6,6 +6,10 @@ import {
   liveRoomInputsInputSchema,
   liveRoomInputsResponseSchema
 } from '@artificer-toolkit/schema/api/liveRoomInputs'
+import {
+  liveSessionCreatureArtInputSchema,
+  liveSessionCreatureArtSchema
+} from '@artificer-toolkit/schema/api/liveSessionCreatureArt'
 import { liveSessionChatCheckpointInputSchema } from '@artificer-toolkit/schema/api/liveSessionChatCheckpoint'
 import {
   liveSessionCheckpointRequestSchema,
@@ -101,6 +105,7 @@ const liveSessionRoutes = {
     output: liveSessionRoomSceneCaptureSchema
   },
   roomInputs: { input: liveRoomInputsInputSchema, output: liveRoomInputsResponseSchema },
+  creatureArt: { input: liveSessionCreatureArtInputSchema, output: liveSessionCreatureArtSchema },
   bootstrap: { input: liveSessionBootstrapInputSchema, output: liveSessionBootstrapResponseSchema },
   activate: { input: liveSessionActivationInputSchema, output: liveSessionAuthorityDtoSchema },
   recoverStorage: {

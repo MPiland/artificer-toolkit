@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { ConvexHttpClient } from 'convex/browser'
-import { srdWolf as wolf } from './fixtures/srdCreatures'
+import { plainWolf as wolf } from './fixtures/srdCreatures'
 import { SRD_OPTIONAL_COMBAT_DEFINITIONS } from '@artificer-toolkit/source-data/srd/optionalCombat.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import type { EncounterExecuteInput } from '@artificer-toolkit/schema/api/encounters'
@@ -60,19 +60,21 @@ export async function publishMovementReactionCreature(
               paths: effect.paths
                 ?.filter(
                   (path) =>
-                    'resultBlock' in path &&
-                    path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
+                    path.selectionKind === 'FIXED' &&
+                    path.results[0].outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
                 )
                 .map((path) =>
-                  'resultBlock' in path
+                  path.selectionKind === 'FIXED'
                     ? {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.filter(
-                            (outcome) => outcome.effectKind === 'DAMAGE'
-                          )
-                        }
+                        results: [
+                          {
+                            ...path.results[0],
+                            outcomes: path.results[0].outcomes.filter(
+                              (outcome) => outcome.effectKind === 'DAMAGE'
+                            )
+                          }
+                        ]
                       }
                     : path
                 )
@@ -145,7 +147,6 @@ export async function prepareEncounterMovementFixture({
       position: { x: passage ? 250 : 50, y: 50 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 100
     },
     {
@@ -159,13 +160,6 @@ export async function prepareEncounterMovementFixture({
       position: { x: passage ? 50 : 150, y: 50 },
       rotationDegrees: 0,
       senses: [],
-      vision: {
-        enabled: true,
-        brightRange: 10,
-        dimRange: 0,
-        angleDegrees: 360,
-        directionDegrees: 0
-      },
       width: 100
     }
   ]

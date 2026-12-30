@@ -65,25 +65,28 @@ export const controlWeather: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONTROL_WEATHER, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CONTROL_WEATHER, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 8
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONTROL_WEATHER, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Determine Current Weather',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'When you cast the spell, you change the current weather conditions, which are determined by the GM based on the climate and season.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONTROL_WEATHER, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CONTROL_WEATHER, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 8
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONTROL_WEATHER, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Determine Current Weather',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'When you cast the spell, you change the current weather conditions, which are determined by the GM based on the climate and season.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

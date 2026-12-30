@@ -59,71 +59,74 @@ export const massHealingWord: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 1),
-                effectKind: EFFECT_KIND.HEAL,
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 2),
-                    level: 3,
-                    order: 1,
-                    diceConfig: '1d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 3),
-                    level: 4,
-                    order: 2,
-                    diceConfig: '2d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 4),
-                    level: 5,
-                    order: 3,
-                    diceConfig: '3d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 5),
-                    level: 6,
-                    order: 4,
-                    diceConfig: '4d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 6),
-                    level: 7,
-                    order: 5,
-                    diceConfig: '5d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 7),
-                    level: 8,
-                    order: 6,
-                    diceConfig: '6d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 8),
-                    level: 9,
-                    order: 7,
-                    diceConfig: '7d4'
-                  }
-                ],
-                bonuses: [
-                  {
-                    id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x213, 1),
-                    bonusKind: 'ABILITY_BONUS',
-                    ability: 'SPELLCASTING',
-                    order: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 1),
+                  effectKind: EFFECT_KIND.HEAL,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 2),
+                      level: 3,
+                      order: 1,
+                      diceConfig: '1d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 3),
+                      level: 4,
+                      order: 2,
+                      diceConfig: '2d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 4),
+                      level: 5,
+                      order: 3,
+                      diceConfig: '3d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 5),
+                      level: 6,
+                      order: 4,
+                      diceConfig: '4d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 6),
+                      level: 7,
+                      order: 5,
+                      diceConfig: '5d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 7),
+                      level: 8,
+                      order: 6,
+                      diceConfig: '6d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x212, 8),
+                      level: 9,
+                      order: 7,
+                      diceConfig: '7d4'
+                    }
+                  ],
+                  bonuses: [
+                    {
+                      id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x213, 1),
+                      bonusKind: 'ABILITY_BONUS',
+                      ability: 'SPELLCASTING',
+                      order: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

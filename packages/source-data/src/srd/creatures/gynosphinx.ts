@@ -136,20 +136,23 @@ export const gynosphinx: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(157, 207),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(157, 208),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('SLASHING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8+4'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(157, 207),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(157, 208),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('SLASHING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8+4'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -197,18 +200,21 @@ export const gynosphinx: CreatureAuthored = {
                   groupType: 'SINGLE',
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: '00000000-0005-00d4-0070-009d00000000',
-                    resultKind: 'SINGLE',
-                    outcomes: [
-                      {
-                        id: '00000000-0005-00d5-0070-009d00000000',
-                        effectKind: 'TELEPORT',
-                        targetKind: 'SELF',
-                        destinationKind: 'VISIBLE'
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0005-00d4-0070-009d00000000',
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      outcomes: [
+                        {
+                          id: '00000000-0005-00d5-0070-009d00000000',
+                          effectKind: 'TELEPORT',
+                          targetKind: 'SELF',
+                          destinationKind: 'VISIBLE'
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }

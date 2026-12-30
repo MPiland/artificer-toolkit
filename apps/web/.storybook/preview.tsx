@@ -21,6 +21,7 @@ sb.mock(import('convex/react'))
 sb.mock(import('convex-helpers/react'), { spy: true })
 sb.mock(import('../src/domains/campaigns/vtt/vttSceneRenderer.ts'), { spy: true })
 sb.mock(import('../src/domains/campaigns/components/useOwnedCampaignContent.ts'), { spy: true })
+sb.mock(import('../src/data/contentSnapshots/useContentCatalogue.ts'), { spy: true })
 
 async function unavailableConvexCall(): Promise<never> {
   throw new Error('Convex calls require an explicit Storybook fixture.')

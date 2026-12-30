@@ -22,7 +22,12 @@ export const Route = createFileRoute('/_authed/classes/$classPublicId/$classSlug
     const view = resolveAuthoredDetailView(search, location.pathname)
     const response = classResponseDtoSchema.parse(
       await context.queryClient.ensureQueryData(
-        getClass({ id: params.classPublicId, meta: classDetailMeta, view })
+        getClass({
+          id: params.classPublicId,
+          meta: classDetailMeta,
+          view,
+          campaignId: search.campaignId
+        })
       )
     )
     const draft = response?.draft ?? null
@@ -41,6 +46,7 @@ export const Route = createFileRoute('/_authed/classes/$classPublicId/$classSlug
     ) {
       throw redirect({
         params: buildClassRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true,
         to: '/classes/$classPublicId/$classSlug'
       })
@@ -54,7 +60,13 @@ export const Route = createFileRoute('/_authed/classes/$classPublicId/$classSlug
 function ClassDetailRoute() {
   const { classId, view } = Route.useLoaderData()
   const { classPublicId } = Route.useParams()
-  const { data: response } = useGetClass({ id: classPublicId, meta: classDetailMeta, view })
+  const { campaignId } = Route.useSearch()
+  const { data: response } = useGetClass({
+    id: classPublicId,
+    meta: classDetailMeta,
+    view,
+    campaignId
+  })
 
   return (
     <ClassDetailPage

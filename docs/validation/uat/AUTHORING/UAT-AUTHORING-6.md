@@ -30,7 +30,7 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 7. [ ] **GM:** Add an entry for "Shield +1" with **Use State** Off hand, **Save Draft**, and note the AC again.
 8. [ ] **GM:** Look for any field that sets a fixed Armor Class or an AC note.
 9. [ ] **GM:** Choose **Save Draft** and **Activate**, then add UAT Goblin to an Encounter of The Campaign (see Prerequisites).
-10. [ ] **GM:** In that Encounter, change the instance's shield and watch its AC.
+10. [ ] **GM:** Start that Encounter and choose **Open turn order** at the live table. On the UAT Goblin's row, choose **Equipment · AC** and note the items, the place of each and the Armor Class. Choose **Drop** beside the Shield +1, then **Apply**, and note the Armor Class. In **Add an item** find the Shield +1, set it to **Off hand**, choose **Apply** and note the Armor Class. Then add a two-handed weapon in the **Main hand**, set the Scimitar to **Carried**, choose **Apply** and record the exact message.
 
 ## Expected
 
@@ -39,13 +39,13 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 - Step 5-7: the AC recomputes from what is worn and held: no shield lowers it by 2; the +1 shield raises it by 1 over a plain shield.
 - Step 8: there is no free-text AC field; AC is computed.
 - Step 9: the Encounter creature copies the authored loadout.
-- Step 10: changing or removing the instance's shield changes only that instance's AC, not the authored UAT Goblin.
+- Step 10: the row lists the authored loadout, each item at its authored place. Nothing changes until **Apply**. Dropping the +1 shield lowers the Armor Class by 3, and adding it back in the off hand raises it by 3. The two-handed weapon beside the shield is refused with "A two-handed main-hand item blocks the off hand.", and the instance keeps its items and Armor Class. Only that instance changes: the authored UAT Goblin keeps its loadout and AC.
 
 ## Cross-role check
 
 Run by a second person after the tester finishes, signed in to their own P1 account in their own browser (not part of the tester's run):
 
-- **P1:** In the live table the instance's AC shows the changed value after step 10.
+- **P1:** At the live table, look at the UAT Goblin's row after step 10. P1 sees no Armor Class and no **Equipment** control for it.
 
 ## ACs covered
 

@@ -58,7 +58,7 @@ function frozenDice(frozenGraph: ServerPublishedRuleDefinitionDto) {
 /** The authored outcome of the subject's Effect with this effect kind. */
 function authoredOutcome(effect: EffectAuthored, effectKind: string) {
   const outcome = effect.paths
-    .flatMap((path) => ('resultBlock' in path ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
     .find((candidate) => candidate.effectKind === effectKind)
   if (!outcome) throw new Error(`The Effect authors no ${effectKind}.`)
   return outcome

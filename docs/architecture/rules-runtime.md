@@ -119,6 +119,18 @@ checksum and reseeds development data in the same change, because published grap
 these checksums. Regenerate with `vitest run -u` on that test only. Passive Creature traits compiled by other
 adapter methods (zones, damage grants) are not covered.
 
+### Authored path results (current, RULES-4a; ADR 0043)
+
+Every authored effect path holds its results in `results`, and `selectionKind` says what an entry is: a result
+block (`FIXED`: every block applies, sorted by `order`), a choice option, a roll-table row or a hit-point tier, each
+of which holds `resultBlocks`. `resolvePathResults` in `packages/shared/src/domains/effects/compilers/effect.ts` is
+the only code that reads `results` by `selectionKind` to reach a block; every other reader takes its resolved lists.
+Authoring and display code may branch on the kind to show the choice. The compiled entry shape did not change: a
+later block of one list takes `entryOrder` after the blocks before it. A `REPEAT_SOURCE_PATH` offer embeds the
+authored Effect it repeats, so that copy has the same shape. Per resolved list, at most one block carries a
+`failureMarginRider`, and a `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
+(`checkResolvedResults`, `packages/schema/src/effects/effect.ts`).
+
 ### Effect-action compiler module map (current, RULES-2.T6f)
 
 `systems/dnd5e/effectActionCompiler.ts` compiles an authored Effect and holds the adapter. Its operation registry and
@@ -1214,6 +1226,14 @@ and `afterCurrentHitPoints === 0` (`reducedToZeroGateHolds`), so resistance that
 Gate evidence is checked against the hit points the graph's facts were taken at (`startingHitPoints`), not those left by
 earlier applications. A gate naming no earlier damage group of the path is refused at compile time. Adding the input
 changed every gated v2 graph's checksum once.
+
+A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
+rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks
+the same question as the interpreter through the shared `damageReducedTargetToZero`. A test path's proposal binds the gate
+itself; a nested save band binds it on its gate node, and the excused proposals are those that read the path that node
+hands on and share the named damage's authored path and target. The named damage and every ungated proposal stay owed,
+and nothing is excused once the damage did take the target to 0. Held effects freeze a duration graph, never the gate,
+so turn-effect and spatial receipts need no such exemption.
 
 ### Creature feature attack roll modes near an enemy (current, SPELLS-33.T6d3a, D165)
 
@@ -2590,6 +2610,14 @@ options (ADR 0038); nothing in code names Hide.
   per-viewer unit test in `encounterPlayerProjection.test.ts`, the room test in `nativeRoomHideAction.test.ts` (the GM's commit delta
   has it, a player's messages never do) and the live journey `apps/web/tests/live-backend/encounterHide.ts`.
 
+- **Creature attacks on the GM projection (VTT_UI-8, current).** A GM actor Feature carries `attacks`: the to-hit bonus,
+  the grip where one is authored and every hit damage part (dice and damage type) of each attack Effect, resolved by
+  `creatureFeatureAttacks` (`encounterFeatureActionCapabilityDiscovery.ts`) with the bound weapon's bonuses and the same
+  `creatureDamageExpression` that binds an action's facts. Conditional riders of other Features are not part of it, and
+  `damage` is empty when the source cannot state the whole hit. It is part of the source facts stored by checksum, so a
+  Run projected before the field existed has none until its source facts are rebuilt. The player actor contract has no
+  Features.
+
 ### Condition mechanics (D94, current)
 
 A System's condition-rule-state definition authors what a condition does as data, in its `mechanics`
@@ -2682,8 +2710,14 @@ when its result block is a `SEQUENTIAL` `SEQUENCE` (UUID `resultBlockId`) holdin
 `FOLLOW_UP_SAVE` with `timing ON_TRIGGERS_ONLY`, `repeatTriggers [DAMAGE_TAKEN]`, `onSuccess END` and
 `onFailure CONTINUE`; `repeatingDirectFollowUpSavePlan` compiles it and the held effect owes a repeat save on each
 damage (`planDamageSaveChain`). Dominate Beast, Dominate Monster, Dominate Person, the dryad Fey Charm and the
-succubus Charm author it; the vampire Charm already did. The compiler names none of them, and a timed condition
-without the authored save is still refused. The effect-compile golden lists the five rows that moved from refused.
+succubus Charm author it; the vampire Charm already did. The compiler names none of them. The effect-compile golden lists the five rows that moved from refused.
+
+**Timed save condition with no authored early end (current, RULES-3.T2).** A timed condition on a failed save
+that authors no early end compiles and runs to its duration (ownsTimedSaveCondition): Blinded for 1 minute, or
+Blinded and Deafened together, ends with the last round of the minute, outlasts its source's defeat and ends
+with the Concentration that maintains it. The compiler no longer refuses the shape, so the record answers for a
+printed end it leaves out; `printedAccuracy.test.ts` in `packages/source-data` checks the SRD records against
+the printed text.
 
 **Ruling longer than the turn bound (current, QUALITY-15.T3i and T3i2, D222).** The 14,400-turn bound (D188
 amendment) stays. A timed GM ruling whose authored duration exceeds it (Geas, 30 days) compiles with `campaignMinutes`
@@ -3034,6 +3068,14 @@ the dnd5e effect compiler and run through `RESOLVE_ACTION` as the third action s
   `turnSequence` (every turn start and GM turn move bumps it) reads as unspent, so no refresh ever writes it
   (`encounterAllowanceUsed`, `withEncounterAllowanceUsed`). `START_OF_TURN` allowances stay in `ruleUsage`. A movement reaction's
   move settles mechanics, so neither the Scene undo nor the action undo reverts it and the spent record stays.
+- **Weapon ability defaults** give a Character's weapon attack its ability when the item authors none. The `equipment-modifier` System
+  capability (`withDefaultModifiers`, dnd5e `weaponAbilityDefaults.ts`) runs once in `compileCharacterGrantFoldRuleFacts`, before the grant
+  fold, so the Sheet, the live table, the off-hand rule, attack-ability predicates and damage all read ordinary SOURCE-scoped
+  contributions. It covers `WEAPON` items (a resolved variant has its parent's category and grants) and only weapon attack triggers; the
+  attack's trigger, not the MELEE or RANGED property, decides the domain. The ability rule and its grants are the shared
+  `weaponAbilityModifiers` builder, which imports also author from; a Light weapon's melee damage gets the off-hand clamp below. An ability
+  grant the item authors for an attack domain and roll (attack or damage) replaces the default for that pair. Proficiency still comes only
+  from the item's properties. Creature attacks, spell attacks and unarmed strikes get no default. A System without the capability adds none.
 - **Two-weapon fighting damage (ATTACK-9.T5b, D-pending-attack-9-t5)** adds no feature-specific kind. The damage ability modifier of an
   off-hand bonus attack is the existing `min`/`max` clamp on `resolveAbilityModifierBonus` (`max: 0` keeps a modifier only while negative,
   `min: 0` only while positive; the optional finesse kind accepts the same fields), and the `ATTACK_ACTIVATION` facet predicate (folded to
@@ -3624,6 +3666,17 @@ Creature `qualifiedDamageDefenses` apply only to attacks lacking every bypassing
 without a consumer are rejected at grant validation (see [authoring schema](authoring-schema.md)).
 
 **Creature loadout replacement and the printed attack.** A Creature Feature action binds to its loadout Equipment by attack kind (`triggerCode`) alone: the Feature's own print governs the bound attack's damage and damage type, so a Creature printed with a different damage type than its Equipment's default (the Ogre Zombie's bludgeoning Morningstar) still runs. `replaceActorEquipment` keeps that binding honest: the replacement must keep the attack kind the Feature acts through and, for an entry a Feature action is bound to, the damage types of the Equipment it replaces (`equipmentReplacementKeepsDamageTypes`), so a piercing weapon swaps for another piercing one and a bludgeoning weapon is refused.
+
+**The GM's loadout command (AUTHORING-17).** `REPLACE_CREATURE_EQUIPMENT` changes one instance's loadout in
+one step: `changed` gives existing entries an item and a place, `added` gives new items a place, and
+`droppedLoadoutEntryIds` removes entries. The room applies all of it, then checks the resulting loadout as a
+whole (`creatureLoadoutRefusal`), so moving a shield away and taking a two-handed weapon is one legal command.
+An entry that keeps its item keeps its pin; a new or replaced item is pinned at its current published version.
+The room gives an added entry its id, quantity 1 and no attunement. An entry a Feature action is bound to can
+be carried but not dropped, and a stack can only be carried. These refusals are domain rejections, so the GM
+reads their words; every other failure stays redacted. The GM's actor projection lists the loadout
+(`equipment`, from the actor's source facts) beside `statBlock.armorClass`; the player projection carries
+neither. The turn-order drawer edits that list and never checks hands or computes an armor class itself.
 
 **Creature equipment hands (D107).** A Creature's authored `equipmentLoadout` places each item in
 `MAIN_HAND`, `OFF_HAND`, `CARRIED` or `WORN` (`EQUIPMENT_SLOT_CODES`, `packages/shared` core). One

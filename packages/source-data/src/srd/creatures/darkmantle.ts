@@ -101,28 +101,31 @@ export const darkmantle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(6527, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(6527, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(6527, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(6527, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(6527, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(6527, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(6527, 5),
@@ -131,60 +134,63 @@ export const darkmantle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(6527, 5) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(6527, 5),
-                    effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
-                    heldAtOnce: 1,
-                    modules: [
-                      {
-                        id: S.actionId(6527, 105),
-                        order: 1,
-                        kind: 'SOURCE_ACTION_TARGET_RESTRICTION',
-                        actionEffectIds: [S.actionId(6527, 1)]
-                      },
-                      {
-                        id: S.actionId(6527, 106),
-                        order: 2,
-                        kind: 'SOURCE_ATTACK_ROLL_INFLUENCE',
-                        actionEffectIds: [S.actionId(6527, 1)],
-                        influence: 'ADVANTAGE'
-                      },
-                      { id: S.actionId(6527, 107), order: 3, kind: 'SOURCE_FOLLOWS_TARGET' },
-                      {
-                        id: S.actionId(6527, 108),
-                        order: 4,
-                        kind: 'SOURCE_RELEASE_MOVEMENT_COST',
-                        amount: 5,
-                        unit: S.MEASUREMENT_UNIT_CODE.FEET
-                      },
-                      {
-                        id: S.actionId(6527, 109),
-                        order: 5,
-                        kind: 'ESCAPE_CHECK',
-                        activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-                        checks: {
-                          skillIds: [],
-                          abilityDefinitionIds: [SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH]
+              results: [
+                {
+                  id: S.actionId(6527, 5) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(6527, 5),
+                      effectKind: S.EFFECT_KIND.ACTOR_RELATIONSHIP,
+                      heldAtOnce: 1,
+                      modules: [
+                        {
+                          id: S.actionId(6527, 105),
+                          order: 1,
+                          kind: 'SOURCE_ACTION_TARGET_RESTRICTION',
+                          actionEffectIds: [S.actionId(6527, 1)]
                         },
-                        dc: { kind: 'FIXED', value: 13 },
-                        actorKinds: ['TARGET', 'CREATURE_WITHIN_REACH']
-                      },
-                      {
-                        id: S.actionId(6527, 110),
-                        order: 6,
-                        kind: 'CONDITIONAL_TARGET_STATE',
-                        whenResolvedAttackD20Mode: 'ADVANTAGE',
-                        conditionIds: [conditionTypeId('BLINDED')],
-                        capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
-                      }
-                    ]
-                  }
-                ]
-              }
+                        {
+                          id: S.actionId(6527, 106),
+                          order: 2,
+                          kind: 'SOURCE_ATTACK_ROLL_INFLUENCE',
+                          actionEffectIds: [S.actionId(6527, 1)],
+                          influence: 'ADVANTAGE'
+                        },
+                        { id: S.actionId(6527, 107), order: 3, kind: 'SOURCE_FOLLOWS_TARGET' },
+                        {
+                          id: S.actionId(6527, 108),
+                          order: 4,
+                          kind: 'SOURCE_RELEASE_MOVEMENT_COST',
+                          amount: 5,
+                          unit: S.MEASUREMENT_UNIT_CODE.FEET
+                        },
+                        {
+                          id: S.actionId(6527, 109),
+                          order: 5,
+                          kind: 'ESCAPE_CHECK',
+                          activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
+                          checks: {
+                            skillIds: [],
+                            abilityDefinitionIds: [SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH]
+                          },
+                          dc: { kind: 'FIXED', value: 13 },
+                          actorKinds: ['TARGET', 'CREATURE_WITHIN_REACH']
+                        },
+                        {
+                          id: S.actionId(6527, 110),
+                          order: 6,
+                          kind: 'CONDITIONAL_TARGET_STATE',
+                          whenResolvedAttackD20Mode: 'ADVANTAGE',
+                          conditionIds: [conditionTypeId('BLINDED')],
+                          capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -212,7 +218,7 @@ export const darkmantle: CreatureAuthored = {
             kind: 'ACTION' as const,
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
-              code: S.ACTIVATION_CODE.BONUS_ACTION,
+              code: S.ACTIVATION_CODE.ACTION,
               amount: 1
             },
             range: { id: S.actionId(6527, 8), rangeKind: S.RANGE_KIND.SELF },
@@ -230,26 +236,29 @@ export const darkmantle: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(6527, 9) + '__result',
-                resultKind: 'SINGLE' as const,
-                duration: {
-                  id: S.actionId(6527, 12),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 10
-                },
-                maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
-                outcomes: [
-                  {
-                    id: S.actionId(6527, 13),
-                    effectKind: S.EFFECT_KIND.MANIFEST,
-                    manifestKind: MANIFEST_KIND.ZONE,
-                    attachmentKind: 'SOURCE' as const,
-                    label: 'Darkness Aura',
-                    shape: darknessAuraShape(14)
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(6527, 9) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  duration: {
+                    id: S.actionId(6527, 12),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 10
+                  },
+                  maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
+                  outcomes: [
+                    {
+                      id: S.actionId(6527, 13),
+                      effectKind: S.EFFECT_KIND.MANIFEST,
+                      manifestKind: MANIFEST_KIND.ZONE,
+                      attachmentKind: 'SOURCE' as const,
+                      label: 'Darkness Aura',
+                      shape: darknessAuraShape(14)
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -40,7 +40,9 @@ export const RulesAndAutomation: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const page = within(canvasElement.ownerDocument.body)
-    await expect(await canvas.findByLabelText('Game System')).toHaveValue(srdSystemRecord.label)
+    await expect(await canvas.findByLabelText('Game System', {}, { timeout: 10_000 })).toHaveValue(
+      srdSystemRecord.label
+    )
     await expect(await canvas.findByText(/^Entries \d+ \/ 150$/)).toBeVisible()
     await expect(await canvas.findByLabelText(/Primary Rules Catalogue/i)).toHaveValue(
       SRD_RULES_CATALOGUE.label

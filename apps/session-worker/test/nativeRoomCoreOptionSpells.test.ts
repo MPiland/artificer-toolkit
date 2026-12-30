@@ -772,13 +772,13 @@ describe('room free cast-turn repeat (SPELLS-4.T2v2a3b)', () => {
     const spell = structuredClone(flameBlade)
     const path = spell.effects?.[0]?.paths?.[0]
     const offer =
-      path?.selectionKind === 'FIXED' ? path.resultBlock.lifecycle?.effectOffers?.[0] : undefined
+      path?.selectionKind === 'FIXED' ? path.results[0]!.lifecycle?.effectOffers?.[0] : undefined
     if (!offer) throw new Error('Flame Blade must offer a repeat.')
     offer.castTurnUse = 'FREE_ONCE'
     return spell
   }
 
-  it('attacks once free on the cast turn, then charges the Action the cast spent, and never again later', async () => {
+  it('attacks once free on the cast turn, then charges the Action, and never free again later', async () => {
     const spell = freeOnceFlameBlade()
     const room = await actionRoom({
       rolls: [18],
@@ -791,7 +791,7 @@ describe('room free cast-turn repeat (SPELLS-4.T2v2a3b)', () => {
     const cast = await room.startAction(CHARACTER_ACTOR_ID, RANGE)
     expect(cast.answer.type, JSON.stringify(cast.answer)).toBe('COMMAND_COMMITTED')
 
-    // The cast spent the Action, yet the first attack this turn is free.
+    // The cast took the Bonus Action; the first attack this turn is free.
     const [free] = (await room.actionChoices()).effectOffers
     expect(free).toMatchObject({ kind: 'REPEAT_SOURCE_PATH', activation: 'FREE' })
     if (free?.kind !== 'REPEAT_SOURCE_PATH') throw new Error('Expected the repeat offer.')
@@ -800,13 +800,21 @@ describe('room free cast-turn repeat (SPELLS-4.T2v2a3b)', () => {
     await settlePendingAction(room)
     expect(await appliedDamage(room, attack.command.commandId)).toEqual([[3, damageTypeId('FIRE')]])
 
-    // The second attack this turn costs the Action, which the cast already spent.
+    // The second attack this turn costs the Action, which the Bonus Action cast left unspent.
     const [charged] = (await room.actionChoices()).effectOffers
     expect(charged).toMatchObject({ activation: 'ACTION' })
-    expect(JSON.stringify(charged?.warnings)).toContain('ACTION_ECONOMY_UNAVAILABLE')
+    expect(JSON.stringify(charged?.warnings)).not.toContain('ACTION_ECONOMY_UNAVAILABLE')
     const second = await room.startAction(WOLF_ID, RANGE, null, null, free.actionId)
-    expect(second.answer).toMatchObject({ type: 'COMMAND_REJECTED', reason: 'RULE_WARNINGS' })
-    expect(JSON.stringify(second.answer)).toContain('ACTION_ECONOMY_UNAVAILABLE')
+    expect(second.answer.type, JSON.stringify(second.answer)).toBe('COMMAND_COMMITTED')
+    await settlePendingAction(room)
+
+    // A third attack finds the Action spent.
+    const [spent] = (await room.actionChoices()).effectOffers
+    expect(spent).toMatchObject({ activation: 'ACTION' })
+    expect(JSON.stringify(spent?.warnings)).toContain('ACTION_ECONOMY_UNAVAILABLE')
+    const third = await room.startAction(WOLF_ID, RANGE, null, null, free.actionId)
+    expect(third.answer).toMatchObject({ type: 'COMMAND_REJECTED', reason: 'RULE_WARNINGS' })
+    expect(JSON.stringify(third.answer)).toContain('ACTION_ECONOMY_UNAVAILABLE')
 
     // On the caster's next turn the attack costs its Action like any other.
     await room.advanceTurn()
@@ -1091,14 +1099,16 @@ describe('room Spiritual Weapon (SPELLS-4.T2v2a3d)', () => {
           path.selectionKind === 'FIXED'
             ? {
                 ...path,
-                resultBlock: {
-                  ...path.resultBlock,
-                  outcomes: path.resultBlock.outcomes.map((outcome) =>
-                    outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON'
-                      ? { ...outcome, turnTiming: 'OWN_INITIATIVE' as const }
-                      : outcome
-                  )
-                }
+                results: [
+                  {
+                    ...path.results[0]!,
+                    outcomes: path.results[0]!.outcomes.map((outcome) =>
+                      outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON'
+                        ? { ...outcome, turnTiming: 'OWN_INITIATIVE' as const }
+                        : outcome
+                    )
+                  }
+                ]
               }
             : path
         )
@@ -1462,7 +1472,7 @@ describe('room Arcane Hand (SPELLS-4.T2v2b)', () => {
 describe('room Find Familiar (SPELLS-34.T3a)', () => {
   const summonOutcome = findFamiliar.effects
     ?.flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((outcome) => outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON')
   const catForm =
     summonOutcome?.effectKind === 'MANIFEST'
@@ -1633,7 +1643,7 @@ describe('room multi-creature Conjure (SPELLS-35.T7)', () => {
   const forms = (() => {
     const outcome = conjureAnimals.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
         (candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON'
       )
@@ -1853,7 +1863,7 @@ describe('room Animate Objects (QUALITY-15.T3x2)', () => {
   const forms = (() => {
     const outcome = animateObjects.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
         (candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON'
       )
@@ -1937,7 +1947,7 @@ describe('room per-slot summon counts (QUALITY-15.T3x2c)', () => {
   const summonForms = (spell: typeof conjureAnimals | typeof animateObjects) => {
     const outcome = spell.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
         (candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON'
       )
@@ -2176,7 +2186,7 @@ describe('room Conjure Fey (QUALITY-15.T3x)', () => {
   it('keeps the creature when the caster’s Concentration breaks, released from its owner and hostile', async () => {
     const outcome = conjureFey.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find((candidate) => candidate.effectKind === 'MANIFEST')
     const wolfForm =
       outcome?.effectKind === 'MANIFEST'
@@ -2238,7 +2248,7 @@ describe('room Conjure Fey (QUALITY-15.T3x)', () => {
 function summonForms(spell: typeof findSteed) {
   const outcome = spell.effects
     ?.flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON')
   return outcome?.effectKind === 'MANIFEST' ? (outcome.forms ?? []) : []
 }
@@ -2703,7 +2713,7 @@ describe('room Goodberry (SPELLS-4.T2n3)', () => {
   it('ends when its last berry is fed', async () => {
     const oneBerry = structuredClone(goodberry)
     const path = oneBerry.effects?.[0]?.paths?.[0]
-    const lifecycle = path?.selectionKind === 'FIXED' ? path.resultBlock.lifecycle : undefined
+    const lifecycle = path?.selectionKind === 'FIXED' ? path.results[0]!.lifecycle : undefined
     if (!lifecycle) throw new Error('Goodberry must count its berries.')
     lifecycle.uses = 1
     const room = await goodberryRoom(oneBerry)

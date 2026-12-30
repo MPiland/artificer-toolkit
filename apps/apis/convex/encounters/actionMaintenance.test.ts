@@ -16,7 +16,8 @@ import {
 } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
+import { wolf as srdWolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
+import { withoutFollowUpSaves } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import {
   SRD_ACTION_ALLOWANCE_DEFINITION_ID,
   SRD_RULE_STATE_DEFINITIONS
@@ -50,6 +51,8 @@ import {
 
 useLocalRoomWorker()
 
+/** The maintained actions reshape the Bite into one result, so they start from its damage alone. */
+const wolf = withoutFollowUpSaves(srdWolf)
 const creatureId = '00000000-0000-4000-8000-0000000008e0'
 const featureId = '00000000-0000-4000-8000-0000000008e1'
 const effectId = '00000000-0000-4000-8000-0000000008e2'
@@ -110,43 +113,45 @@ function maintainedCreature(
                       }
                     },
               paths: effect.paths?.slice(0, 1).map((path) =>
-                !('resultBlock' in path)
+                path.selectionKind !== 'FIXED'
                   ? path
                   : {
                       ...path,
                       pathCode: kind === 'HEAL' ? ('ON_USE' as const) : ('ON_SAVE_FAIL' as const),
-                      resultBlock: {
-                        ...path.resultBlock,
-                        id: '00000000-0000-4000-8000-0000000008e4',
-                        maintenanceDefinitionId,
-                        duration: {
-                          id: '00000000-0000-4000-8000-0000000008e5',
-                          durationKind: 'ROUND' as const,
-                          amount: 3
-                        },
-                        lifecycle: { recurringKind: 'START_OF_TURN' as const },
-                        outcomes:
-                          kind === 'HEAL'
-                            ? [
-                                {
-                                  id: '00000000-0000-4000-8000-0000000008e6',
-                                  effectKind: 'HEAL' as const,
-                                  valueKind: 'FIXED' as const,
-                                  scalingKind: 'NONE' as const,
-                                  amount: 1
-                                }
-                              ]
-                            : [
-                                {
-                                  id: '00000000-0000-4000-8000-0000000008e7',
-                                  effectKind: 'DAMAGE' as const,
-                                  damageTypeId: slashing.id,
-                                  valueKind: 'FIXED' as const,
-                                  scalingKind: 'NONE' as const,
-                                  amount: 1
-                                }
-                              ]
-                      }
+                      results: [
+                        {
+                          ...path.results[0],
+                          id: '00000000-0000-4000-8000-0000000008e4',
+                          maintenanceDefinitionId,
+                          duration: {
+                            id: '00000000-0000-4000-8000-0000000008e5',
+                            durationKind: 'ROUND' as const,
+                            amount: 3
+                          },
+                          lifecycle: { recurringKind: 'START_OF_TURN' as const },
+                          outcomes:
+                            kind === 'HEAL'
+                              ? [
+                                  {
+                                    id: '00000000-0000-4000-8000-0000000008e6',
+                                    effectKind: 'HEAL' as const,
+                                    valueKind: 'FIXED' as const,
+                                    scalingKind: 'NONE' as const,
+                                    amount: 1
+                                  }
+                                ]
+                              : [
+                                  {
+                                    id: '00000000-0000-4000-8000-0000000008e7',
+                                    effectKind: 'DAMAGE' as const,
+                                    damageTypeId: slashing.id,
+                                    valueKind: 'FIXED' as const,
+                                    scalingKind: 'NONE' as const,
+                                    amount: 1
+                                  }
+                                ]
+                        }
+                      ]
                     }
               )
             }))

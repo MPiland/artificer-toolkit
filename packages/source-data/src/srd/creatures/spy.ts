@@ -2,6 +2,7 @@ import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import { SRD_BASIC_ACTION_IDS } from '../basicActions.js'
 import { standingGrantedActionsEffect } from '../srd-effect-builders.js'
 import * as S from './shared.js'
+import { sneakAttackEffects } from './sneakAttack.js'
 
 export const spy: CreatureAuthored = {
   id: S.CREATURE_IDS.SPY,
@@ -84,7 +85,7 @@ export const spy: CreatureAuthored = {
       label: 'Sneak Attack (1/Turn)',
       description:
         "Sneak Attack (1/Turn). The spy deals an extra 7 (2d6) damage when it hits a target with a weapon attack and has advantage on the attack roll, or when the target is within 5 feet of an ally of the spy that isn't incapacitated and the spy doesn't have disadvantage on the attack roll.",
-      effects: S.sneakAttackEffects(261, 230, '2d6'),
+      effects: sneakAttackEffects(261, 230, '2d6'),
       order: 2
     },
     {
@@ -136,20 +137,23 @@ export const spy: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(261, 209),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(261, 210),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(261, 209),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(261, 210),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -189,20 +193,23 @@ export const spy: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(261, 214),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(261, 215),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(261, 214),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(261, 215),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

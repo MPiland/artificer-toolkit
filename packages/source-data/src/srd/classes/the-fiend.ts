@@ -180,52 +180,55 @@ export const theFiend: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.CHOICE,
               originKind: 'SOURCE',
               selectionKind: 'CHOICE',
-              options: SRD_DAMAGE_TYPES.map(({ id: damageTypeId, label }, index) => ({
+              results: SRD_DAMAGE_TYPES.map(({ id: damageTypeId, label }, index) => ({
                 id: classRowId(W, 25, index + 1),
                 order: index + 1,
                 label,
                 description: `Resistance to ${label.toLowerCase()} damage until you choose a different one; magical and silvered weapons ignore it.`,
-                resultBlock: {
-                  id: `${classRowId(W, 26, index + 1)}__result`,
-                  resultKind: 'SEQUENCE',
-                  duration: {
-                    id: classRowId(W, 27, index + 1),
-                    durationKind: DURATION_KIND.UNTIL_DISPELLED
-                  },
-                  outcomes: [
-                    {
-                      id: classRowId(W, 28, index + 1),
-                      effectKind: EFFECT_KIND.END_EFFECTS,
-                      scope: 'ALL',
-                      selectors: [{ kind: 'SAME_EFFECT' }]
+                resultBlocks: [
+                  {
+                    id: `${classRowId(W, 26, index + 1)}__result`,
+                    order: 1,
+                    resultKind: 'SEQUENCE',
+                    duration: {
+                      id: classRowId(W, 27, index + 1),
+                      durationKind: DURATION_KIND.UNTIL_DISPELLED
                     },
-                    {
-                      id: classRowId(W, 29, index + 1),
-                      effectKind: EFFECT_KIND.APPLY_GRANT,
-                      grants: {
-                        modifiers: [
-                          {
-                            id: classRowId(W, 30, index + 1),
-                            grantKind: GRANT_KIND.MODIFIER_GRANT,
-                            valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
-                            domain: {},
-                            modifierKind: MODIFIER_KIND.ADD_OPTION,
-                            scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: {
-                              damageTypeId,
-                              bypassedBy: [
-                                DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL,
-                                DAMAGE_DEFENSE_BYPASS_CODE.SILVERED
-                              ]
-                            },
-                            order: 1
-                          }
-                        ]
+                    outcomes: [
+                      {
+                        id: classRowId(W, 28, index + 1),
+                        effectKind: EFFECT_KIND.END_EFFECTS,
+                        scope: 'ALL',
+                        selectors: [{ kind: 'SAME_EFFECT' }]
+                      },
+                      {
+                        id: classRowId(W, 29, index + 1),
+                        effectKind: EFFECT_KIND.APPLY_GRANT,
+                        grants: {
+                          modifiers: [
+                            {
+                              id: classRowId(W, 30, index + 1),
+                              grantKind: GRANT_KIND.MODIFIER_GRANT,
+                              valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
+                              domain: {},
+                              modifierKind: MODIFIER_KIND.ADD_OPTION,
+                              scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                              selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                              payload: {
+                                damageTypeId,
+                                bypassedBy: [
+                                  DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL,
+                                  DAMAGE_DEFENSE_BYPASS_CODE.SILVERED
+                                ]
+                              },
+                              order: 1
+                            }
+                          ]
+                        }
                       }
-                    }
-                  ]
-                }
+                    ]
+                  }
+                ]
               }))
             }
           ]

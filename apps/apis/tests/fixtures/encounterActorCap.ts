@@ -17,7 +17,7 @@ import { setAutoRollDice } from './rollPreferences'
 import {
   importSeededSrdCreatureSenses,
   seededSrdPinnedSources,
-  srdWolf as wolf
+  plainWolf as wolf
 } from './srdCreatures'
 
 /**

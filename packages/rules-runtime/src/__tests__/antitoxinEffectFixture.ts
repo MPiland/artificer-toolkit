@@ -46,14 +46,16 @@ export function grantOnly(
     ...effect,
     paths: effect.paths.flatMap((path) =>
       path.selectionKind === 'FIXED' &&
-      path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT')
+      path.results[0].outcomes.some((outcome) => outcome.effectKind === 'APPLY_GRANT')
         ? [
             {
               ...path,
-              resultBlock: {
-                ...path.resultBlock,
-                lifecycle: { ...path.resultBlock.lifecycle, ...lifecycle }
-              }
+              results: [
+                {
+                  ...path.results[0],
+                  lifecycle: { ...path.results[0].lifecycle, ...lifecycle }
+                }
+              ]
             }
           ]
         : []
@@ -223,32 +225,34 @@ export function speedFractionEffect(input: {
     effect: {
       ...effect,
       paths: effect.paths.map((path) =>
-        'resultBlock' in path
+        path.selectionKind === 'FIXED'
           ? {
               ...path,
-              resultBlock: {
-                ...path.resultBlock,
-                outcomes: path.resultBlock.outcomes.map((outcome) =>
-                  outcome.effectKind === 'APPLY_GRANT'
-                    ? {
-                        ...outcome,
-                        grants: {
-                          ...outcome.grants,
-                          modifiers: outcome.grants.modifiers?.map(
-                            (modifier) =>
-                              ({
-                                ...modifier,
-                                domain:
-                                  input.speedId === undefined ? {} : { speedId: input.speedId },
-                                modifierKind: 'MULTIPLY',
-                                payload: input.fraction
-                              }) as typeof modifier
-                          )
+              results: [
+                {
+                  ...path.results[0],
+                  outcomes: path.results[0].outcomes.map((outcome) =>
+                    outcome.effectKind === 'APPLY_GRANT'
+                      ? {
+                          ...outcome,
+                          grants: {
+                            ...outcome.grants,
+                            modifiers: outcome.grants.modifiers?.map(
+                              (modifier) =>
+                                ({
+                                  ...modifier,
+                                  domain:
+                                    input.speedId === undefined ? {} : { speedId: input.speedId },
+                                  modifierKind: 'MULTIPLY',
+                                  payload: input.fraction
+                                }) as typeof modifier
+                            )
+                          }
                         }
-                      }
-                    : outcome
-                )
-              }
+                      : outcome
+                  )
+                }
+              ]
             }
           : path
       )
@@ -290,7 +294,7 @@ function breathGrantEffect(input: {
   const grants = input.creature.features
     ?.flatMap((feature) => feature.effects ?? [])
     .flatMap((effect) => effect.paths)
-    .flatMap((path) => ('resultBlock' in path ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
     .flatMap((outcome) => (outcome.effectKind === 'APPLY_GRANT' ? [outcome.grants] : []))[0]
   const mockery = viciousMockery.effects?.[0]
   if (!grants || !mockery) throw new Error(`The ${input.sourceLabel} grants are not authored.`)
@@ -301,15 +305,17 @@ function breathGrantEffect(input: {
       {
         ...mockery,
         paths: mockery.paths.map((path) =>
-          'resultBlock' in path
+          path.selectionKind === 'FIXED'
             ? {
                 ...path,
-                resultBlock: {
-                  ...path.resultBlock,
-                  outcomes: path.resultBlock.outcomes.map((outcome) =>
-                    outcome.effectKind === 'APPLY_GRANT' ? { ...outcome, grants } : outcome
-                  )
-                }
+                results: [
+                  {
+                    ...path.results[0],
+                    outcomes: path.results[0].outcomes.map((outcome) =>
+                      outcome.effectKind === 'APPLY_GRANT' ? { ...outcome, grants } : outcome
+                    )
+                  }
+                ]
               }
             : path
         )
@@ -344,12 +350,12 @@ export function protectionFromEnergyChoice(energyLabel: string): EffectAuthored 
   const choice = effect?.paths[0]
   if (!effect || choice?.selectionKind !== 'CHOICE')
     throw new Error('Protection from Energy has no energy choice.')
-  const option = choice.options.find(({ label }) => label === energyLabel)
+  const option = choice.results.find(({ label }) => label === energyLabel)
   if (!option) throw new Error(`No ${energyLabel} option.`)
-  const { options: _options, ...path } = choice
+  const { results: _results, ...path } = choice
   return {
     ...effect,
-    paths: [{ ...path, selectionKind: 'FIXED', resultBlock: option.resultBlock }]
+    paths: [{ ...path, selectionKind: 'FIXED', results: option.resultBlocks }]
   }
 }
 

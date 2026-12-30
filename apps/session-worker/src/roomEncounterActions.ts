@@ -28,7 +28,10 @@ import {
 } from './nativeEncounterActionPersistence.js'
 import { buildNativeLiveEncounterCounteredCastCommitInput } from './nativeEncounterCastReaction.js'
 import { buildNativeLiveEncounterGatedActionCommitInput } from './nativeEncounterIncomingGate.js'
-import { persistRoomEncounterCheckAction } from './roomEncounterBasicActions.js'
+import {
+  persistRoomEncounterCheckAction,
+  readRunCharacterIds
+} from './roomEncounterBasicActions.js'
 import { persistRoomEncounterContest } from './roomEncounterContest.js'
 import type { MovementSettlementContext } from './roomMovementSettlementCallbacks.js'
 import { roomLiveCaptureReads } from './roomLiveCaptureReads.js'
@@ -125,9 +128,8 @@ export async function executeRoomEncounterAction(input: {
             : plan.kind === 'GATED'
               ? buildNativeLiveEncounterGatedActionCommitInput(scope, plan)
               : buildNativeLiveEncounterActionCommitInput(scope, plan)
-  const ids = new Set(
-    plan.prepared.actors.flatMap((actor) => (actor.kind === 'CHARACTER' ? [actor.sourceId] : []))
-  )
+  // The plan holds only the actors in play; the fence covers every Character the Run names.
+  const ids = await readRunCharacterIds(ctx, scope.encounterId)
   for (const request of 'maintenanceOwners' in captured ? captured.maintenanceOwners : [])
     if (request.owner.kind === 'CHARACTER') ids.add(request.owner.characterId)
   const revisions = observed.filter(

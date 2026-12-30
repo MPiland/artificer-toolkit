@@ -38,19 +38,22 @@ export const potionOfHealing: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: S.equipmentChildId(S.equipId(164), 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(164), 0x212, 1),
-                effectKind: S.EFFECT_KIND.HEAL,
-                valueKind: 'DICE',
-                scalingKind: S.SCALING.NONE,
-                diceConfig: '2d4+2'
-              }
-            ]
-          }
+          results: [
+            {
+              id: S.equipmentChildId(S.equipId(164), 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(164), 0x212, 1),
+                  effectKind: S.EFFECT_KIND.HEAL,
+                  valueKind: 'DICE',
+                  scalingKind: S.SCALING.NONE,
+                  diceConfig: '2d4+2'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

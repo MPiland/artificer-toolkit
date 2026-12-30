@@ -22,7 +22,7 @@ const groupSize = (value: number) => (value >= 2 ? 1 : value >= 1 ? 2 : value >=
 function forms(spell: SpellAuthored) {
   const outcome = spell.effects
     ?.flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
     .find((candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON')
   if (outcome?.effectKind !== 'MANIFEST') throw new Error(`${spell.label} has no summon.`)
   return outcome.forms ?? []

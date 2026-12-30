@@ -94,9 +94,9 @@ function placedZoneOf(spell: SpellAuthored) {
   const path = spell.effects?.[0]?.paths[0]
   const outcome = (
     path?.selectionKind === 'FIXED'
-      ? path.resultBlock
+      ? path.results[0]
       : path?.selectionKind === 'CHOICE'
-        ? path.options[0]?.resultBlock
+        ? path.results[0]?.resultBlocks[0]
         : undefined
   )?.outcomes[0]
   if (outcome?.effectKind !== 'MANIFEST' || outcome.manifestKind !== 'ZONE')

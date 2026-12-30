@@ -79,20 +79,23 @@ export const sunburst: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SUNBURST, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SUNBURST, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('RADIANT'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig: '12d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SUNBURST, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SUNBURST, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('RADIANT'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '12d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.SUNBURST, 0x215, 1),
@@ -101,35 +104,38 @@ export const sunburst: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SUNBURST, 0x21b, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SUNBURST, 0x216, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SUNBURST, 0x217, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('BLINDED')
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SUNBURST, 0x21b, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SUNBURST, 0x216, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.SUNBURST, 0x218, 1),
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END' as const,
-                savingThrow: {
-                  id: spellChildId(SPELL_IDS.SUNBURST, 0x219, 1),
-                  dcMethod: 'SOURCE_SAVE_DC' as const,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SUNBURST, 0x217, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('BLINDED')
                 },
-                attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                onSuccess: { kind: 'END' as const },
-                onFailure: { kind: 'CONTINUE' as const }
-              }
-            ]
-          }
+                {
+                  id: spellChildId(SPELL_IDS.SUNBURST, 0x218, 1),
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END' as const,
+                  savingThrow: {
+                    id: spellChildId(SPELL_IDS.SUNBURST, 0x219, 1),
+                    dcMethod: 'SOURCE_SAVE_DC' as const,
+                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+                  },
+                  attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                  onSuccess: { kind: 'END' as const },
+                  onFailure: { kind: 'CONTINUE' as const }
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.SUNBURST, 0x214, 1),
@@ -138,21 +144,24 @@ export const sunburst: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SUNBURST, 0x214, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SUNBURST, 0x214, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('RADIANT'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig: '12d6',
-                multiplier: 0.5
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SUNBURST, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SUNBURST, 0x214, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('RADIANT'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '12d6',
+                  multiplier: 0.5
+                }
+              ]
+            }
+          ]
         }
       ]
     }

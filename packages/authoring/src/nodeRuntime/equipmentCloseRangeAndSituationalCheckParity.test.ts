@@ -40,7 +40,7 @@ function attackRange(equipment: EquipmentAuthored) {
 /** The check grant's one modifier, for a variant to change. */
 function checkModifier(equipment: EquipmentAuthored) {
   const path = equipment.effects?.[0]?.paths[0]
-  const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   const modifier = outcome?.effectKind === 'APPLY_GRANT' ? outcome.grants.modifiers?.[0] : undefined
   if (modifier?.valueDomainCode !== 'ABILITY_CHECK')
     throw new Error('The item must grant one ability check modifier.')

@@ -49,6 +49,7 @@ const optionalChoices = makeFunctionReference<
 
 const disarmSceneMap = { width: 400, height: 200 }
 const disarmTargetPosition = { x: 150, y: 50 }
+const disarmTargetTokenLabel = 'Disarm defender'
 
 export type EncounterDisarmBrowserFixture = {
   /** The presented Scene: its map size and the defender token's center, in map pixels. */
@@ -60,6 +61,8 @@ export type EncounterDisarmBrowserFixture = {
   }
   action: EncounterActionChoiceDto
   targetLabel: string
+  /** The defender's map token, which names its hover card. */
+  targetTokenLabel: string
   optionalChoices: EncounterOptionalActionChoicesDto
   command: ResolveEncounterActionInputDto
 }
@@ -275,7 +278,6 @@ export async function verifyEncounterDisarm({
             position: { x: 50, y: 50 },
             rotationDegrees: 0,
             senses: [],
-            vision: null,
             width: 100
           },
           {
@@ -284,19 +286,12 @@ export async function verifyEncounterDisarm({
             controlledByUserIds: [playerUserId],
             height: 100,
             hidden: false,
-            label: 'Disarm defender',
+            label: disarmTargetTokenLabel,
             locked: false,
             position: disarmTargetPosition,
             rotationDegrees: 0,
             senses: [],
-            width: 100,
-            vision: {
-              enabled: true,
-              brightRange: 10,
-              dimRange: 0,
-              angleDegrees: 360,
-              directionDegrees: 0
-            }
+            width: 100
           }
         ]
       }
@@ -721,6 +716,7 @@ export async function verifyEncounterDisarm({
         scene,
         action,
         targetLabel: target.label,
+        targetTokenLabel: disarmTargetTokenLabel,
         optionalChoices: descriptor,
         command
       },

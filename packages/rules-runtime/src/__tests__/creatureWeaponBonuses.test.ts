@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { featureActionMechanic } from '../encounterFeatureActionCapabilityDiscovery.js'
 import { discoverEncounterFeatureActions } from '../encounterFeatureActionCapabilityDiscoveryRegistry.js'
 import { resolveDnd5eCreatureWeaponBonuses } from '../systems/dnd5e/creatureFeatureGrantFold.js'
-import { resolveCreatureDamageExpression } from '../systems/dnd5e/effectActionCompiler.js'
+import { resolveCreatureDamageExpression } from '../systems/dnd5e/creatureDamageExpression.js'
 import { damageExpression, evaluateSrdCharacter, itemAction } from '../testing/dnd5eSrdCharacter.js'
 import { creatureFeature, srdCreatureActor, testUuid } from '../testing/dnd5eSrdEncounter.js'
 

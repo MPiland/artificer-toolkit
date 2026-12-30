@@ -66,26 +66,29 @@ export const conjureCelestial: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONJURE_CELESTIAL, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CONJURE_CELESTIAL, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONJURE_CELESTIAL, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                // The celestial has its own initiative and turns (D200). The 9th-level slot's
-                // challenge rating 5 (Unicorn) is not offered: no form scales with the slot yet.
-                turnTiming: 'OWN_INITIATIVE',
-                forms: conjuredCreatureForms(SPELL_IDS.CONJURE_CELESTIAL, celestialForms)
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONJURE_CELESTIAL, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CONJURE_CELESTIAL, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONJURE_CELESTIAL, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  // The celestial has its own initiative and turns (D200). The 9th-level slot's
+                  // challenge rating 5 (Unicorn) is not offered: no form scales with the slot yet.
+                  turnTiming: 'OWN_INITIATIVE',
+                  forms: conjuredCreatureForms(SPELL_IDS.CONJURE_CELESTIAL, celestialForms)
+                }
+              ]
+            }
+          ]
         }
       ]
     }

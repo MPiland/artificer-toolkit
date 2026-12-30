@@ -101,9 +101,11 @@ Foundry is the baseline. The goal is a smoother experience, with no module syste
      ends closer to the source of a condition forbidding it (Frightened) is a rule warning with
      "Do it anyway" (amended 2026-10-16 by D134). A creature that must Dash away from the source of its
      condition (Fear) gets the same warning (`CONDITION_SOURCE_FLEE`) for an Action other than Dash.
-   - Fog of war is opt-in per Scene. With fog off, players see every non-hidden token, wall, door and
-     light, as in Foundry without token vision. With fog on, the existing shared-party or per-player
-     exploration model applies.
+   - Fog of war is opt-in per Scene. With fog off, players see the whole map: every wall, door and
+     light that is not hidden, and every token except a creature their characters cannot see in
+     darkness. With fog on, walls block the view and the shared-party or per-player exploration model
+     applies, clearing only ground a character can see by light or by a sense. Tokens have no sight
+     settings (amended 2026-12-28 by D239).
    - Targeting creatures a player can't see (amended 2026-10-16 by D131):
      - Players target only tokens or the Encounter target list. There is no attack on a map square
        and no guessing where an unseen creature is.

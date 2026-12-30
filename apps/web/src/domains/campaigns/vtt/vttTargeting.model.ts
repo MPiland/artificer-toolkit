@@ -20,6 +20,9 @@ interface TargetingActor {
   unseenReason?: EncounterPlayerProjectionDto['actors'][number]['unseenReason']
 }
 
+/** The width of the side list that covers the map's end edge while targets are picked. */
+export const TARGETING_DRAWER_REM = 28
+
 /** The action the caster is picking a target for. */
 export interface VttTargetingRequest {
   /** Null for a held effect's offer, which has no action to read attack modifiers for. */

@@ -26,10 +26,11 @@ const TOKEN_ATTACHMENTS: ReadonlySet<string | null> = new Set([
  * The light an actor sheds around itself: the farthest-reaching light it carries as a MANIFEST
  * OBJECT, the same authored light a torch or the Light spell carries. A Creature carries it from its
  * passive Features; any actor carries it from the object manifestations its active effects hold
- * (Light cast on it). A shaped light, such as a lantern's cone, is not a light around the token.
+ * (Light cast on it). A shaped light, such as a lantern's cone, is not a light around the token. A
+ * null actor is a Character outside any Encounter.
  */
 export function actorEmittedLight(
-  actor: LightActor,
+  actor: LightActor | null,
   activeEffects: readonly ActiveRuleEffectRecord[]
 ): SceneActorVision['light'] {
   let bright = 0
@@ -41,7 +42,7 @@ export function actorEmittedLight(
     bright = Math.max(bright, brightFeet)
     dim = Math.max(dim, brightFeet + lengthMeasurementInFeet(light.dimAdditional))
   }
-  if (actor.kind === 'CREATURE')
+  if (actor?.kind === 'CREATURE')
     for (const feature of snapshotFeatures(actor))
       for (const effect of feature.effects ?? []) {
         if (effect.invocation.kind !== 'PASSIVE') continue

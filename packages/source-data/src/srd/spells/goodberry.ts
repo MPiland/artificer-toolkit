@@ -66,35 +66,38 @@ export const goodberry: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GOODBERRY, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GOODBERRY, 0x213, 1),
-              durationKind: DURATION_KIND.DAY,
-              amount: 1
-            },
-            // The ten berries: each one fed as an action heals 1 hit point and spends a use.
-            lifecycle: {
-              uses: 10,
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GOODBERRY, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GOODBERRY, 0x213, 1),
+                durationKind: DURATION_KIND.DAY,
+                amount: 1
+              },
+              // The ten berries: each one fed as an action heals 1 hit point and spends a use.
+              lifecycle: {
+                uses: 10,
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH' as const,
+                    offeredTo: 'SOURCE' as const,
+                    activation: ACTIVATION_CODE.ACTION,
+                    effectId: EAT_EFFECT_ID,
+                    target: 'INVOCATION' as const
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH' as const,
-                  offeredTo: 'SOURCE' as const,
-                  activation: ACTIVATION_CODE.ACTION,
-                  effectId: EAT_EFFECT_ID,
-                  target: 'INVOCATION' as const
+                  id: spellChildId(SPELL_IDS.GOODBERRY, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GOODBERRY, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -125,19 +128,22 @@ export const goodberry: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GOODBERRY, EAT_PATH_KEY, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GOODBERRY, EAT_PATH_KEY, 2),
-                effectKind: EFFECT_KIND.HEAL,
-                valueKind: 'FIXED',
-                scalingKind: SCALING.NONE,
-                amount: 1
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GOODBERRY, EAT_PATH_KEY, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GOODBERRY, EAT_PATH_KEY, 2),
+                  effectKind: EFFECT_KIND.HEAL,
+                  valueKind: 'FIXED',
+                  scalingKind: SCALING.NONE,
+                  amount: 1
+                }
+              ]
+            }
+          ]
         }
       ]
     }

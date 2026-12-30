@@ -488,7 +488,7 @@ function validatePortableDataLimits(value: unknown, context: z.core.$RefinementC
 export const artificerPortableContentDtoSchema = lazySchema(() =>
   z.strictObject({
     format: z.literal('artificer-content'),
-    version: z.literal(1),
+    version: z.literal(2),
     item: z.strictObject({
       kind: authoredSubjectKindSchema,
       data: unknownObjectSchema.check(z.superRefine(validatePortableDataLimits))

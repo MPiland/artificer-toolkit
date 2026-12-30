@@ -19,7 +19,7 @@ import {
   compileConditionEffect,
   type CompiledEffectGroup
 } from '@artificer-toolkit/shared/compilers'
-import { abilityModifier } from './abilityModifier.js'
+import { resolveCreatureDamageExpression } from './creatureDamageExpression.js'
 import { bindsFact, healFacts, recurringHealAmountFacts } from './effectActionHealAmountFacts.js'
 import type { ActorRelationshipAuthored } from '@artificer-toolkit/shared/authored'
 import {
@@ -317,64 +317,6 @@ function templateIdentity(template: Dnd5eEffectActionTemplate) {
     definitionFamilyKey: template.published.definitionFamilyKey,
     checksum: template.templateChecksum
   }
-}
-
-/**
- * Resolves the bounded Creature-only `XdY + ability modifier` source form
- * from immutable stat-block facts.  This happens while facts are bound under
- * the Encounter lock; the authored outcome still owns every die, bonus, and
- * bound, plus the `damageBonus` its bound loadout weapon adds (ATTACK-6.3).
- * Character callers continue to supply their already-resolved expressions
- * through their policy output.
- */
-export function resolveCreatureDamageExpression(input: {
-  outcome: Record<string, unknown>
-  sourceDerivedFacts: Record<string, unknown>
-  /** The source's locked hit points; they select authored half-hit-point dice (a swarm's). */
-  sourceHitPoints: { current: number; maximum: number } | null
-}): string | null {
-  const values = input.outcome.values
-  if (!Array.isArray(values) || values.length !== 1) return null
-  const [value] = values
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { dice: fullDice, halfHitPointsDice } = value as Record<string, unknown>
-  if (typeof fullDice !== 'string') return null
-  let dice = fullDice
-  if (typeof halfHitPointsDice === 'string') {
-    // "If the swarm has half of its hit points or fewer" reads the source's current hit points.
-    if (!input.sourceHitPoints) return null
-    if (2 * input.sourceHitPoints.current <= input.sourceHitPoints.maximum) dice = halfHitPointsDice
-  }
-  const weaponDamageBonus = input.outcome.damageBonus ?? 0
-  const bonuses = input.outcome.bonuses ?? []
-  if (typeof weaponDamageBonus !== 'number' || !Array.isArray(bonuses)) return null
-  const abilityScores = (input.sourceDerivedFacts.statBlock as { abilityScores?: unknown } | null)
-    ?.abilityScores
-  const scoresRead =
-    abilityScores && typeof abilityScores === 'object' && !Array.isArray(abilityScores)
-  if (bonuses.length > 0 && !scoresRead) return null
-  let modifier = weaponDamageBonus
-  for (const bonus of bonuses) {
-    if (!bonus || typeof bonus !== 'object' || Array.isArray(bonus)) return null
-    const row = bonus as Record<string, unknown>
-    if (row.bonusKind !== 'ABILITY_BONUS' || typeof row.ability !== 'string') return null
-    const score = (abilityScores as Record<string, unknown>)[row.ability]
-    if (typeof score !== 'number' || !Number.isSafeInteger(score)) return null
-    const multiplier = row.multiplier === null || row.multiplier === undefined ? 1 : row.multiplier
-    if (typeof multiplier !== 'number' || !Number.isSafeInteger(multiplier)) return null
-    let resolved = abilityModifier(score) * multiplier
-    if (row.min !== null && row.min !== undefined) {
-      if (typeof row.min !== 'number' || !Number.isSafeInteger(row.min)) return null
-      resolved = Math.max(resolved, row.min)
-    }
-    if (row.max !== null && row.max !== undefined) {
-      if (typeof row.max !== 'number' || !Number.isSafeInteger(row.max)) return null
-      resolved = Math.min(resolved, row.max)
-    }
-    modifier += resolved
-  }
-  if (!Number.isSafeInteger(modifier)) return null
-  return modifier === 0 ? dice : `${dice}${modifier > 0 ? '+' : ''}${modifier}`
 }
 
 /**
@@ -1016,38 +958,26 @@ function timedConditionPlan(
 /**
  * Whether a save's failure conditions are the timed conditions its active effect owns (Sleep
  * Breath, "unconscious for 1 minute, ending if the creature takes damage"): the effect, not the
- * save's outcome, carries the duration and the triggers that end it early. A timed condition that
- * authors no early end stays refused, for the spells that print a repeat save or an end event this
- * form does not yet carry (Charm Person), unless it lasts at most one round
- * (Intimidating Presence), too short for a repeat save or end event to apply. The plan owns every
- * entry of the action, so any entry on the failure path is owned when the plan exists.
+ * save's outcome, carries the duration and whatever ends it early. A condition that authors no early
+ * end runs to its duration; the record, not the compiler, answers for a printed end it leaves out.
+ * The plan owns every entry of the action, so any entry on the failure path is owned when the plan
+ * exists.
  */
 function ownsTimedSaveCondition(
   action: Dnd5eCompiledEffectActionSource,
   entry: CompiledEffectGroup['entries'][number]
 ): boolean {
   if (!('outcome' in entry)) return false
-  const turns = entry.duration ? conditionDurationTurns(entry.duration) : null
   const tier = 'hitPointTier' in entry ? entry.hitPointTier : undefined
   // A tier's conditions are planned from the action narrowed to that tier.
   const planned = tier
     ? hitPointTierActions(action)?.find(({ atMost }) => atMost === tier.atMost)?.tierAction
     : action
-  const plan = planned ? timedConditionPlan(planned) : null
   return (
     dnd5eTestKind(action.compiledEffect.invocation) === 'SAVE' &&
     entry.pathCode === 'ON_SAVE_FAIL' &&
-    (tier !== undefined ||
-      (entry.lifecycle?.endTriggers ?? []).some(
-        (trigger) => trigger.event !== 'LIFECYCLE' || trigger.timing === 'END'
-      ) ||
-      (turns !== null && turns <= 1) ||
-      // A removal from play (Banishment) is the early end: the held effect returns the creature
-      // when it ends, by duration, Concentration or dismissal (D178).
-      plan?.playAbsenceContribution != null ||
-      // So is an escape: a check that ends the held effect.
-      plan?.conditionEscapeContribution != null) &&
-    plan !== null
+    planned !== undefined &&
+    timedConditionPlan(planned) !== null
   )
 }
 

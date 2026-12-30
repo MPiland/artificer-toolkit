@@ -72,25 +72,28 @@ export const animalFriendship: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ANIMAL_FRIENDSHIP, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ANIMAL_FRIENDSHIP, 0x213, 1),
-              durationKind: DURATION_KIND.DAY,
-              amount: 1
-            },
-            lifecycle: {
-              endTriggers: [{ event: 'DAMAGE_TAKEN' as const, by: 'SOURCE_SIDE' as const }]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ANIMAL_FRIENDSHIP, 0x212, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('CHARMED')
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ANIMAL_FRIENDSHIP, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ANIMAL_FRIENDSHIP, 0x213, 1),
+                durationKind: DURATION_KIND.DAY,
+                amount: 1
+              },
+              lifecycle: {
+                endTriggers: [{ event: 'DAMAGE_TAKEN' as const, by: 'SOURCE_SIDE' as const }]
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ANIMAL_FRIENDSHIP, 0x212, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('CHARMED')
+                }
+              ]
+            }
+          ]
         }
       ]
     }

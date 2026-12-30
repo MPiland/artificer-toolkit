@@ -81,9 +81,9 @@ function spellZone(spell: SpellAuthored): ManifestAuthored {
   const path = spell.effects?.[0]?.paths[0]
   const blocks =
     path?.selectionKind === 'FIXED'
-      ? [path.resultBlock]
+      ? [path.results[0]]
       : path?.selectionKind === 'CHOICE'
-        ? path.options.map((option) => option.resultBlock)
+        ? path.results.map((option) => option.resultBlocks[0])
         : []
   const zone = blocks[0]?.outcomes.find(
     (outcome) => outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'ZONE'

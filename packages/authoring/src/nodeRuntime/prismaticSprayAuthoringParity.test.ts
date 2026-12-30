@@ -27,7 +27,7 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
 type SpellEffect = NonNullable<SpellAuthored['effects']>[number]
 type TablePath = Extract<SpellEffect['paths'][number], { selectionKind: 'ROLL_TABLE' }>
-type TableRow = TablePath['rows'][number]
+type TableRow = TablePath['results'][number]
 
 const idFor = (part: number) =>
   `7e57a000-0000-4000-8${part.toString(16).padStart(3, '0')}-0000000002d3`
@@ -49,12 +49,15 @@ function lastingRow(order: number, from: number, to: number, condition: string):
     order,
     rollRange: [from, to],
     resolutionKind: 'RESULT',
-    resultBlock: {
-      id: idFor(0x20 + order),
-      resultKind: 'SINGLE',
-      duration: { id: idFor(0x30 + order), durationKind: 'ROUND', amount: 1 },
-      outcomes: [{ id: idFor(0x40 + order), effectKind: 'CONDITION', conditionId: condition }]
-    }
+    resultBlocks: [
+      {
+        id: idFor(0x20 + order),
+        order: 1,
+        resultKind: 'SINGLE',
+        duration: { id: idFor(0x30 + order), durationKind: 'ROUND', amount: 1 },
+        outcomes: [{ id: idFor(0x40 + order), effectKind: 'CONDITION', conditionId: condition }]
+      }
+    ]
   }
 }
 
@@ -94,7 +97,7 @@ function chromaticBurst(): SpellAuthored {
             ...failPath!,
             rollTableKind: 'RANGE',
             dieConfig: '1d6',
-            rows: [
+            results: [
               lastingRow(1, 1, 2, conditionId('DEAFENED')),
               lastingRow(2, 3, 4, conditionId('BLINDED')),
               {
@@ -102,20 +105,23 @@ function chromaticBurst(): SpellAuthored {
                 order: 3,
                 rollRange: [5, 5],
                 resolutionKind: 'RESULT',
-                resultBlock: {
-                  id: idFor(0x23),
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: idFor(0x43),
-                      effectKind: 'DAMAGE',
-                      damageTypeId: FIRE,
-                      valueKind: 'DICE',
-                      scalingKind: 'NONE',
-                      diceConfig: '4d6'
-                    }
-                  ]
-                }
+                resultBlocks: [
+                  {
+                    id: idFor(0x23),
+                    order: 1,
+                    resultKind: 'SINGLE',
+                    outcomes: [
+                      {
+                        id: idFor(0x43),
+                        effectKind: 'DAMAGE',
+                        damageTypeId: FIRE,
+                        valueKind: 'DICE',
+                        scalingKind: 'NONE',
+                        diceConfig: '4d6'
+                      }
+                    ]
+                  }
+                ]
               },
               {
                 id: idFor(0x14),

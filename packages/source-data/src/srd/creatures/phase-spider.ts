@@ -92,36 +92,41 @@ export const phaseSpider: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(218, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(218, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d10',
-                    bonuses: [
-                      {
-                        id: S.actionId(218, 4),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
-                  },
-                  S.constitutionPoisonDamageSave({
-                    id: S.actionId(218, 5),
-                    savingThrowId: S.actionId(218, 901),
-                    dc: 11,
-                    failureDamageId: S.actionId(218, 902),
-                    successDamageId: S.actionId(218, 903),
-                    diceConfig: '4d8'
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(218, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(218, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d10',
+                      bonuses: [
+                        {
+                          id: S.actionId(218, 4),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
+                        }
+                      ]
+                    },
+                    S.stableAtZeroOnSuccessRuling(S.actionId(218, 920)),
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(218, 5),
+                      savingThrowId: S.actionId(218, 901),
+                      dc: 11,
+                      failureDamageId: S.actionId(218, 902),
+                      successDamageId: S.actionId(218, 903),
+                      diceConfig: '4d8',
+                      stableAtZero: { creatureIndex: 218, localIndex: 910 }
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

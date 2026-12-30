@@ -58,38 +58,41 @@ export const seeInvisibility: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  senses: [
-                    {
-                      id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x214, 1),
-                      grantKind: GRANT_KIND.SENSE_GRANT,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      scalingKind: SCALING.NONE,
-                      authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
-                      senseIds: [SRD_SEE_INVISIBILITY_SENSE_ID],
-                      range: {
-                        id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x215, 1),
-                        rangeKind: RANGE_KIND.UNLIMITED
-                      },
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    senses: [
+                      {
+                        id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x214, 1),
+                        grantKind: GRANT_KIND.SENSE_GRANT,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        scalingKind: SCALING.NONE,
+                        authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+                        senseIds: [SRD_SEE_INVISIBILITY_SENSE_ID],
+                        range: {
+                          id: spellChildId(SPELL_IDS.SEE_INVISIBILITY, 0x215, 1),
+                          rangeKind: RANGE_KIND.UNLIMITED
+                        },
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

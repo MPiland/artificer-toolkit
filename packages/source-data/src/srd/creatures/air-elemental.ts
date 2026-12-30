@@ -101,56 +101,59 @@ export const airElemental: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(13, 106)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(13, 107),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(13, 108),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  },
-                  {
-                    id: S.actionId(13, 109),
-                    effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
-                    // "Flung up to 20 feet away ... in a random direction": the app rolls the
-                    // direction, so the creature travels the whole 20 feet unless something stops it.
-                    direction: 'RANDOM',
-                    actionEconomy: 'NONE',
-                    distanceMode: 'UP_TO',
-                    amount: 20,
-                    unit: S.MEASUREMENT_UNIT_CODE.FEET,
-                    collision: {
-                      id: S.actionId(13, 111),
+              results: [
+                {
+                  id: `${S.actionId(13, 106)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(13, 107),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
                       damageTypeId: S.damageTypeId('BLUDGEONING'),
-                      diceConfig: '1d6',
-                      savingThrow: {
-                        id: S.actionId(13, 122),
-                        dcMethod: 'FIXED_DC',
-                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY,
-                        baseDc: 13
-                      },
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(13, 108),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    },
+                    {
+                      id: S.actionId(13, 109),
+                      effectKind: S.EFFECT_KIND.FORCED_MOVEMENT,
+                      // "Flung up to 20 feet away ... in a random direction": the app rolls the
+                      // direction, so the creature travels the whole 20 feet unless something stops it.
+                      direction: 'RANDOM',
+                      actionEconomy: 'NONE',
+                      distanceMode: 'UP_TO',
+                      amount: 20,
+                      unit: S.MEASUREMENT_UNIT_CODE.FEET,
+                      collision: {
+                        id: S.actionId(13, 111),
+                        damageTypeId: S.damageTypeId('BLUDGEONING'),
+                        diceConfig: '1d6',
+                        savingThrow: {
+                          id: S.actionId(13, 122),
+                          dcMethod: 'FIXED_DC',
+                          abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY,
+                          baseDc: 13
+                        },
+                        conditionId: conditionTypeId('PRONE')
+                      }
+                    },
+                    {
+                      id: S.actionId(13, 110),
+                      effectKind: S.EFFECT_KIND.CONDITION,
                       conditionId: conditionTypeId('PRONE')
                     }
-                  },
-                  {
-                    id: S.actionId(13, 110),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('PRONE')
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             },
             {
               id: S.actionId(13, 112),
@@ -159,29 +162,32 @@ export const airElemental: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(13, 112)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(13, 113),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d8',
-                    multiplier: 0.5,
-                    bonuses: [
-                      {
-                        id: S.actionId(13, 114),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(13, 112)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(13, 113),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d8',
+                      multiplier: 0.5,
+                      bonuses: [
+                        {
+                          id: S.actionId(13, 114),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -231,28 +237,31 @@ export const airElemental: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${S.actionId(13, 119)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: S.actionId(13, 120),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(13, 121),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.DEXTERITY,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${S.actionId(13, 119)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: S.actionId(13, 120),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(13, 121),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.DEXTERITY,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

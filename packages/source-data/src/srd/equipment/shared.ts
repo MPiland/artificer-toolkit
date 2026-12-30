@@ -220,26 +220,29 @@ export function situationalCheckEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${equipmentChildId(equipmentId, 0x212, 1)}__result`,
-          resultKind: 'SINGLE',
-          duration: {
-            id: equipmentChildId(equipmentId, 0x213, 1),
-            durationKind: DURATION_KIND.TURN,
-            amount: 1
-          },
-          lifecycle: {
-            turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
-            endTriggers: [{ event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ABILITY_CHECK' }]
-          },
-          outcomes: [
-            {
-              id: equipmentChildId(equipmentId, 0x214, 1),
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: { modifiers: [modifier] }
-            }
-          ]
-        }
+        results: [
+          {
+            id: `${equipmentChildId(equipmentId, 0x212, 1)}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: equipmentChildId(equipmentId, 0x213, 1),
+              durationKind: DURATION_KIND.TURN,
+              amount: 1
+            },
+            lifecycle: {
+              turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
+              endTriggers: [{ event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ABILITY_CHECK' }]
+            },
+            outcomes: [
+              {
+                id: equipmentChildId(equipmentId, 0x214, 1),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: { modifiers: [modifier] }
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -272,39 +275,42 @@ export function lightSourceEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${equipmentChildId(equipmentId, 0x212, 1)}__result`,
-          resultKind: 'SINGLE',
-          duration: {
-            id: equipmentChildId(equipmentId, 0x213, 1),
-            durationKind: DURATION_KIND.HOUR,
-            amount: hours
-          },
-          outcomes: [
-            {
-              id: equipmentChildId(equipmentId, 0x214, 1),
-              effectKind: EFFECT_KIND.MANIFEST,
-              manifestKind: 'OBJECT',
-              attachmentKind: 'SOURCE',
-              ...(cone
-                ? {
-                    shape: {
-                      id: equipmentChildId(equipmentId, 0x215, 1),
-                      shapeKind: SHAPE_KIND.CONE,
-                      length: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET }
+        results: [
+          {
+            id: `${equipmentChildId(equipmentId, 0x212, 1)}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: equipmentChildId(equipmentId, 0x213, 1),
+              durationKind: DURATION_KIND.HOUR,
+              amount: hours
+            },
+            outcomes: [
+              {
+                id: equipmentChildId(equipmentId, 0x214, 1),
+                effectKind: EFFECT_KIND.MANIFEST,
+                manifestKind: 'OBJECT',
+                attachmentKind: 'SOURCE',
+                ...(cone
+                  ? {
+                      shape: {
+                        id: equipmentChildId(equipmentId, 0x215, 1),
+                        shapeKind: SHAPE_KIND.CONE,
+                        length: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET }
+                      }
                     }
+                  : {}),
+                light: {
+                  bright: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET },
+                  dimAdditional: {
+                    amount: dimAdditionalFeet,
+                    unit: MEASUREMENT_UNIT_CODE.FEET
                   }
-                : {}),
-              light: {
-                bright: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET },
-                dimAdditional: {
-                  amount: dimAdditionalFeet,
-                  unit: MEASUREMENT_UNIT_CODE.FEET
                 }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }

@@ -27,7 +27,7 @@ type FeatureEffect = NonNullable<CreatureFeature['effects']>[number]
 type FeatureOutcome = Extract<
   FeatureEffect['paths'][number],
   { selectionKind: 'FIXED' }
->['resultBlock']['outcomes'][number]
+>['results'][number]['outcomes'][number]
 
 const CASTER_ID = testUuid(0x6e201)
 const FIRST_ID = testUuid(0x6e202)
@@ -74,7 +74,9 @@ function listFeature(outcome: FeatureOutcome): CreatureFeature {
             groupType: PATH_GROUP_TYPE.SINGLE,
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: { id: testUuid(0x6e213), resultKind: 'SINGLE', outcomes: [outcome] }
+            results: [
+              { id: testUuid(0x6e213), order: 1, resultKind: 'SINGLE', outcomes: [outcome] }
+            ]
           }
         ]
       }

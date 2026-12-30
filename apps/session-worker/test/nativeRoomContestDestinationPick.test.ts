@@ -70,28 +70,31 @@ function nudgeDefinition() {
         paths: [
           {
             ...path,
-            options: [
-              ...path.options,
+            results: [
+              ...path.results,
               {
                 id: NUDGE_OPTION_ID,
-                order: path.options.length + 1,
+                order: path.results.length + 1,
                 label: 'Nudge 5 feet aside',
                 description: 'The target moves 5 feet to a space within your reach.',
-                resultBlock: {
-                  id: testUuid(0xb45),
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    {
-                      id: testUuid(0xb46),
-                      effectKind: 'FORCED_MOVEMENT' as const,
-                      direction: 'ASIDE' as const,
-                      actionEconomy: 'NONE' as const,
-                      distanceMode: 'EXACT' as const,
-                      amount: 5,
-                      unit: 'FEET' as const
-                    }
-                  ]
-                }
+                resultBlocks: [
+                  {
+                    id: testUuid(0xb45),
+                    order: 1,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      {
+                        id: testUuid(0xb46),
+                        effectKind: 'FORCED_MOVEMENT' as const,
+                        direction: 'ASIDE' as const,
+                        actionEconomy: 'NONE' as const,
+                        distanceMode: 'EXACT' as const,
+                        amount: 5,
+                        unit: 'FEET' as const
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

@@ -65,19 +65,22 @@ export const dispelMagic: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.DISPEL_MAGIC, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.DISPEL_MAGIC, 0x212, 1),
-                effectKind: EFFECT_KIND.END_EFFECTS,
-                scope: 'ALL' as const,
-                selectors: [{ kind: 'SPELL_LEVEL' as const, limit: 'SLOT_LEVEL' as const }],
-                levelCheck: { ability: SPELLCASTING_ABILITY_REFERENCE, baseDc: 10 }
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.DISPEL_MAGIC, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.DISPEL_MAGIC, 0x212, 1),
+                  effectKind: EFFECT_KIND.END_EFFECTS,
+                  scope: 'ALL' as const,
+                  selectors: [{ kind: 'SPELL_LEVEL' as const, limit: 'SLOT_LEVEL' as const }],
+                  levelCheck: { ability: SPELLCASTING_ABILITY_REFERENCE, baseDc: 10 }
+                }
+              ]
+            }
+          ]
         }
       ]
     }

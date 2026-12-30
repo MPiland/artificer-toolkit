@@ -82,82 +82,88 @@ export const grease: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GREASE, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GREASE, 0x215, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GREASE, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Grease',
-                shape: {
-                  id: spellChildId(SPELL_IDS.GREASE, 0x220, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.GREASE, 0x221, 1),
-                    order: 1,
-                    label: 'Enter the grease',
-                    interactionKinds: [
-                      'ENTER_OR_PASS_THROUGH' as const,
-                      'END_TURN_IN_SPACE' as const
-                    ],
-                    // The area is difficult terrain.
-                    movementCostMultiplier: 2,
-                    behaviors: [
-                      {
-                        id: spellChildId(SPELL_IDS.GREASE, 0x222, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: TRIGGER.SAVING_THROW,
-                          savingThrow: {
-                            id: spellChildId(SPELL_IDS.GREASE, 0x223, 1),
-                            dcMethod: 'SOURCE_SAVE_DC' as const,
-                            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GREASE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GREASE, 0x215, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GREASE, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Grease',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.GREASE, 0x220, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.GREASE, 0x221, 1),
+                      order: 1,
+                      label: 'Enter the grease',
+                      interactionKinds: [
+                        'ENTER_OR_PASS_THROUGH' as const,
+                        'END_TURN_IN_SPACE' as const
+                      ],
+                      // The area is difficult terrain.
+                      movementCostMultiplier: 2,
+                      behaviors: [
+                        {
+                          id: spellChildId(SPELL_IDS.GREASE, 0x222, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: TRIGGER.SAVING_THROW,
+                            savingThrow: {
+                              id: spellChildId(SPELL_IDS.GREASE, 0x223, 1),
+                              dcMethod: 'SOURCE_SAVE_DC' as const,
+                              abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY
+                            },
+                            range: {
+                              id: spellChildId(SPELL_IDS.GREASE, 0x224, 1),
+                              rangeKind: RANGE_KIND.SELF
+                            }
                           },
-                          range: {
-                            id: spellChildId(SPELL_IDS.GREASE, 0x224, 1),
-                            rangeKind: RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: spellChildId(SPELL_IDS.GREASE, 0x225, 1),
-                            order: 1,
-                            pathCode: PATH_CODE.ON_SAVE_FAIL,
-                            groupType: PATH_GROUP_TYPE.SINGLE,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${spellChildId(SPELL_IDS.GREASE, 0x225, 1)}__result`,
-                              resultKind: 'SINGLE' as const,
-                              outcomes: [
+                          paths: [
+                            {
+                              id: spellChildId(SPELL_IDS.GREASE, 0x225, 1),
+                              order: 1,
+                              pathCode: PATH_CODE.ON_SAVE_FAIL,
+                              groupType: PATH_GROUP_TYPE.SINGLE,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
                                 {
-                                  id: spellChildId(SPELL_IDS.GREASE, 0x226, 1),
-                                  effectKind: EFFECT_KIND.CONDITION,
-                                  conditionId: conditionTypeId('PRONE')
+                                  id: `${spellChildId(SPELL_IDS.GREASE, 0x225, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SINGLE' as const,
+                                  outcomes: [
+                                    {
+                                      id: spellChildId(SPELL_IDS.GREASE, 0x226, 1),
+                                      effectKind: EFFECT_KIND.CONDITION,
+                                      conditionId: conditionTypeId('PRONE')
+                                    }
+                                  ]
                                 }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.GREASE, 0x231, 1),
@@ -166,17 +172,20 @@ export const grease: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.GREASE, 0x231, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GREASE, 0x232, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('PRONE')
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.GREASE, 0x231, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GREASE, 0x232, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('PRONE')
+                }
+              ]
+            }
+          ]
         }
       ]
     }

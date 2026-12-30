@@ -40,32 +40,35 @@ function repeatCarrierPath(
     groupType: PATH_GROUP_TYPE.SEQUENTIAL,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, idKey, 1) + '__result',
-      resultKind: 'SEQUENCE' as const,
-      duration: {
-        id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, idKey, 2),
-        durationKind: DURATION_KIND.MINUTE,
-        amount: 1
-      },
-      lifecycle: {
-        effectOffers: [
+    results: [
+      {
+        id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, idKey, 1) + '__result',
+        order: 1,
+        resultKind: 'SEQUENCE' as const,
+        duration: {
+          id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, idKey, 2),
+          durationKind: DURATION_KIND.MINUTE,
+          amount: 1
+        },
+        lifecycle: {
+          effectOffers: [
+            {
+              kind: 'REPEAT_SOURCE_PATH' as const,
+              offeredTo: 'SOURCE' as const,
+              activation: ACTIVATION_CODE.ACTION,
+              pathIds: REPEATED_PATH_IDS
+            }
+          ]
+        },
+        outcomes: [
           {
-            kind: 'REPEAT_SOURCE_PATH' as const,
-            offeredTo: 'SOURCE' as const,
-            activation: ACTIVATION_CODE.ACTION,
-            pathIds: REPEATED_PATH_IDS
+            id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, idKey, 1),
+            effectKind: EFFECT_KIND.APPLY_GRANT,
+            grants: {}
           }
         ]
-      },
-      outcomes: [
-        {
-          id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, idKey, 1),
-          effectKind: EFFECT_KIND.APPLY_GRANT,
-          grants: {}
-        }
-      ]
-    }
+      }
+    ]
   }
 }
 
@@ -109,35 +112,38 @@ export const vampiricTouch: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, ATTACK_PATH_KEY, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: DAMAGE_OUTCOME_ID,
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('NECROTIC'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [3, 4, 5, 6, 7, 8, 9].map((level, index) => ({
-                  id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, ATTACK_PATH_KEY, 2 + index),
-                  level,
-                  order: index + 1,
-                  diceConfig: `${level}d6`
-                }))
-              },
-              {
-                id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, ATTACK_PATH_KEY, 20),
-                effectKind: EFFECT_KIND.HEAL,
-                valueKind: 'DAMAGE_DEALT' as const,
-                scalingKind: SCALING.NONE,
-                damageOutcomeId: DAMAGE_OUTCOME_ID,
-                fraction: { numerator: 1, denominator: 2 },
-                recipient: 'SOURCE' as const
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, ATTACK_PATH_KEY, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: DAMAGE_OUTCOME_ID,
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('NECROTIC'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [3, 4, 5, 6, 7, 8, 9].map((level, index) => ({
+                    id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, ATTACK_PATH_KEY, 2 + index),
+                    level,
+                    order: index + 1,
+                    diceConfig: `${level}d6`
+                  }))
+                },
+                {
+                  id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, ATTACK_PATH_KEY, 20),
+                  effectKind: EFFECT_KIND.HEAL,
+                  valueKind: 'DAMAGE_DEALT' as const,
+                  scalingKind: SCALING.NONE,
+                  damageOutcomeId: DAMAGE_OUTCOME_ID,
+                  fraction: { numerator: 1, denominator: 2 },
+                  recipient: 'SOURCE' as const
+                }
+              ]
+            }
+          ]
         },
         repeatCarrierPath(PATH_CODE.ON_HIT, 0x213, 2),
         repeatCarrierPath(PATH_CODE.ON_MISS, 0x214, 3)

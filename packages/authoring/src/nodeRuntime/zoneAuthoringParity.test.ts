@@ -28,7 +28,7 @@ function normalize(equipment: EquipmentAuthored) {
 function variant(): EquipmentAuthored {
   const equipment = structuredClone(caltropsBagOf20)
   const outcome = equipment.effects?.[0]?.paths[0]
-  const zone = outcome?.selectionKind === 'FIXED' ? outcome.resultBlock.outcomes[0] : undefined
+  const zone = outcome?.selectionKind === 'FIXED' ? outcome.results[0].outcomes[0] : undefined
   if (zone?.effectKind !== 'MANIFEST' || zone.manifestKind !== 'ZONE' || !zone.shape)
     throw new Error('Caltrops must author a zone with a shape.')
   const invocation = zone.components?.[0]?.behaviors?.[0]?.invocation

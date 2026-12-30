@@ -732,9 +732,21 @@ describe('room authorization cache', () => {
     const first = fullResponse()
     const { cache } = cacheWith(first)
     const current = await cache.refresh(epoch)
-    expect(roomVisionCurrent(current, [{ characterId, revision: id(300) }])).toBe(true)
-    expect(roomVisionCurrent(current, [{ characterId, revision: id(399) }])).toBe(false)
-    expect(roomVisionCurrent(current, [{ characterId: id(97), revision: null }])).toBe(false)
+    const builtFrom = (observed: string, revision: string | null) => ({
+      characterRevisions: [{ characterId: observed, revision }],
+      unassignedCharacterIds: []
+    })
+    expect(roomVisionCurrent(current, builtFrom(characterId, id(300)))).toBe(true)
+    expect(roomVisionCurrent(current, builtFrom(characterId, id(399)))).toBe(false)
+    expect(roomVisionCurrent(current, builtFrom(id(97), null))).toBe(false)
+  })
+
+  it('rebuilds Scene vision once a Character it left out as unassigned is assigned', async () => {
+    const { cache } = cacheWith(fullResponse())
+    const current = await cache.refresh(epoch)
+    const leftOut = (id: string) => ({ characterRevisions: [], unassignedCharacterIds: [id] })
+    expect(roomVisionCurrent(current, leftOut(characterId))).toBe(false)
+    expect(roomVisionCurrent(current, leftOut(id(97)))).toBe(true)
   })
 
   describe('across hibernation', () => {

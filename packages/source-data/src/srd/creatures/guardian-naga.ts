@@ -135,63 +135,66 @@ export const guardianNaga: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(156, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(156, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+4'
-                  },
-                  {
-                    id: S.actionId(156, 220),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(156, 221),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 15
+              results: [
+                {
+                  id: S.actionId(156, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(156, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+4'
                     },
-                    attempts: { kind: 'ONCE' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SINGLE',
-                      outcomes: [
-                        {
-                          id: S.actionId(156, 222),
-                          effectKind: S.EFFECT_KIND.DAMAGE,
-                          damageTypeId: S.damageTypeId('POISON'),
-                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                          scalingKind: S.SCALING.NONE,
-                          diceConfig: '10d8'
-                        }
-                      ]
-                    },
-                    onSuccess: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SINGLE',
-                      outcomes: [
-                        {
-                          id: S.actionId(156, 223),
-                          effectKind: S.EFFECT_KIND.DAMAGE,
-                          damageTypeId: S.damageTypeId('POISON'),
-                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                          scalingKind: S.SCALING.NONE,
-                          diceConfig: '10d8',
-                          multiplier: 0.5
-                        }
-                      ]
+                    {
+                      id: S.actionId(156, 220),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(156, 221),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 15
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: S.actionId(156, 222),
+                            effectKind: S.EFFECT_KIND.DAMAGE,
+                            damageTypeId: S.damageTypeId('POISON'),
+                            valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                            scalingKind: S.SCALING.NONE,
+                            diceConfig: '10d8'
+                          }
+                        ]
+                      },
+                      onSuccess: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: S.actionId(156, 223),
+                            effectKind: S.EFFECT_KIND.DAMAGE,
+                            damageTypeId: S.damageTypeId('POISON'),
+                            valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                            scalingKind: S.SCALING.NONE,
+                            diceConfig: '10d8',
+                            multiplier: 0.5
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -234,55 +237,58 @@ export const guardianNaga: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(156, 7) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(156, 230),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                    savingThrow: {
-                      id: S.actionId(156, 231),
-                      dcMethod: 'FIXED_DC',
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                      baseDc: 15
-                    },
-                    attempts: { kind: 'ONCE' },
-                    onFailure: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SINGLE',
-                      outcomes: [
-                        {
-                          id: S.actionId(156, 232),
-                          effectKind: S.EFFECT_KIND.DAMAGE,
-                          damageTypeId: S.damageTypeId('POISON'),
-                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                          scalingKind: S.SCALING.NONE,
-                          diceConfig: '10d8'
-                        }
-                      ]
-                    },
-                    onSuccess: {
-                      kind: 'OUTCOMES',
-                      endCurrent: false,
-                      resultKind: 'SINGLE',
-                      outcomes: [
-                        {
-                          id: S.actionId(156, 233),
-                          effectKind: S.EFFECT_KIND.DAMAGE,
-                          damageTypeId: S.damageTypeId('POISON'),
-                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                          scalingKind: S.SCALING.NONE,
-                          diceConfig: '10d8',
-                          multiplier: 0.5
-                        }
-                      ]
+              results: [
+                {
+                  id: S.actionId(156, 7) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(156, 230),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
+                      savingThrow: {
+                        id: S.actionId(156, 231),
+                        dcMethod: 'FIXED_DC',
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
+                        baseDc: 15
+                      },
+                      attempts: { kind: 'ONCE' },
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: S.actionId(156, 232),
+                            effectKind: S.EFFECT_KIND.DAMAGE,
+                            damageTypeId: S.damageTypeId('POISON'),
+                            valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                            scalingKind: S.SCALING.NONE,
+                            diceConfig: '10d8'
+                          }
+                        ]
+                      },
+                      onSuccess: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [
+                          {
+                            id: S.actionId(156, 233),
+                            effectKind: S.EFFECT_KIND.DAMAGE,
+                            damageTypeId: S.damageTypeId('POISON'),
+                            valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                            scalingKind: S.SCALING.NONE,
+                            diceConfig: '10d8',
+                            multiplier: 0.5
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -215,6 +215,7 @@ function PresentationFixture({
   useEffect(() => {
     if (!host.current) return
     let disposed = false
+    let artTimer: ReturnType<typeof setTimeout> | undefined
     void createVttSceneRenderer(host.current, SRD_SYSTEM_ID, {
       onCreateBarrier: () => undefined,
       onCreateDarkness: () => undefined,
@@ -245,10 +246,18 @@ function PresentationFixture({
         tool: 'SELECT'
       })
       if (lowZoom) for (let index = 0; index < 12; index += 1) nextRenderer.zoomOut()
-      setDiagnostics(nextRenderer.getDiagnostics())
+      // Art arrives after the token is drawn, so read again until every picture is on its token.
+      const read = () => {
+        const next = nextRenderer.getDiagnostics()
+        setDiagnostics(next)
+        if (next.tokens.filter(({ art }) => art).length < next.tokenArtCount)
+          artTimer = setTimeout(read, 50)
+      }
+      read()
     })
     return () => {
       disposed = true
+      clearTimeout(artTimer)
       renderer.current?.destroy()
       renderer.current = null
     }
@@ -480,6 +489,13 @@ export const TokenArtIsPresented: Story = {
     const { diagnostics } = await renderedScene(canvasElement)
     await expect(presentationList.filter((presentation) => presentation.artUrl)).toHaveLength(1)
     await expect(diagnostics.tokenArtCount).toBe(1)
+    await waitFor(async () => {
+      const drawn = await renderedScene(canvasElement)
+      await expect(drawnToken(drawn.diagnostics, scoutToken!.id).art).toEqual({
+        coversCenter: true,
+        coversCorner: false
+      })
+    })
     await expect(diagnostics.facingIndicatorCount).toBeGreaterThan(0)
     await expect(diagnostics.facingIndicatorCount).toBe(
       presentationList.filter((presentation) => presentation.facing).length

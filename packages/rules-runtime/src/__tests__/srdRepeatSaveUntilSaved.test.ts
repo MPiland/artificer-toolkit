@@ -66,7 +66,9 @@ describe('a failed save’s condition held until its repeated save ends it', () 
         action: capability,
         published: plan.test.published
       }) ?? []
-    const block = effect.paths.flatMap((path) => ('resultBlock' in path ? [path.resultBlock] : []))
+    const block = effect.paths.flatMap((path) =>
+      path.selectionKind === 'FIXED' ? [path.results[0]] : []
+    )
     expect(plans).toHaveLength(1)
     expect(plans[0]).toMatchObject({
       compiledEntryId: block[0]?.id,

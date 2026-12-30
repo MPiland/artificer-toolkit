@@ -88,7 +88,13 @@ export const gibberingMouther: CreatureAuthored = {
             conditionOutcomeId: S.actionId(141, 9),
             conditionId: conditionTypeId('PRONE'),
             repeatsAtTurnEnd: false
-          })
+          }),
+          ruling: {
+            id: S.actionId(141, 10),
+            label: 'Size limit on the save',
+            instructions:
+              'Only a Medium or smaller target makes this saving throw. The game rolls it for a target of any size: for a Large or bigger target, ignore the save and remove the prone condition if it was applied.'
+          }
         })
       ],
       order: 4

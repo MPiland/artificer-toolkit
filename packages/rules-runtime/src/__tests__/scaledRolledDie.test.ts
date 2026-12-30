@@ -91,7 +91,7 @@ describe('homebrew scaled die through the same path', () => {
     const homebrew = structuredClone(bardicInspiration)
     for (const path of homebrew.paths)
       if (path.selectionKind === 'FIXED')
-        for (const outcome of path.resultBlock.outcomes)
+        for (const outcome of path.results[0].outcomes)
           if (outcome.effectKind === 'APPLY_GRANT') {
             outcome.grants.modifiers = (outcome.grants.modifiers ?? []).filter(
               ({ valueDomainCode }) => valueDomainCode === 'SAVING_THROW_MODIFIER'

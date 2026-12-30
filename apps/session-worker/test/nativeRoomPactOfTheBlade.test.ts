@@ -63,8 +63,8 @@ const LIFEDRINKER = optionFeature('Eldritch Invocations', 'Lifedrinker', 91)
 function unflooredLifedrinker(): ClassFeature {
   const feature = structuredClone(LIFEDRINKER)
   for (const path of feature.effects?.flatMap((effect) => effect.paths) ?? []) {
-    if (!('resultBlock' in path)) continue
-    for (const outcome of path.resultBlock.outcomes)
+    if (path.selectionKind !== 'FIXED') continue
+    for (const outcome of path.results[0]!.outcomes)
       if ('bonuses' in outcome) for (const bonus of outcome.bonuses ?? []) delete bonus.min
   }
   return feature

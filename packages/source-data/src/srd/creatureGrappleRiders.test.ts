@@ -13,7 +13,10 @@ const HELD_AT_ONCE = new Map([
   ['Giant Scorpion: Claw', 2],
   ['Otyugh: Tentacle', 2],
   ['Kraken: Tentacle', 10],
-  ['Roper: Tendril', 6]
+  ['Roper: Tendril', 6],
+  // A web prints no limit: each strand holds without its spinner, so the cap sits past any table's count.
+  ['Ettercap: Web (Recharge 5-6)', 20],
+  ['Giant Spider: Web (Recharge 5-6)', 20]
 ])
 
 const conditionCodeById = new Map(SRD_CONDITION_TYPES.map((entry) => [entry.id, entry.code]))
@@ -222,7 +225,7 @@ describe('SRD Creature grapple riders (D105)', () => {
       }))
     )
 
-    expect(riders).toHaveLength(35)
+    expect(riders).toHaveLength(37)
     // The SRD prints the Darkmantle's detach DC in a paragraph of its own, so its Crush paragraph
     // reads no rider; it attaches to a creature of any size, with a DC 13 Strength check to detach.
     // The Shambling Mound prints its grapple in its Multiattack ("if both attacks hit a Medium or smaller
@@ -242,6 +245,19 @@ describe('SRD Creature grapple riders (D105)', () => {
         name: 'Darkmantle: Crush',
         printed: undefined,
         authored: { dc: 13, conditions: [] }
+      },
+      // The Ettercap and the Giant Spider print their Web as a recharge attack ("Web (Recharge
+      // 5-6)"), which the printed attack key does not read; the webbing holds with the printed
+      // Strength check to burst it and the Ettercap's size limit (RULES-3.T1).
+      {
+        name: 'Ettercap: Web (Recharge 5-6)',
+        printed: '0 paragraphs',
+        authored: { dc: 11, conditions: ['RESTRAINED'], sizeLimit: 'LARGE' }
+      },
+      {
+        name: 'Giant Spider: Web (Recharge 5-6)',
+        printed: '0 paragraphs',
+        authored: { dc: 12, conditions: ['RESTRAINED'], sizeLimit: undefined }
       },
       {
         name: 'Mimic: Pseudopod',

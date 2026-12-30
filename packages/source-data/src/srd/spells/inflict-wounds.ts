@@ -55,76 +55,79 @@ export const inflictWounds: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('NECROTIC'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '3d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 3),
-                    level: 2,
-                    order: 2,
-                    diceConfig: '4d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 4),
-                    level: 3,
-                    order: 3,
-                    diceConfig: '5d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 5),
-                    level: 4,
-                    order: 4,
-                    diceConfig: '6d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 6),
-                    level: 5,
-                    order: 5,
-                    diceConfig: '7d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 7),
-                    level: 6,
-                    order: 6,
-                    diceConfig: '8d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 8),
-                    level: 7,
-                    order: 7,
-                    diceConfig: '9d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 9),
-                    level: 8,
-                    order: 8,
-                    diceConfig: '10d10'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 10),
-                    level: 9,
-                    order: 9,
-                    diceConfig: '11d10'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('NECROTIC'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '3d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 3),
+                      level: 2,
+                      order: 2,
+                      diceConfig: '4d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 4),
+                      level: 3,
+                      order: 3,
+                      diceConfig: '5d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 5),
+                      level: 4,
+                      order: 4,
+                      diceConfig: '6d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 6),
+                      level: 5,
+                      order: 5,
+                      diceConfig: '7d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 7),
+                      level: 6,
+                      order: 6,
+                      diceConfig: '8d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 8),
+                      level: 7,
+                      order: 7,
+                      diceConfig: '9d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 9),
+                      level: 8,
+                      order: 8,
+                      diceConfig: '10d10'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x212, 10),
+                      level: 9,
+                      order: 9,
+                      diceConfig: '11d10'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

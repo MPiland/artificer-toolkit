@@ -58,24 +58,27 @@ export const message: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MESSAGE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MESSAGE, 0x213, 1),
-              durationKind: DURATION_KIND.INSTANTANEOUS
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MESSAGE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Compose the Message',
-                reasonCode: 'PLAYER_DECLARATION' as const,
-                instructions:
-                  'You point your finger toward a creature within range and whisper a message.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MESSAGE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MESSAGE, 0x213, 1),
+                durationKind: DURATION_KIND.INSTANTANEOUS
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MESSAGE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Compose the Message',
+                  reasonCode: 'PLAYER_DECLARATION' as const,
+                  instructions:
+                    'You point your finger toward a creature within range and whisper a message.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

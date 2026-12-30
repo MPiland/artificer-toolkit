@@ -35,7 +35,7 @@ function regenerationBlocks(creature: CreatureAuthored) {
     .filter((feature) => feature.label === 'Regeneration')
     .flatMap((feature) => feature.effects ?? [])
     .flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? [path.resultBlock] : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? [path.results[0]] : []))
   if (blocks.length !== 1) throw new Error('Regeneration must author one result block.')
   return blocks
 }

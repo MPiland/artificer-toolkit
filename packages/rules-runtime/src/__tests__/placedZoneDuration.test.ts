@@ -104,9 +104,9 @@ describe('the duration a placed zone no Concentration holds (QUALITY-15.T3ag)', 
     // Guardian of Faith authored to last 30 days: past the 24-hour turn bound.
     const authored = structuredClone(guardianOfFaith)
     const path = authored.effects?.[0]?.paths?.find(
-      (candidate) => 'resultBlock' in candidate && candidate.resultBlock?.duration
+      (candidate) => candidate.selectionKind === 'FIXED' && candidate.results[0]?.duration
     )
-    const block = path && 'resultBlock' in path ? path.resultBlock : undefined
+    const block = path?.selectionKind === 'FIXED' ? path.results[0] : undefined
     if (!block?.duration) throw new Error('Guardian of Faith authors its duration.')
     block.duration = { ...block.duration, durationKind: 'DAY', amount: 30 }
     const zone = compiledZone(authored)

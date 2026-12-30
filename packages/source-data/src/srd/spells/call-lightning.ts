@@ -39,27 +39,30 @@ function boltPath(
     groupType: PATH_GROUP_TYPE.SINGLE,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: spellChildId(SPELL_IDS.CALL_LIGHTNING, idKey, 1) + '__result',
-      resultKind: 'SINGLE' as const,
-      outcomes: [
-        {
-          id: spellChildId(SPELL_IDS.CALL_LIGHTNING, idKey, 1),
-          effectKind: EFFECT_KIND.DAMAGE,
-          damageTypeId: damageTypeId('LIGHTNING'),
-          ...(pathCode === PATH_CODE.ON_SAVE_SUCCESS && { amountKind: SCALING_AMOUNT_KIND.HALF }),
-          valueKind: 'DICE' as const,
-          scalingKind: SCALING.PER_LEVEL,
-          scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-          levels: [3, 4, 5, 6, 7, 8, 9].map((level, index) => ({
-            id: spellChildId(SPELL_IDS.CALL_LIGHTNING, idKey, 2 + index),
-            level,
-            order: index + 1,
-            diceConfig: `${level}d10`
-          }))
-        }
-      ]
-    }
+    results: [
+      {
+        id: spellChildId(SPELL_IDS.CALL_LIGHTNING, idKey, 1) + '__result',
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [
+          {
+            id: spellChildId(SPELL_IDS.CALL_LIGHTNING, idKey, 1),
+            effectKind: EFFECT_KIND.DAMAGE,
+            damageTypeId: damageTypeId('LIGHTNING'),
+            ...(pathCode === PATH_CODE.ON_SAVE_SUCCESS && { amountKind: SCALING_AMOUNT_KIND.HALF }),
+            valueKind: 'DICE' as const,
+            scalingKind: SCALING.PER_LEVEL,
+            scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+            levels: [3, 4, 5, 6, 7, 8, 9].map((level, index) => ({
+              id: spellChildId(SPELL_IDS.CALL_LIGHTNING, idKey, 2 + index),
+              level,
+              order: index + 1,
+              diceConfig: `${level}d10`
+            }))
+          }
+        ]
+      }
+    ]
   }
 }
 
@@ -102,44 +105,47 @@ export const callLightning: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x212, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            // The cloud stays while the caster concentrates: the cast's bolt is its first call, free
-            // on the cast turn, and each later call costs the caster's action (D190a).
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x212, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              // The cloud stays while the caster concentrates: the cast's bolt is its first call, free
+              // on the cast turn, and each later call costs the caster's action (D190a).
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH' as const,
+                    offeredTo: 'SOURCE' as const,
+                    activation: ACTIVATION_CODE.ACTION,
+                    effectId: BOLT_EFFECT_ID,
+                    target: 'INVOCATION' as const,
+                    castTurnUse: 'FREE_ONCE' as const
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH' as const,
-                  offeredTo: 'SOURCE' as const,
-                  activation: ACTIVATION_CODE.ACTION,
-                  effectId: BOLT_EFFECT_ID,
-                  target: 'INVOCATION' as const,
-                  castTurnUse: 'FREE_ONCE' as const
+                  id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x214, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
+                },
+                {
+                  id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve Existing Weather',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    "If you are outdoors in stormy conditions when you cast this spell, the spell gives you control over the existing storm instead of creating a new one. Under such conditions, the spell's damage increases by 1d10."
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x214, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              },
-              {
-                id: spellChildId(SPELL_IDS.CALL_LIGHTNING, 0x213, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve Existing Weather',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  "If you are outdoors in stormy conditions when you cast this spell, the spell gives you control over the existing storm instead of creating a new one. Under such conditions, the spell's damage increases by 1d10."
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },

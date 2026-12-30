@@ -151,51 +151,54 @@ function climbClingEffect() {
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: childId('result'),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: childId('outcome'),
-              effectKind: 'ACTOR_RELATIONSHIP',
-              heldAtOnce: 1,
-              modules: [
-                { id: childId('follows'), order: 1, kind: 'SOURCE_FOLLOWS_TARGET' },
-                {
-                  id: childId('advantage'),
-                  order: 2,
-                  kind: 'SOURCE_ATTACK_ROLL_INFLUENCE',
-                  actionEffectIds: [],
-                  influence: 'ADVANTAGE'
-                },
-                {
-                  id: childId('dislodge'),
-                  order: 3,
-                  kind: 'ESCAPE_CHECK',
-                  activation: { code: 'ACTION', amount: 1 },
-                  checks: { skillIds: [SRD_ATHLETICS_SKILL_ID], abilityDefinitionIds: [] },
-                  dc: {
-                    kind: 'CONTEST',
-                    checks: {
-                      skillIds: [SRD_ACROBATICS_SKILL_ID, SRD_ATHLETICS_SKILL_ID].sort(),
-                      abilityDefinitionIds: []
-                    }
+        results: [
+          {
+            id: childId('result'),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: childId('outcome'),
+                effectKind: 'ACTOR_RELATIONSHIP',
+                heldAtOnce: 1,
+                modules: [
+                  { id: childId('follows'), order: 1, kind: 'SOURCE_FOLLOWS_TARGET' },
+                  {
+                    id: childId('advantage'),
+                    order: 2,
+                    kind: 'SOURCE_ATTACK_ROLL_INFLUENCE',
+                    actionEffectIds: [],
+                    influence: 'ADVANTAGE'
                   },
-                  actorKinds: ['TARGET'],
-                  holderForcedMovement: {
-                    id: childId('dislodge-landing'),
-                    effectKind: 'FORCED_MOVEMENT',
-                    direction: 'ANY',
-                    actionEconomy: 'NONE',
-                    distanceMode: 'EXACT',
-                    amount: 5,
-                    unit: 'FEET'
+                  {
+                    id: childId('dislodge'),
+                    order: 3,
+                    kind: 'ESCAPE_CHECK',
+                    activation: { code: 'ACTION', amount: 1 },
+                    checks: { skillIds: [SRD_ATHLETICS_SKILL_ID], abilityDefinitionIds: [] },
+                    dc: {
+                      kind: 'CONTEST',
+                      checks: {
+                        skillIds: [SRD_ACROBATICS_SKILL_ID, SRD_ATHLETICS_SKILL_ID].sort(),
+                        abilityDefinitionIds: []
+                      }
+                    },
+                    actorKinds: ['TARGET'],
+                    holderForcedMovement: {
+                      id: childId('dislodge-landing'),
+                      effectKind: 'FORCED_MOVEMENT',
+                      direction: 'ANY',
+                      actionEconomy: 'NONE',
+                      distanceMode: 'EXACT',
+                      amount: 5,
+                      unit: 'FEET'
+                    }
                   }
-                }
-              ]
-            }
-          ]
-        }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -261,51 +264,54 @@ function markEffect() {
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: childId('result'),
-          resultKind: 'SINGLE',
-          duration: { id: childId('duration'), durationKind: 'ROUND', amount: 1 },
-          lifecycle: {
-            turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
-            fromSourceOnly: true,
-            exclusivity: 'PER_SOURCE'
-          },
-          outcomes: [
-            {
-              id: childId('outcome'),
-              effectKind: 'APPLY_GRANT',
-              grants: {
-                modifiers: [
-                  ...Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, order) => ({
-                    id: childId('grant', order),
-                    grantKind: 'MODIFIER_GRANT',
-                    valueDomainCode: 'ATTACKS_AGAINST',
-                    domain: {
-                      attackDomain,
-                      requiresHolderSeesAttacker: false,
-                      attackOccasion: 'OPPORTUNITY'
-                    },
-                    modifierKind: 'ROLL_INFLUENCE',
-                    payload: { influence: 'ADVANTAGE' },
-                    scope: 'GLOBAL',
-                    selectionKind: 'GRANTED',
-                    order
-                  })),
-                  {
-                    id: childId('free-reaction'),
-                    grantKind: 'MODIFIER_GRANT',
-                    valueDomainCode: 'FREE_OPPORTUNITY_REACTION',
-                    domain: {},
-                    modifierKind: 'ENABLE',
-                    scope: 'GLOBAL',
-                    selectionKind: 'GRANTED',
-                    order: Object.values(ATTACK_DOMAIN_CODE).length
-                  }
-                ]
+        results: [
+          {
+            id: childId('result'),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: childId('duration'), durationKind: 'ROUND', amount: 1 },
+            lifecycle: {
+              turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
+              fromSourceOnly: true,
+              exclusivity: 'PER_SOURCE'
+            },
+            outcomes: [
+              {
+                id: childId('outcome'),
+                effectKind: 'APPLY_GRANT',
+                grants: {
+                  modifiers: [
+                    ...Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, order) => ({
+                      id: childId('grant', order),
+                      grantKind: 'MODIFIER_GRANT',
+                      valueDomainCode: 'ATTACKS_AGAINST',
+                      domain: {
+                        attackDomain,
+                        requiresHolderSeesAttacker: false,
+                        attackOccasion: 'OPPORTUNITY'
+                      },
+                      modifierKind: 'ROLL_INFLUENCE',
+                      payload: { influence: 'ADVANTAGE' },
+                      scope: 'GLOBAL',
+                      selectionKind: 'GRANTED',
+                      order
+                    })),
+                    {
+                      id: childId('free-reaction'),
+                      grantKind: 'MODIFIER_GRANT',
+                      valueDomainCode: 'FREE_OPPORTUNITY_REACTION',
+                      domain: {},
+                      modifierKind: 'ENABLE',
+                      scope: 'GLOBAL',
+                      selectionKind: 'GRANTED',
+                      order: Object.values(ATTACK_DOMAIN_CODE).length
+                    }
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -538,109 +544,124 @@ function systemShockEffect() {
         selectionKind: 'ROLL_TABLE',
         rollTableKind: 'RANGE',
         dieConfig: '1d10',
-        rows: [
+        results: [
           {
             id: childId('row', 1),
             order: 1,
             rollRange: [1, 1],
             resolutionKind: 'RESULT',
-            resultBlock: {
-              id: childId('result', 1),
-              resultKind: 'SINGLE',
-              outcomes: [{ id: childId('to-zero', 1), effectKind: 'HIT_POINTS_TO_ZERO' }]
-            }
+            resultBlocks: [
+              {
+                id: childId('result', 1),
+                order: 1,
+                resultKind: 'SINGLE',
+                outcomes: [{ id: childId('to-zero', 1), effectKind: 'HIT_POINTS_TO_ZERO' }]
+              }
+            ]
           },
           {
             id: childId('row', 2),
             order: 2,
             rollRange: [2, 3],
             resolutionKind: 'RESULT',
-            resultBlock: {
-              id: childId('result', 2),
-              resultKind: 'SEQUENCE',
-              outcomes: [
-                { id: childId('to-zero', 2), effectKind: 'HIT_POINTS_TO_ZERO' },
-                { id: childId('stable', 2), effectKind: 'STABILIZE', requiresZeroHitPoints: true }
-              ]
-            }
+            resultBlocks: [
+              {
+                id: childId('result', 2),
+                order: 1,
+                resultKind: 'SEQUENCE',
+                outcomes: [
+                  { id: childId('to-zero', 2), effectKind: 'HIT_POINTS_TO_ZERO' },
+                  { id: childId('stable', 2), effectKind: 'STABILIZE', requiresZeroHitPoints: true }
+                ]
+              }
+            ]
           },
           {
             id: childId('row', 3),
             order: 3,
             rollRange: [4, 5],
             resolutionKind: 'RESULT',
-            resultBlock: {
-              id: childId('result', 3),
-              resultKind: 'SINGLE',
-              ...untilEndOfNextTurn(3),
-              outcomes: [
-                {
-                  id: childId('stunned', 3),
-                  effectKind: 'CONDITION',
-                  conditionId: conditionId('STUNNED')
-                }
-              ]
-            }
+            resultBlocks: [
+              {
+                id: childId('result', 3),
+                order: 1,
+                resultKind: 'SINGLE',
+                ...untilEndOfNextTurn(3),
+                outcomes: [
+                  {
+                    id: childId('stunned', 3),
+                    effectKind: 'CONDITION',
+                    conditionId: conditionId('STUNNED')
+                  }
+                ]
+              }
+            ]
           },
           {
             id: childId('row', 4),
             order: 4,
             rollRange: [6, 7],
             resolutionKind: 'RESULT',
-            resultBlock: {
-              id: childId('result', 4),
-              resultKind: 'SINGLE',
-              ...untilEndOfNextTurn(4),
-              outcomes: [
-                {
-                  id: childId('impaired', 4),
-                  effectKind: 'APPLY_GRANT',
-                  grants: {
-                    modifiers: [
-                      noReactions(4),
-                      ...domains.map((attackDomain, order) => ({
-                        id: childId('attack-disadvantage', order),
-                        grantKind: 'MODIFIER_GRANT',
-                        valueDomainCode: 'ATTACK_ROLL',
-                        domain: { attackDomain },
-                        ...disadvantage,
-                        scope: 'GLOBAL',
-                        selectionKind: 'GRANTED',
-                        order: order + 1
-                      })),
-                      {
-                        id: childId('check-disadvantage', 4),
-                        grantKind: 'MODIFIER_GRANT',
-                        valueDomainCode: 'ABILITY_CHECK',
-                        domain: {},
-                        ...disadvantage,
-                        scope: 'GLOBAL',
-                        selectionKind: 'GRANTED',
-                        order: domains.length + 1
-                      }
-                    ]
+            resultBlocks: [
+              {
+                id: childId('result', 4),
+                order: 1,
+                resultKind: 'SINGLE',
+                ...untilEndOfNextTurn(4),
+                outcomes: [
+                  {
+                    id: childId('impaired', 4),
+                    effectKind: 'APPLY_GRANT',
+                    grants: {
+                      modifiers: [
+                        noReactions(4),
+                        ...domains.map((attackDomain, order) => ({
+                          id: childId('attack-disadvantage', order),
+                          grantKind: 'MODIFIER_GRANT',
+                          valueDomainCode: 'ATTACK_ROLL',
+                          domain: { attackDomain },
+                          ...disadvantage,
+                          scope: 'GLOBAL',
+                          selectionKind: 'GRANTED',
+                          order: order + 1
+                        })),
+                        {
+                          id: childId('check-disadvantage', 4),
+                          grantKind: 'MODIFIER_GRANT',
+                          valueDomainCode: 'ABILITY_CHECK',
+                          domain: {},
+                          ...disadvantage,
+                          scope: 'GLOBAL',
+                          selectionKind: 'GRANTED',
+                          order: domains.length + 1
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           },
           {
             id: childId('row', 5),
             order: 5,
             rollRange: [8, 10],
             resolutionKind: 'RESULT',
-            resultBlock: {
-              id: childId('result', 5),
-              resultKind: 'SINGLE',
-              ...untilEndOfNextTurn(5),
-              outcomes: [
-                {
-                  id: childId('no-reactions-grant', 5),
-                  effectKind: 'APPLY_GRANT',
-                  grants: { modifiers: [noReactions(5)] }
-                }
-              ]
-            }
+            resultBlocks: [
+              {
+                id: childId('result', 5),
+                order: 1,
+                resultKind: 'SINGLE',
+                ...untilEndOfNextTurn(5),
+                outcomes: [
+                  {
+                    id: childId('no-reactions-grant', 5),
+                    effectKind: 'APPLY_GRANT',
+                    grants: { modifiers: [noReactions(5)] }
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

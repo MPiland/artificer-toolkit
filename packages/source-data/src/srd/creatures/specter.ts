@@ -112,27 +112,30 @@ export const specter: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(6522, 3) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(6522, 5),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('NECROTIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '3d6'
-                  },
-                  S.lifeDrainSave({
-                    id: S.actionId(6522, 4),
-                    savingThrowId: S.actionId(6522, 6),
-                    dc: 10,
-                    reductionOutcomeId: S.actionId(6522, 7),
-                    damageOutcomeId: S.actionId(6522, 5)
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(6522, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(6522, 5),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('NECROTIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '3d6'
+                    },
+                    S.lifeDrainSave({
+                      id: S.actionId(6522, 4),
+                      savingThrowId: S.actionId(6522, 6),
+                      dc: 10,
+                      reductionOutcomeId: S.actionId(6522, 7),
+                      damageOutcomeId: S.actionId(6522, 5)
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

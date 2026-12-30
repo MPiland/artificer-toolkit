@@ -68,53 +68,56 @@ export const giantInsect: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.CREATURE,
-                excessDamageCarriesOver: false,
-                forms: [
-                  {
-                    id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 1),
-                    order: 1,
-                    label: 'Centipedes',
-                    creatureId: CREATURE_IDS.GIANT_CENTIPEDE,
-                    maxTargets: 10
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 2),
-                    order: 2,
-                    label: 'Spiders',
-                    creatureId: CREATURE_IDS.GIANT_SPIDER,
-                    maxTargets: 3
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 3),
-                    order: 3,
-                    label: 'Wasps',
-                    creatureId: CREATURE_IDS.GIANT_WASP,
-                    maxTargets: 5
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 4),
-                    order: 4,
-                    label: 'Scorpion',
-                    creatureId: CREATURE_IDS.GIANT_SCORPION,
-                    maxTargets: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.CREATURE,
+                  excessDamageCarriesOver: false,
+                  forms: [
+                    {
+                      id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 1),
+                      order: 1,
+                      label: 'Centipedes',
+                      creatureId: CREATURE_IDS.GIANT_CENTIPEDE,
+                      maxTargets: 10
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 2),
+                      order: 2,
+                      label: 'Spiders',
+                      creatureId: CREATURE_IDS.GIANT_SPIDER,
+                      maxTargets: 3
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 3),
+                      order: 3,
+                      label: 'Wasps',
+                      creatureId: CREATURE_IDS.GIANT_WASP,
+                      maxTargets: 5
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GIANT_INSECT, 0x214, 4),
+                      order: 4,
+                      label: 'Scorpion',
+                      creatureId: CREATURE_IDS.GIANT_SCORPION,
+                      maxTargets: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

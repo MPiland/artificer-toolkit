@@ -75,38 +75,41 @@ export const entangle: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.ENTANGLE, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.ENTANGLE, 0x214, 1),
-              durationKind: 'MINUTE',
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ENTANGLE, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Entangle',
-                shape: {
-                  id: spellChildId(SPELL_IDS.ENTANGLE, 0x220, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: spellChildId(SPELL_IDS.ENTANGLE, 0x221, 1),
-                    order: 1,
-                    label: 'Grasping plants',
-                    // The area is difficult terrain.
-                    movementCostMultiplier: 2
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.ENTANGLE, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.ENTANGLE, 0x214, 1),
+                durationKind: 'MINUTE',
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ENTANGLE, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Entangle',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.ENTANGLE, 0x220, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: spellChildId(SPELL_IDS.ENTANGLE, 0x221, 1),
+                      order: 1,
+                      label: 'Grasping plants',
+                      // The area is difficult terrain.
+                      movementCostMultiplier: 2
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.ENTANGLE, 0x231, 1),
@@ -115,28 +118,31 @@ export const entangle: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.ENTANGLE, 0x231, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            lifecycle: {
-              heldBySource: true,
-              escape: {
-                activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
-                checks: {
-                  skillIds: [],
-                  abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH]
-                },
-                dc: { kind: 'SOURCE_SAVE_DC' as const }
-              }
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.ENTANGLE, 0x232, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('RESTRAINED')
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.ENTANGLE, 0x231, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              lifecycle: {
+                heldBySource: true,
+                escape: {
+                  activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
+                  checks: {
+                    skillIds: [],
+                    abilityDefinitionIds: [SRD_ABILITY_DEFINITION_IDS.STRENGTH]
+                  },
+                  dc: { kind: 'SOURCE_SAVE_DC' as const }
+                }
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.ENTANGLE, 0x232, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('RESTRAINED')
+                }
+              ]
+            }
+          ]
         }
       ]
     }

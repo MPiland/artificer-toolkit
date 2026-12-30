@@ -151,26 +151,29 @@ export const dryad: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(90, 221),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(90, 222),
-                    effectKind: S.EFFECT_KIND.TELEPORT,
-                    targetKind: 'SELF',
-                    destinationKind: 'SPECIAL'
-                  },
-                  {
-                    id: S.actionId(90, 223),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Step between trees',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      'Once on her turn, the dryad spends 10 feet of movement to enter a living tree within her reach and emerge in an unoccupied space within 5 feet of a second living tree within 60 feet of the first. Both trees must be Large or bigger; the GM confirms the trees and places her.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(90, 221),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(90, 222),
+                      effectKind: S.EFFECT_KIND.TELEPORT,
+                      targetKind: 'SELF',
+                      destinationKind: 'SPECIAL'
+                    },
+                    {
+                      id: S.actionId(90, 223),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Step between trees',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        'Once on her turn, the dryad spends 10 feet of movement to enter a living tree within her reach and emerge in an unoccupied space within 5 feet of a second living tree within 60 feet of the first. Both trees must be Large or bigger; the GM confirms the trees and places her.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -226,20 +229,23 @@ export const dryad: CreatureAuthored = {
                   groupType: S.PATH_GROUP_TYPE.SINGLE,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: S.actionId(90, 3) + '__result',
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
-                      {
-                        id: S.actionId(90, 3),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('BLUDGEONING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '1d4'
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: S.actionId(90, 3) + '__result',
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [
+                        {
+                          id: S.actionId(90, 3),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('BLUDGEONING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '1d4'
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -288,20 +294,23 @@ export const dryad: CreatureAuthored = {
                   groupType: S.PATH_GROUP_TYPE.SINGLE,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: S.actionId(90, 407) + '__result',
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
-                      {
-                        id: S.actionId(90, 407),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('BLUDGEONING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '1d8+4'
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: S.actionId(90, 407) + '__result',
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [
+                        {
+                          id: S.actionId(90, 407),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('BLUDGEONING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '1d8+4'
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -351,39 +360,44 @@ export const dryad: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(90, 11),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(90, 8),
-                  durationKind: DURATION_KIND.HOUR,
-                  amount: 24
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(90, 6),
-                    effectKind: S.EFFECT_KIND.CONDITION,
-                    conditionId: conditionTypeId('CHARMED')
+              results: [
+                {
+                  id: S.actionId(90, 11),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(90, 8),
+                    durationKind: DURATION_KIND.HOUR,
+                    amount: 24
                   },
-                  {
-                    // Each time the dryad or its allies do anything harmful to the target, it
-                    // repeats the save; no save at the end of its turns.
-                    id: S.actionId(90, 9),
-                    effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                    timing: S.FOLLOW_UP_SAVE_TIMING.ON_TRIGGERS_ONLY,
-                    repeatTriggers: [{ kind: 'DAMAGE_TAKEN' as const, by: 'SOURCE_SIDE' as const }],
-                    savingThrow: {
-                      id: S.actionId(90, 10),
-                      dcMethod: 'FIXED_DC' as const,
-                      abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                      baseDc: 14
+                  outcomes: [
+                    {
+                      id: S.actionId(90, 6),
+                      effectKind: S.EFFECT_KIND.CONDITION,
+                      conditionId: conditionTypeId('CHARMED')
                     },
-                    attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: { kind: 'CONTINUE' as const }
-                  }
-                ]
-              }
+                    {
+                      // Each time the dryad or its allies do anything harmful to the target, it
+                      // repeats the save; no save at the end of its turns.
+                      id: S.actionId(90, 9),
+                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                      timing: S.FOLLOW_UP_SAVE_TIMING.ON_TRIGGERS_ONLY,
+                      repeatTriggers: [
+                        { kind: 'DAMAGE_TAKEN' as const, by: 'SOURCE_SIDE' as const }
+                      ],
+                      savingThrow: {
+                        id: S.actionId(90, 10),
+                        dcMethod: 'FIXED_DC' as const,
+                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                        baseDc: 14
+                      },
+                      attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: { kind: 'CONTINUE' as const }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

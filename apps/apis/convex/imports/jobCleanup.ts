@@ -11,7 +11,7 @@ import { deleteCharacterDraftPayloadByHead } from '../characters/documents'
 import { deleteAuthoredVersion, deleteDraftPayloadByHead } from '../content/documents'
 import { deleteSourceFacts } from '../content/sourceFacts'
 import { internalMutation } from '../lib/mutations'
-import { parseImportJob } from './jobs'
+import { isImportJobSettled, parseImportJob } from './jobs'
 
 const PAGE_SIZE = 8
 const cleanupJob = makeFunctionReference<'mutation', { jobId: string }, null>(
@@ -125,12 +125,7 @@ export const cleanup = internalMutation({
       .unique()
     if (!row) return null
     const job = parseImportJob(row)
-    if (
-      job.status === 'FAILED' ||
-      job.status === 'CANCELLED' ||
-      (job.status === 'COMPLETED' && job.cleanupTableIndex >= 3)
-    )
-      return null
+    if (isImportJobSettled(job)) return null
     if (job.status === 'RUNNING') {
       if (job.expiresAt > Date.now()) return null
       await ctx.db.patch(row._id, {

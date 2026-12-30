@@ -105,19 +105,22 @@ function actionOutcomeCallbacks(input: RoomBasicActionInput) {
   }
 }
 
-/** The Characters a basic action's Run holds, whose revisions its commit is fenced on. */
-async function readBasicActionRevisions(input: RoomBasicActionInput) {
-  const { ctx, scope, observed } = input
+/** Every Character a Run holds, departed ones included: an action's commit is fenced on them all. */
+export async function readRunCharacterIds(ctx: EncounterWriteTransaction, encounterId: string) {
   const run = await ctx.db
     .query('encounterRuns')
-    .withIndex('by_publicId', (query) => query.eq('id', scope.encounterId))
+    .withIndex('by_publicId', (query) => query.eq('id', encounterId))
     .unique()
-  if (!run) throw new Error('Room basic action Run is unavailable.')
-  const ids = new Set(
+  if (!run) throw new Error('Room action Run is unavailable.')
+  return new Set(
     (await readRunActors(ctx, readRunState(run))).flatMap((actor) =>
       actor.kind === 'CHARACTER' ? [actor.sourceId] : []
     )
   )
+}
+
+async function readBasicActionRevisions({ ctx, scope, observed }: RoomBasicActionInput) {
+  const ids = await readRunCharacterIds(ctx, scope.encounterId)
   return observed.filter((revision) => revision.scope !== 'CHARACTER' || ids.has(revision.id))
 }
 

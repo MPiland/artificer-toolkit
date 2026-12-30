@@ -85,43 +85,46 @@ function homebrewWard(): FeatureAuthored {
             groupType: 'CHOICE',
             originKind: 'SOURCE',
             selectionKind: 'CHOICE',
-            options: WARD_TYPES.map(({ id: damageTypeId, label }, index) => ({
+            results: WARD_TYPES.map(({ id: damageTypeId, label }, index) => ({
               id: idFor(0xc4, index + 1),
               order: index + 1,
               label,
               description: `Resistance to ${label.toLowerCase()} damage.`,
-              resultBlock: {
-                id: idFor(0xc5, index + 1),
-                resultKind: 'SEQUENCE',
-                duration: { id: idFor(0xc6, index + 1), durationKind: 'UNTIL_DISPELLED' },
-                outcomes: [
-                  {
-                    id: idFor(0xc7, index + 1),
-                    effectKind: 'END_EFFECTS',
-                    scope: 'ALL',
-                    selectors: [{ kind: 'SAME_EFFECT' }]
-                  },
-                  {
-                    id: idFor(0xc8, index + 1),
-                    effectKind: 'APPLY_GRANT',
-                    grants: {
-                      modifiers: [
-                        {
-                          id: idFor(0xc9, index + 1),
-                          grantKind: 'MODIFIER_GRANT',
-                          valueDomainCode: 'DAMAGE_RESISTANCE',
-                          domain: {},
-                          modifierKind: 'ADD_OPTION',
-                          scope: 'GLOBAL',
-                          selectionKind: 'GRANTED',
-                          payload: { damageTypeId },
-                          order: 1
-                        }
-                      ]
+              resultBlocks: [
+                {
+                  id: idFor(0xc5, index + 1),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  duration: { id: idFor(0xc6, index + 1), durationKind: 'UNTIL_DISPELLED' },
+                  outcomes: [
+                    {
+                      id: idFor(0xc7, index + 1),
+                      effectKind: 'END_EFFECTS',
+                      scope: 'ALL',
+                      selectors: [{ kind: 'SAME_EFFECT' }]
+                    },
+                    {
+                      id: idFor(0xc8, index + 1),
+                      effectKind: 'APPLY_GRANT',
+                      grants: {
+                        modifiers: [
+                          {
+                            id: idFor(0xc9, index + 1),
+                            grantKind: 'MODIFIER_GRANT',
+                            valueDomainCode: 'DAMAGE_RESISTANCE',
+                            domain: {},
+                            modifierKind: 'ADD_OPTION',
+                            scope: 'GLOBAL',
+                            selectionKind: 'GRANTED',
+                            payload: { damageTypeId },
+                            order: 1
+                          }
+                        ]
+                      }
                     }
-                  }
-                ]
-              }
+                  ]
+                }
+              ]
             }))
           }
         ]

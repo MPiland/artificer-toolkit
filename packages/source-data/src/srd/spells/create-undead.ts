@@ -60,24 +60,27 @@ export const createUndead: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CREATE_UNDEAD, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CREATE_UNDEAD, 0x212, 1),
-                // The ghouls share one turn of their own and stay until they fall (D200). Casting
-                // only at night on corpses, commanding them as a Bonus Action, the 24 hours they
-                // obey, reasserting control and the higher slots' creatures are GM rulings.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                turnTiming: 'OWN_INITIATIVE',
-                forms: conjuredCreatureForms(SPELL_IDS.CREATE_UNDEAD, [
-                  [CREATURE_IDS.GHOUL, 'Ghoul', 3]
-                ])
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CREATE_UNDEAD, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CREATE_UNDEAD, 0x212, 1),
+                  // The ghouls share one turn of their own and stay until they fall (D200). Casting
+                  // only at night on corpses, commanding them as a Bonus Action, the 24 hours they
+                  // obey, reasserting control and the higher slots' creatures are GM rulings.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  turnTiming: 'OWN_INITIATIVE',
+                  forms: conjuredCreatureForms(SPELL_IDS.CREATE_UNDEAD, [
+                    [CREATURE_IDS.GHOUL, 'Ghoul', 3]
+                  ])
+                }
+              ]
+            }
+          ]
         }
       ]
     }

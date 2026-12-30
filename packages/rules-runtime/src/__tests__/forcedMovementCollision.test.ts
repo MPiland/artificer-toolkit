@@ -35,8 +35,8 @@ function breatherWith(withCollision: ForcedMovementCollisionAuthored | undefined
     effects?.some(({ paths }) =>
       paths.some(
         (path) =>
-          'resultBlock' in path &&
-          path.resultBlock.outcomes.some(
+          path.selectionKind === 'FIXED' &&
+          path.results[0].outcomes.some(
             ({ effectKind }) => effectKind === EFFECT_KIND.FORCED_MOVEMENT
           )
       )
@@ -47,8 +47,8 @@ function breatherWith(withCollision: ForcedMovementCollisionAuthored | undefined
     ?.filter(({ paths }) =>
       paths.some(
         (path) =>
-          'resultBlock' in path &&
-          path.resultBlock.outcomes.some(
+          path.selectionKind === 'FIXED' &&
+          path.results[0].outcomes.some(
             ({ effectKind }) => effectKind === EFFECT_KIND.FORCED_MOVEMENT
           )
       )
@@ -56,17 +56,19 @@ function breatherWith(withCollision: ForcedMovementCollisionAuthored | undefined
     .map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) =>
-        'resultBlock' in path
+        path.selectionKind === 'FIXED'
           ? {
               ...path,
-              resultBlock: {
-                ...path.resultBlock,
-                outcomes: path.resultBlock.outcomes.map((outcome) =>
-                  outcome.effectKind === EFFECT_KIND.FORCED_MOVEMENT
-                    ? { ...outcome, ...(withCollision ? { collision: withCollision } : {}) }
-                    : outcome
-                )
-              }
+              results: [
+                {
+                  ...path.results[0],
+                  outcomes: path.results[0].outcomes.map((outcome) =>
+                    outcome.effectKind === EFFECT_KIND.FORCED_MOVEMENT
+                      ? { ...outcome, ...(withCollision ? { collision: withCollision } : {}) }
+                      : outcome
+                  )
+                }
+              ]
             }
           : path
       )

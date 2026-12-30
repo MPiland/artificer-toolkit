@@ -7,7 +7,7 @@ import { cat } from '@artificer-toolkit/source-data/srd/creatures/cat.js'
 import { rowboat } from '@artificer-toolkit/source-data/srd/vehicles/rowboat.js'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { fixture, input } from '../../tests/fixtures/characters'
-import { srdPrintedArmorClass, srdWolf } from '../../tests/fixtures/srdCreatures'
+import { srdPrintedArmorClass, plainWolf } from '../../tests/fixtures/srdCreatures'
 import { importedSubject, importSeededSubjects } from '../../tests/fixtures/publication'
 import { api } from '../_generated/api'
 import { loadCharacterRuleContext } from './context'
@@ -129,7 +129,7 @@ describe('current Character extra sources', () => {
   it('computes a companion Creature armor class from its loadout Equipment', async () => {
     const { t, owner } = await fixture()
     const shieldedWolf = {
-      ...srdWolf,
+      ...plainWolf,
       equipmentLoadout: [
         {
           id: crypto.randomUUID(),
@@ -169,7 +169,7 @@ describe('current Character extra sources', () => {
     expect(companions).toEqual([
       expect.objectContaining({
         companionInstanceId: 'shield-wolf',
-        armorClass: srdPrintedArmorClass(srdWolf) + 2
+        armorClass: srdPrintedArmorClass(plainWolf) + 2
       })
     ])
   })

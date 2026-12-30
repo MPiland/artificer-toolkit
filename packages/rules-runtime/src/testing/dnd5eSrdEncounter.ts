@@ -143,6 +143,46 @@ export function creatureFeature(creature: CreatureAuthored, label: string) {
 }
 
 /**
+ * The Creature with every save an attack prints after its damage left out, so each such attack
+ * stops at its hit. Fixtures that use an SRD Creature as a plain attacker take this one: the rider
+ * the SRD prints stays out of their dice and prompts.
+ */
+export function withoutFollowUpSaves(creature: CreatureAuthored): CreatureAuthored {
+  return {
+    ...creature,
+    features: creature.features.map((feature) =>
+      feature.effects
+        ? {
+            ...feature,
+            effects: feature.effects.map((effect) => ({
+              ...effect,
+              paths: effect.paths.map((path) => {
+                if (path.selectionKind !== 'FIXED') return path
+                const outcomes = path.results[0].outcomes.filter(
+                  ({ effectKind }) => effectKind !== 'FOLLOW_UP_SAVE'
+                )
+                if (outcomes.length === path.results[0].outcomes.length) return path
+                const single = outcomes.length === 1
+                return {
+                  ...path,
+                  groupType: single ? 'SINGLE' : path.groupType,
+                  results: [
+                    {
+                      ...path.results[0],
+                      resultKind: single ? 'SINGLE' : path.results[0].resultKind,
+                      outcomes
+                    }
+                  ]
+                }
+              })
+            }))
+          }
+        : feature
+    )
+  }
+}
+
+/**
  * An SRD Creature as a Run actor, snapshotted the way Blueprint creation freezes it: explicit empty
  * defense lists, the installed System's compiled rule facts and its pinned Equipment loadout.
  */
@@ -235,7 +275,7 @@ export function creatureHoldingOnFailedSave(input: {
   const hold = creatureFeature(input.holder, input.holderFeatureLabel)
     .effects?.flatMap((effect) =>
       effect.paths.flatMap((path) =>
-        path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+        path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
       )
     )
     .find((outcome) => outcome.effectKind === 'ACTOR_RELATIONSHIP')
@@ -256,11 +296,14 @@ export function creatureHoldingOnFailedSave(input: {
                       {
                         ...path,
                         groupType: 'SINGLE' as const,
-                        resultBlock: {
-                          id: path.resultBlock.id,
-                          resultKind: 'SINGLE' as const,
-                          outcomes: [hold]
-                        }
+                        results: [
+                          {
+                            id: path.results[0].id,
+                            order: 1,
+                            resultKind: 'SINGLE' as const,
+                            outcomes: [hold]
+                          }
+                        ]
                       }
                     ]
                   : []

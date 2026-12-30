@@ -95,20 +95,23 @@ const divineInterventionEffect: EffectAuthored = {
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: classRowId(C, 0x81, 11),
-        resultKind: 'SINGLE',
-        outcomes: [
-          {
-            id: classRowId(C, 0x6c, 11),
-            effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-            label: 'Divine Intervention',
-            reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-            instructions:
-              'Describe the assistance you seek and roll percentile dice; at 20th level the call succeeds without a roll. On a roll equal to or lower than your cleric level, your deity intervenes: the GM chooses the nature of the intervention, and the effect of any cleric spell or cleric domain spell would be appropriate. If your deity intervenes, you cannot use this feature again for 7 days, even after a long rest.'
-          }
-        ]
-      }
+      results: [
+        {
+          id: classRowId(C, 0x81, 11),
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: classRowId(C, 0x6c, 11),
+              effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+              label: 'Divine Intervention',
+              reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+              instructions:
+                'Describe the assistance you seek and roll percentile dice; at 20th level the call succeeds without a roll. On a roll equal to or lower than your cleric level, your deity intervenes: the GM chooses the nature of the intervention, and the effect of any cleric spell or cleric domain spell would be appropriate. If your deity intervenes, you cannot use this feature again for 7 days, even after a long rest.'
+            }
+          ]
+        }
+      ]
     }
   ]
 }
@@ -931,24 +934,27 @@ export const cleric: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${classRowId(C, 0x61, 3)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: classRowId(C, 0x62, 3),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: classRowId(C, 0x63, 3),
-                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Turned',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions: TURNED_INSTRUCTIONS
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: `${classRowId(C, 0x61, 3)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: classRowId(C, 0x62, 3),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
+                  outcomes: [
+                    {
+                      id: classRowId(C, 0x63, 3),
+                      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Turned',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions: TURNED_INSTRUCTIONS
+                    }
+                  ]
+                }
+              ]
             },
             {
               // Destroy Undead: the kill is its own failed-save block so its challenge rating gate leaves "Turned" for every undead.
@@ -958,33 +964,36 @@ export const cleric: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${classRowId(C, 0x64, 3)}__result`,
-                resultKind: 'SINGLE',
-                gate: {
-                  kind: 'TARGET_CHALLENGE_RATING_AT_MOST',
-                  scaling: {
-                    scalingKind: 'BREAKPOINTS',
-                    scalingSource: 'CLASS_LEVEL',
-                    classId: CLASS_IDS.CLERIC,
-                    breakpoints: (
-                      [
-                        [5, 0.5],
-                        [8, 1],
-                        [11, 2],
-                        [14, 3],
-                        [17, 4]
-                      ] as const
-                    ).map(([level, maxChallengeRating], index) => ({
-                      id: classRowId(C, 0x67, index + 1),
-                      level,
-                      order: 1,
-                      value: { maxChallengeRating }
-                    }))
-                  }
-                },
-                outcomes: [{ id: classRowId(C, 0x66, 3), effectKind: EFFECT_KIND.KILL }]
-              }
+              results: [
+                {
+                  id: `${classRowId(C, 0x64, 3)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  gate: {
+                    kind: 'TARGET_CHALLENGE_RATING_AT_MOST',
+                    scaling: {
+                      scalingKind: 'BREAKPOINTS',
+                      scalingSource: 'CLASS_LEVEL',
+                      classId: CLASS_IDS.CLERIC,
+                      breakpoints: (
+                        [
+                          [5, 0.5],
+                          [8, 1],
+                          [11, 2],
+                          [14, 3],
+                          [17, 4]
+                        ] as const
+                      ).map(([level, maxChallengeRating], index) => ({
+                        id: classRowId(C, 0x67, index + 1),
+                        level,
+                        order: 1,
+                        value: { maxChallengeRating }
+                      }))
+                    }
+                  },
+                  outcomes: [{ id: classRowId(C, 0x66, 3), effectKind: EFFECT_KIND.KILL }]
+                }
+              ]
             }
           ]
         }

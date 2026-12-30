@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const oxfmt = join(import.meta.dirname, '..', 'node_modules', 'oxfmt', 'bin', 'oxfmt')
+const FILES_PER_RUN = 200
 
 const run = (root, command, args) => {
   const result = spawnSync(command, args, {
@@ -37,11 +38,17 @@ export function changedFiles(root, base) {
 export function formatChanged(root, base, { check = false } = {}) {
   const files = changedFiles(root, base)
   if (files.length === 0) return 0
-  const args = [oxfmt, ...(check ? ['--check'] : []), '--no-error-on-unmatched-pattern', ...files]
-  const result = run(root, process.execPath, args)
-  process.stdout.write(result.stdout)
-  process.stderr.write(result.stderr)
-  return result.status ?? 1
+  const options = [oxfmt, ...(check ? ['--check'] : []), '--no-error-on-unmatched-pattern']
+  let status = 0
+  // Windows refuses a command line over about 32,000 characters, so a wide slice runs in batches.
+  for (let start = 0; start < files.length; start += FILES_PER_RUN) {
+    const batch = files.slice(start, start + FILES_PER_RUN)
+    const result = run(root, process.execPath, [...options, ...batch])
+    process.stdout.write(result.stdout)
+    process.stderr.write(result.stderr)
+    status ||= result.status ?? 1
+  }
+  return status
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

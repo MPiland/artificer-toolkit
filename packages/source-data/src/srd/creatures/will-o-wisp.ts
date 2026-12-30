@@ -93,21 +93,24 @@ export const willOWisp: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(294, 204),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  { id: S.actionId(294, 205), effectKind: S.EFFECT_KIND.KILL },
-                  {
-                    id: S.actionId(294, 206),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Regain hit points',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      "If the target dies, the will-o'-wisp regains 10 (3d6) hit points; the GM applies the healing to the will-o'-wisp."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(294, 204),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    { id: S.actionId(294, 205), effectKind: S.EFFECT_KIND.KILL },
+                    {
+                      id: S.actionId(294, 206),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Regain hit points',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        "If the target dies, the will-o'-wisp regains 10 (3d6) hit points; the GM applies the healing to the will-o'-wisp."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -183,20 +186,23 @@ export const willOWisp: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(294, 3) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(294, 3),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('LIGHTNING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(294, 3) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(294, 3),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('LIGHTNING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -215,7 +221,12 @@ export const willOWisp: CreatureAuthored = {
           pathId: S.actionId(294, 6),
           endTriggers: [
             { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_ATTACK_ROLL' }
-          ]
+          ],
+          actionEndRuling: {
+            id: S.actionId(294, 7),
+            instructions:
+              "The invisibility also ends when the will-o'-wisp uses Consume Life. The game ends it on an attack and when Concentration ends; end the will-o'-wisp's Concentration yourself when it uses Consume Life."
+          }
         })
       ],
       order: 7

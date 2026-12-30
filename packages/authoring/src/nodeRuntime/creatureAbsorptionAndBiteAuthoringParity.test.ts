@@ -41,7 +41,7 @@ const effectOf = (creature: CreatureAuthored, label: string): EffectAuthored => 
 
 const firstPathOutcomes = (effect: EffectAuthored) => {
   const path = effect.paths?.[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes : []
 }
 
 describe('absorption and healing-drain bites authored as GM rulings (D187a)', () => {

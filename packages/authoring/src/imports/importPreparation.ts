@@ -503,14 +503,14 @@ export async function prepareImportBatch(
     parsed: parseArtificerPortableEntry(entry)
   }))
   const relationshipCount = parsedEntries.reduce(
-    (total, { parsed }) => total + (parsed?.envelope.references.length ?? 0),
+    (total, { parsed }) => total + ('envelope' in parsed ? parsed.envelope.references.length : 0),
     0
   )
   if (relationshipCount > IMPORT_MAX_BATCH_RELATIONSHIPS) {
     return {
       source: input.source,
       items: parsedEntries.map(({ entry, parsed }) =>
-        parsed
+        'envelope' in parsed
           ? unable(
               entry.entryId,
               entry.name,
@@ -518,28 +518,15 @@ export async function prepareImportBatch(
               IMPORT_BATCH_TOO_COMPLEX_MESSAGE,
               []
             )
-          : unable(
-              entry.entryId,
-              entry.name,
-              'INVALID_ARTIFICER_CONTENT',
-              'The file is not a supported Artificer content export.',
-              []
-            )
+          : unable(entry.entryId, entry.name, 'INVALID_ARTIFICER_CONTENT', parsed.refusal, [])
       )
     }
   }
   const duplicateRootIds = findDuplicatePortableRootIds(parsedEntries)
   const items = await Promise.all(
     parsedEntries.map(async ({ entry, parsed }): Promise<PreparedItem> => {
-      if (!parsed) {
-        return unable(
-          entry.entryId,
-          entry.name,
-          'INVALID_ARTIFICER_CONTENT',
-          'The file is not a supported Artificer content export.',
-          []
-        )
-      }
+      if (!('envelope' in parsed))
+        return unable(entry.entryId, entry.name, 'INVALID_ARTIFICER_CONTENT', parsed.refusal, [])
       const importedId = readString(parsed.envelope.item.data.id)
       if (importedId && duplicateRootIds.has(`${parsed.envelope.item.kind}:${importedId}`)) {
         return unable(
@@ -1197,13 +1184,13 @@ export function getUnavailablePortableReferenceIssues(
 
 function findDuplicatePortableRootIds(
   entries: Array<{
-    parsed: { envelope: ArtificerPortableContentDto } | null
+    parsed: ReturnType<typeof parseArtificerPortableEntry>
   }>
 ): Set<string> {
   const seen = new Set<string>()
   const duplicates = new Set<string>()
   for (const { parsed } of entries) {
-    if (!parsed) continue
+    if (!('envelope' in parsed)) continue
     const id = readString(parsed.envelope.item.data.id)
     if (!id) continue
     const key = `${parsed.envelope.item.kind}:${id}`

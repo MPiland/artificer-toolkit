@@ -64,10 +64,12 @@ async function readNativeLiveCleavingCandidates(
   const bindings = await input.capture({ kind: 'ACTOR_TOKEN_BINDINGS' })
   if (bindings.kind !== 'ACTOR_TOKEN_BINDINGS')
     throw new Error('Cleaving bindings are unavailable.')
+  // A Character who left the Campaign keeps its token binding but is no actor of the command (D81).
   const eligible = bindings.bindings.filter(
     (binding) =>
       binding.actorId !== input.sourceActorId &&
-      !input.visitedTargetActorIds.includes(binding.actorId)
+      !input.visitedTargetActorIds.includes(binding.actorId) &&
+      input.initialActors.some((actor) => actor.id === binding.actorId)
   )
   const targets = new Map(input.projection.projectedTargets)
   await Promise.all(

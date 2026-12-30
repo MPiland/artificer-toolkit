@@ -55,37 +55,40 @@ export const resurrection: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.RESURRECTION, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.RESURRECTION, 0x213, 1),
-              durationKind: DURATION_KIND.INSTANTANEOUS
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.RESURRECTION, 0x2f0, 1),
-                effectKind: EFFECT_KIND.REVIVE,
-                valueKind: 'MAXIMUM' as const
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.RESURRECTION, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.RESURRECTION, 0x213, 1),
+                durationKind: DURATION_KIND.INSTANTANEOUS
               },
-              {
-                id: spellChildId(SPELL_IDS.RESURRECTION, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve the Soul',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'If its soul is free and willing, the target returns to life with all its hit points.'
-              },
-              {
-                id: spellChildId(SPELL_IDS.RESURRECTION, 0x214, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Track the Return Penalty',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  'The target takes a -4 penalty to all attack rolls, saving throws, and ability checks. Each time it finishes a long rest, the penalty is reduced by 1 until it disappears. If the target had been dead for a year or longer, the caster cannot cast spells again until finishing a long rest and has disadvantage on attack rolls, ability checks, and saving throws until then.'
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.RESURRECTION, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.REVIVE,
+                  valueKind: 'MAXIMUM' as const
+                },
+                {
+                  id: spellChildId(SPELL_IDS.RESURRECTION, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve the Soul',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'If its soul is free and willing, the target returns to life with all its hit points.'
+                },
+                {
+                  id: spellChildId(SPELL_IDS.RESURRECTION, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Track the Return Penalty',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The target takes a -4 penalty to all attack rolls, saving throws, and ability checks. Each time it finishes a long rest, the penalty is reduced by 1 until it disappears. If the target had been dead for a year or longer, the caster cannot cast spells again until finishing a long rest and has disadvantage on attack rolls, ability checks, and saving throws until then.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

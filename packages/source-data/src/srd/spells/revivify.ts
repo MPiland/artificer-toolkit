@@ -55,30 +55,33 @@ export const revivify: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.REVIVIFY, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.REVIVIFY, 0x213, 1),
-              durationKind: DURATION_KIND.INSTANTANEOUS
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.REVIVIFY, 0x2f0, 1),
-                effectKind: EFFECT_KIND.REVIVE,
-                valueKind: 'FIXED' as const,
-                amount: 1
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.REVIVIFY, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.REVIVIFY, 0x213, 1),
+                durationKind: DURATION_KIND.INSTANTANEOUS
               },
-              {
-                id: spellChildId(SPELL_IDS.REVIVIFY, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Check Revival Eligibility',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'This spell can\u0027t return to life a creature that has died of old age, nor can it restore any missing body parts.'
-              }
-            ]
-          }
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.REVIVIFY, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.REVIVE,
+                  valueKind: 'FIXED' as const,
+                  amount: 1
+                },
+                {
+                  id: spellChildId(SPELL_IDS.REVIVIFY, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Check Revival Eligibility',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'This spell can\u0027t return to life a creature that has died of old age, nor can it restore any missing body parts.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

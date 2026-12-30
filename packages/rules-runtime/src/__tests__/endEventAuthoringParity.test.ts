@@ -86,41 +86,48 @@ describe('Hide in Plain Sight is authorable from core options (D156, SPELLS-31.T
             groupType: 'SINGLE' as const,
             originKind: 'SOURCE' as const,
             selectionKind: 'FIXED' as const,
-            resultBlock: {
-              id: testUuid(0x2213),
-              resultKind: 'SINGLE' as const,
-              lifecycle: {
-                endTriggers: [
-                  { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_MOVE' as const },
+            results: [
+              {
+                id: testUuid(0x2213),
+                order: 1,
+                resultKind: 'SINGLE' as const,
+                lifecycle: {
+                  endTriggers: [
+                    {
+                      event: 'LIFECYCLE' as const,
+                      timing: 'END' as const,
+                      code: 'ON_MOVE' as const
+                    },
+                    {
+                      event: 'LIFECYCLE' as const,
+                      timing: 'END' as const,
+                      code: 'ON_TAKE_ACTION' as const
+                    }
+                  ]
+                },
+                outcomes: [
                   {
-                    event: 'LIFECYCLE' as const,
-                    timing: 'END' as const,
-                    code: 'ON_TAKE_ACTION' as const
+                    id: testUuid(0x2214),
+                    effectKind: 'APPLY_GRANT' as const,
+                    grants: {
+                      modifiers: [
+                        {
+                          id: testUuid(0x2215),
+                          grantKind: 'MODIFIER_GRANT' as const,
+                          valueDomainCode: 'SKILL_MODIFIER' as const,
+                          domain: { skillId: SRD_STEALTH_SKILL_ID },
+                          modifierKind: 'BONUS' as const,
+                          scope: 'GLOBAL' as const,
+                          selectionKind: 'GRANTED' as const,
+                          payload: { valueKind: 'FIXED' as const, amount: 10 },
+                          order: 1
+                        }
+                      ]
+                    }
                   }
                 ]
-              },
-              outcomes: [
-                {
-                  id: testUuid(0x2214),
-                  effectKind: 'APPLY_GRANT' as const,
-                  grants: {
-                    modifiers: [
-                      {
-                        id: testUuid(0x2215),
-                        grantKind: 'MODIFIER_GRANT' as const,
-                        valueDomainCode: 'SKILL_MODIFIER' as const,
-                        domain: { skillId: SRD_STEALTH_SKILL_ID },
-                        modifierKind: 'BONUS' as const,
-                        scope: 'GLOBAL' as const,
-                        selectionKind: 'GRANTED' as const,
-                        payload: { valueKind: 'FIXED' as const, amount: 10 },
-                        order: 1
-                      }
-                    ]
-                  }
-                }
-              ]
-            }
+              }
+            ]
           }
         ]
       }
@@ -251,23 +258,26 @@ describe('One with Shadows is authorable from core options (D156, SPELLS-31.T5n)
           groupType: 'SINGLE' as const,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: testUuid(0x2243),
-            resultKind: 'SINGLE' as const,
-            lifecycle: {
-              endTriggers: [
-                { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_MOVE' as const },
-                {
-                  event: 'LIFECYCLE' as const,
-                  timing: 'END' as const,
-                  code: 'ON_TAKE_ACTION' as const
-                }
+          results: [
+            {
+              id: testUuid(0x2243),
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              lifecycle: {
+                endTriggers: [
+                  { event: 'LIFECYCLE' as const, timing: 'END' as const, code: 'ON_MOVE' as const },
+                  {
+                    event: 'LIFECYCLE' as const,
+                    timing: 'END' as const,
+                    code: 'ON_TAKE_ACTION' as const
+                  }
+                ]
+              },
+              outcomes: [
+                { id: testUuid(0x2244), effectKind: 'CONDITION' as const, conditionId: invisible }
               ]
-            },
-            outcomes: [
-              { id: testUuid(0x2244), effectKind: 'CONDITION' as const, conditionId: invisible }
-            ]
-          }
+            }
+          ]
         }
       ]
     }

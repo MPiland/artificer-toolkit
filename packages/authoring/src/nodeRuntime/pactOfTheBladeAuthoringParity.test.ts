@@ -134,7 +134,7 @@ describe('Pact of the Blade, Lifedrinker and Voice of the Chain Master (SPELLS-3
   it('authors Voice of the Chain Master as a GM ruling', () => {
     const path = optionOf('Eldritch Invocations', 'Voice of the Chain Master').effects?.[0]
       ?.paths[0]
-    expect(path?.selectionKind === 'FIXED' && path.resultBlock.outcomes[0]).toMatchObject({
+    expect(path?.selectionKind === 'FIXED' && path.results[0].outcomes[0]).toMatchObject({
       effectKind: 'MANUAL_ADJUDICATION'
     })
   })

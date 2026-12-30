@@ -66,7 +66,7 @@ import { writeRunActor } from '@artificer-toolkit/encounter-persistence/document
 import { readyCharacterFixture } from '../../tests/fixtures/readyCharacter'
 import { importedSubject, importSeededSubjects } from '../../tests/fixtures/publication'
 import { createPartyPlayer } from '../../tests/fixtures/partyPlayer'
-import { srdWolf } from '../../tests/fixtures/srdCreatures'
+import { plainWolf } from '../../tests/fixtures/srdCreatures'
 import { activateFixtureRun } from '../../tests/fixtures/activeInitiative'
 import { setAutoRollDice } from '../../tests/fixtures/rollPreferences'
 import { api, components, internal } from '../_generated/api'
@@ -362,9 +362,9 @@ async function setup(options: SetupOptions) {
     })
     const wolfTypeId = options.wolfTypeCode
       ? srdSystemRecord.creatureTypes?.find((type) => type.code === options.wolfTypeCode)?.id
-      : srdWolf.creatureTypeId
+      : plainWolf.creatureTypeId
     if (!wolfTypeId) throw new Error('Missing creature type.')
-    const seatedWolf = { ...srdWolf, creatureTypeId: wolfTypeId }
+    const seatedWolf = { ...plainWolf, creatureTypeId: wolfTypeId }
     await importSeededSubjects(base.t, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       subjects: [importedSubject({ ...seatedWolf, subjectKind: 'CREATURE', document: seatedWolf })]
@@ -377,7 +377,7 @@ async function setup(options: SetupOptions) {
     commandId: crypto.randomUUID(),
     enemies: [
       { kind: 'CUSTOM', label: 'Target', maxHitPoints: 3 },
-      ...(options.withOthers ? [{ kind: 'CREATURE' as const, sourceId: srdWolf.id }] : [])
+      ...(options.withOthers ? [{ kind: 'CREATURE' as const, sourceId: plainWolf.id }] : [])
     ]
   })
   const run = await gm.caller.mutation(createRun, {
@@ -935,9 +935,9 @@ describe('Character spell casting in an Encounter', () => {
         fixHeal(spell, 1)
         spell.attributes = ['CONCENTRATION']
         const path = spell.effects?.[0]?.paths?.[0]
-        if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-        path.resultBlock = {
-          ...path.resultBlock,
+        if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+        path.results[0] = {
+          ...path.results[0],
           maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
           duration: {
             id: crypto.randomUUID(),
@@ -1007,9 +1007,9 @@ describe('Character spell casting in an Encounter', () => {
         fixHeal(spell, 1)
         spell.attributes = attributes
         const path = spell.effects?.[0]?.paths?.[0]
-        if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-        path.resultBlock = {
-          ...path.resultBlock,
+        if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+        path.results[0] = {
+          ...path.results[0],
           duration: { id: crypto.randomUUID(), durationKind: 'ROUND', amount: 3 },
           lifecycle: { recurringKind: 'START_OF_TURN' }
         }
@@ -1356,11 +1356,11 @@ describe('Character spell casting in an Encounter', () => {
       const variant = srdSpell(invisibility)
       variant.label = 'Veil of Shadows'
       const path = variant.effects?.[0]?.paths?.[0]
-      if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-      path.resultBlock = {
-        ...path.resultBlock,
+      if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+      path.results[0] = {
+        ...path.results[0],
         lifecycle: {
-          ...path.resultBlock.lifecycle,
+          ...path.results[0].lifecycle,
           endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CAST_SPELL' }]
         }
       }
@@ -1392,9 +1392,9 @@ describe('Character spell casting in an Encounter', () => {
       const withEndTriggers = (endTriggers: object[]) => {
         const effects = structuredClone(invalid.effects)
         const path = effects?.[0]?.paths?.[0]
-        if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-        Object.assign(path.resultBlock, {
-          lifecycle: { ...path.resultBlock.lifecycle, endTriggers }
+        if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+        Object.assign(path.results[0], {
+          lifecycle: { ...path.results[0].lifecycle, endTriggers }
         })
         return effects
       }

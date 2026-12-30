@@ -25,7 +25,7 @@ import { attachFixtureRoom, checkpointLiveRoom } from './localRoomWorker'
 import { createPartyPlayer } from './partyPlayer'
 import { importedSubject, importSeededSubjects } from './publication'
 import { setAutoRollDice } from './rollPreferences'
-import { srdWolf } from './srdCreatures'
+import { plainWolf } from './srdCreatures'
 import { readTestActor } from './storedActors'
 
 const createBlueprint = makeFunctionReference<
@@ -98,7 +98,7 @@ export async function assistedPartyFixture(
   })
   await importSeededSubjects(base.t, {
     contentSourceId: SRD_CONTENT_SOURCE.id,
-    subjects: [importedSubject({ ...srdWolf, subjectKind: 'CREATURE', document: srdWolf })]
+    subjects: [importedSubject({ ...plainWolf, subjectKind: 'CREATURE', document: plainWolf })]
   })
   const {
     version,
@@ -125,7 +125,7 @@ export async function assistedPartyFixture(
     gameSystemId: campaign.gameSystemId,
     name: 'Assisted party journey',
     commandId: crypto.randomUUID(),
-    enemies: [{ kind: 'CREATURE', sourceId: srdWolf.id }]
+    enemies: [{ kind: 'CREATURE', sourceId: plainWolf.id }]
   })
   const run = await gm.caller.mutation(createRun, {
     campaignId: campaign.id,

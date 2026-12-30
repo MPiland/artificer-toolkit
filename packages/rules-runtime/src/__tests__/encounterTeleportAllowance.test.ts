@@ -133,7 +133,7 @@ describe('the in-Scene teleport allowance', () => {
   it('still refuses teleports that are not a self teleport with a measured range', () => {
     const effect = authoredEffect(mistyStep) as {
       invocation: { range: object }
-      paths: { resultBlock: { outcomes: object[] } }[]
+      paths: { results: { outcomes: object[] }[] }[]
     }
     const selfRange = {
       ...effect,
@@ -143,13 +143,15 @@ describe('the in-Scene teleport allowance', () => {
       ...effect,
       paths: effect.paths.map((path) => ({
         ...path,
-        resultBlock: {
-          ...path.resultBlock,
-          outcomes: path.resultBlock.outcomes.map((outcome) => ({
-            ...outcome,
-            targetKind: 'CHOSEN_CREATURES'
-          }))
-        }
+        results: [
+          {
+            ...path.results[0],
+            outcomes: path.results[0].outcomes.map((outcome) => ({
+              ...outcome,
+              targetKind: 'CHOSEN_CREATURES'
+            }))
+          }
+        ]
       }))
     }
     expect(() => plan(selfRange)).toThrow()

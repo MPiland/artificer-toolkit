@@ -8,6 +8,7 @@ import { prepareSrdImport } from '@artificer-toolkit/source-data/srd/import.js'
 import { SRD_CREATURE_STAT_BLOCKS } from '@artificer-toolkit/source-data/srd/creatures/stat-blocks.js'
 import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
 import { creatureSnapshotSpellIds } from '@artificer-toolkit/encounter-persistence/spellPins'
+import { withoutFollowUpSaves } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { internal } from '../../convex/_generated/api'
 import type schema from '../../convex/schema'
 
@@ -25,8 +26,11 @@ export function srdPrintedArmorClass(creature: CreatureAuthored): number {
   return printed.armorClass
 }
 
-/** The SRD Wolf as seeded. */
-export const srdWolf = srdCreatureRecord(wolf.id)
+/**
+ * The SRD Wolf as seeded, its Bite stopping at the damage. Fixtures use it as a plain attacker;
+ * `seededSrdCreature('Wolf')` is the Wolf with the Strength save its Bite prints.
+ */
+export const plainWolf = withoutFollowUpSaves(srdCreatureRecord(wolf.id))
 
 let seededSubjects: ReturnType<typeof prepareSrdImport>['subjects'] | null = null
 let seededCreatures: readonly CreatureAuthored[] | null = null

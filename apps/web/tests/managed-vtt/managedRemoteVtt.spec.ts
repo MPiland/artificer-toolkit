@@ -157,13 +157,13 @@ test('connects three users through the live room and recovers a reversible scene
     clients.push(player2)
     await openTabletop(player2, managedPaths)
     await expectManagedSocket(player2)
-    await expectDoorHidden(player2)
+    await expectDoorAction(player2, currentDoorAction)
 
     player = await openManagedClient(browser, 'PLAYER', playerCredentials)
     clients.push(player)
     await openTabletop(player, managedPaths)
     await expectManagedSocket(player)
-    await expectDoorHidden(player)
+    await expectDoorAction(player, currentDoorAction)
 
     gm = await openManagedClient(browser, 'GM', gmCredentials)
     clients.push(gm)
@@ -452,10 +452,8 @@ async function collectDoorConvergenceTimings(
     assertTimestamp(submittedAt)
     const sceneOnlyMs = observedAt[0]! - submittedAt
     const durableMs = Math.max(...observedAt.slice(1)) - submittedAt
-    await Promise.all([
-      expectDoorAction(gm, action),
-      ...players.map((player) => expectDoorHidden(player))
-    ])
+    // The players' tokens see the door's wall with no sight settings (D239), so they follow its state.
+    await Promise.all(clients.map((client) => expectDoorAction(client, action)))
     diagnostics[`doorCommit${index + 1}Ms`] = durableMs
     if (index >= warmupPairs) {
       samples.authoritative.push(Math.max(...observedAt) - submittedAt)
@@ -1300,17 +1298,6 @@ async function expectDoorAction(client: ManagedClient, action: string): Promise<
       `${client.role} did not project ${action}. Alerts: ${alerts.join(' | ') || 'none'}. Recent frames: ${JSON.stringify(summarizeFrames(client.liveSessionFrames.slice(-10)))}.`,
       { cause: error }
     )
-  } finally {
-    await closeSceneControls(client.page)
-  }
-}
-
-async function expectDoorHidden(client: ManagedClient): Promise<void> {
-  await client.page.getByRole('button', { name: 'Scene controls' }).click()
-  try {
-    await expect(
-      client.page.getByRole('menuitem', { name: new RegExp(`^Door ${doorIndex}:`) })
-    ).toHaveCount(0)
   } finally {
     await closeSceneControls(client.page)
   }

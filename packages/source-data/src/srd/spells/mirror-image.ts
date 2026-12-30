@@ -58,56 +58,59 @@ export const mirrorImage: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // Three duplicates: each destroyed one spends a use, and the spell ends with the last.
-            // The caster can dismiss them with an Action.
-            lifecycle: {
-              uses: 3,
-              holderEnd: { activation: ACTIVATION_CODE.ACTION }
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x214, 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_DECOYS,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ENABLE,
-                      payload: {
-                        armorClass: { amount: 10, abilities: [ABILITY_CODE.DEXTERITY] },
-                        thresholds: [
-                          { remaining: 3, minimumRoll: 6 },
-                          { remaining: 2, minimumRoll: 8 },
-                          { remaining: 1, minimumRoll: 11 }
-                        ].map((threshold, index) => ({
-                          id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x215, index + 1),
-                          ...threshold
-                        })),
-                        exemptAttackerSenseDefinitionIds: [
-                          SRD_BLINDSIGHT_SENSE_ID,
-                          SRD_TRUESIGHT_SENSE_ID
-                        ]
-                      },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 1
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // Three duplicates: each destroyed one spends a use, and the spell ends with the last.
+              // The caster can dismiss them with an Action.
+              lifecycle: {
+                uses: 3,
+                holderEnd: { activation: ACTIVATION_CODE.ACTION }
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_DECOYS,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ENABLE,
+                        payload: {
+                          armorClass: { amount: 10, abilities: [ABILITY_CODE.DEXTERITY] },
+                          thresholds: [
+                            { remaining: 3, minimumRoll: 6 },
+                            { remaining: 2, minimumRoll: 8 },
+                            { remaining: 1, minimumRoll: 11 }
+                          ].map((threshold, index) => ({
+                            id: spellChildId(SPELL_IDS.MIRROR_IMAGE, 0x215, index + 1),
+                            ...threshold
+                          })),
+                          exemptAttackerSenseDefinitionIds: [
+                            SRD_BLINDSIGHT_SENSE_ID,
+                            SRD_TRUESIGHT_SENSE_ID
+                          ]
+                        },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 1
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

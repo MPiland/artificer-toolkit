@@ -94,14 +94,6 @@ export type SceneGrid =
       unit: SceneDistanceUnit
     }
 
-export interface SceneTokenVision {
-  angleDegrees: number
-  brightRange: number
-  dimRange: number
-  directionDegrees: number
-  enabled: boolean
-}
-
 /**
  * A sense a token presents to its controllers; its range is in Scene units from the token
  * footprint edge, or unlimited.
@@ -127,6 +119,8 @@ export type SceneSenseLength =
 export interface SceneActorVision {
   actorId: string
   senses: (Omit<SceneTokenSense, 'range'> & { range: SceneSenseLength })[]
+  /** The actor's own conditions and effects block its ordinary sight. */
+  sightSuppressed?: true
   /** The actor's resolved movement passage takes it through blocking barriers. */
   passesBlockingBarriers?: true
   /** The light the actor sheds; dim is the outer radius. Absent when it sheds none. */
@@ -159,13 +153,17 @@ export interface SceneToken {
   /** Composed from the bound Encounter actor at runtime; only the token's controllers receive it. */
   senses: SceneTokenSense[]
   /**
+   * Composed from the bound Encounter actor at runtime: a condition or effect blocks its ordinary
+   * sight, so it sees only by its remaining senses. Only the token's controllers receive it.
+   */
+  sightSuppressed?: true
+  /**
    * Composed from the bound Encounter actor's resolved movement passage: its moves are not stopped
    * by blocking barriers. The server resolves the mover's passage again from the facts it settles with.
    */
   passesBlockingBarriers?: true
   /** Composed from the bound Encounter actor at runtime and never stored. */
   light?: SceneTokenLight
-  vision: SceneTokenVision | null
   width: number
 }
 
@@ -284,7 +282,7 @@ export interface SceneFogLayer {
   width: number
 }
 
-/** Private, ephemeral objects newly exposed by a validated token-vision preview. */
+/** Private, ephemeral objects newly exposed by a validated token move preview. */
 export interface SceneTransientReveal {
   barriers: SceneBarrier[]
   doorStates: Record<string, SceneDoorState>

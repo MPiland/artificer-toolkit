@@ -154,7 +154,8 @@ undo of that move restores them) stamped
 with their write time in `revision`. They survive reloads, release and new epochs: `RoomInputs.hydrate` carries
 them across like the held Encounter history, across every Scene. Undo and replay by command ID read only this
 copy. The room enforces the 30 day retention (`SCENE_COMMAND_RETENTION_MS`) without an alarm: a hydrate drops
-evidence older than the cutoff, so the purge happens at the next load. `buildRoomCheckpointRecords` ignores the
+evidence older than the cutoff, so the purge happens at the next load. A hydrate that claims a new epoch also
+drops evidence the current contract can no longer read. `buildRoomCheckpointRecords` ignores the
 kind, so no checkpoint, journal delta or Convex row carries it, and it is never a chat entry, so it never counts toward the backlog bound. A fog save keeps
 `geometrySaveId` as an opaque back-reference to a save the room may have dropped; Convex never resolves it.
 A geometry command an Encounter action wrote (a push or pull, D139) names that action in `actionOrigin`
@@ -1069,6 +1070,13 @@ Convex. The room's Scene command receipts and geometry saves are described under
 reads (`scenes/recipientReads`, `recipientActions`) and `fogReads` page current entities and fog pinned to one
 Scene version and filter to the viewer's layers.
 
+**Scene tokens without a vision cone (D239).** `sceneDefinitionEntities` and `sceneLiveEntities` rows written before
+VTT_UI-10 hold a token with a `vision` field, which the strict stored schema refuses. Close every live table first:
+the room checkpoints a Scene row against the checksum it last read. Deploy once with schema validation off, run the
+idempotent `scenes/tokenVisionMigration:run` (it removes the field and re-checksums the row, and fails on a Scene a
+live table still holds; run it again once the table has closed), then deploy normally. Deploy the Session Worker
+after that. Staging is never reset, so promotion runs the same sequence there.
+
 `sceneVisionRevisions` stores one marker per scope and UUID. Database triggers in `lib/mutations.ts` advance
 the affected System, Campaign, Session or Character marker in the same transaction as the relevant write, once
 per transaction. Draft and play-only Character writes leave unrelated markers unchanged. Markers never replace
@@ -1188,6 +1196,15 @@ compiles before it stores, so a compile failure stores no version or compilation
 read path that needs only the effective Equipment calls `resolveCurrentEquipment`, never
 `compileCurrentEquipment` (party inventory commands, the snapshot builder projection, the search backfill check).
 
+**Path-results migration (transitional, RULES-4a; ADR 0043).** `content/pathResultsMigration:run` rewrites stored
+effect paths to the `results` shape with the one conversion in `content/pathResultsConversion.ts`: a reading pass
+over every store, then a writing pass only when nothing was refused (`dryRun` stops after the first). It refuses,
+by table, id and reason, an unfinished Run, a live table and an open import job, and deletes nothing. A user-owned
+version is rewritten in place and keeps its `versionId`, `version` and creation time; canonical content is left to
+the seed, so the migration runs before the seed. `pathResultColumns` classifies every stored column that can hold
+free JSON, and `pathResultsMigration.test.ts` fails when the schema gains one that is not listed. The module and
+the conversion are deleted once staging has migrated; the ADR holds the deploy order and the rollback rule.
+
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;
 a missing or stale projection is rejected; there is no payload fallback. Spell selector facts live in
@@ -1225,7 +1242,7 @@ list pages read these snapshots in the browser. Delivery is in
 
 #### Content snapshot heads and objects (ADR 0036 S2)
 
-SOURCE and CAMPAIGN objects use format 2 and `v2/` keys; the document part keeps ordered original publication
+SOURCE and CAMPAIGN objects use format 3 and `v3/` keys; the document part keeps ordered original publication
 identities, numeric versions and stored parent metadata, and original storage checksums stay the source pins
 (object hashes do not replace them). Format 1 development rows are reset, not read.
 
@@ -1530,7 +1547,20 @@ detaches the incoming owner's assignment, closes the listing and expires pending
 stored. Shares require current active membership, a writable Campaign, owned USER-source Homebrew in the
 Campaign System and a current publication; Homebrew children need every Homebrew parent shared or an official
 parent in an enabled catalogue. Lists recheck author membership and the current publication, omit missing roots
-and fail closed on corrupt published data. Unshare is one active-Campaign, expected-version mutation with an
+and fail closed on corrupt published data.
+
+A member reads a shared record's own page through `content/details:get` with the optional `campaignId` of the
+Campaign that shares it. When the viewer cannot already read the root, `details.ts` requires their active
+membership of that Campaign and the same `contentAccess.ts` rule the list uses: a current share, its author's
+active membership, a current Active publication and readable parents. Each read rechecks all of it, so access ends
+with the share or either membership. The page is the Active version only, never a draft, with prose and labels
+presented under that Campaign's `contentMaturity` and with edit, copy and delete permissions false. Related
+records are named only when the viewer can read them or the same Campaign shares them. Without `campaignId` a
+share grants nothing, and `canReadAuthoredRoot` stays owner-only for every other caller (publication, imports,
+snapshots, Blueprints, exports). The caller names the Campaign because the viewer's memberships alone would not say
+whose maturity setting applies, and finding one would scan every Campaign they belong to.
+
+Unshare is one active-Campaign, expected-version mutation with an
 actor-bound command fingerprint: it removes the share and dependent children, retains held Equipment rules on assigned
 Characters (an open draft moves with that write, as at departure) and evacuates Vehicle cargo to party custody. For each Character that held or references a lost
 source it queues a step (`campaigns/characterReconcileSteps:run`), listed in the receipt's

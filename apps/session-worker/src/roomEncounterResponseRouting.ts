@@ -5,7 +5,7 @@ import type { EncounterReadTransaction } from '@artificer-toolkit/encounter-pers
 import type { EncounterDocument } from '@artificer-toolkit/encounter-persistence/store'
 import { readPendingSnapshot } from '@artificer-toolkit/encounter-persistence/pendingSnapshots'
 import {
-  classifyRuleOccurrenceVoid,
+  readRuleOccurrenceVoid,
   voidDeclineCommandId
 } from '@artificer-toolkit/encounter-persistence/occurrenceVoid'
 import type {
@@ -143,7 +143,8 @@ export async function roomOwnsEncounterVoid(
   if (occurrence.state === 'PENDING') {
     const snapshot = await readPendingSnapshot({ db: store.store }, occurrence)
     if (!snapshot) return false
-    if (classifyRuleOccurrenceVoid(snapshot.applicationContext).kind !== 'DECLINE') return true
+    if ((await readRuleOccurrenceVoid({ db: store.store }, run, snapshot)).kind !== 'DECLINE')
+      return true
   } else {
     const declineId = voidDeclineCommandId(command.commandId.toLowerCase())
     const decline = await store.store

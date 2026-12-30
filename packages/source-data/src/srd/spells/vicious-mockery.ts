@@ -72,46 +72,49 @@ export const viciousMockery: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('PSYCHIC'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '1d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 3),
-                    level: 5,
-                    order: 2,
-                    diceConfig: '2d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 4),
-                    level: 11,
-                    order: 3,
-                    diceConfig: '3d4'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 5),
-                    level: 17,
-                    order: 4,
-                    diceConfig: '4d4'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('PSYCHIC'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '1d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 3),
+                      level: 5,
+                      order: 2,
+                      diceConfig: '2d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 4),
+                      level: 11,
+                      order: 3,
+                      diceConfig: '3d4'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x213, 5),
+                      level: 17,
+                      order: 4,
+                      diceConfig: '4d4'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 1),
@@ -120,75 +123,82 @@ export const viciousMockery: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 2),
-              durationKind: DURATION_KIND.ROUND,
-              amount: 1
-            },
-            lifecycle: {
-              turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
-              endTriggers: [
-                { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACK_ROLL' }
-              ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: [
-                    {
-                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 3),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                      payload: { influence: 'DISADVANTAGE' },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 1
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 4),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
-                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                      payload: { influence: 'DISADVANTAGE' },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 2
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 5),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.SPELL },
-                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                      payload: { influence: 'DISADVANTAGE' },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 3
-                    },
-                    {
-                      id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 6),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-                      domain: { attackDomain: ATTACK_DOMAIN_CODE.UNARMED },
-                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                      payload: { influence: 'DISADVANTAGE' },
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      order: 4
-                    }
-                  ]
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 2),
+                durationKind: DURATION_KIND.ROUND,
+                amount: 1
+              },
+              lifecycle: {
+                turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' },
+                endTriggers: [
+                  {
+                    event: 'LIFECYCLE' as const,
+                    timing: 'CONSUME' as const,
+                    code: 'ON_ATTACK_ROLL'
+                  }
+                ]
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 3),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
+                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                        payload: { influence: 'DISADVANTAGE' },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 1
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 4),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
+                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                        payload: { influence: 'DISADVANTAGE' },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 2
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 5),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.SPELL },
+                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                        payload: { influence: 'DISADVANTAGE' },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 3
+                      },
+                      {
+                        id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x214, 6),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
+                        domain: { attackDomain: ATTACK_DOMAIN_CODE.UNARMED },
+                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                        payload: { influence: 'DISADVANTAGE' },
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        order: 4
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

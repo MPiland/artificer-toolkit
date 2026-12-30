@@ -17,8 +17,14 @@ import {
   signedImageDeliveryDtoSchema,
   type SignedImageDeliveryDto
 } from '@artificer-toolkit/schema/api/media'
+import {
+  liveSessionCreatureArtInputSchema,
+  liveSessionCreatureArtSchema,
+  type LiveSessionCreatureArtDto
+} from '@artificer-toolkit/schema/api/liveSessionCreatureArt'
 import { action } from '../lib/actions'
 import { internal } from '../_generated/api'
+import { internalAction } from '../_generated/server'
 import { deliverReferencedImage, processImageClaim } from './imageProcessing'
 import { MediaValidationError } from './processing'
 
@@ -65,5 +71,25 @@ export const getImage = action({
       target
     )
     return deliverReferencedImage(ctx, image, variantKind, true)
+  }
+})
+
+/** The thumbnail bytes of a creature the live room shows to a player (ADR 0035). */
+export const creatureThumbnail = internalAction({
+  args: zodToConvexFields(liveSessionCreatureArtInputSchema.shape),
+  returns: zodToConvex(liveSessionCreatureArtSchema),
+  handler: async (ctx, args): Promise<LiveSessionCreatureArtDto> => {
+    const image: MediaReferencedImage | null = await ctx.runQuery(
+      internal.media.authoredAssets.readForRoom,
+      args
+    )
+    const delivery = await deliverReferencedImage(ctx, image, 'THUMBNAIL', true)
+    if (!delivery) return { url: null }
+    const response = await fetch(delivery.url)
+    if (!response.ok) throw new Error('Stored image is unavailable.')
+    const bytes = Buffer.from(await response.arrayBuffer())
+    return liveSessionCreatureArtSchema.parse({
+      url: `data:${delivery.mimeType};base64,${bytes.toString('base64')}`
+    })
   }
 })

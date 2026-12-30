@@ -21,6 +21,7 @@ function singleResultBlock(
 ) {
   return {
     id,
+    order: 1,
     resultKind: 'SINGLE',
     outcomes: [outcome],
     ...extra
@@ -40,7 +41,7 @@ function fixedPath(
     pathCode,
     groupType: 'SINGLE',
     selectionKind: 'FIXED',
-    resultBlock,
+    results: [resultBlock],
     ...extra
   }
 }
@@ -129,13 +130,13 @@ describe('subject schema parsing', () => {
           range: { rangeKind: string }
           targeting?: { selectionKind?: string }
         }
-        paths?: Array<{ resultBlock?: { outcomes?: Array<Record<string, unknown>> } }>
+        paths?: Array<{ results?: Array<{ outcomes?: Array<Record<string, unknown>> }> }>
       }>
     }
 
     expect(parsed.effects?.[0]?.invocation.range.rangeKind).toBe('SELF')
     expect(parsed.effects?.[0]?.invocation.targeting?.selectionKind).toBe('AREA_CONTENTS')
-    expect(parsed.effects?.[0]?.paths?.[0]?.resultBlock?.outcomes?.[0]).toMatchObject({
+    expect(parsed.effects?.[0]?.paths?.[0]?.results?.[0]?.outcomes?.[0]).toMatchObject({
       scalingKind: 'PER_LEVEL',
       scalingSource: 'SPELL_CAST_LEVEL'
     })

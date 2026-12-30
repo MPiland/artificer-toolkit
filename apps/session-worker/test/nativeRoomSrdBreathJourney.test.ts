@@ -196,8 +196,8 @@ describe('every SRD breath weapon is offered and resolves through the area (SPEL
     const repulsion = feature?.effects?.find(({ paths }) =>
       paths.some(
         (path) =>
-          'resultBlock' in path &&
-          path.resultBlock.outcomes.some(({ effectKind }) => effectKind === 'FORCED_MOVEMENT')
+          path.selectionKind === 'FIXED' &&
+          path.results[0]!.outcomes.some(({ effectKind }) => effectKind === 'FORCED_MOVEMENT')
       )
     )
     if (!feature || !repulsion)

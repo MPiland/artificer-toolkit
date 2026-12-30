@@ -1,26 +1,62 @@
-import { Select, Switch } from '@mantine/core'
+import { Group, Select, Switch } from '@mantine/core'
 import type { MutableRefObject } from 'react'
+import { combatPerceptionCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
 import type {
   CampaignSceneStateDto,
   SceneCommandInputDto
 } from '@artificer-toolkit/schema/api/vttScenes'
+import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 
-/** The GM's Scene-wide environment: daylight, fog of war, and when vision reveals fog. */
+/** The GM's Scene-wide environment: its light, daylight, fog of war, and when sight clears fog. */
 export function CampaignVttSceneEnvironmentControls({
+  gameSystemId,
   scene,
   sceneRef,
   disabled,
   dispatch,
   onFogOff
 }: {
+  gameSystemId: string
   scene: CampaignSceneStateDto
   sceneRef: MutableRefObject<CampaignSceneStateDto | undefined>
   disabled: boolean
   dispatch: (command: SceneCommandInputDto) => void
   onFogOff: () => void
 }) {
+  // A light-suppressing level is an effect's darkness, never a whole Scene's own light.
+  const sceneLights = combatPerceptionCapabilityRegistry
+    .require(gameSystemId)
+    .illuminationLevels.filter(({ suppressesLight }) => !suppressesLight)
   return (
     <>
+      <Group gap={4} wrap='nowrap'>
+        <Select
+          allowDeselect={false}
+          aria-label='Scene light'
+          data={sceneLights.map(({ code, label }) => ({ label, value: code }))}
+          disabled={disabled}
+          size='xs'
+          value={scene.ambientIllumination}
+          onChange={(value) => {
+            const level = sceneLights.find(({ code }) => code === value)
+            const current = sceneRef.current
+            if (!level || !current) return
+            dispatch({
+              commandId: crypto.randomUUID(),
+              daylight: current.daylight,
+              expectedSceneVersion: current.version,
+              illumination: level.code,
+              sceneId: current.id,
+              type: 'SET_SCENE_AMBIENT_ILLUMINATION'
+            })
+          }}
+        />
+        <HelpIcon label='Scene light'>
+          The light across the whole Scene, before any torches or spells. In darkness players see
+          the map as faint night until a light or their Character’s senses clear it. Daylight only
+          decides whether sunlight rules apply.
+        </HelpIcon>
+      </Group>
       <Switch
         aria-label='Daylight'
         checked={scene.daylight}

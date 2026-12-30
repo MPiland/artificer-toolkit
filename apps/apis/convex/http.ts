@@ -14,7 +14,8 @@ import {
   releaseHttp,
   roomAuthorizationHttp,
   roomSceneCaptureHttp,
-  roomInputsHttp
+  roomInputsHttp,
+  creatureArtHttp
 } from './liveSessions/stateHttp'
 
 const http = httpRouter()
@@ -28,6 +29,7 @@ const liveSessionHandlers = {
   roomAuthorization: roomAuthorizationHttp,
   roomSceneCapture: roomSceneCaptureHttp,
   roomInputs: roomInputsHttp,
+  creatureArt: creatureArtHttp,
   bootstrap: bootstrapHttp,
   activate: activateHttp,
   recoverStorage: recoverStorageHttp,

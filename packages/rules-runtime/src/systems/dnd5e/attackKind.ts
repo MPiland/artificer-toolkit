@@ -23,6 +23,12 @@ export function dnd5eAttackKind(triggerCode: string): AttackKind | null {
   }
 }
 
+/** The modifier kinds that name the ability an attack uses. */
+export const ABILITY_MODIFIER_KINDS: readonly string[] = [
+  'ABILITY_MODIFIER_BONUS',
+  'OPTIONAL_ABILITY_MODIFIER_BONUS'
+]
+
 /** The modifier attack domain an attack reads: spell attacks of either reach read SPELL. */
 export function dnd5eAttackModifierDomain(kind: AttackKind): AttackDomainCode {
   return kind === 'MELEE_SPELL' || kind === 'RANGED_SPELL' ? 'SPELL' : kind

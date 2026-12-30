@@ -56,20 +56,23 @@ export const knock: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.KNOCK, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.KNOCK, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve the Target\u0027s State',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  'A target that is held shut by a mundane lock or that is stuck or barred becomes unlocked, unstuck, or unbarred.'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.KNOCK, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.KNOCK, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve the Target\u0027s State',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    'A target that is held shut by a mundane lock or that is stuck or barred becomes unlocked, unstuck, or unbarred.'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -121,91 +121,94 @@ const wildShapeEffect: EffectAuthored = {
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: classRowId(D, 0x81, 3),
-        resultKind: 'SEQUENCE',
-        duration: {
-          id: classRowId(D, 0x83, 3),
-          durationKind: DURATION_KIND.HOUR,
-          amount: 1,
-          scaling: {
-            scalingKind: 'BREAKPOINTS',
-            scalingSource: 'CLASS_LEVEL',
-            classId: CLASS_IDS.DRUID,
-            // Half the druid level, rounded down, in hours.
-            breakpoints: Array.from({ length: 10 }, (_, index) => ({
-              id: classRowId(D, 0x85, index + 1),
-              level: (index + 1) * 2,
-              order: 1,
-              value: { amount: index + 1 }
-            }))
-          }
-        },
-        lifecycle: {
-          endOnConditionIds: [conditionTypeId('UNCONSCIOUS')],
-          holderEnd: { activation: 'BONUS_ACTION' }
-        },
-        outcomes: [
-          {
-            id: classRowId(D, 0x82, 3),
-            effectKind: EFFECT_KIND.MANIFEST,
-            manifestKind: MANIFEST_KIND.CREATURE,
-            excessDamageCarriesOver: true,
-            retainedAbilityDefinitionIds: [
-              SRD_ABILITY_DEFINITION_IDS.INTELLIGENCE,
-              SRD_ABILITY_DEFINITION_IDS.WISDOM,
-              SRD_ABILITY_DEFINITION_IDS.CHARISMA
-            ],
-            retainsProficiencies: true,
-            formFilter: {
-              id: classRowId(D, 0x84, 3),
-              creatureTypeId: CREATURE_TYPE.BEAST,
-              challengeRatingCapKind: 'SCALED',
-              // Below 4th level: Challenge 1/4, no flying or swimming speed.
-              maxChallengeRatingId: CR.CR_1_4,
-              excludedSpeedIds: beastShapeSpeedIds('FLY', 'SWIM'),
-              scaling: {
-                scalingKind: 'BREAKPOINTS',
-                scalingSource: 'CLASS_LEVEL',
-                classId: CLASS_IDS.DRUID,
-                breakpoints: [
-                  {
-                    id: classRowId(D, 0x86, 1),
-                    level: 4,
-                    order: 1,
-                    value: {
-                      maxChallengeRatingId: CR.CR_1_2,
-                      excludedSpeedIds: beastShapeSpeedIds('FLY')
-                    }
-                  },
-                  {
-                    id: classRowId(D, 0x86, 2),
-                    level: 8,
-                    order: 1,
-                    value: { maxChallengeRatingId: CR.CR_1 }
-                  }
-                ]
-              }
+      results: [
+        {
+          id: classRowId(D, 0x81, 3),
+          order: 1,
+          resultKind: 'SEQUENCE',
+          duration: {
+            id: classRowId(D, 0x83, 3),
+            durationKind: DURATION_KIND.HOUR,
+            amount: 1,
+            scaling: {
+              scalingKind: 'BREAKPOINTS',
+              scalingSource: 'CLASS_LEVEL',
+              classId: CLASS_IDS.DRUID,
+              // Half the druid level, rounded down, in hours.
+              breakpoints: Array.from({ length: 10 }, (_, index) => ({
+                id: classRowId(D, 0x85, index + 1),
+                level: (index + 1) * 2,
+                order: 1,
+                value: { amount: index + 1 }
+              }))
             }
           },
-          {
-            id: classRowId(D, 0x82, 4),
-            effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-            label: 'Wild Shape Limits',
-            reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-            instructions:
-              "The druid keeps alignment, personality, proficiencies (using the higher bonus where the beast shares one) and class features the beast shape can physically use, and its special senses only where the beast has them. It can't cast spells, and its speech and hand use are limited to the beast form; a spell already cast keeps its concentration. The GM refuses a legendary or lair action. The druid may revert to its normal form earlier as a bonus action, and reverts on falling unconscious, dropping to 0 hit points or dying."
+          lifecycle: {
+            endOnConditionIds: [conditionTypeId('UNCONSCIOUS')],
+            holderEnd: { activation: 'BONUS_ACTION' }
           },
-          {
-            id: classRowId(D, 0x82, 5),
-            effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-            label: 'Determine Equipment Practicality',
-            reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT,
-            instructions:
-              "The druid chooses whether its equipment falls to the ground, merges into the beast form or is worn by it. The GM decides whether it is practical for the form to wear a piece of equipment, based on the creature's shape and size."
-          }
-        ]
-      }
+          outcomes: [
+            {
+              id: classRowId(D, 0x82, 3),
+              effectKind: EFFECT_KIND.MANIFEST,
+              manifestKind: MANIFEST_KIND.CREATURE,
+              excessDamageCarriesOver: true,
+              retainedAbilityDefinitionIds: [
+                SRD_ABILITY_DEFINITION_IDS.INTELLIGENCE,
+                SRD_ABILITY_DEFINITION_IDS.WISDOM,
+                SRD_ABILITY_DEFINITION_IDS.CHARISMA
+              ],
+              retainsProficiencies: true,
+              formFilter: {
+                id: classRowId(D, 0x84, 3),
+                creatureTypeId: CREATURE_TYPE.BEAST,
+                challengeRatingCapKind: 'SCALED',
+                // Below 4th level: Challenge 1/4, no flying or swimming speed.
+                maxChallengeRatingId: CR.CR_1_4,
+                excludedSpeedIds: beastShapeSpeedIds('FLY', 'SWIM'),
+                scaling: {
+                  scalingKind: 'BREAKPOINTS',
+                  scalingSource: 'CLASS_LEVEL',
+                  classId: CLASS_IDS.DRUID,
+                  breakpoints: [
+                    {
+                      id: classRowId(D, 0x86, 1),
+                      level: 4,
+                      order: 1,
+                      value: {
+                        maxChallengeRatingId: CR.CR_1_2,
+                        excludedSpeedIds: beastShapeSpeedIds('FLY')
+                      }
+                    },
+                    {
+                      id: classRowId(D, 0x86, 2),
+                      level: 8,
+                      order: 1,
+                      value: { maxChallengeRatingId: CR.CR_1 }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              id: classRowId(D, 0x82, 4),
+              effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+              label: 'Wild Shape Limits',
+              reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+              instructions:
+                "The druid keeps alignment, personality, proficiencies (using the higher bonus where the beast shares one) and class features the beast shape can physically use, and its special senses only where the beast has them. It can't cast spells, and its speech and hand use are limited to the beast form; a spell already cast keeps its concentration. The GM refuses a legendary or lair action. The druid may revert to its normal form earlier as a bonus action, and reverts on falling unconscious, dropping to 0 hit points or dying."
+            },
+            {
+              id: classRowId(D, 0x82, 5),
+              effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+              label: 'Determine Equipment Practicality',
+              reasonCode: MANUAL_ADJUDICATION_REASON.NARRATIVE_JUDGMENT,
+              instructions:
+                "The druid chooses whether its equipment falls to the ground, merges into the beast form or is worn by it. The GM decides whether it is practical for the form to wear a piece of equipment, based on the creature's shape and size."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

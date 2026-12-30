@@ -12,7 +12,7 @@ import { parseGeometrySave } from '@artificer-toolkit/encounter-persistence/scen
 import { deriveOnce } from '@artificer-toolkit/encounter-persistence/transactionReads'
 import { canonicalJsonRecordSchema } from '@artificer-toolkit/schema/shared/jsonDelta'
 import { canonicalizeJson } from '@artificer-toolkit/shared/canonicalJson'
-import { SCENE_EVIDENCE_ROW, type RoomTransaction } from './roomEncounterStore.js'
+import { SCENE_EVIDENCE_ROW, type RoomRecord, type RoomTransaction } from './roomEncounterStore.js'
 
 /**
  * Scene command receipts, geometry saves and concealment prunes back replay by command ID and owner
@@ -36,6 +36,12 @@ type SceneRowTable = LiveSessionCheckpointSceneTable | SceneEvidenceTable
 
 const isEvidence = (table: SceneRowTable): table is SceneEvidenceTable =>
   Object.hasOwn(evidenceSchemas, table)
+
+/** Whether today's contract still reads this evidence; a release that changes it leaves older rows behind. */
+export function isReadableSceneEvidence({ key, json }: RoomRecord) {
+  const table: SceneEvidenceTable = JSON.parse(key)[0]
+  return evidenceSchemas[table].safeParse(JSON.parse(json)).success
+}
 
 export function readRoomSceneRow(
   transaction: RoomTransaction,

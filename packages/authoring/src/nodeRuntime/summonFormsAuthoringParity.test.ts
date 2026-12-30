@@ -36,7 +36,7 @@ function normalize(equipment: EquipmentAuthored) {
 function homebrewCompanion(): EquipmentAuthored {
   const equipment = equipmentWith(findFamiliar.effects)
   const path = equipment.effects?.[0]?.paths[0]
-  const summon = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const summon = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (summon?.effectKind !== 'MANIFEST' || summon.manifestKind !== 'SUMMON')
     throw new Error('Find Familiar must author a summon.')
   summon.forms = [
@@ -72,7 +72,7 @@ describe('a summon of System Creature forms through the effect node map (SPELLS-
     async (turnTiming) => {
       const authored = homebrewCompanion()
       const path = authored.effects?.[0]?.paths[0]
-      const summon = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const summon = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (summon?.effectKind !== 'MANIFEST' || summon.manifestKind !== 'SUMMON')
         throw new Error('The companion must author a summon.')
       summon.turnTiming = turnTiming
@@ -85,7 +85,7 @@ describe('a summon of System Creature forms through the effect node map (SPELLS-
   it('keeps whether a homebrew summon can attack, so an author sets what the SRD familiar does', async () => {
     const authored = homebrewCompanion()
     const path = authored.effects?.[0]?.paths[0]
-    const summon = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+    const summon = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
     if (summon?.effectKind !== 'MANIFEST' || summon.manifestKind !== 'SUMMON')
       throw new Error('The companion must author a summon.')
     expect(summon.cannotAttack).toBe(true)

@@ -27,7 +27,7 @@ function carriedEffect(spell: CarriedSpell, ability?: 'DEXTERITY') {
   const effect = structuredClone(spell.effects![0]!)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
-      for (const outcome of path.resultBlock.outcomes)
+      for (const outcome of path.results[0].outcomes)
         if (outcome.effectKind === 'APPLY_GRANT' && ability)
           for (const modifier of outcome.grants.modifiers ?? []) modifier.domain = { ability }
   return effect

@@ -47,8 +47,8 @@ async function breathRoom(
   const effect = feature.effects?.find((candidate) =>
     candidate.paths.some(
       (path) =>
-        'resultBlock' in path &&
-        path.resultBlock.outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE')
+        path.selectionKind === 'FIXED' &&
+        path.results[0]!.outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE')
     )
   )
   if (!effect) throw new Error(`${creature.label} Breath Weapons repeat no save.`)

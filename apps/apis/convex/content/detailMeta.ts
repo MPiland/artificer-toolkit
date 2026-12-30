@@ -4,7 +4,10 @@ import {
   type AuthoredDetailReadInput
 } from '@artificer-toolkit/schema/api/content'
 import { collectReferenceIds } from '@artificer-toolkit/shared/utils'
+import { presentCampaignPlainText } from '@artificer-toolkit/shared/campaign/textPolicy'
+import type { Doc } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
+import { readCampaignSharedActiveRoot } from '../campaigns/contentAccess'
 import { canReadAuthoredRoot } from './documents'
 import { readSystem } from './systemDocuments'
 
@@ -79,11 +82,13 @@ function referenceIds(
   }
 }
 
+/** `campaign` is set when the item is read through its share: related records shared there are labelled too. */
 export async function readDetailMeta(
   ctx: QueryCtx,
   input: AuthoredDetailReadInput,
   item: Record<string, unknown> & { systemId: string },
-  userId: string | null
+  userId: string | null,
+  campaign: Doc<'campaigns'> | null = null
 ) {
   if (!input.meta?.length || input.subjectKind === 'FEAT') return undefined
   const metaSchema =
@@ -116,14 +121,15 @@ export async function readDetailMeta(
             .query('authoredRoots')
             .withIndex('by_publicId', (q) => q.eq('id', id))
             .unique()
-          if (
-            !root ||
-            root.subjectKind !== kind ||
-            root.systemId !== item.systemId ||
-            !(await canReadAuthoredRoot(ctx, root, userId))
-          )
+          if (!root || root.subjectKind !== kind || root.systemId !== item.systemId) return null
+          if (await canReadAuthoredRoot(ctx, root, userId))
+            return { value: root.id, label: root.label }
+          if (!campaign || !(await readCampaignSharedActiveRoot(ctx, campaign, kind, id, root)))
             return null
-          return { value: root.id, label: root.label }
+          return {
+            value: root.id,
+            label: presentCampaignPlainText(root.label, campaign.contentMaturity)
+          }
         })
       )
       meta[key] = options.filter((option) => option !== null)

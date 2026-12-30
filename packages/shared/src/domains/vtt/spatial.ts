@@ -4,7 +4,7 @@ import {
   sceneDistanceAsCoordinateLength,
   scenePointInPolygon
 } from './geometry.js'
-import { lengthMeasurementInSceneUnits } from './sceneReducer.js'
+import { lengthMeasurementInSceneUnits } from './sceneMeasurement.js'
 import { segmentsIntersect } from './segments.js'
 import {
   VTT_SCENE_LIMITS,

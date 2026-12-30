@@ -37,7 +37,7 @@ async function expectAuthoringParity(creature: CreatureAuthored) {
 /** The result blocks authored on the fixed paths of a feature or legendary option. */
 function resultBlocks(effects: readonly EffectAuthored[] | undefined) {
   return (effects ?? []).flatMap((effect) =>
-    effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? [path.resultBlock] : []))
+    effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? [path.results[0]] : []))
   )
 }
 

@@ -179,28 +179,31 @@ export const unicorn: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(276, 9) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(276, 9),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6',
-                    bonuses: [
-                      {
-                        id: S.actionId(276, 10),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(276, 9) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(276, 9),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6',
+                      bonuses: [
+                        {
+                          id: S.actionId(276, 10),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -242,28 +245,31 @@ export const unicorn: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(276, 12) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(276, 12),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8',
-                    bonuses: [
-                      {
-                        id: S.actionId(276, 13),
-                        bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: S.ABILITY_CODE.STRENGTH,
-                        order: 1
-                      }
-                    ]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(276, 12) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(276, 12),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8',
+                      bonuses: [
+                        {
+                          id: S.actionId(276, 13),
+                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: S.ABILITY_CODE.STRENGTH,
+                          order: 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -312,19 +318,22 @@ export const unicorn: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(276, 16) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(276, 16),
-                    effectKind: S.EFFECT_KIND.HEAL,
-                    valueKind: 'FIXED',
-                    amount: 11,
-                    scalingKind: S.SCALING.NONE
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(276, 16) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(276, 16),
+                      effectKind: S.EFFECT_KIND.HEAL,
+                      valueKind: 'FIXED',
+                      amount: 11,
+                      scalingKind: S.SCALING.NONE
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -376,18 +385,21 @@ export const unicorn: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(276, 19) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(276, 19),
-                    effectKind: S.EFFECT_KIND.TELEPORT,
-                    targetKind: 'CHOSEN_CREATURES',
-                    destinationKind: 'SPECIAL'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(276, 19) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(276, 19),
+                      effectKind: S.EFFECT_KIND.TELEPORT,
+                      targetKind: 'CHOSEN_CREATURES',
+                      destinationKind: 'SPECIAL'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -435,37 +447,40 @@ export const unicorn: CreatureAuthored = {
                   groupType: 'SINGLE',
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: '00000000-0005-0008-0070-011400000000__result',
-                    resultKind: 'SINGLE',
-                    duration: {
-                      id: '00000000-0005-0010-0070-011400000000',
-                      durationKind: 'ROUND',
-                      amount: 1
-                    },
-                    lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
-                    outcomes: [
-                      {
-                        id: '00000000-0005-0008-0070-011400000000',
-                        effectKind: 'APPLY_GRANT',
-                        grants: {
-                          modifiers: [
-                            {
-                              id: '00000000-0005-0011-0070-011400000000',
-                              grantKind: 'MODIFIER_GRANT',
-                              valueDomainCode: 'ARMOR_CLASS',
-                              domain: {},
-                              modifierKind: 'BONUS',
-                              scope: 'GLOBAL',
-                              selectionKind: 'GRANTED',
-                              payload: { valueKind: 'FIXED', amount: 2 },
-                              order: 1
-                            }
-                          ]
+                  results: [
+                    {
+                      id: '00000000-0005-0008-0070-011400000000__result',
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      duration: {
+                        id: '00000000-0005-0010-0070-011400000000',
+                        durationKind: 'ROUND',
+                        amount: 1
+                      },
+                      lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                      outcomes: [
+                        {
+                          id: '00000000-0005-0008-0070-011400000000',
+                          effectKind: 'APPLY_GRANT',
+                          grants: {
+                            modifiers: [
+                              {
+                                id: '00000000-0005-0011-0070-011400000000',
+                                grantKind: 'MODIFIER_GRANT',
+                                valueDomainCode: 'ARMOR_CLASS',
+                                domain: {},
+                                modifierKind: 'BONUS',
+                                scope: 'GLOBAL',
+                                selectionKind: 'GRANTED',
+                                payload: { valueKind: 'FIXED', amount: 2 },
+                                order: 1
+                              }
+                            ]
+                          }
                         }
-                      }
-                    ]
-                  }
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -495,19 +510,22 @@ export const unicorn: CreatureAuthored = {
                   groupType: 'SINGLE',
                   originKind: 'SOURCE',
                   selectionKind: 'FIXED',
-                  resultBlock: {
-                    id: '00000000-0005-000b-0070-011400000000__result',
-                    resultKind: 'SINGLE',
-                    outcomes: [
-                      {
-                        id: '00000000-0005-000b-0070-011400000000',
-                        effectKind: 'HEAL',
-                        valueKind: 'FIXED',
-                        amount: 11,
-                        scalingKind: 'NONE'
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0005-000b-0070-011400000000__result',
+                      order: 1,
+                      resultKind: 'SINGLE',
+                      outcomes: [
+                        {
+                          id: '00000000-0005-000b-0070-011400000000',
+                          effectKind: 'HEAL',
+                          valueKind: 'FIXED',
+                          amount: 11,
+                          scalingKind: 'NONE'
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             }

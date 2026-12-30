@@ -92,8 +92,8 @@ export const LockedMaster: Story = {
 export const InvalidDraftFallback: Story = {
   args: {
     notice: {
-      tone: 'warning',
-      title: 'Draft needs attention',
+      tone: 'draft',
+      title: 'Draft not finished',
       body: "Your draft isn't finished, so this shows the active race. Resume the draft to complete it."
     },
     status: ['SRD', 'Active']

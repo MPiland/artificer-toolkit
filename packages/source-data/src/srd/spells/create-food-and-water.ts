@@ -58,27 +58,30 @@ export const createFoodAndWater: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CREATE_FOOD_AND_WATER, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CREATE_FOOD_AND_WATER, 0x212, 1),
-                // The food and water mark where they lie on the map until the Encounter ends; how
-                // many they sustain and the food spoiling after 24 hours are the GM's.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Food and water',
-                // The SRD names no area; they are drawn in one 5-foot square.
-                shape: {
-                  id: spellChildId(SPELL_IDS.CREATE_FOOD_AND_WATER, 0x2f0, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CREATE_FOOD_AND_WATER, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CREATE_FOOD_AND_WATER, 0x212, 1),
+                  // The food and water mark where they lie on the map until the Encounter ends; how
+                  // many they sustain and the food spoiling after 24 hours are the GM's.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Food and water',
+                  // The SRD names no area; they are drawn in one 5-foot square.
+                  shape: {
+                    id: spellChildId(SPELL_IDS.CREATE_FOOD_AND_WATER, 0x2f0, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

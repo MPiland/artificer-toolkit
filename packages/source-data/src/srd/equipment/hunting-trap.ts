@@ -38,99 +38,105 @@ export const huntingTrap: EquipmentAuthored = {
           groupType: S.PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: S.equipmentChildId(S.equipId(143), 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: S.equipmentChildId(S.equipId(143), 0x212, 1),
-                effectKind: S.EFFECT_KIND.MANIFEST,
-                manifestKind: 'ZONE' as const,
-                attachmentKind: 'PLACED_SPACE' as const,
-                label: 'Hunting trap',
-                shape: {
-                  id: S.equipmentChildId(S.equipId(143), 0x213, 1),
-                  shapeKind: S.SHAPE_KIND.CUBE,
-                  edgeLength: { amount: 5, unit: S.MEASUREMENT_UNIT_CODE.FEET }
-                },
-                components: [
-                  {
-                    id: S.equipmentChildId(S.equipId(143), 0x220, 1),
-                    order: 1,
-                    label: 'Pressure plate',
-                    interactionKinds: ['ENTER_OR_PASS_THROUGH' as const],
-                    behaviors: [
-                      {
-                        id: S.equipmentChildId(S.equipId(143), 0x221, 1),
-                        order: 1,
-                        invocation: {
-                          kind: 'PASSIVE' as const,
-                          triggerCode: S.TRIGGER.SAVING_THROW,
-                          savingThrow: {
-                            id: S.equipmentChildId(S.equipId(143), 0x222, 1),
-                            dcMethod: 'FIXED_DC' as const,
-                            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY,
-                            baseDc: 13
+          results: [
+            {
+              id: S.equipmentChildId(S.equipId(143), 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: S.equipmentChildId(S.equipId(143), 0x212, 1),
+                  effectKind: S.EFFECT_KIND.MANIFEST,
+                  manifestKind: 'ZONE' as const,
+                  attachmentKind: 'PLACED_SPACE' as const,
+                  label: 'Hunting trap',
+                  shape: {
+                    id: S.equipmentChildId(S.equipId(143), 0x213, 1),
+                    shapeKind: S.SHAPE_KIND.CUBE,
+                    edgeLength: { amount: 5, unit: S.MEASUREMENT_UNIT_CODE.FEET }
+                  },
+                  components: [
+                    {
+                      id: S.equipmentChildId(S.equipId(143), 0x220, 1),
+                      order: 1,
+                      label: 'Pressure plate',
+                      interactionKinds: ['ENTER_OR_PASS_THROUGH' as const],
+                      behaviors: [
+                        {
+                          id: S.equipmentChildId(S.equipId(143), 0x221, 1),
+                          order: 1,
+                          invocation: {
+                            kind: 'PASSIVE' as const,
+                            triggerCode: S.TRIGGER.SAVING_THROW,
+                            savingThrow: {
+                              id: S.equipmentChildId(S.equipId(143), 0x222, 1),
+                              dcMethod: 'FIXED_DC' as const,
+                              abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.DEXTERITY,
+                              baseDc: 13
+                            },
+                            range: {
+                              id: S.equipmentChildId(S.equipId(143), 0x223, 1),
+                              rangeKind: S.RANGE_KIND.SELF
+                            }
                           },
-                          range: {
-                            id: S.equipmentChildId(S.equipId(143), 0x223, 1),
-                            rangeKind: S.RANGE_KIND.SELF
-                          }
-                        },
-                        paths: [
-                          {
-                            id: S.equipmentChildId(S.equipId(143), 0x224, 1),
-                            order: 1,
-                            pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-                            groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-                            originKind: 'SOURCE' as const,
-                            selectionKind: 'FIXED' as const,
-                            resultBlock: {
-                              id: `${S.equipmentChildId(S.equipId(143), 0x224, 1)}__result`,
-                              resultKind: 'SEQUENCE' as const,
-                              lifecycle: {
-                                heldBySource: true,
-                                escape: {
-                                  activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
-                                  checks: {
-                                    skillIds: [],
-                                    abilityDefinitionIds: [
-                                      SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH
-                                    ]
+                          paths: [
+                            {
+                              id: S.equipmentChildId(S.equipId(143), 0x224, 1),
+                              order: 1,
+                              pathCode: S.PATH_CODE.ON_SAVE_FAIL,
+                              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
+                              originKind: 'SOURCE' as const,
+                              selectionKind: 'FIXED' as const,
+                              results: [
+                                {
+                                  id: `${S.equipmentChildId(S.equipId(143), 0x224, 1)}__result`,
+                                  order: 1,
+                                  resultKind: 'SEQUENCE' as const,
+                                  lifecycle: {
+                                    heldBySource: true,
+                                    escape: {
+                                      activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
+                                      checks: {
+                                        skillIds: [],
+                                        abilityDefinitionIds: [
+                                          SRD_EFFECT_ABILITY_DEFINITION_IDS.STRENGTH
+                                        ]
+                                      },
+                                      dc: { kind: 'FIXED' as const, value: 13 }
+                                    }
                                   },
-                                  dc: { kind: 'FIXED' as const, value: 13 }
-                                }
-                              },
-                              outcomes: [
-                                {
-                                  id: S.equipmentChildId(S.equipId(143), 0x225, 1),
-                                  effectKind: S.EFFECT_KIND.DAMAGE,
-                                  damageTypeId: S.damageTypeId('PIERCING'),
-                                  valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                                  scalingKind: S.SCALING.NONE,
-                                  diceConfig: '1d4'
-                                },
-                                {
-                                  id: S.equipmentChildId(S.equipId(143), 0x226, 1),
-                                  effectKind: S.EFFECT_KIND.MOVEMENT_RULE,
-                                  ruleKind: 'STOP_CURRENT_MOVEMENT' as const
-                                },
-                                {
-                                  id: S.equipmentChildId(S.equipId(143), 0x227, 1),
-                                  effectKind: S.EFFECT_KIND.CONDITION,
-                                  conditionId: S.conditionTypeId('GRAPPLED')
+                                  outcomes: [
+                                    {
+                                      id: S.equipmentChildId(S.equipId(143), 0x225, 1),
+                                      effectKind: S.EFFECT_KIND.DAMAGE,
+                                      damageTypeId: S.damageTypeId('PIERCING'),
+                                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                                      scalingKind: S.SCALING.NONE,
+                                      diceConfig: '1d4'
+                                    },
+                                    {
+                                      id: S.equipmentChildId(S.equipId(143), 0x226, 1),
+                                      effectKind: S.EFFECT_KIND.MOVEMENT_RULE,
+                                      ruleKind: 'STOP_CURRENT_MOVEMENT' as const
+                                    },
+                                    {
+                                      id: S.equipmentChildId(S.equipId(143), 0x227, 1),
+                                      effectKind: S.EFFECT_KIND.CONDITION,
+                                      conditionId: S.conditionTypeId('GRAPPLED')
+                                    }
+                                  ]
                                 }
                               ]
                             }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

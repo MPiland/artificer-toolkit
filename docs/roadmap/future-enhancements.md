@@ -126,8 +126,21 @@ Candidate, not yet registered. From the first real users on, every stored-shape 
 
 - **Player-driven zone state changes (user ruling 2026-11-16, "GM now, player later"):** today the GM ignites Oil (IGNITE_ZONE) and destroys Prismatic Wall layers by command. Enhancement: the acting player lights Oil (spends an action, needs a fire source) and attacks or casts at a Prismatic Wall layer with the engine checking its destruction criterion. Needs zone targeting and action-economy rules. Estimate 5-8 over the GM commands.
 
+- **Player dice styles (user direction, 2026-12-28):**
+  - **Today:** every die uses the Forged style (SHEET-9). The models already keep body, edge, number and accent apart, so a style is a set of materials over the same models.
+  - **Picker:** players choose a style and its body, edge, number and accent colours.
+  - **Galaxy and clear resin:** clear dice with flakes in the resin, or with a galaxy or glitter core inside and metallic numbers. The player picks the core's colours. This needs a see-through body material and a core inside the same models.
+  - **Premium styles:** paid styles at a small price. Card fees take about a third of a $0.99 sale, so compare packs or prepaid credit first.
+
+- **Homebrew tag on Campaign listings (orchestrator proposal, 2026-12-28, not decided):** a GM marks a listing "homebrew welcome" and players filter Discover by it.
+
+- **Marketing to paid GMs (user direction, 2026-12-28):** advertise the paid GM tier harder after launch.
+
+- **Large-map speed check:** measure the live table on a big map with many tokens before any marketing copy mentions speed.
+
 ### Deferred edge cases (watch for in real use)
 
+- **Mixed damage saves after a player leaves (LIVE follow-up, m944):** when one attack leaves damage saves waiting for several creatures and one of them has left, the queue can still stick. Closing a Concentration save for a departed player leaves the spell running, and closing a move leaves the token where it stopped. Fix if seen: settle each waiting save by its own creature; end the spell when its save is closed.
 - **Two Builder windows on one draft (UAT-BUILDER-2 script review, 2026-12-28):** both windows save to the same draft generation, so the last save wins without a warning. A window is refused only after the draft is finalized, discarded or reopened elsewhere. Fix if seen: compare a save revision and offer a reload.
 - **Revoke a sent Campaign invitation (SOCIAL-1.T1, m922):** a GM has no UI list of invitations sent straight to a Campaign, so cannot cancel one; the backend `revoke` exists, listing invitations still show on the listing's Invitations tab, and unaccepted invitations expire (30 days at most). Fix if seen: a sent-invitations list with Revoke on the Campaign Party tab.
 - **Released summons (QUALITY-15.T3x):** a creature that turned hostile keeps no 1-hour limit (the GM removes it); ending Concentration by choice counts as a break; casting Conjure Elemental or Conjure Fey at a higher slot does not raise the challenge rating offered; which elemental suits the chosen area is a GM ruling. Fix if seen: a released-creature lifetime; voluntary-end and upcast options.
@@ -501,6 +514,25 @@ Damage a Warding Bond mirrors to its source applies hit points and defeat only. 
 ### Pit Fiend Fear Aura as a passive zone (D147)
 
 The Fear Aura is authored as a start-of-turn save aura (the closed rule is deleted). Matching the full SRD rule needs four generic zone options: a placement filter by disposition relative to the source, a zone condition that ends at the start of the target's next turn, per-zone, per-target immunity for the rest of the Encounter after a made save, and suppression while the source is incapacitated (generalizing the defeated rule).
+
+### SRD effects with no engine support yet (RULES-3 coverage check, 2026-12-29)
+
+These 19 SRD effects save and show their text, but the GM runs them. Activate says so for homebrew built the same way.
+
+- Falling: Slow Fall, Feather Fall.
+- Creating an ally or an animated object: Animate Dead, Simulacrum, Chain Devil Animate Chains.
+- Outcomes on objects: Climber's Kit, Manacles, Secret Chest.
+- An aura whose made save grants 24-hour immunity: Hezrou Stench, Pit Fiend Fear Aura, Sea Hag Horrific Appearance.
+- Darkness attached to its source: Darkmantle Darkness Aura.
+- Illusory duplicates: Cloaker Phantasms.
+- Teleport at a movement cost: Dryad Tree Stride.
+- Temporary hit points with a duration: False Life.
+- A freely arranged area of several cubes: Fire Storm.
+- A lasting plant portal: Transport via Plants.
+- A coating that later fire ignites: Oil (flask).
+- A wall or zone placed by a creature's action: Ice Devil Wall of Ice. Only Character actions reach zone placement.
+
+The Net's limit of one attack per turn is also unenforced for a wielder with Extra Attack.
 
 ### Margin-of-failure riders on direct saves (D149)
 

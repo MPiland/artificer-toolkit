@@ -19,8 +19,8 @@ export function heckleFeature(newId?: () => string): FeatureAuthored {
     throw new Error('The SRD Cutting Words is not an action.')
   const { resourceUse: _charge, ...invocation } = cuttingWordsReaction.invocation
   const [path] = cuttingWordsReaction.paths ?? []
-  if (!path || !('resultBlock' in path)) throw new Error('Expected a result-block path.')
-  const [outcome] = path.resultBlock.outcomes
+  if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result-block path.')
+  const [outcome] = path.results[0].outcomes
   if (!outcome || !('die' in outcome) || !invocation.range)
     throw new Error('The SRD Cutting Words has no ranged outcome.')
   return {
@@ -37,22 +37,24 @@ export function heckleFeature(newId?: () => string): FeatureAuthored {
           {
             ...path,
             id: id(),
-            resultBlock: {
-              ...path.resultBlock,
-              id: id(),
-              outcomes: [
-                {
-                  ...outcome,
-                  id: id(),
-                  die: {
-                    count: 1,
-                    faces: 4,
-                    sign: 'SUBTRACT' as const,
-                    timing: 'AFTER_ROLL' as const
+            results: [
+              {
+                ...path.results[0],
+                id: id(),
+                outcomes: [
+                  {
+                    ...outcome,
+                    id: id(),
+                    die: {
+                      count: 1,
+                      faces: 4,
+                      sign: 'SUBTRACT' as const,
+                      timing: 'AFTER_ROLL' as const
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }
         ]
       }

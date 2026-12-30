@@ -34,11 +34,14 @@ import { buildRaceRouteParams } from '#app/routing/authoredRouteParams'
 import { resolveRaceParentPreview } from '../raceParentPreview.utils'
 
 export function RaceDetailPage({
+  campaignId,
   draft,
   raceId,
   response,
   view
 }: {
+  /** The Campaign the Race is read through, whose shares also cover its parent Race. */
+  campaignId?: string
   draft: AuthoredDraftDto | null
   raceId: string
   response: RaceResponseDto
@@ -61,7 +64,8 @@ export function RaceDetailPage({
       ? authoredDetailReadInputSchema.parse({
           id: selectedParentId,
           subjectKind: 'RACE',
-          view: 'active'
+          view: 'active',
+          campaignId
         })
       : 'skip'
   )

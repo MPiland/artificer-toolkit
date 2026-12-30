@@ -4,13 +4,16 @@ import type { z } from 'zod'
 import type {
   CampaignInviteDto,
   CreateCampaignInviteInput,
-  campaignInviteVersionInputSchema
+  campaignInviteVersionInputSchema,
+  leaveCampaignInputSchema,
+  removeCampaignMemberInputSchema
 } from '@artificer-toolkit/schema/api/campaignCore'
 import type {
   DecideSocialApplicationInput,
   SocialApplicationDto,
   SubmitSocialApplicationInput,
-  socialApplicationVersionInputSchema
+  socialApplicationVersionInputSchema,
+  socialBlockInputSchema
 } from '@artificer-toolkit/schema/api/socialHub'
 import { fixture as setup } from '../../tests/fixtures/socialWriters'
 import { exhaustSocialRateLimit, readSocialRateLimits } from '../../tests/fixtures/socialRateLimits'
@@ -46,6 +49,22 @@ const revokeInvitation = makeFunctionReference<
   z.input<typeof campaignInviteVersionInputSchema>,
   null
 >('social/invitations:revoke')
+
+const leaveCampaign = makeFunctionReference<
+  'mutation',
+  z.input<typeof leaveCampaignInputSchema>,
+  { ok: true }
+>('campaigns/membershipDeparture:leave')
+const removeMember = makeFunctionReference<
+  'mutation',
+  z.input<typeof removeCampaignMemberInputSchema>,
+  { ok: true }
+>('campaigns/membershipDeparture:removeMember')
+const createBlock = makeFunctionReference<
+  'mutation',
+  z.input<typeof socialBlockInputSchema>,
+  unknown
+>('social/blocks:create')
 
 describe('native Social admission source writers', () => {
   it('submits a public application with normalized ids, immutable expectations, private text, and safe notification data', async () => {
@@ -430,39 +449,72 @@ describe('native Social admission source writers', () => {
     ).rejects.toThrow('Invalid ISO datetime')
   })
 
-  it('keeps accepted applications unique after the admitted player departs', async () => {
-    const base = await setup()
-    const submitted = await base.other.caller.mutation(submitApplication, {
-      listingPublicId: base.listing.listingPublicId,
-      message: 'First',
-      expectedListingVersion: base.listing.version
-    })
-    await base.owner.caller.mutation(decideApplication, {
-      applicationPublicId: submitted.applicationPublicId,
-      expectedVersion: submitted.version,
-      decision: 'ACCEPT'
-    })
-    await base.t.run(async (ctx) => {
-      const member = await ctx.db
-        .query('campaignMemberships')
-        .withIndex('by_campaignId_userId', (q) =>
-          q.eq('campaignId', base.campaign.id).eq('userId', base.other.userId)
+  it.each(['leaves', 'is removed'] as const)(
+    'lets a player who %s apply again, with the GM deciding and a block still refusing them',
+    async (departure) => {
+      const base = await setup()
+      const apply = (message: string) =>
+        base.other.caller.mutation(submitApplication, {
+          listingPublicId: base.listing.listingPublicId,
+          message,
+          expectedListingVersion: base.listing.version
+        })
+      const accept = (application: SocialApplicationDto) =>
+        base.owner.caller.mutation(decideApplication, {
+          applicationPublicId: application.applicationPublicId,
+          expectedVersion: application.version,
+          decision: 'ACCEPT'
+        })
+      const membership = () =>
+        base.t.run(async (ctx) => {
+          const member = await ctx.db
+            .query('campaignMemberships')
+            .withIndex('by_campaignId_userId', (q) =>
+              q.eq('campaignId', base.campaign.id).eq('userId', base.other.userId)
+            )
+            .unique()
+          if (!member) throw new Error('Missing member.')
+          return member
+        })
+      const depart = async () => {
+        const revision = await base.t.run((ctx) =>
+          ctx.db
+            .query('campaignRevisions')
+            .withIndex('by_campaignId', (q) => q.eq('campaignId', base.campaign.id))
+            .unique()
         )
-        .unique()
-      if (!member) throw new Error('Missing member.')
-      await ctx.db.patch(member._id, { status: 'LEFT', leftAt: member.accessStartedAt })
-    })
-    const before = await base.snapshot()
-    await expect(
-      base.other.caller.mutation(submitApplication, {
-        listingPublicId: base.listing.listingPublicId,
-        message: 'Duplicate',
-        expectedListingVersion: base.listing.version
-      })
-    ).rejects.toThrow('active application')
-    expect(await base.snapshot()).toEqual(before)
-  })
+        if (!revision) throw new Error('Missing Campaign revision.')
+        const input = {
+          campaignId: base.campaign.id,
+          commandId: crypto.randomUUID(),
+          expectedCampaignVersion: revision.version,
+          expectedMembershipAccessStartedAt: (await membership()).accessStartedAt
+        }
+        await (departure === 'leaves'
+          ? base.other.caller.mutation(leaveCampaign, input)
+          : base.owner.caller.mutation(removeMember, { ...input, userId: base.other.userId }))
+      }
 
+      await accept(await apply('First'))
+      await expect(apply('While a member')).rejects.toThrow('already a member')
+      await depart()
+
+      const again = await apply('May I come back?')
+      expect(again.status).toBe('SUBMITTED')
+      expect((await membership()).status).toBe('LEFT')
+      await expect(apply('Twice')).rejects.toThrow('active application')
+      await accept(again)
+      expect((await membership()).status).toBe('ACTIVE')
+
+      await depart()
+      await base.owner.caller.mutation(createBlock, {
+        profilePublicId: again.applicant.profilePublicId
+      })
+      const before = await base.snapshot()
+      await expect(apply('Blocked')).rejects.toThrow()
+      expect(await base.snapshot()).toEqual(before)
+    }
+  )
   it.each(['APPLICATION', 'INVITE'] as const)(
     'enforces the %s rate boundary and rolls back all counters and source writes',
     async (action) => {

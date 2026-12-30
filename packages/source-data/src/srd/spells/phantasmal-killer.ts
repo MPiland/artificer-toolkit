@@ -75,55 +75,58 @@ export const phantasmalKiller: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x215, 1),
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x213, 1),
-                effectKind: EFFECT_KIND.CONDITION,
-                conditionId: conditionTypeId('FRIGHTENED')
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x215, 1),
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
               },
-              {
-                id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x216, 1),
-                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-                timing: 'TARGET_TURN_END' as const,
-                savingThrow: {
-                  id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x217, 1),
-                  dcMethod: 'SOURCE_SAVE_DC' as const,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x213, 1),
+                  effectKind: EFFECT_KIND.CONDITION,
+                  conditionId: conditionTypeId('FRIGHTENED')
                 },
-                attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                onSuccess: { kind: 'END' as const },
-                onFailure: {
-                  kind: 'OUTCOMES' as const,
-                  endCurrent: false,
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    {
-                      id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x218, 1),
-                      effectKind: EFFECT_KIND.DAMAGE,
-                      damageTypeId: damageTypeId('PSYCHIC'),
-                      valueKind: DAMAGE_VALUE_KIND.DICE,
-                      scalingKind: SCALING.PER_LEVEL,
-                      scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                      levels: Array.from({ length: 6 }, (_, index) => ({
-                        id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x219, index + 1),
-                        level: index + 4,
-                        order: index + 1,
-                        diceConfig: `${index + 4}d10`
-                      }))
-                    }
-                  ]
+                {
+                  id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x216, 1),
+                  effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                  timing: 'TARGET_TURN_END' as const,
+                  savingThrow: {
+                    id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x217, 1),
+                    dcMethod: 'SOURCE_SAVE_DC' as const,
+                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                  },
+                  attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                  onSuccess: { kind: 'END' as const },
+                  onFailure: {
+                    kind: 'OUTCOMES' as const,
+                    endCurrent: false,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      {
+                        id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x218, 1),
+                        effectKind: EFFECT_KIND.DAMAGE,
+                        damageTypeId: damageTypeId('PSYCHIC'),
+                        valueKind: DAMAGE_VALUE_KIND.DICE,
+                        scalingKind: SCALING.PER_LEVEL,
+                        scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                        levels: Array.from({ length: 6 }, (_, index) => ({
+                          id: spellChildId(SPELL_IDS.PHANTASMAL_KILLER, 0x219, index + 1),
+                          level: index + 4,
+                          order: index + 1,
+                          diceConfig: `${index + 4}d10`
+                        }))
+                      }
+                    ]
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

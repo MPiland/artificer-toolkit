@@ -544,7 +544,11 @@ function activationCode(effect: CompiledEffectGroup): string | undefined {
   return 'activation' in effect.invocation ? effect.invocation.activation?.code : undefined
 }
 
-function appendActions(params: {
+/**
+ * Routes one source's compiled Effects to where an Encounter reads them: its actions, or the passive
+ * zones, initiative restores, standing effects and standing offers of a source that keeps them.
+ */
+export function appendCharacterSourceActions(params: {
   candidates: ActionCandidate[]
   entryPoints: CharacterActionRuleEntryPoint[]
   effects:
@@ -729,7 +733,7 @@ export function buildCharacterActionRuleFacts(params: {
   // Feature actions are appended once every rider is known, since an attack a Feature makes with
   // a wielded weapon carries them (D156).
   const featureActions: Pick<
-    Parameters<typeof appendActions>[0],
+    Parameters<typeof appendCharacterSourceActions>[0],
     'effects' | 'source' | 'label' | 'mechanicsOwner'
   >[] = []
   for (const [index, feature] of snapshot.features.entries()) {
@@ -850,7 +854,7 @@ export function buildCharacterActionRuleFacts(params: {
   }
 
   for (const action of featureActions)
-    appendActions({
+    appendCharacterSourceActions({
       candidates: actionCandidates,
       entryPoints,
       ...action,
@@ -874,7 +878,7 @@ export function buildCharacterActionRuleFacts(params: {
         itemInstanceId: folded.instanceId
       }
     }
-    appendActions({
+    appendCharacterSourceActions({
       candidates: actionCandidates,
       entryPoints,
       effects: item.compiledItem.effects,
@@ -891,7 +895,7 @@ export function buildCharacterActionRuleFacts(params: {
       const nested = folded.features[featureIndex]?.source
       if (!nested) continue
       const requirements = sourceStateRequirements(nested.restrictions)
-      appendActions({
+      appendCharacterSourceActions({
         candidates: actionCandidates,
         entryPoints,
         effects: feature.effects,

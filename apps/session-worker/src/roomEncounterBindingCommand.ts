@@ -186,8 +186,7 @@ export async function executeEncounterBinding(
     host.setCache({
       ...cached,
       encounterId: result.encounterId,
-      scene: result.composition.scene,
-      characterRevisions: result.composition.characterRevisions
+      ...result.composition
     })
     if (!receipt) throw new Error('Committed room binding receipt is unavailable.')
     for (const member of host.webSockets()) {

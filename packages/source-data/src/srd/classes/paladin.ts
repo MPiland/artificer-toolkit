@@ -140,32 +140,35 @@ export function paladinConditionImmunityAura(input: {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: rowId(3),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: rowId(4),
-              effectKind: EFFECT_KIND.MANIFEST,
-              manifestKind: MANIFEST_KIND.ZONE,
-              attachmentKind: 'SOURCE',
-              label: input.label,
-              shape: paladinAuraShape(input.group, 5),
-              components: [
-                {
-                  id: rowId(7),
-                  order: 1,
-                  label: input.label,
-                  occupantConditionImmunity: {
-                    id: rowId(8),
-                    conditionTypeIds: input.conditionCodes.map(conditionTypeId),
-                    dispositionFilter: 'ALLIES_AND_SOURCE'
+        results: [
+          {
+            id: rowId(3),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: rowId(4),
+                effectKind: EFFECT_KIND.MANIFEST,
+                manifestKind: MANIFEST_KIND.ZONE,
+                attachmentKind: 'SOURCE',
+                label: input.label,
+                shape: paladinAuraShape(input.group, 5),
+                components: [
+                  {
+                    id: rowId(7),
+                    order: 1,
+                    label: input.label,
+                    occupantConditionImmunity: {
+                      id: rowId(8),
+                      conditionTypeIds: input.conditionCodes.map(conditionTypeId),
+                      dispositionFilter: 'ALLIES_AND_SOURCE'
+                    }
                   }
-                }
-              ]
-            }
-          ]
-        }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -239,25 +242,28 @@ function smiteRadiantPath(
     originKind: 'SOURCE',
     selectionKind: 'FIXED',
     ...(restrictions ? { restrictions } : {}),
-    resultBlock: {
-      id: smiteId(0x62, feature, part),
-      resultKind: 'SINGLE',
-      outcomes: [
-        'diceConfig' in damage
-          ? { ...outcome, scalingKind: SCALING.NONE, diceConfig: damage.diceConfig }
-          : {
-              ...outcome,
-              scalingKind: SCALING.PER_LEVEL,
-              scalingSource: 'SPELL_CAST_LEVEL',
-              levels: damage.levels.map(([level, diceConfig], index) => ({
-                id: smiteId(0x64, feature, index),
-                level,
-                order: index + 1,
-                diceConfig
-              }))
-            }
-      ]
-    }
+    results: [
+      {
+        id: smiteId(0x62, feature, part),
+        order: 1,
+        resultKind: 'SINGLE',
+        outcomes: [
+          'diceConfig' in damage
+            ? { ...outcome, scalingKind: SCALING.NONE, diceConfig: damage.diceConfig }
+            : {
+                ...outcome,
+                scalingKind: SCALING.PER_LEVEL,
+                scalingSource: 'SPELL_CAST_LEVEL',
+                levels: damage.levels.map(([level, diceConfig], index) => ({
+                  id: smiteId(0x64, feature, index),
+                  level,
+                  order: index + 1,
+                  diceConfig
+                }))
+              }
+        ]
+      }
+    ]
   }
 }
 
@@ -830,20 +836,23 @@ export const paladin: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(P, 0x81, 1),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(P, 0x82, 1),
-                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Sense Celestials, Fiends and Undead',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
-                    instructions:
-                      'Until the end of your next turn, you know the location and type of any celestial, fiend or undead within 60 feet of you that is not behind total cover, and any consecrated or desecrated place or object within 60 feet.'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(P, 0x81, 1),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(P, 0x82, 1),
+                      effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Sense Celestials, Fiends and Undead',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.EXTERNAL_WORLD_STATE,
+                      instructions:
+                        'Until the end of your next turn, you know the location and type of any celestial, fiend or undead within 60 feet of you that is not behind total cover, and any consecrated or desecrated place or object within 60 feet.'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -889,19 +898,22 @@ export const paladin: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(P, 0x81, 2),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(P, 0x82, 2),
-                    effectKind: EFFECT_KIND.HEAL,
-                    valueKind: 'RESOURCE_SPENT',
-                    scalingKind: SCALING.NONE,
-                    amount: 1
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(P, 0x81, 2),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(P, 0x82, 2),
+                      effectKind: EFFECT_KIND.HEAL,
+                      valueKind: 'RESOURCE_SPENT',
+                      scalingKind: SCALING.NONE,
+                      amount: 1
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -924,18 +936,23 @@ export const paladin: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(P, 0x81, 0x62),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(P, 0x82, 0x62),
-                    effectKind: EFFECT_KIND.END_EFFECTS,
-                    scope: 'ONE_CHOSEN',
-                    selectors: [{ kind: 'CONDITION', conditionIds: [conditionTypeId('POISONED')] }]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(P, 0x81, 0x62),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(P, 0x82, 0x62),
+                      effectKind: EFFECT_KIND.END_EFFECTS,
+                      scope: 'ONE_CHOSEN',
+                      selectors: [
+                        { kind: 'CONDITION', conditionIds: [conditionTypeId('POISONED')] }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -1157,35 +1174,38 @@ export const paladin: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(P, 0x71, 3),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(P, 0x71, 4),
-                    effectKind: EFFECT_KIND.MANIFEST,
-                    manifestKind: MANIFEST_KIND.ZONE,
-                    attachmentKind: 'SOURCE',
-                    label: 'Aura of Protection',
-                    shape: paladinAuraShape(0x71, 5),
-                    components: [
-                      {
-                        id: classRowId(P, 0x71, 7),
-                        order: 1,
-                        label: 'Protective aura',
-                        occupantSaveBonus: {
-                          id: classRowId(P, 0x71, 8),
-                          domain: 'EVERY_SAVING_THROW',
-                          amountKind: 'SOURCE_ABILITY_MODIFIER',
-                          ability: ABILITY_CODE.CHARISMA,
-                          minimum: 1,
-                          dispositionFilter: 'ALLIES_AND_SOURCE'
+              results: [
+                {
+                  id: classRowId(P, 0x71, 3),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(P, 0x71, 4),
+                      effectKind: EFFECT_KIND.MANIFEST,
+                      manifestKind: MANIFEST_KIND.ZONE,
+                      attachmentKind: 'SOURCE',
+                      label: 'Aura of Protection',
+                      shape: paladinAuraShape(0x71, 5),
+                      components: [
+                        {
+                          id: classRowId(P, 0x71, 7),
+                          order: 1,
+                          label: 'Protective aura',
+                          occupantSaveBonus: {
+                            id: classRowId(P, 0x71, 8),
+                            domain: 'EVERY_SAVING_THROW',
+                            amountKind: 'SOURCE_ABILITY_MODIFIER',
+                            ability: ABILITY_CODE.CHARISMA,
+                            minimum: 1,
+                            dispositionFilter: 'ALLIES_AND_SOURCE'
+                          }
                         }
-                      }
-                    ]
-                  }
-                ]
-              }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -1297,18 +1317,21 @@ export const paladin: ClassAuthored = {
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: classRowId(P, 0x81, 16),
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: classRowId(P, 0x82, 16),
-                    effectKind: EFFECT_KIND.END_EFFECTS,
-                    scope: 'ONE_CHOSEN',
-                    selectors: [{ kind: 'SPELL_LEVEL', limit: 'FIXED', level: 9 }]
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: classRowId(P, 0x81, 16),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: classRowId(P, 0x82, 16),
+                      effectKind: EFFECT_KIND.END_EFFECTS,
+                      scope: 'ONE_CHOSEN',
+                      selectors: [{ kind: 'SPELL_LEVEL', limit: 'FIXED', level: 9 }]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

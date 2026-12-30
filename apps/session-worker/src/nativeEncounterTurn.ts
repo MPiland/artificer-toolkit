@@ -117,15 +117,21 @@ export async function planNativeLiveEncounterTurn(
   )
     throw new Error('Turn input binding mismatch.')
   const campaign = { id: state.campaignId, ownerUserId: admission.campaignOwnerUserId }
-  const { actors, activeEffectsByActorId, deadCharacterIds } = await readNativeLiveActorsAndEffects(
-    {
-      state,
-      capture
-    }
+  const {
+    actors: liveActors,
+    activeEffectsByActorId,
+    deadCharacterIds,
+    departedActors
+  } = await readNativeLiveActorsAndEffects({ state, capture })
+  // A Character who left the Campaign keeps its place in the round, so the turn plans over it, but
+  // it holds no live effect and no rule loads it as a target (D81).
+  const actors = [...liveActors, ...departedActors].sort((left, right) =>
+    left.id.localeCompare(right.id)
   )
+  for (const { id } of departedActors) activeEffectsByActorId.set(id, [])
   const targetReads = new Map<string, ReturnType<typeof prepareNativeLiveMovementTarget>>()
   async function loadTarget(actorId: string) {
-    const actor = actors.find((candidate) => candidate.id === actorId)
+    const actor = liveActors.find((candidate) => candidate.id === actorId)
     if (!actor) return undefined
     let read = targetReads.get(actorId)
     if (!read) {

@@ -37,53 +37,56 @@ export function standingWardFeature(returnsOn: PathLifecycleReturnsOn): FeatureA
             groupType: 'SINGLE',
             originKind: 'SOURCE',
             selectionKind: 'FIXED',
-            resultBlock: {
-              id: testUuid(0x5d5),
-              resultKind: 'SINGLE',
-              lifecycle: {
-                endTriggers: [
-                  { event: 'ACTION_TRAIT', trait: 'ATTACK_ROLL', against: 'ENEMY' },
-                  { event: 'ACTION_TRAIT', trait: 'SPELL_CAST', against: 'ENEMY' }
-                ],
-                returnsOn
-              },
-              outcomes: [
-                {
-                  id: testUuid(0x5d6),
-                  effectKind: 'APPLY_GRANT',
-                  grants: {
-                    modifiers: [
-                      {
-                        id: testUuid(0x5d7),
-                        grantKind: 'MODIFIER_GRANT',
-                        valueDomainCode: 'INCOMING_ATTACK_GATE',
-                        domain: {},
-                        modifierKind: 'ENABLE',
-                        payload: {
-                          savingThrow: {
-                            id: testUuid(0x5d8),
-                            dcMethod: 'DERIVED_DC',
-                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM,
-                            baseDc: 8,
-                            bonuses: [
-                              {
-                                id: testUuid(0x5d9),
-                                bonusKind: 'ABILITY_MODIFIER',
-                                abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM
-                              },
-                              { id: testUuid(0x5da), bonusKind: 'PROFICIENCY_BONUS' }
-                            ]
-                          }
-                        },
-                        scope: 'GLOBAL',
-                        selectionKind: 'GRANTED',
-                        order: 1
-                      }
-                    ]
+            results: [
+              {
+                id: testUuid(0x5d5),
+                order: 1,
+                resultKind: 'SINGLE',
+                lifecycle: {
+                  endTriggers: [
+                    { event: 'ACTION_TRAIT', trait: 'ATTACK_ROLL', against: 'ENEMY' },
+                    { event: 'ACTION_TRAIT', trait: 'SPELL_CAST', against: 'ENEMY' }
+                  ],
+                  returnsOn
+                },
+                outcomes: [
+                  {
+                    id: testUuid(0x5d6),
+                    effectKind: 'APPLY_GRANT',
+                    grants: {
+                      modifiers: [
+                        {
+                          id: testUuid(0x5d7),
+                          grantKind: 'MODIFIER_GRANT',
+                          valueDomainCode: 'INCOMING_ATTACK_GATE',
+                          domain: {},
+                          modifierKind: 'ENABLE',
+                          payload: {
+                            savingThrow: {
+                              id: testUuid(0x5d8),
+                              dcMethod: 'DERIVED_DC',
+                              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM,
+                              baseDc: 8,
+                              bonuses: [
+                                {
+                                  id: testUuid(0x5d9),
+                                  bonusKind: 'ABILITY_MODIFIER',
+                                  abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM
+                                },
+                                { id: testUuid(0x5da), bonusKind: 'PROFICIENCY_BONUS' }
+                              ]
+                            }
+                          },
+                          scope: 'GLOBAL',
+                          selectionKind: 'GRANTED',
+                          order: 1
+                        }
+                      ]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }
         ]
       }

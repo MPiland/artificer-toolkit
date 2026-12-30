@@ -67,35 +67,46 @@ export const controlWater: SpellAuthored = {
           id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x213, 1),
           order: 1,
           pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x214, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x213, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Control Water',
-                shape: {
-                  id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x2f0, 1),
-                  shapeKind: SHAPE_KIND.CUBE,
-                  edgeLength: {
-                    amount: 100,
-                    unit: MEASUREMENT_UNIT_CODE.FEET
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x214, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x213, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Control Water',
+                  shape: {
+                    id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x2f0, 1),
+                    shapeKind: SHAPE_KIND.CUBE,
+                    edgeLength: {
+                      amount: 100,
+                      unit: MEASUREMENT_UNIT_CODE.FEET
+                    }
                   }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.CONTROL_WATER, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Flood, part, redirect or whirlpool',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    'The game places the area and applies none of its effects. The caster picks Flood, Part Water, Redirect Flow or Whirlpool at the cast and can repeat or change it as an action; the GM applies it. For the whirlpool, a creature that enters the vortex for the first time on a turn or starts its turn there makes a Strength saving throw against the spell save DC: it takes 2d8 bludgeoning damage and is caught until the spell ends on a failure, or takes half as much and is not caught on a success. A caught creature can use its action to swim away with a Strength (Athletics) check against the spell save DC, made with disadvantage.'
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

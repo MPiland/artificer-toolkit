@@ -49,7 +49,7 @@ describe('a contest whose win is a picked outcome, through the effect node map (
     const effects = shoveEffects()
     const win = effects[0]?.paths[0]
     if (win?.selectionKind !== 'CHOICE') throw new Error('Shove must author its pick.')
-    const push = win.options[1]?.resultBlock.outcomes[0]
+    const push = win.results[1]?.resultBlocks[0].outcomes[0]
     if (push?.effectKind !== 'FORCED_MOVEMENT' || push.distanceMode !== 'EXACT')
       throw new Error('Shove must author its push.')
     push.amount = 10
@@ -60,7 +60,7 @@ describe('a contest whose win is a picked outcome, through the effect node map (
     const effects = shoveEffects()
     const win = effects[0]?.paths[0]
     if (win?.selectionKind !== 'CHOICE') throw new Error('Shove must author its pick.')
-    const [prone, push] = win.options
+    const [prone, push] = win.results
     if (!prone || !push) throw new Error('Shove must author two options.')
     prone.initiatorCheckInfluence = 'ADVANTAGE'
     push.initiatorCheckInfluence = 'DISADVANTAGE'

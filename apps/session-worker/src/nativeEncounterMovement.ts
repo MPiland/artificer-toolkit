@@ -73,6 +73,7 @@ export async function prepareNativeLiveMovement(
     return {
       ...buildEncounterMovementReactionFacts({
         state,
+        departedActorIds: captured.departedActorIds,
         targets,
         system,
         spells,

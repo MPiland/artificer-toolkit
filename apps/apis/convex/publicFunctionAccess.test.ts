@@ -198,7 +198,7 @@ const ACCESS: Record<string, Record<string, Access>> = {
   'content/details': {
     get: {
       public:
-        'Platform (SRD) detail pages are public reference; owned roots and drafts require the owner'
+        'Platform (SRD) detail pages are public reference; drafts require the owner, and owned roots require the owner or an active member of the named Campaign they are shared with'
     }
   },
   'content/drafts': {
@@ -449,6 +449,7 @@ const HTTP_ROUTE_ACCESS: Record<string, string> = {
   'POST /live-sessions/capture': workerSecretAndUser,
   'POST /live-sessions/checkpoint': workerSecret,
   'POST /live-sessions/chat-checkpoint': workerSecret,
+  'POST /live-sessions/creature-art': workerSecret,
   'POST /live-sessions/present': workerSecret,
   'POST /live-sessions/recover-storage': workerSecret,
   'POST /live-sessions/release': workerSecret,

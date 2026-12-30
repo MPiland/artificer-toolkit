@@ -15,6 +15,7 @@ import {
   stealthDisadvantageModifier,
   thrownMagicWeaponModifiers,
   thrownWeaponAbilityModifiers,
+  weaponAbilityModifiers,
   type EquipmentChildId
 } from '@artificer-toolkit/shared/authored'
 
@@ -101,7 +102,12 @@ describe('applyImportedEquipmentTerms grants', () => {
       ['RANGED', 'AMMUNITION'],
       (childId) => rangedWeaponAbilityModifiers(childId)
     ],
-    ['a heavy ranged weapon', ['RANGED', 'HEAVY'], heavyRangedWeaponModifiers]
+    ['a heavy ranged weapon', ['RANGED', 'HEAVY'], heavyRangedWeaponModifiers],
+    [
+      'a finesse ranged weapon',
+      ['RANGED', 'FINESSE', 'THROWN'],
+      (childId) => weaponAbilityModifiers(childId, ['RANGED'], ['FINESSE'])
+    ]
   ])(
     'gives %s the grants of the SRD weapon with the same properties',
     (_name, properties, build) => {

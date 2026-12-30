@@ -59,35 +59,46 @@ export const wallOfStone: SpellAuthored = {
           id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x212, 1),
           order: 1,
           pathCode: PATH_CODE.ON_USE,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x202, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.ZONE,
-                attachmentKind: 'PLACED_SPACE',
-                label: 'Wall of Stone',
-                // "ten 10-foot-by-10-foot panels", "6 inches thick"
-                shape: {
-                  id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x214, 1),
-                  shapeKind: SHAPE_KIND.WALL,
-                  length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
-                  thickness: { amount: 6, unit: MEASUREMENT_UNIT_CODE.INCHES }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x202, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.ZONE,
+                  attachmentKind: 'PLACED_SPACE',
+                  label: 'Wall of Stone',
+                  // "ten 10-foot-by-10-foot panels", "6 inches thick"
+                  shape: {
+                    id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x214, 1),
+                    shapeKind: SHAPE_KIND.WALL,
+                    length: { amount: 100, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
+                    thickness: { amount: 6, unit: MEASUREMENT_UNIT_CODE.INCHES }
+                  }
+                },
+                {
+                  id: spellChildId(SPELL_IDS.WALL_OF_STONE, 0x2f0, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Enclosed creatures and the wall itself',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game places the wall and nothing else. A creature whose space the wall cuts through is pushed to one side (the caster's choice). A creature that would be surrounded on all sides can make a Dexterity saving throw against the spell save DC and, on a success, use its reaction to move up to its speed so that it is not enclosed. Each panel has AC 15 and 30 hit points per inch of thickness. If the caster concentrates for the whole duration, the wall becomes permanent and can't be dispelled: the GM keeps it when the game ends the spell."
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

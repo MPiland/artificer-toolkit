@@ -64,21 +64,24 @@ export const vampireSpawn: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(278, 203),
-                resultKind: 'SINGLE',
-                gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
-                suppressedByDamageTypeIds: [S.damageTypeId('RADIANT')],
-                outcomes: [
-                  {
-                    id: S.actionId(278, 204),
-                    effectKind: S.EFFECT_KIND.HEAL,
-                    valueKind: 'FIXED',
-                    scalingKind: S.SCALING.NONE,
-                    amount: 10
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(278, 203),
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  gate: { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 },
+                  suppressedByDamageTypeIds: [S.damageTypeId('RADIANT')],
+                  outcomes: [
+                    {
+                      id: S.actionId(278, 204),
+                      effectKind: S.EFFECT_KIND.HEAL,
+                      valueKind: 'FIXED',
+                      scalingKind: S.SCALING.NONE,
+                      amount: 10
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -139,36 +142,39 @@ export const vampireSpawn: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: S.actionId(278, 211),
-                resultKind: 'SEQUENCE',
-                outcomes: [
-                  {
-                    id: S.actionId(278, 212),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d6+3'
-                  },
-                  {
-                    id: S.actionId(278, 213),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('NECROTIC'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d6'
-                  },
-                  {
-                    id: S.actionId(278, 214),
-                    effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                    label: 'Life drain',
-                    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                    instructions:
-                      "The bite works only on a willing creature or one that is grappled, incapacitated, or restrained by the vampire spawn. The target's hit point maximum is reduced by the necrotic damage taken, and the vampire spawn regains hit points equal to that amount. The reduction lasts until the target finishes a long rest, and the target dies if its hit point maximum drops to 0."
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(278, 211),
+                  order: 1,
+                  resultKind: 'SEQUENCE',
+                  outcomes: [
+                    {
+                      id: S.actionId(278, 212),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d6+3'
+                    },
+                    {
+                      id: S.actionId(278, 213),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('NECROTIC'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d6'
+                    },
+                    {
+                      id: S.actionId(278, 214),
+                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                      label: 'Life drain',
+                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                      instructions:
+                        "The bite works only on a willing creature or one that is grappled, incapacitated, or restrained by the vampire spawn. The target's hit point maximum is reduced by the necrotic damage taken, and the vampire spawn regains hit points equal to that amount. The reduction lasts until the target finishes a long rest, and the target dies if its hit point maximum drops to 0."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -210,39 +216,45 @@ export const vampireSpawn: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.CHOICE,
               originKind: 'SOURCE' as const,
               selectionKind: 'CHOICE' as const,
-              options: [
+              results: [
                 {
                   id: S.actionId(1668, 4),
                   order: 1,
                   label: 'Damage',
                   description: 'Deals 8 (2d4 + 3) slashing damage.',
-                  resultBlock: {
-                    id: S.actionId(1668, 3) + '__result',
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
-                      {
-                        id: S.actionId(1668, 3),
-                        effectKind: S.EFFECT_KIND.DAMAGE,
-                        damageTypeId: S.damageTypeId('SLASHING'),
-                        valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                        scalingKind: S.SCALING.NONE,
-                        diceConfig: '2d4+3'
-                      }
-                    ]
-                  }
+                  resultBlocks: [
+                    {
+                      id: S.actionId(1668, 3) + '__result',
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [
+                        {
+                          id: S.actionId(1668, 3),
+                          effectKind: S.EFFECT_KIND.DAMAGE,
+                          damageTypeId: S.damageTypeId('SLASHING'),
+                          valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                          scalingKind: S.SCALING.NONE,
+                          diceConfig: '2d4+3'
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   id: S.actionId(1668, 5),
                   order: 2,
                   label: 'Grapple',
                   description: 'Instead of dealing damage, grapples the target (escape DC 13).',
-                  resultBlock: {
-                    id: S.actionId(1668, 6),
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
-                      S.grappledOutcome(1668, { localIndex: 1, escapeDc: 13, heldAtOnce: 1 })
-                    ]
-                  }
+                  resultBlocks: [
+                    {
+                      id: S.actionId(1668, 6),
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [
+                        S.grappledOutcome(1668, { localIndex: 1, escapeDc: 13, heldAtOnce: 1 })
+                      ]
+                    }
+                  ]
                 }
               ]
             }

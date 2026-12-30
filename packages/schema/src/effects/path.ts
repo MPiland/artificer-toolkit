@@ -218,6 +218,7 @@ const choiceOptionMetadataDtoSchema = lazySchema(() =>
 const createResultBlockDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) =>
   z.object({
     id: authoredIdentifierSchema,
+    order: z.number().check(z.int()),
     resultKind: z.enum(['SINGLE', 'SEQUENCE']),
     maintenanceDefinitionId: z.optional(postgresUuidSchema),
     duration: z.optional(durationDtoSchema),
@@ -229,9 +230,11 @@ const createResultBlockDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) =>
   })
 
 const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
+  // Typed loosely here: spelling the block out in every entry overflows the compiler's type printer.
   const resultBlockDtoSchema: z.ZodMiniType = z.lazy(() =>
     createResultBlockDtoSchema(outcomePayloadDtoSchema)
   )
+  const resultBlocksDtoSchema = authoredNestedCollectionSchema(resultBlockDtoSchema)
 
   const choiceOptionDtoSchema = z.object({
     id: authoredIdentifierSchema,
@@ -241,20 +244,20 @@ const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
     initiatorCheckInfluence: z.optional(systemCoreCodeSchema),
     /** See `PathChoiceOptionAuthored.requiresOptionalRule`. */
     requiresOptionalRule: z.optional(z.strictObject({ definitionId: postgresUuidSchema })),
-    resultBlock: resultBlockDtoSchema
+    resultBlocks: resultBlocksDtoSchema
   })
 
   const hitPointTierRowDtoSchema = z.object({
     id: authoredIdentifierSchema,
     order: z.number().check(z.int()),
     atMost: z.number().check(z.int()).check(z.gte(1)),
-    resultBlock: resultBlockDtoSchema
+    resultBlocks: resultBlocksDtoSchema
   })
 
   const rollTableRowResolutionDtoSchema = z.discriminatedUnion('resolutionKind', [
     z.object({
       resolutionKind: z.literal('RESULT'),
-      resultBlock: resultBlockDtoSchema
+      resultBlocks: resultBlocksDtoSchema
     }),
     z.object({
       resolutionKind: z.literal('REPEAT_TABLE'),
@@ -305,27 +308,27 @@ const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
     z.union([
       z.object({
         selectionKind: z.literal('FIXED'),
-        resultBlock: resultBlockDtoSchema
+        results: resultBlocksDtoSchema
       }),
       z.object({
         selectionKind: z.literal('CHOICE'),
-        options: authoredNestedCollectionSchema(choiceOptionDtoSchema)
+        results: authoredNestedCollectionSchema(choiceOptionDtoSchema)
       }),
       z.object({
         selectionKind: z.literal('HIT_POINT_TIERS'),
-        rows: authoredNestedCollectionSchema(hitPointTierRowDtoSchema)
+        results: authoredNestedCollectionSchema(hitPointTierRowDtoSchema)
       }),
       z.object({
         selectionKind: z.literal('ROLL_TABLE'),
         rollTableKind: z.literal(pathRollTableKindSchema._zod.def.entries.EXACT),
         dieConfig: authoredIdentifierSchema,
-        rows: authoredNestedCollectionSchema(exactRollTableRowDtoSchema)
+        results: authoredNestedCollectionSchema(exactRollTableRowDtoSchema)
       }),
       z.object({
         selectionKind: z.literal('ROLL_TABLE'),
         rollTableKind: z.literal(pathRollTableKindSchema._zod.def.entries.RANGE),
         dieConfig: authoredIdentifierSchema,
-        rows: authoredNestedCollectionSchema(rangeRollTableRowDtoSchema)
+        results: authoredNestedCollectionSchema(rangeRollTableRowDtoSchema)
       })
     ])
   )

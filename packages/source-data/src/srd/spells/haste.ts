@@ -75,93 +75,96 @@ export const haste: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.HASTE, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.HASTE, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // The wave of lethargy: whenever the spell ends, the target can't move or take actions
-            // until after its next turn.
-            lifecycle: {
-              // The additional action: one use a turn, for a weapon attack or one of these actions.
-              grantedActions: [
-                {
-                  activation: ACTIVATION_CODE.FREE,
-                  usesPerTurn: 1,
-                  weaponAttack: true,
-                  actionDefinitionIds: [
-                    SRD_BASIC_ACTION_IDS.DASH,
-                    SRD_BASIC_ACTION_IDS.DISENGAGE,
-                    SRD_BASIC_ACTION_IDS.HIDE,
-                    SRD_BASIC_ACTION_IDS.USE_AN_OBJECT
-                  ]
-                }
-              ],
-              onEnd: {
-                turns: 1,
-                modifiers: [
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.HASTE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.HASTE, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // The wave of lethargy: whenever the spell ends, the target can't move or take actions
+              // until after its next turn.
+              lifecycle: {
+                // The additional action: one use a turn, for a weapon attack or one of these actions.
+                grantedActions: [
                   {
-                    ...grant,
-                    id: spellChildId(SPELL_IDS.HASTE, 0x215, 1),
-                    valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
-                    modifierKind: MODIFIER_KIND.MULTIPLY,
-                    payload: { numerator: 0, denominator: 1 },
-                    order: 1
-                  },
-                  ...[
-                    VALUE_DOMAIN_CODE.ACTION_COUNT,
-                    VALUE_DOMAIN_CODE.BONUS_ACTION_COUNT,
-                    VALUE_DOMAIN_CODE.REACTION_COUNT
-                  ].map((valueDomainCode, index) => ({
-                    ...grant,
-                    id: spellChildId(SPELL_IDS.HASTE, 0x215, index + 2),
-                    valueDomainCode,
-                    modifierKind: MODIFIER_KIND.SET_VALUE,
-                    payload: { amount: 0 },
-                    order: index + 2
-                  }))
-                ]
-              }
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.HASTE, 0x212, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
+                    activation: ACTIVATION_CODE.FREE,
+                    usesPerTurn: 1,
+                    weaponAttack: true,
+                    actionDefinitionIds: [
+                      SRD_BASIC_ACTION_IDS.DASH,
+                      SRD_BASIC_ACTION_IDS.DISENGAGE,
+                      SRD_BASIC_ACTION_IDS.HIDE,
+                      SRD_BASIC_ACTION_IDS.USE_AN_OBJECT
+                    ]
+                  }
+                ],
+                onEnd: {
+                  turns: 1,
                   modifiers: [
                     {
                       ...grant,
-                      id: spellChildId(SPELL_IDS.HASTE, 0x214, 1),
+                      id: spellChildId(SPELL_IDS.HASTE, 0x215, 1),
                       valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
                       modifierKind: MODIFIER_KIND.MULTIPLY,
-                      payload: { numerator: 2, denominator: 1 },
+                      payload: { numerator: 0, denominator: 1 },
                       order: 1
                     },
-                    {
+                    ...[
+                      VALUE_DOMAIN_CODE.ACTION_COUNT,
+                      VALUE_DOMAIN_CODE.BONUS_ACTION_COUNT,
+                      VALUE_DOMAIN_CODE.REACTION_COUNT
+                    ].map((valueDomainCode, index) => ({
                       ...grant,
-                      id: spellChildId(SPELL_IDS.HASTE, 0x214, 2),
-                      valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
-                      modifierKind: MODIFIER_KIND.BONUS,
-                      payload: { valueKind: 'FIXED', amount: 2 },
-                      order: 2
-                    },
-                    {
-                      ...grant,
-                      id: spellChildId(SPELL_IDS.HASTE, 0x214, 3),
-                      valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
-                      domain: { ability: ABILITY_CODE.DEXTERITY },
-                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                      payload: { influence: 'ADVANTAGE' },
-                      order: 3
-                    }
+                      id: spellChildId(SPELL_IDS.HASTE, 0x215, index + 2),
+                      valueDomainCode,
+                      modifierKind: MODIFIER_KIND.SET_VALUE,
+                      payload: { amount: 0 },
+                      order: index + 2
+                    }))
                   ]
                 }
-              }
-            ]
-          }
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.HASTE, 0x212, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: [
+                      {
+                        ...grant,
+                        id: spellChildId(SPELL_IDS.HASTE, 0x214, 1),
+                        valueDomainCode: VALUE_DOMAIN_CODE.SPEED,
+                        modifierKind: MODIFIER_KIND.MULTIPLY,
+                        payload: { numerator: 2, denominator: 1 },
+                        order: 1
+                      },
+                      {
+                        ...grant,
+                        id: spellChildId(SPELL_IDS.HASTE, 0x214, 2),
+                        valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
+                        modifierKind: MODIFIER_KIND.BONUS,
+                        payload: { valueKind: 'FIXED', amount: 2 },
+                        order: 2
+                      },
+                      {
+                        ...grant,
+                        id: spellChildId(SPELL_IDS.HASTE, 0x214, 3),
+                        valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
+                        domain: { ability: ABILITY_CODE.DEXTERITY },
+                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                        payload: { influence: 'ADVANTAGE' },
+                        order: 3
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     }

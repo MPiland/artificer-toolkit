@@ -10,6 +10,7 @@ import {
   type ScenePoint,
   type SceneToken
 } from '../domains/vtt/index.js'
+import { darkvision, levels } from './sightFixture.js'
 
 const ids = {
   blocker: '00000000-0000-4000-8000-000000000001',
@@ -28,7 +29,6 @@ function token(input: Pick<SceneToken, 'id' | 'position'> & Partial<SceneToken>)
     locked: false,
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 50,
     ...input
   }
@@ -38,13 +38,16 @@ const start = { x: 25, y: 50 }
 const end = { x: 975, y: 50 }
 
 /**
- * A 1000 x 100 map (10 px per foot) with a 5 ft sighted hero at the west edge and a hostile-sized
+ * An unlit 1000 x 100 map (10 px per foot) with a hero of 5 ft darkvision at the west edge and a hostile-sized
  * blocker at x = 500 on the hero's eastward path.
  */
 function scene(
   fogMode: SceneExplorationState['fogMode']
 ): Omit<SceneExplorationState, 'fogLayers'> {
   return {
+    ambientIllumination: 'ORDINARY_DARKNESS',
+    darknessZones: [],
+    lights: [],
     map: { assetId: ids.map, height: 100, tileManifestAssetId: null, width: 1_000 },
     grid: {
       kind: 'SQUARE',
@@ -59,13 +62,7 @@ function scene(
         id: ids.hero,
         position: start,
         controlledByUserIds: [ids.player],
-        vision: {
-          enabled: true,
-          brightRange: 0,
-          dimRange: 5,
-          angleDegrees: 360,
-          directionDegrees: 0
-        }
+        senses: [darkvision(5)]
       }),
       token({ id: ids.blocker, position: { x: 500, y: 50 } })
     ],
@@ -106,7 +103,7 @@ describe('command fog exploration for a move paused at a passage contact', () =>
     const walked = [start, contact]
 
     const delta = { kind: 'TOKEN_MOVED' as const, tokenId: ids.hero, position: contact }
-    const plan = planSceneCommandExploration(prior, movedTo(prior, contact), delta)
+    const plan = planSceneCommandExploration(movedTo(prior, contact), delta, levels)
     expect(plan.tokenIds).toEqual([ids.hero])
     expect(plan.owners).toEqual([ids.player])
 
@@ -123,7 +120,7 @@ describe('command fog exploration for a move paused at a passage contact', () =>
     })
     expect(explored(layer, start)).toBe(true)
     expect(explored(layer, contact)).toBe(true)
-    // 45 px past the contact is inside the hero's 50 px sight from the contact...
+    // 45 px past the contact is inside the hero's sight from the contact, 50 px past its own edge...
     expect(explored(layer, { x: 495, y: 50 })).toBe(true)
     // ...but 100 px past it and the requested end are not.
     expect(explored(layer, { x: 550, y: 50 })).toBe(false)
@@ -131,7 +128,7 @@ describe('command fog exploration for a move paused at a passage contact', () =>
 
     // The whole requested path would have explored its end, so the pause is what withholds it.
     const whole = deriveSceneCommandFogLayer(
-      planSceneCommandExploration(prior, movedTo(prior, end), { ...delta, position: end }),
+      planSceneCommandExploration(movedTo(prior, end), { ...delta, position: end }, levels),
       {
         ownerUserId: ids.player,
         existing: null,
@@ -143,7 +140,7 @@ describe('command fog exploration for a move paused at a passage contact', () =>
 
     // Resuming from the contact keeps the paused exploration and adds the remainder.
     const resumed = deriveSceneCommandFogLayer(
-      planSceneCommandExploration(prior, movedTo(prior, end), { ...delta, position: end }),
+      planSceneCommandExploration(movedTo(prior, end), { ...delta, position: end }, levels),
       {
         ownerUserId: ids.player,
         existing: layer,
@@ -162,7 +159,8 @@ describe('command fog exploration for a move paused at a passage contact', () =>
     const prior = scene('OFF')
     const delta = { kind: 'TOKEN_MOVED' as const, tokenId: ids.hero, position: end }
     const moved = movedTo(prior, end)
-    expect(planSceneCommandExploration(prior, moved, delta)).toEqual({
+    expect(planSceneCommandExploration(moved, delta, levels)).toEqual({
+      illuminationLevels: levels,
       state: moved,
       tokenIds: [],
       owners: []

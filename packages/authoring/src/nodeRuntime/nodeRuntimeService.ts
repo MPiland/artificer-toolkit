@@ -340,10 +340,12 @@ export async function normalizeNodeRuntimeValues(
   db: NodeRuntimeReader,
   request: NodeRuntimeNormalizeValuesRequestDto
 ): Promise<NodeRuntimeNormalizeValuesResponseDto> {
+  const { previousValues, ...current } = nodeRuntimeNormalizeValuesRequestDtoSchema.parse(request)
   const { values, clearedPaths, refusedPaths } = await normalizeParsedValues(
     db,
-    nodeRuntimeNormalizeValuesRequestDtoSchema.parse(request),
-    'EDITOR'
+    current,
+    'EDITOR',
+    previousValues && { ...current, values: previousValues }
   )
   return { values, clearedPaths, refusedPaths }
 }
@@ -379,23 +381,32 @@ export async function normalizeIngressValues(
 // each child again would re-walk and re-serialize the whole record, its parent and its ancestors.
 async function normalizeParsedValues(
   db: NodeRuntimeReader,
-  parsedRequest: NodeRuntimeNormalizeValuesRequestDto,
-  optionResolution: OptionResolution
+  parsedRequest: NodeRuntimeResolveRequestDto,
+  optionResolution: OptionResolution,
+  previous?: NodeRuntimeResolveRequestDto
 ): Promise<NormalizedDocument> {
   const resolved = await resolveNodeRuntimeScope(db, parsedRequest, optionResolution)
+  const previousSteps =
+    previous && (await resolveNodeRuntimeScope(db, previous, optionResolution)).steps
   const keyedNormalized = normalizeKeyedEntries(
     parsedRequest.mapId,
     isRuntimeRecord(parsedRequest.values) ? parsedRequest.values : {},
     resolved.steps
   )
   const optionNormalized = normalizeVisibleSelectOptions(keyedNormalized.values, resolved.steps)
-  const hiddenNormalized = clearValuesAtPaths(optionNormalized.values, resolved.clearPaths)
+  const hiddenNormalized = clearValuesAtPaths(optionNormalized.values, [
+    ...resolved.clearPaths,
+    ...(previousSteps
+      ? pathsWithNewEntryMap(previousSteps, resolved.steps, optionNormalized.values)
+      : [])
+  ])
   const nestedNormalized = await normalizeVisibleGroups(
     db,
     hiddenNormalized.values,
     resolved.steps,
     parsedRequest,
-    optionResolution
+    optionResolution,
+    previous
   )
 
   return {
@@ -434,6 +445,38 @@ function findDiceErrors(
       })
     )
   )
+}
+
+/**
+ * The populated paths whose visible group reads its entries through a different map than the group
+ * that showed there before the edit: entries written for one map do not fit another. A path with no
+ * visible group on either side is left to the hidden-node rule.
+ */
+function pathsWithNewEntryMap(
+  previousSteps: readonly NodeRuntimeStepDto[],
+  steps: readonly NodeRuntimeStepDto[],
+  values: Record<string, unknown>
+): RuntimePath[] {
+  const visibleGroups = (resolved: readonly NodeRuntimeStepDto[]) =>
+    resolved.flatMap((step) =>
+      step.sections.flatMap((section) =>
+        section.nodes.flatMap((node) => (node.visible && node.kind === 'GROUP' ? [node] : []))
+      )
+    )
+  const previousMaps = new Map(
+    visibleGroups(previousSteps).map((node) => [JSON.stringify(node.path), node.childMapId])
+  )
+  return visibleGroups(steps)
+    .filter((node) => {
+      const previousMap = previousMaps.get(JSON.stringify(node.path))
+      const value = getValueAtPath(values, node.path)
+      return (
+        previousMap !== undefined &&
+        previousMap !== node.childMapId &&
+        (Array.isArray(value) ? value.length > 0 : isRuntimeRecord(value) && Object.keys(value).length > 0)
+      )
+    })
+    .map((node) => node.path)
 }
 
 // A keyed map's keys are its table's rows: a key the System does not list is cleared, and refused
@@ -525,8 +568,9 @@ async function normalizeVisibleGroups(
   db: NodeRuntimeReader,
   values: Record<string, unknown>,
   steps: readonly NodeRuntimeStepDto[],
-  request: NodeRuntimeNormalizeValuesRequestDto,
-  optionResolution: OptionResolution
+  request: NodeRuntimeResolveRequestDto,
+  optionResolution: OptionResolution,
+  previous: NodeRuntimeResolveRequestDto | undefined
 ): Promise<NormalizedDocument> {
   let nextValues = values
   const clearedPaths: RuntimePath[] = []
@@ -541,6 +585,19 @@ async function normalizeVisibleGroups(
         const childMapId = node.childMapId
         const groupValue = getValueAtPath(nextValues, node.path)
         const childAncestors = [nextValues, ...(request.ancestors ?? [])]
+        const previousGroupValue = previous && getValueAtPath(previous.values, node.path)
+        // A row is compared with the row that held its index before the edit. That holds because an
+        // edit that sends previous values changes one field and never adds, removes or moves a row.
+        const previousChild = (previousValues: unknown) =>
+          previous && isRuntimeRecord(previousValues)
+            ? {
+                mapId: childMapId,
+                values: previousValues,
+                parentValues: previous.values,
+                ancestors: [previous.values, ...(previous.ancestors ?? [])],
+                systemId: previous.systemId
+              }
+            : undefined
 
         if (node.groupKind === 'OBJECT') {
           if (!isRuntimeRecord(groupValue)) continue
@@ -554,7 +611,8 @@ async function normalizeVisibleGroups(
               ancestors: childAncestors,
               systemId: request.systemId
             },
-            optionResolution
+            optionResolution,
+            previousChild(previousGroupValue)
           )
           nextValues = setValueAtPath(nextValues, node.path, child.values)
           clearedPaths.push(...child.clearedPaths.map((path) => [...node.path, ...path]))
@@ -572,7 +630,7 @@ async function normalizeVisibleGroups(
 
         const rowValues = nextValues
         const normalizedRows = await Promise.all(
-          groupValue.map((row) =>
+          groupValue.map((row, index) =>
             isRuntimeRecord(row)
               ? normalizeParsedValues(
                   db,
@@ -583,7 +641,8 @@ async function normalizeVisibleGroups(
                     ancestors: childAncestors,
                     systemId: request.systemId
                   },
-                  optionResolution
+                  optionResolution,
+                  previousChild(Array.isArray(previousGroupValue) && previousGroupValue[index])
                 )
               : { values: row, clearedPaths: [], refusedPaths: [], diceErrors: [] }
           )

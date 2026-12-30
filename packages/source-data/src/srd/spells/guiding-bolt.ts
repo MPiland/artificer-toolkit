@@ -65,76 +65,79 @@ export const guidingBolt: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('RADIANT'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '4d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 3),
-                    level: 2,
-                    order: 2,
-                    diceConfig: '5d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 4),
-                    level: 3,
-                    order: 3,
-                    diceConfig: '6d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 5),
-                    level: 4,
-                    order: 4,
-                    diceConfig: '7d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 6),
-                    level: 5,
-                    order: 5,
-                    diceConfig: '8d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 7),
-                    level: 6,
-                    order: 6,
-                    diceConfig: '9d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 8),
-                    level: 7,
-                    order: 7,
-                    diceConfig: '10d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 9),
-                    level: 8,
-                    order: 8,
-                    diceConfig: '11d6'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 10),
-                    level: 9,
-                    order: 9,
-                    diceConfig: '12d6'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('RADIANT'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '4d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 3),
+                      level: 2,
+                      order: 2,
+                      diceConfig: '5d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 4),
+                      level: 3,
+                      order: 3,
+                      diceConfig: '6d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 5),
+                      level: 4,
+                      order: 4,
+                      diceConfig: '7d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 6),
+                      level: 5,
+                      order: 5,
+                      diceConfig: '8d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 7),
+                      level: 6,
+                      order: 6,
+                      diceConfig: '9d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 8),
+                      level: 7,
+                      order: 7,
+                      diceConfig: '10d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 9),
+                      level: 8,
+                      order: 8,
+                      diceConfig: '11d6'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x212, 10),
+                      level: 9,
+                      order: 9,
+                      diceConfig: '12d6'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x213, 1),
@@ -143,41 +146,44 @@ export const guidingBolt: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x213, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            // The next attack roll against the target, before the end of the caster's next turn.
-            duration: {
-              id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x214, 1),
-              durationKind: DURATION_KIND.ROUND,
-              amount: 1
-            },
-            lifecycle: {
-              turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
-              endTriggers: [
-                { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
-              ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x213, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {
-                  modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
-                    id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x215, index + 1),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
-                    domain: { attackDomain, requiresHolderSeesAttacker: false },
-                    modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                    payload: { influence: 'ADVANTAGE' },
-                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    order: index + 1
-                  }))
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              // The next attack roll against the target, before the end of the caster's next turn.
+              duration: {
+                id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x214, 1),
+                durationKind: DURATION_KIND.ROUND,
+                amount: 1
+              },
+              lifecycle: {
+                turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' },
+                endTriggers: [
+                  { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
+                ]
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x213, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {
+                    modifiers: Object.values(ATTACK_DOMAIN_CODE).map((attackDomain, index) => ({
+                      id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x215, index + 1),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.ATTACKS_AGAINST,
+                      domain: { attackDomain, requiresHolderSeesAttacker: false },
+                      modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                      payload: { influence: 'ADVANTAGE' },
+                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      order: index + 1
+                    }))
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

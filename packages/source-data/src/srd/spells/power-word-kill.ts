@@ -56,17 +56,20 @@ export const powerWordKill: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.POWER_WORD_KILL, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            gate: { kind: 'TARGET_HIT_POINTS_AT_MOST' as const, amount: 100 },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.POWER_WORD_KILL, 0x212, 1),
-                effectKind: EFFECT_KIND.KILL
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.POWER_WORD_KILL, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              gate: { kind: 'TARGET_HIT_POINTS_AT_MOST' as const, amount: 100 },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.POWER_WORD_KILL, 0x212, 1),
+                  effectKind: EFFECT_KIND.KILL
+                }
+              ]
+            }
+          ]
         }
       ]
     }

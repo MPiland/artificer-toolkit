@@ -43,11 +43,11 @@ afterEach(() => {
 const emberBurst: SpellAuthored = (() => {
   const spell = structuredClone(fireball)
   const path = spell.effects![0]!.paths![0]!
-  if (!('resultBlock' in path)) throw new Error('Fireball has a result block.')
-  const outcome = path.resultBlock.outcomes![0]!
+  if (path.selectionKind !== 'FIXED') throw new Error('Fireball has a result block.')
+  const outcome = path.results[0]!.outcomes![0]!
   if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
     throw new Error('Fireball deals damage.')
-  path.resultBlock.outcomes = [
+  path.results[0]!.outcomes = [
     {
       id: outcome.id,
       effectKind: 'DAMAGE',
@@ -122,10 +122,10 @@ async function answerAllSaves(room: SpellCasterRoom) {
 const scaledBurst: SpellAuthored = (() => {
   const spell = structuredClone(emberBurst)
   const outcome = spell.effects![0]!.paths![0]! as {
-    resultBlock: { outcomes: Record<string, unknown>[] }
+    results: { outcomes: Record<string, unknown>[] }[]
   }
-  const [first] = outcome.resultBlock.outcomes
-  outcome.resultBlock.outcomes = [
+  const [first] = outcome.results[0]!.outcomes
+  outcome.results[0]!.outcomes = [
     {
       ...first,
       valueKind: 'DICE',
@@ -448,11 +448,11 @@ describe('room burst cast by a Character who pays a cast modifier for its target
   const heavyBurst: SpellAuthored = (() => {
     const spell = structuredClone(emberBurst)
     const [failed, succeeded] = spell.effects![0]!.paths! as {
-      resultBlock: { outcomes: Record<string, unknown>[] }
+      results: { outcomes: Record<string, unknown>[] }[]
     }[]
-    failed!.resultBlock.outcomes = [{ ...failed!.resultBlock.outcomes[0], amount: 10 }]
-    const { levels, scalingSource, ...half } = succeeded!.resultBlock.outcomes[0]!
-    succeeded!.resultBlock.outcomes = [
+    failed!.results[0]!.outcomes = [{ ...failed!.results[0]!.outcomes[0], amount: 10 }]
+    const { levels, scalingSource, ...half } = succeeded!.results[0]!.outcomes[0]!
+    succeeded!.results[0]!.outcomes = [
       { ...half, valueKind: 'FIXED', scalingKind: 'NONE', amount: 10 }
     ]
     return { ...spell, id: testUuid(0x7e1), label: 'Heavy Burst' }
@@ -918,15 +918,15 @@ describe('room burst whose caster pays to reroll its shared damage roll (SPELLS-
   const diceBurst: SpellAuthored = (() => {
     const spell = structuredClone(emberBurst)
     const [failed, succeeded] = spell.effects![0]!.paths! as {
-      resultBlock: { outcomes: Record<string, unknown>[] }
+      results: { outcomes: Record<string, unknown>[] }[]
     }[]
-    const { amount, ...dice } = failed!.resultBlock.outcomes[0]!
+    const { amount, ...dice } = failed!.results[0]!.outcomes[0]!
     void amount
-    failed!.resultBlock.outcomes = [{ ...dice, valueKind: 'DICE', diceConfig: '2d4' }]
-    const { levels, scalingSource, ...half } = succeeded!.resultBlock.outcomes[0]!
+    failed!.results[0]!.outcomes = [{ ...dice, valueKind: 'DICE', diceConfig: '2d4' }]
+    const { levels, scalingSource, ...half } = succeeded!.results[0]!.outcomes[0]!
     void levels
     void scalingSource
-    succeeded!.resultBlock.outcomes = [
+    succeeded!.results[0]!.outcomes = [
       { ...half, valueKind: 'DICE', scalingKind: 'NONE', diceConfig: '2d4' }
     ]
     return { ...spell, id: testUuid(0x7b1), label: 'Dice Burst' }

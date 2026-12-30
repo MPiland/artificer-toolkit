@@ -68,35 +68,40 @@ export const unseenServant: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.UNSEEN_SERVANT, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.UNSEEN_SERVANT, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 1
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.UNSEEN_SERVANT, 0x212, 1),
-                // Commanding it as a Bonus Action, the tasks it does and the spell ending when a
-                // task would take it more than 60 feet away are GM rulings; moving it is an
-                // ordinary token move on its owner's turn.
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.SUMMON,
-                cannotAttack: true,
-                statBlock: {
-                  // The SRD names no size; the shapeless force is drawn in one 5-foot square.
-                  size: SIZE_CODE.MEDIUM,
-                  armorClass: { kind: NUMERIC_EXPR_CODE.FIXED, value: 10 },
-                  hitPoints: { kind: NUMERIC_EXPR_CODE.FIXED, value: 1 },
-                  speeds: [{ speedId: walkSpeedId, amount: 15, unit: MEASUREMENT_UNIT_CODE.FEET }],
-                  abilityScores: { STRENGTH: { kind: NUMERIC_EXPR_CODE.FIXED, value: 2 } },
-                  visibilityKind: 'INVISIBLE'
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.UNSEEN_SERVANT, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.UNSEEN_SERVANT, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 1
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.UNSEEN_SERVANT, 0x212, 1),
+                  // Commanding it as a Bonus Action, the tasks it does and the spell ending when a
+                  // task would take it more than 60 feet away are GM rulings; moving it is an
+                  // ordinary token move on its owner's turn.
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.SUMMON,
+                  cannotAttack: true,
+                  statBlock: {
+                    // The SRD names no size; the shapeless force is drawn in one 5-foot square.
+                    size: SIZE_CODE.MEDIUM,
+                    armorClass: { kind: NUMERIC_EXPR_CODE.FIXED, value: 10 },
+                    hitPoints: { kind: NUMERIC_EXPR_CODE.FIXED, value: 1 },
+                    speeds: [
+                      { speedId: walkSpeedId, amount: 15, unit: MEASUREMENT_UNIT_CODE.FEET }
+                    ],
+                    abilityScores: { STRENGTH: { kind: NUMERIC_EXPR_CODE.FIXED, value: 2 } },
+                    visibilityKind: 'INVISIBLE'
+                  }
                 }
-              }
-            ]
-          }
+              ]
+            }
+          ]
         }
       ]
     }

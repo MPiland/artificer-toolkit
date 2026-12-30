@@ -11,14 +11,18 @@ import type {
   LiveSessionRoomSceneCapture,
   LiveSessionTransientMember
 } from '@artificer-toolkit/schema/api/liveSessionTransient'
+import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { controlsActorOrOwner } from '@artificer-toolkit/shared/campaign/actorOwnership'
-import { controlsAssignedCharacter } from '@artificer-toolkit/shared/campaign/characterControl'
+import {
+  controlsAssignedCharacter,
+  withCharacterControllers
+} from '@artificer-toolkit/shared/campaign/characterControl'
 import { canonicalizeJson } from '@artificer-toolkit/shared/canonicalJson'
 import { z } from 'zod'
 
 import type { RoomStorage } from './roomEncounterStore.js'
 import { ROOM_LIMITS } from './roomLimits.js'
-import type { Admission, RoomCommandIssuer } from './roomSocket.js'
+import type { Admission, RoomCommandIssuer, TransientCache } from './roomSocket.js'
 
 /**
  * Each Encounter-bound token and whether a player controls its bound actor. Bound tokens follow
@@ -147,6 +151,42 @@ export function roomBoundTokenControl(
   })
 }
 
+/**
+ * The Scene as fog reads it: each token lists the players who control it, by their Character (D162)
+ * or, while it is bound to the Encounter, by its actor alone (ADR 0034). Derived, never stored.
+ */
+export function withTokenControllers(
+  scene: CampaignSceneStateDto,
+  authorization: LiveSessionRoomAuthorization
+): CampaignSceneStateDto {
+  const controlled = withCharacterControllers(scene, authorization.campaign.assignments)
+  const { encounter } = authorization.play
+  if (!encounter || encounter.sceneId !== scene.id) return controlled
+  const bound = authorization.campaign.members.map(({ userId }) => ({
+    userId,
+    tokens: new Map(
+      roomBoundTokenControl(authorization, userId, encounter)?.map((token) => [
+        token.tokenId,
+        token.controlled
+      ])
+    )
+  }))
+  const boundTokenIds = new Set(encounter.tokens.map(({ tokenId }) => tokenId))
+  return {
+    ...controlled,
+    tokens: controlled.tokens.map((token) =>
+      boundTokenIds.has(token.id)
+        ? {
+            ...token,
+            controlledByUserIds: bound.flatMap(({ userId, tokens }) =>
+              tokens.get(token.id) ? [userId] : []
+            )
+          }
+        : token
+    )
+  }
+}
+
 /** `revisions` after a checkpoint's own writes: each adopted PLAY or Character revision replaces its old one. */
 export function adoptRevisions(
   revisions: LiveSessionRoomAuthorizationRevisions,
@@ -190,11 +230,31 @@ export function adoptSceneVisionRevisions(
   }))
 }
 
-/** Whether every Character behind a cached Scene vision still has the revision it was built from. */
+/** Whether the Character is assigned to the Campaign by a member who is still in it. */
+export function hasActiveAssignment(
+  { campaign }: Pick<LiveSessionRoomAuthorization, 'campaign'>,
+  characterId: string
+): boolean {
+  const assignment = campaign.assignments.find((entry) => entry.characterId === characterId)
+  return (
+    assignment !== undefined &&
+    campaign.members.some((member) => member.userId === assignment.userId)
+  )
+}
+
+/**
+ * Whether every Character behind a cached Scene vision still has the revision it was built from, and
+ * none it left out as unassigned has been assigned since.
+ */
 export function roomVisionCurrent(
   authorization: LiveSessionRoomAuthorization,
-  observed: LiveSessionRoomSceneCapture['observedCharacterRevisions']
+  {
+    characterRevisions: observed,
+    unassignedCharacterIds
+  }: Pick<TransientCache, 'characterRevisions' | 'unassignedCharacterIds'>
 ): boolean {
+  if (unassignedCharacterIds.some((characterId) => hasActiveAssignment(authorization, characterId)))
+    return false
   const revisions = new Map(
     authorization.revisions.characters.map(({ characterId, revision }) => [characterId, revision])
   )

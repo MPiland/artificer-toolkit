@@ -84,21 +84,23 @@ function action(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: testUuid(0x15d03),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: testUuid(0x15d04),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: FIRE_ID,
-              valueKind: 'FIXED',
-              scalingKind: 'NONE',
-              amount: 3
-            }
-          ],
-          ...block
-        },
+        results: [
+          {
+            id: testUuid(0x15d03),
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: testUuid(0x15d04),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: FIRE_ID,
+                valueKind: 'FIXED',
+                scalingKind: 'NONE',
+                amount: 3
+              }
+            ],
+            ...block
+          }
+        ],
         ...path
       }
     ]
@@ -280,11 +282,11 @@ describe('the compiler composes outcomes by the aspect (QUALITY-15.T1d admission
   it('refuses a Hide held by a named maintained effect, whose concealment settles unmaintained', () => {
     const hide = catalogueBasicActionEffect(SRD_BASIC_ACTION_IDS.HIDE)
     const [path] = hide.paths
-    if (!path || !('resultBlock' in path)) throw new Error('Hide has no direct result block.')
+    if (!path || path.selectionKind !== 'FIXED') throw new Error('Hide has no direct result block.')
     const maintenanceDefinitionId = testUuid(0x15d0b)
     const maintained = {
       ...hide,
-      paths: [{ ...path, resultBlock: { ...path.resultBlock, maintenanceDefinitionId } }]
+      paths: [{ ...path, results: [{ ...path.results[0], maintenanceDefinitionId }] }]
     }
     const plain = characterActionDescriptor(compileEffect(hide))
     expect(() => dnd5eCharacterRuleActionSystemAdapter.compile({ action: plain })).not.toThrow()

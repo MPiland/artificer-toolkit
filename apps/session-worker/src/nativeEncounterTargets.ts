@@ -34,24 +34,34 @@ export async function readNativeLiveSpellPins(
   return hydrateSpellPins(response.pins)
 }
 
+/**
+ * The Run's actors in play with their effects. The Characters who left the Campaign come apart as
+ * `departedActors`: they hold no effects and no command reads or changes them (D81).
+ */
 export async function readNativeLiveActorsAndEffects(input: {
   state: EncounterRunState
   capture: (request: LiveSessionEncounterRulesRequest) => Promise<LiveSessionEncounterRulesResponse>
 }) {
   const { state, capture } = input
+  const inputs = await capture({ kind: 'INPUTS' })
+  if (inputs.kind !== 'INPUTS') throw new Error('Encounter inputs are unavailable.')
+  const { departedActors } = inputs
+  const departedActorIds = new Set(departedActors.map((actor) => actor.id))
   const capturedActors = await Promise.all(
-    state.actorIds.map(async (actorId) => {
-      const response = await capture({ kind: 'ACTOR', actorId })
-      if (
-        response.kind !== 'ACTOR' ||
-        response.actor.id !== actorId ||
-        response.actor.encounterId !== state.id ||
-        response.actor.systemId !== state.gameSystemId ||
-        !state.sides.some((side) => side.id === response.actor.sideId)
-      )
-        throw new Error('Encounter actor binding mismatch.')
-      return response
-    })
+    state.actorIds
+      .filter((actorId) => !departedActorIds.has(actorId))
+      .map(async (actorId) => {
+        const response = await capture({ kind: 'ACTOR', actorId })
+        if (
+          response.kind !== 'ACTOR' ||
+          response.actor.id !== actorId ||
+          response.actor.encounterId !== state.id ||
+          response.actor.systemId !== state.gameSystemId ||
+          !state.sides.some((side) => side.id === response.actor.sideId)
+        )
+          throw new Error('Encounter actor binding mismatch.')
+        return response
+      })
   )
   const actors = capturedActors
     .map((entry) => entry.actor)
@@ -112,7 +122,7 @@ export async function readNativeLiveActorsAndEffects(input: {
       })
     )
   )
-  return { actors, activeEffectsByActorId, deadCharacterIds }
+  return { actors, activeEffectsByActorId, deadCharacterIds, departedActors }
 }
 
 export async function prepareNativeLiveMovementTarget(input: {

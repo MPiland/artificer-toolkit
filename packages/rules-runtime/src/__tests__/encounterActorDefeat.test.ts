@@ -56,6 +56,12 @@ describe('a dead Character is defeated like a Creature (D96)', () => {
     }
   )
 
+  it('skips a Character who left the Campaign without calling it defeated (D81)', () => {
+    const left = { ...other, frozenState: {} }
+    expect(defeatedEncounterActorIds([left], new Set()).has(left.id)).toBe(false)
+    expect(skippedEncounterActorIds([left], new Set()).has(left.id)).toBe(true)
+  })
+
   it('reads staged target state over what was known', () => {
     const target = (sourceId: string, deathSaves: typeof dead | null) => ({
       actor: { kind: 'CHARACTER' as const, sourceId },

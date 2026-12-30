@@ -42,7 +42,7 @@ function feature(record: ClassAuthored, label: string): FeatureAuthored {
 /** The one zone component a feature's aura authors. */
 function auraComponent(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths[0]
-  const zone = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const zone = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   const component =
     zone?.effectKind === 'MANIFEST' && zone.manifestKind === 'ZONE'
       ? zone.components?.[0]
@@ -53,7 +53,7 @@ function auraComponent(authored: FeatureAuthored) {
 
 function rulingOutcome(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }
 
 /** Aura of Courage the way the Builder authors a homebrew one: no charm or fright within 15 feet. */
@@ -62,7 +62,7 @@ function variant(): ClassAuthored {
   const authored = feature(record, 'Aura of Courage')
   const effect = authored.effects?.[0]
   const path = effect?.paths[0]
-  const zone = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const zone = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   const component = auraComponent(authored)
   if (
     effect?.invocation.shape?.shapeKind !== 'SPHERE' ||

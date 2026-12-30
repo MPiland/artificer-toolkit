@@ -48,7 +48,7 @@ function feature(creature: CreatureAuthored, label: string) {
 /** The zone a creature's start-of-turn aura keeps, and its one component. */
 function auraZone(creature: CreatureAuthored, label: string) {
   const path = feature(creature, label).effects?.[0]?.paths[0]
-  const zone = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const zone = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   const component =
     zone?.effectKind === 'MANIFEST' && zone.manifestKind === 'ZONE'
       ? zone.components?.[0]
@@ -68,7 +68,7 @@ const outcomeKinds = (
 ) => {
   const path = behaviorPaths(creature, label).find((candidate) => candidate.pathCode === pathCode)
   return path?.selectionKind === 'FIXED'
-    ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+    ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
     : []
 }
 
@@ -121,7 +121,7 @@ describe('Creature start-of-turn auras and the rulings around them (D156)', () =
       [hezrou, 'Stench']
     ] as const) {
       const fail = behaviorPaths(creature, label).find((path) => path.pathCode === 'ON_SAVE_FAIL')
-      expect(fail?.selectionKind === 'FIXED' && fail.resultBlock).toMatchObject({
+      expect(fail?.selectionKind === 'FIXED' && fail.results[0]).toMatchObject({
         duration: { durationKind: 'ROUND', amount: 1 },
         lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' } }
       })
@@ -134,7 +134,7 @@ describe('Creature start-of-turn auras and the rulings around them (D156)', () =
     const fail = behaviorPaths(seaHag, 'Horrific Appearance').find(
       (path) => path.pathCode === 'ON_SAVE_FAIL'
     )
-    const block = fail?.selectionKind === 'FIXED' ? fail.resultBlock : undefined
+    const block = fail?.selectionKind === 'FIXED' ? fail.results[0] : undefined
     expect(block?.duration).toMatchObject({ durationKind: 'MINUTE', amount: 1 })
     expect(block?.outcomes.map(({ effectKind }) => effectKind)).toEqual([
       'CONDITION',
@@ -162,14 +162,15 @@ describe('Creature start-of-turn auras and the rulings around them (D156)', () =
     await expectAuthoringParity(authored)
   })
 
-  it('keeps Darkness Aura a bonus-action concentration zone around the darkmantle, once a day', async () => {
+  it('keeps Darkness Aura an action holding a concentration zone around the darkmantle, once a day', async () => {
     const darkness = feature(darkmantle, 'Darkness Aura (1/Day)')
     const effect = darkness.effects?.[0]
     const path = effect?.paths[0]
-    const block = path?.selectionKind === 'FIXED' ? path.resultBlock : undefined
+    const block = path?.selectionKind === 'FIXED' ? path.results[0] : undefined
     expect(effect?.invocation).toMatchObject({
       kind: 'ACTION',
-      activation: { code: 'BONUS_ACTION' }
+      // Printed under Actions.
+      activation: { code: 'ACTION' }
     })
     expect(darkness.charges).toMatchObject({ amount: 1, resetKind: 'LONG_REST' })
     expect(block).toMatchObject({
@@ -191,7 +192,7 @@ describe('Creature start-of-turn auras and the rulings around them (D156)', () =
     { creature: drider, label: 'Web Walker' }
   ])('ships $label on the $creature.label as a GM ruling', async ({ creature, label }) => {
     const path = feature(creature, label).effects?.[0]?.paths[0]
-    expect(path?.selectionKind === 'FIXED' && path.resultBlock.outcomes[0]).toMatchObject({
+    expect(path?.selectionKind === 'FIXED' && path.results[0].outcomes[0]).toMatchObject({
       effectKind: 'MANUAL_ADJUDICATION'
     })
     await expectAuthoringParity(creature)
@@ -199,7 +200,7 @@ describe('Creature start-of-turn auras and the rulings around them (D156)', () =
 
   it('keeps the Whirlwind’s restraint and escape check, and rules its carry and end', async () => {
     const path = feature(djinni, 'Create Whirlwind').effects?.[0]?.paths[0]
-    const outcomes = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+    const outcomes = path?.selectionKind === 'FIXED' ? path.results[0].outcomes : []
     expect(outcomes.map(({ effectKind }) => effectKind)).toEqual([
       'CONDITION',
       'FOLLOW_UP_CHECK',

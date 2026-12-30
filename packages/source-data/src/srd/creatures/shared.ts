@@ -7,7 +7,6 @@ import {
   DAMAGE_DEFENSE_BYPASS_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
-  PATH_USAGE,
   CREATURE_CATEGORY_CODE,
   EFFECT_KIND,
   FEATURE_ATTRIBUTE,
@@ -38,9 +37,11 @@ import {
   type FeatureAuthored,
   type FollowUpSaveAuthored,
   type ManifestBehaviorAuthored,
+  type ManualAdjudicationAuthored,
   type ModifierGrantAuthored,
   type MovementPassageOption
 } from '@artificer-toolkit/shared'
+import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { v5 as uuidv5 } from 'uuid'
 import { SRD_BASIC_ACTION_IDS } from '../basicActions.js'
 import { magicConditionImmunityGrant, magicSaveAdvantageGrants } from '../classes/mechanics.js'
@@ -507,42 +508,45 @@ export function parryReaction(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${pathId}__result`,
-          resultKind: 'SINGLE',
-          duration: {
-            id: reactionId(creatureIndex, base + 3),
-            durationKind: DURATION_KIND.ROUND,
-            amount: 1
-          },
-          lifecycle: {
-            turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
-            endTriggers: [
-              { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
-            ]
-          },
-          outcomes: [
-            {
-              id: pathId,
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: {
-                modifiers: [
-                  {
-                    id: reactionId(creatureIndex, base + 4),
-                    grantKind: GRANT_KIND.MODIFIER_GRANT,
-                    valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
-                    domain: {},
-                    modifierKind: MODIFIER_KIND.BONUS,
-                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                    payload: { valueKind: 'FIXED', amount: armorClassBonus },
-                    order: 1
-                  }
-                ]
+        results: [
+          {
+            id: `${pathId}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: {
+              id: reactionId(creatureIndex, base + 3),
+              durationKind: DURATION_KIND.ROUND,
+              amount: 1
+            },
+            lifecycle: {
+              turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' },
+              endTriggers: [
+                { event: 'LIFECYCLE' as const, timing: 'CONSUME' as const, code: 'ON_ATTACKED' }
+              ]
+            },
+            outcomes: [
+              {
+                id: pathId,
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: [
+                    {
+                      id: reactionId(creatureIndex, base + 4),
+                      grantKind: GRANT_KIND.MODIFIER_GRANT,
+                      valueDomainCode: VALUE_DOMAIN_CODE.ARMOR_CLASS,
+                      domain: {},
+                      modifierKind: MODIFIER_KIND.BONUS,
+                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                      payload: { valueKind: 'FIXED', amount: armorClassBonus },
+                      order: 1
+                    }
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -607,28 +611,31 @@ export function incomingDamageGrantEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: childId('result'),
-          resultKind: 'SINGLE',
-          duration: { id: childId('duration'), durationKind: DURATION_KIND.ROUND, amount: 1 },
-          lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } },
-          outcomes: [
-            {
-              id: childId('outcome'),
-              effectKind: EFFECT_KIND.APPLY_GRANT,
-              grants: {
-                modifiers: grants.map((grant, order) => ({
-                  ...grant,
-                  id: childId('grant', order),
-                  grantKind: GRANT_KIND.MODIFIER_GRANT,
-                  scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                  selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                  order
-                }))
+        results: [
+          {
+            id: childId('result'),
+            order: 1,
+            resultKind: 'SINGLE',
+            duration: { id: childId('duration'), durationKind: DURATION_KIND.ROUND, amount: 1 },
+            lifecycle: { turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' } },
+            outcomes: [
+              {
+                id: childId('outcome'),
+                effectKind: EFFECT_KIND.APPLY_GRANT,
+                grants: {
+                  modifiers: grants.map((grant, order) => ({
+                    ...grant,
+                    id: childId('grant', order),
+                    grantKind: GRANT_KIND.MODIFIER_GRANT,
+                    scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                    order
+                  }))
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -661,22 +668,25 @@ export function shedLightEffect(
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${pathId}__result`,
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: actionId(creatureIndex, localIndex + 300),
-              effectKind: EFFECT_KIND.MANIFEST,
-              manifestKind: 'OBJECT',
-              attachmentKind: 'SOURCE',
-              light: {
-                bright: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET },
-                dimAdditional: { amount: dimAdditionalFeet, unit: MEASUREMENT_UNIT_CODE.FEET }
+        results: [
+          {
+            id: `${pathId}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: actionId(creatureIndex, localIndex + 300),
+                effectKind: EFFECT_KIND.MANIFEST,
+                manifestKind: 'OBJECT',
+                attachmentKind: 'SOURCE',
+                light: {
+                  bright: { amount: brightFeet, unit: MEASUREMENT_UNIT_CODE.FEET },
+                  dimAdditional: { amount: dimAdditionalFeet, unit: MEASUREMENT_UNIT_CODE.FEET }
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -737,7 +747,7 @@ export function grantId(creatureIndex: number, localIndex: number) {
   return localId(6, creatureIndex, localIndex)
 }
 
-function grappleId(creatureIndex: number, localIndex: number) {
+export function grappleId(creatureIndex: number, localIndex: number) {
   return localId(9, creatureIndex, localIndex)
 }
 
@@ -827,6 +837,7 @@ export function grappledOutcome(
     }))
   }
 }
+
 /**
  * A successful save's 24 hours of immunity to this source's use of the action ("the creature is
  * immune to the cloaker's moan for the next 24 hours"): one SOURCE_IMMUNITY on the success path,
@@ -845,12 +856,15 @@ export function saveImmunityPath(
     groupType: PATH_GROUP_TYPE.SINGLE,
     originKind: 'SOURCE',
     selectionKind: 'FIXED',
-    resultBlock: {
-      id: `${id(0)}__result`,
-      resultKind: 'SINGLE',
-      duration: { id: id(1), durationKind: DURATION_KIND.HOUR, amount: 24 },
-      outcomes: [{ id: id(2), effectKind: EFFECT_KIND.SOURCE_IMMUNITY }]
-    }
+    results: [
+      {
+        id: `${id(0)}__result`,
+        order: 1,
+        resultKind: 'SINGLE',
+        duration: { id: id(1), durationKind: DURATION_KIND.HOUR, amount: 24 },
+        outcomes: [{ id: id(2), effectKind: EFFECT_KIND.SOURCE_IMMUNITY }]
+      }
+    ]
   }
 }
 
@@ -920,127 +934,38 @@ export function minuteFearSaveEffect(
         groupType: PATH_GROUP_TYPE.SEQUENTIAL,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: id(12),
-          resultKind: 'SEQUENCE',
-          duration: { id: id(4), durationKind: DURATION_KIND.MINUTE, amount: 1 },
-          outcomes: [
-            {
-              id: id(5),
-              effectKind: EFFECT_KIND.CONDITION,
-              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'FRIGHTENED'),
-              recordsSource: true
-            },
-            {
-              id: id(6),
-              effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
-              timing: FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-              savingThrow: savingThrow(7),
-              attempts: { kind: 'ONCE', repeatOnFailure: true },
-              ...(input.repeatRollInfluence && { repeatRollInfluence: input.repeatRollInfluence }),
-              onSuccess: { kind: 'END' },
-              onFailure: { kind: 'CONTINUE' }
-            }
-          ]
-        }
+        results: [
+          {
+            id: id(12),
+            order: 1,
+            resultKind: 'SEQUENCE',
+            duration: { id: id(4), durationKind: DURATION_KIND.MINUTE, amount: 1 },
+            outcomes: [
+              {
+                id: id(5),
+                effectKind: EFFECT_KIND.CONDITION,
+                conditionId: vocabularyId(SRD_CONDITION_TYPES, 'FRIGHTENED'),
+                recordsSource: true
+              },
+              {
+                id: id(6),
+                effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+                timing: FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                savingThrow: savingThrow(7),
+                attempts: { kind: 'ONCE', repeatOnFailure: true },
+                ...(input.repeatRollInfluence && {
+                  repeatRollInfluence: input.repeatRollInfluence
+                }),
+                onSuccess: { kind: 'END' },
+                onFailure: { kind: 'CONTINUE' }
+              }
+            ]
+          }
+        ]
       },
       saveImmunityPath(creatureIndex, input.localIndex + 8)
     ]
   }
-}
-
-/**
- * The printed creature Sneak Attack ("once per turn ... when it hits a target with a weapon
- * attack"): a once-per-turn `ON_HIT` rider of the weapon's damage type, gated as the Rogue's is
- * (advantage, or an able enemy of the target within 5 feet and no disadvantage) but without its
- * finesse check. One passive Effect per weapon trigger; the two share the Feature's one use. Each
- * takes the IDs `actionId(creatureIndex, localIndex + 0..11)`, the ranged one from `+ 16`.
- */
-export function sneakAttackEffects(
-  creatureIndex: number,
-  localIndex: number,
-  diceConfig: string
-): EffectAuthored[] {
-  return [TRIGGER.MELEE_WEAPON_ATTACK, TRIGGER.RANGED_WEAPON_ATTACK].map((triggerCode, variant) => {
-    const id = (offset: number) => actionId(creatureIndex, localIndex + variant * 16 + offset)
-    const roll = (rollMode: string, negated?: true) => ({
-      kind: 'PREDICATE' as const,
-      constraint: 'INCLUDE' as const,
-      predicateCode: 'ATTACK_ROLL_MODE' as const,
-      rollMode,
-      ...(negated && { negated })
-    })
-    const gates = [
-      [roll('ADVANTAGE')],
-      [
-        {
-          kind: 'PREDICATE' as const,
-          constraint: 'INCLUDE' as const,
-          predicateCode: 'ENEMY_NEAR_TARGET' as const,
-          feet: 5
-        },
-        roll('DISADVANTAGE', true)
-      ]
-    ]
-    return {
-      id: id(0),
-      order: variant + 1,
-      invocation: {
-        kind: 'PASSIVE' as const,
-        triggerCode,
-        range: { id: id(1), rangeKind: RANGE_KIND.SPECIAL },
-        targeting: {
-          selectionKind: TARGET_SELECTION_KIND.SINGLE_TARGET,
-          dispositionKind: TARGET_DISPOSITION_KIND.ANY
-        }
-      },
-      paths: [
-        {
-          id: id(2),
-          order: 1,
-          pathCode: PATH_CODE.ON_HIT,
-          groupType: PATH_GROUP_TYPE.SINGLE,
-          originKind: 'SOURCE' as const,
-          selectionKind: 'FIXED' as const,
-          usage: PATH_USAGE.ONCE_PER_TURN,
-          restrictions: {
-            id: id(4),
-            groups: gates.map((conditions, index) => ({
-              id: id(5 + index),
-              order: index,
-              contexts: [
-                {
-                  id: id(7 + index),
-                  order: 0,
-                  subject: 'EQUIPMENT' as const,
-                  authoringModeKind: 'ALL' as const,
-                  conditions: conditions.map((condition, order) => ({
-                    ...condition,
-                    id: id(9 + index + order),
-                    order
-                  }))
-                }
-              ]
-            }))
-          },
-          resultBlock: {
-            id: `${id(2)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: id(3),
-                effectKind: EFFECT_KIND.DAMAGE,
-                usesTriggeringWeaponDamageType: true,
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.NONE,
-                diceConfig
-              }
-            ]
-          }
-        }
-      ]
-    }
-  })
 }
 
 function magicSchoolId(code: string) {
@@ -1160,6 +1085,14 @@ export function constitutionPoisonDamageSave(input: {
   failureDamageId: string
   successDamageId: string | null
   diceConfig: string
+  /**
+   * The printed "if the poison damage reduces the target to 0 hit points, the target is stable but
+   * poisoned for 1 hour, even after regaining hit points, and is paralyzed while poisoned in this
+   * way", for the failed save's damage. A timed condition belongs to the band of the save's
+   * failure, so the halved damage of a success is ruled by `stableAtZeroOnSuccessRuling` beside
+   * the save. It takes the IDs `actionId(creatureIndex, localIndex + 0..4)`.
+   */
+  stableAtZero?: { creatureIndex: number; localIndex: number }
 }): FollowUpSaveAuthored {
   const poisonDamage = (id: string) => ({
     id,
@@ -1169,6 +1102,9 @@ export function constitutionPoisonDamageSave(input: {
     scalingKind: SCALING.NONE,
     diceConfig: input.diceConfig
   })
+  const rider = input.stableAtZero
+  const riderId = (ids: { creatureIndex: number; localIndex: number }, index: number) =>
+    actionId(ids.creatureIndex, ids.localIndex + index)
   return {
     id: input.id,
     effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
@@ -1180,12 +1116,40 @@ export function constitutionPoisonDamageSave(input: {
       baseDc: input.dc
     },
     attempts: { kind: 'ONCE' },
-    onFailure: {
-      kind: 'OUTCOMES',
-      endCurrent: false,
-      resultKind: 'SINGLE',
-      outcomes: [poisonDamage(input.failureDamageId)]
-    },
+    onFailure: rider
+      ? {
+          kind: 'OUTCOMES',
+          endCurrent: false,
+          resultKind: 'SEQUENCE',
+          gate: { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId: input.failureDamageId },
+          outcomes: [
+            poisonDamage(input.failureDamageId),
+            {
+              id: riderId(rider, 0),
+              effectKind: EFFECT_KIND.STABILIZE,
+              requiresZeroHitPoints: true
+            },
+            {
+              id: riderId(rider, 1),
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+              duration: { id: riderId(rider, 2), durationKind: DURATION_KIND.HOUR, amount: 1 }
+            },
+            {
+              id: riderId(rider, 3),
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'PARALYZED'),
+              duration: { id: riderId(rider, 4), durationKind: DURATION_KIND.HOUR, amount: 1 },
+              endsWithOutcomeId: riderId(rider, 1)
+            }
+          ]
+        }
+      : {
+          kind: 'OUTCOMES',
+          endCurrent: false,
+          resultKind: 'SINGLE',
+          outcomes: [poisonDamage(input.failureDamageId)]
+        },
     onSuccess:
       input.successDamageId === null
         ? { kind: 'END' }
@@ -1198,11 +1162,23 @@ export function constitutionPoisonDamageSave(input: {
   }
 }
 
+/** The GM ruling beside a `stableAtZero` save whose success still deals half damage. */
+export function stableAtZeroOnSuccessRuling(id: string): ManualAdjudicationAuthored {
+  return {
+    id,
+    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+    label: 'Reduced to 0 hit points on a successful save',
+    reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+    instructions:
+      'The game makes the target stable, poisoned for 1 hour and paralyzed while poisoned when the poison damage of a failed save reduces it to 0 hit points. It does not do so for the halved damage of a successful save: if that damage reduces the target to 0 hit points, the GM applies the same result.'
+  }
+}
+
 /**
  * A weapon attack action: "Melee Weapon Attack: … reach N ft." (or "Ranged … range N ft."), one
  * target, dealing `diceConfig` damage plus the ability modifier on a hit, then in printed order any
- * further damage parts ("plus 2d6 poison damage"), a Grappled outcome (`grappledOutcome`) and a
- * follow-up save. It takes the IDs `actionId(creatureIndex, localIndex)` through `localIndex + 4`,
+ * further damage parts ("plus 2d6 poison damage"), a Grappled outcome (`grappledOutcome`), a GM
+ * ruling and a follow-up save. It takes the IDs `actionId(creatureIndex, localIndex)` through `localIndex + 4`,
  * then one more per further damage part; its ATTACK roll comes from the
  * printed bonus (attack-bonuses.ts). A swarm's bites author `halfHitPointsDiceConfig`, the dice
  * rolled while the swarm has half of its hit points or fewer.
@@ -1218,6 +1194,8 @@ export function weaponAttack(
     extraDamage?: readonly { damageType: string; diceConfig: string }[]
     grapple?: GrappleRider
     followUpSave?: FollowUpSaveAuthored
+    /** A printed clause no generic option runs, shown to the GM on a hit. */
+    ruling?: { id: string; label: string; instructions: string }
   } & (
     | { kind: 'MELEE'; feet: number }
     /** "range 20/60 ft.": the normal and long range. */
@@ -1236,6 +1214,16 @@ export function weaponAttack(
       diceConfig: part.diceConfig
     })),
     ...(input.grapple ? [grappledOutcome(input.creatureIndex, input.grapple)] : []),
+    // A hit's immediate save is its last outcome, so the ruling goes before it.
+    ...(input.ruling
+      ? [
+          {
+            ...input.ruling,
+            effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+            reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE
+          }
+        ]
+      : []),
     ...(input.followUpSave ? [input.followUpSave] : [])
   ]
   const sequence = riders.length > 0
@@ -1267,36 +1255,39 @@ export function weaponAttack(
         groupType: sequence ? PATH_GROUP_TYPE.SEQUENTIAL : PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${id(2)}__result`,
-          resultKind: sequence ? 'SEQUENCE' : 'SINGLE',
-          outcomes: [
-            {
-              id: id(3),
-              effectKind: EFFECT_KIND.DAMAGE,
-              damageTypeId: damageTypeId(input.damageType),
-              valueKind: DAMAGE_VALUE_KIND.DICE,
-              scalingKind: SCALING.NONE,
-              diceConfig: input.diceConfig,
-              ...(input.halfHitPointsDiceConfig
-                ? { halfHitPointsDiceConfig: input.halfHitPointsDiceConfig }
-                : {}),
-              ...(input.ability
-                ? {
-                    bonuses: [
-                      {
-                        id: id(4),
-                        bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
-                        ability: input.ability,
-                        order: 1
-                      }
-                    ]
-                  }
-                : {})
-            },
-            ...riders
-          ]
-        }
+        results: [
+          {
+            id: `${id(2)}__result`,
+            order: 1,
+            resultKind: sequence ? 'SEQUENCE' : 'SINGLE',
+            outcomes: [
+              {
+                id: id(3),
+                effectKind: EFFECT_KIND.DAMAGE,
+                damageTypeId: damageTypeId(input.damageType),
+                valueKind: DAMAGE_VALUE_KIND.DICE,
+                scalingKind: SCALING.NONE,
+                diceConfig: input.diceConfig,
+                ...(input.halfHitPointsDiceConfig
+                  ? { halfHitPointsDiceConfig: input.halfHitPointsDiceConfig }
+                  : {}),
+                ...(input.ability
+                  ? {
+                      bonuses: [
+                        {
+                          id: id(4),
+                          bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          ability: input.ability,
+                          order: 1
+                        }
+                      ]
+                    }
+                  : {})
+              },
+              ...riders
+            ]
+          }
+        ]
       }
     ]
   }

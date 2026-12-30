@@ -98,63 +98,74 @@ export const enlargeReduce: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE' as const,
           selectionKind: 'CHOICE' as const,
-          options: sizeChanges.map((change, index) => ({
+          results: sizeChanges.map((change, index) => ({
             id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x220, index + 1),
             order: index + 1,
             label: change.label,
             description: change.description,
-            resultBlock: {
-              id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x221, index + 1),
-              resultKind: 'SINGLE' as const,
-              duration: {
-                id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x222, index + 1),
-                durationKind: DURATION_KIND.MINUTE,
-                amount: 1
-              },
-              outcomes: [
-                {
-                  id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x223, index + 1),
-                  effectKind: EFFECT_KIND.APPLY_GRANT,
-                  grants: {
-                    modifiers: [
-                      ...[ATTACK_DOMAIN_CODE.MELEE, ATTACK_DOMAIN_CODE.RANGED].map(
-                        (attackDomain) => ({
+            resultBlocks: [
+              {
+                id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x221, index + 1),
+                order: 1,
+                resultKind: 'SEQUENCE' as const,
+                duration: {
+                  id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x222, index + 1),
+                  durationKind: DURATION_KIND.MINUTE,
+                  amount: 1
+                },
+                outcomes: [
+                  {
+                    id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x223, index + 1),
+                    effectKind: EFFECT_KIND.APPLY_GRANT,
+                    grants: {
+                      modifiers: [
+                        ...[ATTACK_DOMAIN_CODE.MELEE, ATTACK_DOMAIN_CODE.RANGED].map(
+                          (attackDomain) => ({
+                            ...grant,
+                            valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
+                            domain: { attackDomain },
+                            modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
+                            payload: {
+                              count: 1,
+                              faces: 4 as const,
+                              sign: change.sign,
+                              recipient: DAMAGE_DIE_RECIPIENT.HOLDER_DEALS,
+                              damageTypeSource: 'ATTACK' as const
+                            }
+                          })
+                        ),
+                        {
                           ...grant,
-                          valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
-                          domain: { attackDomain },
-                          modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
-                          payload: {
-                            count: 1,
-                            faces: 4 as const,
-                            sign: change.sign,
-                            recipient: DAMAGE_DIE_RECIPIENT.HOLDER_DEALS,
-                            damageTypeSource: 'ATTACK' as const
-                          }
-                        })
-                      ),
-                      {
-                        ...grant,
-                        valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
-                        domain: { ability: ABILITY_CODE.STRENGTH },
-                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                        payload: { influence: change.influence }
-                      },
-                      {
-                        ...grant,
-                        valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
-                        domain: { ability: ABILITY_CODE.STRENGTH },
-                        modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
-                        payload: { influence: change.influence }
-                      }
-                    ].map((modifier, grantIndex) => ({
-                      id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x224 + index, grantIndex + 1),
-                      ...modifier,
-                      order: grantIndex + 1
-                    }))
+                          valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
+                          domain: { ability: ABILITY_CODE.STRENGTH },
+                          modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                          payload: { influence: change.influence }
+                        },
+                        {
+                          ...grant,
+                          valueDomainCode: VALUE_DOMAIN_CODE.SAVING_THROW_MODIFIER,
+                          domain: { ability: ABILITY_CODE.STRENGTH },
+                          modifierKind: MODIFIER_KIND.ROLL_INFLUENCE,
+                          payload: { influence: change.influence }
+                        }
+                      ].map((modifier, grantIndex) => ({
+                        id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x224 + index, grantIndex + 1),
+                        ...modifier,
+                        order: grantIndex + 1
+                      }))
+                    }
+                  },
+                  {
+                    id: spellChildId(SPELL_IDS.ENLARGE_REDUCE, 0x2f0, index + 1),
+                    effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                    label: 'Unwilling target and size',
+                    reasonCode: 'GM_CHOICE' as const,
+                    instructions:
+                      "The game applies the Strength and weapon damage changes with no saving throw. An unwilling target can first make a Constitution saving throw against the spell save DC: on a success the spell has no effect and the GM ends it. The game does not change the target's size category."
                   }
-                }
-              ]
-            }
+                ]
+              }
+            ]
           }))
         }
       ]

@@ -5,12 +5,12 @@ import {
   type LiveSessionWebSocketServerMessageDto
 } from '@artificer-toolkit/schema/api/liveSessions'
 import { CharacterSheetCommandError } from '@artificer-toolkit/rules-runtime/character/sheetCommandError'
-import { checksumCanonicalJson, equalCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { RoomNativeEncounterCommand } from '@artificer-toolkit/schema/api/liveSessionEncounterCommand'
 import { createNativeLiveSessionState } from './nativeLiveSessionState.js'
 import { LiveSessionDomainRejectionError } from './liveSessionRoutes.js'
 import { encounterCommandRefusal, RoomAdmissionExpiredError } from './nativeRoomEncounterCommand.js'
-import { commitMovementDecision } from './roomSceneCommit.js'
+import { commitMovementDecision, sceneSightChanged } from './roomSceneCommit.js'
 import {
   accountBucket,
   send,
@@ -370,8 +370,7 @@ export async function commitRoomEncounterCommand(
       host.setCache({
         ...sceneCache,
         ...(result.play ? { encounterId: result.play.encounter?.encounterId ?? null } : {}),
-        scene: result.composition.scene,
-        characterRevisions: result.composition.characterRevisions,
+        ...result.composition,
         ...(result.moved
           ? {
               uncomposedScene: result.moved.scene,
@@ -380,8 +379,7 @@ export async function commitRoomEncounterCommand(
             }
           : {})
       })
-      if (!equalCanonicalJson(sceneCache.scene?.tokens, result.composition.scene.tokens))
-        host.broadcastStateSync()
+      if (sceneSightChanged(sceneCache, result.composition)) host.broadcastStateSync()
     }
     if (result.checkpointBeforeAcknowledgement)
       await host.checkpointThrough(value.authorityEpoch, current.sequence + 1, 'ACKNOWLEDGEMENT')

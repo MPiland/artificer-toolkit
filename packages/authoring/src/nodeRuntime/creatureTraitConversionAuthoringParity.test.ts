@@ -37,7 +37,7 @@ const effectOf = (creature: CreatureAuthored, label: string): EffectAuthored => 
 const outcomesOf = (effect: EffectAuthored) =>
   (effect.paths ?? [])
     .slice(0, 1)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
 
 describe('creature traits authored from generic options (D187a)', () => {
   it.each([

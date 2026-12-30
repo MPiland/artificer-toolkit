@@ -100,11 +100,14 @@ const createThornManifest = (
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, scope + 0x13, 1)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [thornDamage(scope + 0x14, false, 'SLASHING')]
-              }
+              results: [
+                {
+                  id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, scope + 0x13, 1)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [thornDamage(scope + 0x14, false, 'SLASHING')]
+                }
+              ]
             },
             {
               id: spellChildId(SPELL_IDS.WALL_OF_THORNS, scope + 0x15, 1),
@@ -113,11 +116,14 @@ const createThornManifest = (
               groupType: PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE',
               selectionKind: 'FIXED',
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, scope + 0x15, 1)}__result`,
-                resultKind: 'SINGLE',
-                outcomes: [thornDamage(scope + 0x16, true, 'SLASHING')]
-              }
+              results: [
+                {
+                  id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, scope + 0x15, 1)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [thornDamage(scope + 0x16, true, 'SLASHING')]
+                }
+              ]
             }
           ]
         }
@@ -175,58 +181,64 @@ export const wallOfThorns: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE',
           selectionKind: 'CHOICE',
-          options: [
+          results: [
             {
               id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x215, 1),
               order: 1,
               label: 'Straight Wall',
               description: WALL_OPTION_DESCRIPTION,
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x215, 1)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x214, 1),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 10
-                },
-                outcomes: [
-                  createThornManifest(0x400, 'Wall of Thorns', {
-                    id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x212, 1),
-                    shapeKind: SHAPE_KIND.WALL,
-                    length: { amount: 60, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    thickness: FIVE_FEET
-                  })
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x215, 1)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x214, 1),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 10
+                  },
+                  outcomes: [
+                    createThornManifest(0x400, 'Wall of Thorns', {
+                      id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x212, 1),
+                      shapeKind: SHAPE_KIND.WALL,
+                      length: { amount: 60, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      height: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      thickness: FIVE_FEET
+                    })
+                  ]
+                }
+              ]
             },
             {
               id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x215, 2),
               order: 2,
               label: 'Circle',
               description: WALL_OPTION_DESCRIPTION,
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x215, 2)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x214, 2),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 10
-                },
-                outcomes: [
-                  createThornManifest(
-                    0x500,
-                    'Wall of Thorns Circle',
-                    {
-                      id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x501, 1),
-                      shapeKind: SHAPE_KIND.CYLINDER,
-                      radius: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
-                      height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                    },
-                    true
-                  )
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x215, 2)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x214, 2),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 10
+                  },
+                  outcomes: [
+                    createThornManifest(
+                      0x500,
+                      'Wall of Thorns Circle',
+                      {
+                        id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x501, 1),
+                        shapeKind: SHAPE_KIND.CYLINDER,
+                        radius: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
+                        height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                      },
+                      true
+                    )
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -237,11 +249,14 @@ export const wallOfThorns: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x231, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [thornDamage(0x232, false, 'PIERCING')]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x231, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [thornDamage(0x232, false, 'PIERCING')]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x233, 1),
@@ -250,11 +265,14 @@ export const wallOfThorns: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x233, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [thornDamage(0x234, true, 'PIERCING')]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.WALL_OF_THORNS, 0x233, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [thornDamage(0x234, true, 'PIERCING')]
+            }
+          ]
         }
       ]
     }

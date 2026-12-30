@@ -1,11 +1,19 @@
+import { uuidSchema } from '@artificer-toolkit/schema/api/campaignContractSchemas'
+
 type AuthoredDetailSearch = {
   view?: 'active' | 'draft'
+  /** The Campaign whose share a member reads the record through. */
+  campaignId?: string
 }
 
 export function validateAuthoredDetailSearch(
   search: Record<string, unknown>
 ): AuthoredDetailSearch {
-  return search.view === 'draft' ? { view: 'draft' } : {}
+  const campaignId = uuidSchema.safeParse(search.campaignId)
+  return {
+    ...(search.view === 'draft' ? { view: 'draft' as const } : {}),
+    ...(campaignId.success ? { campaignId: campaignId.data } : {})
+  }
 }
 
 export function authoredDetailSearchFor(view: AuthoredDetailSearch['view']) {

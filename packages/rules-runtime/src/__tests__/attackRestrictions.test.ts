@@ -77,20 +77,23 @@ function restrictedEffect(gate: ReturnType<typeof riderGate> | undefined) {
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
         ...(gate ? { restrictions: gate } : {}),
-        resultBlock: {
-          id: testUuid(0xd04),
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: testUuid(0xd05),
-              effectKind: 'DAMAGE',
-              usesTriggeringWeaponDamageType: true,
-              valueKind: 'FIXED',
-              scalingKind: 'NONE',
-              amount: 1
-            }
-          ]
-        }
+        results: [
+          {
+            id: testUuid(0xd04),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: testUuid(0xd05),
+                effectKind: 'DAMAGE',
+                usesTriggeringWeaponDamageType: true,
+                valueKind: 'FIXED',
+                scalingKind: 'NONE',
+                amount: 1
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -588,18 +591,21 @@ describe('damage-type checks of reduced restrictions', () => {
           groupType: 'SINGLE',
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: testUuid(0xe13),
-            resultKind: 'SINGLE',
-            outcomes: damageTypeIds.map((damageTypeId, index) => ({
-              id: testUuid(0xe20 + index),
-              effectKind: 'DAMAGE' as const,
-              damageTypeId,
-              valueKind: 'FIXED' as const,
-              scalingKind: 'NONE' as const,
-              amount: 1
-            }))
-          }
+          results: [
+            {
+              id: testUuid(0xe13),
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: damageTypeIds.map((damageTypeId, index) => ({
+                id: testUuid(0xe20 + index),
+                effectKind: 'DAMAGE' as const,
+                damageTypeId,
+                valueKind: 'FIXED' as const,
+                scalingKind: 'NONE' as const,
+                amount: 1
+              }))
+            }
+          ]
         }
       ]
     })

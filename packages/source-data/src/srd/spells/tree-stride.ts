@@ -54,43 +54,46 @@ export const treeStride: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.TREE_STRIDE, 0x212, 1)}__result`,
-            resultKind: 'SEQUENCE',
-            duration: {
-              id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x213, 1),
-              durationKind: DURATION_KIND.MINUTE,
-              amount: 1
-            },
-            // Once per round for the duration, the caster travels from tree to tree within 500 feet.
-            lifecycle: {
-              effectOffers: [
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.TREE_STRIDE, 0x212, 1)}__result`,
+              order: 1,
+              resultKind: 'SEQUENCE',
+              duration: {
+                id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x213, 1),
+                durationKind: DURATION_KIND.MINUTE,
+                amount: 1
+              },
+              // Once per round for the duration, the caster travels from tree to tree within 500 feet.
+              lifecycle: {
+                effectOffers: [
+                  {
+                    kind: 'REPEAT_SOURCE_PATH',
+                    offeredTo: 'SOURCE',
+                    activation: ACTIVATION_CODE.FREE,
+                    usesPerTurn: 1,
+                    effectId: STRIDE_EFFECT_ID,
+                    target: 'INVOCATION'
+                  }
+                ]
+              },
+              outcomes: [
                 {
-                  kind: 'REPEAT_SOURCE_PATH',
-                  offeredTo: 'SOURCE',
-                  activation: ACTIVATION_CODE.FREE,
-                  usesPerTurn: 1,
-                  effectId: STRIDE_EFFECT_ID,
-                  target: 'INVOCATION'
+                  id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x214, 1),
+                  effectKind: EFFECT_KIND.APPLY_GRANT,
+                  grants: {}
+                },
+                {
+                  id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x215, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Resolve Tree Travel',
+                  instructions:
+                    'Each stride starts and ends at a living tree of the same kind, at least as large as the traveler. Entering costs 5 feet of movement and stepping out within 5 feet of the destination tree costs 5 more; with no movement left, the traveler appears within 5 feet of the tree entered. The traveler must end each turn outside a tree.',
+                  reasonCode: 'EXTERNAL_WORLD_STATE'
                 }
               ]
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x214, 1),
-                effectKind: EFFECT_KIND.APPLY_GRANT,
-                grants: {}
-              },
-              {
-                id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x215, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Resolve Tree Travel',
-                instructions:
-                  'Each stride starts and ends at a living tree of the same kind, at least as large as the traveler. Entering costs 5 feet of movement and stepping out within 5 feet of the destination tree costs 5 more; with no movement left, the traveler appears within 5 feet of the tree entered. The traveler must end each turn outside a tree.',
-                reasonCode: 'EXTERNAL_WORLD_STATE'
-              }
-            ]
-          }
+            }
+          ]
         }
       ]
     },
@@ -119,18 +122,21 @@ export const treeStride: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.TREE_STRIDE, STRIDE_PATH_KEY, 1)}__result`,
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.TREE_STRIDE, STRIDE_PATH_KEY + 1, 1),
-                effectKind: EFFECT_KIND.TELEPORT,
-                targetKind: 'SELF',
-                destinationKind: 'SPECIFIED_POINT'
-              }
-            ]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.TREE_STRIDE, STRIDE_PATH_KEY, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.TREE_STRIDE, STRIDE_PATH_KEY + 1, 1),
+                  effectKind: EFFECT_KIND.TELEPORT,
+                  targetKind: 'SELF',
+                  destinationKind: 'SPECIFIED_POINT'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

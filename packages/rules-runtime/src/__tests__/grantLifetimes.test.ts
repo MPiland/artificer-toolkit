@@ -375,7 +375,7 @@ describe('grant plans', () => {
         paths.some(
           (path) =>
             path.selectionKind === 'FIXED' &&
-            path.resultBlock.outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE')
+            path.results[0].outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE')
         )
       )
     if (!breath) throw new Error('The Young Gold Dragon has no Weakening Breath.')
@@ -1623,7 +1623,7 @@ describe('discoverEncounterEventHooks for an ability check (D156)', () => {
     const effect = structuredClone(onlyEffect(spell.effects))
     for (const path of effect.paths)
       if (path.selectionKind === 'FIXED')
-        for (const outcome of path.resultBlock.outcomes)
+        for (const outcome of path.results[0].outcomes)
           if (outcome.effectKind === 'APPLY_GRANT' && ability)
             for (const modifier of outcome.grants.modifiers ?? []) modifier.domain = { ability }
     return effect
@@ -1711,7 +1711,7 @@ describe('discoverEncounterEventHooks for a saving throw (D156)', () => {
     const effect = structuredClone(onlyEffect(resistance.effects))
     for (const path of effect.paths)
       if (path.selectionKind === 'FIXED')
-        for (const outcome of path.resultBlock.outcomes)
+        for (const outcome of path.results[0].outcomes)
           if (outcome.effectKind === 'APPLY_GRANT' && ability)
             for (const modifier of outcome.grants.modifiers ?? []) modifier.domain = { ability }
     return effect
@@ -1821,7 +1821,7 @@ describe('what a saving throw ends for its holder (SPELLS-4.T2c2b)', () => {
     const effect = structuredClone(onlyEffect(resistance.effects))
     for (const path of effect.paths)
       if (path.selectionKind === 'FIXED')
-        for (const outcome of path.resultBlock.outcomes)
+        for (const outcome of path.results[0].outcomes)
           if (outcome.effectKind === 'APPLY_GRANT' && ability)
             for (const modifier of outcome.grants.modifiers ?? []) modifier.domain = { ability }
     return grantRecord(storedGrant({ lifecycle: {}, currentActorId: null, effect }), {

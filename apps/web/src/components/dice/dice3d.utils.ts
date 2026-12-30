@@ -1,4 +1,4 @@
-import { Quaternion, Vector3, type BufferAttribute, type InterleavedBufferAttribute } from 'three'
+import type { BufferAttribute, InterleavedBufferAttribute } from 'three'
 import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 
 export type VisualDie = {
@@ -17,119 +17,40 @@ export function isDieNearlyStill(linearVelocity: MotionVector, angularVelocity: 
   return linearSpeedSquared <= 0.36 && angularSpeedSquared <= 1
 }
 
-export function getScaledColliderVertices(
-  position: BufferAttribute | InterleavedBufferAttribute,
-  scale: number
-) {
+const LAUNCH_SPACING = 2.4
+const LAUNCH_WALL_GAP = 2
+const LAUNCH_HEIGHT = 3
+
+/**
+ * Where a die starts its throw: up to four across from the table's top left corner. Dice that do
+ * not fit across or down a small table start above the others, so none starts outside its walls.
+ */
+export function getLaunchPosition(
+  index: number,
+  width: number,
+  height: number
+): [x: number, y: number, z: number] {
+  const fit = (size: number) =>
+    Math.floor(Math.max(size - LAUNCH_WALL_GAP * 2, 0) / LAUNCH_SPACING) + 1
+  const columns = Math.min(fit(width), 4)
+  const rows = fit(height)
+  const row = Math.floor(index / columns)
+  return [
+    -Math.max(width / 2 - LAUNCH_WALL_GAP, 0) + (index % columns) * LAUNCH_SPACING,
+    Math.max(height / 2 - LAUNCH_WALL_GAP, 0) - (row % rows) * LAUNCH_SPACING,
+    LAUNCH_HEIGHT + Math.floor(row / rows) * LAUNCH_SPACING
+  ]
+}
+
+export function getVertices(position: BufferAttribute | InterleavedBufferAttribute) {
   const vertices = new Float32Array(position.count * 3)
   for (let index = 0; index < position.count; index += 1) {
     const offset = index * 3
-    vertices[offset] = position.getX(index) * scale
-    vertices[offset + 1] = position.getY(index) * scale
-    vertices[offset + 2] = position.getZ(index) * scale
+    vertices[offset] = position.getX(index)
+    vertices[offset + 1] = position.getY(index)
+    vertices[offset + 2] = position.getZ(index)
   }
   return vertices
-}
-
-const faceNormals = {
-  6: [
-    [[0, 0, 1], 1],
-    [[0, 1, 0], 3],
-    [[1, 0, 0], 5],
-    [[-1, 0, 0], 2],
-    [[0, -1, 0], 4],
-    [[0, 0, -1], 6]
-  ],
-  8: [
-    [[0, 0, 1], 1],
-    [[-0.8165, 0.4714, 0.3333], 4],
-    [[-0.8165, -0.4714, -0.3333], 3],
-    [[0, -0.9428, 0.3333], 2],
-    [[0.8165, 0.4714, 0.3333], 6],
-    [[0, 0.9428, -0.3333], 7],
-    [[0, 0, -1], 8],
-    [[0.8165, -0.4714, -0.3333], 5]
-  ],
-  10: [
-    [[0.4371, -0.8994, 0], 4],
-    [[0.7073, -0.3435, -0.6178], 0],
-    [[0, 0, -1], 8],
-    [[-0.7073, -0.3435, -0.6178], 2],
-    [[-0.4371, -0.8994, 0], 6],
-    [[0.4371, 0.8994, 0], 3],
-    [[0.7073, 0.3435, 0.6178], 7],
-    [[0, 0, 1], 1],
-    [[-0.7073, 0.3435, 0.6178], 9],
-    [[-0.4371, 0.8994, 0], 5]
-  ],
-  12: [
-    [[0, -0.8943, -0.4475], 10],
-    [[-0.8507, -0.2763, -0.4473], 11],
-    [[-0.5257, -0.7237, 0.447], 6],
-    [[0, 0, -1], 12],
-    [[-0.8507, 0.2763, 0.4473], 5],
-    [[0.5257, -0.7237, 0.447], 4],
-    [[0.8507, -0.2763, -0.4473], 8],
-    [[0, 0, 1], 1],
-    [[-0.5257, 0.7237, -0.447], 9],
-    [[0.5257, 0.7237, -0.447], 7],
-    [[0.8507, 0.2763, 0.4473], 2],
-    [[0, 0.8943, 0.4475], 3]
-  ],
-  20: [
-    [[-0.3334, 0.5773, 0.7453], 13],
-    [[-0.7454, 0.5773, -0.3334], 4],
-    [[0.7453, 0.5774, 0.3333], 15],
-    [[0.3333, 0.5774, -0.7454], 2],
-    [[-0.3333, -0.5774, 0.7454], 19],
-    [[-0.7453, -0.5774, -0.3333], 6],
-    [[0.7454, -0.5773, 0.3334], 17],
-    [[0.3334, -0.5773, -0.7453], 8],
-    [[-0.8727, 0.3568, 0.3333], 11],
-    [[-0.8727, -0.3569, 0.3333], 9],
-    [[0.8727, 0.3569, -0.3333], 12],
-    [[0.8727, -0.3568, -0.3333], 10],
-    [[0.1273, 0.9342, 0.3333], 5],
-    [[-0.1274, 0.9342, -0.3333], 18],
-    [[0.1274, -0.9342, 0.3333], 3],
-    [[-0.1273, -0.9342, -0.3333], 16],
-    [[0, 0, 1], 1],
-    [[0.6666, 0, 0.7454], 7],
-    [[-0.6666, 0, -0.7454], 14],
-    [[0, 0, -1], 20]
-  ],
-  100: [
-    [[0.4371, -0.8994, 0], 60],
-    [[0.7073, -0.3435, -0.6178], 40],
-    [[0, 0, -1], 80],
-    [[-0.7073, -0.3435, -0.6178], 20],
-    [[-0.4371, -0.8994, 0], 0],
-    [[0.4371, 0.8994, 0], 90],
-    [[0.7073, 0.3435, 0.6178], 70],
-    [[0, 0, 1], 10],
-    [[-0.7073, 0.3435, 0.6178], 50],
-    [[-0.4371, 0.8994, 0], 30]
-  ]
-} satisfies Record<number, [number[], number][]>
-
-const d4Vertices = [
-  [0, 0, 1.6874],
-  [-1.3777, -0.7956, -0.5626],
-  [0, 1.591, -0.5624],
-  [1.3778, -0.7954, -0.5625]
-] as const
-
-export function getTargetQuaternion(die: VisualDie['die'], faceValue: number) {
-  const normal =
-    die === 4
-      ? d4Vertices[faceValue - 1]
-      : faceNormals[die].find((entry) => entry[1] === faceValue)?.[0]
-  if (!normal) throw new RangeError(`The d${die} model has no face for ${faceValue}.`)
-
-  return new Quaternion().setFromUnitVectors(
-    new Vector3(...normal).normalize(),
-    new Vector3(0, 0, 1)
-  )
 }
 
 type RollTermEvidence = RollResultDto['evidence']['terms'][number]

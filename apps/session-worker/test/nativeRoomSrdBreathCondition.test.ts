@@ -2,6 +2,7 @@ import {
   installedSrdCreature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { SRD_BASIC_ACTION_IDS } from '@artificer-toolkit/source-data/srd/basicActions.js'
 import { brassDragonWyrmling } from '@artificer-toolkit/source-data/srd/creatures/brass-dragon-wyrmling.js'
 import { dustMephit } from '@artificer-toolkit/source-data/srd/creatures/dust-mephit.js'
 import { silverDragonWyrmling } from '@artificer-toolkit/source-data/srd/creatures/silver-dragon-wyrmling.js'
@@ -55,8 +56,8 @@ async function breathRoom(breath: {
   const effect = feature.effects?.find((candidate) =>
     candidate.paths.some(
       (path) =>
-        'resultBlock' in path &&
-        path.resultBlock.outcomes.some(
+        path.selectionKind === 'FIXED' &&
+        path.results[0]!.outcomes.some(
           (outcome) =>
             outcome.effectKind === 'CONDITION' &&
             outcome.conditionId === conditionId(breath.condition)
@@ -118,25 +119,25 @@ describe.each([
     featureLabel: 'Breath Weapons',
     condition: 'PARALYZED',
     repeatsSave: true,
-    endsOnDamage: false
+    endsOnDamageOrRouse: false
   },
   {
     creature: dustMephit,
     featureLabel: 'Blinding Breath',
     condition: 'BLINDED',
     repeatsSave: true,
-    endsOnDamage: false
+    endsOnDamageOrRouse: false
   },
   {
     creature: brassDragonWyrmling,
     featureLabel: 'Breath Weapons',
     condition: 'UNCONSCIOUS',
     repeatsSave: false,
-    endsOnDamage: true
+    endsOnDamageOrRouse: true
   }
 ])(
   'an unmodified SRD $creature.label leaves $condition with its breath',
-  ({ creature, featureLabel, condition, repeatsSave, endsOnDamage }) => {
+  ({ creature, featureLabel, condition, repeatsSave, endsOnDamageOrRouse }) => {
     it('offers the breath instead of listing it unavailable', async () => {
       const room = await breathRoom({ creature, featureLabel, condition })
       const choices = await room.actionChoices()
@@ -170,7 +171,16 @@ describe.each([
         // "for 1 minute" is ten rounds.
         expect(recurrence.expiration).toMatchObject({ kind: 'TICKS', initialRemaining: 10 })
         expect(recurrence.endTriggers).toEqual(
-          endsOnDamage ? [{ event: 'DAMAGE_TAKEN', by: 'ANYONE', damageTypeIds: null }] : []
+          // "if the creature takes damage or someone uses an action to wake it"
+          endsOnDamageOrRouse
+            ? [
+                {
+                  event: 'ACTION_USED_ON_HOLDER',
+                  actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                },
+                { event: 'DAMAGE_TAKEN', by: 'ANYONE', damageTypeIds: null }
+              ]
+            : []
         )
         expect(recurrence.recurrenceStage).toBe('END_OF_TURN')
         // The repeat-save form owns a save node the timed-condition form does not.

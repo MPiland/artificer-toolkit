@@ -21,7 +21,7 @@ import {
   waitForRouterIdle,
   watchAuthenticatedSession
 } from './campaignCollaboration'
-import { captureLegacyRequests } from './sceneLive'
+import { captureLegacyRequests, expectSceneMenuToken } from './sceneLive'
 import { isExpectedSceneLiveDiagnostic } from './sceneLiveDiagnostics'
 import { routeFromClientAddress } from './clientAddress'
 
@@ -56,7 +56,7 @@ type EncounterMovementBrowserInput = {
     from: { x: number; y: number }
     to: { x: number; y: number }
   }
-  reactor: { actorId: string; tokenId: string; actionId: string }
+  reactor: { actorId: string; tokenId: string; actionId: string; label: string }
   evidenceDirectory: string
   retryExactMovement: (frame: RoomSceneCommandFrame) => Promise<void>
   readPending: () => Promise<PendingEncounterRuleOccurrenceSummaryDto | null>
@@ -149,6 +149,12 @@ export async function verifyEncounterMovementBrowser(
     const moved = commit.tokenMoves.filter((move) => move.tokenId === input.mover.tokenId).at(-1)
     if (moved && commit.version >= (moverRoomPosition?.version ?? 0))
       moverRoomPosition = { version: commit.version, position: moved.position }
+  }
+  // Convex sends a player no token but their own (D239), so the room's own Scene shows the reactor.
+  const expectPlayerSeesReactor = async (page: Page, count: 0 | 1) => {
+    await expectSceneMenuToken(page, input.reactor.label, count)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu', { name: 'Scene controls', exact: true })).toHaveCount(0)
   }
   const verifyAuthoritative = (stage: EncounterMovementStage) =>
     input.verifyAuthoritative(stage, observedSceneVersion)
@@ -256,6 +262,8 @@ export async function verifyEncounterMovementBrowser(
     ])
     await Promise.all([assertScene(owner, input.scene.name), assertScene(player, input.scene.name)])
     await verifyAuthoritative('hydrated')
+    // The reactor stands on ground the player has not explored yet.
+    await expectPlayerSeesReactor(player, 0)
     expect(diagnostics.filter((entry) => entry.includes('Server Error'))).toEqual([])
 
     stage = 'issue voluntary movement'
@@ -333,6 +341,7 @@ export async function verifyEncounterMovementBrowser(
     // commit, and the journey waits for that Scene commit before reading the settled state.
     await expect.poll(() => observedSceneVersion).toBeGreaterThan(offerSceneVersion)
     await verifyAuthoritative('reaction-resolved')
+    await expectPlayerSeesReactor(player, 1)
 
     stage = 'reconnect after completed command'
     const openedBeforeDisconnect = playerConvexSocket.opened
@@ -349,6 +358,7 @@ export async function verifyEncounterMovementBrowser(
     await expect.poll(() => playerConvexSocket.opened).toBeGreaterThan(openedBeforeDisconnect)
     await assertScene(player, input.scene.name)
     await verifyAuthoritative('reconnected')
+    await expectPlayerSeesReactor(player, 1)
 
     stage = 'retry exact movement command after reconnect'
     if (!movementCommand) throw new Error('Browser did not expose the submitted movement command.')

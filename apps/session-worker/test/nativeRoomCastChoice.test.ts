@@ -115,7 +115,7 @@ describe('room Protection from Energy cast with the damage type picked (SPELLS-3
     const history = await readRoomHistory(room.room.base.stub)
     const path = protectionFromEnergy.effects?.[0]?.paths[0]
     if (path?.selectionKind !== 'CHOICE') throw new Error('The spell offers a pick.')
-    const fireOutcome = path.options.find((each) => each.id === fire)?.resultBlock.outcomes[0]
+    const fireOutcome = path.results.find((each) => each.id === fire)?.resultBlocks[0]!.outcomes[0]
     if (fireOutcome?.effectKind !== 'APPLY_GRANT') throw new Error('Fire grants a modifier.')
     const firePayload = fireOutcome.grants.modifiers?.[0]?.payload
     const [effect, ...otherEffects] = history.characterEffects

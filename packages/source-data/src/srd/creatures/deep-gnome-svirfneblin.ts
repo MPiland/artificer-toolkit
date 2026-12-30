@@ -161,20 +161,23 @@ export const deepGnomeSvirfneblin: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(78, 4) + '__result',
-                resultKind: 'SINGLE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(78, 4),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d8+2'
-                  }
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(78, 4) + '__result',
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(78, 4),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d8+2'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -217,34 +220,37 @@ export const deepGnomeSvirfneblin: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(78, 224),
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: S.actionId(78, 223),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  {
-                    id: S.actionId(78, 6),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('PIERCING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '1d4+2'
+              results: [
+                {
+                  id: S.actionId(78, 224),
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(78, 223),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
                   },
-                  S.conditionSave({
-                    id: S.actionId(78, 220),
-                    savingThrowId: S.actionId(78, 221),
-                    ability: 'CONSTITUTION',
-                    dc: 12,
-                    conditionOutcomeId: S.actionId(78, 222),
-                    conditionId: conditionTypeId('POISONED'),
-                    repeatsAtTurnEnd: true
-                  })
-                ]
-              }
+                  outcomes: [
+                    {
+                      id: S.actionId(78, 6),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('PIERCING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '1d4+2'
+                    },
+                    S.conditionSave({
+                      id: S.actionId(78, 220),
+                      savingThrowId: S.actionId(78, 221),
+                      ability: 'CONSTITUTION',
+                      dc: 12,
+                      conditionOutcomeId: S.actionId(78, 222),
+                      conditionId: conditionTypeId('POISONED'),
+                      repeatsAtTurnEnd: true
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

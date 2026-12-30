@@ -18,7 +18,8 @@ import {
   TARGET_SELECTION_KIND,
   TRIGGER,
   VALUE_DOMAIN_CODE,
-  type EquipmentGrip
+  type EquipmentGrip,
+  type EquipmentPropertyCode
 } from '#core'
 import {
   type FacetConditionAuthored,
@@ -256,97 +257,89 @@ export function thrownWeaponAbilityModifiers(childId: EquipmentChildId): WeaponA
   )
   return modifiers
 }
-/** FINESSE: allow STR or DEX for attack and damage rolls. Bucket 0x310. */
-export function finesseWeaponModifiers(childId: EquipmentChildId): ModifierGrantAuthored[] {
-  const restriction = (i: number) => whileEquippedWithConditionRestriction(childId, i, 0x310, [])
-  return [
-    {
-      id: childId(0x310, 1),
-      grantKind: GRANT_KIND.MODIFIER_GRANT,
-      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-      scope: MODIFIER_SCOPE_KIND.SOURCE,
-      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-      payload: { abilities: ['STRENGTH', 'DEXTERITY'] as string[] },
-      restrictions: restriction(1),
-      order: 1
-    },
-    {
-      id: childId(0x310, 2),
-      grantKind: GRANT_KIND.MODIFIER_GRANT,
-      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
-      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-      scope: MODIFIER_SCOPE_KIND.SOURCE,
-      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-      payload: { abilities: ['STRENGTH', 'DEXTERITY'] as string[] },
-      restrictions: restriction(2),
-      order: 2
-    }
-  ]
+/** FINESSE: one roll may use STR or DEX. Bucket 0x310. */
+function finesseWeaponModifier(
+  childId: EquipmentChildId,
+  order: number,
+  valueDomainCode: typeof VALUE_DOMAIN_CODE.ATTACK_ROLL | typeof VALUE_DOMAIN_CODE.DAMAGE,
+  attackDomain: WeaponAttackDomain
+): ModifierGrantAuthored {
+  return {
+    id: childId(0x310, order),
+    grantKind: GRANT_KIND.MODIFIER_GRANT,
+    valueDomainCode,
+    domain: { attackDomain },
+    modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
+    scope: MODIFIER_SCOPE_KIND.SOURCE,
+    selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+    payload: { abilities: ['STRENGTH', 'DEXTERITY'] },
+    restrictions: whileEquippedWithConditionRestriction(childId, order, 0x310, []),
+    order
+  }
 }
-/** FINESSE on a thrown/ranged weapon: STR or DEX for both melee and ranged attacks. Bucket 0x310. */
-export function finesseWeaponWithRangedModifiers(childId: EquipmentChildId) {
-  const restriction = (i: number) => whileEquippedWithConditionRestriction(childId, i, 0x310, [])
-  return [
-    {
-      id: childId(0x310, 1),
-      grantKind: GRANT_KIND.MODIFIER_GRANT,
-      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-      scope: MODIFIER_SCOPE_KIND.SOURCE,
-      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-      payload: { abilities: ['STRENGTH', 'DEXTERITY'] as string[] },
-      restrictions: restriction(1),
-      order: 1
-    },
-    {
-      id: childId(0x310, 2),
-      grantKind: GRANT_KIND.MODIFIER_GRANT,
-      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
-      domain: { attackDomain: ATTACK_DOMAIN_CODE.MELEE },
-      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-      scope: MODIFIER_SCOPE_KIND.SOURCE,
-      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-      payload: { abilities: ['STRENGTH', 'DEXTERITY'] as string[] },
-      restrictions: restriction(2),
-      order: 2
-    },
-    {
-      id: childId(0x310, 3),
-      grantKind: GRANT_KIND.MODIFIER_GRANT,
-      valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL,
-      domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
-      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-      scope: MODIFIER_SCOPE_KIND.SOURCE,
-      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-      payload: { abilities: ['STRENGTH', 'DEXTERITY'] as string[] },
-      restrictions: restriction(3),
-      order: 3
-    },
-    {
-      id: childId(0x310, 4),
-      grantKind: GRANT_KIND.MODIFIER_GRANT,
-      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE,
-      domain: { attackDomain: ATTACK_DOMAIN_CODE.RANGED },
-      modifierKind: MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS,
-      scope: MODIFIER_SCOPE_KIND.SOURCE,
-      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-      payload: { abilities: ['STRENGTH', 'DEXTERITY'] as string[] },
-      restrictions: restriction(4),
-      order: 4
-    }
-  ]
+
+/** A weapon attack's modifier domain: an unarmed strike and a spell attack are not weapon attacks. */
+export type WeaponAttackDomain = typeof ATTACK_DOMAIN_CODE.MELEE | typeof ATTACK_DOMAIN_CODE.RANGED
+
+/**
+ * Which ability a weapon's attacks use (SRD 5.1), as attack and damage grants for each attack
+ * domain: a finesse weapon the better of Strength and Dexterity, a melee attack Strength, and a
+ * ranged attack Dexterity unless it throws a melee weapon, which keeps the melee attack's Strength.
+ */
+export function weaponAbilityModifiers(
+  childId: EquipmentChildId,
+  attackDomains: readonly WeaponAttackDomain[],
+  properties: readonly EquipmentPropertyCode[]
+): ModifierGrantAuthored[] {
+  const has = (property: EquipmentPropertyCode) => properties.includes(property)
+  const finesse = has(EQUIPMENT_PROPERTY_CODE.FINESSE)
+  const throwsMeleeWeapon =
+    has(EQUIPMENT_PROPERTY_CODE.THROWN) && !has(EQUIPMENT_PROPERTY_CODE.RANGED)
+  return attackDomains
+    .flatMap((attackDomain) => [
+      { attackDomain, valueDomainCode: VALUE_DOMAIN_CODE.ATTACK_ROLL },
+      { attackDomain, valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE }
+    ])
+    .map(({ attackDomain, valueDomainCode }, index) =>
+      finesse
+        ? finesseWeaponModifier(childId, index + 1, valueDomainCode, attackDomain)
+        : fixedAbilityWeaponModifier(
+            childId,
+            0x300,
+            index + 1,
+            valueDomainCode,
+            attackDomain,
+            attackDomain === ATTACK_DOMAIN_CODE.MELEE || throwsMeleeWeapon
+              ? 'STRENGTH'
+              : 'DEXTERITY'
+          )
+    )
+}
+
+export function finesseWeaponModifiers(childId: EquipmentChildId): ModifierGrantAuthored[] {
+  return weaponAbilityModifiers(
+    childId,
+    [ATTACK_DOMAIN_CODE.MELEE],
+    [EQUIPMENT_PROPERTY_CODE.FINESSE]
+  )
+}
+/** FINESSE on a thrown/ranged weapon: STR or DEX for both melee and ranged attacks. */
+export function finesseWeaponWithRangedModifiers(
+  childId: EquipmentChildId
+): ModifierGrantAuthored[] {
+  return weaponAbilityModifiers(
+    childId,
+    [ATTACK_DOMAIN_CODE.MELEE, ATTACK_DOMAIN_CODE.RANGED],
+    [EQUIPMENT_PROPERTY_CODE.FINESSE]
+  )
 }
 /**
  * HEAVY: Small or Tiny wielders have disadvantage on attack rolls with this weapon, so only its own
  * attack kind is affected. Bucket 0x320; the melee grant keeps index 1 and the ranged grant index 2.
  */
-function heavyWeaponDisadvantage(
+export function heavyWeaponDisadvantage(
   childId: EquipmentChildId,
-  attackDomain: typeof ATTACK_DOMAIN_CODE.MELEE | typeof ATTACK_DOMAIN_CODE.RANGED,
+  attackDomain: WeaponAttackDomain,
   order: number
 ): ModifierGrantAuthored {
   const index = attackDomain === ATTACK_DOMAIN_CODE.MELEE ? 1 : 2
@@ -666,20 +659,23 @@ function damagePath(
     groupType: PATH_GROUP_TYPE.SINGLE,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: childId(pathBucket, 1, '__result'),
-      resultKind: 'SINGLE' as const,
-      outcomes: [
-        {
-          id: childId(pathBucket, 1),
-          effectKind: EFFECT_KIND.DAMAGE,
-          damageTypeId,
-          valueKind: DAMAGE_VALUE_KIND.DICE,
-          scalingKind: SCALING.NONE,
-          diceConfig
-        }
-      ]
-    }
+    results: [
+      {
+        id: childId(pathBucket, 1, '__result'),
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [
+          {
+            id: childId(pathBucket, 1),
+            effectKind: EFFECT_KIND.DAMAGE,
+            damageTypeId,
+            valueKind: DAMAGE_VALUE_KIND.DICE,
+            scalingKind: SCALING.NONE,
+            diceConfig
+          }
+        ]
+      }
+    ]
   }
 }
 function fixedDamagePath(
@@ -695,20 +691,23 @@ function fixedDamagePath(
     groupType: PATH_GROUP_TYPE.SINGLE,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: childId(pathBucket, 1, '__result'),
-      resultKind: 'SINGLE' as const,
-      outcomes: [
-        {
-          id: childId(pathBucket, 1),
-          effectKind: EFFECT_KIND.DAMAGE,
-          damageTypeId,
-          valueKind: DAMAGE_VALUE_KIND.FIXED,
-          scalingKind: SCALING.NONE,
-          amount
-        }
-      ]
-    }
+    results: [
+      {
+        id: childId(pathBucket, 1, '__result'),
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [
+          {
+            id: childId(pathBucket, 1),
+            effectKind: EFFECT_KIND.DAMAGE,
+            damageTypeId,
+            valueKind: DAMAGE_VALUE_KIND.FIXED,
+            scalingKind: SCALING.NONE,
+            amount
+          }
+        ]
+      }
+    ]
   }
 }
 export function fixedMeleeWeaponEffect(

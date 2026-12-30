@@ -19,6 +19,7 @@ import {
   type LiveSessionRoomSceneCaptureInput,
   type LiveSessionTransientCapture
 } from '@artificer-toolkit/schema/api/liveSessionTransient'
+import { DND5E_SYSTEM_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/identity'
 import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { SRD_SENSE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/senses.js'
@@ -146,13 +147,6 @@ const token = {
   position: { x: 10, y: 10 },
   rotationDegrees: 0,
   senses: [],
-  vision: {
-    angleDegrees: 360,
-    brightRange: 0,
-    dimRange: 10,
-    directionDegrees: 0,
-    enabled: true
-  },
   width: 5
 }
 
@@ -171,7 +165,7 @@ function roomSceneCapture(
 ): LiveSessionRoomSceneCapture {
   return {
     campaignId,
-    systemId: '00000000-0000-4000-8000-000000000111',
+    systemId: DND5E_SYSTEM_ID,
     observedCharacterRevisions,
     presentation: { campaignId, sceneId, version: 1 },
     sceneEncounterId: null,
@@ -241,7 +235,7 @@ function installFetch(
       return Response.json(
         roomInputsResponse(inputs.scope, {
           campaignId,
-          systemId: '00000000-0000-4000-8000-000000000111',
+          systemId: DND5E_SYSTEM_ID,
           ownerUserId: ownerId,
           members,
           assignments: authorization.assignments
@@ -835,17 +829,9 @@ it.each([
 
 /** Per-player fog in which only `otherPlayerId` has explored the map's top-left quarter. */
 function otherPlayerFog(): SceneFogLayer {
-  const { grid, map } = header(1)
+  const { map } = header(1)
   const patch = createSceneFogAreaPatch(
-    {
-      barriers: [],
-      doorStates: {},
-      fogLayers: [],
-      fogMode: 'PER_PLAYER',
-      grid,
-      map,
-      tokens: []
-    },
+    { fogLayers: [], fogMode: 'PER_PLAYER', map },
     {
       explored: true,
       ownerUserId: otherPlayerId,
@@ -1242,12 +1228,14 @@ async function characterVisionRoom({ warlock = false } = {}) {
     runOpen: true
   }
   const sceneFixture: RoomSceneFixture = {
-    header: header(),
+    header: { ...header(), fogMode: 'OFF' },
     presentationVersion: 1,
-    // The Scene lists both players; only the assigned one controls the bound actor.
+    // The Scene lists both players; only the assigned one controls the bound actor. Fog is off, so
+    // the other player still sees the token without controlling it.
     scene: {
       ...emptyScene(),
-      tokens: [{ ...token, controlledByUserIds: [playerId, otherPlayerId], vision: null }]
+      fogMode: 'OFF',
+      tokens: [{ ...token, controlledByUserIds: [playerId, otherPlayerId] }]
     }
   }
   const stub = newRoom()
@@ -1348,6 +1336,7 @@ async function characterVisionRoom({ warlock = false } = {}) {
         }
         return Response.json({
           ...roomSceneCapture(body.observedCharacterRevisions),
+          sceneHeader: sceneFixture.header,
           systemId,
           sceneEncounterId: room.sceneEncounterId
         })

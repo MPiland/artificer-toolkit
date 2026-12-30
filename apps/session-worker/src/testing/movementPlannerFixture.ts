@@ -8,7 +8,8 @@ import {
   createSrdRulesRuntime,
   creatureFeature,
   srdDefinitions,
-  testUuid
+  testUuid,
+  withoutFollowUpSaves
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { buildSpatialDamageEffect } from '@artificer-toolkit/rules-runtime/testing/spatialDamageEffectFixture'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
@@ -21,11 +22,11 @@ import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/v
 /** The SRD rule definition the Legendary Resistance Feature names. */
 const LEGENDARY_RESISTANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e4'
 
-/** The SRD Wolf as the corpus seeds it. */
+/** The SRD Wolf as the corpus seeds it, its Bite stopping at the damage: these fixtures use it as a plain attacker. */
 const srdWolf = (() => {
   const record = srdCreatureRecords.find((candidate) => candidate.id === wolf.id)
   if (!record) throw new Error('The SRD Wolf is missing.')
-  return record
+  return withoutFollowUpSaves(record)
 })()
 
 /**
@@ -89,8 +90,8 @@ export const saveStopWolf: CreatureAuthored = (() => {
   const trigger = effect?.invocation.kind === 'ACTION' ? effect.invocation.reactionTrigger : null
   const damagePath = effect?.paths.find(
     (path) =>
-      'resultBlock' in path &&
-      path.resultBlock.outcomes.some((entry) => entry.effectKind === 'DAMAGE')
+      path.selectionKind === 'FIXED' &&
+      path.results[0]!.outcomes.some((entry) => entry.effectKind === 'DAMAGE')
   )
   if (!effect || effect.invocation.kind !== 'ACTION' || !trigger || !damagePath)
     throw new Error('The reaction Wolf Bite is missing.')
@@ -136,7 +137,7 @@ export const incapacitatingReactionWolf: CreatureAuthored = (() => {
   const bite = creatureFeature(reactionWolf, 'Bite')
   const effect = bite.effects?.[0]
   const hit = effect?.paths[0]
-  if (!effect || !hit || !('resultBlock' in hit))
+  if (!effect || !hit || hit.selectionKind !== 'FIXED')
     throw new Error('The reaction Wolf Bite is missing.')
   return {
     ...reactionWolf,
@@ -149,24 +150,26 @@ export const incapacitatingReactionWolf: CreatureAuthored = (() => {
             paths: [
               {
                 ...hit,
-                resultBlock: {
-                  ...hit.resultBlock,
-                  outcomes: [
-                    {
-                      id: testUuid(0x7101),
-                      effectKind: 'ACTOR_RELATIONSHIP' as const,
-                      heldAtOnce: 1,
-                      modules: [
-                        {
-                          id: testUuid(0x7102),
-                          order: 1,
-                          kind: 'TARGET_CAPABILITY_SUPPRESSION' as const,
-                          capabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID]
-                        }
-                      ]
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    ...hit.results[0]!,
+                    outcomes: [
+                      {
+                        id: testUuid(0x7101),
+                        effectKind: 'ACTOR_RELATIONSHIP' as const,
+                        heldAtOnce: 1,
+                        modules: [
+                          {
+                            id: testUuid(0x7102),
+                            order: 1,
+                            kind: 'TARGET_CAPABILITY_SUPPRESSION' as const,
+                            capabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }
@@ -181,7 +184,7 @@ export const pushingReactionWolf: CreatureAuthored = (() => {
   const bite = creatureFeature(reactionWolf, 'Bite')
   const effect = bite.effects?.[0]
   const hit = effect?.paths[0]
-  if (!effect || !hit || !('resultBlock' in hit))
+  if (!effect || !hit || hit.selectionKind !== 'FIXED')
     throw new Error('The reaction Wolf Bite is missing.')
   return {
     ...reactionWolf,
@@ -194,20 +197,22 @@ export const pushingReactionWolf: CreatureAuthored = (() => {
             paths: [
               {
                 ...hit,
-                resultBlock: {
-                  ...hit.resultBlock,
-                  outcomes: [
-                    {
-                      id: testUuid(0x7201),
-                      effectKind: 'FORCED_MOVEMENT' as const,
-                      direction: 'AWAY_FROM_SOURCE' as const,
-                      actionEconomy: 'NONE' as const,
-                      distanceMode: 'EXACT' as const,
-                      amount: 10,
-                      unit: 'FEET' as const
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    ...hit.results[0]!,
+                    outcomes: [
+                      {
+                        id: testUuid(0x7201),
+                        effectKind: 'FORCED_MOVEMENT' as const,
+                        direction: 'AWAY_FROM_SOURCE' as const,
+                        actionEconomy: 'NONE' as const,
+                        distanceMode: 'EXACT' as const,
+                        amount: 10,
+                        unit: 'FEET' as const
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

@@ -51,8 +51,8 @@ const UNSAVEABLE_DC = 99
 
 type SpellEffect = NonNullable<SpellAuthored['effects']>[number]
 type TablePath = Extract<SpellEffect['paths'][number], { selectionKind: 'ROLL_TABLE' }>
-type TableRow = TablePath['rows'][number]
-type RowBlock = Extract<TableRow, { resolutionKind: 'RESULT' }>['resultBlock']
+type TableRow = TablePath['results'][number]
+type RowBlock = Extract<TableRow, { resolutionKind: 'RESULT' }>['resultBlocks'][number]
 type RowOutcome = RowBlock['outcomes'][number]
 
 function row(
@@ -66,12 +66,15 @@ function row(
     order,
     ...(typeof roll === 'number' ? { rollValue: roll } : { rollRange: roll }),
     resolutionKind: 'RESULT',
-    resultBlock: {
-      id: testUuid(0xa110 + order),
-      resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE',
-      outcomes,
-      ...block
-    }
+    resultBlocks: [
+      {
+        id: testUuid(0xa110 + order),
+        order: 1,
+        resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE',
+        outcomes,
+        ...block
+      }
+    ]
   }
 }
 
@@ -125,7 +128,7 @@ const RANGE_ROWS = [
 
 function tablePath(
   path: Partial<
-    Pick<TablePath, 'id' | 'order' | 'pathCode' | 'dieConfig' | 'rollTableKind' | 'rows'>
+    Pick<TablePath, 'id' | 'order' | 'pathCode' | 'dieConfig' | 'rollTableKind' | 'results'>
   > = {}
 ): TablePath {
   return {
@@ -137,13 +140,13 @@ function tablePath(
     selectionKind: 'ROLL_TABLE',
     rollTableKind: 'RANGE',
     dieConfig: '1d6',
-    rows: RANGE_ROWS,
+    results: RANGE_ROWS,
     ...path
   }
 }
 
 function tableSpell(
-  path: Partial<Pick<TablePath, 'dieConfig' | 'rollTableKind' | 'rows'>> = {},
+  path: Partial<Pick<TablePath, 'dieConfig' | 'rollTableKind' | 'results'>> = {},
   otherPaths: readonly TablePath[] = []
 ): SpellAuthored {
   const [effect] = divineWord.effects!
@@ -156,7 +159,7 @@ function tableSpell(
 }
 
 /** The table on a test-less self Effect's own ON_USE path: no attack, save or check rolls first. */
-function selfTableSpell(path: Partial<Pick<TablePath, 'rows'>> = {}): SpellAuthored {
+function selfTableSpell(path: Partial<Pick<TablePath, 'results'>> = {}): SpellAuthored {
   const spell = tableSpell(path)
   const [effect] = spell.effects!
   const { savingThrow: _save, ...invocation } = effect!.invocation as Extract<
@@ -325,7 +328,7 @@ describe('roll table outcomes (ATTACK-16.T1a)', () => {
 
   it('settles a row with no outcomes as owing nothing', async () => {
     const spell = tableSpell({
-      rows: [row(1, [1, 3], [blinded]), row(2, [4, 6], [])]
+      results: [row(1, [1, 3], [blinded]), row(2, [4, 6], [])]
     })
     expect((await cast(spell, { tableRoll: 5 })).applications).toEqual([])
     const first = await cast(spell, { tableRoll: 2 })
@@ -342,7 +345,7 @@ describe('roll table outcomes (ATTACK-16.T1a)', () => {
     })
     // Four rows of 10d8 would need ~76 nodes if each rolled its own dice (the bound is 64).
     const spell = tableSpell({
-      rows: [
+      results: [
         row(1, [1, 1], [heavy(1)]),
         row(2, [2, 2], [heavy(2)]),
         row(3, [3, 3], [heavy(3)]),
@@ -394,7 +397,7 @@ describe('roll table outcomes (ATTACK-16.T1a)', () => {
     // Every face is its own row, each with its own outcome identity; only face 4 deafens.
     const spell = tableSpell({
       rollTableKind: 'EXACT',
-      rows: [1, 2, 3, 4, 5, 6].map((face) =>
+      results: [1, 2, 3, 4, 5, 6].map((face) =>
         row(face, face, [{ ...(face === 4 ? deafened : blinded), id: testUuid(0xa150 + face) }])
       )
     })
@@ -447,7 +450,7 @@ describe('roll table outcomes (ATTACK-16.T1a)', () => {
       /roll table row lasts/
     ]
   ])('refuses %s at compile', (_label, rows, message) => {
-    expect(() => compileTable(tableSpell({ rows }))).toThrow(message)
+    expect(() => compileTable(tableSpell({ results: rows }))).toThrow(message)
   })
 
   it('refuses a die that is not one plain term', () => {
@@ -455,7 +458,7 @@ describe('roll table outcomes (ATTACK-16.T1a)', () => {
       compileTable(
         tableSpell({
           dieConfig: '1d6+1',
-          rows: [row(1, [2, 7], [blinded])]
+          results: [row(1, [2, 7], [blinded])]
         })
       )
     ).toThrow(/roll table die/)
@@ -466,7 +469,7 @@ const ONE_ROUND = { id: testUuid(0xa145), durationKind: 'ROUND', amount: 1 } as 
 const mockeryGrant: RowOutcome = {
   ...viciousMockery
     .effects!.flatMap(({ paths }) => paths)
-    .flatMap((path) => ('resultBlock' in path ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
     .find(({ effectKind }) => effectKind === 'APPLY_GRANT')!,
   id: testUuid(0xa125)
 }
@@ -492,18 +495,21 @@ function sprayWithRowsEmptied(emptied: (order: number) => boolean): SpellAuthore
         path.selectionKind === 'ROLL_TABLE'
           ? {
               ...path,
-              rows: path.rows.map((tableRow) =>
+              results: path.results.map((tableRow) =>
                 emptied(tableRow.order)
                   ? {
                       id: tableRow.id,
                       order: tableRow.order,
                       rollValue: tableRow.order,
                       resolutionKind: 'RESULT' as const,
-                      resultBlock: {
-                        id: `${tableRow.id}__result`,
-                        resultKind: 'SINGLE' as const,
-                        outcomes: []
-                      }
+                      resultBlocks: [
+                        {
+                          id: `${tableRow.id}__result`,
+                          order: 1,
+                          resultKind: 'SINGLE' as const,
+                          outcomes: []
+                        }
+                      ]
                     }
                   : tableRow
               )
@@ -563,7 +569,7 @@ describe('a table row that petrifies after three failed saves (SPELLS-4.T2ps-b)'
 })
 
 describe('roll table rows that last (ATTACK-16.T1a2)', () => {
-  const compilation = castCompilation(tableSpell({ rows: LASTING_ROWS }))
+  const compilation = castCompilation(tableSpell({ results: LASTING_ROWS }))
   const plans = compilation.rollTableRowPlans ?? []
 
   it('plans each lasting row on its own faces, with no plan that serves every roll', () => {
@@ -583,13 +589,13 @@ describe('roll table rows that last (ATTACK-16.T1a2)', () => {
   })
 
   it('applies a timed row condition in the OUTCOME phase, for its plan to hold', async () => {
-    const result = await cast(tableSpell({ rows: LASTING_ROWS }), { tableRoll: 2 })
+    const result = await cast(tableSpell({ results: LASTING_ROWS }), { tableRoll: 2 })
     expect(result.applications).toMatchObject([{ kind: 'CONDITION_APPLY', conditionId: BLINDED }])
     expect(result.execution.outputs.rollTableRoll).toBe(2)
   })
 
   it('leaves a granting row to its plan: the OUTCOME phase applies nothing', async () => {
-    const result = await cast(tableSpell({ rows: LASTING_ROWS }), { tableRoll: 6 })
+    const result = await cast(tableSpell({ results: LASTING_ROWS }), { tableRoll: 6 })
     expect(result.applications).toEqual([])
     expect(result.execution.outputs.rollTableRoll).toBe(6)
   })
@@ -599,12 +605,12 @@ describe('roll table rows that last (ATTACK-16.T1a2)', () => {
       id: testUuid(0xa146),
       order: 2,
       pathCode: 'ON_SAVE_SUCCESS',
-      rows: [
+      results: [
         row(11, [1, 3], [{ ...blinded, id: testUuid(0xa191) }]),
         row(12, [4, 6], [{ ...deafened, id: testUuid(0xa192) }])
       ]
     })
-    expect(() => compileTable(tableSpell({ rows: LASTING_ROWS }, [success]))).toThrow(
+    expect(() => compileTable(tableSpell({ results: LASTING_ROWS }, [success]))).toThrow(
       /roll table rows last only on an action with one table/
     )
   })
@@ -653,7 +659,7 @@ describe('a roll table on a test-less action (ATTACK-16.T1c2a)', () => {
   })
 
   it('plans each lasting row of a direct table on its own faces', async () => {
-    const spell = selfTableSpell({ rows: LASTING_ROWS })
+    const spell = selfTableSpell({ results: LASTING_ROWS })
     const compilation = castCompilation(spell)
     expect(compilation.activeEffectPlan).toBeNull()
     expect(
@@ -678,11 +684,14 @@ describe('a roll table on a test-less action (ATTACK-16.T1c2a)', () => {
       groupType: 'SINGLE',
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: testUuid(0xa134),
-        resultKind: 'SINGLE',
-        outcomes: [{ ...fixedFire, id: testUuid(0xa135) }]
-      }
+      results: [
+        {
+          id: testUuid(0xa134),
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [{ ...fixedFire, id: testUuid(0xa135) }]
+        }
+      ]
     } satisfies SpellEffect['paths'][number]
     expect(() =>
       compileTable({ ...spell, effects: [{ ...effect!, paths: [path!, direct] }] })
@@ -701,7 +710,7 @@ describe('a roll table row that rolls the table again (SPELLS-4.T2ps-d1)', () =>
     tableRoll: number,
     rerolls: readonly number[],
     options: { dc?: number } = {}
-  ) => cast(tableSpell({ rows: REPEAT_ROWS }), { tableRoll, rerollMax: 5, rerolls, ...options })
+  ) => cast(tableSpell({ results: REPEAT_ROWS }), { tableRoll, rerollMax: 5, rerolls, ...options })
 
   it('rolls the die and its rerolls in the TEST, then applies the rows they landed on', async () => {
     const result = await repeatCast(6, [1, 3])
@@ -737,9 +746,11 @@ describe('a roll table row that rolls the table again (SPELLS-4.T2ps-d1)', () =>
 
   it('refuses a repeat that can roll its own face again, and a test-less action with one', () => {
     expect(() =>
-      compileTable(tableSpell({ rows: [row(1, [1, 5], [blinded]), repeatRow(6, 2, [1])] }))
+      compileTable(tableSpell({ results: [row(1, [1, 5], [blinded]), repeatRow(6, 2, [1])] }))
     ).toThrow(/reroll its own faces/)
-    expect(() => compileTable(selfTableSpell({ rows: REPEAT_ROWS }))).toThrow(/repeats need a test/)
+    expect(() => compileTable(selfTableSpell({ results: REPEAT_ROWS }))).toThrow(
+      /repeats need a test/
+    )
   })
 
   describe('on Prismatic Spray', () => {
@@ -842,7 +853,7 @@ describe('a target struck by two rows that last (SPELLS-4.T2ps-d2)', () => {
   /** The ray at an Ogre whose save d20 and table dice take the 0-based faces given, in order. */
   async function ray(
     rolls: readonly number[],
-    spell = tableSpell({ rows: ROWS }),
+    spell = tableSpell({ results: ROWS }),
     save: { baseDc: number } | undefined = { baseDc: UNSAVEABLE_DC }
   ) {
     const prepared = await prepareCreatureAction({
@@ -896,7 +907,7 @@ describe('a target struck by two rows that last (SPELLS-4.T2ps-d2)', () => {
     const prepared = await prepareCreatureAction({
       actor: srdCreatureActor({
         id: SOURCE_ID,
-        creature: tableOgre(tableSpell({ rows: ROWS }), { baseDc: UNSAVEABLE_DC })
+        creature: tableOgre(tableSpell({ results: ROWS }), { baseDc: UNSAVEABLE_DC })
       }),
       target: srdCreatureActor({ id: HOLDER_ID, creature: srdByLabel(SRD.creatures, 'Ogre') }),
       featureId: FEATURE_ID,

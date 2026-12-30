@@ -7,6 +7,8 @@ import {
   type RuleValue,
   type RuleValueKind
 } from '@artificer-toolkit/shared/rules'
+import { damageReducedTargetToZero } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
+
 import type { CharacterRuleActionApplication } from '../../characterRuleActionSystemAdapter.js'
 import {
   NO_HIT_POINT_CEILING,
@@ -120,13 +122,7 @@ export function reducedToZeroGateHolds(
   const binding = inputs.reducedToZeroByNodeId
   if (binding?.kind !== 'LITERAL' || typeof binding.value !== 'string' || binding.value === '')
     return true
-  return applications.some(
-    (application) =>
-      application.kind === 'DAMAGE' &&
-      application.sourceNodeId === binding.value &&
-      application.beforeCurrentHitPoints > 0 &&
-      application.afterCurrentHitPoints === 0
-  )
+  return damageReducedTargetToZero(applications, binding.value)
 }
 
 export const DND5E_GATE_KINDS = {

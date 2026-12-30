@@ -8,6 +8,8 @@ type CampaignContentVerificationInput = {
   password: string
   publicId: string
   evidenceDirectory: string
+  /** An item another member shared, and the call that stops them sharing it. */
+  sharedByOther: { label: string; withdraw: () => Promise<void> }
   verifyRemoved: (count: number) => Promise<void>
 }
 
@@ -67,6 +69,16 @@ export async function verifyCampaignContentBrowser(
       fullPage: true
     })
 
+    await openSharedByOther(page, input)
+    authenticatedSessionObserved = false
+    await openContent(page, input.publicId)
+    await expect.poll(() => authenticatedSessionObserved, { timeout: 30_000 }).toBe(true)
+    await selectContentTab(page)
+    await expect(equipmentGroup).toContainText('2 of 2 shared')
+    await expect(
+      page.getByText('No one else has shared homebrew with this Campaign.')
+    ).toBeVisible()
+
     await shared.first().click()
     await expect(equipmentGroup).toContainText('1 of 2 shared')
     await input.verifyRemoved(1)
@@ -114,6 +126,27 @@ export async function verifyCampaignContentBrowser(
   } finally {
     await browser.close()
   }
+}
+
+/** Another member's item opens from its row as a read-only page, which closes when they stop sharing it. */
+async function openSharedByOther(
+  page: Page,
+  { evidenceDirectory, sharedByOther }: CampaignContentVerificationInput
+): Promise<void> {
+  await page.getByRole('link', { name: sharedByOther.label, exact: true }).click()
+  await expect(page).toHaveURL(/\/equipment\/.+campaignId=/)
+  await expect(page.getByRole('heading', { name: sharedByOther.label, exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Create New', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(Edit|Duplicate|Delete)$/ })).toHaveCount(0)
+  await assertHealthyPage(page)
+  await page.screenshot({
+    path: `${evidenceDirectory}/campaign-content-shared-page.png`,
+    fullPage: true
+  })
+  await sharedByOther.withdraw()
+  await expect(page.getByText(/could not be found/)).toBeVisible()
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 90_000 })
+  await expect(page.getByText(/could not be found/)).toBeVisible()
 }
 
 async function openContent(page: Page, publicId: string): Promise<void> {

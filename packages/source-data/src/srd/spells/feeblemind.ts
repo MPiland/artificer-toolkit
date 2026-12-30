@@ -66,36 +66,39 @@ export const feeblemind: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x212, 1) + '__result',
-            resultKind: 'SEQUENCE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('PSYCHIC'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x212, 2),
-                    level: 8,
-                    order: 1,
-                    diceConfig: '4d6'
-                  }
-                ]
-              },
-              {
-                id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x214, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Track the Feebleminding',
-                reasonCode: 'GM_CHOICE' as const,
-                instructions:
-                  "The creature's Intelligence and Charisma scores become 1. It can't cast spells, activate magic items, understand language, or communicate in any intelligible way, but it can still identify, follow and protect its friends. This lasts until the spell ends: at the end of every 30 days the creature can repeat the saving throw, and greater restoration, heal or wish also end it."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('PSYCHIC'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x212, 2),
+                      level: 8,
+                      order: 1,
+                      diceConfig: '4d6'
+                    }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x214, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Track the Feebleminding',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The creature's Intelligence and Charisma scores become 1. It can't cast spells, activate magic items, understand language, or communicate in any intelligible way, but it can still identify, follow and protect its friends. This lasts until the spell ends: at the end of every 30 days the creature can repeat the saving throw, and greater restoration, heal or wish also end it."
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x215, 1),
@@ -104,28 +107,31 @@ export const feeblemind: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x215, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x215, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('PSYCHIC'),
-                valueKind: DAMAGE_VALUE_KIND.DICE,
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x215, 2),
-                    level: 8,
-                    order: 1,
-                    diceConfig: '4d6'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x215, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x215, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('PSYCHIC'),
+                  valueKind: DAMAGE_VALUE_KIND.DICE,
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.SPELL_CAST_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x215, 2),
+                      level: 8,
+                      order: 1,
+                      diceConfig: '4d6'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

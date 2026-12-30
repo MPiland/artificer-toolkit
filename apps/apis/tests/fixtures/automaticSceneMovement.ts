@@ -93,8 +93,7 @@ export async function setupReactionMovementScene<
     label: index === 1 ? 'Mover' : `Reactor ${index + 1}`,
     position: { x, y: index !== 1 && x > 150 && !reactorsOnPath ? 150 : 50 },
     rotationDegrees: 0,
-    senses: [],
-    vision: null
+    senses: []
   }))
   const settings = {
     campaignId: base.campaign.id,

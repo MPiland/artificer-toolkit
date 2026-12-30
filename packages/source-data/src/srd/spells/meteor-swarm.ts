@@ -73,20 +73,23 @@ export const meteorSwarm: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x213, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x213, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '20d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x213, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x213, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '20d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x214, 1),
@@ -95,20 +98,23 @@ export const meteorSwarm: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x214, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x214, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('BLUDGEONING'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '20d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x214, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x214, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('BLUDGEONING'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '20d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x215, 1),
@@ -117,21 +123,24 @@ export const meteorSwarm: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x215, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x215, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('FIRE'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '20d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x215, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x215, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('FIRE'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '20d6'
+                }
+              ]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x216, 1),
@@ -140,21 +149,24 @@ export const meteorSwarm: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x216, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x216, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('BLUDGEONING'),
-                amountKind: SCALING_AMOUNT_KIND.HALF,
-                valueKind: 'DICE',
-                scalingKind: SCALING.NONE,
-                diceConfig: '20d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x216, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.METEOR_SWARM, 0x216, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('BLUDGEONING'),
+                  amountKind: SCALING_AMOUNT_KIND.HALF,
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.NONE,
+                  diceConfig: '20d6'
+                }
+              ]
+            }
+          ]
         }
       ]
     }

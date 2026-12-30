@@ -64,25 +64,28 @@ export const gentleRepose: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.GENTLE_REPOSE, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.GENTLE_REPOSE, 0x213, 1),
-              durationKind: DURATION_KIND.HOUR,
-              amount: 10
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.GENTLE_REPOSE, 0x212, 1),
-                effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
-                label: 'Preserve the Remains',
-                reasonCode: 'EXTERNAL_WORLD_STATE' as const,
-                instructions:
-                  "You touch a corpse or other remains. For the duration, the target is protected from decay and can't become undead."
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.GENTLE_REPOSE, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.GENTLE_REPOSE, 0x213, 1),
+                durationKind: DURATION_KIND.HOUR,
+                amount: 10
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.GENTLE_REPOSE, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Preserve the Remains',
+                  reasonCode: 'EXTERNAL_WORLD_STATE' as const,
+                  instructions:
+                    "You touch a corpse or other remains. For the duration, the target is protected from decay and can't become undead."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

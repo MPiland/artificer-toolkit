@@ -445,11 +445,14 @@ function saveEffect(outcome: Record<string, unknown>): AuthoredEffect {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: testUuid(0x6c23),
-          resultKind: 'SINGLE',
-          outcomes: [{ id: testUuid(0x6c24), ...outcome }]
-        }
+        results: [
+          {
+            id: testUuid(0x6c23),
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [{ id: testUuid(0x6c24), ...outcome }]
+          }
+        ]
       }
     ]
   } as AuthoredEffect

@@ -92,11 +92,14 @@ export function heldByUseEffect(input: {
         groupType: PATH_GROUP_TYPE.SINGLE,
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: `${input.pathId}__result`,
-          resultKind: 'SINGLE',
-          outcomes: [input.outcome]
-        }
+        results: [
+          {
+            id: `${input.pathId}__result`,
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [input.outcome]
+          }
+        ]
       }
     ]
   }

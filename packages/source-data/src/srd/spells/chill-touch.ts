@@ -55,49 +55,60 @@ export const chillTouch: SpellAuthored = {
           id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 1),
           order: 1,
           pathCode: PATH_CODE.ON_HIT,
-          groupType: PATH_GROUP_TYPE.SINGLE,
+          groupType: PATH_GROUP_TYPE.SEQUENTIAL,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 1),
-                effectKind: EFFECT_KIND.DAMAGE,
-                damageTypeId: damageTypeId('NECROTIC'),
-                valueKind: 'DICE',
-                scalingKind: SCALING.PER_LEVEL,
-                scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
-                levels: [
-                  {
-                    id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 2),
-                    level: 1,
-                    order: 1,
-                    diceConfig: '1d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 3),
-                    level: 5,
-                    order: 2,
-                    diceConfig: '2d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 4),
-                    level: 11,
-                    order: 3,
-                    diceConfig: '3d8'
-                  },
-                  {
-                    id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 5),
-                    level: 17,
-                    order: 4,
-                    diceConfig: '4d8'
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SEQUENCE' as const,
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 1),
+                  effectKind: EFFECT_KIND.DAMAGE,
+                  damageTypeId: damageTypeId('NECROTIC'),
+                  valueKind: 'DICE',
+                  scalingKind: SCALING.PER_LEVEL,
+                  scalingSource: SCALING_SOURCE.CHARACTER_LEVEL,
+                  levels: [
+                    {
+                      id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 2),
+                      level: 1,
+                      order: 1,
+                      diceConfig: '1d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 3),
+                      level: 5,
+                      order: 2,
+                      diceConfig: '2d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 4),
+                      level: 11,
+                      order: 3,
+                      diceConfig: '3d8'
+                    },
+                    {
+                      id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 5),
+                      level: 17,
+                      order: 4,
+                      diceConfig: '4d8'
+                    }
+                  ]
+                },
+                {
+                  id: spellChildId(SPELL_IDS.CHILL_TOUCH, 0x212, 6),
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'No healing; undead disadvantage',
+                  reasonCode: 'GM_CHOICE' as const,
+                  instructions:
+                    "The game applies only the damage. The target can't regain hit points until the start of the caster's next turn. An undead target also has disadvantage on attack rolls against the caster until the end of the caster's next turn."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

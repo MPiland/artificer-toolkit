@@ -150,18 +150,23 @@ export async function endCarriedGrantsOfConcentratingCasters(
  * sources); grants and conditions that outlast the Encounter stay (D99, SPELLS-5.14). A
  * Concentration effect is one of them: it is detached from the Run's maintained state and stamped
  * with the Character that cast it (null for a Creature), so the Campaign clock carries it on
- * (SPELLS-5.7).
+ * (SPELLS-5.7). A Character that departed before the Run completed has no effects left to end: its
+ * departure ended them (D81), and its record may no longer be readable here.
  */
 export async function endCompletedRunCharacterEffects(
   ctx: EncounterCharacterEffectsTransaction,
-  input: { state: EncounterRunState; occurredAt: string }
+  input: {
+    state: EncounterRunState
+    departedActorIds: ReadonlySet<string>
+    occurredAt: string
+  }
 ): Promise<void> {
   const store = createActiveRuleEffectStore(ctx)
   const actors = await readRunActors(ctx, input.state)
   const removed: ActiveRuleEffectRecord[] = []
   const characterVersions: { characterId: string; beforeStreamVersion: number }[] = []
   for (const actor of actors) {
-    if (actor.kind !== 'CHARACTER') continue
+    if (actor.kind !== 'CHARACTER' || input.departedActorIds.has(actor.id)) continue
     const owner = { kind: 'CHARACTER', characterId: actor.sourceId } as const
     const sourced = (await store.list(owner)).filter(
       ({ sourceEncounterId }) => sourceEncounterId === input.state.id

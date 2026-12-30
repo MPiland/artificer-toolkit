@@ -44,7 +44,6 @@ import {
   formatSceneRoute,
   hasCommittedSceneTokenPositionChanged,
   interpolateScenePoint,
-  isTokenRevealed,
   isWithinTokenVisual,
   lightTintAlpha,
   dimOverlayAlpha,
@@ -60,11 +59,10 @@ import {
   resolveVttMapLoadDecision,
   resolveSceneTokenMove,
   minimumFocusedTokenScreenSize,
+  nightColorMatrix,
   resolveVttTokenFocusScale,
   resolveVttZoomScale,
   sceneIlluminationAreas,
-  senseEffect,
-  senseReachRadius,
   sceneTokenAppearanceKey,
   shouldReloadVttMap,
   stableVttMapPartIds,
@@ -72,8 +70,7 @@ import {
   statusCategoryColours,
   visibleGridLinePositions,
   wholeMapPolygon,
-  type VttActionPreview,
-  type VttSenseReach
+  type VttActionPreview
 } from './vttSceneRenderer.model'
 import { countDarknessZones } from './vttDarknessZoneCounts.testUtils'
 import { validated } from '../../../test/validatedFixture'
@@ -833,9 +830,12 @@ describe('VTT scene renderer model', () => {
     const mask = buildVttFogMask({ fogLayers, fogMode: 'PER_PLAYER' })
 
     expect(mask && [...mask.opacity]).toEqual([0, 0, 0, 224])
+    // Ground a Player has not explored is fully hidden; the GM still makes it out.
+    const playerMask = buildVttFogMask({ fogLayers, fogMode: 'PER_PLAYER' }, true)
+    expect(playerMask && [...playerMask.opacity]).toEqual([0, 0, 0, 255])
     expect(buildVttFogMask({ fogLayers: [], fogMode: 'SHARED_PARTY' })).toBeNull()
     expect(buildVttFogMask({ fogLayers: [], fogMode: 'SHARED_PARTY' }, true)?.opacity).toEqual(
-      new Uint8ClampedArray([224])
+      new Uint8ClampedArray([255])
     )
     expect(buildVttFogMask({ fogLayers, fogMode: 'OFF' }, true)).toBeNull()
     expect(buildVttFogMask({ fogLayers: [], fogMode: 'OFF' }, true)).toBeNull()
@@ -1101,7 +1101,6 @@ describe('VTT view token and senses', () => {
     position: { x: 0, y: 0 },
     rotationDegrees: 0,
     senses: [],
-    vision: null,
     width: 70
   })
   const tokens = [token('mine', ['me']), token('also-mine', ['me']), token('theirs', ['them'])]
@@ -1152,168 +1151,30 @@ describe('VTT view token and senses', () => {
     expect(view({ assignedTokenId: 'mine', previewTokenId: 'theirs' })).toBe('mine')
   })
 
-  it('tells senses apart by channel and illumination access, never by label', () => {
-    const sense = (
-      channel: Parameters<typeof senseEffect>[0]['channel'],
-      illuminationAccess: Parameters<typeof senseEffect>[0]['illuminationAccess']
-    ) => senseEffect({ channel, illuminationAccess }, illuminationLevels)
-    expect(sense('VISUAL', 'ORDINARY_DARKNESS')).toBe('DARKVISION')
-    expect(sense('VISUAL', 'MAGICAL_DARKNESS')).toBe('TRUESIGHT')
-    expect(sense('NONVISUAL', 'IGNORE')).toBe('BLINDSIGHT')
-    expect(sense('VIBRATION', 'IGNORE')).toBe('TREMORSENSE')
-    expect(sense('VISUAL', 'BRIGHT_ONLY')).toBeNull()
-    expect(sense('AUDITORY', 'IGNORE')).toBeNull()
-  })
-
-  it('measures a sense reach from the footprint edge in Scene units', () => {
-    const square: SceneGrid = {
-      cellSize: 70,
-      diagonalPolicy: 'EQUAL',
-      distancePerCell: 5,
-      kind: 'SQUARE',
-      origin: { x: 0, y: 0 },
-      unit: 'FEET'
-    }
-    expect(
-      senseReachRadius(
-        square,
-        { height: 70, width: 70 },
-        { range: { rangeKind: 'DISTANCE', amount: 60 } }
-      )
-    ).toBe(875)
-    expect(
-      senseReachRadius(
-        square,
-        { height: 140, width: 140 },
-        { range: { rangeKind: 'DISTANCE', amount: 10 } }
-      )
-    ).toBe(210)
-    expect(
-      senseReachRadius(
-        { kind: 'GRIDLESS', pixelsPerUnit: 10, unit: 'FEET' },
-        { height: 40, width: 40 },
-        { range: { rangeKind: 'DISTANCE', amount: 30 } }
-      )
-    ).toBe(320)
-  })
-
-  it('lets an unlimited sense reach the whole line of sight and any token in it', () => {
-    const origin = { x: 0, y: 0 }
+  it('lets an unlimited sense reach the whole line of sight', () => {
     const lineOfSight = [
       { x: 5_000, y: 0 },
       { x: 0, y: 5_000 },
       { x: -5_000, y: 0 }
     ]
-    const radius = senseReachRadius(
-      { kind: 'GRIDLESS', pixelsPerUnit: 10, unit: 'FEET' },
-      { height: 40, width: 40 },
-      { range: { rangeKind: 'UNLIMITED' } }
-    )
-    const polygon = clampPolygonToRadius(lineOfSight, origin, radius)
-
-    expect(polygon).toEqual(lineOfSight)
-    expect(
-      isTokenRevealed({
-        halfSize: 35,
-        illumination: level('ORDINARY_DARKNESS'),
-        illuminationLevels,
-        point: { x: 1_000, y: 1_000 },
-        reaches: [
-          { access: level('ORDINARY_DARKNESS'), effect: 'DARKVISION', origin, polygon, radius }
-        ]
-      })
-    ).toBe(true)
-  })
-
-  describe('which tokens are seen', () => {
-    const origin = { x: 0, y: 0 }
-    // Open-space line of sight clamped to the 100 px radius, as a sense reach carries it.
-    const polygon = Array.from({ length: 8 }, (_, step) => ({
-      x: 100 * Math.cos((step * Math.PI) / 4),
-      y: 100 * Math.sin((step * Math.PI) / 4)
-    }))
-    // The D&D darkness each sight sense reaches into.
-    const sightInto = { DARKVISION: 'ORDINARY_DARKNESS', TRUESIGHT: 'MAGICAL_DARKNESS' } as const
-    const reach = (effect: VttSenseReach['effect']): VttSenseReach => ({
-      access: effect === 'DARKVISION' || effect === 'TRUESIGHT' ? level(sightInto[effect]) : null,
-      effect,
-      origin,
-      polygon,
-      radius: 100
-    })
-    const seen = (
-      illumination: IlluminationCode,
-      effects: VttSenseReach['effect'][],
-      point = { x: 50, y: 0 }
-    ) =>
-      isTokenRevealed({
-        halfSize: 35,
-        illumination: level(illumination),
-        illuminationLevels,
-        point,
-        reaches: effects.map(reach)
-      })
-
-    it('shows a token in bright or dim light without any sense', () => {
-      expect(seen('BRIGHT', [])).toBe(true)
-      expect(seen('DIM', [])).toBe(true)
-    })
-
-    it('hides a token in darkness unless a sense reaches it', () => {
-      expect(seen('ORDINARY_DARKNESS', [])).toBe(false)
-      expect(seen('MAGICAL_DARKNESS', [])).toBe(false)
-    })
-
-    it('lets darkvision see ordinary darkness only, truesight and blindsight both', () => {
-      expect(seen('ORDINARY_DARKNESS', ['DARKVISION'])).toBe(true)
-      expect(seen('MAGICAL_DARKNESS', ['DARKVISION'])).toBe(false)
-      expect(seen('MAGICAL_DARKNESS', ['TRUESIGHT'])).toBe(true)
-      expect(seen('ORDINARY_DARKNESS', ['BLINDSIGHT'])).toBe(true)
-      expect(seen('MAGICAL_DARKNESS', ['BLINDSIGHT'])).toBe(true)
-    })
-
-    it('reveals nothing outside the sense reach', () => {
-      const far = { x: 400, y: 0 }
-      expect(seen('ORDINARY_DARKNESS', ['DARKVISION', 'BLINDSIGHT', 'TRUESIGHT'], far)).toBe(false)
-      expect(seen('ORDINARY_DARKNESS', ['TREMORSENSE'], far)).toBe(false)
-    })
-
-    it('lets tremorsense feel a token through walls within range, measured to its edge', () => {
-      const behindWall: VttSenseReach = {
-        access: null,
-        effect: 'TREMORSENSE',
-        origin,
-        polygon: [],
-        radius: 100
-      }
-      const feel = (x: number) =>
-        isTokenRevealed({
-          halfSize: 35,
-          illumination: level('ORDINARY_DARKNESS'),
-          illuminationLevels,
-          point: { x, y: 0 },
-          reaches: [behindWall]
-        })
-      expect(feel(135)).toBe(true)
-      expect(feel(136)).toBe(false)
-    })
-
-    it('measures every other sense to the token centre, not its edge', () => {
-      // Each centre is beyond the 100 px reach (110 and 113 px) while its 35 px edge is inside it.
-      for (const edgeInside of [
-        { x: 110, y: 0 },
-        { x: 80, y: 80 }
-      ]) {
-        for (const effect of ['DARKVISION', 'TRUESIGHT', 'BLINDSIGHT'] as const) {
-          expect(seen('ORDINARY_DARKNESS', [effect], edgeInside)).toBe(false)
-        }
-        expect(seen('ORDINARY_DARKNESS', ['TREMORSENSE'], edgeInside)).toBe(true)
-      }
-    })
+    expect(clampPolygonToRadius(lineOfSight, { x: 0, y: 0 }, Infinity)).toEqual(lineOfSight)
   })
 })
 
 describe('VTT lighting model', () => {
+  it('turns art into the approved faint blue night (strength B, D239)', () => {
+    const night = (rgb: [number, number, number]) =>
+      [0, 5, 10].map((row) =>
+        rgb.reduce((sum, value, column) => sum + value * nightColorMatrix[row + column]!, 0)
+      )
+    // local-validation/night-mockup/night.py night(.24): luminance tinted, plus a touch of the art.
+    const [red, green, blue] = night([1, 1, 1])
+    expect(red).toBeCloseTo(0.24 * 0.42 + 0.06, 5)
+    expect(green).toBeCloseTo(0.24 * 0.6 + 0.06, 5)
+    expect(blue).toBeCloseTo(0.24 + 0.06, 5)
+    expect(night([0, 1, 0])[0]).toBeCloseTo(0.59 * 0.42 * 0.24, 5)
+  })
+
   const zone = (
     mechanicalIllumination: CampaignSceneStateDto['darknessZones'][number]['mechanicalIllumination'],
     mechanicalObscurement: CampaignSceneStateDto['darknessZones'][number]['mechanicalObscurement'],
@@ -1522,7 +1383,6 @@ describe('VTT lighting model', () => {
     expect(
       describeSceneLighting(
         { ambientIllumination: 'BRIGHT', darknessZones: [] },
-        [],
         illuminationLevels
       )
     ).toBeNull()
@@ -1537,12 +1397,10 @@ describe('VTT lighting model', () => {
           }
         ]
       },
-      ['Ember'],
       illuminationLevels
     )
     expect(summary).toContain('Ambient: Dim light')
     expect(summary).toContain('Magical darkness, heavily obscured')
-    expect(summary).toContain('Vision: Ember')
   })
 
   describe("a System's own illumination levels (RULES-2.T9d)", () => {
@@ -1553,57 +1411,12 @@ describe('VTT lighting model', () => {
       { code: 'ORDINARY_DARKNESS', label: 'Night', renderClass: 'DARK', suppressesLight: true },
       { code: 'MAGICAL_DARKNESS', label: 'Abyss', renderClass: 'DARK', suppressesLight: true }
     ]
-    const strict = (code: IlluminationCode) => requireSceneIlluminationLevel(strictLevels, code)
-    const origin = { x: 0, y: 0 }
-    const reach: VttSenseReach = {
-      access: strict('ORDINARY_DARKNESS'),
-      effect: 'DARKVISION',
-      origin,
-      polygon: [
-        { x: -100, y: -100 },
-        { x: 100, y: -100 },
-        { x: 100, y: 100 },
-        { x: -100, y: 100 }
-      ],
-      radius: 100
-    }
-
-    it("reads sight into darkness by the System's rank of its access level", () => {
-      const into = (illuminationAccess: Parameters<typeof senseEffect>[0]['illuminationAccess']) =>
-        ({ channel: 'VISUAL', illuminationAccess }) as const
-      expect(senseEffect(into('ORDINARY_DARKNESS'), illuminationLevels)).toBe('DARKVISION')
-      expect(senseEffect(into('ORDINARY_DARKNESS'), strictLevels)).toBe('DARKVISION')
-      expect(senseEffect(into('MAGICAL_DARKNESS'), strictLevels)).toBe('TRUESIGHT')
-    })
-
-    it('reveals by render class, and sight only into darkness no darker than its access', () => {
-      const revealed = (illumination: SceneIlluminationLevel) =>
-        isTokenRevealed({
-          halfSize: 35,
-          illumination,
-          illuminationLevels: strictLevels,
-          point: origin,
-          reaches: [reach]
-        })
-      expect(revealed(strict('ORDINARY_DARKNESS'))).toBe(true)
-      expect(revealed(strict('MAGICAL_DARKNESS'))).toBe(false)
-      expect(
-        isTokenRevealed({
-          halfSize: 35,
-          illumination: strict('DIM'),
-          illuminationLevels: strictLevels,
-          point: origin,
-          reaches: []
-        })
-      ).toBe(true)
-    })
-
     it("outlines and words a zone by the System's level", () => {
       const night = zone('ORDINARY_DARKNESS', null)
       expect(darknessZoneStyle(night, strictLevels).illuminationOutline).not.toBeNull()
       expect(describeDarknessZone(night, strictLevels)).toBe('Night')
       expect(
-        describeSceneLighting({ ambientIllumination: 'DIM', darknessZones: [] }, [], strictLevels)
+        describeSceneLighting({ ambientIllumination: 'DIM', darknessZones: [] }, strictLevels)
       ).toBeNull()
     })
   })
@@ -1674,7 +1487,6 @@ function movementScene(): CampaignSceneStateDto {
         position: { x: 75, y: 75 },
         rotationDegrees: 0,
         senses: [],
-        vision: null,
         width: 50
       }
     ],

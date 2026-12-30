@@ -11,7 +11,7 @@ import {
 import { settledCheckD20MatchesFrozen } from '@artificer-toolkit/rules-runtime/encounterBasicActionCheck'
 import { basicActionCheckRollRecord } from '@artificer-toolkit/rules-runtime/encounterRuleCheckRolls'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
-import { createActiveRuleEffectStore } from './effectStore.js'
+import { createActiveRuleEffectStore, listActorRuleEffects } from './effectStore.js'
 import { asHiddenRoller, recordRuleRollCard } from './ruleRollCards.js'
 import type { EncounterWriteTransaction } from './ports.js'
 import type { EncounterDocument } from './store.js'
@@ -74,7 +74,7 @@ export async function settleEncounterConcealmentCheck(
   const effectsByActorId = new Map(
     await Promise.all(
       actors.map(
-        async (actor) => [actor.id, await store.list(turnEffectOwner(actor, state.id))] as const
+        async (actor) => [actor.id, await listActorRuleEffects(ctx, actor, state.id)] as const
       )
     )
   )

@@ -69,11 +69,14 @@ const createFireBehavior = (scope: number): ManifestBehaviorAuthored => ({
       groupType: PATH_GROUP_TYPE.SINGLE,
       originKind: 'SOURCE',
       selectionKind: 'FIXED',
-      resultBlock: {
-        id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, scope + 2, 1)}__result`,
-        resultKind: 'SINGLE',
-        outcomes: [fireDamage(scope + 3)]
-      }
+      results: [
+        {
+          id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, scope + 2, 1)}__result`,
+          order: 1,
+          resultKind: 'SINGLE',
+          outcomes: [fireDamage(scope + 3)]
+        }
+      ]
     }
   ]
 })
@@ -167,58 +170,64 @@ export const wallOfFire: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.CHOICE,
           originKind: 'SOURCE',
           selectionKind: 'CHOICE',
-          options: [
+          results: [
             {
               id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x213, 1),
               order: 1,
               label: 'Straight Wall',
               description: WALL_OPTION_DESCRIPTION,
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x213, 1)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x214, 1),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  createFireManifest(0x400, 'Wall of Fire', {
-                    id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x401, 1),
-                    shapeKind: SHAPE_KIND.WALL,
-                    length: { amount: 60, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
-                    thickness: ONE_FOOT
-                  })
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x213, 1)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x214, 1),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
+                  outcomes: [
+                    createFireManifest(0x400, 'Wall of Fire', {
+                      id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x401, 1),
+                      shapeKind: SHAPE_KIND.WALL,
+                      length: { amount: 60, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET },
+                      thickness: ONE_FOOT
+                    })
+                  ]
+                }
+              ]
             },
             {
               id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x213, 2),
               order: 2,
               label: 'Ringed Wall',
               description: WALL_OPTION_DESCRIPTION,
-              resultBlock: {
-                id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x213, 2)}__result`,
-                resultKind: 'SINGLE',
-                duration: {
-                  id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x214, 2),
-                  durationKind: DURATION_KIND.MINUTE,
-                  amount: 1
-                },
-                outcomes: [
-                  createFireManifest(
-                    0x500,
-                    'Wall of Fire Ring',
-                    {
-                      id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x501, 1),
-                      shapeKind: SHAPE_KIND.CYLINDER,
-                      radius: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
-                      height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
-                    },
-                    true
-                  )
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x213, 2)}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  duration: {
+                    id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x214, 2),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
+                  outcomes: [
+                    createFireManifest(
+                      0x500,
+                      'Wall of Fire Ring',
+                      {
+                        id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x501, 1),
+                        shapeKind: SHAPE_KIND.CYLINDER,
+                        radius: { amount: 10, unit: MEASUREMENT_UNIT_CODE.FEET },
+                        height: { amount: 20, unit: MEASUREMENT_UNIT_CODE.FEET }
+                      },
+                      true
+                    )
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -229,11 +238,14 @@ export const wallOfFire: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x231, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [fireDamage(0x232)]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x231, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [fireDamage(0x232)]
+            }
+          ]
         },
         {
           id: spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x233, 1),
@@ -242,11 +254,14 @@ export const wallOfFire: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x233, 1)}__result`,
-            resultKind: 'SINGLE' as const,
-            outcomes: [fireDamage(0x234, true)]
-          }
+          results: [
+            {
+              id: `${spellChildId(SPELL_IDS.WALL_OF_FIRE, 0x233, 1)}__result`,
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              outcomes: [fireDamage(0x234, true)]
+            }
+          ]
         }
       ]
     }

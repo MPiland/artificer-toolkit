@@ -4630,7 +4630,7 @@
         {
           "id": "AUTHORING-15",
           "title": "Control who can edit and use content",
-          "status": "TODO",
+          "status": "DONE",
           "journeyTests": [
             "apps/apis/convex/contentSnapshots/access.test.ts",
             "apps/apis/convex/campaigns/contentShares.test.ts"
@@ -4663,11 +4663,16 @@
             {
               "id": "AUTHORING-15.4",
               "text": "An active Campaign member can open homebrew shared with that Campaign from Campaign content and read its page, masked for their maturity setting, with no edit or artwork controls; access ends when the share is removed or they leave the Campaign, and outsiders are refused.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/apis/convex/campaigns/contentShares.test.ts",
+                "apps/web/src/domains/campaigns/components/CampaignContent.test.tsx",
+                "apps/web/src/components/AuthoredDetail/AuthoredDomainDetailPages.test.tsx"
+              ],
               "origin": [
                 "UAT round 1 script check (2026-12-28, UAT-AUTHORING-11), user approved: Campaign members can open and read shared homebrew."
-              ]
+              ],
+              "note": "Done 2026-12-28 (m934, D238). CI on 007a1a5bc: Tests 52398887368, Live backend 52398890356, Browser journeys 52398893929. Known limits: a shared Creature shows no Armor Class when it depends on equipment the reader cannot read."
             }
           ],
           "wsjf": {
@@ -4679,7 +4684,7 @@
           "tasks": [
             {
               "id": "AUTHORING-15.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["AUTHORING-15.4"],
               "wsjf": {
                 "bv": 5,
@@ -4729,7 +4734,7 @@
         {
           "id": "AUTHORING-17",
           "title": "Creature AC is computed from what it wears and holds",
-          "status": "TODO",
+          "status": "DONE",
           "journeyTests": ["apps/apis/convex/encounters/creatureEditArmorClass.test.ts"],
           "journeyStatus": "verified",
           "origin": [],
@@ -4737,7 +4742,7 @@
           "acs": [
             {
               "text": "A Creature's authored loadout places each item in the main hand, off hand, carried or worn, with at most one item per hand and a two-handed weapon blocking the off hand; an Encounter instance copies the loadout, and the GM can change it for that instance.",
-              "status": "TODO",
+              "status": "DONE",
               "proof": [
                 "apps/apis/convex/encounters/creatureEditArmorClass.test.ts",
                 "apps/web/src/forms/tests/AuthoredDomainAuthoringLayout.test.tsx",
@@ -4746,10 +4751,13 @@
                 "packages/source-data/src/srd/creatureEquipmentHands.test.ts",
                 "apps/apis/convex/content/creaturePublication.test.ts",
                 "apps/apis/convex/encounters/equipmentCommands.test.ts",
-                "packages/rules-runtime/src/__tests__/encounterDisarmSettlement.test.ts"
+                "packages/rules-runtime/src/__tests__/encounterDisarmSettlement.test.ts",
+                "apps/web/src/domains/campaigns/vtt/CampaignTabletopCreatureEquipment.test.tsx",
+                "apps/session-worker/test/nativeRoomEquipmentReplacement.test.ts",
+                "packages/rules-runtime/src/__tests__/creatureLoadoutContract.test.ts"
               ],
               "origin": [],
-              "note": "Slice A (T1) done 2026-10-11: useState is MAIN_HAND | OFF_HAND | CARRIED | WORN; publication and the instance replacement refuse a two-handed item in or blocking the off hand (red-first proof with both checks neutralized); SRD Creatures get deterministic hands; Disarm moves an item from either hand. T4 done 2026-10-11: the editor test sets Off hand and the natural armor bonus and submits them; the journey copies the SRD Goblin, publishes, and refuses a two-handed main-hand item beside the shield. Reopened 2026-12-28: the room command exists, but no screen lets the GM change an instance's equipment (UAT-AUTHORING-6 step 10).",
+              "note": "Slice A (T1) done 2026-10-11: useState is MAIN_HAND | OFF_HAND | CARRIED | WORN; publication and the instance replacement refuse a two-handed item in or blocking the off hand (red-first proof with both checks neutralized); SRD Creatures get deterministic hands; Disarm moves an item from either hand. T4 done 2026-10-11: the editor test sets Off hand and the natural armor bonus and submits them; the journey copies the SRD Goblin, publishes, and refuses a two-handed main-hand item beside the shield. Reopened 2026-12-28: the room command exists, but no screen lets the GM change an instance's equipment (UAT-AUTHORING-6 step 10). T5 done 2026-12-28 (m934): the turn order row has an Equipment control for the GM. CI on 007a1a5bc: Tests 52398887368, Live backend 52398890356, Browser journeys 52398893929. Known limits: attunement cannot be set there, and an item one of the creature's attacks uses cannot be dropped.",
               "id": "AUTHORING-17.1"
             },
             {
@@ -4804,7 +4812,7 @@
             },
             {
               "id": "AUTHORING-17.T5",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["AUTHORING-17.1"],
               "wsjf": {
                 "bv": 5,
@@ -6250,6 +6258,449 @@
           ],
           "journeyStatus": "internal",
           "internalReason": "Rules-engine refactor (ADR 0039); play behaviour is unchanged and pinned by the golden harness (RULES-2.2) and the gameplay journeys of the SPELLS, ATTACK and ENCOUNTER PBIs."
+        },
+        {
+          "id": "RULES-3",
+          "title": "A condition that simply lasts a while runs at the table, and SRD records carry their printed rules",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/session-worker/test/nativeRoomTimedSaveCondition.test.ts",
+            "apps/web/src/forms/actions/activateUnautomatedEffects.test.tsx"
+          ],
+          "journeyStatus": "verified",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-3.1",
+              "text": "A failed save that applies one or more conditions for a set time runs in an Encounter when nothing ends it early (blinded for 1 minute; blinded and deafened for 1 minute), and the conditions end when the time is up.",
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/encounterAreaActionCompilation.test.ts",
+                "apps/session-worker/test/nativeRoomTimedSaveCondition.test.ts",
+                "Merged m951 (9caba6e58)"
+              ],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-3.2",
+              "text": "The 20 confirmed SRD errors in the effect audit match the printed rule, and every SRD condition whose text prints a repeat save or an early end authors it, so no SRD record gains a longer condition than it prints.",
+              "status": "DONE",
+              "proof": [
+                "packages/source-data/src/srd/creatureGrappleRiders.test.ts",
+                "packages/source-data/src/srd/spellCastingTimes.test.ts",
+                "packages/source-data/src/srd/creatureStatBlocks.test.ts",
+                "apps/session-worker/test/nativeRoomSrdBreathCondition.test.ts",
+                "apps/session-worker/test/nativeRoomHitRiders.test.ts",
+                "packages/rules-runtime/src/__tests__/srdCreatureRulingActions.test.ts",
+                "packages/rules-runtime/src/__tests__/timedRulingPlan.test.ts",
+                "Merged m951 (9caba6e58) and m952 (12b1220d9)"
+              ],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-3.3",
+              "text": "A CI check compares SRD text with SRD data and fails on a new mismatch; known exceptions are listed with a reason.",
+              "status": "DONE",
+              "proof": [
+                "packages/source-data/src/srd/printedAccuracy.test.ts",
+                "Merged m951 (9caba6e58)"
+              ],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-3.4",
+              "text": "When an author activates an effect the game cannot run automatically, Activate still saves and says so: \"This will save, but the game can't run it automatically yet.\"",
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/authoredEffectAutomation.srd.test.ts",
+                "apps/apis/convex/content/spellPublication.test.ts",
+                "apps/apis/convex/content/classPublication.test.ts",
+                "apps/web/src/forms/actions/activateUnautomatedEffects.test.tsx",
+                "Merged m950 (89afb6a7e)"
+              ],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 13,
+            "tc": 8,
+            "rr": 8,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-3.T1",
+              "status": "DONE",
+              "closes": ["RULES-3.2", "RULES-3.3"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 8,
+                "size": 5
+              },
+              "text": "Fix the 20 confirmed SRD errors, verify the likely ones, store the decided GM rulings that are missing, and author every missing printed early end or repeat save. Add the accuracy check with its exception list."
+            },
+            {
+              "id": "RULES-3.T2",
+              "status": "DONE",
+              "closes": ["RULES-3.1"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 8,
+                "size": 3
+              },
+              "text": "Remove the refusal of a timed condition that authors no early end, with a compile test and an Encounter test that plays the condition to its end."
+            },
+            {
+              "id": "RULES-3.T3",
+              "status": "DONE",
+              "closes": ["RULES-3.4"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Show the Activate warning from the same compiler the Encounter uses, for every authored domain with effects."
+            },
+            {
+              "id": "RULES-3.T4",
+              "status": "DONE",
+              "closes": ["RULES-3.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Correct the SRD records whose own data stops them running (such as Locate Creature, Locate Object, Dream, Symbol and Blink Dog Teleport) wherever the printed text supports a value, and leave the rest refused with a reason."
+            }
+          ]
+        },
+        {
+          "id": "RULES-4",
+          "title": "Every effect path holds its results in one array",
+          "status": "IN_PROGRESS",
+          "journeyTests": [],
+          "journeyStatus": "internal",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-4.1",
+              "text": "Each effect path has one results array; selectionKind says whether its entries are result blocks (all apply), options (one picked), rows (one rolled) or tiers (one matched), and every current SRD effect compiles as before.",
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/srdEffectCompileGolden.test.ts",
+                "packages/schema/src/__tests__/effect-schema-parsing.test.ts",
+                "apps/apis/convex/content/pathResultsMigration.test.ts",
+                "Merged m953 (441ada726)"
+              ],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-4.2",
+              "text": "The rules engine turns selectionKind into a plain list of result blocks in one place, then applies them through one shared path; a validator refuses two paths that differ in nothing but their results.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 8,
+            "rr": 13,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-4.T1",
+              "status": "DONE",
+              "closes": ["RULES-4.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 8,
+                "rr": 13,
+                "size": 5
+              },
+              "text": "Settle the exact shape and record it as an ADR; change the contracts, node maps, compiler and readers; convert the SRD data and local development data. The compiled SRD output stays identical."
+            },
+            {
+              "id": "RULES-4.T2",
+              "status": "TODO",
+              "closes": ["RULES-4.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 8,
+                "size": 3
+              },
+              "text": "Merge the SRD paths that differ in nothing but their results and add the validator that refuses such pairs, once a hit can carry every kind of result (after RULES-6)."
+            }
+          ],
+          "internalReason": "Data shape change with identical compiled output; the existing effect journeys keep proving the user-visible flow."
+        },
+        {
+          "id": "RULES-5",
+          "title": "Attack hits and abilities without a roll can apply lasting conditions and more than one result",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-5.1",
+              "text": "A hit can deal damage and apply one or more conditions for a set time (hit, then frightened for 1 minute), for character and creature attacks.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-5.2",
+              "text": "An ability with no attack or save can apply several results at once (invisible and resistant; heal and a buff).",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 13,
+            "tc": 5,
+            "rr": 8,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-5.T1",
+              "status": "TODO",
+              "closes": ["RULES-5.1"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 5,
+                "rr": 8,
+                "size": 5
+              },
+              "text": "Let the existing timed condition and grant plans own an attack hit."
+            },
+            {
+              "id": "RULES-5.T2",
+              "status": "TODO",
+              "closes": ["RULES-5.2"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 5,
+                "rr": 8,
+                "size": 5
+              },
+              "text": "Let a use with no attack or save apply several results through the shared apply path."
+            }
+          ]
+        },
+        {
+          "id": "RULES-6",
+          "title": "One action can hold effects that end at different times",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-6.1",
+              "text": "One action can apply lasting effects with different end times, and each ends on its own (Sunbeam, Empty Body and Gaze of Two Minds included).",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 3,
+            "rr": 8,
+            "size": 8
+          },
+          "tasks": [
+            {
+              "id": "RULES-6.T1",
+              "status": "TODO",
+              "closes": ["RULES-6.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 8,
+                "size": 8
+              },
+              "text": "Let a compiled action hold several active effect plans, and settle, count down and end each one separately. Barbarian Reckless Attack and the Berserker and Minotaur Reckless traits are GM rulings only because their two grants end on different turn boundaries; they become proofs here."
+            }
+          ]
+        },
+        {
+          "id": "RULES-7",
+          "title": "The remaining smaller effect gaps run at the table",
+          "status": "IN_PROGRESS",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+          ],
+          "acs": [
+            {
+              "id": "RULES-7.1",
+              "text": "A hit can roll on a table (such as a random damage type), a character's spell or weapon attack can call for a follow-up save, and a save result can carry a target restriction.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
+              ]
+            },
+            {
+              "id": "RULES-7.2",
+              "text": "Using a creature's limited-use action spends its charge. A Recharge action then rolls to recharge at the start of the creature's turn; the GM restores other uses by hand or with a creature rest.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29): \"I'd rather it used the charge when it was activated and have the GM have to remember to reset the charge. That's a more common pattern.\""
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 2,
+            "rr": 3,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "RULES-7.T1",
+              "status": "TODO",
+              "closes": ["RULES-7.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 2,
+                "rr": 3,
+                "size": 5
+              },
+              "text": "Add roll tables on a hit, follow-up saves on character attacks and restrictions on save paths, each as a generic option. Includes the Assassin and Bone Devil poison follow-up saves and a size limit on a follow-up save."
+            },
+            {
+              "id": "RULES-7.T2",
+              "status": "IN_PROGRESS",
+              "closes": ["RULES-7.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Author the charge every limited-use SRD creature action spends, align the reset kind of printed daily uses, and fail the corpus audit when such an action spends nothing. Runs right after RULES-4a."
+            }
+          ],
+          "activeWorkbook": "docs/roadmap/08-phase-ledger.json"
+        },
+        {
+          "id": "RULES-8",
+          "title": "A spell states its casting time once, as the book prints it",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+          ],
+          "acs": [
+            {
+              "id": "RULES-8.1",
+              "text": "A spell states its casting time once, as an action, bonus action, reaction or a number of minutes or hours; a reaction can say when it is taken; and every SRD spell matches the book's Casting Time line.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            },
+            {
+              "id": "RULES-8.2",
+              "text": "An effect that happens when the spell is cast has no action of its own and uses the spell's; an effect used on a later turn states its own. Creatures, items and features are authored as before, and compiled SRD actions do not change.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            },
+            {
+              "id": "RULES-8.3",
+              "text": "The spell page, spell list and Character Sheet show the same casting time, such as \"1 reaction\" or \"10 minutes\", including for a spell with no effects.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            },
+            {
+              "id": "RULES-8.4",
+              "text": "Choosing a spell that takes a minute or longer in an Encounter shows how long it takes before the cast is confirmed, and the cast still runs.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 3,
+            "rr": 5,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "RULES-8.T1",
+              "status": "TODO",
+              "closes": ["RULES-8.1", "RULES-8.2", "RULES-8.3"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Change the casting time contract, node map, compiler and readers; make a spell effect's activation optional and fill it from the spell when compiling; convert SRD data and stored spells, and check each SRD spell against its printed line. Includes a generic trigger for being damaged by a creature you can see within a range, so Hellish Rebuke is a correct reaction."
+            },
+            {
+              "id": "RULES-8.T2",
+              "status": "TODO",
+              "closes": ["RULES-8.4"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 2,
+                "rr": 2,
+                "size": 2
+              },
+              "text": "Show the casting time of a minute-or-longer spell in the Encounter cast step, without refusing the cast."
+            }
+          ]
         }
       ]
     },
@@ -7534,6 +7985,82 @@
               "text": "Journey test: equip a sword and a shield, swap them, unequip the sword, and see the hands and AC update on the Sheet. The web journey proves the hands through the real optimistic projection; the AC half is proved by the Convex sheetInventory test.",
               "status": "DONE",
               "closes": ["SHEET-8.1", "SHEET-8.2", "SHEET-8.3"]
+            }
+          ]
+        },
+        {
+          "id": "SHEET-9",
+          "title": "Dice look forged",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/e2e/app/characterSheet.spec.ts"],
+          "journeyStatus": "verified",
+          "origin": [
+            "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 5,
+            "rr": 2,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "SHEET-9.T1",
+              "status": "DONE",
+              "closes": ["SHEET-9.1", "SHEET-9.2", "SHEET-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 2,
+                "size": 5
+              },
+              "text": "Seven Forged models exported by script with separate body, edge, number and accent areas; the canvas applies the Forged materials, lights them, reads each value's resting orientation from the model and flares the numbers on landing.",
+              "proof": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
+            },
+            {
+              "id": "SHEET-9.T2",
+              "status": "DONE",
+              "closes": ["SHEET-9.1", "SHEET-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Browser journey: a player rolls from the dice roller and sees the Forged die come to rest on the rolled value; with reduced motion the static result shows.",
+              "proof": "Merged as m947 (6f86c452c); on the slice tip fcde9456f Tests 52569105426, Live 52569105487 and Browser journeys 52569105630, all green."
+            }
+          ],
+          "acs": [
+            {
+              "id": "SHEET-9.1",
+              "text": "The d4, d6, d8, d10, d12, d20 and percentile die all appear in the Forged style (dark hammered metal, brass edges, glowing numbers, a gear on the highest face), and each comes to rest showing the rolled value upright.",
+              "status": "DONE",
+              "origin": [
+                "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
+              ],
+              "proof": ["apps/web/src/components/dice/forgedDice.test.ts"],
+              "note": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
+            },
+            {
+              "id": "SHEET-9.2",
+              "text": "Every die model has separate body, edge, number and accent areas and the app applies the material to each, so another style changes materials and not models.",
+              "status": "DONE",
+              "origin": [
+                "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
+              ],
+              "proof": ["apps/web/src/components/dice/forgedDice.test.ts"],
+              "note": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
+            },
+            {
+              "id": "SHEET-9.3",
+              "text": "The numbers flare as a die lands and then cool; reduced motion and a failed 3D load still show the static result.",
+              "status": "DONE",
+              "origin": [
+                "User request (2026-12-28): \"can we make the one we have stronger on the brand and more flavorful?\" and \"Yeah, build them all. That's fantastic. … The base one is good for beta.\""
+              ],
+              "proof": ["apps/web/src/components/dice/forgedDice.test.ts"],
+              "note": "Merged as m945 (1785f076a, slice tip 3287fbec9); Tests, Live and Browser journeys green on the merge batch; apps/web/src/components/dice/forgedDice.test.ts and the other dice tests."
             }
           ]
         }
@@ -26489,6 +27016,286 @@
               "status": "TODO",
               "origin": [
                 "User request (2026-12-11, RELEASE-9 review): \"The VTT header looks cluttered and cramped. Very busy. This should be cleaned up and organized way better first then do the screenshot.\" Approved as its own task 2026-12-11."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "VTT_UI-8",
+          "title": "Hovering a token shows its quick card",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/live-backend/tokenPictures.ts"],
+          "journeyStatus": "verified",
+          "origin": [
+            "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 8,
+            "rr": 2,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-8.T1",
+              "status": "DONE",
+              "closes": ["VTT_UI-8.1", "VTT_UI-8.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 8,
+                "rr": 2,
+                "size": 3
+              },
+              "text": "Replace the live map's plain hover text with the approved card (local-validation/creature-card-mockup) for GMs and players, from the data the Encounter projections already carry. Keep the targeting distance readout. No \"Click the token\" line and no phone version."
+            },
+            {
+              "id": "VTT_UI-8.T2",
+              "status": "DONE",
+              "closes": ["VTT_UI-8.1", "VTT_UI-8.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Browser journey: resting the mouse on a creature token shows the GM the full card and a player only what the GM allows; leaving closes it.",
+              "proof": "Merged as m947 (6f86c452c); on the slice tip fcde9456f Tests 52569105426, Live 52569105487 and Browser journeys 52569105630, all green."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-8.1",
+              "text": "Resting the mouse on a token in an Encounter shows the GM a card beside it with its picture, name, hit points, armor class, speed, attacks and conditions; the card goes away when the mouse leaves.",
+              "status": "DONE",
+              "origin": [
+                "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/vtt/CampaignVttTokenCard.test.tsx",
+                "apps/web/src/domains/campaigns/vtt/vttTokenCard.model.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterFeatureAttackProjection.test.ts"
+              ],
+              "note": "Done 2026-12-29 (m937). CI on 0a1ebf8b2: Tests 52454721785, Live backend 52454721732, Browser journeys 52454721683. Checked on the local live map as GM and player. A creature that joined an Encounter before this build shows its attack bonus without damage until it is added again. A party Character shows no armor class or speed."
+            },
+            {
+              "id": "VTT_UI-8.2",
+              "text": "A player sees the same card with only the picture, name, conditions and the health their display setting allows, and never armor class, attacks or GM notes; a creature they control shows its exact hit points.",
+              "status": "DONE",
+              "origin": [
+                "User request (2026-12-28): \"Oh, that's disappointing. We should build this for both yes. But we don't need to put \\\"Click the token for everything\\\"... And we don't do the vtt on mobile so no need for that.\""
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/vtt/CampaignVttTokenCard.test.tsx",
+                "apps/web/src/domains/campaigns/vtt/vttTokenCard.model.test.ts"
+              ],
+              "note": "Done 2026-12-29 (m937). CI on 0a1ebf8b2: Tests 52454721785, Live backend 52454721732, Browser journeys 52454721683. Checked on the local live map as GM and player."
+            }
+          ]
+        },
+        {
+          "id": "VTT_UI-10",
+          "title": "Light, senses, conditions and walls decide what a player sees",
+          "status": "IN_PROGRESS",
+          "journeyTests": ["apps/web/tests/live-backend/sceneLive.ts"],
+          "journeyStatus": "verified",
+          "origin": [
+            "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+          ],
+          "wsjf": {
+            "bv": 13,
+            "tc": 8,
+            "rr": 5,
+            "size": 13
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-10.T1",
+              "status": "DONE",
+              "closes": ["VTT_UI-10.1", "VTT_UI-10.2", "VTT_UI-10.3"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "Derive a token's sight from the Scene and its Encounter actor. Remove the authored token vision (on/off, ranges, direction, angle) from the contracts, storage, inspector and development data. With fog off a player sees the whole map; with fog on walls block the view. A condition that suppresses sight, read from its authored rules, blacks out the map except the character's own token and what a sense that does not rely on sight picks up. Add the Bright, Dim and Dark Scene light menu.",
+              "proof": "Merged as m938 (e98317806) and m939 (da0109eec)."
+            },
+            {
+              "id": "VTT_UI-10.T2",
+              "status": "DONE",
+              "closes": ["VTT_UI-10.5", "VTT_UI-10.6"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "The server leaves out creatures a player cannot see in darkness, and fog clears only ground a character can see by light or by a sense.",
+              "proof": "Merged as m938 (e98317806) and m939 (da0109eec)."
+            },
+            {
+              "id": "VTT_UI-10.T3",
+              "status": "IN_PROGRESS",
+              "closes": ["VTT_UI-10.4"],
+              "wsjf": {
+                "bv": 13,
+                "tc": 8,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Draw darkness as the night layer at the strength the user picks from local-validation/night-mockup.",
+              "note": "Merged in m938 and m939; the night look stays open until the forest map is played in Dim and Dark on staging."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-10.1",
+              "text": "The GM sets a Scene's light to Bright, Dim or Dark from the live map, and every player's map follows.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/vtt/CampaignVttSceneEnvironmentControls.test.tsx",
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts"
+              ]
+            },
+            {
+              "id": "VTT_UI-10.2",
+              "text": "Any token a player controls can see without the GM setting anything up; there are no sight settings on a token. With fog off the player sees the whole map apart from what is hidden; with fog on, walls block the view.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": ["packages/shared/src/__tests__/vtt-scene-sight.test.ts"]
+            },
+            {
+              "id": "VTT_UI-10.3",
+              "text": "While a condition blocks a character's sight, homebrew conditions included, its player's map is black except for the character's own token and what blindsight or tremorsense picks up; the map returns when the condition ends.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeRoomCharacterSight.test.ts",
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts",
+                "packages/shared/src/__tests__/vtt-scene-sight.test.ts"
+              ]
+            },
+            {
+              "id": "VTT_UI-10.4",
+              "text": "In darkness a player still makes out the ground faintly under a night tint. It clears to greys within the character's darkvision and to colour near a light, and closes again when the character or light moves on. Magical darkness stays black unless a sense pierces it.",
+              "status": "TODO",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ]
+            },
+            {
+              "id": "VTT_UI-10.5",
+              "text": "A creature a player's character cannot see in darkness is not drawn, listed or sent to that player's browser, unless the GM reveals it.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts",
+                "packages/shared/src/__tests__/vtt-scene-sight.test.ts"
+              ]
+            },
+            {
+              "id": "VTT_UI-10.6",
+              "text": "Fog clears only where a character can see: as far as light reaches or its senses allow. Explored ground that is now dark shows the night tint.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D239): \"Why is sight on/off a thing? It should be controlled by conditions, right? Scene light + senses + conditions (blind, etc)?\" and \"even a moonlight as darkness shouldn't be a BLACK map\"; plan approved: \"Ok, I agree with your changes. I like it.\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeRoomSceneLight.test.ts",
+                "packages/shared/src/__tests__/vtt-scene-sight.test.ts",
+                "packages/shared/src/__tests__/vtt-exploration-path.test.ts"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "VTT_UI-11",
+          "title": "Players see pictures on the tokens they can see",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/live-backend/tokenPictures.ts"],
+          "journeyStatus": "verified",
+          "origin": [
+            "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 2,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "VTT_UI-11.T1",
+              "status": "DONE",
+              "closes": ["VTT_UI-11.1", "VTT_UI-11.2", "VTT_UI-11.3"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 2,
+                "size": 5
+              },
+              "text": "The player's client asks the live room for the pictures of the tokens it draws. The room answers only for creatures that player sees and gets the published thumbnail from Convex over the Worker-secret route, so the player never learns the creature's record.",
+              "proof": "m946 1c68cfb08ffbefbadcead68e946cf14d77c81085; CI Tests 52559871606, Live 52559871678, Browser journeys 52559871713"
+            },
+            {
+              "id": "VTT_UI-11.T2",
+              "status": "DONE",
+              "closes": ["VTT_UI-11.1", "VTT_UI-11.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "Browser journey: a player's live map shows a revealed creature's picture and another player's character picture.",
+              "proof": "Merged as m947 (6f86c452c); on the slice tip fcde9456f Tests 52569105426, Live 52569105487 and Browser journeys 52569105630, all green."
+            }
+          ],
+          "acs": [
+            {
+              "id": "VTT_UI-11.1",
+              "text": "A player sees a creature's picture on its token once the GM has revealed it and the player's character can see it; a token the player cannot see gives no picture.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeLiveSessionRoom.test.ts › gives a player the picture of a creature only while their map draws its public token",
+                "apps/session-worker/test/nativeLiveSessionRoom.test.ts › gives a player no creature picture for a token the fog hides"
+              ]
+            },
+            {
+              "id": "VTT_UI-11.2",
+              "text": "A player sees the other players' character pictures on their tokens.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+              ],
+              "proof": [
+                "apps/web/src/domains/campaigns/vtt/useVttTokenArtUrls.test.tsx › pictures a player's creature tokens from the room and another player's portrait"
+              ]
+            },
+            {
+              "id": "VTT_UI-11.3",
+              "text": "Hovering or clicking a creature token shows a player only what the GM allows, and the picture never reveals which creature record it comes from.",
+              "status": "DONE",
+              "origin": [
+                "User decision (2026-12-28, D240): \"let players see the pictures ONCE the GM has revealed the token\" and \"Players should see the other player's pictures on their tokens as well.\"; 2026-12-29: \"It should only show what the GM allows them to see\""
+              ],
+              "proof": [
+                "apps/session-worker/test/nativeLiveSessionRoom.test.ts › gives a player the picture of a creature only while their map draws its public token",
+                "apps/web/src/domains/campaigns/vtt/CampaignVttTokenCard.test.tsx",
+                "apps/apis/convex/media/authoredAssets.test.ts"
               ]
             }
           ]

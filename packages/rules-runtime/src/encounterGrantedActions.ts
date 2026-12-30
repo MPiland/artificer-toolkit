@@ -64,12 +64,12 @@ export function standingGrantedActions(features: readonly FeatureDto[]): HeldGra
       effect.invocation.kind !== 'PASSIVE'
         ? []
         : (effect.paths ?? [])
-            .flatMap((path) =>
-              path.selectionKind !== 'FIXED' ||
-              path.resultBlock.duration ||
-              !path.resultBlock.outcomes.some(({ effectKind }) => effectKind === 'APPLY_GRANT')
+            .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results : []))
+            .flatMap((resultBlock) =>
+              resultBlock.duration ||
+              !resultBlock.outcomes.some(({ effectKind }) => effectKind === 'APPLY_GRANT')
                 ? []
-                : (path.resultBlock.lifecycle?.grantedActions ?? [])
+                : (resultBlock.lifecycle?.grantedActions ?? [])
             )
             .map((offer, offerIndex) => ({ effectId: effect.id, offerIndex, offer }))
     )

@@ -70,7 +70,7 @@ describe.each([
   if (!spell) throw new Error(`SRD spell "${label}" is missing.`)
   const outcomes = (spell.effects ?? [])
     .flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
 
   it('authors its outcomes from core options', () => {
     expect(outcomes.map(({ effectKind }) => effectKind)).toEqual(effectKinds)
@@ -94,7 +94,7 @@ describe('SRD Dispel Magic (SPELLS-4.T2f1b2)', () => {
 
   it('ends every effect up to its slot level and checks the rest at the effect level', () => {
     if (path?.selectionKind !== 'FIXED') throw new Error('Expected one fixed path.')
-    expect(path.resultBlock.outcomes).toMatchObject([
+    expect(path.results[0].outcomes).toMatchObject([
       {
         effectKind: 'END_EFFECTS',
         scope: 'ALL',
@@ -115,8 +115,8 @@ describe('SRD Power Word Kill (SPELLS-4.T2i)', () => {
 
   it('authors a hit-point gate of 100 around a kill', () => {
     if (path?.selectionKind !== 'FIXED') throw new Error('Expected one fixed path.')
-    expect(path.resultBlock.gate).toEqual({ kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 })
-    expect(path.resultBlock.outcomes.map(({ effectKind }) => effectKind)).toEqual(['KILL'])
+    expect(path.results[0].gate).toEqual({ kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 })
+    expect(path.results[0].outcomes.map(({ effectKind }) => effectKind)).toEqual(['KILL'])
   })
 
   it('states the limit its gate carries in its description', () => {
@@ -135,13 +135,13 @@ describe('SRD Power Word Stun (SPELLS-4.T2i3)', () => {
 
   it('authors a hit-point gate of 150 around a stun and its repeated save', () => {
     if (path?.selectionKind !== 'FIXED') throw new Error('Expected one fixed path.')
-    expect(path.resultBlock.gate).toEqual({ kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 150 })
-    expect(path.resultBlock.duration).toMatchObject({ durationKind: 'MINUTE', amount: 1 })
-    expect(path.resultBlock.outcomes.map(({ effectKind }) => effectKind)).toEqual([
+    expect(path.results[0].gate).toEqual({ kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 150 })
+    expect(path.results[0].duration).toMatchObject({ durationKind: 'MINUTE', amount: 1 })
+    expect(path.results[0].outcomes.map(({ effectKind }) => effectKind)).toEqual([
       'CONDITION',
       'FOLLOW_UP_SAVE'
     ])
-    expect(path.resultBlock.outcomes[1]).toMatchObject({
+    expect(path.results[0].outcomes[1]).toMatchObject({
       timing: 'TARGET_TURN_END',
       attempts: { kind: 'ONCE', repeatOnFailure: true },
       onSuccess: { kind: 'END' },
@@ -165,7 +165,7 @@ describe('SRD Divine Word (SPELLS-4.T2i4b2)', () => {
   it('authors the 50, 40, 30 and 20 hit point tiers', () => {
     if (path?.selectionKind !== 'HIT_POINT_TIERS') throw new Error('Expected hit point tiers.')
     expect(
-      path.rows.map(({ atMost, resultBlock }) => [
+      path.results.map(({ atMost, resultBlocks: [resultBlock] }) => [
         atMost,
         resultBlock.duration && 'amount' in resultBlock.duration
           ? resultBlock.duration.amount
@@ -203,9 +203,9 @@ describe('SRD Death Ward (SPELLS-4.T2i2b)', () => {
 
   it('authors one damage interception use', () => {
     if (path?.selectionKind !== 'FIXED') throw new Error('Expected one fixed path.')
-    expect(path.resultBlock.lifecycle).toEqual({ uses: 1 })
-    expect(path.resultBlock.duration).toMatchObject({ durationKind: 'HOUR', amount: 8 })
-    const [outcome] = path.resultBlock.outcomes
+    expect(path.results[0].lifecycle).toEqual({ uses: 1 })
+    expect(path.results[0].duration).toMatchObject({ durationKind: 'HOUR', amount: 8 })
+    const [outcome] = path.results[0].outcomes
     if (outcome?.effectKind !== 'APPLY_GRANT') throw new Error('Expected a grant outcome.')
     expect(outcome.grants.modifiers).toMatchObject([
       {
@@ -227,14 +227,14 @@ describe('SRD Warding Bond (SPELLS-4.T2n4)', () => {
   const spell = srdSpells.find((entry) => entry.label === 'Warding Bond')
   const path = spell?.effects?.flatMap((effect) => effect.paths)[0]
   if (path?.selectionKind !== 'FIXED') throw new Error('Expected one fixed path.')
-  const [outcome] = path.resultBlock.outcomes
+  const [outcome] = path.results[0].outcomes
   if (outcome?.effectKind !== 'APPLY_GRANT') throw new Error('Expected a grant outcome.')
   const modifiers = outcome.grants.modifiers ?? []
   const valid = (candidate: typeof spell) => spellAuthoredDtoSchema.safeParse(candidate).success
 
   it('authors the bonuses, every resistance and the mirror', () => {
-    expect(path.resultBlock.duration).toMatchObject({ durationKind: 'HOUR', amount: 1 })
-    expect(path.resultBlock.lifecycle).toEqual({
+    expect(path.results[0].duration).toMatchObject({ durationKind: 'HOUR', amount: 1 })
+    expect(path.results[0].lifecycle).toEqual({
       endTriggers: [
         { event: 'INCAPACITATED', of: 'SOURCE' },
         { event: 'SEPARATED', from: 'SOURCE', beyondFeet: 60 }
@@ -259,15 +259,17 @@ describe('SRD Warding Bond (SPELLS-4.T2n4)', () => {
             ? entry
             : {
                 ...entry,
-                resultBlock: {
-                  ...entry.resultBlock,
-                  lifecycle: {
-                    endTriggers: [
-                      { event: 'SEPARATED' as const, from: 'SOURCE' as const, beyondFeet: 30 }
-                    ]
-                  },
-                  outcomes: [{ ...outcome, grants: { modifiers: [modifiers.at(-1)!] } }]
-                }
+                results: [
+                  {
+                    ...entry.results[0],
+                    lifecycle: {
+                      endTriggers: [
+                        { event: 'SEPARATED' as const, from: 'SOURCE' as const, beyondFeet: 30 }
+                      ]
+                    },
+                    outcomes: [{ ...outcome, grants: { modifiers: [modifiers.at(-1)!] } }]
+                  }
+                ]
               }
         )
       }))
@@ -288,13 +290,13 @@ describe('SRD Hideous Laughter (SPELLS-4.T2m1b1b)', () => {
 
   it('authors two conditions and a repeated save from core options', () => {
     if (path?.selectionKind !== 'FIXED') throw new Error('Expected one fixed path.')
-    expect(path.resultBlock.duration).toMatchObject({ durationKind: 'MINUTE', amount: 1 })
-    expect(path.resultBlock.outcomes.map(({ effectKind }) => effectKind)).toEqual([
+    expect(path.results[0].duration).toMatchObject({ durationKind: 'MINUTE', amount: 1 })
+    expect(path.results[0].outcomes.map(({ effectKind }) => effectKind)).toEqual([
       'CONDITION',
       'CONDITION',
       'FOLLOW_UP_SAVE'
     ])
-    expect(path.resultBlock.outcomes[2]).toMatchObject({
+    expect(path.results[0].outcomes[2]).toMatchObject({
       timing: 'TARGET_TURN_END',
       repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE', rollInfluence: 'ADVANTAGE' }],
       attempts: { kind: 'ONCE', repeatOnFailure: true },

@@ -115,29 +115,32 @@ export const giantCrocodile: CreatureAuthored = {
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE' as const,
               selectionKind: 'FIXED' as const,
-              resultBlock: {
-                id: S.actionId(120, 10) + '__result',
-                resultKind: 'SEQUENCE' as const,
-                outcomes: [
-                  {
-                    id: S.actionId(120, 10),
-                    effectKind: S.EFFECT_KIND.DAMAGE,
-                    damageTypeId: S.damageTypeId('BLUDGEONING'),
-                    valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                    scalingKind: S.SCALING.NONE,
-                    diceConfig: '2d8+5'
-                  },
-                  S.conditionSave({
-                    id: S.actionId(120, 11),
-                    savingThrowId: S.actionId(120, 901),
-                    ability: 'STRENGTH',
-                    dc: 16,
-                    conditionOutcomeId: S.actionId(120, 902),
-                    conditionId: conditionTypeId('PRONE'),
-                    repeatsAtTurnEnd: false
-                  })
-                ]
-              }
+              results: [
+                {
+                  id: S.actionId(120, 10) + '__result',
+                  order: 1,
+                  resultKind: 'SEQUENCE' as const,
+                  outcomes: [
+                    {
+                      id: S.actionId(120, 10),
+                      effectKind: S.EFFECT_KIND.DAMAGE,
+                      damageTypeId: S.damageTypeId('BLUDGEONING'),
+                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
+                      scalingKind: S.SCALING.NONE,
+                      diceConfig: '2d8+5'
+                    },
+                    S.conditionSave({
+                      id: S.actionId(120, 11),
+                      savingThrowId: S.actionId(120, 901),
+                      ability: 'STRENGTH',
+                      dc: 16,
+                      conditionOutcomeId: S.actionId(120, 902),
+                      conditionId: conditionTypeId('PRONE'),
+                      repeatsAtTurnEnd: false
+                    })
+                  ]
+                }
+              ]
             }
           ]
         }

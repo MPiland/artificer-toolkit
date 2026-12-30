@@ -227,34 +227,37 @@ const seedFireballEffects = [
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: 'fireball-save-fail-result',
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: 'fireball-save-fail-damage',
-              effectKind: 'DAMAGE',
-              damageTypeId: '00000000-0000-0000-0004-000400000000',
-              valueKind: 'DICE',
-              scalingKind: 'PER_LEVEL',
-              scalingSource: 'SPELL_CAST_LEVEL',
-              levels: [
-                {
-                  id: 'fireball-level-3',
-                  level: 3,
-                  order: 1,
-                  diceConfig: '8d6'
-                },
-                {
-                  id: 'fireball-level-4',
-                  level: 4,
-                  order: 2,
-                  diceConfig: '9d6'
-                }
-              ]
-            }
-          ]
-        }
+        results: [
+          {
+            id: 'fireball-save-fail-result',
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: 'fireball-save-fail-damage',
+                effectKind: 'DAMAGE',
+                damageTypeId: '00000000-0000-0000-0004-000400000000',
+                valueKind: 'DICE',
+                scalingKind: 'PER_LEVEL',
+                scalingSource: 'SPELL_CAST_LEVEL',
+                levels: [
+                  {
+                    id: 'fireball-level-3',
+                    level: 3,
+                    order: 1,
+                    diceConfig: '8d6'
+                  },
+                  {
+                    id: 'fireball-level-4',
+                    level: 4,
+                    order: 2,
+                    diceConfig: '9d6'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       {
         id: 'fireball-save-success',
@@ -263,29 +266,32 @@ const seedFireballEffects = [
         groupType: 'SINGLE',
         originKind: 'SOURCE',
         selectionKind: 'FIXED',
-        resultBlock: {
-          id: 'fireball-save-success-result',
-          resultKind: 'SINGLE',
-          outcomes: [
-            {
-              id: 'fireball-save-success-damage',
-              effectKind: 'DAMAGE',
-              damageTypeId: '00000000-0000-0000-0004-000400000000',
-              amountKind: 'HALF',
-              valueKind: 'DICE',
-              scalingKind: 'PER_LEVEL',
-              scalingSource: 'SPELL_CAST_LEVEL',
-              levels: [
-                {
-                  id: 'fireball-success-level-3',
-                  level: 3,
-                  order: 1,
-                  diceConfig: '8d6'
-                }
-              ]
-            }
-          ]
-        }
+        results: [
+          {
+            id: 'fireball-save-success-result',
+            order: 1,
+            resultKind: 'SINGLE',
+            outcomes: [
+              {
+                id: 'fireball-save-success-damage',
+                effectKind: 'DAMAGE',
+                damageTypeId: '00000000-0000-0000-0004-000400000000',
+                amountKind: 'HALF',
+                valueKind: 'DICE',
+                scalingKind: 'PER_LEVEL',
+                scalingSource: 'SPELL_CAST_LEVEL',
+                levels: [
+                  {
+                    id: 'fireball-success-level-3',
+                    level: 3,
+                    order: 1,
+                    diceConfig: '8d6'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }
@@ -481,20 +487,23 @@ export const seedShortswordPlusOneEquipment = {
           groupType: 'SINGLE',
           originKind: 'SOURCE',
           selectionKind: 'FIXED',
-          resultBlock: {
-            id: 'shortsword-plus-one-hit-result',
-            resultKind: 'SINGLE',
-            outcomes: [
-              {
-                id: 'shortsword-plus-one-piercing-damage',
-                effectKind: 'DAMAGE',
-                damageTypeId: '00000000-0000-0000-0004-000800000000',
-                valueKind: 'DICE',
-                scalingKind: 'NONE',
-                diceConfig: '1d6'
-              }
-            ]
-          }
+          results: [
+            {
+              id: 'shortsword-plus-one-hit-result',
+              order: 1,
+              resultKind: 'SINGLE',
+              outcomes: [
+                {
+                  id: 'shortsword-plus-one-piercing-damage',
+                  effectKind: 'DAMAGE',
+                  damageTypeId: '00000000-0000-0000-0004-000800000000',
+                  valueKind: 'DICE',
+                  scalingKind: 'NONE',
+                  diceConfig: '1d6'
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -603,46 +612,52 @@ export const seedAstralTearAwakenedEquipment = {
           groupType: 'CHOICE',
           originKind: 'SOURCE',
           selectionKind: 'CHOICE',
-          options: [
+          results: [
             {
               id: 'astral-tear-radiant-option',
               order: 1,
               label: 'Radiant',
               description: 'The Astral Tear deals radiant damage.',
-              resultBlock: {
-                id: 'astral-tear-radiant-result',
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: 'astral-tear-radiant-damage',
-                    effectKind: 'DAMAGE',
-                    damageTypeId: '00000000-0000-0000-0004-000b00000000',
-                    valueKind: 'DICE',
-                    scalingKind: 'NONE',
-                    diceConfig: '1d6'
-                  }
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: 'astral-tear-radiant-result',
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: 'astral-tear-radiant-damage',
+                      effectKind: 'DAMAGE',
+                      damageTypeId: '00000000-0000-0000-0004-000b00000000',
+                      valueKind: 'DICE',
+                      scalingKind: 'NONE',
+                      diceConfig: '1d6'
+                    }
+                  ]
+                }
+              ]
             },
             {
               id: 'astral-tear-necrotic-option',
               order: 2,
               label: 'Necrotic',
               description: 'The Astral Tear deals necrotic damage.',
-              resultBlock: {
-                id: 'astral-tear-necrotic-result',
-                resultKind: 'SINGLE',
-                outcomes: [
-                  {
-                    id: 'astral-tear-necrotic-damage',
-                    effectKind: 'DAMAGE',
-                    damageTypeId: '00000000-0000-0000-0004-000700000000',
-                    valueKind: 'DICE',
-                    scalingKind: 'NONE',
-                    diceConfig: '1d6'
-                  }
-                ]
-              }
+              resultBlocks: [
+                {
+                  id: 'astral-tear-necrotic-result',
+                  order: 1,
+                  resultKind: 'SINGLE',
+                  outcomes: [
+                    {
+                      id: 'astral-tear-necrotic-damage',
+                      effectKind: 'DAMAGE',
+                      damageTypeId: '00000000-0000-0000-0004-000700000000',
+                      valueKind: 'DICE',
+                      scalingKind: 'NONE',
+                      diceConfig: '1d6'
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

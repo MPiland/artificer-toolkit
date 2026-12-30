@@ -8,6 +8,7 @@ import type {
   LiveSessionMovementPrepareInput
 } from '@artificer-toolkit/schema/api/liveSessionMovementCommit'
 import type { LiveSessionMovementCaptureScope } from '@artificer-toolkit/schema/api/liveSessionEncounterMovement'
+import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
 import type { LiveSessionScenePublicationDto } from '@artificer-toolkit/schema/api/liveSessionState'
 import type {
   SceneBaseOrdinals,
@@ -39,12 +40,10 @@ import {
 } from '@artificer-toolkit/shared/vtt'
 import { geometryTarget } from '@artificer-toolkit/encounter-persistence/sceneGeometryValues'
 
-import {
-  withCharacterControllers,
-  type CharacterControlAssignment
-} from '@artificer-toolkit/shared/campaign/characterControl'
 import { LiveSessionRouteError } from './liveSessionRoutes.js'
+import { withTokenControllers } from './roomAuthorization.js'
 import { RoomSceneCommandRefusal } from './roomSceneEdits.js'
+import type { RoomSceneLight } from './roomSceneVision.js'
 import type { LiveCaptureReads } from './nativeEncounterReads.js'
 import { prepareNativeLiveMovement } from './nativeEncounterMovement.js'
 import { planConcealmentPrune } from './nativeConcealmentPrune.js'
@@ -64,6 +63,7 @@ export type StagedSceneCommand =
 /** The room's synchronized Scene the command is planned against, never filtered for a member. */
 export interface StagedSceneContext {
   scene: CampaignSceneStateDto
+  light: RoomSceneLight
   baseOrdinals: SceneBaseOrdinals
   characterRevisions: SceneSessionVisionComposition['characterRevisions']
   presentation: LiveSessionScenePublicationDto['presentation']
@@ -95,7 +95,7 @@ type PreparedStagedSceneCommit = {
  */
 export async function prepareStagedSceneCommit(input: {
   actor: LiveEncounterActor
-  assignments: readonly CharacterControlAssignment[]
+  authorization: LiveSessionRoomAuthorization
   command: StagedSceneCommand
   context: StagedSceneContext
   runtime: RulesRuntimeService
@@ -252,7 +252,24 @@ export async function prepareStagedSceneCommit(input: {
       draggedTokens
     })
   } else {
-    explorations = [{ delta: target.delta, path: null }]
+    // The edited token explores with the sight it is presented with, which the stored edit omits.
+    const presented =
+      target.delta.kind === 'TOKEN_UPSERTED'
+        ? scene.tokens.find(({ id }) => id === target.entityId)
+        : undefined
+    const delta =
+      target.delta.kind === 'TOKEN_UPSERTED' && presented
+        ? {
+            ...target.delta,
+            token: {
+              ...target.delta.token,
+              senses: presented.senses,
+              ...(presented.light && { light: presented.light }),
+              ...(presented.sightSuppressed && { sightSuppressed: presented.sightSuppressed })
+            }
+          }
+        : target.delta
+    explorations = [{ delta, path: null }]
     publishedDelta = target.delta
   }
   const explored = explorations.reduce(
@@ -262,11 +279,13 @@ export async function prepareStagedSceneCommit(input: {
   // Each owner's layer accumulates what every moved token explored.
   const layerByOwner = new Map<string | null, SceneFogLayer>()
   for (const { delta, path } of explorations) {
-    // Fog owners include a Character's grantees, though the stored Scene lists only the GM's controllers (D162).
     const plan = planSceneCommandExploration(
-      withCharacterControllers(scene, input.assignments),
-      withCharacterControllers(explored, input.assignments),
-      delta
+      {
+        ...withTokenControllers(explored, input.authorization),
+        zoneLights: context.light.zoneLights
+      },
+      delta,
+      context.light.illuminationLevels
     )
     for (const ownerUserId of plan.owners) {
       const layer = deriveSceneCommandFogLayer(plan, {

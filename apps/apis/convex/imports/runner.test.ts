@@ -22,7 +22,7 @@ function portableBackground(
 ) {
   return JSON.stringify({
     format: 'artificer-content',
-    version: 1,
+    version: 2,
     item: {
       kind: 'BACKGROUND',
       data: {
@@ -490,9 +490,7 @@ describe('native import runner', () => {
             invocation: { triggerCode: 'MELEE_WEAPON_ATTACK' },
             paths: [
               {
-                resultBlock: {
-                  outcomes: [{ damageTypeId: slashingId, diceConfig: '2d6' }]
-                }
+                results: [{ outcomes: [{ damageTypeId: slashingId, diceConfig: '2d6' }] }]
               }
             ]
           }
@@ -573,7 +571,9 @@ describe('native import runner', () => {
           {
             grip: 'ONE_HANDED',
             paths: [
-              { resultBlock: { outcomes: [{ damageTypeId: piercingId, diceConfig: '1d6' }] } }
+              {
+                results: [{ outcomes: [{ damageTypeId: piercingId, diceConfig: '1d6' }] }]
+              }
             ]
           }
         ]

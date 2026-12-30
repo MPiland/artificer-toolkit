@@ -126,8 +126,9 @@ function primaryCapability(capabilities: readonly Capability[]): Capability {
 
 /**
  * One entry per Sense the actor holds, whether a Character's granted Senses or a Creature's
- * authored ones, and the light it sheds, if any. An unlimited range stays unlimited, as in combat
- * perception; a distance that is not a positive length has no entry.
+ * authored ones, the light it sheds, if any, and whether something suppresses its sight. An unlimited
+ * range stays unlimited, as in combat perception; a distance that is not a positive length has no
+ * entry.
  */
 export function deriveActorSceneVision(
   actorId: string,
@@ -135,11 +136,12 @@ export function deriveActorSceneVision(
     label: string
     range: SenseRangeDto
   })[],
-  light?: SceneActorVision['light']
+  state: { light?: SceneActorVision['light']; sightSuppressed?: boolean } = {}
 ): SceneActorVision {
   return {
     actorId,
-    ...(light && { light }),
+    ...(state.light && { light: state.light }),
+    ...(state.sightSuppressed && { sightSuppressed: true }),
     senses: pinnedSenses.flatMap(({ document, label, range }) => {
       const reach: SceneSenseLength =
         range.rangeKind === 'UNLIMITED'

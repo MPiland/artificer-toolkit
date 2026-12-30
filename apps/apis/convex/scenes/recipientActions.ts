@@ -17,11 +17,11 @@ import {
 import type { EncounterSceneActorTokenBindingDto } from '@artificer-toolkit/schema/api/vttScenes'
 import type { SceneFogLayersPage, SceneFogChunksPage } from '@artificer-toolkit/schema/api/sceneFog'
 import { sceneFogLayerDtoSchema } from '@artificer-toolkit/schema/api/vttScenes'
-import { isSceneEntityVisibleToViewer } from '@artificer-toolkit/shared/vtt'
 import type { SceneFogLayer, SceneFogChunk } from '@artificer-toolkit/shared/vtt/scene'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { action } from '../_generated/server'
 import { api, internal } from '../_generated/api'
+import { isSceneEntitySentToRecipient } from './recipientVisibility'
 
 const readVisibleEncounterBindings = makeFunctionReference<
   'query',
@@ -124,7 +124,7 @@ export const entities = action({
       )
       for (const { value, doorState } of current.page) {
         if (
-          !isSceneEntityVisibleToViewer(
+          !isSceneEntitySentToRecipient(
             { map: header.map, fogMode: header.fogMode, fogLayers },
             viewer,
             value

@@ -187,7 +187,7 @@ describe('authored export transport', () => {
   ] as const)('exports %s through the current native client', async (subjectKind) => {
     const content = {
       format: 'artificer-content',
-      version: 1,
+      version: 2,
       item: {
         kind: subjectKind,
         data: { id: 'item-id', nested: [{ id: 'nested-id' }] }

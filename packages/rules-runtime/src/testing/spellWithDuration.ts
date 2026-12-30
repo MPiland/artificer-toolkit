@@ -11,10 +11,10 @@ export function spellWithDuration(
       ...effect,
       // The spell's paths are all direct results, which carry a result block.
       paths: effect.paths.map((path) => {
-        const { resultBlock } = path as Extract<typeof path, { resultBlock: unknown }>
+        const [resultBlock] = (path as Extract<typeof path, { selectionKind: 'FIXED' }>).results
         return {
           ...path,
-          resultBlock: { ...resultBlock, duration: { ...resultBlock.duration, ...duration } }
+          results: [{ ...resultBlock, duration: { ...resultBlock.duration, ...duration } }]
         }
       })
     }))

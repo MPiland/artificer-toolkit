@@ -44,6 +44,9 @@ const roomSceneCapture = makeFunctionReference<'query', JsonObject, unknown>(
 const roomInputs = makeFunctionReference<'query', LiveRoomInputsInput, LiveRoomInputsResponse>(
   'liveSessions/roomInputs:read'
 )
+const creatureArt = makeFunctionReference<'action', JsonObject, unknown>(
+  'media/authoredActions:creatureThumbnail'
+)
 const jsonObjectSchema = z.record(z.string(), z.json())
 type JsonObject = z.infer<typeof jsonObjectSchema>
 const noStore = { 'Cache-Control': 'no-store' }
@@ -71,6 +74,11 @@ export const roomInputsHttp = liveStateHttp(
       (page) => ctx.runQuery(roomInputs, page),
       liveRoomInputsInputSchema.parse(input)
     )
+)
+export const creatureArtHttp = liveStateHttp(
+  false,
+  'Live Session creature picture unavailable.',
+  (ctx, input) => ctx.runAction(creatureArt, input)
 )
 export const activateHttp = liveStateHttp(
   false,

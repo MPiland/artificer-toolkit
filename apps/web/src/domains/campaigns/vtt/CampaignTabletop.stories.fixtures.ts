@@ -177,13 +177,6 @@ export const tabletopSceneDefinition = {
       position: { x: 260, y: 230 },
       rotationDegrees: 0,
       senses: [],
-      vision: {
-        angleDegrees: 360,
-        brightRange: 60,
-        dimRange: 120,
-        directionDegrees: 0,
-        enabled: true
-      },
       width: 70
     },
     {
@@ -197,7 +190,6 @@ export const tabletopSceneDefinition = {
       position: { x: 1120, y: 650 },
       rotationDegrees: 0,
       senses: [],
-      vision: null,
       width: 70
     }
   ],
@@ -324,6 +316,7 @@ export const tabletopGmEncounter = {
     consequenceRollOffers: [],
     currentHitPoints: index === 0 ? 36 : 47,
     features: [],
+    equipment: [],
     gmNotes: null,
     healthBand: index === 0 ? ('HEALTHY' as const) : ('WOUNDED' as const),
     healthDisplay: null,
@@ -337,6 +330,59 @@ export const tabletopGmEncounter = {
   })),
   reminders: []
 } satisfies EncounterGmProjectionDto
+
+const gmCreature = tabletopGmEncounter.actors[1]!
+
+/** Two held items of the armed Creature, as the room reports them to the GM. */
+export const tabletopCreatureWeapon = {
+  loadoutEntryId: '55555555-5555-4555-8555-5555555555c1',
+  equipmentId: '55555555-5555-4555-8555-5555555555e1',
+  label: 'Warden mace',
+  quantity: 1,
+  useState: 'MAIN_HAND'
+} as const
+
+export const tabletopCreatureShield = {
+  loadoutEntryId: '55555555-5555-4555-8555-5555555555c2',
+  equipmentId: '55555555-5555-4555-8555-5555555555e2',
+  label: 'Warden shield',
+  quantity: 1,
+  useState: 'OFF_HAND'
+} as const
+
+export const tabletopArmedCreature = {
+  ...gmCreature,
+  sourceId: '55555555-5555-4555-8555-5555555555a1',
+  systemId: activeCharacter.systemId,
+  equipment: [tabletopCreatureWeapon, tabletopCreatureShield],
+  statBlock: {
+    armorClass: 15,
+    abilityScores: null,
+    speeds: [],
+    senses: [],
+    damageVulnerabilities: [],
+    damageResistances: [],
+    damageImmunities: [],
+    qualifiedDamageDefenses: [],
+    conditionImmunities: []
+  }
+} satisfies EncounterGmProjectionDto['actors'][number]
+
+export const tabletopArmedGmEncounter = {
+  ...tabletopGmEncounter,
+  actors: [tabletopGmEncounter.actors[0]!, tabletopArmedCreature]
+} satisfies EncounterGmProjectionDto
+
+/** One row of the visible Equipment catalogue, for the pickers that read it. */
+export const tabletopCatalogueItem = {
+  id: '55555555-5555-4555-8555-5555555555e3',
+  publicId: 'warden-tower-shield',
+  systemId: activeCharacter.systemId,
+  label: 'Warden tower shield',
+  description: null,
+  provenance: { kind: 'OWNED' as const, ownerUserId: tabletopCurrentUserId },
+  permissions: { canView: true, canEdit: true, canCopy: true, canDelete: true }
+}
 
 export function createTabletopCampaign(role: 'OWNER' | 'PLAYER'): CampaignDetailDto {
   return campaignDetailDtoSchema.parse({

@@ -72,19 +72,30 @@ import {
 } from './effectReads.js'
 
 /**
+ * The active effects a Run actor holds. A Character who left the Campaign holds none: its effects
+ * ended with the departure (D81), and a room opened since then no longer loads the Character.
+ */
+export async function listActorRuleEffects(
+  ctx: EncounterReadContext,
+  actor: Parameters<typeof turnEffectOwner>[0] & { frozenState?: object | null },
+  encounterId: string
+): Promise<ActiveRuleEffectRecord[]> {
+  return actor.frozenState ? [] : listActiveRuleEffects(ctx, turnEffectOwner(actor, encounterId))
+}
+
+/**
  * The active effects of every actor in the Run, keyed by the holding actor's id: the bounded scan
  * for what an actor applied to others, since effects are indexed by holder, not by source.
  */
 export async function readActiveEffectsByActorId(
   ctx: EncounterReadContext,
   encounterId: string,
-  actors: readonly Parameters<typeof turnEffectOwner>[0][]
+  actors: readonly Parameters<typeof listActorRuleEffects>[1][]
 ): Promise<Map<string, ActiveRuleEffectRecord[]>> {
   return new Map(
     await Promise.all(
       actors.map(
-        async (held) =>
-          [held.id, await listActiveRuleEffects(ctx, turnEffectOwner(held, encounterId))] as const
+        async (held) => [held.id, await listActorRuleEffects(ctx, held, encounterId)] as const
       )
     )
   )

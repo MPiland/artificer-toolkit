@@ -158,11 +158,11 @@ describe('a reaction authored with the ATTACK_ROLL_BY_OTHER trigger compiles thr
   it('compiles a homebrew variant, a larger die, a shorter reach and fewer restrictions, the same way', () => {
     const homebrew = structuredClone(cuttingWordsEffect()) as unknown as {
       invocation: { range: { amount: number }; targeting: { targetRequirements: unknown[] } }
-      paths: { resultBlock: { outcomes: { die: Record<string, unknown> }[] } }[]
+      paths: { results: { outcomes: { die: Record<string, unknown> }[] }[] }[]
     }
     homebrew.invocation.range.amount = 30
     homebrew.invocation.targeting.targetRequirements.splice(1)
-    const outcome = homebrew.paths[0]!.resultBlock.outcomes[0]!
+    const outcome = homebrew.paths[0]!.results[0]!.outcomes[0]!
     outcome.die = { ...outcome.die, faces: 8, facesScaling: undefined }
     expect(operationKeys(compile(homebrew as unknown as EffectAuthored))).toContain(
       SUBTRACT_FROM_TRIGGERING_ROLL_OPERATION_KEY

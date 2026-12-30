@@ -36,7 +36,7 @@ async function normalize(effect: object) {
 function dislodge(effect: ReturnType<typeof climbCling>) {
   const [path] = effect.paths ?? []
   if (path?.selectionKind !== 'FIXED') throw new Error('The cling must author a fixed path.')
-  const outcome = path.resultBlock.outcomes[0]
+  const outcome = path.results[0].outcomes[0]
   if (outcome?.effectKind !== 'ACTOR_RELATIONSHIP') throw new Error('The cling must hold.')
   const module = outcome.modules.find(({ kind }) => kind === 'ESCAPE_CHECK')
   if (module?.kind !== 'ESCAPE_CHECK') throw new Error('The cling must author its dislodge.')

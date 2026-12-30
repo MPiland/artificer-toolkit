@@ -102,36 +102,39 @@ function standInLegendaryActions(ruling: boolean): typeof srdLegendaryActions {
                 groupType: 'SINGLE' as const,
                 originKind: 'SOURCE' as const,
                 selectionKind: 'FIXED' as const,
-                resultBlock: {
-                  id: `${effect.id}-use__result`,
-                  resultKind: 'SINGLE' as const,
-                  ...(ruling && {
-                    duration: {
-                      id: `${effect.id}-duration`,
-                      durationKind: 'DAY' as const,
-                      amount: 30
-                    }
-                  }),
-                  outcomes: [
-                    ruling
-                      ? {
-                          // A held ruling's outcome id is a UUID, which the effect id's suffix is not.
-                          id: testUuid(0xb100 + (rulingOrdinal += 1)),
-                          effectKind: 'MANUAL_ADJUDICATION' as const,
-                          label: 'Judge the Curse',
-                          reasonCode: 'NARRATIVE_JUDGMENT' as const,
-                          instructions: 'The GM rules on the lingering curse.'
-                        }
-                      : {
-                          id: `${effect.id}-use`,
-                          effectKind: 'DAMAGE' as const,
-                          damageTypeId: srdDamageTypeId('Fire'),
-                          valueKind: 'FIXED' as const,
-                          scalingKind: 'NONE' as const,
-                          amount: 1
-                        }
-                  ]
-                }
+                results: [
+                  {
+                    id: `${effect.id}-use__result`,
+                    order: 1,
+                    resultKind: 'SINGLE' as const,
+                    ...(ruling && {
+                      duration: {
+                        id: `${effect.id}-duration`,
+                        durationKind: 'DAY' as const,
+                        amount: 30
+                      }
+                    }),
+                    outcomes: [
+                      ruling
+                        ? {
+                            // A held ruling's outcome id is a UUID, which the effect id's suffix is not.
+                            id: testUuid(0xb100 + (rulingOrdinal += 1)),
+                            effectKind: 'MANUAL_ADJUDICATION' as const,
+                            label: 'Judge the Curse',
+                            reasonCode: 'NARRATIVE_JUDGMENT' as const,
+                            instructions: 'The GM rules on the lingering curse.'
+                          }
+                        : {
+                            id: `${effect.id}-use`,
+                            effectKind: 'DAMAGE' as const,
+                            damageTypeId: srdDamageTypeId('Fire'),
+                            valueKind: 'FIXED' as const,
+                            scalingKind: 'NONE' as const,
+                            amount: 1
+                          }
+                    ]
+                  }
+                ]
               }
             ]
           }
@@ -1425,9 +1428,9 @@ describe('Legendary Action turn window', () => {
     const tail = creatureFeature(ancientRedDragon, 'Tail')
     const [tailEffect] = tail.effects ?? []
     const [hitPath] = tailEffect?.paths ?? []
-    if (!tailEffect || !hitPath || !('resultBlock' in hitPath) || !hitPath.resultBlock)
+    if (!tailEffect || !hitPath || hitPath.selectionKind !== 'FIXED' || !hitPath.results[0])
       throw new Error('Expected the Tail hit path.')
-    const { resultBlock } = hitPath
+    const [resultBlock] = hitPath.results
     const stunningTail = {
       ...tail,
       effects: [
@@ -1436,16 +1439,18 @@ describe('Legendary Action turn window', () => {
           paths: [
             {
               ...hitPath,
-              resultBlock: {
-                ...resultBlock,
-                outcomes: [
-                  {
-                    id: '00000000-0000-4000-8000-00000000b031',
-                    effectKind: 'CONDITION' as const,
-                    conditionId: srdCondition('Stunned')
-                  }
-                ]
-              }
+              results: [
+                {
+                  ...resultBlock,
+                  outcomes: [
+                    {
+                      id: '00000000-0000-4000-8000-00000000b031',
+                      effectKind: 'CONDITION' as const,
+                      conditionId: srdCondition('Stunned')
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

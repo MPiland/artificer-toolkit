@@ -41,7 +41,7 @@ import { srdOpportunityReactionEligibilityDefinition } from '@artificer-toolkit/
 import { writeRunActor } from '@artificer-toolkit/encounter-persistence/documents'
 import { fixture } from './characters'
 import { reactionBinding } from './reactionBinding'
-import { srdCreatureRecord, srdWolf } from './srdCreatures'
+import { srdCreatureRecord, plainWolf } from './srdCreatures'
 import { createEncounterLifecyclePolicyFixture } from './encounterInitiative'
 import { importedSubject, importSeededSubjects } from './publication'
 import { maintenanceDefinitionFixture } from './maintenanceDefinition'
@@ -112,18 +112,21 @@ function authoredReactionBite(input: {
     groupType: 'SINGLE' as const,
     originKind: 'SOURCE' as const,
     selectionKind: 'FIXED' as const,
-    resultBlock: {
-      id: crypto.randomUUID(),
-      resultKind: 'SINGLE' as const,
-      outcomes: [outcome],
-      ...(input.save?.maintenanceDefinitionId
-        ? {
-            maintenanceDefinitionId: input.save.maintenanceDefinitionId,
-            duration: { id: crypto.randomUUID(), durationKind: 'ROUND' as const, amount: 3 },
-            lifecycle: { recurringKind: 'START_OF_TURN' as const }
-          }
-        : {})
-    }
+    results: [
+      {
+        id: crypto.randomUUID(),
+        order: 1,
+        resultKind: 'SINGLE' as const,
+        outcomes: [outcome],
+        ...(input.save?.maintenanceDefinitionId
+          ? {
+              maintenanceDefinitionId: input.save.maintenanceDefinitionId,
+              duration: { id: crypto.randomUUID(), durationKind: 'ROUND' as const, amount: 3 },
+              lifecycle: { recurringKind: 'START_OF_TURN' as const }
+            }
+          : {})
+      }
+    ]
   })
   return {
     id: crypto.randomUUID(),
@@ -197,7 +200,7 @@ function authoredReactionBite(input: {
 /** A Creature with the Wolf's statistics whose only Feature is a test-authored reaction Bite. */
 function authoredReactionCreature(bite: Parameters<typeof authoredReactionBite>[0]) {
   return creatureAuthoredDtoSchema.parse({
-    ...srdWolf,
+    ...plainWolf,
     id: crypto.randomUUID(),
     label: 'Reaction Wolf',
     features: [authoredReactionBite(bite)]
@@ -232,10 +235,10 @@ if (!legendaryResistanceFeature)
   throw new Error('The native movement fixture requires SRD Legendary Resistance.')
 
 const legendaryTargetCreature = creatureAuthoredDtoSchema.parse({
-  ...srdWolf,
+  ...plainWolf,
   id: crypto.randomUUID(),
   features: [
-    ...(srdWolf.features ?? []),
+    ...(plainWolf.features ?? []),
     {
       ...structuredClone(legendaryResistanceFeature),
       id: crypto.randomUUID(),
@@ -298,7 +301,7 @@ export async function setupCreatureReactionRun(
   // SRD does not take the rest, so they hold a test-authored reaction.
   const reactorCreature = (policy: 'AUTOMATIC' | 'CHOICE') =>
     policy === 'CHOICE' && !save
-      ? srdWolf
+      ? plainWolf
       : authoredReactionCreature({
           eligibilityDefinitionId:
             policy === 'AUTOMATIC'
@@ -314,18 +317,18 @@ export async function setupCreatureReactionRun(
     : withAttackRoll
       ? authored.qualifiedDamageDefenses
         ? creatureAuthoredDtoSchema.parse({
-            ...srdWolf,
+            ...plainWolf,
             id: crypto.randomUUID(),
             qualifiedDamageDefenses: authored.qualifiedDamageDefenses
           })
-        : srdWolf
+        : plainWolf
       : null
   const definitions = [
     ...SRD_RULE_STATE_DEFINITIONS,
     ...(legendarySaveTarget ? SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS : []),
     ...SRD_MOVEMENT_REACTION_DEFINITIONS,
     automaticEligibility,
-    ...([reactionCreature, additionalCreature].includes(srdWolf)
+    ...([reactionCreature, additionalCreature].includes(plainWolf)
       ? SRD_BASIC_ACTION_DEFINITIONS
       : [])
   ].map((definition) => ({ ...definition, document: jsonValueSchema.parse(definition.document) }))

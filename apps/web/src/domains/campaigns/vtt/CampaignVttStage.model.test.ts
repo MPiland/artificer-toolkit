@@ -72,7 +72,6 @@ function scene(): CampaignSceneStateDto {
         position: { x: 75, y: 75 },
         rotationDegrees: 0,
         senses: [],
-        vision: null,
         width: 50
       }
     ],

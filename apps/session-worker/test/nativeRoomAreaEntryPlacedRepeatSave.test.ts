@@ -56,45 +56,48 @@ function damageRepeatingSpray(): SpellAuthored {
   for (const path of spell.effects?.[0]?.paths ?? []) {
     if (path.selectionKind !== 'ROLL_TABLE')
       throw new Error('Prismatic Spray resolves by a roll table.')
-    for (const row of path.rows) {
+    for (const row of path.results) {
       if (row.resolutionKind !== 'RESULT') continue
       if (
-        row.resultBlock.outcomes.some(
+        row.resultBlocks[0]!.outcomes.some(
           (outcome) =>
             outcome.effectKind === 'FOLLOW_UP_SAVE' && outcome.timing === 'TARGET_TURN_END'
         )
       )
-        row.resultBlock.duration = {
+        row.resultBlocks[0]!.duration = {
           id: '00000000-0000-4000-8000-0000000009e6',
           durationKind: 'ROUND' as const,
           amount: 10
         }
-      row.resultBlock.outcomes = row.resultBlock.outcomes.map((outcome): OutcomeAuthored => {
-        if (outcome.effectKind === 'DAMAGE') {
-          if (outcome.damageTypeId === undefined) throw new Error('Each ray names its damage type.')
-          return {
-            id: outcome.id,
-            effectKind: 'DAMAGE',
-            damageTypeId: outcome.damageTypeId,
-            ...(outcome.amountKind === undefined ? {} : { amountKind: outcome.amountKind }),
-            scalingKind: 'NONE',
-            valueKind: 'FIXED',
-            amount: 3
+      row.resultBlocks[0]!.outcomes = row.resultBlocks[0]!.outcomes.map(
+        (outcome): OutcomeAuthored => {
+          if (outcome.effectKind === 'DAMAGE') {
+            if (outcome.damageTypeId === undefined)
+              throw new Error('Each ray names its damage type.')
+            return {
+              id: outcome.id,
+              effectKind: 'DAMAGE',
+              damageTypeId: outcome.damageTypeId,
+              ...(outcome.amountKind === undefined ? {} : { amountKind: outcome.amountKind }),
+              scalingKind: 'NONE',
+              valueKind: 'FIXED',
+              amount: 3
+            }
           }
+          if (outcome.effectKind === 'FOLLOW_UP_SAVE' && outcome.timing === 'TARGET_TURN_END')
+            return {
+              id: outcome.id,
+              effectKind: 'FOLLOW_UP_SAVE',
+              timing: 'TARGET_TURN_END',
+              repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE' }],
+              savingThrow: outcome.savingThrow,
+              attempts: { kind: 'ONCE', repeatOnFailure: true },
+              onSuccess: { kind: 'END' },
+              onFailure: { kind: 'CONTINUE' }
+            }
+          return outcome
         }
-        if (outcome.effectKind === 'FOLLOW_UP_SAVE' && outcome.timing === 'TARGET_TURN_END')
-          return {
-            id: outcome.id,
-            effectKind: 'FOLLOW_UP_SAVE',
-            timing: 'TARGET_TURN_END',
-            repeatTriggers: [{ kind: 'DAMAGE_TAKEN', by: 'ANYONE' }],
-            savingThrow: outcome.savingThrow,
-            attempts: { kind: 'ONCE', repeatOnFailure: true },
-            onSuccess: { kind: 'END' },
-            onFailure: { kind: 'CONTINUE' }
-          }
-        return outcome
-      })
+      )
     }
   }
   return {

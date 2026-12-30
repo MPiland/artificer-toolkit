@@ -57,21 +57,24 @@ export const simulacrum: SpellAuthored = {
           groupType: PATH_GROUP_TYPE.SINGLE,
           originKind: 'SOURCE' as const,
           selectionKind: 'FIXED' as const,
-          resultBlock: {
-            id: spellChildId(SPELL_IDS.SIMULACRUM, 0x212, 1) + '__result',
-            resultKind: 'SINGLE' as const,
-            duration: {
-              id: spellChildId(SPELL_IDS.SIMULACRUM, 0x213, 1),
-              durationKind: DURATION_KIND.UNTIL_DISPELLED
-            },
-            outcomes: [
-              {
-                id: spellChildId(SPELL_IDS.SIMULACRUM, 0x212, 1),
-                effectKind: EFFECT_KIND.MANIFEST,
-                manifestKind: MANIFEST_KIND.CREATURE
-              }
-            ]
-          }
+          results: [
+            {
+              id: spellChildId(SPELL_IDS.SIMULACRUM, 0x212, 1) + '__result',
+              order: 1,
+              resultKind: 'SINGLE' as const,
+              duration: {
+                id: spellChildId(SPELL_IDS.SIMULACRUM, 0x213, 1),
+                durationKind: DURATION_KIND.UNTIL_DISPELLED
+              },
+              outcomes: [
+                {
+                  id: spellChildId(SPELL_IDS.SIMULACRUM, 0x212, 1),
+                  effectKind: EFFECT_KIND.MANIFEST,
+                  manifestKind: MANIFEST_KIND.CREATURE
+                }
+              ]
+            }
+          ]
         }
       ]
     }

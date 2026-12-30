@@ -126,7 +126,7 @@ describe('real SRD Oil (flask) poured on the ground (QUALITY-15.T3w)', () => {
     const banded = structuredClone(oilFlask)
     const pour = banded.effects![1]!
     const path = pour.paths[0]
-    const zone = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+    const zone = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
     if (zone?.effectKind !== 'MANIFEST' || zone.manifestKind !== 'ZONE' || !zone.components)
       throw new Error('The pour must author a zone.')
     expect(() => placedSpaceZone(compileEffect(pour))).not.toThrow()

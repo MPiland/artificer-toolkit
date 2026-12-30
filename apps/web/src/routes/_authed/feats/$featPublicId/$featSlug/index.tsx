@@ -19,7 +19,9 @@ export const Route = createFileRoute('/_authed/feats/$featPublicId/$featSlug/')(
   loader: async ({ context, deps: search, location, params }): Promise<FeatDetailLoaderData> => {
     const view = resolveAuthoredDetailView(search, location.pathname)
     const response = featResponseDtoSchema.parse(
-      await context.queryClient.ensureQueryData(getFeat({ id: params.featPublicId, view }))
+      await context.queryClient.ensureQueryData(
+        getFeat({ id: params.featPublicId, view, campaignId: search.campaignId })
+      )
     )
     const draft = response?.draft ?? null
     const featId = response?.item?.id ?? draft?.subjectId ?? params.featPublicId
@@ -32,6 +34,7 @@ export const Route = createFileRoute('/_authed/feats/$featPublicId/$featSlug/')(
       throw redirect({
         to: '/feats/$featPublicId/$featSlug',
         params: buildFeatRouteParams(routeSubject.publicId, routeSubject.label),
+        search,
         replace: true
       })
     }
@@ -50,7 +53,8 @@ export const Route = createFileRoute('/_authed/feats/$featPublicId/$featSlug/')(
 function FeatDetailRoute() {
   const { featId, view } = Route.useLoaderData()
   const { featPublicId } = Route.useParams()
-  const { data: response } = useGetFeat({ id: featPublicId, view })
+  const { campaignId } = Route.useSearch()
+  const { data: response } = useGetFeat({ id: featPublicId, view, campaignId })
 
   return (
     <FeatDetailPage

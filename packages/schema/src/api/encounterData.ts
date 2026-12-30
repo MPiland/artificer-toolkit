@@ -1,3 +1,4 @@
+import { EQUIPMENT_SLOT_CODES } from '@artificer-toolkit/shared/core'
 import { z, lazySchema } from '../zod.js'
 
 import {
@@ -13,6 +14,7 @@ import {
   creatureSenseDtoSchema
 } from '../subjects/creature.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
+import { equipmentGripSchema } from '../shared/enums.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import {
   MAX_TURN_TELEPORT_ALLOWANCES,
@@ -44,6 +46,7 @@ import {
   MAX_ENCOUNTER_ACTORS,
   MAX_GROUP_COUNT,
   authoredIdentifierSchema,
+  authoredNestedCollectionSchema,
   authoredShortTextSchema
 } from '../shared/authoredLimits.js'
 import {
@@ -245,6 +248,26 @@ export const encounterFeatureResourceDtoSchema = lazySchema(() =>
   })
 )
 
+/** One attack action of a Creature Feature, resolved on the server from its authored Effect. */
+export const encounterFeatureAttackDtoSchema = lazySchema(() =>
+  z.strictObject({
+    attackBonus: z.number().check(z.int()),
+    /** The hands this entry is for, where a versatile attack authors one Effect per grip. */
+    grip: z.optional(equipmentGripSchema),
+    /** Every damage part of a hit, in authored order; empty when the source cannot state it. */
+    damage: z.array(
+      z.strictObject({
+        expression: z.string(),
+        /** Rolled instead while the attacker has half of its hit points or fewer. */
+        halfHitPointsExpression: z.optional(z.string()),
+        damageTypeId: postgresUuidSchema
+      })
+    )
+  })
+)
+
+export type EncounterFeatureAttackDto = z.infer<typeof encounterFeatureAttackDtoSchema>
+
 export const encounterFeatureReferenceDtoSchema = lazySchema(() =>
   z.extend(
     z.pick(featureReferenceDtoSchema, {
@@ -255,9 +278,21 @@ export const encounterFeatureReferenceDtoSchema = lazySchema(() =>
       rollDefinitions: true
     }),
     {
-      resource: z._default(z.nullable(encounterFeatureResourceDtoSchema), null)
+      resource: z._default(z.nullable(encounterFeatureResourceDtoSchema), null),
+      attacks: z.optional(z.array(encounterFeatureAttackDtoSchema))
     }
   )
+)
+
+/** One item of an Encounter Creature's own loadout, as the GM sees it. */
+const encounterActorEquipmentDtoSchema = lazySchema(() =>
+  z.strictObject({
+    loadoutEntryId: postgresUuidSchema,
+    equipmentId: postgresUuidSchema,
+    label: z.string().check(z.minLength(1)),
+    quantity: z.number().check(z.int()).check(z.positive()),
+    useState: z.enum(EQUIPMENT_SLOT_CODES)
+  })
 )
 
 export const encounterGmActorDtoSchema = lazySchema(() =>
@@ -289,6 +324,8 @@ export const encounterGmActorDtoSchema = lazySchema(() =>
       })
     ),
     features: z._default(z.array(encounterFeatureReferenceDtoSchema), []),
+    /** The instance's current loadout (D107); GM-only. Empty for a Character or a custom actor. */
+    equipment: z._default(authoredNestedCollectionSchema(encounterActorEquipmentDtoSchema), []),
     /**
      * The concealment this actor holds and who it is hidden from (D116); GM-only, so the player
      * actor contract has no such field. Null when the actor is not hidden.

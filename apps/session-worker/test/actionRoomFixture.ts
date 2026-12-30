@@ -143,24 +143,27 @@ export function biteWolf(
                     })
               },
               paths: effect.paths.slice(0, 1).map((path) => {
-                if (!('resultBlock' in path)) return path
+                if (path.selectionKind !== 'FIXED') return path
                 return {
                   ...path,
                   pathCode: bite === 'ATTACK' ? ('ON_HIT' as const) : ('ON_SAVE_FAIL' as const),
-                  resultBlock: {
-                    ...path.resultBlock,
-                    outcomes: path.resultBlock.outcomes.map((outcome) => {
-                      if (outcome.effectKind !== 'DAMAGE') throw new Error('Expected Bite damage.')
-                      return {
-                        id: outcome.id,
-                        effectKind: 'DAMAGE' as const,
-                        damageTypeId: damageTypeId ?? outcome.damageTypeId,
-                        valueKind: 'FIXED' as const,
-                        scalingKind: 'NONE' as const,
-                        amount: damage
-                      }
-                    })
-                  }
+                  results: [
+                    {
+                      ...path.results[0]!,
+                      outcomes: path.results[0]!.outcomes.map((outcome) => {
+                        if (outcome.effectKind !== 'DAMAGE')
+                          throw new Error('Expected Bite damage.')
+                        return {
+                          id: outcome.id,
+                          effectKind: 'DAMAGE' as const,
+                          damageTypeId: damageTypeId ?? outcome.damageTypeId,
+                          valueKind: 'FIXED' as const,
+                          scalingKind: 'NONE' as const,
+                          amount: damage
+                        }
+                      })
+                    }
+                  ]
                 }
               })
             }))
@@ -342,7 +345,7 @@ export function frightenOnFailedSave(base: CreatureAuthored): CreatureAuthored {
             effects: feature.effects?.map((effect) => ({
               ...effect,
               paths: effect.paths.slice(0, 1).map((path) => {
-                if (!('resultBlock' in path)) return path
+                if (path.selectionKind !== 'FIXED') return path
                 return {
                   id: path.id,
                   order: path.order,
@@ -350,40 +353,43 @@ export function frightenOnFailedSave(base: CreatureAuthored): CreatureAuthored {
                   groupType: 'SEQUENTIAL' as const,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: '00000000-0000-4000-8000-000000000099',
-                    resultKind: 'SEQUENCE' as const,
-                    duration: {
-                      id: '00000000-0000-4000-8000-000000000098',
-                      durationKind: 'ROUND' as const,
-                      amount: 2
-                    },
-                    outcomes: [
-                      {
-                        id: '00000000-0000-4000-8000-0000000000ab',
-                        effectKind: 'CONDITION' as const,
-                        conditionId: frightened.id
+                  results: [
+                    {
+                      id: '00000000-0000-4000-8000-000000000099',
+                      order: 1,
+                      resultKind: 'SEQUENCE' as const,
+                      duration: {
+                        id: '00000000-0000-4000-8000-000000000098',
+                        durationKind: 'ROUND' as const,
+                        amount: 2
                       },
-                      {
-                        id: '00000000-0000-4000-8000-0000000000ac',
-                        effectKind: 'FOLLOW_UP_SAVE' as const,
-                        timing: 'TARGET_TURN_END' as const,
-                        savingThrow: {
-                          id: '00000000-0000-4000-8000-0000000000ad',
-                          dcMethod: 'FIXED_DC' as const,
-                          abilityDefinitionId: dexterityId,
-                          baseDc: 10
+                      outcomes: [
+                        {
+                          id: '00000000-0000-4000-8000-0000000000ab',
+                          effectKind: 'CONDITION' as const,
+                          conditionId: frightened.id
                         },
-                        attempts: {
-                          kind: 'ONCE' as const,
-                          repeatOnFailure: true
-                        },
-                        onSuccess: { kind: 'END' as const },
-                        onFailure: { kind: 'CONTINUE' as const },
-                        onDurationComplete: { kind: 'END' as const }
-                      }
-                    ]
-                  }
+                        {
+                          id: '00000000-0000-4000-8000-0000000000ac',
+                          effectKind: 'FOLLOW_UP_SAVE' as const,
+                          timing: 'TARGET_TURN_END' as const,
+                          savingThrow: {
+                            id: '00000000-0000-4000-8000-0000000000ad',
+                            dcMethod: 'FIXED_DC' as const,
+                            abilityDefinitionId: dexterityId,
+                            baseDc: 10
+                          },
+                          attempts: {
+                            kind: 'ONCE' as const,
+                            repeatOnFailure: true
+                          },
+                          onSuccess: { kind: 'END' as const },
+                          onFailure: { kind: 'CONTINUE' as const },
+                          onDurationComplete: { kind: 'END' as const }
+                        }
+                      ]
+                    }
+                  ]
                 }
               })
             }))
@@ -413,7 +419,7 @@ export function forceOnFailedSave(
             effects: feature.effects?.map((effect) => ({
               ...effect,
               paths: effect.paths.slice(0, 1).map((path) => {
-                if (!('resultBlock' in path)) return path
+                if (path.selectionKind !== 'FIXED') return path
                 return {
                   id: path.id,
                   order: path.order,
@@ -421,22 +427,25 @@ export function forceOnFailedSave(
                   groupType: 'SINGLE' as const,
                   originKind: 'SOURCE' as const,
                   selectionKind: 'FIXED' as const,
-                  resultBlock: {
-                    id: '00000000-0000-4000-8000-0000000000ae',
-                    resultKind: 'SINGLE' as const,
-                    outcomes: [
-                      {
-                        id: '00000000-0000-4000-8000-0000000000af',
-                        effectKind: 'FORCED_MOVEMENT' as const,
-                        direction,
-                        actionEconomy: 'NONE' as const,
-                        distanceMode,
-                        amount: feet,
-                        unit: 'FEET' as const,
-                        ...(collision ? { collision } : {})
-                      }
-                    ]
-                  }
+                  results: [
+                    {
+                      id: '00000000-0000-4000-8000-0000000000ae',
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      outcomes: [
+                        {
+                          id: '00000000-0000-4000-8000-0000000000af',
+                          effectKind: 'FORCED_MOVEMENT' as const,
+                          direction,
+                          actionEconomy: 'NONE' as const,
+                          distanceMode,
+                          amount: feet,
+                          unit: 'FEET' as const,
+                          ...(collision ? { collision } : {})
+                        }
+                      ]
+                    }
+                  ]
                 }
               })
             }))

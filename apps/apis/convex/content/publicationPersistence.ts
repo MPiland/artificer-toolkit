@@ -35,6 +35,7 @@ import { assertNoRaceChildren, requireRaceParent } from './raceRelationships'
 import { ensureAuthoredRouteId } from './routeIds'
 import { replaceCurrentAuthoredVersion } from './authoredReplacement'
 import { promoteDraftImageSlot } from './imageSlots'
+import { unautomatedPublishedEffects } from './publicationEffectAutomation'
 import { equipmentOptionFacts } from '@artificer-toolkit/rules-runtime/character/equipmentOptionFacts'
 import { requireAuthoredAbilities } from '@artificer-toolkit/rules-runtime/systemAbilities'
 import type { ResolvedEquipment } from '@artificer-toolkit/shared/subjects/compilers'
@@ -311,6 +312,7 @@ export async function commitPublication(
     subjectId: input.subjectId,
     publicId,
     checksum,
-    activeUpdatedAt: new Date(published._creationTime).toISOString()
+    activeUpdatedAt: new Date(published._creationTime).toISOString(),
+    unautomatedEffects: await unautomatedPublishedEffects(ctx, userId, subject, compilation)
   })
 }
