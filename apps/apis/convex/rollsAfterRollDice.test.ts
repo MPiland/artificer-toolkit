@@ -16,7 +16,7 @@ function heldAfterRoll(spell: HeldSpell, change: { ability?: 'DEXTERITY'; count?
   const effect = structuredClone(spell.effects![0]!)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
-      for (const outcome of path.resultBlock.outcomes)
+      for (const outcome of path.results[0].outcomes)
         if (outcome.effectKind === 'APPLY_GRANT')
           for (const modifier of outcome.grants.modifiers ?? []) {
             if (modifier.modifierKind !== 'ADD_BONUS_DIE') continue

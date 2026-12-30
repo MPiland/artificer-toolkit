@@ -49,14 +49,14 @@ const creature = {
               }
             },
             paths: effect.paths?.slice(0, 1).map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
                     pathCode: 'ON_USE' as const,
                     results: [
                       {
-                        ...path.resultBlock,
-                        outcomes: path.resultBlock.outcomes.map((outcome) =>
+                        ...path.results[0],
+                        outcomes: path.results[0].outcomes.map((outcome) =>
                           outcome.effectKind === 'DAMAGE'
                             ? {
                                 id: outcome.id,

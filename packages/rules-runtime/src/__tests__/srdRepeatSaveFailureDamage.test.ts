@@ -55,7 +55,7 @@ function repeatSavePlan(label: string, castLevel?: number) {
 /** The result block that holds the repeated save. */
 function repeatBlock(effect: EffectAuthored) {
   const block = effect.paths
-    .flatMap((path) => ('resultBlock' in path ? [path.resultBlock] : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? [path.results[0]] : []))
     .find(({ outcomes }) => outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE'))
   if (!block) throw new Error('The Effect has no repeated save.')
   return block

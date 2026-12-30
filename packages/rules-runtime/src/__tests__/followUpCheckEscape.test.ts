@@ -23,7 +23,7 @@ type CreatureFeature = CreatureAuthored['features'][number]
 type FeatureOutcome = Extract<
   NonNullable<CreatureFeature['effects']>[number]['paths'][number],
   { selectionKind: 'FIXED' }
->['resultBlock']['outcomes'][number]
+>['results'][number]['outcomes'][number]
 
 /**
  * The Djinni's whirlwind compiled the way the room compiles it, its follow-up check rewritten by
@@ -49,12 +49,16 @@ function compiledWhirlwind(
                   ? path
                   : {
                       ...path,
-                      resultBlock: {
-                        ...path.resultBlock,
-                        outcomes: path.resultBlock.outcomes.map((outcome) =>
-                          outcome.effectKind === 'FOLLOW_UP_CHECK' ? authorCheck(outcome) : outcome
-                        )
-                      }
+                      results: [
+                        {
+                          ...path.results[0],
+                          outcomes: path.results[0].outcomes.map((outcome) =>
+                            outcome.effectKind === 'FOLLOW_UP_CHECK'
+                              ? authorCheck(outcome)
+                              : outcome
+                          )
+                        }
+                      ]
                     }
               )
             }))

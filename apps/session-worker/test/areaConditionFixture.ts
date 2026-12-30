@@ -16,6 +16,7 @@ export function frightenedId() {
 export function frightenedResultBlock() {
   return {
     id: '00000000-0000-4000-8000-0000000000c1',
+    order: 1,
     resultKind: 'SEQUENCE' as const,
     duration: {
       id: '00000000-0000-4000-8000-0000000000c2',
@@ -55,8 +56,9 @@ export function concentrationFrightSphere(): SpellAuthored {
   const spell = structuredClone(fireball)
   const effect = spell.effects?.[0]
   const path = effect?.paths?.[0]
-  if (!effect || !path || !('resultBlock' in path)) throw new Error('Fireball has a result block.')
-  path.resultBlock = frightenedResultBlock()
+  if (!effect || !path || path.selectionKind !== 'FIXED')
+    throw new Error('Fireball has a result block.')
+  path.results = [frightenedResultBlock()]
   effect.paths = [path]
   return {
     ...spell,

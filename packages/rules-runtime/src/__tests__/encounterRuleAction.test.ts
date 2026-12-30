@@ -495,7 +495,7 @@ describe('a rule’s failed-save action (ATTACK-16.T1c2b)', () => {
     const [path] = raisedEffects[0]!.paths
     if (path?.selectionKind !== 'ROLL_TABLE') throw new Error('Expected a roll table.')
     expect(path).toMatchObject({ rollTableKind: 'RANGE', dieConfig: '1d10' })
-    expect(path.rows.map(({ rollRange }) => rollRange)).toEqual([
+    expect(path.results.map(({ rollRange }) => rollRange)).toEqual([
       [1, 1],
       [2, 3],
       [4, 5],
@@ -503,9 +503,9 @@ describe('a rule’s failed-save action (ATTACK-16.T1c2b)', () => {
       [8, 10]
     ])
     expect(
-      path.rows.map((row) =>
+      path.results.map((row) =>
         row.resolutionKind === 'RESULT'
-          ? row.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+          ? row.resultBlocks[0].outcomes.map(({ effectKind }) => effectKind)
           : row.resolutionKind
       )
     ).toEqual([

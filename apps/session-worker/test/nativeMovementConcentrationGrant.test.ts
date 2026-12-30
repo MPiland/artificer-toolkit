@@ -46,7 +46,7 @@ const reactionWard: ClassFeature = (() => {
     effect.invocation.kind !== 'ACTION' ||
     effect.invocation.triggerCode === 'CHECK' ||
     !hit ||
-    !('resultBlock' in hit)
+    hit.selectionKind !== 'FIXED'
   )
     throw new Error('The SRD Wolf Bite is missing.')
   return {

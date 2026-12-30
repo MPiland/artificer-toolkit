@@ -95,14 +95,14 @@ function oneDamageBite(save?: { ability: 'CONSTITUTION'; poison: boolean }) {
     ...structuredClone(wolfBiteEffect!),
     invocation,
     paths: wolfBiteEffect!.paths?.slice(0, 1).map((path) => {
-      if (!('resultBlock' in path)) return path
+      if (path.selectionKind !== 'FIXED') return path
       return {
         ...path,
         pathCode: save ? ('ON_SAVE_FAIL' as const) : ('ON_USE' as const),
         results: [
           {
-            ...path.resultBlock,
-            outcomes: path.resultBlock.outcomes.map((outcome) => {
+            ...path.results[0],
+            outcomes: path.results[0].outcomes.map((outcome) => {
               if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
                 throw new Error('Expected Bite damage.')
               return {

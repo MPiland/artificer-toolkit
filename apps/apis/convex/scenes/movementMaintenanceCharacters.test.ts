@@ -150,18 +150,18 @@ async function setup() {
           paths: effect.paths
             ?.filter(
               (path) =>
-                'resultBlock' in path &&
-                path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
+                path.selectionKind === 'FIXED' &&
+                path.results[0].outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
             )
             .slice(0, 1)
             .map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
                     pathCode: 'ON_SAVE_FAIL' as const,
                     results: [
                       {
-                        ...path.resultBlock,
+                        ...path.results[0],
                         id: crypto.randomUUID(),
                         maintenanceDefinitionId,
                         duration: {
@@ -170,7 +170,7 @@ async function setup() {
                           amount: 3
                         },
                         lifecycle: { recurringKind: 'START_OF_TURN' as const },
-                        outcomes: path.resultBlock.outcomes.map((outcome) =>
+                        outcomes: path.results[0].outcomes.map((outcome) =>
                           outcome.effectKind === 'DAMAGE'
                             ? {
                                 ...outcome,

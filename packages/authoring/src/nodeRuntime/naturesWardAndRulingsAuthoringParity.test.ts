@@ -53,7 +53,7 @@ function feature(record: ClassAuthored, label: string): FeatureAuthored {
 
 function manualOutcome(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }
 
 /** A homebrew ward: fire immunity, and no charm from fiends, authored as Nature's Ward is. */

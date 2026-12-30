@@ -141,7 +141,7 @@ describe("Consume Life: a KILL on the action's own failed save (SPELLS-33.T4i4b)
     for (const effect of volley.effects ?? [])
       for (const path of 'paths' in effect ? effect.paths : [])
         if (path.selectionKind === 'FIXED')
-          path.resultBlock.outcomes.push({
+          path.results[0].outcomes.push({
             id: '00000000-0000-4000-8000-00000000c0b1',
             effectKind: EFFECT_KIND.KILL
           })

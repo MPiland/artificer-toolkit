@@ -195,27 +195,29 @@ export async function setupAutomaticCharacterMovement(
           paths: effect.paths
             ?.filter(
               (path) =>
-                'resultBlock' in path &&
-                path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
+                path.selectionKind === 'FIXED' &&
+                path.results[0].outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
             )
             .map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
-                    resultBlock: {
-                      ...path.resultBlock,
-                      outcomes: path.resultBlock.outcomes.map((outcome) =>
-                        outcome.effectKind === 'DAMAGE'
-                          ? {
-                              ...outcome,
-                              valueKind: 'FIXED' as const,
-                              scalingKind: 'NONE' as const,
-                              bonuses: [],
-                              amount: 1
-                            }
-                          : outcome
-                      )
-                    }
+                    results: [
+                      {
+                        ...path.results[0],
+                        outcomes: path.results[0].outcomes.map((outcome) =>
+                          outcome.effectKind === 'DAMAGE'
+                            ? {
+                                ...outcome,
+                                valueKind: 'FIXED' as const,
+                                scalingKind: 'NONE' as const,
+                                bonuses: [],
+                                amount: 1
+                              }
+                            : outcome
+                        )
+                      }
+                    ]
                   }
                 : path
             )

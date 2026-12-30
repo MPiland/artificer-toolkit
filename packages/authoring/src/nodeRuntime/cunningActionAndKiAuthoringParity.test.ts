@@ -199,7 +199,7 @@ describe('Cunning Action, Fast Hands, Vanish and the Ki disciplines (SPELLS-31.T
       ({ id }) => id === ruling
     )?.paths[0]
     expect(
-      rulingPath?.selectionKind === 'FIXED' ? rulingPath.resultBlock.outcomes[0] : undefined
+      rulingPath?.selectionKind === 'FIXED' ? rulingPath.results[0].outcomes[0] : undefined
     ).toMatchObject({ effectKind: 'MANUAL_ADJUDICATION' })
   })
 

@@ -182,18 +182,20 @@ function acidBreathAuthoredHalf(): CreatureFeature {
     effects: (feature.effects ?? []).map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) => {
-        if (!('resultBlock' in path) || path.resultBlock.resultKind !== 'SINGLE') return path
+        if (path.selectionKind !== 'FIXED' || path.results[0].resultKind !== 'SINGLE') return path
         return {
           ...path,
-          resultBlock: {
-            ...path.resultBlock,
-            outcomes: path.resultBlock.outcomes.map((outcome) => {
-              if (outcome.effectKind !== 'DAMAGE' || outcome.multiplier !== 0.5) return outcome
-              const { multiplier, ...rest } = outcome
-              void multiplier
-              return { ...rest, amountKind: 'HALF' as const }
-            })
-          }
+          results: [
+            {
+              ...path.results[0],
+              outcomes: path.results[0].outcomes.map((outcome) => {
+                if (outcome.effectKind !== 'DAMAGE' || outcome.multiplier !== 0.5) return outcome
+                const { multiplier, ...rest } = outcome
+                void multiplier
+                return { ...rest, amountKind: 'HALF' as const }
+              })
+            }
+          ]
         }
       })
     }))

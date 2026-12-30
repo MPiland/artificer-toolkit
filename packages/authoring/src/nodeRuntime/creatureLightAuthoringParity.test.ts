@@ -31,7 +31,7 @@ function normalize(creature: CreatureAuthored) {
 function shedLight(creature: CreatureAuthored, label: string) {
   const feature = creature.features?.find((candidate) => candidate.label === label)
   const path = feature?.effects?.[0]?.paths[0]
-  const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (!feature || outcome?.effectKind !== 'MANIFEST' || outcome.manifestKind !== 'OBJECT')
     throw new Error(`The creature must author its ${label} as a manifested light.`)
   return { feature, outcome }

@@ -39,7 +39,7 @@ function normalize(equipment: EquipmentAuthored) {
 function polymorphShaped(): EquipmentAuthored {
   const equipment = equipmentWith(giantInsect.effects)
   const path = equipment.effects?.[0]?.paths[0]
-  const manifest = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const manifest = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (manifest?.effectKind !== 'MANIFEST' || manifest.manifestKind !== 'CREATURE')
     throw new Error('Giant Insect must author a creature form.')
   manifest.excessDamageCarriesOver = true

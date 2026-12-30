@@ -95,7 +95,7 @@ describe('the SRD Hide and Search actions compile through core options (ATTACK-1
           if (path.selectionKind !== 'FIXED') throw new Error('Expected a fixed Dash path.')
           return {
             ...path,
-            resultBlock: { ...path.resultBlock, outcomes: checkPath.resultBlock.outcomes }
+            results: [{ ...path.results[0], outcomes: checkPath.results[0].outcomes }]
           }
         })
       }
@@ -127,15 +127,17 @@ describe('the SRD Hide and Search actions compile through core options (ATTACK-1
         if (path.selectionKind !== 'FIXED') throw new Error('Expected the Hide path to be fixed.')
         return {
           ...path,
-          resultBlock: {
-            ...path.resultBlock,
-            lifecycle: {
-              endTriggers: [
-                { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ABILITY_CHECK' },
-                { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ATTACK_ROLL' }
-              ]
+          results: [
+            {
+              ...path.results[0],
+              lifecycle: {
+                endTriggers: [
+                  { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ABILITY_CHECK' },
+                  { event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ATTACK_ROLL' }
+                ]
+              }
             }
-          }
+          ]
         }
       })
     }

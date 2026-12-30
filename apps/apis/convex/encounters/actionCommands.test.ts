@@ -157,14 +157,14 @@ const creature = {
               }
             },
             paths: effect.paths?.slice(0, 1).map((path) => {
-              if (!('resultBlock' in path)) return path
+              if (path.selectionKind !== 'FIXED') return path
               return {
                 ...path,
                 pathCode: 'ON_USE' as const,
                 results: [
                   {
-                    ...path.resultBlock,
-                    outcomes: path.resultBlock.outcomes.map((outcome) => {
+                    ...path.results[0],
+                    outcomes: path.results[0].outcomes.map((outcome) => {
                       if (outcome.effectKind !== 'DAMAGE')
                         throw new Error('Expected Bite damage fixture.')
                       return {
@@ -373,8 +373,8 @@ function nativeCreature(
                 : nestedForced
                   ? {
                       paths: effect.paths?.slice(0, 1).map((path) => {
-                        if (!('resultBlock' in path)) return path
-                        const damage = path.resultBlock.outcomes.find(
+                        if (path.selectionKind !== 'FIXED') return path
+                        const damage = path.results[0].outcomes.find(
                           (outcome): outcome is Extract<typeof outcome, { effectKind: 'DAMAGE' }> =>
                             outcome.effectKind === 'DAMAGE'
                         )
@@ -386,7 +386,7 @@ function nativeCreature(
                           groupType: 'SEQUENTIAL' as const,
                           results: [
                             {
-                              ...path.resultBlock,
+                              ...path.results[0],
                               id: '00000000-0000-4000-8000-000000000094',
                               resultKind: 'SEQUENCE' as const,
                               outcomes: [
@@ -436,67 +436,71 @@ function nativeCreature(
                   : recurring
                     ? {
                         paths: effect.paths?.map((path) => {
-                          if (!('resultBlock' in path)) return path
+                          if (path.selectionKind !== 'FIXED') return path
                           const frightened = srdSystemRecord.conditionTypes.find(
                             (value) => value.code === 'FRIGHTENED'
                           )
                           if (!frightened) throw new Error('Missing frightened condition fixture.')
                           return {
                             ...path,
-                            resultBlock: {
-                              ...path.resultBlock,
-                              id: '00000000-0000-4000-8000-000000000096',
-                              duration: {
-                                id: '00000000-0000-4000-8000-000000000098',
-                                durationKind: 'ROUND' as const,
-                                amount: 2
-                              },
-                              lifecycle: { recurringKind: 'START_OF_TURN' as const },
-                              outcomes: condition
-                                ? [
-                                    {
-                                      id: '00000000-0000-4000-8000-0000000000aa',
-                                      effectKind: 'CONDITION' as const,
-                                      conditionId: frightened.id
-                                    }
-                                  ]
-                                : [
-                                    {
-                                      id: '00000000-0000-4000-8000-000000000097',
-                                      effectKind: 'HEAL' as const,
-                                      valueKind: 'FIXED' as const,
-                                      scalingKind: 'NONE' as const,
-                                      amount: 1
-                                    }
-                                  ]
-                            }
+                            results: [
+                              {
+                                ...path.results[0],
+                                id: '00000000-0000-4000-8000-000000000096',
+                                duration: {
+                                  id: '00000000-0000-4000-8000-000000000098',
+                                  durationKind: 'ROUND' as const,
+                                  amount: 2
+                                },
+                                lifecycle: { recurringKind: 'START_OF_TURN' as const },
+                                outcomes: condition
+                                  ? [
+                                      {
+                                        id: '00000000-0000-4000-8000-0000000000aa',
+                                        effectKind: 'CONDITION' as const,
+                                        conditionId: frightened.id
+                                      }
+                                    ]
+                                  : [
+                                      {
+                                        id: '00000000-0000-4000-8000-000000000097',
+                                        effectKind: 'HEAL' as const,
+                                        valueKind: 'FIXED' as const,
+                                        scalingKind: 'NONE' as const,
+                                        amount: 1
+                                      }
+                                    ]
+                              }
+                            ]
                           }
                         })
                       }
                     : phased
                       ? {
                           paths: effect.paths?.slice(0, 1).map((path) =>
-                            'resultBlock' in path
+                            path.selectionKind === 'FIXED'
                               ? {
                                   ...path,
                                   pathCode: 'ON_HIT' as const,
-                                  resultBlock: outcomeDice
-                                    ? {
-                                        ...path.resultBlock,
-                                        outcomes: path.resultBlock.outcomes.map((outcome) => {
-                                          if (outcome.effectKind !== 'DAMAGE')
-                                            throw new Error('Expected Bite damage.')
-                                          return {
-                                            id: outcome.id,
-                                            effectKind: 'DAMAGE' as const,
-                                            damageTypeId: outcome.damageTypeId,
-                                            valueKind: 'DICE' as const,
-                                            scalingKind: 'NONE' as const,
-                                            diceConfig: '1d6'
-                                          }
-                                        })
-                                      }
-                                    : path.resultBlock
+                                  results: [
+                                    outcomeDice
+                                      ? {
+                                          ...path.results[0],
+                                          outcomes: path.results[0].outcomes.map((outcome) => {
+                                            if (outcome.effectKind !== 'DAMAGE')
+                                              throw new Error('Expected Bite damage.')
+                                            return {
+                                              id: outcome.id,
+                                              effectKind: 'DAMAGE' as const,
+                                              damageTypeId: outcome.damageTypeId,
+                                              valueKind: 'DICE' as const,
+                                              scalingKind: 'NONE' as const,
+                                              diceConfig: '1d6'
+                                            }
+                                          })
+                                        }
+                                      : path.results[0]
+                                  ]
                                 }
                               : path
                           )

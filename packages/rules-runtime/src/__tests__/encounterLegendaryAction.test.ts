@@ -1427,9 +1427,9 @@ describe('Legendary Action turn window', () => {
     const tail = creatureFeature(ancientRedDragon, 'Tail')
     const [tailEffect] = tail.effects ?? []
     const [hitPath] = tailEffect?.paths ?? []
-    if (!tailEffect || !hitPath || !('resultBlock' in hitPath) || !hitPath.resultBlock)
+    if (!tailEffect || !hitPath || hitPath.selectionKind !== 'FIXED' || !hitPath.results[0])
       throw new Error('Expected the Tail hit path.')
-    const { resultBlock } = hitPath
+    const [resultBlock] = hitPath.results
     const stunningTail = {
       ...tail,
       effects: [
@@ -1438,16 +1438,18 @@ describe('Legendary Action turn window', () => {
           paths: [
             {
               ...hitPath,
-              resultBlock: {
-                ...resultBlock,
-                outcomes: [
-                  {
-                    id: '00000000-0000-4000-8000-00000000b031',
-                    effectKind: 'CONDITION' as const,
-                    conditionId: srdCondition('Stunned')
-                  }
-                ]
-              }
+              results: [
+                {
+                  ...resultBlock,
+                  outcomes: [
+                    {
+                      id: '00000000-0000-4000-8000-00000000b031',
+                      effectKind: 'CONDITION' as const,
+                      conditionId: srdCondition('Stunned')
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

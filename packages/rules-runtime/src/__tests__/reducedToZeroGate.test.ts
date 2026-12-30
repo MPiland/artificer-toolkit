@@ -32,8 +32,8 @@ function gatedVolley(followUp: OutcomeAuthored, damageOutcomeId: string): Creatu
   for (const effect of volley.effects ?? [])
     for (const path of 'paths' in effect ? effect.paths : [])
       if (path.selectionKind === 'FIXED') {
-        path.resultBlock.gate = { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId }
-        path.resultBlock.outcomes.push(followUp)
+        path.results[0].gate = { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId }
+        path.results[0].outcomes.push(followUp)
       }
   return volley
 }

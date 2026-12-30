@@ -47,14 +47,14 @@ function wolfWithBite(rewrite: (bite: Feature) => Feature): CreatureAuthored {
 
 /** The Bite's first path, dealing exactly one point of damage under `pathCode`. */
 function oneDamagePath(path: Path, pathCode: 'ON_USE' | 'ON_HIT'): Path {
-  if (!('resultBlock' in path)) return path
+  if (path.selectionKind !== 'FIXED') return path
   return {
     ...path,
     pathCode,
     results: [
       {
-        ...path.resultBlock,
-        outcomes: path.resultBlock.outcomes.map((outcome) => {
+        ...path.results[0]!,
+        outcomes: path.results[0]!.outcomes.map((outcome) => {
           if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
             throw new Error('Expected Bite damage.')
           return {
@@ -136,7 +136,7 @@ const recurringConditionWolf = wolfWithBite((bite) => ({
       targeting: { selectionKind: 'SELF' as const }
     },
     paths: effect.paths.slice(0, 1).map((path) => {
-      if (!('resultBlock' in path)) return path
+      if (path.selectionKind !== 'FIXED') return path
       const frightened = srdSystemRecord.conditionTypes.find(({ code }) => code === 'FRIGHTENED')
       if (!frightened) throw new Error('Missing frightened condition fixture.')
       return {
@@ -144,7 +144,7 @@ const recurringConditionWolf = wolfWithBite((bite) => ({
         pathCode: 'ON_USE' as const,
         results: [
           {
-            ...path.resultBlock,
+            ...path.results[0]!,
             id: '00000000-0000-4000-8000-000000000096',
             duration: {
               id: '00000000-0000-4000-8000-000000000098',

@@ -143,14 +143,14 @@ export function biteWolf(
                     })
               },
               paths: effect.paths.slice(0, 1).map((path) => {
-                if (!('resultBlock' in path)) return path
+                if (path.selectionKind !== 'FIXED') return path
                 return {
                   ...path,
                   pathCode: bite === 'ATTACK' ? ('ON_HIT' as const) : ('ON_SAVE_FAIL' as const),
                   results: [
                     {
-                      ...path.resultBlock,
-                      outcomes: path.resultBlock.outcomes.map((outcome) => {
+                      ...path.results[0]!,
+                      outcomes: path.results[0]!.outcomes.map((outcome) => {
                         if (outcome.effectKind !== 'DAMAGE')
                           throw new Error('Expected Bite damage.')
                         return {
@@ -345,7 +345,7 @@ export function frightenOnFailedSave(base: CreatureAuthored): CreatureAuthored {
             effects: feature.effects?.map((effect) => ({
               ...effect,
               paths: effect.paths.slice(0, 1).map((path) => {
-                if (!('resultBlock' in path)) return path
+                if (path.selectionKind !== 'FIXED') return path
                 return {
                   id: path.id,
                   order: path.order,
@@ -419,7 +419,7 @@ export function forceOnFailedSave(
             effects: feature.effects?.map((effect) => ({
               ...effect,
               paths: effect.paths.slice(0, 1).map((path) => {
-                if (!('resultBlock' in path)) return path
+                if (path.selectionKind !== 'FIXED') return path
                 return {
                   id: path.id,
                   order: path.order,

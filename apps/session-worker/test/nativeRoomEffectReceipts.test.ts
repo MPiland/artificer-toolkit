@@ -71,14 +71,14 @@ const chargedBite = withBite(plainWolf, (bite) => ({
       resourceUse: { chargeId: CHARGE_ID, cost: 1 }
     },
     paths: effect.paths.slice(0, 1).map((path) => {
-      if (!('resultBlock' in path)) return path
+      if (path.selectionKind !== 'FIXED') return path
       return {
         ...path,
         pathCode: 'ON_USE' as const,
         results: [
           {
-            ...path.resultBlock,
-            outcomes: path.resultBlock.outcomes.map((outcome) => {
+            ...path.results[0]!,
+            outcomes: path.results[0]!.outcomes.map((outcome) => {
               if (outcome.effectKind !== 'DAMAGE' || outcome.damageTypeId === undefined)
                 throw new Error('Expected Bite damage.')
               return {
@@ -109,13 +109,13 @@ const recurringHealBite = withBite(plainWolf, (bite) => ({
       targeting: { selectionKind: 'SELF' as const }
     },
     paths: effect.paths.slice(0, 1).map((path) => {
-      if (!('resultBlock' in path)) return path
+      if (path.selectionKind !== 'FIXED') return path
       return {
         ...path,
         pathCode: 'ON_USE' as const,
         results: [
           {
-            ...path.resultBlock,
+            ...path.results[0]!,
             id: '00000000-0000-4000-8000-0000000007c1',
             duration: {
               id: '00000000-0000-4000-8000-0000000007c2',
@@ -145,7 +145,7 @@ const frighteningBite = withBite(biteWolf('SAVE'), (bite) => ({
   effects: bite.effects?.map((effect) => ({
     ...effect,
     paths: effect.paths.slice(0, 1).map((path) => {
-      if (!('resultBlock' in path)) return path
+      if (path.selectionKind !== 'FIXED') return path
       return {
         id: path.id,
         order: path.order,
@@ -203,29 +203,31 @@ const bindingBite = withBite(biteWolf('ATTACK', { reachFeet: 5 }), (bite) => ({
   effects: bite.effects?.map((effect) => ({
     ...effect,
     paths: effect.paths.map((path) =>
-      !('resultBlock' in path)
+      path.selectionKind !== 'FIXED'
         ? path
         : {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              outcomes: [
-                {
-                  id: '00000000-0000-4000-8000-0000000007c8',
-                  effectKind: 'ACTOR_RELATIONSHIP' as const,
-                  heldAtOnce: 1,
-                  modules: [
-                    {
-                      id: '00000000-0000-4000-8000-0000000007c9',
-                      order: 1,
-                      kind: 'TARGET_SIZE_RANGE' as const,
-                      sizeRange: { maximumSizeCode: 'MEDIUM' as const }
-                    }
-                  ],
-                  conditions: []
-                }
-              ]
-            }
+            results: [
+              {
+                ...path.results[0]!,
+                outcomes: [
+                  {
+                    id: '00000000-0000-4000-8000-0000000007c8',
+                    effectKind: 'ACTOR_RELATIONSHIP' as const,
+                    heldAtOnce: 1,
+                    modules: [
+                      {
+                        id: '00000000-0000-4000-8000-0000000007c9',
+                        order: 1,
+                        kind: 'TARGET_SIZE_RANGE' as const,
+                        sizeRange: { maximumSizeCode: 'MEDIUM' as const }
+                      }
+                    ],
+                    conditions: []
+                  }
+                ]
+              }
+            ]
           }
     )
   }))

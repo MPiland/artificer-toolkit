@@ -35,9 +35,7 @@ function featureOutcomes(creature: CreatureAuthored, label: string) {
   const feature = creature.features?.find((candidate) => candidate.label === label)
   if (!feature) throw new Error(`The creature must author ${label}.`)
   return (feature.effects ?? []).flatMap((effect) =>
-    effect.paths.flatMap((path) =>
-      path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
-    )
+    effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
   )
 }
 

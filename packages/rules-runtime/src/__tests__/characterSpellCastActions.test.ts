@@ -224,7 +224,7 @@ function healWithRows(
 ): SpellAuthored {
   const authored = structuredClone(CURE_WOUNDS)
   const path = authored.effects?.[0]?.paths?.[0]
-  const outcome = path && 'resultBlock' in path ? path.resultBlock.outcomes?.[0] : undefined
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes?.[0] : undefined
   if (outcome?.effectKind !== 'HEAL' || outcome.valueKind !== 'DICE' || !('levels' in outcome))
     throw new Error('Cure Wounds heals with scaling dice.')
   outcome.levels = rows.map(([level, order, diceConfig], index) => ({
@@ -248,10 +248,10 @@ const FIRE_TYPE_ID = SRD_DAMAGE_TYPES.find(({ code }) => code === 'FIRE')!.id
 const SCORCHED_INVISIBILITY = (() => {
   const authored = structuredClone(INVISIBILITY)
   const path = authored.effects?.[0]?.paths?.[0]
-  if (!path || !('resultBlock' in path) || !path.resultBlock.lifecycle)
+  if (path?.selectionKind !== 'FIXED' || !path.results[0].lifecycle)
     throw new Error('Invisibility ends through its authored lifecycle.')
-  path.resultBlock.lifecycle.endTriggers = [
-    ...(path.resultBlock.lifecycle.endTriggers ?? []),
+  path.results[0].lifecycle.endTriggers = [
+    ...(path.results[0].lifecycle.endTriggers ?? []),
     { event: 'ACTION_TRAIT', trait: 'SPELL_CAST', against: 'ENEMY' },
     { event: 'DAMAGE_TAKEN', by: 'SOURCE_SIDE', damageTypeIds: [FIRE_TYPE_ID, FIRE_TYPE_ID] },
     { event: 'ACTION_TRAIT', trait: 'ATTACK_ROLL', against: 'ENEMY' },
@@ -268,7 +268,7 @@ const conditionId = (code: string) => SRD_CONDITION_TYPES.find((entry) => entry.
 const WATCHFUL_MIASMA: SpellAuthored = (() => {
   const authored = structuredClone(HOLD_PERSON)
   const path = authored.effects?.[0]?.paths?.[0]
-  const [condition, save] = path && 'resultBlock' in path ? (path.resultBlock.outcomes ?? []) : []
+  const [condition, save] = path?.selectionKind === 'FIXED' ? (path.results[0].outcomes ?? []) : []
   if (condition?.effectKind !== 'CONDITION' || save?.effectKind !== 'FOLLOW_UP_SAVE')
     throw new Error('Hold Person fails into a condition and a repeat save.')
   condition.conditionId = conditionId('POISONED')!
@@ -291,7 +291,7 @@ const WATCHFUL_MIASMA: SpellAuthored = (() => {
 const DAMAGE_REPEATED_HOLD: SpellAuthored = (() => {
   const authored = structuredClone(HOLD_PERSON)
   const path = authored.effects?.[0]?.paths?.[0]
-  const save = path && 'resultBlock' in path ? path.resultBlock.outcomes?.[1] : undefined
+  const save = path?.selectionKind === 'FIXED' ? path.results[0].outcomes?.[1] : undefined
   if (save?.effectKind !== 'FOLLOW_UP_SAVE') throw new Error('Hold Person repeats a save.')
   save.repeatTriggers = [
     { kind: 'DAMAGE_TAKEN', by: 'SOURCE_SIDE', damageTypeIds: [FIRE_TYPE_ID, FIRE_TYPE_ID] },
@@ -1758,8 +1758,8 @@ describe('a layered zone authored from core options (QUALITY-15.T3v1, D223)', ()
     const banded = layeredZoneSpell()
     const path = banded.effects?.[0]?.paths[0]
     if (path?.selectionKind !== 'CHOICE') throw new Error('The wall must offer its forms.')
-    for (const { resultBlock } of path.options)
-      for (const outcome of resultBlock.outcomes) {
+    for (const { resultBlocks } of path.results)
+      for (const outcome of resultBlocks[0].outcomes) {
         const second =
           outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'ZONE'
             ? outcome.components?.[1]
@@ -1785,8 +1785,8 @@ describe('a layered zone authored from core options (QUALITY-15.T3v1, D223)', ()
     const regrowing = layeredZoneSpell()
     const path = regrowing.effects?.[0]?.paths[0]
     if (path?.selectionKind !== 'CHOICE') throw new Error('The wall must offer its forms.')
-    for (const { resultBlock } of path.options)
-      for (const outcome of resultBlock.outcomes)
+    for (const { resultBlocks } of path.results)
+      for (const outcome of resultBlocks[0].outcomes)
         if (outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'ZONE')
           delete outcome.destroyedComponentsRemainDestroyed
     expect(compiledCastEntry(regrowing)).toBeNull()
@@ -1830,8 +1830,8 @@ describe('a layered zone authored from core options (QUALITY-15.T3v1, D223)', ()
     const spendsOnly = layeredZoneSpell()
     const path = spendsOnly.effects?.[0]?.paths[0]
     if (path?.selectionKind !== 'CHOICE') throw new Error('The wall must offer its forms.')
-    for (const { resultBlock } of path.options)
-      for (const outcome of resultBlock.outcomes)
+    for (const { resultBlocks } of path.results)
+      for (const outcome of resultBlocks[0].outcomes)
         if (outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'ZONE')
           outcome.invalidPlacementConsumesInvocation = true
     expect(compiledCastEntry(spendsOnly)).toBeNull()
@@ -1839,8 +1839,8 @@ describe('a layered zone authored from core options (QUALITY-15.T3v1, D223)', ()
     const onCaster = withOccupiedPlacement(layeredZoneSpell(), false)
     const casterPath = onCaster.effects?.[0]?.paths[0]
     if (casterPath?.selectionKind !== 'CHOICE') throw new Error('The wall must offer its forms.')
-    for (const { resultBlock } of casterPath.options)
-      for (const outcome of resultBlock.outcomes)
+    for (const { resultBlocks } of casterPath.results)
+      for (const outcome of resultBlocks[0].outcomes)
         if (outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'ZONE')
           outcome.attachmentKind = 'SOURCE'
     expect(compiledCastEntry(onCaster)).toBeNull()
@@ -2162,8 +2162,8 @@ describe('a wall cast as a straight wall or a ring (SPELLS-4.T1b, D154)', () => 
     const authored = structuredClone(WALL_OF_FIRE)
     const path = authored.effects?.[0]?.paths[0]
     if (path?.selectionKind !== 'CHOICE') throw new Error('Wall of Fire must offer its zones.')
-    for (const { resultBlock } of path.options)
-      for (const outcome of resultBlock.outcomes) {
+    for (const { resultBlocks } of path.results)
+      for (const outcome of resultBlocks[0].outcomes) {
         if (!('components' in outcome)) continue
         const [wall, band] = outcome.components ?? []
         if (!wall || !band) throw new Error('Each Wall of Fire zone must author its wall and band.')
@@ -2606,9 +2606,9 @@ describe('the save each creature in the area makes as a zone appears (SPELLS-4.T
   it('refuses a zone with components whose appear save holds its condition', () => {
     const grease = structuredClone(spell('Grease'))
     const failure = grease.effects?.[0]?.paths?.find(({ pathCode }) => pathCode === 'ON_SAVE_FAIL')
-    if (!failure || !('resultBlock' in failure) || !failure.resultBlock)
+    if (failure?.selectionKind !== 'FIXED' || !failure.results[0])
       throw new Error('Grease must author its appear save.')
-    failure.resultBlock.lifecycle = { heldBySource: true }
+    failure.results[0].lifecycle = { heldBySource: true }
 
     expect(compiledCast(grease)).toBeNull()
   })
@@ -2687,18 +2687,22 @@ function withRulingsAsGrants(authored: SpellAuthored): SpellAuthored {
       ...effect,
       paths: effect.paths.map((path) => {
         if (path.selectionKind !== 'FIXED') return path
-        const grant = path.resultBlock.outcomes.find(
+        const grant = path.results[0].outcomes.find(
           (outcome) => outcome.effectKind === 'APPLY_GRANT'
         )
         if (!grant) throw new Error('Expected a grant.')
         return {
           ...path,
-          resultBlock: {
-            ...path.resultBlock,
-            outcomes: path.resultBlock.outcomes.map((outcome) =>
-              outcome.effectKind === 'MANUAL_ADJUDICATION' ? { ...grant, id: outcome.id } : outcome
-            )
-          }
+          results: [
+            {
+              ...path.results[0],
+              outcomes: path.results[0].outcomes.map((outcome) =>
+                outcome.effectKind === 'MANUAL_ADJUDICATION'
+                  ? { ...grant, id: outcome.id }
+                  : outcome
+              )
+            }
+          ]
         }
       })
     }))
@@ -2766,17 +2770,19 @@ const mindBlankForRounds = (rounds: number): SpellAuthored => ({
   effects: MIND_BLANK.effects?.map((effect) => ({
     ...effect,
     paths: effect.paths.map((path) =>
-      path.selectionKind === 'FIXED' && path.resultBlock.duration
+      path.selectionKind === 'FIXED' && path.results[0].duration
         ? {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              duration: {
-                ...path.resultBlock.duration,
-                durationKind: 'ROUND' as const,
-                amount: rounds
+            results: [
+              {
+                ...path.results[0],
+                duration: {
+                  ...path.results[0].duration,
+                  durationKind: 'ROUND' as const,
+                  amount: rounds
+                }
               }
-            }
+            ]
           }
         : path
     )
@@ -3248,7 +3254,7 @@ describe('a zone that acts per distance moved inside it (SPELLS-4.T1h, D156)', (
   /** The first zone component the spell authors, which a changed copy may edit in place. */
   const firstComponent = (authored: SpellAuthored): ManifestComponentAuthored => {
     const outcome = authored.effects?.[0]?.paths?.flatMap((path) =>
-      'resultBlock' in path && path.resultBlock ? path.resultBlock.outcomes : []
+      path.selectionKind === 'FIXED' && path.results[0] ? path.results[0].outcomes : []
     )[0]
     const component = outcome && 'components' in outcome ? outcome.components?.[0] : undefined
     if (!component) throw new Error(`${authored.label} must author a zone component.`)
@@ -3415,9 +3421,9 @@ describe('a zone that acts per distance moved inside it (SPELLS-4.T1h, D156)', (
     // only the save stands beside the option.
     const thorns = (perDistanceMoved: boolean) => {
       const copy = structuredClone(WALL_OF_THORNS)
-      const choice = copy.effects?.[0]?.paths?.find((path) => 'options' in path)
-      for (const option of choice && 'options' in choice ? (choice.options ?? []) : []) {
-        const [outcome] = option.resultBlock?.outcomes ?? []
+      const choice = copy.effects?.[0]?.paths?.find((path) => path.selectionKind === 'CHOICE')
+      for (const option of choice?.selectionKind === 'CHOICE' ? (choice.results ?? []) : []) {
+        const [outcome] = option.resultBlocks[0]?.outcomes ?? []
         const component = outcome && 'components' in outcome ? outcome.components?.[0] : undefined
         if (!component) throw new Error('Wall of Thorns must author its thorns.')
         component.interactionKinds = ['ENTER_OR_PASS_THROUGH']
@@ -3437,7 +3443,7 @@ describe('the creature a summon spell conjures (SPELLS-4.T2v2a2a)', () => {
     const authored = spell('Arcane Hand')
     const cast = compiledCast(authored)
     const path = authored.effects?.[0]?.paths[0]
-    const manifest = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+    const manifest = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
     if (manifest?.effectKind !== 'MANIFEST' || manifest.manifestKind !== 'SUMMON')
       throw new Error('The spell must author a summon.')
 
@@ -3465,8 +3471,8 @@ describe('the creature a summon spell conjures (SPELLS-4.T2v2a2a)', () => {
       if (!attack || path?.selectionKind !== 'FIXED') throw new Error('The spells must author.')
       // Only the hand itself: its own fist and carrier give way to the homebrew attack.
       authored.effects = [authored.effects![0]!, { ...attack, order: 2 }]
-      path.resultBlock.outcomes = path.resultBlock.outcomes.slice(0, 1)
-      path.resultBlock.lifecycle = {
+      path.results[0].outcomes = path.results[0].outcomes.slice(0, 1)
+      path.results[0].lifecycle = {
         effectOffers: [
           {
             kind: 'REPEAT_SOURCE_PATH',
@@ -3478,12 +3484,12 @@ describe('the creature a summon spell conjures (SPELLS-4.T2v2a2a)', () => {
           }
         ]
       }
-      path.resultBlock.outcomes.push({
+      path.results[0].outcomes.push({
         id: testUuid(0xa3a1),
         effectKind: 'APPLY_GRANT',
         grants: {}
       })
-      edit?.(path.resultBlock)
+      edit?.(path.results[0])
       return authored
     }
     const cast = compiledCast(conjuring())
@@ -3618,7 +3624,7 @@ describe('the creature a summon spell conjures (SPELLS-4.T2v2a2a)', () => {
     /** The spell's first summon outcome, as authored. */
     const summonOutcome = (authored: SpellAuthored) => {
       const path = authored.effects?.[0]?.paths[0]
-      const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (outcome?.effectKind !== 'MANIFEST' || outcome.manifestKind !== 'SUMMON')
         throw new Error(`${authored.label} must author its summon.`)
       return outcome

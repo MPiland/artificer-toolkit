@@ -101,7 +101,7 @@ const CASES: ReadonlyArray<{
       const record = structuredClone(lifeDomainCleric)
       for (const effect of feature(record, 'Divine Strike').effects ?? []) {
         const path = effect.paths[0]
-        const damage = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+        const damage = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
         if (damage?.effectKind !== 'DAMAGE' || !('levels' in damage) || !damage.levels)
           throw new Error('Divine Strike must author level-scaled damage.')
         damage.damageTypeId = fire
@@ -195,7 +195,7 @@ const CASES: ReadonlyArray<{
       const path = effect?.paths[0]
       if (path?.selectionKind !== 'FIXED')
         throw new Error('Gaze of Two Minds must author a fixed self path.')
-      path.resultBlock.outcomes = path.resultBlock.outcomes.slice(0, 1)
+      path.results[0].outcomes = path.results[0].outcomes.slice(0, 1)
       return record
     }
   },
@@ -246,7 +246,7 @@ const CASES: ReadonlyArray<{
       const record = structuredClone(hunterConclave)
       for (const effect of option(record, "Hunter's Prey", 'Colossus Slayer').effects ?? []) {
         const path = effect.paths[0]
-        const damage = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+        const damage = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
         const condition = path?.restrictions?.groups[0]?.contexts[0]?.conditions?.[0]
         if (
           damage?.effectKind !== 'DAMAGE' ||
@@ -281,7 +281,7 @@ const CASES: ReadonlyArray<{
       const record = structuredClone(oathOfDevotion)
       const [effect] = feature(record, 'Channel Divinity: Sacred Weapon').effects ?? []
       const path = effect?.paths[0]
-      const grant = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const grant = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       const [bonus] = grant?.effectKind === 'APPLY_GRANT' ? (grant.grants?.modifiers ?? []) : []
       if (
         bonus?.modifierKind !== 'BONUS' ||
@@ -368,7 +368,7 @@ const CASES: ReadonlyArray<{
     variant: () => {
       const variant = structuredClone(record)
       const path = feature(variant, label).effects?.[0]?.paths[0]
-      const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (outcome?.effectKind !== 'RESTORE_RESOURCE')
         throw new Error(`${label} must author a resource restore.`)
       // A homebrew variant that restores more, and also when one use is left.
@@ -383,7 +383,7 @@ const CASES: ReadonlyArray<{
     variant: () => {
       const variant = structuredClone(thiefRoguishArchetype)
       const path = feature(variant, "Thief's Reflexes").effects?.[0]?.paths[0]
-      const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (outcome?.effectKind !== 'MANUAL_ADJUDICATION')
         throw new Error("Thief's Reflexes must author a manual adjudication.")
       outcome.reasonCode = 'GM_CHOICE'
@@ -397,11 +397,11 @@ const CASES: ReadonlyArray<{
     variant: () => {
       const variant = structuredClone(draconicBloodlineOrigin)
       const path = feature(variant, 'Dragon Wings').effects?.[0]?.paths[0]
-      if (path?.selectionKind !== 'FIXED' || path.resultBlock.duration === undefined)
+      if (path?.selectionKind !== 'FIXED' || path.results[0].duration === undefined)
         throw new Error('Dragon Wings must author a fixed result with a duration.')
       // A homebrew variant whose wings last an hour.
-      path.resultBlock.duration = {
-        id: path.resultBlock.duration.id,
+      path.results[0].duration = {
+        id: path.results[0].duration.id,
         durationKind: 'HOUR',
         amount: 1
       }
@@ -419,7 +419,7 @@ const CASES: ReadonlyArray<{
     variant: () => {
       const variant = structuredClone(record)
       const path = feature(variant, label).effects?.[0]?.paths[0]
-      const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (outcome?.effectKind !== 'MANUAL_ADJUDICATION')
         throw new Error(`${label} must author a manual adjudication.`)
       outcome.reasonCode = 'GM_CHOICE'
@@ -480,7 +480,7 @@ const CASES: ReadonlyArray<{
       const variant = structuredClone(record)
       const [effect] = feature(variant, label).effects ?? []
       const path = effect?.paths[0]
-      const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (
         effect?.invocation.kind !== 'ACTION' ||
         !effect.invocation.resourceUse ||
@@ -504,7 +504,7 @@ const CASES: ReadonlyArray<{
     variant: () => {
       const variant = structuredClone(record)
       const path = feature(variant, label).effects?.[0]?.paths[0]
-      const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (outcome?.effectKind !== 'SPELL_SLOT_EXCHANGE' || outcome.mode !== 'RECOVER_SLOTS')
         throw new Error(`${label} must author a spell slot recovery.`)
       // A homebrew variant that recovers a third of the class level, up to 4th-level slots.
@@ -520,7 +520,7 @@ const CASES: ReadonlyArray<{
       const variant = structuredClone(sorcerer)
       const outcomes = (feature(variant, 'Font of Magic').effects ?? []).map((effect) => {
         const path = effect.paths[0]
-        return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+        return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       })
       const [toPool, toSlot] = outcomes
       if (
@@ -550,7 +550,7 @@ const CASES: ReadonlyArray<{
     variant: () => {
       const variant = structuredClone(record)
       const path = feature(variant, label).effects?.[0]?.paths[0]
-      const outcome = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+      const outcome = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
       if (outcome?.effectKind !== 'MANUAL_ADJUDICATION')
         throw new Error(`${label} must author a GM ruling.`)
       outcome.instructions = 'The table decides what this feature restores.'

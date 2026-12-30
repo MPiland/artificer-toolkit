@@ -429,24 +429,26 @@ describe('room reaction to a hit (REACTION-4.4)', () => {
               effects: feature.effects?.map((effect) => ({
                 ...effect,
                 paths: effect.paths.map((path) =>
-                  'resultBlock' in path
+                  path.selectionKind === 'FIXED'
                     ? {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) => {
-                            if (outcome.effectKind !== 'DAMAGE')
-                              throw new Error('Expected Bite damage.')
-                            return {
-                              id: outcome.id,
-                              effectKind: 'DAMAGE' as const,
-                              damageTypeId: outcome.damageTypeId,
-                              valueKind: 'DICE' as const,
-                              scalingKind: 'NONE' as const,
-                              diceConfig: '1d4'
-                            }
-                          })
-                        }
+                        results: [
+                          {
+                            ...path.results[0]!,
+                            outcomes: path.results[0]!.outcomes.map((outcome) => {
+                              if (outcome.effectKind !== 'DAMAGE')
+                                throw new Error('Expected Bite damage.')
+                              return {
+                                id: outcome.id,
+                                effectKind: 'DAMAGE' as const,
+                                damageTypeId: outcome.damageTypeId,
+                                valueKind: 'DICE' as const,
+                                scalingKind: 'NONE' as const,
+                                diceConfig: '1d4'
+                              }
+                            })
+                          }
+                        ]
                       }
                     : path
                 )
@@ -703,11 +705,11 @@ describe('room reaction to a hit (REACTION-4.4)', () => {
 const wardingFlash = (() => {
   const spell = structuredClone(shield)
   const result = spell.effects![0]!.paths![0]! as {
-    resultBlock: {
+    results: {
       outcomes: { grants: { modifiers: { payload: { amount: number } }[] } }[]
-    }
+    }[]
   }
-  result.resultBlock.outcomes[0]!.grants.modifiers[0]!.payload.amount = 3
+  result.results[0]!.outcomes[0]!.grants.modifiers[0]!.payload.amount = 3
   return { ...spell, id: testUuid(0x7d3), label: 'Warding Flash' }
 })()
 
@@ -722,23 +724,26 @@ const secondBreath = (() => {
       {
         ...reaction!,
         paths: reaction!.paths!.map((path) =>
-          !('resultBlock' in path)
+          path.selectionKind !== 'FIXED'
             ? path
             : {
                 ...path,
-                resultBlock: {
-                  id: path.resultBlock.id,
-                  resultKind: 'SINGLE' as const,
-                  outcomes: [
-                    {
-                      id: testUuid(0x7d8),
-                      effectKind: 'HEAL' as const,
-                      valueKind: 'DICE' as const,
-                      scalingKind: 'NONE' as const,
-                      diceConfig: '1d4'
-                    }
-                  ]
-                }
+                results: [
+                  {
+                    id: path.results[0]!.id,
+                    order: 1,
+                    resultKind: 'SINGLE' as const,
+                    outcomes: [
+                      {
+                        id: testUuid(0x7d8),
+                        effectKind: 'HEAL' as const,
+                        valueKind: 'DICE' as const,
+                        scalingKind: 'NONE' as const,
+                        diceConfig: '1d4'
+                      }
+                    ]
+                  }
+                ]
               }
         )
       }

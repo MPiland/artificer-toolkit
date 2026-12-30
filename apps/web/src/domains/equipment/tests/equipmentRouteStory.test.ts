@@ -100,14 +100,14 @@ describe('dense equipment authoring route fixture', () => {
     }
 
     expect(
-      hitPath.options.map((option) => {
+      hitPath.results.map((option) => {
         if (!isChoiceOption(option)) {
           throw new Error('Expected Astral Tear on-hit choice options to include result blocks.')
         }
 
         return {
           label: option.label,
-          ...readDamageOutcome(option.resultBlock)
+          ...readDamageOutcome(option.resultBlocks[0])
         }
       })
     ).toEqual([
@@ -127,15 +127,16 @@ describe('dense equipment authoring route fixture', () => {
 
 type AstralTearChoiceOption = {
   label: string
-  resultBlock: unknown
+  resultBlocks: unknown[]
 }
 
 function isChoiceOption(option: unknown): option is AstralTearChoiceOption {
   return (
     isRecord(option) &&
     typeof option.label === 'string' &&
-    isRecord(option.resultBlock) &&
-    Array.isArray(option.resultBlock.outcomes)
+    Array.isArray(option.resultBlocks) &&
+    isRecord(option.resultBlocks[0]) &&
+    Array.isArray(option.resultBlocks[0].outcomes)
   )
 }
 

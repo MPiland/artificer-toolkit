@@ -541,7 +541,7 @@ function halvedOnMadeSave(diceConfig: string, change?: (outcome: Record<string, 
   return (parts: ZoneParts) => {
     diceDamage(diceConfig)(parts)
     const { behavior, savePath } = parts
-    const damage = savePath.resultBlock.outcomes.find((outcome) => outcome.effectKind === 'DAMAGE')
+    const damage = savePath.results[0].outcomes.find((outcome) => outcome.effectKind === 'DAMAGE')
     if (!damage) throw new Error('The zone must author damage.')
     const made: Record<string, unknown> = { ...structuredClone(damage), id: extraId(7) }
     Object.assign(made, { amountKind: 'HALF' })
@@ -635,7 +635,7 @@ describe('a zone whose made entry save deals half the dice (SPELLS-20 T4a)', () 
     [
       'a made save that applies a grant',
       ({ behavior, savePath }: ZoneParts) => {
-        const grant = savePath.resultBlock.outcomes.find(
+        const grant = savePath.results[0].outcomes.find(
           (outcome) => outcome.effectKind === 'APPLY_GRANT'
         )
         if (!grant) throw new Error('The zone must author a grant.')
@@ -666,7 +666,7 @@ describe('a zone whose made entry save deals half the dice (SPELLS-20 T4a)', () 
 
 /** The outcome of an effect kind the real SRD Caltrops failed save authors. */
 function caltropsOutcome(parts: ZoneParts, effectKind: 'MOVEMENT_RULE' | 'DAMAGE' | 'APPLY_GRANT') {
-  const outcome = parts.savePath.resultBlock.outcomes.find((each) => each.effectKind === effectKind)
+  const outcome = parts.savePath.results[0].outcomes.find((each) => each.effectKind === effectKind)
   if (!outcome) throw new Error(`Caltrops must author a ${effectKind} outcome.`)
   return outcome
 }
@@ -687,7 +687,7 @@ const startOfTurnZone = (...changes: ((parts: ZoneParts) => void)[]) =>
 
 /** The zone's save also has a made-save path with only `outcome`. */
 const madeSave =
-  (outcome: (parts: ZoneParts) => ZoneParts['savePath']['resultBlock']['outcomes'][number]) =>
+  (outcome: (parts: ZoneParts) => ZoneParts['savePath']['results'][number]['outcomes'][number]) =>
   (parts: ZoneParts) => {
     parts.behavior.paths.push({
       ...parts.savePath,
@@ -774,7 +774,7 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
 
   it('proposes a condition beside the damage from a proposal node of its own (SPELLS-4.T1e)', () => {
     const authored = startOfTurnZone((parts) =>
-      parts.savePath.resultBlock.outcomes.push(conditionOutcome())
+      parts.savePath.results[0].outcomes.push(conditionOutcome())
     )
     expect(equipmentAuthoredDtoSchema.safeParse(authored).success).toBe(true)
     const zone = zonePlacementOf(authored)
@@ -801,7 +801,7 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
 
   it('holds a condition on an untimed zone until its escape, with a fixed-DC check', () => {
     const authored = startOfTurnZone(failedSaveOnly(conditionOutcome()), ({ savePath }) => {
-      savePath.resultBlock.lifecycle = {
+      savePath.results[0].lifecycle = {
         heldBySource: true,
         escape: {
           activation: { code: 'ACTION', amount: 1 },
@@ -823,16 +823,16 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
     [
       'a zone-held condition on a timed zone that Concentration does not maintain',
       startOfTurnZone(failedSaveOnly(conditionOutcome()), ({ effect, savePath }) => {
-        savePath.resultBlock.lifecycle = { heldBySource: true }
+        savePath.results[0].lifecycle = { heldBySource: true }
         const [placement] = effect.paths
         if (placement?.selectionKind !== 'FIXED') throw new Error('The zone must author one path.')
-        placement.resultBlock.duration = { id: extraId(32), durationKind: 'HOUR', amount: 1 }
+        placement.results[0].duration = { id: extraId(32), durationKind: 'HOUR', amount: 1 }
       })
     ],
     [
       'a lifecycle on a condition the zone does not hold',
       startOfTurnZone(failedSaveOnly(conditionOutcome()), ({ savePath }) => {
-        savePath.resultBlock.lifecycle = {
+        savePath.results[0].lifecycle = {
           endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_LEAVING_AREA' }]
         }
       })
@@ -840,7 +840,7 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
     [
       'a zone-held condition that ends on another event',
       startOfTurnZone(failedSaveOnly(conditionOutcome()), ({ savePath }) => {
-        savePath.resultBlock.lifecycle = {
+        savePath.results[0].lifecycle = {
           heldBySource: true,
           endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_ATTACK_ROLL' }]
         }
@@ -849,7 +849,7 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
     [
       'a zone-held condition with a further lifecycle',
       startOfTurnZone(failedSaveOnly(conditionOutcome()), ({ savePath }) => {
-        savePath.resultBlock.lifecycle = {
+        savePath.results[0].lifecycle = {
           heldBySource: true,
           holderEnd: { activation: 'ACTION' }
         }
@@ -868,13 +868,13 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
     [
       'two lost Actions',
       startOfTurnZone(losesAction, (parts) =>
-        parts.savePath.resultBlock.outcomes.push(lostActionOutcome(23))
+        parts.savePath.results[0].outcomes.push(lostActionOutcome(23))
       )
     ],
     [
       'two stops',
       startOfTurnZone((parts) =>
-        parts.savePath.resultBlock.outcomes.push({
+        parts.savePath.results[0].outcomes.push({
           ...caltropsOutcome(parts, 'MOVEMENT_RULE'),
           id: extraId(24)
         })
@@ -883,7 +883,7 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
     [
       'two grants',
       startOfTurnZone((parts) =>
-        parts.savePath.resultBlock.outcomes.push({
+        parts.savePath.results[0].outcomes.push({
           ...caltropsOutcome(parts, 'APPLY_GRANT'),
           id: extraId(25)
         })
@@ -892,7 +892,7 @@ describe('a zone failure composed from core outcomes (D141, D142)', () => {
     [
       'an outcome kind the set does not hold',
       startOfTurnZone((parts) =>
-        parts.savePath.resultBlock.outcomes.push({
+        parts.savePath.results[0].outcomes.push({
           id: extraId(26),
           effectKind: 'ACTION_ECONOMY_RULE',
           ruleKind: 'MAX_ATTACKS_PER_TURN',
@@ -941,7 +941,7 @@ const PRONE_ID = conditionId('PRONE')
 /** The failed save applies `conditionId` and nothing else: no stop, damage or grant. */
 function conditionOnFailedSave(id = PRONE_ID) {
   return ({ savePath }: ZoneParts) => {
-    savePath.resultBlock.outcomes = [{ id: extraId(9), effectKind: 'CONDITION', conditionId: id }]
+    savePath.results[0].outcomes = [{ id: extraId(9), effectKind: 'CONDITION', conditionId: id }]
   }
 }
 
@@ -1118,7 +1118,7 @@ describe('a creature’s passive zone (D144)', () => {
   it('shows a passive zone the System cannot honor as unavailable, with no zone', () => {
     const mover = structuredClone(aura)
     const path = mover.effects![0]!.paths[0]!
-    const outcome = path.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+    const outcome = path.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
     if (outcome?.effectKind !== 'MANIFEST' || outcome.manifestKind !== 'ZONE')
       throw new Error('The aura is a manifest zone.')
     // A fully-within rule on a zone a mover enters, which acts only at turn boundaries.
@@ -1267,17 +1267,17 @@ describe('a zone the System cannot honor in full stays manual', () => {
     [
       'two damage outcomes',
       ({ savePath }) => {
-        const damage = savePath.resultBlock.outcomes.find(
+        const damage = savePath.results[0].outcomes.find(
           (outcome) => outcome.effectKind === 'DAMAGE'
         )
         if (!damage) throw new Error('The zone must author damage.')
-        savePath.resultBlock.outcomes.push({ ...damage, id: extraId(4) })
+        savePath.results[0].outcomes.push({ ...damage, id: extraId(4) })
       }
     ],
     [
       'a grant that ends on an attack roll, which the Encounter never reads for a grant',
       ({ savePath }) => {
-        savePath.resultBlock.lifecycle = {
+        savePath.results[0].lifecycle = {
           endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_ATTACK_ROLL' }]
         }
       }
@@ -1285,7 +1285,7 @@ describe('a zone the System cannot honor in full stays manual', () => {
     [
       'a grant that ends on casting a spell, which the Encounter never reads for a grant',
       ({ savePath }) => {
-        savePath.resultBlock.lifecycle = {
+        savePath.results[0].lifecycle = {
           endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CAST_SPELL' }]
         }
       }
@@ -1306,10 +1306,10 @@ describe('a zone the System cannot honor in full stays manual', () => {
     [
       'a zone outcome with no save that stops the mover',
       (parts) => {
-        const stop = parts.savePath.resultBlock.outcomes[0]!
+        const stop = parts.savePath.results[0].outcomes[0]!
         diceDamage('2d6')(parts)
         noSave()(parts)
-        parts.savePath.resultBlock.outcomes.push(stop)
+        parts.savePath.results[0].outcomes.push(stop)
       }
     ],
     [

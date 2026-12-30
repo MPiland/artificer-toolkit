@@ -32,7 +32,7 @@ type CreatureFeature = NonNullable<CreatureAuthored['features']>[number]
 type AuraZone = Extract<
   NonNullable<CreatureFeature['effects']>[number]['paths'][number],
   { selectionKind: 'FIXED' }
->['resultBlock']['outcomes'][number]
+>['results'][number]['outcomes'][number]
 
 const CHARISMA_BONUS = {
   id: extraId(40),
@@ -74,7 +74,7 @@ function auraParts(feature: CreatureFeature) {
   const effect = feature.effects?.[0]
   const path = effect?.paths[0]
   const zone: AuraZone | undefined =
-    path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+    path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   const component =
     zone?.effectKind === 'MANIFEST' && zone.manifestKind === 'ZONE'
       ? zone.components?.[0]

@@ -55,7 +55,7 @@ async function shoveWith(
       path.selectionKind === 'CHOICE'
         ? {
             ...path,
-            options: path.options.map((option, index) => {
+            results: path.results.map((option, index) => {
               const influence = influences[index]
               return influence ? { ...option, initiatorCheckInfluence: influence } : option
             })
@@ -70,7 +70,7 @@ async function shoveWith(
 function optionIds(definition: ReusableDefinitionCurrentDto) {
   return basicActionDocument(definition).document.effects.flatMap((effect) =>
     effect.paths.flatMap((path) =>
-      path.selectionKind === 'CHOICE' ? path.options.map(({ id }) => id) : []
+      path.selectionKind === 'CHOICE' ? path.results.map(({ id }) => id) : []
     )
   )
 }

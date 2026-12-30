@@ -57,11 +57,11 @@ function tripDefinition() {
         paths: [
           {
             ...path,
-            options: [
-              ...path.options,
+            results: [
+              ...path.results,
               {
                 id: testUuid(0xb34),
-                order: path.options.length + 1,
+                order: path.results.length + 1,
                 label: 'Trip',
                 description: 'The target has the Prone condition.',
                 requiresOptionalRule: { definitionId: DND5E_SHOVE_ASIDE_DEFINITION_ID },

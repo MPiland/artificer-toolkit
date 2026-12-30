@@ -186,13 +186,15 @@ describe('the mark an attack gives its target (ATTACK-13.T1)', () => {
           if (path.selectionKind !== 'FIXED') return path
           return {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              lifecycle: {
-                ...path.resultBlock.lifecycle,
-                turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' }
+            results: [
+              {
+                ...path.results[0],
+                lifecycle: {
+                  ...path.results[0].lifecycle,
+                  turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' }
+                }
               }
-            }
+            ]
           }
         })
       }
@@ -226,9 +228,9 @@ describe('the free opportunity reaction a mark gives its attacker (ATTACK-13.T2)
       effect: {
         ...parameters.effect,
         paths: parameters.effect.paths.map((path) => {
-          if (path.selectionKind !== 'FIXED' || !path.resultBlock.lifecycle) return path
-          const { fromSourceOnly: _fromSourceOnly, ...lifecycle } = path.resultBlock.lifecycle
-          return { ...path, resultBlock: { ...path.resultBlock, lifecycle } }
+          if (path.selectionKind !== 'FIXED' || !path.results[0].lifecycle) return path
+          const { fromSourceOnly: _fromSourceOnly, ...lifecycle } = path.results[0].lifecycle
+          return { ...path, results: [{ ...path.results[0], lifecycle }] }
         })
       }
     }))

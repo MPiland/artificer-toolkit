@@ -34,26 +34,28 @@ function gatedShoveEffect(first = false) {
     ?.document.effects[0]
   const path = effect?.paths[0]
   if (path?.selectionKind !== 'CHOICE') throw new Error('Shove has no pick.')
-  const [knockProne] = path.options
+  const [knockProne] = path.results
   const trip = {
     ...knockProne!,
     id: TRIP_OPTION_ID,
     label: 'Trip',
     requiresOptionalRule: SHOVE_ASIDE,
-    resultBlock: {
-      ...knockProne!.resultBlock,
-      id: '00000000-0000-4000-8000-0000000002a2',
-      outcomes: knockProne!.resultBlock.outcomes.map((outcome) => ({
-        ...outcome,
-        id: '00000000-0000-4000-8000-0000000002a3'
-      }))
-    }
+    resultBlocks: [
+      {
+        ...knockProne!.resultBlocks[0],
+        id: '00000000-0000-4000-8000-0000000002a2',
+        outcomes: knockProne!.resultBlocks[0].outcomes.map((outcome) => ({
+          ...outcome,
+          id: '00000000-0000-4000-8000-0000000002a3'
+        }))
+      }
+    ]
   }
-  const options = first ? [trip, ...path.options] : [...path.options, trip]
+  const options = first ? [trip, ...path.results] : [...path.results, trip]
   return {
     ...effect!,
     id: ACTION_EFFECT_ID,
-    paths: [{ ...path, options: options.map((option, index) => ({ ...option, order: index + 1 })) }]
+    paths: [{ ...path, results: options.map((option, index) => ({ ...option, order: index + 1 })) }]
   }
 }
 

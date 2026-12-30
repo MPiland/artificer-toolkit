@@ -30,7 +30,7 @@ function degradeOutcomes(creature: CreatureAuthored, label: string) {
   const outcomes = (creature.features ?? [])
     .flatMap((feature) => feature.effects ?? [])
     .flatMap((effect) => effect.paths)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
     .filter((outcome) => outcome.effectKind === 'DEGRADE_EQUIPMENT')
   if (outcomes.length === 0) throw new Error(`${label} must author degradeEquipment outcomes.`)
   return outcomes

@@ -113,14 +113,14 @@ function maintainedCreature(
                       }
                     },
               paths: effect.paths?.slice(0, 1).map((path) =>
-                !('resultBlock' in path)
+                path.selectionKind !== 'FIXED'
                   ? path
                   : {
                       ...path,
                       pathCode: kind === 'HEAL' ? ('ON_USE' as const) : ('ON_SAVE_FAIL' as const),
                       results: [
                         {
-                          ...path.resultBlock,
+                          ...path.results[0],
                           id: '00000000-0000-4000-8000-0000000008e4',
                           maintenanceDefinitionId,
                           duration: {

@@ -134,7 +134,7 @@ const hide = catalogueBasicActionEffect(SRD_BASIC_ACTION_IDS.HIDE)
 const grappleEffect = catalogueBasicActionEffect(SRD_BASIC_ACTION_IDS.GRAPPLE)
 const grapple = pinned(compileEffect(grappleEffect))
 const [grappleHold] = grappleEffect.paths.flatMap((path) =>
-  'resultBlock' in path ? path.resultBlock.outcomes : []
+  path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
 )
 
 function lasting(lifetime: Dnd5eLifetime | null) {

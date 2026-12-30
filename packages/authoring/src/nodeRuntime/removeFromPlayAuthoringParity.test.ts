@@ -44,7 +44,7 @@ describe('the removed-from-play effect through the effect node map (SPELLS-4.T2h
     const effects = structuredClone(banishment.effects ?? [])
     const [path] = effects[0]?.paths ?? []
     if (path?.selectionKind !== 'FIXED') throw new Error('Banishment must author a fixed path.')
-    Object.assign(path.resultBlock.outcomes[1]!, { keepsTurn: true })
+    Object.assign(path.results[0].outcomes[1]!, { keepsTurn: true })
     const { authored, result } = await normalizeEffects(effects)
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
@@ -63,8 +63,8 @@ describe('the turn-end roll gate through the effect node map (SPELLS-4.T2h2)', (
     const effects = structuredClone(blink.effects ?? [])
     const [path] = effects[0]?.paths ?? []
     if (path?.selectionKind !== 'FIXED') throw new Error('Blink must author a fixed path.')
-    path.resultBlock.lifecycle = { turnEndGate: { minimumRoll: 15 } }
-    Object.assign(path.resultBlock.outcomes[0]!, { keepsTurn: false })
+    path.results[0].lifecycle = { turnEndGate: { minimumRoll: 15 } }
+    Object.assign(path.results[0].outcomes[0]!, { keepsTurn: false })
     const { authored, result } = await normalizeEffects(effects)
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)

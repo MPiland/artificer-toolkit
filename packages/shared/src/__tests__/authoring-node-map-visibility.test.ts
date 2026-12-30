@@ -129,7 +129,7 @@ describe('authoring node map visibility', () => {
   })
 
   it('exposes nonnegative damage multipliers and heal multipliers only for pools', () => {
-    const resultBlockNode = PATH_NODE_MAP.nodes.resultBlock
+    const resultBlockNode = PATH_NODE_MAP.nodes.results
 
     if (!resultBlockNode || resultBlockNode.kind !== 'GROUP') {
       throw new Error('Expected resultBlock to be a group node')
@@ -172,7 +172,7 @@ describe('authoring node map visibility', () => {
   })
 
   it('edits a Grappled outcome: held at once, escape checks and a fixed or contested DC (D105)', () => {
-    const outcome = groupMap(groupMap(PATH_NODE_MAP.nodes.resultBlock)('outcomes'))
+    const outcome = groupMap(groupMap(PATH_NODE_MAP.nodes.results)('outcomes'))
     const heldAtOnceNode = outcome('actorRelationshipHeldAtOnce')
     const modulesNode = outcome('actorRelationshipModules')
 
@@ -220,7 +220,7 @@ describe('authoring node map visibility', () => {
   })
 
   it('asks for a damage type unless the outcome takes the triggering weapon’s (D119)', () => {
-    const outcome = groupMap(groupMap(PATH_NODE_MAP.nodes.resultBlock)('outcomes'))
+    const outcome = groupMap(groupMap(PATH_NODE_MAP.nodes.results)('outcomes'))
     const toggleNode = outcome('usesTriggeringWeaponDamageType')
     const damageTypeNode = outcome('damageTypeId')
     const damage = { effectKind: EFFECT_KIND.DAMAGE }

@@ -119,13 +119,13 @@ async function setup(self = true, rolls: FixtureRolls = 'AUTO_ROLL', options: Se
     ...(options.useResource === false ? {} : { resourceUse: { chargeId, cost: 1 } })
   }
   effect.paths = effect.paths?.slice(0, 1).map((path) => {
-    if (!('resultBlock' in path)) return path
+    if (path.selectionKind !== 'FIXED') return path
     return {
       ...path,
       pathCode: 'ON_USE' as const,
       results: [
         {
-          ...path.resultBlock,
+          ...path.results[0],
           ...(options.maintained || options.concentration
             ? {
                 id: crypto.randomUUID(),
@@ -140,7 +140,7 @@ async function setup(self = true, rolls: FixtureRolls = 'AUTO_ROLL', options: Se
                 lifecycle: { recurringKind: 'START_OF_TURN' as const }
               }
             : {}),
-          outcomes: path.resultBlock.outcomes.map((outcome) => {
+          outcomes: path.results[0].outcomes.map((outcome) => {
             if (outcome.effectKind !== 'DAMAGE') return outcome
             if (outcome.damageTypeId === undefined) throw new Error('Expected named damage.')
             return {

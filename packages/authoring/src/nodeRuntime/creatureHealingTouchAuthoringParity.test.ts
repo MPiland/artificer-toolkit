@@ -36,9 +36,7 @@ function healingTouch(creature: CreatureAuthored) {
 
 const outcomesOf = (creature: CreatureAuthored) =>
   (healingTouch(creature).effects ?? []).flatMap((effect) =>
-    effect.paths.flatMap((path) =>
-      path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
-    )
+    effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
   )
 
 describe('Solar Healing Touch from core options (D217)', () => {

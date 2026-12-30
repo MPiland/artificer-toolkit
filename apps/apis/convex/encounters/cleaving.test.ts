@@ -133,14 +133,14 @@ async function setup(
                 }
               },
               paths: effect.paths?.map((path) =>
-                'resultBlock' in path
+                path.selectionKind === 'FIXED'
                   ? {
                       ...path,
                       pathCode: 'ON_HIT' as const,
                       results: [
                         {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) =>
+                          ...path.results[0],
+                          outcomes: path.results[0].outcomes.map((outcome) =>
                             outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
                               ? { ...outcome, amount: 40 }
                               : outcome

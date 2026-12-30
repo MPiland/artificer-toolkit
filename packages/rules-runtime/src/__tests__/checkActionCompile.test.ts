@@ -74,13 +74,13 @@ function checkWinning(outcome: Record<string, unknown>, dc: unknown = CONTEST_DC
   const effect = withCheck({ checks: { skillIds: [ATHLETICS_ID], abilityDefinitionIds: [] }, dc })
   const [path] = effect.paths
   if (path?.selectionKind !== 'FIXED') throw new Error('First Aid has no fixed result path.')
-  const [authored] = path.resultBlock.outcomes
+  const [authored] = path.results[0].outcomes
   return {
     ...effect,
     paths: [
       {
         ...path,
-        resultBlock: { ...path.resultBlock, outcomes: [{ id: authored!.id, ...outcome }] }
+        results: [{ ...path.results[0], outcomes: [{ id: authored!.id, ...outcome }] }]
       }
     ]
   } as EffectAuthored
@@ -99,7 +99,7 @@ function withOptionInfluence(
       path.selectionKind === 'CHOICE'
         ? {
             ...path,
-            options: path.options.map((option, index) =>
+            results: path.results.map((option, index) =>
               index === optionIndex ? { ...option, initiatorCheckInfluence: influence } : option
             )
           }

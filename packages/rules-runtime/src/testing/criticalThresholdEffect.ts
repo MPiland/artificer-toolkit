@@ -11,10 +11,10 @@ export const DIVINE_FAVOR_EFFECT = divineFavor.effects?.[0] as EffectAuthored
  */
 export function criticalThresholdEffect(threshold: number): EffectAuthored {
   const path = DIVINE_FAVOR_EFFECT.paths.find(
-    (candidate): candidate is Extract<typeof candidate, { resultBlock: unknown }> =>
-      'resultBlock' in candidate
+    (candidate): candidate is Extract<typeof candidate, { selectionKind: 'FIXED' }> =>
+      candidate.selectionKind === 'FIXED'
   )
-  const outcome = path?.resultBlock.outcomes.find(
+  const outcome = path?.results[0].outcomes.find(
     (candidate): candidate is Extract<typeof candidate, { effectKind: 'APPLY_GRANT' }> =>
       candidate.effectKind === 'APPLY_GRANT'
   )
@@ -24,23 +24,25 @@ export function criticalThresholdEffect(threshold: number): EffectAuthored {
     paths: [
       {
         ...path,
-        resultBlock: {
-          ...path.resultBlock,
-          outcomes: [
-            {
-              ...outcome,
-              grants: {
-                modifiers: [
-                  ...(outcome.grants.modifiers ?? []),
-                  ...criticalHitThresholdGrants(
-                    (entry) => `00000000-0000-4000-8000-0000000000f${entry}`,
-                    threshold
-                  )
-                ]
+        results: [
+          {
+            ...path.results[0],
+            outcomes: [
+              {
+                ...outcome,
+                grants: {
+                  modifiers: [
+                    ...(outcome.grants.modifiers ?? []),
+                    ...criticalHitThresholdGrants(
+                      (entry) => `00000000-0000-4000-8000-0000000000f${entry}`,
+                      threshold
+                    )
+                  ]
+                }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       }
     ]
   }

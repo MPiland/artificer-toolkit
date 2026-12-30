@@ -30,7 +30,7 @@ function pathOutcomeKinds(creature: CreatureAuthored, label: string, pathCode: s
   return (feature.effects ?? []).flatMap((effect) =>
     effect.paths.flatMap((path) =>
       path.selectionKind === 'FIXED' && path.pathCode === pathCode
-        ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+        ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
         : []
     )
   )
@@ -63,7 +63,7 @@ describe('engulf riders as GM rulings (D187a), Whelm excepted (D202)', () => {
       'MANUAL_ADJUDICATION'
     ])
     const hold = effect?.paths
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
       .find((outcome) => outcome.effectKind === 'ACTOR_RELATIONSHIP')
     expect(hold).toMatchObject({
       recurrence: {
@@ -101,7 +101,7 @@ describe('engulf riders as GM rulings (D187a), Whelm excepted (D202)', () => {
     const failKinds = (fingerOfDeath.effects ?? []).flatMap((effect) =>
       effect.paths.flatMap((path) =>
         path.selectionKind === 'FIXED' && path.pathCode === 'ON_SAVE_FAIL'
-          ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+          ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
           : []
       )
     )

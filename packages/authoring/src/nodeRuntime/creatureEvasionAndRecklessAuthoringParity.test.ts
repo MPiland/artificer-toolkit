@@ -83,7 +83,7 @@ describe('creature Evasion, Reckless and Divine Eminence from core options (SPEL
     const effect = feature(creature, label).effects?.[0]
     expect(effect?.invocation.kind).toBe(invocationKind)
     const path = effect?.paths[0]
-    expect(path?.selectionKind === 'FIXED' && path.resultBlock.outcomes).toEqual([
+    expect(path?.selectionKind === 'FIXED' && path.results[0].outcomes).toEqual([
       expect.objectContaining({ effectKind: 'MANUAL_ADJUDICATION', label })
     ])
   })

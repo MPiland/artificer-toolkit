@@ -27,7 +27,7 @@ type FeatureEffect = NonNullable<CreatureFeature['effects']>[number]
 type FeatureOutcome = Extract<
   FeatureEffect['paths'][number],
   { selectionKind: 'FIXED' }
->['resultBlock']['outcomes'][number]
+>['results'][number]['outcomes'][number]
 
 const CASTER_ID = testUuid(0x6e201)
 const FIRST_ID = testUuid(0x6e202)

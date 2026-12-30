@@ -38,15 +38,17 @@ function shortGrantVial(lifecycle: PathLifecycleAuthored): typeof antitoxinVial 
           ? path
           : {
               ...path,
-              resultBlock: {
-                ...path.resultBlock,
-                duration: path.resultBlock.duration && {
-                  ...path.resultBlock.duration,
-                  durationKind: 'ROUND' as const,
-                  amount: 1
-                },
-                lifecycle: { ...path.resultBlock.lifecycle, ...lifecycle }
-              }
+              results: [
+                {
+                  ...path.results[0]!,
+                  duration: path.results[0]!.duration && {
+                    ...path.results[0]!.duration,
+                    durationKind: 'ROUND' as const,
+                    amount: 1
+                  },
+                  lifecycle: { ...path.results[0]!.lifecycle, ...lifecycle }
+                }
+              ]
             }
       )
     }))

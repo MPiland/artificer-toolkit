@@ -99,50 +99,53 @@ export function conditionReactionCreature() {
             targeting: { selectionKind: 'SINGLE_TARGET' as const, dispositionKind: 'ANY' as const }
           },
           paths: effect.paths?.slice(0, 1).map((path) => {
-            if (!('resultBlock' in path)) throw new Error('Bite action path has no result block.')
+            if (path.selectionKind !== 'FIXED')
+              throw new Error('Bite action path has no result block.')
             return {
               ...path,
               groupType: 'SEQUENTIAL' as const,
-              resultBlock: {
-                ...path.resultBlock,
-                id: '00000000-0000-4000-8000-0000000009a5',
-                resultKind: 'SEQUENCE' as const,
-                duration: {
-                  id: '00000000-0000-4000-8000-0000000009a6',
-                  durationKind: 'ROUND' as const,
-                  amount: 2
-                },
-                outcomes: [
-                  ...path.resultBlock.outcomes,
-                  {
-                    id: '00000000-0000-4000-8000-0000000009a8',
-                    effectKind: 'FOLLOW_UP_SAVE' as const,
-                    timing: 'IMMEDIATE' as const,
-                    repeatTiming: 'TARGET_TURN_END' as const,
-                    savingThrow: {
-                      id: '00000000-0000-4000-8000-0000000009a9',
-                      dcMethod: 'FIXED_DC' as const,
-                      abilityDefinitionId: dexterity.id,
-                      baseDc: 30
-                    },
-                    attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
-                    onSuccess: { kind: 'END' as const },
-                    onFailure: {
-                      kind: 'OUTCOMES' as const,
-                      endCurrent: false,
-                      resultKind: 'SINGLE' as const,
-                      outcomes: [
-                        {
-                          id: '00000000-0000-4000-8000-0000000009a7',
-                          effectKind: 'CONDITION' as const,
-                          conditionId: frightened.id
-                        }
-                      ]
-                    },
-                    onDurationComplete: { kind: 'END' as const }
-                  }
-                ]
-              }
+              results: [
+                {
+                  ...path.results[0],
+                  id: '00000000-0000-4000-8000-0000000009a5',
+                  resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: '00000000-0000-4000-8000-0000000009a6',
+                    durationKind: 'ROUND' as const,
+                    amount: 2
+                  },
+                  outcomes: [
+                    ...path.results[0].outcomes,
+                    {
+                      id: '00000000-0000-4000-8000-0000000009a8',
+                      effectKind: 'FOLLOW_UP_SAVE' as const,
+                      timing: 'IMMEDIATE' as const,
+                      repeatTiming: 'TARGET_TURN_END' as const,
+                      savingThrow: {
+                        id: '00000000-0000-4000-8000-0000000009a9',
+                        dcMethod: 'FIXED_DC' as const,
+                        abilityDefinitionId: dexterity.id,
+                        baseDc: 30
+                      },
+                      attempts: { kind: 'ONCE' as const, repeatOnFailure: true },
+                      onSuccess: { kind: 'END' as const },
+                      onFailure: {
+                        kind: 'OUTCOMES' as const,
+                        endCurrent: false,
+                        resultKind: 'SINGLE' as const,
+                        outcomes: [
+                          {
+                            id: '00000000-0000-4000-8000-0000000009a7',
+                            effectKind: 'CONDITION' as const,
+                            conditionId: frightened.id
+                          }
+                        ]
+                      },
+                      onDurationComplete: { kind: 'END' as const }
+                    }
+                  ]
+                }
+              ]
             }
           })
         }))

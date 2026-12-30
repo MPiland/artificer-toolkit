@@ -24,7 +24,7 @@ export function carryingFireShield(change: (effects: AuthoredEffects) => void = 
 export function shieldOutcomes(effects: AuthoredEffects) {
   const path = effects[0]?.paths[0]
   if (path?.selectionKind !== 'CHOICE') throw new Error('Fire Shield must author a cast choice.')
-  return path.options.map((option) => option.resultBlock.outcomes)
+  return path.results.map((option) => option.resultBlocks[0].outcomes)
 }
 
 /** Each shield the cast offers, by label, with its compiled zone. */
@@ -37,7 +37,7 @@ export function shields(equipment: EquipmentAuthored) {
     entry.compilation.kind === 'COMPILED' &&
     entry.compilation.zonePlacement
   if (!placement) throw new Error('Fire Shield must place a zone.')
-  return path.options.map(({ id, label }) => {
+  return path.results.map(({ id, label }) => {
     const zone = chosenZonePlacement(placement, id)
     if (!zone) throw new Error(`The ${label} must compile a zone.`)
     return { label, zone }

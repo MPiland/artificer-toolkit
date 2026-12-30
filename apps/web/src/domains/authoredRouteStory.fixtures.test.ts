@@ -33,24 +33,28 @@ describe('dense authored route story fixtures', () => {
       expect.arrayContaining([
         expect.objectContaining({
           pathCode: 'ON_SAVE_FAIL',
-          resultBlock: expect.objectContaining({
-            outcomes: expect.arrayContaining([
-              expect.objectContaining({
-                effectKind: 'DAMAGE',
-                levels: expect.arrayContaining([
-                  expect.objectContaining({ level: 3, diceConfig: '8d6' })
-                ])
-              })
-            ])
-          })
+          results: [
+            expect.objectContaining({
+              outcomes: expect.arrayContaining([
+                expect.objectContaining({
+                  effectKind: 'DAMAGE',
+                  levels: expect.arrayContaining([
+                    expect.objectContaining({ level: 3, diceConfig: '8d6' })
+                  ])
+                })
+              ])
+            })
+          ]
         }),
         expect.objectContaining({
           pathCode: 'ON_SAVE_SUCCESS',
-          resultBlock: expect.objectContaining({
-            outcomes: expect.arrayContaining([
-              expect.objectContaining({ effectKind: 'DAMAGE', amountKind: 'HALF' })
-            ])
-          })
+          results: [
+            expect.objectContaining({
+              outcomes: expect.arrayContaining([
+                expect.objectContaining({ effectKind: 'DAMAGE', amountKind: 'HALF' })
+              ])
+            })
+          ]
         })
       ])
     )

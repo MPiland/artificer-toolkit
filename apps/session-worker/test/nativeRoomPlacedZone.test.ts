@@ -64,14 +64,14 @@ const selfHealWolf: CreatureAuthored = {
               targeting: { selectionKind: 'SELF' as const }
             },
             paths: effect.paths.slice(0, 1).map((path) =>
-              !('resultBlock' in path)
+              path.selectionKind !== 'FIXED'
                 ? path
                 : {
                     ...path,
                     pathCode: 'ON_USE' as const,
                     results: [
                       {
-                        ...path.resultBlock,
+                        ...path.results[0]!,
                         outcomes: [
                           {
                             id: testUuid(0x1710),

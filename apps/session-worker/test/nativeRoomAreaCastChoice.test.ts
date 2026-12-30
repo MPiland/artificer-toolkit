@@ -49,8 +49,8 @@ function castRoom() {
 function authoredOption(label: string) {
   const path = antipathySympathy.effects?.[0]?.paths[0]
   if (path?.selectionKind !== 'CHOICE') throw new Error('The spell offers a pick.')
-  const option = path.options.find((each) => each.label === label)
-  const outcome = option?.resultBlock.outcomes[0]
+  const option = path.results.find((each) => each.label === label)
+  const outcome = option?.resultBlocks[0]!.outcomes[0]
   if (!option || outcome?.effectKind !== 'MANUAL_ADJUDICATION')
     throw new Error(`The ${label} option lands a GM ruling.`)
   return {

@@ -11,16 +11,16 @@ type ParsedEffectForAssertions = {
   }
   paths: Array<{
     pathCode?: string
-    options?: Array<Record<string, unknown>>
-    rows?: Array<Record<string, unknown>>
-    resultBlock?: {
-      outcomes?: Array<
-        Record<string, unknown> & {
-          bonuses?: Array<Record<string, unknown>>
-        }
-      >
-      lifecycle?: Record<string, unknown>
-    }
+    results?: Array<
+      Record<string, unknown> & {
+        outcomes?: Array<
+          Record<string, unknown> & {
+            bonuses?: Array<Record<string, unknown>>
+          }
+        >
+        lifecycle?: Record<string, unknown>
+      }
+    >
   }>
 }
 
@@ -31,6 +31,7 @@ function singleResultBlock(
 ) {
   return {
     id,
+    order: 1,
     resultKind: 'SINGLE',
     outcomes: [outcome],
     ...extra
@@ -50,7 +51,7 @@ function fixedPath(
     pathCode,
     groupType: 'SINGLE',
     selectionKind: 'FIXED',
-    resultBlock,
+    results: [resultBlock],
     ...extra
   }
 }
@@ -70,7 +71,7 @@ function exactRollTablePath(
     selectionKind: 'ROLL_TABLE',
     rollTableKind: 'EXACT',
     dieConfig: '1d4',
-    results,
+    results: rows,
     ...extra
   }
 }
@@ -159,22 +160,22 @@ describe('manifest schema parsing', () => {
     }) as {
       effects?: Array<{
         paths?: Array<{
-          resultBlock?: {
+          results?: Array<{
             outcomes?: Array<{
               behaviors?: Array<{
                 paths?: Array<{
-                  resultBlock?: { outcomes?: Array<{ effectKind?: string }> }
+                  results?: Array<{ outcomes?: Array<{ effectKind?: string }> }>
                 }>
               }>
             }>
-          }
+          }>
         }>
       }>
     }
 
     expect(
-      parsed.effects?.[0]?.paths?.[0]?.resultBlock?.outcomes?.[0]?.behaviors?.[0]?.paths?.[0]
-        ?.resultBlock?.outcomes?.[0]
+      parsed.effects?.[0]?.paths?.[0]?.results?.[0]?.outcomes?.[0]?.behaviors?.[0]?.paths?.[0]
+        ?.results?.[0]?.outcomes?.[0]
     ).toMatchObject({
       effectKind: 'DAMAGE'
     })
@@ -345,13 +346,15 @@ describe('manifest schema parsing', () => {
               description: 'Roll tables should not use entry metadata.',
               rollRange: [1, 4],
               resolutionKind: 'RESULT',
-              resultBlock: singleResultBlock('bad-roll-result', {
-                id: 'bad-roll-outcome',
-                effectKind: 'MANUAL_ADJUDICATION',
-                label: 'Rolled result',
-                instructions: 'Resolve the rolled result.',
-                reasonCode: 'NARRATIVE_JUDGMENT'
-              })
+              resultBlocks: [
+                singleResultBlock('bad-roll-result', {
+                  id: 'bad-roll-outcome',
+                  effectKind: 'MANUAL_ADJUDICATION',
+                  label: 'Rolled result',
+                  instructions: 'Resolve the rolled result.',
+                  reasonCode: 'NARRATIVE_JUDGMENT'
+                })
+              ]
             }
           ],
           { rollTableKind: 'RANGE' }
@@ -359,7 +362,7 @@ describe('manifest schema parsing', () => {
       ]
     })
 
-    const row = (parsed as unknown as ParsedEffectForAssertions).paths[0].rows?.[0]
+    const row = (parsed as unknown as ParsedEffectForAssertions).paths[0]?.results?.[0]
 
     expect(row).not.toHaveProperty('label')
     expect(row).not.toHaveProperty('description')
@@ -406,7 +409,7 @@ describe('manifest schema parsing', () => {
       ]
     })
 
-    const outcome = (parsed as unknown as ParsedEffectForAssertions).paths[0].resultBlock
+    const outcome = (parsed as unknown as ParsedEffectForAssertions).paths[0].results?.[0]
       ?.outcomes?.[0]
 
     expect(outcome).toMatchObject({
@@ -473,7 +476,7 @@ describe('manifest schema parsing', () => {
     })
 
     expect(
-      (parsed as unknown as ParsedEffectForAssertions).paths[0].resultBlock?.outcomes?.[0]
+      (parsed as unknown as ParsedEffectForAssertions).paths[0].results?.[0]?.outcomes?.[0]
     ).toMatchObject({
       manifestKind: 'SUMMON',
       statBlock: {

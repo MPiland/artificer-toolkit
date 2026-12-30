@@ -39,7 +39,7 @@ function feature(record: ClassAuthored, label: string): FeatureAuthored {
 
 function spentHeal(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }
 
 const creatureTypeId = (code: string) => {
@@ -50,7 +50,7 @@ const creatureTypeId = (code: string) => {
 
 function cureOutcome(authored: FeatureAuthored) {
   const path = authored.effects?.[1]?.paths[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }
 
 /** A homebrew pool the way the Builder authors one: 2 hit points per unit, 3 per level, short rest. */

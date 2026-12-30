@@ -179,20 +179,22 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
                     ? path
                     : {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) =>
-                            outcome.effectKind === 'FOLLOW_UP_SAVE' && outcome.failureMarginRider
-                              ? {
-                                  ...outcome,
-                                  failureMarginRider: {
-                                    ...outcome.failureMarginRider,
-                                    endsWithOutcomeId
+                        results: [
+                          {
+                            ...path.results[0],
+                            outcomes: path.results[0].outcomes.map((outcome) =>
+                              outcome.effectKind === 'FOLLOW_UP_SAVE' && outcome.failureMarginRider
+                                ? {
+                                    ...outcome,
+                                    failureMarginRider: {
+                                      ...outcome.failureMarginRider,
+                                      endsWithOutcomeId
+                                    }
                                   }
-                                }
-                              : outcome
-                          )
-                        }
+                                : outcome
+                            )
+                          }
+                        ]
                       }
                 )
               }))
@@ -280,59 +282,61 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
                     ? path
                     : {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) =>
-                            outcome.effectKind !== 'FOLLOW_UP_SAVE'
-                              ? outcome
-                              : {
-                                  id: outcome.id,
-                                  effectKind: 'FOLLOW_UP_SAVE' as const,
-                                  timing: 'IMMEDIATE' as const,
-                                  savingThrow: {
-                                    id: testUuid(0x2212),
-                                    dcMethod: 'FIXED_DC' as const,
-                                    abilityDefinitionId: srdAbilityId('CONSTITUTION'),
-                                    baseDc: 10
-                                  },
-                                  attempts: { kind: 'ONCE' as const },
-                                  onSuccess: { kind: 'END' as const },
-                                  onFailure: {
-                                    kind: 'OUTCOMES' as const,
-                                    endCurrent: false,
-                                    resultKind: 'SINGLE' as const,
-                                    outcomes: [
-                                      {
-                                        id: testUuid(0x2213),
-                                        effectKind: 'CONDITION' as const,
-                                        conditionId: POISONED
-                                      }
-                                    ]
-                                  },
-                                  failureMarginRider: {
-                                    id: testUuid(0x2210),
-                                    failedBy: 5,
-                                    endsWithOutcomeId: testUuid(0x2213),
-                                    outcomes: [
-                                      {
-                                        id: testUuid(0x2211),
-                                        effectKind: 'CONDITION' as const,
-                                        conditionId: UNCONSCIOUS
-                                      }
-                                    ],
-                                    lifecycle: {
-                                      endTriggers: [
-                                        { event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const },
+                        results: [
+                          {
+                            ...path.results[0],
+                            outcomes: path.results[0].outcomes.map((outcome) =>
+                              outcome.effectKind !== 'FOLLOW_UP_SAVE'
+                                ? outcome
+                                : {
+                                    id: outcome.id,
+                                    effectKind: 'FOLLOW_UP_SAVE' as const,
+                                    timing: 'IMMEDIATE' as const,
+                                    savingThrow: {
+                                      id: testUuid(0x2212),
+                                      dcMethod: 'FIXED_DC' as const,
+                                      abilityDefinitionId: srdAbilityId('CONSTITUTION'),
+                                      baseDc: 10
+                                    },
+                                    attempts: { kind: 'ONCE' as const },
+                                    onSuccess: { kind: 'END' as const },
+                                    onFailure: {
+                                      kind: 'OUTCOMES' as const,
+                                      endCurrent: false,
+                                      resultKind: 'SINGLE' as const,
+                                      outcomes: [
                                         {
-                                          event: 'ACTION_USED_ON_HOLDER' as const,
-                                          actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                                          id: testUuid(0x2213),
+                                          effectKind: 'CONDITION' as const,
+                                          conditionId: POISONED
                                         }
                                       ]
+                                    },
+                                    failureMarginRider: {
+                                      id: testUuid(0x2210),
+                                      failedBy: 5,
+                                      endsWithOutcomeId: testUuid(0x2213),
+                                      outcomes: [
+                                        {
+                                          id: testUuid(0x2211),
+                                          effectKind: 'CONDITION' as const,
+                                          conditionId: UNCONSCIOUS
+                                        }
+                                      ],
+                                      lifecycle: {
+                                        endTriggers: [
+                                          { event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const },
+                                          {
+                                            event: 'ACTION_USED_ON_HOLDER' as const,
+                                            actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                                          }
+                                        ]
+                                      }
                                     }
                                   }
-                                }
-                          )
-                        }
+                            )
+                          }
+                        ]
                       }
                 )
               }))

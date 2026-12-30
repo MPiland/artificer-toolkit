@@ -40,7 +40,7 @@ function featureResultBlocks(creature: CreatureAuthored, label: string) {
   const feature = creature.features?.find((candidate) => candidate.label === label)
   if (!feature) throw new Error(`The creature must author ${label}.`)
   return (feature.effects ?? []).flatMap((effect) =>
-    effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? [path.resultBlock] : []))
+    effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? [path.results[0]] : []))
   )
 }
 
@@ -111,7 +111,7 @@ describe('Creature traits that offer basic actions (D160)', () => {
     const move = options.find((option) => option.label === 'Move')
     const outcomes = (move?.effects ?? []).flatMap((effect) =>
       effect.paths.flatMap((path) =>
-        path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+        path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
       )
     )
     expect(outcomes.map(({ effectKind }) => effectKind)).toEqual(['MANUAL_ADJUDICATION'])

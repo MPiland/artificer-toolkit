@@ -935,9 +935,9 @@ describe('Character spell casting in an Encounter', () => {
         fixHeal(spell, 1)
         spell.attributes = ['CONCENTRATION']
         const path = spell.effects?.[0]?.paths?.[0]
-        if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-        path.resultBlock = {
-          ...path.resultBlock,
+        if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+        path.results[0] = {
+          ...path.results[0],
           maintenanceDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
           duration: {
             id: crypto.randomUUID(),
@@ -1007,9 +1007,9 @@ describe('Character spell casting in an Encounter', () => {
         fixHeal(spell, 1)
         spell.attributes = attributes
         const path = spell.effects?.[0]?.paths?.[0]
-        if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-        path.resultBlock = {
-          ...path.resultBlock,
+        if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+        path.results[0] = {
+          ...path.results[0],
           duration: { id: crypto.randomUUID(), durationKind: 'ROUND', amount: 3 },
           lifecycle: { recurringKind: 'START_OF_TURN' }
         }
@@ -1356,11 +1356,11 @@ describe('Character spell casting in an Encounter', () => {
       const variant = srdSpell(invisibility)
       variant.label = 'Veil of Shadows'
       const path = variant.effects?.[0]?.paths?.[0]
-      if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-      path.resultBlock = {
-        ...path.resultBlock,
+      if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+      path.results[0] = {
+        ...path.results[0],
         lifecycle: {
-          ...path.resultBlock.lifecycle,
+          ...path.results[0].lifecycle,
           endTriggers: [{ event: 'LIFECYCLE', timing: 'END', code: 'ON_CAST_SPELL' }]
         }
       }
@@ -1392,9 +1392,9 @@ describe('Character spell casting in an Encounter', () => {
       const withEndTriggers = (endTriggers: object[]) => {
         const effects = structuredClone(invalid.effects)
         const path = effects?.[0]?.paths?.[0]
-        if (!path || !('resultBlock' in path)) throw new Error('Expected a result block.')
-        Object.assign(path.resultBlock, {
-          lifecycle: { ...path.resultBlock.lifecycle, endTriggers }
+        if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result block.')
+        Object.assign(path.results[0], {
+          lifecycle: { ...path.results[0].lifecycle, endTriggers }
         })
         return effects
       }

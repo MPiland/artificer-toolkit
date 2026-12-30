@@ -31,7 +31,7 @@ function curseBlock(creature: CreatureAuthored) {
     ?.find((feature) => feature.label === 'Intoxicating Touch')
     ?.effects?.[0]?.paths.find(({ pathCode }) => pathCode === 'ON_HIT')
   if (path?.selectionKind !== 'FIXED') throw new Error('The Lamia must author a fixed ON_HIT path.')
-  return path.resultBlock
+  return path.results[0]
 }
 
 describe('a creature’s curse touch through the creature node map (SPELLS-33 T4c)', () => {
@@ -61,7 +61,7 @@ describe('a creature’s ally die that ends with its source through the creature
       ?.find(({ label }) => label.startsWith('Leadership'))
       ?.effects?.[0]?.paths.find(({ pathCode }) => pathCode === 'ON_USE')
     if (path?.selectionKind !== 'FIXED') throw new Error('Leadership must author a fixed path.')
-    return path.resultBlock
+    return path.results[0]
   }
 
   it('keeps the Knight’s Leadership exactly as authored, with no closed rule', async () => {

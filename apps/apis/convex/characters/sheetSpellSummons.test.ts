@@ -197,7 +197,7 @@ describe('a summon cast from the Sheet outside an Encounter (D190, SPELLS-34)', 
     const { cast, rest, panel } = await fixture(findFamiliar, [cat])
     const outcome = findFamiliar.effects
       ?.flatMap((effect) => effect.paths)
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
       .find((candidate) => candidate.effectKind === 'MANIFEST')
     const catForm =
       outcome?.effectKind === 'MANIFEST'

@@ -133,7 +133,7 @@ describe('race trait conversions (SPELLS-32.T5)', () => {
     const effect = srdByLabel(halfling.features ?? [], 'Lucky').effects?.[0]
     expect(effect?.invocation.kind).toBe('PASSIVE')
     const path = effect?.paths[0]
-    expect(path?.selectionKind === 'FIXED' && path.resultBlock.outcomes[0]).toMatchObject({
+    expect(path?.selectionKind === 'FIXED' && path.results[0].outcomes[0]).toMatchObject({
       effectKind: 'MANUAL_ADJUDICATION'
     })
   })

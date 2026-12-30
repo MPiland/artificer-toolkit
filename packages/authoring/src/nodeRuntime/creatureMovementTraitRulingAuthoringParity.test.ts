@@ -50,7 +50,7 @@ describe('movement traits and the Harpoon pull as GM rulings (D187a)', () => {
       .filter((feature) => feature.label === featureLabel)
       .flatMap((feature) => feature.effects ?? [])
       .flatMap((effect) => effect.paths ?? [])
-      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
       .filter((outcome) => outcome.effectKind === 'MANUAL_ADJUDICATION')
     expect(outcomes.length).toBeGreaterThan(0)
     for (const outcome of outcomes) expect(outcome).toMatchObject({ label: ruling })

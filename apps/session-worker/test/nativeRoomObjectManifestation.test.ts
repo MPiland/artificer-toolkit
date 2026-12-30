@@ -45,10 +45,12 @@ function lastingOneMinute(spell: SpellAuthored): SpellAuthored {
         path.selectionKind === 'FIXED'
           ? {
               ...path,
-              resultBlock: {
-                ...path.resultBlock,
-                duration: { id: testUuid(0x7e3), durationKind: 'MINUTE', amount: 1 }
-              }
+              results: [
+                {
+                  ...path.results[0]!,
+                  duration: { id: testUuid(0x7e3), durationKind: 'MINUTE', amount: 1 }
+                }
+              ]
             }
           : path
       )

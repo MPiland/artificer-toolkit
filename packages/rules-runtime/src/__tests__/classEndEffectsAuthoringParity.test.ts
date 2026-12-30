@@ -35,7 +35,7 @@ type Authored = NonNullable<ReturnType<typeof feature>['effects']>[number]
 
 const outcomesOf = (effect: Authored) =>
   effect.paths?.flatMap((path) =>
-    path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []
+    path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
   ) ?? []
 
 /** The execution plan the System compiles for a Character action over the authored Effect. */

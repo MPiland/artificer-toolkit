@@ -164,30 +164,32 @@ export function withStrengthRiderAmount(
     effects: feature.effects?.map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) => {
-        if (!('resultBlock' in path)) return path
+        if (path.selectionKind !== 'FIXED') return path
         return {
           ...path,
-          resultBlock: {
-            ...path.resultBlock,
-            outcomes: [
-              {
-                id: input.outcomeId,
-                effectKind: 'DAMAGE' as const,
-                damageTypeId: input.damageTypeId,
-                valueKind: 'FIXED' as const,
-                scalingKind: 'NONE' as const,
-                amount: input.amount,
-                bonuses: [
-                  {
-                    id: testUuid(0xa60),
-                    bonusKind: 'ABILITY_BONUS' as const,
-                    ability: 'STRENGTH',
-                    order: 1
-                  }
-                ]
-              }
-            ]
-          }
+          results: [
+            {
+              ...path.results[0],
+              outcomes: [
+                {
+                  id: input.outcomeId,
+                  effectKind: 'DAMAGE' as const,
+                  damageTypeId: input.damageTypeId,
+                  valueKind: 'FIXED' as const,
+                  scalingKind: 'NONE' as const,
+                  amount: input.amount,
+                  bonuses: [
+                    {
+                      id: testUuid(0xa60),
+                      bonusKind: 'ABILITY_BONUS' as const,
+                      ability: 'STRENGTH',
+                      order: 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       })
     }))
@@ -208,22 +210,24 @@ export function withFixedRiderDice(
     effects: feature.effects?.map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) => {
-        if (!('resultBlock' in path)) return path
+        if (path.selectionKind !== 'FIXED') return path
         return {
           ...path,
-          resultBlock: {
-            ...path.resultBlock,
-            outcomes: [
-              {
-                id: outcomeId,
-                effectKind: 'DAMAGE' as const,
-                usesTriggeringWeaponDamageType: true as const,
-                valueKind: 'DICE' as const,
-                scalingKind: 'NONE' as const,
-                diceConfig
-              }
-            ]
-          }
+          results: [
+            {
+              ...path.results[0],
+              outcomes: [
+                {
+                  id: outcomeId,
+                  effectKind: 'DAMAGE' as const,
+                  usesTriggeringWeaponDamageType: true as const,
+                  valueKind: 'DICE' as const,
+                  scalingKind: 'NONE' as const,
+                  diceConfig
+                }
+              ]
+            }
+          ]
         }
       })
     }))

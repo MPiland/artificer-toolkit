@@ -70,38 +70,40 @@ describe('the Solar’s Slaying Longbow (SPELLS-33 T4i3b)', () => {
                     ? path
                     : {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) =>
-                            outcome.effectKind !== 'FOLLOW_UP_SAVE'
-                              ? outcome
-                              : {
-                                  id: outcome.id,
-                                  effectKind: 'FOLLOW_UP_SAVE' as const,
-                                  timing: 'IMMEDIATE' as const,
-                                  savingThrow: {
-                                    id: testUuid(0x2510),
-                                    dcMethod: 'FIXED_DC' as const,
-                                    abilityDefinitionId: srdAbilityId('CONSTITUTION'),
-                                    baseDc: 15
-                                  },
-                                  attempts: { kind: 'ONCE' as const },
-                                  onSuccess: { kind: 'END' as const },
-                                  onFailure: {
-                                    kind: 'OUTCOMES' as const,
-                                    endCurrent: false,
-                                    resultKind: 'SINGLE' as const,
-                                    gate: {
-                                      kind: 'TARGET_HIT_POINTS_AT_MOST' as const,
-                                      amount: 100
+                        results: [
+                          {
+                            ...path.results[0],
+                            outcomes: path.results[0].outcomes.map((outcome) =>
+                              outcome.effectKind !== 'FOLLOW_UP_SAVE'
+                                ? outcome
+                                : {
+                                    id: outcome.id,
+                                    effectKind: 'FOLLOW_UP_SAVE' as const,
+                                    timing: 'IMMEDIATE' as const,
+                                    savingThrow: {
+                                      id: testUuid(0x2510),
+                                      dcMethod: 'FIXED_DC' as const,
+                                      abilityDefinitionId: srdAbilityId('CONSTITUTION'),
+                                      baseDc: 15
                                     },
-                                    outcomes: [
-                                      { id: testUuid(0x2511), effectKind: 'KILL' as const }
-                                    ]
+                                    attempts: { kind: 'ONCE' as const },
+                                    onSuccess: { kind: 'END' as const },
+                                    onFailure: {
+                                      kind: 'OUTCOMES' as const,
+                                      endCurrent: false,
+                                      resultKind: 'SINGLE' as const,
+                                      gate: {
+                                        kind: 'TARGET_HIT_POINTS_AT_MOST' as const,
+                                        amount: 100
+                                      },
+                                      outcomes: [
+                                        { id: testUuid(0x2511), effectKind: 'KILL' as const }
+                                      ]
+                                    }
                                   }
-                                }
-                          )
-                        }
+                            )
+                          }
+                        ]
                       }
                 )
               }))

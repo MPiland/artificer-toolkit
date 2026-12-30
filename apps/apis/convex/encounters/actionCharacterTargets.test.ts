@@ -82,14 +82,14 @@ const creature = {
               resourceUse: { chargeId: '00000000-0000-4000-8000-000000000099', cost: 1 }
             },
             paths: effect.paths?.slice(0, 1).map((path) => {
-              if (!('resultBlock' in path)) return path
+              if (path.selectionKind !== 'FIXED') return path
               return {
                 ...path,
                 pathCode: 'ON_USE' as const,
                 results: [
                   {
-                    ...path.resultBlock,
-                    outcomes: path.resultBlock.outcomes.map((outcome) => {
+                    ...path.results[0],
+                    outcomes: path.results[0].outcomes.map((outcome) => {
                       if (outcome.effectKind !== 'DAMAGE')
                         throw new Error('Expected Bite damage fixture.')
                       return {
@@ -194,14 +194,14 @@ async function setup(
                     }
                   },
                   paths: effect.paths?.map((path) =>
-                    !('resultBlock' in path)
+                    path.selectionKind !== 'FIXED'
                       ? path
                       : {
                           ...path,
                           pathCode: 'ON_HIT' as const,
                           results: [
                             {
-                              ...path.resultBlock,
+                              ...path.results[0],
                               outcomes: [
                                 {
                                   id: '00000000-0000-4000-8000-000000000092',

@@ -73,13 +73,15 @@ function strikeDefinition(outcomes: Record<string, unknown>[]) {
         paths: [
           {
             ...path,
-            resultBlock: {
-              ...path.resultBlock,
-              outcomes: outcomes.map((outcome, index) => ({
-                id: testUuid(0xca0 + index),
-                ...outcome
-              }))
-            }
+            results: [
+              {
+                ...path.results[0]!,
+                outcomes: outcomes.map((outcome, index) => ({
+                  id: testUuid(0xca0 + index),
+                  ...outcome
+                }))
+              }
+            ]
           }
         ]
       }
@@ -470,7 +472,7 @@ const stunningWolf = creatureAuthoredDtoSchema.parse({
               pathCode: 'ON_CHECK_SUCCESS',
               results: [
                 {
-                  ...('resultBlock' in path ? path.resultBlock : {}),
+                  ...(path.selectionKind === 'FIXED' ? path.results[0]! : {}),
                   outcomes: [
                     { id: testUuid(0xcb1), ...bludgeoning({ valueKind: 'FIXED', amount: 3 }) }
                   ]

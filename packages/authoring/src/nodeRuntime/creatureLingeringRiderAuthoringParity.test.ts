@@ -43,7 +43,7 @@ function pathKinds(creature: CreatureAuthored, label: string, pathCode: string) 
   return (feature(creature, label).effects ?? []).map((effect) =>
     effect.paths.flatMap((path) =>
       path.pathCode === pathCode && path.selectionKind === 'FIXED'
-        ? path.resultBlock.outcomes.map(({ effectKind }) => effectKind)
+        ? path.results[0].outcomes.map(({ effectKind }) => effectKind)
         : []
     )
   )
@@ -98,7 +98,7 @@ describe('lingering creature riders from core options (D187a)', () => {
     ({ creature, label, kinds }) => {
       const [effect] = feature(creature, label).effects ?? []
       const save = effect?.paths
-        .flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+        .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
         .find((outcome) => outcome.effectKind === 'FOLLOW_UP_SAVE')
       expect(
         save?.onFailure.kind === 'OUTCOMES' &&

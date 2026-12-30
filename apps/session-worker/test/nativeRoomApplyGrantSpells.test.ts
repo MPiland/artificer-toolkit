@@ -98,7 +98,7 @@ function authoredModifiers(spell: SpellAuthored) {
   return (spell.effects ?? []).flatMap(({ paths }) =>
     paths.flatMap((path) =>
       path.selectionKind === 'FIXED'
-        ? path.resultBlock.outcomes.flatMap((outcome) =>
+        ? path.results[0]!.outcomes.flatMap((outcome) =>
             outcome.effectKind === 'APPLY_GRANT'
               ? (outcome.grants.modifiers ?? []).map(
                   ({ valueDomainCode, modifierKind, domain, payload }) => ({
@@ -186,7 +186,7 @@ describe('SRD APPLY_GRANT spells cast in an Encounter (SPELLS-8.3)', () => {
     expect(held.effects).toHaveLength(1)
     const outcome = darkvision.effects?.[0]?.paths[0]
     if (outcome?.selectionKind !== 'FIXED') throw new Error('Darkvision has a fixed result.')
-    const [grant] = outcome.resultBlock.outcomes.flatMap((each) =>
+    const [grant] = outcome.results[0]!.outcomes.flatMap((each) =>
       each.effectKind === 'APPLY_GRANT' ? (each.grants.senses ?? []) : []
     )
     if (!grant) throw new Error('Darkvision grants a sense.')

@@ -36,7 +36,7 @@ function feature(record: ClassAuthored, label: string): FeatureAuthored {
 
 function rulingOutcome(authored: FeatureAuthored) {
   const path = authored.effects?.[0]?.paths[0]
-  return path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }
 
 /** Disciple of Life the way the Builder authors a homebrew one: a flat 3, without the spell level. */

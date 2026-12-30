@@ -490,9 +490,7 @@ describe('native import runner', () => {
             invocation: { triggerCode: 'MELEE_WEAPON_ATTACK' },
             paths: [
               {
-                resultBlocks: [
-                  { order: 1, outcomes: [{ damageTypeId: slashingId, diceConfig: '2d6' }] }
-                ]
+                results: [{ outcomes: [{ damageTypeId: slashingId, diceConfig: '2d6' }] }]
               }
             ]
           }
@@ -574,9 +572,7 @@ describe('native import runner', () => {
             grip: 'ONE_HANDED',
             paths: [
               {
-                resultBlocks: [
-                  { order: 1, outcomes: [{ damageTypeId: piercingId, diceConfig: '1d6' }] }
-                ]
+                results: [{ outcomes: [{ damageTypeId: piercingId, diceConfig: '1d6' }] }]
               }
             ]
           }

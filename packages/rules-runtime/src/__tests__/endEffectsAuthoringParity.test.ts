@@ -39,7 +39,7 @@ function compiledPlan(effect: ReturnType<typeof srdSpell>) {
 }
 
 const outcomeOf = (effect: ReturnType<typeof srdSpell>) =>
-  effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.resultBlock.outcomes : []))
+  effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
 
 describe('Lesser Restoration is authorable from core options (D174, SPELLS-4.T2f)', () => {
   const srd = srdSpell('Lesser Restoration')
@@ -117,10 +117,12 @@ describe('Lesser Restoration is authorable from core options (D174, SPELLS-4.T2f
         paths: [
           {
             ...srd.paths[0],
-            resultBlock: {
-              ...(srd.paths[0]?.selectionKind === 'FIXED' ? srd.paths[0].resultBlock : {}),
-              outcomes: [{ ...outcome, selectors: [] }]
-            }
+            results: [
+              {
+                ...(srd.paths[0]?.selectionKind === 'FIXED' ? srd.paths[0].results[0] : {}),
+                outcomes: [{ ...outcome, selectors: [] }]
+              }
+            ]
           }
         ]
       }).success
@@ -200,10 +202,12 @@ describe('an END_EFFECTS origin creature-type selector is authorable from core o
     paths: [
       {
         ...srd.paths[0],
-        resultBlock: {
-          ...(srd.paths[0]?.selectionKind === 'FIXED' ? srd.paths[0].resultBlock : {}),
-          outcomes: [{ ...outcome, originCreatureTypeIds }]
-        }
+        results: [
+          {
+            ...(srd.paths[0]?.selectionKind === 'FIXED' ? srd.paths[0].results[0] : {}),
+            outcomes: [{ ...outcome, originCreatureTypeIds }]
+          }
+        ]
       }
     ]
   })
@@ -230,10 +234,12 @@ describe('an END_EFFECTS level check is authorable from core options (D182a, SPE
     paths: [
       {
         ...srd.paths[0],
-        resultBlock: {
-          ...(srd.paths[0]?.selectionKind === 'FIXED' ? srd.paths[0].resultBlock : {}),
-          outcomes: [{ ...outcome, ...patch }]
-        }
+        results: [
+          {
+            ...(srd.paths[0]?.selectionKind === 'FIXED' ? srd.paths[0].results[0] : {}),
+            outcomes: [{ ...outcome, ...patch }]
+          }
+        ]
       }
     ]
   })

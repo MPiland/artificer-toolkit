@@ -32,8 +32,8 @@ export const sourceTurnStartPlaneTransport = {
 export function sourceTurnStartSpell(onFailureOutcomes: readonly object[]): SpellAuthored {
   const [effect] = powerWordStun.effects ?? []
   const [path] = effect!.paths
-  if (!path || !('resultBlock' in path)) throw new Error('Expected a result-block path.')
-  const block = path.resultBlock
+  if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result-block path.')
+  const block = path.results[0]
   if (block.resultKind !== 'SEQUENCE') throw new Error('Expected a sequence result block.')
   const { duration: _duration, gate: _gate, ...untimed } = block
   return {
@@ -44,25 +44,27 @@ export function sourceTurnStartSpell(onFailureOutcomes: readonly object[]): Spel
         paths: [
           {
             ...path,
-            resultBlock: {
-              ...untimed,
-              outcomes: block.outcomes.map((outcome) =>
-                outcome.effectKind === 'FOLLOW_UP_SAVE'
-                  ? {
-                      ...outcome,
-                      timing: 'SOURCE_NEXT_TURN_START' as const,
-                      attempts: { kind: 'ONCE' as const },
-                      onSuccess: { kind: 'END' as const },
-                      onFailure: {
-                        kind: 'OUTCOMES' as const,
-                        endCurrent: true,
-                        resultKind: 'SEQUENCE' as const,
-                        outcomes: onFailureOutcomes
+            results: [
+              {
+                ...untimed,
+                outcomes: block.outcomes.map((outcome) =>
+                  outcome.effectKind === 'FOLLOW_UP_SAVE'
+                    ? {
+                        ...outcome,
+                        timing: 'SOURCE_NEXT_TURN_START' as const,
+                        attempts: { kind: 'ONCE' as const },
+                        onSuccess: { kind: 'END' as const },
+                        onFailure: {
+                          kind: 'OUTCOMES' as const,
+                          endCurrent: true,
+                          resultKind: 'SEQUENCE' as const,
+                          outcomes: onFailureOutcomes
+                        }
                       }
-                    }
-                  : outcome
-              )
-            }
+                    : outcome
+                )
+              }
+            ]
           }
         ]
       }

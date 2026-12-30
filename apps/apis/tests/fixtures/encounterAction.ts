@@ -50,14 +50,14 @@ export const automaticChargedCreature = {
               resourceUse: { chargeId, cost: 1 }
             },
             paths: effect.paths?.slice(0, 1).map((path) =>
-              'resultBlock' in path
+              path.selectionKind === 'FIXED'
                 ? {
                     ...path,
                     pathCode: 'ON_USE' as const,
                     results: [
                       {
-                        ...path.resultBlock,
-                        outcomes: path.resultBlock.outcomes.map((outcome) =>
+                        ...path.results[0],
+                        outcomes: path.results[0].outcomes.map((outcome) =>
                           outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
                             ? {
                                 id: outcome.id,
@@ -82,21 +82,21 @@ function fixedDamagePaths(pathCode: 'ON_USE' | 'ON_HIT' | 'ON_MISS' | 'ON_CRIT')
   return bite.effects?.[0]?.paths
     ?.filter(
       (path) =>
-        'resultBlock' in path &&
-        path.resultBlock.outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
+        path.selectionKind === 'FIXED' &&
+        path.results[0].outcomes.some((outcome) => outcome.effectKind === 'DAMAGE')
     )
     .slice(0, 1)
     .map((path) =>
-      'resultBlock' in path
+      path.selectionKind === 'FIXED'
         ? {
             ...path,
             id: crypto.randomUUID(),
             pathCode,
             results: [
               {
-                ...path.resultBlock,
+                ...path.results[0],
                 id: crypto.randomUUID(),
-                outcomes: path.resultBlock.outcomes.flatMap((outcome) =>
+                outcomes: path.results[0].outcomes.flatMap((outcome) =>
                   outcome.effectKind === 'DAMAGE' && outcome.damageTypeId !== undefined
                     ? [
                         {

@@ -128,29 +128,31 @@ describe('the Giant Centipede’s venom (SPELLS-33 T4i3c)', () => {
               ? path
               : {
                   ...path,
-                  resultBlock: {
-                    ...path.resultBlock,
-                    outcomes: path.resultBlock.outcomes.map((outcome) =>
-                      outcome.effectKind !== 'FOLLOW_UP_SAVE' ||
-                      outcome.onFailure.kind !== 'OUTCOMES'
-                        ? outcome
-                        : {
-                            ...outcome,
-                            onFailure: {
-                              ...outcome.onFailure,
-                              outcomes: outcome.onFailure.outcomes.map((banded) =>
-                                banded.effectKind === 'CONDITION' && banded.endsWithOutcomeId
-                                  ? {
-                                      id: banded.id,
-                                      effectKind: banded.effectKind,
-                                      conditionId: banded.conditionId
-                                    }
-                                  : banded
-                              )
+                  results: [
+                    {
+                      ...path.results[0],
+                      outcomes: path.results[0].outcomes.map((outcome) =>
+                        outcome.effectKind !== 'FOLLOW_UP_SAVE' ||
+                        outcome.onFailure.kind !== 'OUTCOMES'
+                          ? outcome
+                          : {
+                              ...outcome,
+                              onFailure: {
+                                ...outcome.onFailure,
+                                outcomes: outcome.onFailure.outcomes.map((banded) =>
+                                  banded.effectKind === 'CONDITION' && banded.endsWithOutcomeId
+                                    ? {
+                                        id: banded.id,
+                                        effectKind: banded.effectKind,
+                                        conditionId: banded.conditionId
+                                      }
+                                    : banded
+                                )
+                              }
                             }
-                          }
-                    )
-                  }
+                      )
+                    }
+                  ]
                 }
           )
         }))
@@ -181,55 +183,58 @@ describe('the Giant Centipede’s venom (SPELLS-33 T4i3c)', () => {
                     ? path
                     : {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) =>
-                            outcome.effectKind !== 'FOLLOW_UP_SAVE'
-                              ? outcome
-                              : {
-                                  ...outcome,
-                                  savingThrow: {
-                                    id: testUuid(0x2611),
-                                    dcMethod: 'FIXED_DC' as const,
-                                    abilityDefinitionId: srdAbilityId('CONSTITUTION'),
-                                    baseDc: 11
-                                  },
-                                  onFailure: {
-                                    kind: 'OUTCOMES' as const,
-                                    endCurrent: false,
-                                    resultKind: 'SEQUENCE' as const,
-                                    gate: {
-                                      kind: 'REDUCED_TO_ZERO_BY' as const,
-                                      damageOutcomeId: poison
+                        results: [
+                          {
+                            ...path.results[0],
+                            outcomes: path.results[0].outcomes.map((outcome) =>
+                              outcome.effectKind !== 'FOLLOW_UP_SAVE'
+                                ? outcome
+                                : {
+                                    ...outcome,
+                                    savingThrow: {
+                                      id: testUuid(0x2611),
+                                      dcMethod: 'FIXED_DC' as const,
+                                      abilityDefinitionId: srdAbilityId('CONSTITUTION'),
+                                      baseDc: 11
                                     },
-                                    outcomes:
-                                      outcome.onFailure.kind === 'OUTCOMES'
-                                        ? outcome.onFailure.outcomes.map(
-                                            (rewritten, index, original) => {
-                                              const link = original.findIndex(
-                                                ({ id }) =>
-                                                  rewritten.effectKind === 'CONDITION' &&
-                                                  id === rewritten.endsWithOutcomeId
-                                              )
-                                              return {
-                                                ...rewritten,
-                                                id: index === 0 ? poison : testUuid(0x2612 + index),
-                                                ...(link < 0
-                                                  ? {}
-                                                  : {
-                                                      endsWithOutcomeId:
-                                                        link === 0
-                                                          ? poison
-                                                          : testUuid(0x2612 + link)
-                                                    })
+                                    onFailure: {
+                                      kind: 'OUTCOMES' as const,
+                                      endCurrent: false,
+                                      resultKind: 'SEQUENCE' as const,
+                                      gate: {
+                                        kind: 'REDUCED_TO_ZERO_BY' as const,
+                                        damageOutcomeId: poison
+                                      },
+                                      outcomes:
+                                        outcome.onFailure.kind === 'OUTCOMES'
+                                          ? outcome.onFailure.outcomes.map(
+                                              (rewritten, index, original) => {
+                                                const link = original.findIndex(
+                                                  ({ id }) =>
+                                                    rewritten.effectKind === 'CONDITION' &&
+                                                    id === rewritten.endsWithOutcomeId
+                                                )
+                                                return {
+                                                  ...rewritten,
+                                                  id:
+                                                    index === 0 ? poison : testUuid(0x2612 + index),
+                                                  ...(link < 0
+                                                    ? {}
+                                                    : {
+                                                        endsWithOutcomeId:
+                                                          link === 0
+                                                            ? poison
+                                                            : testUuid(0x2612 + link)
+                                                      })
+                                                }
                                               }
-                                            }
-                                          )
-                                        : []
+                                            )
+                                          : []
+                                    }
                                   }
-                                }
-                          )
-                        }
+                            )
+                          }
+                        ]
                       }
                 )
               }))
@@ -274,34 +279,36 @@ describe('the Giant Centipede’s venom (SPELLS-33 T4i3c)', () => {
                     ? path
                     : {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) => {
-                            if (
-                              outcome.effectKind !== 'FOLLOW_UP_SAVE' ||
-                              outcome.onFailure.kind !== 'OUTCOMES'
-                            )
-                              return outcome
-                            const [damage, stabilize, poison, paralysis] =
-                              outcome.onFailure.outcomes
-                            if (!damage || !stabilize || !poison || !paralysis)
-                              throw new Error('The venom band changed shape.')
-                            return {
-                              ...outcome,
-                              onFailure: {
-                                ...outcome.onFailure,
-                                outcomes: [
-                                  damage,
-                                  stabilize,
-                                  poison,
-                                  paralysis,
-                                  extra(blindedId, 'Blinded', paralysis.id, testUuid(0x2623)),
-                                  extra(frightenedId, 'Frightened', poison.id, testUuid(0x2624))
-                                ]
+                        results: [
+                          {
+                            ...path.results[0],
+                            outcomes: path.results[0].outcomes.map((outcome) => {
+                              if (
+                                outcome.effectKind !== 'FOLLOW_UP_SAVE' ||
+                                outcome.onFailure.kind !== 'OUTCOMES'
+                              )
+                                return outcome
+                              const [damage, stabilize, poison, paralysis] =
+                                outcome.onFailure.outcomes
+                              if (!damage || !stabilize || !poison || !paralysis)
+                                throw new Error('The venom band changed shape.')
+                              return {
+                                ...outcome,
+                                onFailure: {
+                                  ...outcome.onFailure,
+                                  outcomes: [
+                                    damage,
+                                    stabilize,
+                                    poison,
+                                    paralysis,
+                                    extra(blindedId, 'Blinded', paralysis.id, testUuid(0x2623)),
+                                    extra(frightenedId, 'Frightened', poison.id, testUuid(0x2624))
+                                  ]
+                                }
                               }
-                            }
-                          })
-                        }
+                            })
+                          }
+                        ]
                       }
                 )
               }))

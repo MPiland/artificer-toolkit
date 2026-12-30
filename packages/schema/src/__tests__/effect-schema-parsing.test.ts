@@ -16,16 +16,16 @@ type ParsedEffectForAssertions = {
   }
   paths: Array<{
     pathCode?: string
-    options?: Array<Record<string, unknown>>
-    rows?: Array<Record<string, unknown>>
-    resultBlock?: {
-      outcomes?: Array<
-        Record<string, unknown> & {
-          bonuses?: Array<Record<string, unknown>>
-        }
-      >
-      lifecycle?: Record<string, unknown>
-    }
+    results?: Array<
+      Record<string, unknown> & {
+        outcomes?: Array<
+          Record<string, unknown> & {
+            bonuses?: Array<Record<string, unknown>>
+          }
+        >
+        lifecycle?: Record<string, unknown>
+      }
+    >
   }>
 }
 
@@ -36,6 +36,7 @@ function singleResultBlock(
 ) {
   return {
     id,
+    order: 1,
     resultKind: 'SINGLE',
     outcomes: [outcome],
     ...extra
@@ -49,6 +50,7 @@ function sequenceResultBlock(
 ) {
   return {
     id,
+    order: 1,
     resultKind: 'SEQUENCE',
     outcomes,
     ...extra
@@ -68,7 +70,7 @@ function fixedPath(
     pathCode,
     groupType: 'SINGLE',
     selectionKind: 'FIXED',
-    resultBlock,
+    results: [resultBlock],
     ...extra
   }
 }
@@ -86,7 +88,7 @@ function choicePath(
     pathCode,
     groupType: 'CHOICE',
     selectionKind: 'CHOICE',
-    results,
+    results: options,
     ...extra
   }
 }
@@ -106,7 +108,7 @@ function exactRollTablePath(
     selectionKind: 'ROLL_TABLE',
     rollTableKind: 'EXACT',
     dieConfig: '1d4',
-    results,
+    results: rows,
     ...extra
   }
 }
@@ -148,7 +150,7 @@ describe('effect schema parsing', () => {
           )
         )
         expect(parsed).toMatchObject({
-          resultBlocks: [{ order: 1, outcomes: [{ effectKind: outcome.effectKind }] }]
+          results: [{ order: 1, outcomes: [{ effectKind: outcome.effectKind }] }]
         })
       }
       for (const outcome of malformedOutcomes) {
@@ -204,7 +206,7 @@ describe('effect schema parsing', () => {
             )
           )
         ).toMatchObject({
-          resultBlocks: [{ order: 1, outcomes: [{ effectKind: outcome.effectKind }] }]
+          results: [{ order: 1, outcomes: [{ effectKind: outcome.effectKind }] }]
         })
     }
   )
@@ -663,7 +665,7 @@ describe('effect schema parsing', () => {
           order: 1,
           label: 'Rider option',
           description: 'One damage option.',
-          resultBlock: singleResultBlock('rider-result', damage)
+          resultBlocks: [singleResultBlock('rider-result', damage)]
         }
       ])
     })
@@ -1130,13 +1132,15 @@ describe('effect schema parsing', () => {
       order: rollValue,
       rollValue,
       resolutionKind: 'RESULT',
-      resultBlock: singleResultBlock(`choice-copy-roll-result-${rollValue}`, {
-        id: `choice-copy-roll-outcome-${rollValue}`,
-        effectKind: 'MANUAL_ADJUDICATION',
-        label: 'Other Result',
-        instructions: 'Resolve the selected table result.',
-        reasonCode: 'NARRATIVE_JUDGMENT'
-      })
+      resultBlocks: [
+        singleResultBlock(`choice-copy-roll-result-${rollValue}`, {
+          id: `choice-copy-roll-outcome-${rollValue}`,
+          effectKind: 'MANUAL_ADJUDICATION',
+          label: 'Other Result',
+          instructions: 'Resolve the selected table result.',
+          reasonCode: 'NARRATIVE_JUDGMENT'
+        })
+      ]
     }))
     const parsed = effectDtoSchema.parse({
       id: '00000000-0000-4000-8000-0000000000e4',
@@ -1161,14 +1165,16 @@ describe('effect schema parsing', () => {
             order: 1,
             label: 'Primary Result',
             description: 'The main outcome when the effect resolves.',
-            resultBlock: singleResultBlock('choice-copy-direct-result', {
-              id: 'choice-copy-direct-entry',
-              effectKind: 'DAMAGE',
-              damageTypeId: 'fire',
-              valueKind: 'FIXED',
-              scalingKind: 'NONE',
-              amount: 10
-            })
+            resultBlocks: [
+              singleResultBlock('choice-copy-direct-result', {
+                id: 'choice-copy-direct-entry',
+                effectKind: 'DAMAGE',
+                damageTypeId: 'fire',
+                valueKind: 'FIXED',
+                scalingKind: 'NONE',
+                amount: 10
+              })
+            ]
           }
         ]),
         exactRollTablePath('choice-copy-roll', 2, 'ON_HIT', [
@@ -1177,26 +1183,28 @@ describe('effect schema parsing', () => {
             order: 1,
             rollValue: 1,
             resolutionKind: 'RESULT',
-            resultBlock: singleResultBlock('choice-copy-roll-result', {
-              id: 'choice-copy-roll-outcome',
-              effectKind: 'MANUAL_ADJUDICATION',
-              label: 'Primary Result',
-              instructions: 'Resolve the selected table result.',
-              reasonCode: 'NARRATIVE_JUDGMENT'
-            })
+            resultBlocks: [
+              singleResultBlock('choice-copy-roll-result', {
+                id: 'choice-copy-roll-outcome',
+                effectKind: 'MANUAL_ADJUDICATION',
+                label: 'Primary Result',
+                instructions: 'Resolve the selected table result.',
+                reasonCode: 'NARRATIVE_JUDGMENT'
+              })
+            ]
           },
           ...coveringRows
         ])
       ]
     }) as unknown as ParsedEffectForAssertions
 
-    expect(parsed.paths[0]?.options?.[0]).toMatchObject({
+    expect(parsed.paths[0]?.results?.[0]).toMatchObject({
       label: 'Primary Result',
       description: 'The main outcome when the effect resolves.'
     })
 
-    expect(parsed.paths[1]?.rows?.[0]).not.toHaveProperty('label')
-    expect(parsed.paths[1]?.rows?.[0]).not.toHaveProperty('description')
+    expect(parsed.paths[1]?.results?.[0]).not.toHaveProperty('label')
+    expect(parsed.paths[1]?.results?.[0]).not.toHaveProperty('description')
   })
 
   it('parses non-damage outcome families such as apply-grant and rule fallbacks', () => {
@@ -1321,16 +1329,16 @@ describe('effect schema parsing', () => {
       ]
     }) as {
       paths?: Array<{
-        resultBlock?: {
+        results?: Array<{
           outcomes?: Array<{
             effectKind?: string
           }>
           lifecycle?: { endTriggers?: unknown[] }
-        }
+        }>
       }>
     }
 
-    expect(parsed.paths?.[0]?.resultBlock).toMatchObject({
+    expect(parsed.paths?.[0]?.results?.[0]).toMatchObject({
       outcomes: [{ effectKind: 'DAMAGE' }, { effectKind: 'FORCED_MOVEMENT' }],
       lifecycle: {
         endTriggers: [
@@ -1384,16 +1392,16 @@ describe('effect schema parsing', () => {
     }) as {
       paths?: Array<{
         pathCode?: string
-        resultBlock?: {
+        results?: Array<{
           outcomes?: Array<{
             bonuses?: Array<{ bonusKind?: string; classId?: string }>
           }>
-        }
+        }>
       }>
     }
 
     expect(parsed.paths?.[0]?.pathCode).toBe('ON_USE')
-    expect(parsed.paths?.[0]?.resultBlock?.outcomes?.[0]?.bonuses?.[0]).toMatchObject({
+    expect(parsed.paths?.[0]?.results?.[0]?.outcomes?.[0]?.bonuses?.[0]).toMatchObject({
       bonusKind: 'CLASS_LEVEL',
       classId: 'fighter'
     })
@@ -1463,9 +1471,9 @@ describe('effect schema parsing', () => {
       effects?: Array<{
         invocation?: { activation?: { code?: string; amount?: number } }
         paths?: Array<{
-          resultBlock?: {
+          results?: Array<{
             outcomes?: Array<{ effectKind?: string; manifestKind?: string }>
-          }
+          }>
         }>
       }>
     }
@@ -1479,7 +1487,7 @@ describe('effect schema parsing', () => {
       'SOMATIC',
       'MATERIAL'
     ])
-    expect(parsed.effects?.[0]?.paths?.[0]?.resultBlock?.outcomes?.[0]).toMatchObject({
+    expect(parsed.effects?.[0]?.paths?.[0]?.results?.[0]?.outcomes?.[0]).toMatchObject({
       effectKind: 'MANIFEST',
       manifestKind: 'CREATURE'
     })
@@ -1563,7 +1571,7 @@ describe('failure margin rider on a direct saving throw (SPELLS-33.T7b)', () => 
     const parsed = effectDtoSchema.parse(effectWith('ON_SAVE_FAIL'))
 
     expect(parsed.paths[0]).toMatchObject({
-      resultBlocks: [{ order: 1, failureMarginRider: rider }]
+      results: [{ order: 1, failureMarginRider: rider }]
     })
   })
 
@@ -1572,7 +1580,7 @@ describe('failure margin rider on a direct saving throw (SPELLS-33.T7b)', () => 
     const parsed = effectDtoSchema.parse(effectWith('ON_SAVE_FAIL', 'SAVING_THROW', linked))
 
     expect(parsed.paths[0]).toMatchObject({
-      resultBlocks: [{ order: 1, failureMarginRider: linked }]
+      results: [{ order: 1, failureMarginRider: linked }]
     })
   })
 
@@ -1593,13 +1601,15 @@ describe('roll-table coverage (ATTACK-16.T1a)', () => {
     order: 'rollValue' in roll ? roll.rollValue : roll.rollRange[0],
     ...roll,
     resolutionKind: 'RESULT',
-    resultBlock: singleResultBlock(`${id}-result`, {
-      id: `${id}-outcome`,
-      effectKind: 'MANUAL_ADJUDICATION',
-      label: 'Table result',
-      instructions: 'Resolve the rolled row.',
-      reasonCode: 'NARRATIVE_JUDGMENT'
-    })
+    resultBlocks: [
+      singleResultBlock(`${id}-result`, {
+        id: `${id}-outcome`,
+        effectKind: 'MANUAL_ADJUDICATION',
+        label: 'Table result',
+        instructions: 'Resolve the rolled row.',
+        reasonCode: 'NARRATIVE_JUDGMENT'
+      })
+    ]
   })
   // A homebrew shock table: 1d6 by range.
   const rangeTable = (dieConfig: string, ranges: [number, number][]) => ({
@@ -1729,7 +1739,7 @@ describe('roll-table coverage (ATTACK-16.T1a)', () => {
           ranges.map(([low, high]) => [low, high])
         )
       )
-    ).toEqual([{ path: ['paths', 0, 'rows'], message }])
+    ).toEqual([{ path: ['paths', 0, 'results'], message }])
   })
 
   it('refuses an exact table that leaves a face uncovered', () => {
@@ -1743,7 +1753,7 @@ describe('roll-table coverage (ATTACK-16.T1a)', () => {
       )
     ).toEqual([
       {
-        path: ['paths', 0, 'rows'],
+        path: ['paths', 0, 'results'],
         message: 'Roll-table rows must cover every roll of 1d4 exactly once: no row covers 3.'
       }
     ])
@@ -1817,14 +1827,14 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
   it('keeps a whole-number hit-point gate around a kill', () => {
     const gate = { kind: 'TARGET_HIT_POINTS_AT_MOST', amount: 100 }
     expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({
-      resultBlocks: [{ order: 1, gate, outcomes: [{ effectKind: 'KILL' }] }]
+      results: [{ order: 1, gate, outcomes: [{ effectKind: 'KILL' }] }]
     })
   })
 
   it('keeps an at-least hit-point gate', () => {
     const gate = { kind: 'TARGET_HIT_POINTS_AT_LEAST', amount: 1 }
     expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({
-      resultBlocks: [{ order: 1, gate }]
+      results: [{ order: 1, gate }]
     })
   })
 
@@ -1834,7 +1844,7 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
       damageOutcomeId: '00000000-0000-4000-8000-0000000001b1'
     }
     expect(effectDtoSchema.parse(gated(gate)).paths[0]).toMatchObject({
-      resultBlocks: [{ order: 1, gate }]
+      results: [{ order: 1, gate }]
     })
   })
 
@@ -1864,7 +1874,7 @@ describe('hit-point gate, hit-point tiers and kill (SPELLS-4.T2i)', () => {
               id: '00000000-0000-4000-8000-0000000001a6',
               order: 1,
               atMost: 20,
-              resultBlock: singleResultBlock('00000000-0000-4000-8000-0000000001a7', kill)
+              resultBlocks: [singleResultBlock('00000000-0000-4000-8000-0000000001a7', kill)]
             }
           ]
         }

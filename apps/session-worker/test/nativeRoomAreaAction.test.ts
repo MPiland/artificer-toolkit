@@ -1085,20 +1085,22 @@ describe('room area commit with a grant that ends on incapacitation (D113)', () 
               effects: feature.effects?.map((effect) => ({
                 ...effect,
                 paths: effect.paths.map((path) =>
-                  !('resultBlock' in path)
+                  path.selectionKind !== 'FIXED'
                     ? path
                     : {
                         ...path,
-                        resultBlock: {
-                          ...path.resultBlock,
-                          outcomes: path.resultBlock.outcomes.map((outcome) => ({
-                            id: outcome.id,
-                            effectKind: 'HEAL' as const,
-                            valueKind: 'FIXED' as const,
-                            scalingKind: 'NONE' as const,
-                            amount: 1
-                          }))
-                        }
+                        results: [
+                          {
+                            ...path.results[0]!,
+                            outcomes: path.results[0]!.outcomes.map((outcome) => ({
+                              id: outcome.id,
+                              effectKind: 'HEAL' as const,
+                              valueKind: 'FIXED' as const,
+                              scalingKind: 'NONE' as const,
+                              amount: 1
+                            }))
+                          }
+                        ]
                       }
                 )
               }))
@@ -1303,7 +1305,7 @@ function frighteningSplash(): SpellAuthored {
     effects: acidSplash.effects?.map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) =>
-        !('resultBlock' in path) ? path : { ...path, resultBlock: frightenedResultBlock() }
+        path.selectionKind !== 'FIXED' ? path : { ...path, results: [frightenedResultBlock()] }
       )
     }))
   }
@@ -1361,29 +1363,31 @@ function drainFireballWolf() {
             effects: feature.effects?.map((effect) => ({
               ...effect,
               paths: effect.paths.map((path) =>
-                !('resultBlock' in path)
+                path.selectionKind !== 'FIXED'
                   ? path
                   : {
                       ...path,
-                      resultBlock: {
-                        ...path.resultBlock,
-                        outcomes: [
-                          ...path.resultBlock.outcomes,
-                          {
-                            id: '00000000-0000-4000-8000-0000000000b1',
-                            effectKind: 'SCALAR_REDUCTION' as const,
-                            valueDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH,
-                            amount: {
-                              kind: 'DICE' as const,
-                              diceConfig: '1d4'
-                            },
-                            stacking: 'ADDITIVE' as const,
-                            floor: 0,
-                            recoveryTriggers: ['SHORT_REST' as const, 'LONG_REST' as const],
-                            terminalConsequence: 'TARGET_DIED' as const
-                          }
-                        ]
-                      }
+                      results: [
+                        {
+                          ...path.results[0]!,
+                          outcomes: [
+                            ...path.results[0]!.outcomes,
+                            {
+                              id: '00000000-0000-4000-8000-0000000000b1',
+                              effectKind: 'SCALAR_REDUCTION' as const,
+                              valueDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH,
+                              amount: {
+                                kind: 'DICE' as const,
+                                diceConfig: '1d4'
+                              },
+                              stacking: 'ADDITIVE' as const,
+                              floor: 0,
+                              recoveryTriggers: ['SHORT_REST' as const, 'LONG_REST' as const],
+                              terminalConsequence: 'TARGET_DIED' as const
+                            }
+                          ]
+                        }
+                      ]
                     }
               )
             }))

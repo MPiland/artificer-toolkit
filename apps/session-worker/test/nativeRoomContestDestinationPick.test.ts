@@ -70,11 +70,11 @@ function nudgeDefinition() {
         paths: [
           {
             ...path,
-            options: [
-              ...path.options,
+            results: [
+              ...path.results,
               {
                 id: NUDGE_OPTION_ID,
-                order: path.options.length + 1,
+                order: path.results.length + 1,
                 label: 'Nudge 5 feet aside',
                 description: 'The target moves 5 feet to a space within your reach.',
                 resultBlocks: [

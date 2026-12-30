@@ -25,8 +25,8 @@ function repulsionBreather(raw: typeof bronzeDragonWyrmling) {
     effects?.some(({ paths }) =>
       paths.some(
         (path) =>
-          'resultBlock' in path &&
-          path.resultBlock.outcomes.some(
+          path.selectionKind === 'FIXED' &&
+          path.results[0].outcomes.some(
             ({ effectKind }) => effectKind === EFFECT_KIND.FORCED_MOVEMENT
           )
       )
@@ -36,8 +36,8 @@ function repulsionBreather(raw: typeof bronzeDragonWyrmling) {
   const effects = feature.effects?.filter(({ paths }) =>
     paths.some(
       (path) =>
-        'resultBlock' in path &&
-        path.resultBlock.outcomes.some(
+        path.selectionKind === 'FIXED' &&
+        path.results[0].outcomes.some(
           ({ effectKind }) => effectKind === EFFECT_KIND.FORCED_MOVEMENT
         )
     )

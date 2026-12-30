@@ -31,7 +31,7 @@ function normalize(creature: CreatureAuthored) {
 function maskComponent(creature: CreatureAuthored) {
   const feature = creature.features?.find(({ label }) => label === 'Unnerving Mask')
   const path = feature?.effects?.[0]?.paths[0]
-  const zone = path?.selectionKind === 'FIXED' ? path.resultBlock.outcomes[0] : undefined
+  const zone = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   const component =
     zone?.effectKind === 'MANIFEST' && zone.manifestKind === 'ZONE'
       ? zone.components?.[0]

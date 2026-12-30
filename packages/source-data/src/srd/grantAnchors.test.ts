@@ -11,7 +11,7 @@ function grantLifecycle(effects: Effects) {
     .flatMap((effect) => effect.paths)
     .map((path) => {
       if (path.selectionKind !== 'FIXED') throw new Error('A spell grant path must be FIXED.')
-      return path.resultBlock
+      return path.results[0]
     })
     .filter(
       (block) =>

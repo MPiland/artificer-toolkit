@@ -52,7 +52,9 @@ function authoredIds(value: unknown): string[] {
 const biteDamageTypeId = (() => {
   const [outcome] =
     creatureFeature(attackBite, 'Bite').effects?.flatMap((effect) =>
-      effect.paths.flatMap((path) => ('resultBlock' in path ? path.resultBlock.outcomes : []))
+      effect.paths.flatMap((path) =>
+        path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []
+      )
     ) ?? []
   if (outcome?.effectKind !== 'DAMAGE') throw new Error('Expected Bite damage.')
   return outcome.damageTypeId

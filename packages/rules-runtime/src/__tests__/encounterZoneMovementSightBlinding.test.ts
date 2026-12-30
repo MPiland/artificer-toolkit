@@ -47,7 +47,7 @@ const blindingZone = (
 ) =>
   authoredZone([interactionKind], undefined, { requiredSight: [requiredSight] }, (parts) => {
     failedSaveOnly({ id: extraId(21), effectKind: 'CONDITION', conditionId: BLINDED })(parts)
-    parts.savePath.resultBlock.duration = { id: extraId(22), durationKind: 'MINUTE', amount: 1 }
+    parts.savePath.results[0].duration = { id: extraId(22), durationKind: 'MINUTE', amount: 1 }
   })
 const zone = placedZone(0x3a1, blindingZone('OCCUPANT_SEES_ZONE'), 1)
 const state = srdEncounterState({ actors, currentActorId: GOBLIN_ID, turnSequence: 3 })
