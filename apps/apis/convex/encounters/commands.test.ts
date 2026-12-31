@@ -681,7 +681,7 @@ describe('native Encounter Run commands', () => {
         used: 1,
         remaining: 0,
         maximum: 1,
-        resetKind: 'MANUAL'
+        resetKind: 'RECHARGE_ROLL'
       })
     )
     await expect(executeInRoom(owner.caller, use)).resolves.toEqual(used)
