@@ -302,7 +302,7 @@ function withChargeTurnResets(value: JsonValue): JsonValue {
       id !== DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID
   )
   if (kept.length === ruleIds.length) return result
-  const named = kept.length > 0 ? { ruleDefinitionIds: kept } : {}
+  const named: Record<string, JsonValue> = kept.length > 0 ? { ruleDefinitionIds: kept } : {}
   const rolls = ruleIds.flatMap((id) =>
     typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS
       ? [RETIRED_RECHARGE_RULE_ROLLS[id]!]
