@@ -309643,6 +309643,14 @@ export declare const internal: {
           converted: number;
           current: number;
           cursor: string | null;
+          keptActivations: Array<{
+            activation: string;
+            castingTime: string;
+            effect: number;
+            id: string;
+            label: string;
+            table: string;
+          }>;
           refusals: Array<{ id: string; reason: string; table: string }>;
           unconverted: number;
         }
@@ -309663,6 +309671,15 @@ export declare const internal: {
               | "FREE_CASTING_EFFECT"
               | "SEVERAL_ROUNDS";
             rounds: number;
+            table: string;
+          }>;
+          keptActivationCount: number;
+          keptActivations: Array<{
+            activation: string;
+            castingTime: string;
+            effect: number;
+            id: string;
+            label: string;
             table: string;
           }>;
           refusalCount: number;
