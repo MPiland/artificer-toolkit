@@ -3039,18 +3039,18 @@ try {
           ? await createDevelopmentSpellCharacter(
               player.client,
               characterId,
-              [huntersMark],
-              [{ spellLevel: 1, slotCount: 1 }]
+              [huntersMark, regenerate],
+              [
+                { spellLevel: 1, slotCount: 1 },
+                { spellLevel: 7, slotCount: 1 }
+              ]
             )
           : concentrationSheetBrowser
             ? await createDevelopmentSpellCharacter(
                 player.client,
                 characterId,
-                [huntersMark, shieldOfFaith, regenerate],
-                [
-                  { spellLevel: 1, slotCount: 2 },
-                  { spellLevel: 7, slotCount: 1 }
-                ],
+                [huntersMark, shieldOfFaith],
+                [{ spellLevel: 1, slotCount: 2 }],
                 () => createConcentrationCapacityFeatures()
               )
             : delegatedAttackBrowser
