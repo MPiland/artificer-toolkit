@@ -4,6 +4,7 @@ import {
   authoredPublicationNameErrorSchema,
   type AuthoredUnautomatedEffect
 } from '@artificer-toolkit/schema/api/authoredPublication'
+import { authoredPublicationRefusalSchema } from '@artificer-toolkit/schema/api/content'
 import { foundationVars } from '#css/foundations.css'
 import type {
   ActivatedAuthoringItem,
@@ -53,6 +54,7 @@ export function createActivateAction<
   messages,
   navigate,
   notifier,
+  onRefused,
   readOnly = false,
   router
 }: CreateActivateActionArgs<TSubmit, TItem>) {
@@ -78,11 +80,14 @@ export function createActivateAction<
 
       await router?.invalidate()
     } catch (error) {
-      const nameError = authoredPublicationNameErrorSchema.safeParse(
-        error instanceof ConvexError ? error.data : undefined
-      )
+      const data = error instanceof ConvexError ? error.data : undefined
+      const nameError = authoredPublicationNameErrorSchema.safeParse(data)
+      const refusal = authoredPublicationRefusalSchema.safeParse(data)
       let message = messages.activateError
-      if (nameError.success) {
+      if (refusal.success) {
+        onRefused?.(refusal.data.issues)
+        message = 'Fix the validation issues before activating. Your draft is saved.'
+      } else if (nameError.success) {
         message =
           nameError.data.code === 'ACTIVE_NAME_INDEX_INCOMPLETE'
             ? 'Active names need indexing before activation. Your draft is unchanged.'
