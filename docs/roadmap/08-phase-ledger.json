@@ -6779,7 +6779,7 @@
         {
           "id": "RULES-9",
           "title": "Special rules are authored with the building blocks authors already use",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -6845,24 +6845,60 @@
             "bv": 8,
             "tc": 5,
             "rr": 8,
-            "size": 8
+            "size": 13
           },
           "tasks": [
             {
               "id": "RULES-9.T1",
-              "status": "TODO",
-              "closes": ["RULES-9.1", "RULES-9.2", "RULES-9.3", "RULES-9.6"],
+              "status": "IN_PROGRESS",
+              "closes": ["RULES-9.1"],
               "wsjf": {
                 "bv": 8,
                 "tc": 5,
                 "rr": 8,
                 "size": 5
               },
-              "text": "Replace every reusable-definition select with existing building blocks: recharge as a charge reset, legendary actions from the feature section, a failed-save-to-success modifier, and the remaining selects as traced; convert SRD data and stored content and delete the retired field and readers."
+              "text": "Two charge resets, a recharge roll with its lowest restoring roll and the start of the turn; the recharge reader reads the charge, one internal System graph replaces the six recharge records; convert SRD data and stored content."
             },
             {
               "id": "RULES-9.T2",
               "status": "TODO",
+              "closes": ["RULES-9.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Offer legendary actions from the feature section and refill their uses with the start-of-turn reset; convert 26 SRD creatures."
+            },
+            {
+              "id": "RULES-9.T3",
+              "status": "TODO",
+              "closes": ["RULES-9.3"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "A limited-use modifier that turns a failed save into a success, authored on any source and offered to the GM for creatures; convert 23 SRD creatures; delete the feature rule field."
+            },
+            {
+              "id": "RULES-9.T4",
+              "status": "TODO",
+              "closes": ["RULES-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Offer the same modifier to a player whose Character fails a save, so homebrew Characters, items and features can use it."
+            },
+            {
+              "id": "RULES-9.T5",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.4"],
               "wsjf": {
                 "bv": 5,
@@ -6870,10 +6906,10 @@
                 "rr": 3,
                 "size": 3
               },
-              "text": "Fold resistances, immunities, vulnerabilities and qualified damage defenses into one creature damage defenses list; convert SRD data and stored content."
+              "text": "Fold resistances, immunities, vulnerabilities and qualified damage defenses into one damage defenses list on creatures and summoned stat blocks; convert SRD data and stored content."
             },
             {
-              "id": "RULES-9.T3",
+              "id": "RULES-9.T6",
               "status": "TODO",
               "closes": ["RULES-9.5"],
               "wsjf": {
@@ -6882,7 +6918,31 @@
                 "rr": 5,
                 "size": 5
               },
-              "text": "Replace the failure margin rider with failed-by rows on a failed save, on the main save and follow-up saves; author Medusa, Ghost and Homunculus with it; convert SRD data and stored content."
+              "text": "Failed-by rows on a failed save, highest matching row applies: Mummy, Mummy Lord, Ghost and Medusa."
+            },
+            {
+              "id": "RULES-9.T7",
+              "status": "TODO",
+              "closes": ["RULES-9.5"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "The same rows on follow-up saves: Drow, Pseudodragon, Sprite and Homunculus; delete the failure margin rider."
+            },
+            {
+              "id": "RULES-9.T8",
+              "status": "TODO",
+              "closes": ["RULES-9.6"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Remaining rule selects: list basic actions by name, derive movement reaction eligibility, hide the optional-rule field from authors, replace the save modifier rule with a restriction, remove the capabilities select; delete the reusable-definition source."
             }
           ]
         }
