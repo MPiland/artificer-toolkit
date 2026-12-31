@@ -36,8 +36,13 @@ export function useCanvasHistory(form: HistoryForm) {
     groups: 0,
     typedAt: undefined
   }).current
-  const [sizes, setSizes] = useState({ past: 0, future: 0 })
-  const report = () => setSizes({ past: history.past.length, future: history.future.length })
+  // Booleans, so that a step added to steps already there draws nothing again.
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
+  const report = () => {
+    setCanUndo(history.past.length > 0)
+    setCanRedo(history.future.length > 0)
+  }
 
   useEffect(() => {
     history.present = form.state.values
@@ -88,8 +93,8 @@ export function useCanvasHistory(form: HistoryForm) {
   }
 
   return {
-    canUndo: sizes.past > 0,
-    canRedo: sizes.future > 0,
+    canUndo,
+    canRedo,
     undo: () => restore(history.past, history.future),
     redo: () => restore(history.future, history.past),
     /** Writes that are not the author's doing, such as the blank a setting is given to show. */
