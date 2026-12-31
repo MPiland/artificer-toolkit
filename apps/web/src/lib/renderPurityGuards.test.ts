@@ -41,9 +41,7 @@ describe('PLATFORM-30.1: a refusal shows its reason', () => {
         'settings/accountClient.ts',
         'steps/abilities/CharacterAbilitiesStep.tsx',
         'components/CampaignEncounterWorkspace.tsx',
-        'vtt/CampaignVttStage.tsx',
-        // A list the canvas itself found full, thrown and caught in the browser.
-        'canvas/AuthoringCanvas.tsx'
+        'vtt/CampaignVttStage.tsx'
       ])
     ).toEqual([])
   })

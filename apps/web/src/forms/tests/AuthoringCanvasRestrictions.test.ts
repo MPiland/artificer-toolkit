@@ -212,6 +212,39 @@ describe('Authoring canvas over the SRD restrictions', () => {
     ).toContain('Condition Type')
   })
 
+  it('asks for a property before its own fields, and the lower bound before the upper', async () => {
+    const order = ['Match', 'Which ones', 'Property', 'Min Amount', 'Max Amount']
+    const asked = async (label: string, id: string) =>
+      (await graphOf(label))
+        .find((node) => node.id === id)!
+        .blocks.flatMap((block) => block.fields.map((field) => field.node.label))
+        .filter((asks) => order.includes(asks))
+
+    // A class level has bounds and nothing to pick from.
+    expect(
+      await asked(
+        'Barbarian',
+        'features[0].effects[0].paths[0].results[0].outcomes[0].grants.modifiers[0].restrictions.groups[0].contexts[0].conditions[0]'
+      )
+    ).toEqual(['Match', 'Property', 'Min Amount', 'Max Amount'])
+    // Whatever a condition asks for, it asks in that order; some also ask which ones count.
+    const everyCondition = (
+      await Promise.all(
+        srdBaselineContent.subjects.classes.map(async ({ label }) =>
+          (await graphOf(label))
+            .filter((node) => /\.conditions\[\d+\]$/.test(node.id))
+            .map((node) =>
+              node.blocks
+                .flatMap((block) => block.fields.map((field) => field.node.label))
+                .filter((asks) => order.includes(asks))
+            )
+        )
+      )
+    ).flat()
+    for (const asks of everyCondition) expect(asks).toEqual(order.filter((o) => asks.includes(o)))
+    expect(everyCondition).toContainEqual(['Match', 'Which ones', 'Property'])
+  }, 120_000)
+
   it('says what publication refused on the box that holds it', async () => {
     const graph = await graphOf('Barbarian')
     const restrictions =

@@ -5,8 +5,10 @@ import { addRow } from '../rendering/AddRowButton.css.ts'
 import {
   collectionItem,
   manualOrderingHandle,
-  manualOrderingRow
+  manualOrderingRow,
+  shortRows
 } from '../rendering/CollectionField.css.ts'
+import { wideField } from '../rendering/FormRenderer.css.ts'
 
 const focusRing = {
   '&:focus-visible': {
@@ -95,12 +97,6 @@ export const node = style({
       selectors: {
         // The box is only focused by selecting it, which its border already shows.
         '&:focus-visible': { outline: 'none' },
-        // Describes the node above it: lighter than the nodes that say what happens.
-        '&[data-detail]': {
-          borderStyle: 'dashed',
-          borderColor: foundationVars.color.text.muted,
-          backgroundColor: foundationVars.color.authoring.canvas
-        },
         '&[data-selected]': {
           borderColor: foundationVars.color.accent.solid
         },
@@ -585,6 +581,17 @@ export const fields = style({
   '@layer': { [app]: { inlineSize: '100%' } }
 })
 
+// A table's own + row runs edge to edge like every other list's, past the padding around the
+// inputs, and ends the box where the table is the last thing on it.
+globalStyle(`${block} ${shortRows} > ${addRow}`, {
+  '@layer': {
+    [app]: { inlineSize: 'auto', marginInline: `calc(-1 * ${foundationVars.space[3]})` }
+  }
+})
+globalStyle(`${block} > ${fields}:last-child ${wideField}:last-child > ${shortRows} > ${addRow}`, {
+  '@layer': { [app]: { marginBlockEnd: `calc(-1 * ${foundationVars.space[3]})` } }
+})
+
 globalStyle(`${fields} > [data-section-surface]`, {
   '@layer': { [app]: { border: 0, backgroundColor: 'transparent' } }
 })
@@ -645,12 +652,6 @@ export const choiceButton = style({
       }
     }
   }
-})
-
-export const detailEdge = style({})
-
-globalStyle(`.react-flow__edge.${detailEdge} .react-flow__edge-path`, {
-  '@layer': { [app]: { strokeDasharray: '4 4' } }
 })
 
 // An empty required control looks the same whatever it is: a dashed border and its note on the

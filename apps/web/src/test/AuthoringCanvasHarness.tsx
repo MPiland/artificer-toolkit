@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { useStore } from '@tanstack/react-form'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getFunctionName } from 'convex/server'
@@ -13,7 +13,11 @@ import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRu
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { useAppForm } from '#forms/app-form/AppForm'
 import { AuthoringCanvas } from '#forms/canvas/AuthoringCanvas'
-import { AuthoringSessionContext, useAuthoringSession } from '#forms/layout/AuthoringFormContext'
+import {
+  AuthoringSessionContext,
+  useAuthoringActions,
+  useAuthoringSession
+} from '#forms/layout/AuthoringFormContext'
 import { AuthoringFormProvider } from '#forms/layout/AuthoringFormProvider'
 import { normalizeFixtureNodeRuntimeValues, resolveFixtureNodeRuntime } from './nodeRuntimeResolver'
 
@@ -41,8 +45,6 @@ export function createFixtureQueryClient() {
   return queryClient
 }
 
-const NO_ISSUES: readonly AuthoredValidationIssueDto[] = []
-
 /** Stands in for publication's refusal, which reaches the canvas through the session. */
 function RefusedSession({
   children,
@@ -57,25 +59,27 @@ function RefusedSession({
   return <AuthoringSessionContext value={refused}>{children}</AuthoringSessionContext>
 }
 
-/** The canvas over a real form, with its node map resolved by the real resolver. */
-export function AuthoringCanvasHarness({
+type AuthoringCanvasHarnessProps = {
+  initialValues: FormValues
+  mapId?: string
+  /** Takes the values in place of the session's own activate. */
+  onSave?: (values: FormValues) => void
+  /** What publication refused, as the server would name it, in place of the session's own issues. */
+  refusedWith?: readonly AuthoredValidationIssueDto[]
+  rootKindLabel?: string
+}
+
+function HarnessCanvas({
   initialValues,
   mapId = 'spell',
   onSave,
-  refusedWith = NO_ISSUES,
+  refusedWith,
   rootKindLabel = 'Spell'
-}: {
-  initialValues: FormValues
-  mapId?: string
-  onSave?: (values: FormValues) => void
-  /** What publication refused, as the server would name it. */
-  refusedWith?: readonly AuthoredValidationIssueDto[]
-  rootKindLabel?: string
-}) {
-  const [queryClient] = useState(createFixtureQueryClient)
+}: AuthoringCanvasHarnessProps) {
+  const { activateValues } = useAuthoringActions()
   const form = useAppForm({
     defaultValues: initialValues,
-    onSubmit: ({ value }) => onSave?.(value)
+    onSubmit: ({ value }) => (onSave ?? activateValues)(value)
   })
   const values = useStore(form.store, (state) => state.values)
   const [model, setModel] = useState<NodeRuntimeResolveResponseDto>()
@@ -91,19 +95,35 @@ export function AuthoringCanvasHarness({
 
   if (!model) return <p role='status'>Loading the node map…</p>
 
+  const canvas = (
+    <form.AppForm>
+      <AuthoringCanvas
+        form={form}
+        model={model}
+        rootKindLabel={rootKindLabel}
+        systemId={srdSystemRecord.id}
+      />
+    </form.AppForm>
+  )
+  return refusedWith ? <RefusedSession issues={refusedWith}>{canvas}</RefusedSession> : canvas
+}
+
+/**
+ * The canvas over a real form, with its node map resolved by the real resolver. Given a `session`,
+ * the provider registers that domain and Activate runs the session's own activate action.
+ */
+export function AuthoringCanvasHarness({
+  session,
+  ...canvas
+}: AuthoringCanvasHarnessProps & {
+  session?: Pick<ComponentProps<typeof AuthoringFormProvider>, 'data' | 'domain' | 'mode'>
+}) {
+  const [queryClient] = useState(createFixtureQueryClient)
+
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthoringFormProvider>
-        <RefusedSession issues={refusedWith}>
-          <form.AppForm>
-            <AuthoringCanvas
-              form={form}
-              model={model}
-              rootKindLabel={rootKindLabel}
-              systemId={srdSystemRecord.id}
-            />
-          </form.AppForm>
-        </RefusedSession>
+      <AuthoringFormProvider {...session}>
+        <HarnessCanvas {...canvas} />
       </AuthoringFormProvider>
     </QueryClientProvider>
   )

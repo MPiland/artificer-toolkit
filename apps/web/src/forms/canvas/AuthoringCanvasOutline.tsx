@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Button, Drawer } from '@mantine/core'
+import { Button, Drawer, FocusTrap } from '@mantine/core'
 import { ChevronDown } from 'lucide-react'
 import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import type { AuthoringCanvasNodeData } from './authoringCanvasNode.types'
@@ -7,8 +7,13 @@ import { AuthoringCanvasBoxBody } from './AuthoringCanvasBoxBody'
 import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import * as styles from './AuthoringCanvas.css'
 
-/** Deeper parts stay in line with these, so that their names keep room on a narrow screen. */
-const MOST_INDENTS = 6
+/**
+ * Every level steps in from the one over it. Past the first few the step is smaller, so that a
+ * deep part still stands apart and its name keeps room on a narrow screen.
+ */
+const WIDE_STEPS = 4
+const WIDE_STEP_REM = 0.875
+const NARROW_STEP_REM = 0.5
 
 type OutlinePart = {
   key: string
@@ -64,7 +69,9 @@ export function AuthoringCanvasOutline({
           return (
             <li
               key={key}
-              style={{ paddingInlineStart: `${Math.min(depth, MOST_INDENTS) * 0.875}rem` }}
+              style={{
+                paddingInlineStart: `${Math.min(depth, WIDE_STEPS) * WIDE_STEP_REM + Math.max(depth - WIDE_STEPS, 0) * NARROW_STEP_REM}rem`
+              }}
             >
               <div className={styles.outlineRow}>
                 <button
@@ -133,6 +140,8 @@ export function AuthoringCanvasOutline({
         {open ? (
           <>
             <div className={styles.sheetBody} ref={onSheet}>
+              {/* A sheet opens with nothing said: focus on the title's help would open it. */}
+              <FocusTrap.InitialFocus />
               <div data-canvas-node={open.id}>
                 <AuthoringCanvasBoxBody data={open.data} inFlow={false} />
               </div>

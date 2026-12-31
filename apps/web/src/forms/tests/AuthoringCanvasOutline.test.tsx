@@ -1,3 +1,4 @@
+import { MantineProvider } from '@mantine/core'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5,6 +6,7 @@ import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { media } from '#app/css/foundations.css'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
 import '#test/canvasMeasurements'
+import { AuthoringCanvasOutline } from '../canvas/AuthoringCanvasOutline'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 
 vi.mock('convex/react', async (importOriginal) => ({
@@ -60,6 +62,55 @@ describe('the canvas on a phone', () => {
     expect(indents).toEqual(['0rem', '0.875rem', '1.75rem', '2.625rem', '1.75rem', '2.625rem'])
     // No box is drawn beside the list.
     expect(screen.queryByRole('group', { name: 'Fireball' })).toBeNull()
+  })
+
+  it('sets every level in from the one over it, however deep, and leaves its name room', () => {
+    render(
+      <MantineProvider>
+        <AuthoringCanvasOutline
+          label='Parts'
+          openId={undefined}
+          spot={undefined}
+          onClose={() => undefined}
+          onSheet={() => undefined}
+          parts={Array.from({ length: 14 }, (_, depth) => ({
+            key: String(depth),
+            depth,
+            title: `Part ${depth}`,
+            onOpen: () => undefined
+          }))}
+        />
+      </MantineProvider>
+    )
+    const indents = screen
+      .getAllByRole('listitem')
+      .map((item) => Number.parseFloat(item.style.paddingInlineStart))
+
+    for (const [index, indent] of indents.entries())
+      if (index > 0) expect(indent, `level ${index}`).toBeGreaterThan(indents[index - 1]!)
+    // A 390 px screen is 24.375rem wide: the deepest part keeps well over half of it.
+    expect(indents.at(-1)).toBeLessThanOrEqual(8)
+  })
+
+  it('opens a sheet without opening the help beside its title', async () => {
+    const { user, outline } = await openOnPhone({ ...fireball })
+    const [scaling] = await within(outline).findAllByRole(
+      'button',
+      { name: /^Scaling/ },
+      { timeout: 20_000 }
+    )
+
+    await user.click(scaling!)
+    const sheet = await screen.findByRole('dialog', { name: 'Scaling' })
+
+    // The sheet has taken the focus, and no help was given it or opened.
+    await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement))
+    const helps = within(sheet).getAllByRole('button', { name: /^About / })
+    expect(helps[0]).toHaveAccessibleName('About Scaling')
+    for (const help of helps) {
+      expect(help).not.toHaveFocus()
+      expect(help).toHaveAttribute('aria-expanded', 'false')
+    }
   })
 
   it("opens a part's sheet with the fields and rows of its box, and closes it with Done", async () => {

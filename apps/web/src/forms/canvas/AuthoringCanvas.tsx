@@ -34,6 +34,7 @@ import '@xyflow/react/style.css'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { fetchNodeRuntimeResolve, getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
+import { errorMessage } from '#app/lib/errorMessage'
 import { withForm } from '../app-form/AppForm'
 import { useAuthoringSession } from '../layout/AuthoringFormContext'
 import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
@@ -289,7 +290,9 @@ const AuthoringCanvasTree = withForm({
       if (!element) return
       handledFocus.current = focus
       if (!focus.fieldName) return
-      // A sheet that is still opening gives its focus to the element marked so, once it is open.
+      // A sheet that is still opening gives its focus to the first element marked so, once it is
+      // open: the field takes the mark from where a sheet starts.
+      sheet.querySelector('[data-autofocus]')?.removeAttribute('data-autofocus')
       element.dataset.autofocus = 'true'
       element.focus()
       canvasForm.validateField(focus.fieldName, 'blur')
@@ -396,7 +399,7 @@ const AuthoringCanvasTree = withForm({
           notifications.show({
             color: 'yellow',
             title: 'Nothing was added',
-            message: error.message
+            message: errorMessage(error)
           })
         } else reportFailure(failure)
       } finally {
@@ -556,11 +559,17 @@ const AuthoringCanvasTree = withForm({
         rootKindLabel,
         values
       })
-      const box = locateRefusedBox(whole, toAuthoringFieldName(undefined, issue.path))
-      if (!box) return
-      reveal(whole, [box.id])
-      setSelectedId(box.id)
-      setFocus({ nodeId: box.id })
+      const fieldName = toAuthoringFieldName(undefined, issue.path)
+      const box = locateRefusedBox(whole, fieldName)
+      // A refused field says so itself: its box is opened to it and it is given the focus.
+      const place = box ? undefined : locateCanvasField(whole, fieldName)
+      const target = box ?? place?.node
+      if (!target) return
+      reveal(whole, [target.id])
+      if (place?.field)
+        setExpanded((keys) => new Set([...keys, ...getGroupKeysHolding(place.node, fieldName)]))
+      setSelectedId(target.id)
+      setFocus({ nodeId: target.id, fieldName: place?.field ? fieldName : undefined })
     }, [validationIssues])
 
     // Fields that are not on screen have no validators, so the node map itself says what is missing.
@@ -678,7 +687,7 @@ const AuthoringCanvasTree = withForm({
         </MissingFieldMarking>
       )
       const resultList = sharedResultList(node.rows)
-      const rows = node.rows.map((row) => {
+      const rows = node.rows.map((row, rowIndex) => {
         const menuKey = `${node.id} ${row.id}`
         const { choice, slot, toggle } = row
         const rowRemoval = row.removal
@@ -744,6 +753,8 @@ const AuthoringCanvasTree = withForm({
                 label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
                 onAdd={(chosen, kind) => void add(row, chosen, kind)}
                 rowItem={row.plain ? slot.label : undefined}
+                // Mid-box, a bare + would not say which of the box's lists it adds to.
+                rowName={row.plain && rowIndex < node.rows.length - 1 ? row.label : undefined}
                 paste={
                   copied && slot.group.childMapId === copied.mapId
                     ? { title: copied.title, kind: copied.kind }
@@ -813,8 +824,7 @@ const AuthoringCanvasTree = withForm({
               source: node.parentId,
               target: node.id,
               focusable: false,
-              sourceHandle: node.parentRow,
-              ...(node.isDetail && { className: styles.detailEdge })
+              sourceHandle: node.parentRow
             }
           ]
     )

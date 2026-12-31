@@ -30,6 +30,8 @@ type AuthoringCanvasAddMenuProps = {
    * box. It is then the list's own last row, in place of the round + on the box's border.
    */
   rowItem?: string
+  /** Shown beside that row's +, given where other rows follow it on the box. */
+  rowName?: string
   shapes?: CanvasShapes
   /** Given on a phone, where the list opens as a sheet from the bottom under this title. */
   sheetTitle?: string
@@ -49,6 +51,7 @@ export function AuthoringCanvasAddMenu({
   opened,
   paste,
   rowItem,
+  rowName,
   shapes,
   sheetTitle,
   slots,
@@ -70,6 +73,7 @@ export function AuthoringCanvasAddMenu({
       </button>
     ) : (
       <AddRowButton item={rowItem} className='nopan' data-add-menu disabled={disabled} {...button}>
+        {rowName}
         {children}
       </AddRowButton>
     )

@@ -1,16 +1,28 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { notifications } from '@mantine/notifications'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ConvexError } from 'convex/values'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AuthoredDraftResult } from '@artificer-toolkit/schema/api/authoredDrafts'
 import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
+import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
 import '#test/canvasMeasurements'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 
 vi.mock('convex/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('convex/react')>()),
-  useConvex: () => fixtureNodeRuntimeClient
+  useConvex: () => network
 }))
 
-afterEach(cleanup)
+/** The Convex client: the real resolver and normalizer answer its queries, each test its mutations. */
+const network = { ...fixtureNodeRuntimeClient, mutation: vi.fn() }
+
+afterEach(() => {
+  cleanup()
+  notifications.clean()
+  network.mutation.mockReset()
+})
 
 describe('a refused publication on the canvas, its issues supplied by the test', () => {
   it('opens, selects and explains the restriction that was refused', async () => {
@@ -51,6 +63,65 @@ describe('a refused publication on the canvas, its issues supplied by the test',
     expect(box()).toHaveTextContent(refused.message)
     expect(screen.getByText(`Not activated. ${refused.message}`)).toHaveRole('status')
     // Every box on the way to it was opened, and no other box is selected.
+    expect(document.querySelectorAll('[data-canvas-node][data-selected]')).toHaveLength(1)
+  }, 120_000)
+})
+
+describe('a publication the server refuses, activated from the canvas', () => {
+  it('selects and explains the box the refusal names', async () => {
+    const refused = {
+      code: 'custom',
+      message: 'This damage type cannot be published.',
+      path: ['effects', 0, 'paths', 0, 'results', 0, 'outcomes', 0, 'damageTypeId']
+    }
+    const draft: AuthoredDraftResult = {
+      subjectKind: 'SPELL',
+      subjectId: '00000000-0000-4000-8000-0000000000c1',
+      systemId: fireball.systemId,
+      publicId: 'public-id',
+      userId: 'owner',
+      label: fireball.label,
+      status: 'DRAFT',
+      draftState: 'DRAFT_ONLY',
+      baseActiveUpdatedAt: null,
+      updatedAt: '2026-09-04T12:00:00.001Z',
+      payload: fireball
+    }
+    // The draft saves; publishing it is refused.
+    network.mutation
+      .mockResolvedValueOnce(draft)
+      .mockRejectedValueOnce(new ConvexError({ code: 'PUBLICATION_INVALID', issues: [refused] }))
+    const box = () =>
+      document.querySelector<HTMLElement>(
+        '[data-canvas-node="effects[0].paths[0].results[0].outcomes[0]"]'
+      )
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...fireball }}
+          session={{
+            domain: 'spell',
+            mode: 'create',
+            data: { system: null, systems: [{ id: fireball.systemId }] }
+          }}
+        />
+      </TestRouterProvider>
+    )
+    await screen.findByRole('group', { name: fireball.label }, { timeout: 30_000 })
+    expect(box()).not.toHaveAttribute('data-selected')
+    expect(screen.queryByText(`Not activated. ${refused.message}`)).toBeNull()
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Activate' }))
+
+    await waitFor(() => expect(box()).toHaveAttribute('data-selected', 'true'), {
+      timeout: 30_000
+    })
+    expect(network.mutation).toHaveBeenCalledTimes(2)
+    const damageType = within(box()!).getByRole('combobox', { name: /^damage type/i })
+    await waitFor(() => expect(damageType).toHaveFocus())
+    expect(damageType).toBeInvalid()
+    expect(box()).toHaveTextContent(refused.message)
+    expect(screen.getByText(`Not activated. ${refused.message}`)).toHaveRole('status')
     expect(document.querySelectorAll('[data-canvas-node][data-selected]')).toHaveLength(1)
   }, 120_000)
 })

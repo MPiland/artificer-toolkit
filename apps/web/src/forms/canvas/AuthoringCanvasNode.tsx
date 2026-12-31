@@ -30,7 +30,6 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
       }
       data-canvas-node={id}
       data-selected={data.isSelected || undefined}
-      data-detail={isDetail || undefined}
       tabIndex={-1}
       onFocusCapture={data.onSelect}
     >

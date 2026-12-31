@@ -2,13 +2,20 @@ import { style } from '@vanilla-extract/css'
 import { foundationVars } from '../../css/foundations.css.ts'
 import { app } from '../../css/layers.css.ts'
 
-/** A row like the ones over it, with no box of its own: only the + in its middle. */
+/**
+ * A row like the ones over it, with no box of its own: the + in its middle, and beside it the name
+ * of what it adds where other rows follow.
+ */
 export const addRow = style({
   '@layer': {
     [app]: {
-      display: 'grid',
-      placeItems: 'center',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: foundationVars.space[2],
       inlineSize: '100%',
+      font: 'inherit',
+      fontSize: foundationVars.typography.bodySm.fontSize,
       boxSizing: 'border-box',
       minBlockSize: '2.5rem',
       padding: 0,

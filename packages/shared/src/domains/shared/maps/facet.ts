@@ -610,12 +610,7 @@ function createFacetPredicateNodeMap(
           showIf: amountShowIf('min')
         })
       )
-      .set(
-        'max',
-        number(['max'], 'Max Amount', {
-          showIf: amountShowIf('max')
-        })
-      )
+      .set('max', number(['max'], 'Max Amount', { order: 3, showIf: amountShowIf('max') }))
       .set(
         'maxFeet',
         number(['maxFeet'], 'Max Feet Moved', {

@@ -61,6 +61,26 @@ describe('a stored record on the canvas', () => {
     },
     120_000
   )
+
+  it("names a list's + where other rows follow it on the box and leaves a box's last one bare", async () => {
+    await openCanvas(
+      'class',
+      { ...barbarian, features: barbarian.features!.slice(0, 1) } as unknown as FormValues,
+      barbarian.label
+    )
+    const features = await box(/^Features, detail of/)
+    const feature = await box(/Rage, under Features$/)
+    const lastLine = (holder: HTMLElement) => [...holder.querySelectorAll('li')].at(-1)
+
+    // The feature's effects are followed by its other rows, so their + says what it adds.
+    const addEffect = within(feature).getByRole('button', { name: 'Add effect' })
+    expect(addEffect).toHaveTextContent(/^Effect$/)
+    expect(addEffect.closest('li')).not.toBe(lastLine(feature))
+    // The list of features is the last thing on its box.
+    const addFeature = within(features).getByRole('button', { name: 'Add feature' })
+    expect(addFeature.textContent).toBe('')
+    expect(addFeature.closest('li')).toBe(lastLine(features))
+  }, 120_000)
 })
 
 describe('a new record on the canvas, from blank to publication', () => {
