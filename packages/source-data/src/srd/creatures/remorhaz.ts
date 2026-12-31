@@ -22,9 +22,7 @@ export const remorhaz: CreatureAuthored = {
   hitPoints: 195,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD', 'FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 17,
@@ -32,7 +30,6 @@ export const remorhaz: CreatureAuthored = {
     modifier: 85
   },
   speeds: [...S.walk(30), ...S.burrow(20)],
-  damageImmunities: ['cold', 'fire'],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_11,

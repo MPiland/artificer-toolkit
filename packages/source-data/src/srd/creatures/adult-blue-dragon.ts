@@ -21,9 +21,7 @@ export const adultBlueDragon: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 225,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])],
   conditionImmunities: [],
   hitDice: {
     count: 18,
@@ -37,7 +35,6 @@ export const adultBlueDragon: CreatureAuthored = {
     S.grantedSkillProficiency(4, 2, 'STEALTH'),
     S.grantedLanguageProficiency(4, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['lightning'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_16,

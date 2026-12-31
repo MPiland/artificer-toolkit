@@ -22,16 +22,13 @@ export const swarmOfQuippers: CreatureAuthored = {
   hitPoints: 28,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 8,
     die: 8,
     modifier: -8
   },
   speeds: [...S.walk(0), ...S.swim(40)],
-  damageResistances: ['bludgeoning', 'piercing', 'slashing'],
   conditionImmunities: [
     'charmed',
     'frightened',

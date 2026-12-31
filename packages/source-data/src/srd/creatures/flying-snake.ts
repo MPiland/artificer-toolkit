@@ -21,10 +21,7 @@ export const flyingSnake: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 2,

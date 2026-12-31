@@ -21,8 +21,11 @@ export const lich: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 135,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING', 'NECROTIC']),
+    S.damageDefense('IMMUNITY', ['POISON']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   hitDice: {
     count: 18,
     die: 8,
@@ -34,8 +37,6 @@ export const lich: CreatureAuthored = {
     S.grantedSkillProficiency(2794, 2, 'ARCANA', 'HISTORY', 'INSIGHT', 'PERCEPTION'),
     S.grantedLanguageProficiency(2794, 3, 'COMMON')
   ],
-  damageResistances: ['cold', 'lightning', 'necrotic'],
-  damageImmunities: ['poison', 'bludgeoning, piercing, and slashing from nonmagical attacks'],
   conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 19,

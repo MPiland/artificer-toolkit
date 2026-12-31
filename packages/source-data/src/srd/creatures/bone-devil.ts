@@ -22,8 +22,11 @@ export const boneDevil: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 142,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 15,
     die: 10,
@@ -35,10 +38,6 @@ export const boneDevil: CreatureAuthored = {
     S.grantedSkillProficiency(52, 2, 'DECEPTION', 'INSIGHT'),
     S.grantedLanguageProficiency(52, 3, 'INFERNAL')
   ],
-  damageResistances: [
-    "cold; bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
-  ],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 12,

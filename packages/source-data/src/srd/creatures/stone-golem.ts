@@ -23,9 +23,10 @@ export const stoneGolem: CreatureAuthored = {
   hitPoints: 178,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
+  ],
   hitDice: {
     count: 17,
     die: 10,
@@ -39,11 +40,6 @@ export const stoneGolem: CreatureAuthored = {
     'paralyzed',
     'petrified',
     'poisoned'
-  ],
-  damageImmunities: [
-    'poison',
-    'psychic',
-    "bludgeoning, piercing, and slashing from nonmagical attacks that aren't adamantine"
   ],
   senses: [S.darkvision(120)],
   passivePerception: 10,

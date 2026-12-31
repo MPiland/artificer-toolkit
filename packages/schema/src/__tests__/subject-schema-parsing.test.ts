@@ -656,10 +656,7 @@ describe('subject schema parsing', () => {
       details: [],
       proficiencies: [],
       senses: [],
-      damageVulnerabilities: [],
-      damageResistances: [],
-      damageImmunities: [],
-      qualifiedDamageDefenses: [],
+      damageDefenses: [],
       conditionImmunities: [],
       features: [
         {
@@ -709,10 +706,7 @@ describe('subject schema parsing', () => {
       details: [],
       proficiencies: [],
       senses: [],
-      damageVulnerabilities: [],
-      damageResistances: [],
-      damageImmunities: [],
-      qualifiedDamageDefenses: [],
+      damageDefenses: [],
       conditionImmunities: [],
       logisticsNotes: [{ value: 'Can carry a rider.' }, 'Requires a saddle.']
     })
@@ -726,10 +720,7 @@ describe('subject schema parsing', () => {
     'features',
     'proficiencies',
     'senses',
-    'damageVulnerabilities',
-    'damageResistances',
-    'damageImmunities',
-    'qualifiedDamageDefenses',
+    'damageDefenses',
     'conditionImmunities'
   ])('refuses a Creature without its %s array, which is empty when it has none', (key) => {
     const creature: Record<string, unknown> = {
@@ -755,10 +746,7 @@ describe('subject schema parsing', () => {
       details: [],
       proficiencies: [],
       senses: [],
-      damageVulnerabilities: [],
-      damageResistances: [],
-      damageImmunities: [],
-      qualifiedDamageDefenses: [],
+      damageDefenses: [],
       conditionImmunities: []
     }
     expect(creatureAuthoredDtoSchema.safeParse(creature).success).toBe(true)

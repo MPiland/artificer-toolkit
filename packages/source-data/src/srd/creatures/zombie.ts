@@ -21,9 +21,7 @@ export const zombie: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 3,
     die: 8,
@@ -31,7 +29,6 @@ export const zombie: CreatureAuthored = {
   },
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedSaveProficiency(311, 1, 'WISDOM')],
-  damageImmunities: ['poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 8,

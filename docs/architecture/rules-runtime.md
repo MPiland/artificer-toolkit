@@ -3913,7 +3913,7 @@ fails closed. `systems/dnd5e/attackKind`
 classifies `MELEE | RANGED | UNARMED | MELEE_SPELL | RANGED_SPELL`; `dnd5eAttackRollContributors` adds an
 action's own contributors to the Character-wide `rollContributorEvidence`. Armor class uses one
 calculation (best of worn armor, unarmored, or an authored formula; a shield and flat bonuses add).
-Creature `qualifiedDamageDefenses` apply only to attacks lacking every bypassing trait. Modifier kinds
+A Creature `damageDefenses` entry with `bypassedBy` applies only to attacks lacking every trait it lists. Modifier kinds
 without a consumer are rejected at grant validation (see [authoring schema](authoring-schema.md)).
 
 **Creature loadout replacement and the printed attack.** A Creature Feature action binds to its loadout Equipment by attack kind (`triggerCode`) alone: the Feature's own print governs the bound attack's damage and damage type, so a Creature printed with a different damage type than its Equipment's default (the Ogre Zombie's bludgeoning Morningstar) still runs. `replaceActorEquipment` keeps that binding honest: the replacement must keep the attack kind the Feature acts through and, for an entry a Feature action is bound to, the damage types of the Equipment it replaces (`equipmentReplacementKeepsDamageTypes`), so a piercing weapon swaps for another piercing one and a bludgeoning weapon is refused.

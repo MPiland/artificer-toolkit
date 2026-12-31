@@ -39,8 +39,8 @@ type AuthoringDefaultKind =
   | 'creatureHitDice'
   | 'creatureMountProfile'
   | 'creatureNpcProfile'
-  | 'creatureQualifiedDamageDefense'
   | 'creatureSense'
+  | 'damageDefense'
   | 'duration'
   | 'durationScalingBreakpoint'
   | 'durationValue'
@@ -232,13 +232,13 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   creatureHitDice: ['creatureHitDice'],
   creatureMountProfile: ['creatureMountProfile'],
   creatureNpcProfile: ['creatureNpcProfile'],
-  creatureQualifiedDamageDefense: ['creatureQualifiedDamageDefense'],
   attackSlot: ['attackSlot'],
   attackSlotAlternative: ['attackSlotAlternative'],
   attackSlotCondition: ['attackSlotCondition'],
   attackSlotFiller: ['attackSlotFiller'],
   attackSlotSet: ['attackSlotSet'],
   creatureSense: ['creatureSense'],
+  damageDefense: ['damageDefense'],
   duration: ['duration'],
   durationScalingBreakpoint: ['durationScalingBreakpoint', 'targetCountScalingBreakpoint'],
   hitPointPool: ['hitPointPool'],

@@ -22,8 +22,10 @@ export const rakshasa: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 110,
   details: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  // Its vulnerability to "piercing from magic weapons wielded by good creatures" has no model (D56).
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 13,
@@ -35,8 +37,6 @@ export const rakshasa: CreatureAuthored = {
     S.grantedSkillProficiency(230, 1, 'DECEPTION', 'INSIGHT'),
     S.grantedLanguageProficiency(230, 2, 'COMMON', 'INFERNAL')
   ],
-  damageVulnerabilities: ['piercing from magic weapons wielded by good creatures'],
-  damageImmunities: ['bludgeoning, piercing, and slashing from nonmagical attacks'],
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_13,

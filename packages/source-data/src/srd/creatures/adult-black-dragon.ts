@@ -21,9 +21,7 @@ export const adultBlackDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 195,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
   conditionImmunities: [],
   hitDice: {
     count: 17,
@@ -37,7 +35,6 @@ export const adultBlackDragon: CreatureAuthored = {
     S.grantedSkillProficiency(3, 2, 'STEALTH'),
     S.grantedLanguageProficiency(3, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['acid'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 21,
   challengeRatingId: S.CR.CR_14,

@@ -23,9 +23,7 @@ export const djinni: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 161,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING', 'THUNDER'])],
   conditionImmunities: [],
   hitDice: {
     count: 14,
@@ -37,7 +35,6 @@ export const djinni: CreatureAuthored = {
     S.grantedSaveProficiency(2690, 1, 'DEXTERITY', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(2690, 2, 'AURAN')
   ],
-  damageImmunities: ['lightning', 'thunder'],
   senses: [S.darkvision(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_11,

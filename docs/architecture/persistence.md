@@ -1225,6 +1225,13 @@ Compiled projections and Run snapshots keep the activation each effect runs with
 version, for canonical roots too. Removing `ROUND` narrows `authoredRoots.catalogue` and
 `authoredSpellClasses.entry`, so the deploy that carries it is a two-deploy narrowing migration.
 
+The same run folds a stat block's four damage defense lists (`damageResistances`, `damageImmunities`,
+`damageVulnerabilities`, `qualifiedDamageDefenses`) into `damageDefenses` (RULES-9, D245) in every store, including the
+source facts a finished Encounter prints. A defense stored as text becomes the damage type of the record's System with
+that exact code or label (case ignored). Any other text is left out and listed in the report's `unmappedDefenses` by
+table, id, stat block, kind and text: the runtime already ignored every defense of a creature that held text. Read
+that list in the dry run, and have the author add what each entry meant.
+
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;
 a missing or stale projection is rejected; there is no payload fallback. Spell selector facts live in

@@ -21,16 +21,16 @@ export const skeleton: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 2,
     die: 8,
     modifier: 4
   },
   speeds: [...S.walk(30)],
-  damageVulnerabilities: ['bludgeoning'],
-  damageImmunities: ['poison'],
   conditionImmunities: ['exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 9,

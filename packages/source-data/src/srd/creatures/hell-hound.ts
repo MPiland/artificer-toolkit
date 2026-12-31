@@ -22,9 +22,7 @@ export const hellHound: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 45,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 7,
@@ -33,7 +31,6 @@ export const hellHound: CreatureAuthored = {
   },
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedSkillExpertise(161, 3, 'PERCEPTION')],
-  damageImmunities: ['fire'],
   senses: [S.darkvision(60)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_3,

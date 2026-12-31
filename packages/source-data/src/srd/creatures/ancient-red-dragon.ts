@@ -21,9 +21,7 @@ export const ancientRedDragon: CreatureAuthored = {
   naturalArmorBonus: 12,
   hitPoints: 546,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 28,
@@ -37,7 +35,6 @@ export const ancientRedDragon: CreatureAuthored = {
     S.grantedSkillProficiency(21, 2, 'STEALTH'),
     S.grantedLanguageProficiency(21, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['fire'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 26,
   challengeRatingId: S.CR.CR_24,

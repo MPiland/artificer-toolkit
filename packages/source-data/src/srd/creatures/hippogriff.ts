@@ -22,10 +22,7 @@ export const hippogriff: CreatureAuthored = {
   hitPoints: 19,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 3,

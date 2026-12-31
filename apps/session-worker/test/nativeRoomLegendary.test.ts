@@ -1506,7 +1506,7 @@ describe('a warm Fire Shield’s burn a Legendary Action’s attacker takes none
     const immuneDragon: CreatureAuthored = {
       ...attackDragon,
       id: testUuid(0x745),
-      damageImmunities: srdByLabel(SRD.creatures, 'Ancient Red Dragon').damageImmunities
+      damageDefenses: srdByLabel(SRD.creatures, 'Ancient Red Dragon').damageDefenses
     }
     const room = await movementRoom({
       actors: [

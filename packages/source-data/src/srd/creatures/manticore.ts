@@ -20,10 +20,7 @@ export const manticore: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 68,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 8,

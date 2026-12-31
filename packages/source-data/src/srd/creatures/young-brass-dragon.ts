@@ -22,9 +22,7 @@ export const youngBrassDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 110,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 13,
@@ -38,7 +36,6 @@ export const youngBrassDragon: CreatureAuthored = {
     S.grantedSkillProficiency(303, 2, 'PERSUASION', 'STEALTH'),
     S.grantedLanguageProficiency(303, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['fire'],
   senses: [S.blindsight(30), S.darkvision(120)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_6,

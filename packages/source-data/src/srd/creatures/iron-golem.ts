@@ -24,18 +24,16 @@ export const ironGolem: CreatureAuthored = {
   hitPoints: 210,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON', 'PSYCHIC']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
+  ],
   hitDice: {
     count: 20,
     die: 10,
     modifier: 100
   },
   speeds: [...S.walk(30)],
-  damageImmunities: [
-    "fire, poison, psychic; bludgeoning, piercing, and slashing from nonmagical attacks that aren't adamantine"
-  ],
   conditionImmunities: [
     'charmed',
     'exhaustion',

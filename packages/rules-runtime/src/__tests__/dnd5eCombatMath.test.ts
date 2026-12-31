@@ -909,7 +909,7 @@ describe('D&D 5e saving throws and defenses', () => {
 
   it('a Couatl is immune to nonmagical weapons but takes damage from a magic weapon', () => {
     const couatl = srdByLabel(SRD.creatures, 'Couatl')
-    expect(couatl.qualifiedDamageDefenses?.length).toBeGreaterThan(0)
+    expect(couatl.damageDefenses.some(({ bypassedBy }) => bypassedBy?.length)).toBe(true)
     const protection = buildEncounterActorRuleFacts({
       actors: [
         {
@@ -919,9 +919,6 @@ describe('D&D 5e saving throws and defenses', () => {
           snapshot: {
             payload: {
               ...couatl,
-              damageVulnerabilities: couatl.damageVulnerabilities ?? [],
-              damageResistances: couatl.damageResistances ?? [],
-              damageImmunities: couatl.damageImmunities ?? [],
               conditionImmunities: couatl.conditionImmunities ?? []
             }
           },

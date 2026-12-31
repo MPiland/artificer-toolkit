@@ -205,9 +205,7 @@ describe('Creature holder of an active grant', () => {
           abilityScores: scores,
           speeds: [],
           senses: [],
-          damageVulnerabilities: [],
-          damageResistances: [],
-          damageImmunities: [],
+          damageDefenses: [],
           conditionImmunities: []
         },
         ruleFacts: creatureRuleFacts(scores)

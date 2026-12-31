@@ -24,8 +24,11 @@ export const mummyLord: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 97,
   details: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['FIRE']),
+    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   hitDice: {
     count: 13,
     die: 8,
@@ -35,12 +38,6 @@ export const mummyLord: CreatureAuthored = {
   proficiencies: [
     S.grantedSaveProficiency(2129, 1, 'CONSTITUTION', 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),
     S.grantedSkillProficiency(2129, 2, 'HISTORY', 'RELIGION')
-  ],
-  damageVulnerabilities: ['fire'],
-  damageImmunities: [
-    'necrotic',
-    'poison',
-    'bludgeoning, piercing, and slashing from nonmagical attacks'
   ],
   conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.darkvision(60)],

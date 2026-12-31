@@ -97,9 +97,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
           "challengeRatingId": "<uuid:7>",
           "conditionImmunities": [],
           "creatureTypeId": "<uuid:8>",
-          "damageImmunities": [],
-          "damageResistances": [],
-          "damageVulnerabilities": [],
+          "damageDefenses": [],
           "details": [],
           "features": [
             {
@@ -212,7 +210,6 @@ exports[`Encounter projections built on read > applies an action mechanics batch
               ],
             },
           ],
-          "qualifiedDamageDefenses": [],
           "senses": [],
           "size": "MEDIUM",
           "speeds": [
@@ -367,10 +364,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -496,10 +490,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -888,10 +879,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -1017,10 +1005,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -1180,10 +1165,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -1309,10 +1291,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -1702,10 +1681,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -1831,10 +1807,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -2223,10 +2196,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -2352,10 +2322,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -2479,10 +2446,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -2608,10 +2572,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -2940,10 +2901,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -3080,10 +3038,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -3255,10 +3210,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -3395,10 +3347,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {

@@ -54,10 +54,7 @@ function actorWith(statBlock: Partial<NonNullable<EncounterGmActorDto['statBlock
       abilityScores: null,
       speeds: [],
       senses: [],
-      damageVulnerabilities: [],
-      damageResistances: [],
-      damageImmunities: [],
-      qualifiedDamageDefenses: [],
+      damageDefenses: [],
       conditionImmunities: [],
       ...statBlock
     }
@@ -88,9 +85,9 @@ describe('EncounterEnemyStatBlock defenses', () => {
     renderWithAppProviders(
       <EncounterEnemyStatBlock
         actor={actorWith({
-          damageResistances: [ids.radiant],
-          damageImmunities: [ids.psychic],
-          qualifiedDamageDefenses: [
+          damageDefenses: [
+            { kind: 'RESISTANCE', damageTypeIds: [ids.radiant] },
+            { kind: 'IMMUNITY', damageTypeIds: [ids.psychic] },
             {
               kind: 'IMMUNITY',
               damageTypeIds: [ids.bludgeoning, ids.piercing, ids.slashing],
@@ -112,7 +109,7 @@ describe('EncounterEnemyStatBlock defenses', () => {
     renderWithAppProviders(
       <EncounterEnemyStatBlock
         actor={actorWith({
-          qualifiedDamageDefenses: [
+          damageDefenses: [
             {
               kind: 'RESISTANCE',
               damageTypeIds: [ids.bludgeoning, ids.piercing, ids.slashing],

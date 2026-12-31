@@ -3,6 +3,7 @@ import { heldEscapeDcDtoSchema } from './check.js'
 import { zoneMoveDtoSchema } from './effectOffer.js'
 import { manifestDestructionCriterionDtoSchema } from './destructionCriterion.js'
 import { manifestNestedBehaviorDtoSchema } from './effect.js'
+import { damageDefenseDtoSchema } from '../shared/damageDefense.js'
 import { shapeDtoSchema } from '../shared/shape.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { numericExprSchema } from '../shared/numericExpr.js'
@@ -205,9 +206,7 @@ export const summonStatBlockDtoSchema = lazySchema(() =>
     abilityScores: z.optional(summonAbilityScoresDtoSchema),
     senses: z.optional(authoredReferenceCollectionSchema(authoredShortTextSchema)),
     passivePerception: z.optional(numericExprSchema),
-    damageVulnerabilities: z.optional(authoredReferenceCollectionSchema(authoredShortTextSchema)),
-    damageResistances: z.optional(authoredReferenceCollectionSchema(authoredShortTextSchema)),
-    damageImmunities: z.optional(authoredReferenceCollectionSchema(authoredShortTextSchema)),
+    damageDefenses: z.optional(authoredNestedCollectionSchema(damageDefenseDtoSchema)),
     conditionImmunities: z.optional(authoredReferenceCollectionSchema(authoredShortTextSchema)),
     damageabilityKind: z.optional(summonDamageabilityKindSchema),
     visibilityKind: z.optional(z.enum(['VISIBLE', 'INVISIBLE', 'SPECIAL'])),

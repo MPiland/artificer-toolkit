@@ -41,6 +41,10 @@ export const creatureCategoryCodeSchema = lazySchema(() =>
   z.enum(['NPC', 'MONSTER', 'BEAST', 'COMPANION', 'SUMMON'])
 )
 
+export const damageDefenseKindSchema = lazySchema(() =>
+  z.enum(['VULNERABILITY', 'RESISTANCE', 'IMMUNITY'])
+)
+
 /** Attack traits that ignore a qualified damage defense. */
 export const damageDefenseBypassCodeSchema = lazySchema(() =>
   z.enum(['MAGICAL', 'SILVERED', 'ADAMANTINE'])

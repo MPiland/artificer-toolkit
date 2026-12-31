@@ -23,9 +23,7 @@ export const winterWolf: CreatureAuthored = {
   hitPoints: 75,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
   conditionImmunities: [],
   hitDice: {
     count: 10,
@@ -38,7 +36,6 @@ export const winterWolf: CreatureAuthored = {
     S.grantedSkillProficiency(295, 1, 'STEALTH'),
     S.grantedLanguageProficiency(295, 2, 'COMMON', 'GIANT', 'WINTER_WOLF')
   ],
-  damageImmunities: ['cold'],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_3,
   xp: 700,

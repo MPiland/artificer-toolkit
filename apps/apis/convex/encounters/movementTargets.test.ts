@@ -157,9 +157,7 @@ describe('native movement target facts', () => {
           id: sourceId,
           sourceRevision: 1,
           payload: {
-            damageVulnerabilities: [],
-            damageResistances: [damageTypeId],
-            damageImmunities: [],
+            damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [damageTypeId] }],
             conditionImmunities: [],
             features: []
           },

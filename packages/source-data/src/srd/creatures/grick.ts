@@ -21,9 +21,9 @@ export const grick: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 6,
@@ -31,7 +31,6 @@ export const grick: CreatureAuthored = {
     modifier: 0
   },
   speeds: [...S.walk(30), ...S.climb(30)],
-  damageResistances: ['bludgeoning, piercing, and slashing from nonmagical attacks'],
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,

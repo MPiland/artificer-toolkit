@@ -1,13 +1,13 @@
 import type {
   AuthoredRecordStatus,
   CreatureCategoryCode,
-  DamageDefenseBypassCode,
   DiceExpression,
   EquipmentSlotCode
 } from '#core'
 import type {
   CapacityAuthored,
   CostAuthored,
+  DamageDefenseAuthored,
   DetailAuthored,
   FeatureAuthored,
   ProficiencyGrantAuthored,
@@ -23,16 +23,6 @@ export interface CreatureSenseAuthored {
   senseDefinitionId: string
   range: SenseRangeAuthored
   qualifier?: string
-}
-
-/**
- * A resistance or immunity that applies only to attacks without any of `bypassedBy`, as in
- * "bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered".
- */
-export interface CreatureQualifiedDamageDefenseAuthored {
-  kind: 'RESISTANCE' | 'IMMUNITY'
-  damageTypeIds: string[]
-  bypassedBy: DamageDefenseBypassCode[]
 }
 
 export interface CreatureMountProfile {
@@ -102,10 +92,7 @@ export interface CreatureAuthored extends CreatureBaseAuthored {
 
   senses: CreatureSenseAuthored[]
   passivePerception?: number
-  damageVulnerabilities: string[]
-  damageResistances: string[]
-  damageImmunities: string[]
-  qualifiedDamageDefenses: CreatureQualifiedDamageDefenseAuthored[]
+  damageDefenses: DamageDefenseAuthored[]
   conditionImmunities: string[]
   challengeRatingId?: string
   xp?: number

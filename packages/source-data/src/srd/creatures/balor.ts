@@ -30,8 +30,11 @@ export const balor: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 262,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 21,
     die: 12,
@@ -42,12 +45,6 @@ export const balor: CreatureAuthored = {
     S.grantedSaveProficiency(2128, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(2128, 3, 'ABYSSAL')
   ],
-  damageResistances: [
-    'cold',
-    'lightning',
-    'bludgeoning, piercing, and slashing from nonmagical attacks'
-  ],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 13,

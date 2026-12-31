@@ -22,9 +22,7 @@ export const adultBrassDragon: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 172,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 15,
@@ -38,7 +36,6 @@ export const adultBrassDragon: CreatureAuthored = {
     S.grantedSkillProficiency(5, 2, 'HISTORY', 'PERSUASION', 'STEALTH'),
     S.grantedLanguageProficiency(5, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['fire'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 21,
   challengeRatingId: S.CR.CR_13,

@@ -21,7 +21,11 @@ export const earthElemental: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 126,
   details: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['THUNDER']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 12,
     die: 10,
@@ -29,9 +33,6 @@ export const earthElemental: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.burrow(30)],
   proficiencies: [S.grantedLanguageProficiency(94, 1, 'TERRAN')],
-  damageVulnerabilities: ['thunder'],
-  damageResistances: ['bludgeoning, piercing, and slashing from nonmagical attacks'],
-  damageImmunities: ['poison'],
   conditionImmunities: ['exhaustion', 'paralyzed', 'petrified', 'poisoned', 'unconscious'],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 10,

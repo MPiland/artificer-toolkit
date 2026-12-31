@@ -24,9 +24,9 @@ export const werebear: CreatureAuthored = {
   hitPoints: 135,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 18,
@@ -34,9 +34,6 @@ export const werebear: CreatureAuthored = {
     modifier: 54
   },
   speeds: [...S.walk(30)],
-  damageImmunities: [
-    'bludgeoning, piercing, and slashing from nonmagical attacks not made with silvered weapons'
-  ],
   proficiencies: [
     S.grantedLanguageProficiency(287, 2, 'COMMON'),
     S.grantedSkillExpertise(287, 1, 'PERCEPTION')

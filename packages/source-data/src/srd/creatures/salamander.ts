@@ -22,7 +22,11 @@ export const salamander: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 90,
   details: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['COLD']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['FIRE'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 12,
@@ -31,9 +35,6 @@ export const salamander: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(244, 1, 'IGNAN')],
-  damageVulnerabilities: ['cold'],
-  damageResistances: ['bludgeoning, piercing, and slashing from nonmagical attacks'],
-  damageImmunities: ['fire'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,

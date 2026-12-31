@@ -21,9 +21,7 @@ export const unicorn: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 67,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 9,
     die: 10,
@@ -31,7 +29,6 @@ export const unicorn: CreatureAuthored = {
   },
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedLanguageProficiency(276, 1, 'CELESTIAL', 'ELVISH', 'SYLVAN')],
-  damageImmunities: ['poison'],
   conditionImmunities: ['charmed', 'paralyzed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 13,

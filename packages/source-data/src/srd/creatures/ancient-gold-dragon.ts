@@ -22,9 +22,7 @@ export const ancientGoldDragon: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 546,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 28,
@@ -38,7 +36,6 @@ export const ancientGoldDragon: CreatureAuthored = {
     S.grantedSkillProficiency(19, 2, 'INSIGHT', 'PERSUASION', 'STEALTH'),
     S.grantedLanguageProficiency(19, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['fire'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 27,
   challengeRatingId: S.CR.CR_24,

@@ -24,10 +24,7 @@ export const banditCaptain: CreatureAuthored = {
   hitPoints: 65,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 10,

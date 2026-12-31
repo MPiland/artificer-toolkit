@@ -1,4 +1,5 @@
 import type { LengthUnitCode } from '../core/measurement.js'
+import type { DamageDefenseKind } from '../subjects/core/creature.js'
 import type { CharacterSpellSourceRef } from './sheetResource.js'
 
 export const CHARACTER_PROFICIENCY_LEVEL = {
@@ -28,15 +29,6 @@ export const CHARACTER_SHEET_ADJUSTMENT_FAMILY = {
 
 export type CharacterSheetAdjustmentFamily =
   (typeof CHARACTER_SHEET_ADJUSTMENT_FAMILY)[keyof typeof CHARACTER_SHEET_ADJUSTMENT_FAMILY]
-
-export const CHARACTER_DEFENSE_KIND = {
-  IMMUNITY: 'IMMUNITY',
-  RESISTANCE: 'RESISTANCE',
-  VULNERABILITY: 'VULNERABILITY'
-} as const
-
-export type CharacterDefenseKind =
-  (typeof CHARACTER_DEFENSE_KIND)[keyof typeof CHARACTER_DEFENSE_KIND]
 
 export const CHARACTER_PROFICIENCY_TARGET_KIND = {
   ARMOR: 'ARMOR',
@@ -181,7 +173,7 @@ type CompanionAdjustmentValue =
 type AdditionAdjustmentValue =
   | {
       family: 'DEFENSE'
-      defenseKind: CharacterDefenseKind
+      defenseKind: DamageDefenseKind
       damageTypeId: string
       field: 'ADDITION'
       value: true

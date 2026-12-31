@@ -21,8 +21,10 @@ export const gynosphinx: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 136,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['PSYCHIC'])
+  ],
   hitDice: {
     count: 16,
     die: 10,
@@ -34,8 +36,6 @@ export const gynosphinx: CreatureAuthored = {
     S.grantedSkillProficiency(3029, 1, 'PERCEPTION', 'RELIGION'),
     S.grantedLanguageProficiency(3029, 2, 'COMMON', 'SPHINX')
   ],
-  damageResistances: ['bludgeoning, piercing, and slashing from nonmagical attacks'],
-  damageImmunities: ['psychic'],
   conditionImmunities: ['charmed', 'frightened'],
   senses: [S.truesight(120)],
   passivePerception: 18,

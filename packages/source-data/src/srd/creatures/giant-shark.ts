@@ -20,10 +20,7 @@ export const giantShark: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 126,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 11,

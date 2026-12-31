@@ -21,9 +21,7 @@ export const guardianNaga: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 127,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 15,
     die: 10,
@@ -42,7 +40,6 @@ export const guardianNaga: CreatureAuthored = {
     ),
     S.grantedLanguageProficiency(156, 2, 'CELESTIAL', 'COMMON')
   ],
-  damageImmunities: ['poison'],
   conditionImmunities: ['charmed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 14,

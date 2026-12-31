@@ -22,9 +22,7 @@ export const nightmare: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 8,
@@ -32,7 +30,6 @@ export const nightmare: CreatureAuthored = {
     modifier: 24
   },
   speeds: [...S.walk(60), ...S.fly(90)],
-  damageImmunities: ['fire'],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_3,
   xp: 700,

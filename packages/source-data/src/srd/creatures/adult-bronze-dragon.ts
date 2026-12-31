@@ -22,9 +22,7 @@ export const adultBronzeDragon: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 212,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])],
   conditionImmunities: [],
   hitDice: {
     count: 17,
@@ -38,7 +36,6 @@ export const adultBronzeDragon: CreatureAuthored = {
     S.grantedSkillProficiency(6, 2, 'INSIGHT', 'STEALTH'),
     S.grantedLanguageProficiency(6, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['lightning'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_15,

@@ -22,9 +22,7 @@ export const swarmOfRavens: CreatureAuthored = {
   hitPoints: 24,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 7,
     die: 8,
@@ -32,7 +30,6 @@ export const swarmOfRavens: CreatureAuthored = {
   },
   speeds: [...S.walk(10), ...S.fly(50)],
   proficiencies: [S.grantedSkillExpertise(317, 1, 'PERCEPTION')],
-  damageResistances: ['bludgeoning', 'piercing', 'slashing'],
   conditionImmunities: [
     'charmed',
     'frightened',

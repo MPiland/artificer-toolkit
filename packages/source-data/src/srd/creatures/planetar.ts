@@ -20,9 +20,10 @@ export const planetar: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 200,
   details: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['RADIANT']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   hitDice: {
     count: 16,
     die: 10,
@@ -33,7 +34,6 @@ export const planetar: CreatureAuthored = {
     S.grantedSaveProficiency(220, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedSkillProficiency(220, 2, 'PERCEPTION')
   ],
-  damageResistances: ['radiant; bludgeoning, piercing, and slashing from nonmagical attacks'],
   conditionImmunities: ['charmed', 'exhaustion', 'frightened'],
   senses: [S.truesight(120)],
   passivePerception: 21,

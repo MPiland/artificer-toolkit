@@ -23,21 +23,16 @@ export const clayGolem: CreatureAuthored = {
   hitPoints: 133,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['ACID', 'POISON', 'PSYCHIC']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
+  ],
   hitDice: {
     count: 14,
     die: 10,
     modifier: 56
   },
   speeds: [...S.walk(20)],
-  damageImmunities: [
-    'acid',
-    'poison',
-    'psychic',
-    "bludgeoning, piercing, and slashing from nonmagical attacks that aren't adamantine"
-  ],
   conditionImmunities: [
     'charmed',
     'exhaustion',

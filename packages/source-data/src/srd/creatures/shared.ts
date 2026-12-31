@@ -32,6 +32,9 @@ import {
   type ActorRelationshipModuleAuthored,
   type AttackSlotCondition,
   type CreatureSenseAuthored,
+  type DamageDefenseAuthored,
+  type DamageDefenseBypassCode,
+  type DamageDefenseKind,
   type EffectAuthored,
   type FeatureAuthored,
   type FollowUpSaveAuthored,
@@ -1031,6 +1034,19 @@ export function damageTypeId(code: string) {
   const entry = SRD_DAMAGE_TYPES.find((damageType) => damageType.code === code)
   if (!entry) throw new Error(`SRD damage type vocabulary entry for ${code} required.`)
   return entry.id
+}
+
+/** A stat block's printed damage defense; `bypassedBy` holds what defeats "from nonmagical attacks". */
+export function damageDefense(
+  kind: DamageDefenseKind,
+  damageTypeCodes: readonly string[],
+  bypassedBy?: DamageDefenseBypassCode[]
+): DamageDefenseAuthored {
+  return {
+    kind,
+    damageTypeIds: damageTypeCodes.map(damageTypeId),
+    ...(bypassedBy ? { bypassedBy } : {})
+  }
 }
 
 /**

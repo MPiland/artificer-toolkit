@@ -22,8 +22,10 @@ export const dustMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 17,
   details: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['FIRE']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 5,
     die: 6,
@@ -34,8 +36,6 @@ export const dustMephit: CreatureAuthored = {
     S.grantedSkillProficiency(92, 1, 'PERCEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(92, 2, 'AURAN', 'TERRAN')
   ],
-  damageVulnerabilities: ['fire'],
-  damageImmunities: ['poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 12,

@@ -202,9 +202,7 @@ export function creatureActor(input: {
   disposition?: EncounterRunActorState['disposition']
   conditionIds?: readonly string[]
   conditionImmunityIds?: readonly string[]
-  damageResistanceIds?: readonly string[]
-  damageVulnerabilityIds?: readonly string[]
-  qualifiedDamageDefenses?: NonNullable<CreatureAuthored['qualifiedDamageDefenses']>
+  damageDefenses?: CreatureAuthored['damageDefenses']
   featureChargesUsed?: Readonly<Record<string, number>>
   hitPoints?: number
 }): EncounterRunActorState {
@@ -216,10 +214,7 @@ export function creatureActor(input: {
     id: sourceId,
     label: input.label,
     hitPoints,
-    damageVulnerabilities: [...(input.damageVulnerabilityIds ?? [])],
-    damageResistances: [...(input.damageResistanceIds ?? [])],
-    damageImmunities: [],
-    qualifiedDamageDefenses: [...(input.qualifiedDamageDefenses ?? [])],
+    damageDefenses: [...(input.damageDefenses ?? [])],
     conditionImmunities: [...(input.conditionImmunityIds ?? [])],
     features: [...input.features]
   }

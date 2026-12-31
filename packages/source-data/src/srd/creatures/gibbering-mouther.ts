@@ -24,10 +24,7 @@ export const gibberingMouther: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   hitDice: {
     count: 9,
     die: 8,

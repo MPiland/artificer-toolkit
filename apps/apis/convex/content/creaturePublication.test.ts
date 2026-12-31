@@ -1,5 +1,6 @@
 import { makeFunctionReference } from 'convex/server'
 import { describe, expect, it } from 'vitest'
+import { damageTypeId } from '@artificer-toolkit/source-data/srd/creatures/shared.js'
 import { srdCreatures } from '@artificer-toolkit/source-data/srd/creatures/index.js'
 import { srdEquipment } from '@artificer-toolkit/source-data/srd/equipment/index.js'
 import { dagger } from '@artificer-toolkit/source-data/srd/equipment/dagger.js'
@@ -184,6 +185,25 @@ function invalidAt(path: (string | number)[]) {
 }
 
 describe('native Creature publication', () => {
+  it('refuses a damage defense whose damage type is text the runtime could not apply', async () => {
+    const { first } = await fixture()
+    const draft = await copyDraft(first.caller)
+    const saved = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'CREATURE',
+      subjectId: draft.subjectId,
+      systemId: draft.systemId,
+      label: 'Homebrew Warhorse',
+      payload: {
+        ...draft.payload,
+        damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: ['poison'] }]
+      }
+    })
+
+    await expect(
+      first.caller.mutation(publish, creaturePublicationInput(saved))
+    ).rejects.toMatchObject(invalidAt(['damageDefenses', 0, 'damageTypeIds', 0]))
+  })
+
   it('refuses to publish a Creature attack that does not define exactly one ATTACK roll', async () => {
     const { first } = await fixture()
     const draft = await copyDraft(first.caller)
@@ -719,6 +739,15 @@ describe('native Creature publication', () => {
     const { first } = await fixture()
     const draft = await copyDraft(first.caller)
     const copied = creatureAuthoredDtoSchema.parse(draft.payload)
+    const damageDefenses = [
+      { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('RADIANT')] },
+      {
+        kind: 'RESISTANCE',
+        damageTypeIds: [damageTypeId('PIERCING'), damageTypeId('SLASHING')],
+        bypassedBy: ['MAGICAL']
+      },
+      { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] }
+    ]
     const beast = await first.caller.mutation(api.content.drafts.save, {
       subjectKind: 'CREATURE',
       subjectId: draft.subjectId,
@@ -729,9 +758,7 @@ describe('native Creature publication', () => {
         category: 'BEAST',
         naturalArmorBonus: 2,
         hitPoints: 24,
-        damageVulnerabilities: ['radiant while in shadow'],
-        damageResistances: ['nonmagical weapon damage'],
-        damageImmunities: ['poison'],
+        damageDefenses,
         conditionImmunities: ['charmed'],
         carryingCapacity: { amount: 540, unit: 'POUNDS' },
         logisticsNotes: ['Stable-fed', { value: 'Pack trained' }],
@@ -752,9 +779,7 @@ describe('native Creature publication', () => {
       category: 'BEAST',
       naturalArmorBonus: 2,
       hitPoints: 24,
-      damageVulnerabilities: ['radiant while in shadow'],
-      damageResistances: ['nonmagical weapon damage'],
-      damageImmunities: ['poison'],
+      damageDefenses,
       conditionImmunities: ['charmed'],
       carryingCapacity: { amount: 540, unit: 'POUNDS' },
       logisticsNotes: ['Stable-fed', 'Pack trained'],

@@ -1,6 +1,7 @@
 import type { SystemResponseDto } from '@artificer-toolkit/schema/api/systems'
+import { damageDefenseDtoSchema } from '@artificer-toolkit/schema/shared/damageDefense'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
-import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
+import { formatCastingTime, printedDamageDefenses } from '@artificer-toolkit/shared/subjects/core'
 import { stripHtml } from '#components/AuthoredDetail/detailFormatters'
 import type { AuthoredFormPreviewContext } from '../factories/authoredFormFactories.types'
 import type {
@@ -201,14 +202,7 @@ function createDomainSections(
           { showWhenEmpty: true }
         ),
         createChipsSection('creature-defenses', 'Defenses', [
-          ...labelIds(
-            system,
-            'damageTypes',
-            readStrings(values.damageVulnerabilities),
-            'Vulnerable'
-          ),
-          ...labelIds(system, 'damageTypes', readStrings(values.damageResistances), 'Resists'),
-          ...labelIds(system, 'damageTypes', readStrings(values.damageImmunities), 'Immune'),
+          ...createDamageDefenseChips(values.damageDefenses, system),
           ...labelIds(system, 'conditionTypes', readStrings(values.conditionImmunities), 'Immune')
         ]),
         createDamageSection(values, system),
@@ -717,6 +711,28 @@ function formatFactValue(value: unknown): string | undefined {
 
 function formatNumber(value: number | undefined): string | undefined {
   return value === undefined ? undefined : new Intl.NumberFormat('en-US').format(value)
+}
+
+function createDamageDefenseChips(
+  value: unknown,
+  system: SystemResponseDto | null | undefined
+): string[] {
+  const defenses = readRecords(value).flatMap((row) => {
+    const parsed = damageDefenseDtoSchema.safeParse(row)
+    return parsed.success ? [parsed.data] : []
+  })
+  return (
+    [
+      ['VULNERABILITY', 'Vulnerable'],
+      ['RESISTANCE', 'Resists'],
+      ['IMMUNITY', 'Immune']
+    ] as const
+  ).flatMap(([kind, prefix]) => {
+    const { damageTypes, limited } = printedDamageDefenses(defenses, kind, (id) =>
+      labelForVocabularyId(system, 'damageTypes', id)
+    )
+    return [...damageTypes, ...limited].map((label) => `${prefix}: ${label}`)
+  })
 }
 
 function labelIds(

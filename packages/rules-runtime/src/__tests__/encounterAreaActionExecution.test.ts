@@ -16,6 +16,7 @@ import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 import { characterMechanicsApplicationDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { isDamageRollWindow } from '@artificer-toolkit/schema/shared/ruleExecutionDamageRollWindow'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
+import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { SpatialSceneToken } from '@artificer-toolkit/shared/vtt'
 
 import { DND5E_SAVE_DAMAGE_MULTIPLIER_FACT_KEYS } from '../systems/dnd5e/effectActionContracts.js'
@@ -212,7 +213,7 @@ function areaActors(feature: CreatureFeature, resisted: string) {
     label: 'Caster',
     features: [feature],
     disposition: 'FRIENDLY',
-    damageResistanceIds: [resisted],
+    damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [resisted] }],
     hitPoints: 100
   })
   const ally = creatureActor({
@@ -227,20 +228,24 @@ function areaActors(feature: CreatureFeature, resisted: string) {
     id: WARDED_FOE_ID,
     label: 'Warded foe',
     features: [],
-    damageResistanceIds: [resisted],
+    damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [resisted] }],
     hitPoints: 100
   })
   return { caster, ally, foe, wardedFoe }
 }
 
 /** A Wolf whose only feature is `feature`, its grants compiled into the Creature's rule facts. */
-function featureHolder(id: string, feature: CreatureFeature, damageResistanceIds: string[] = []) {
+function featureHolder(
+  id: string,
+  feature: CreatureFeature,
+  damageDefenses: CreatureAuthored['damageDefenses'] = []
+) {
   return creatureActor({
     id,
     label: feature.label,
     statBlock: { ...wolf, features: [feature] },
     features: [feature],
-    damageResistanceIds,
+    damageDefenses,
     hitPoints: 100
   })
 }
@@ -640,7 +645,7 @@ describe('an area action executed as one occurrence', () => {
     const caught = [
       featureHolder(ALLY_ID, evasion),
       featureHolder(FOE_ID, evasion),
-      featureHolder(WARDED_FOE_ID, evasion, [FIRE])
+      featureHolder(WARDED_FOE_ID, evasion, [{ kind: 'RESISTANCE', damageTypeIds: [FIRE] }])
     ]
     const source = await areaSource(caster, caught)
     const tests = await answerSaves(source, { [ALLY_ID]: 11, [FOE_ID]: 10, [WARDED_FOE_ID]: 10 }, [

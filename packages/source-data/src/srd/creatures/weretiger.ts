@@ -25,9 +25,9 @@ export const weretiger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 120,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 16,
@@ -38,9 +38,6 @@ export const weretiger: CreatureAuthored = {
   proficiencies: [
     S.grantedSkillExpertise(290, 3, 'PERCEPTION'),
     S.grantedSkillProficiency(290, 1, 'STEALTH')
-  ],
-  damageImmunities: [
-    'bludgeoning, piercing, and slashing from nonmagical attacks not made with silvered weapons'
   ],
   senses: [S.darkvision(60)],
   passivePerception: 15,

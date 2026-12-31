@@ -20,6 +20,7 @@ import {
   healthDisplayLevelDtoSchema,
   type HealthDisplayLevelDto
 } from '@artificer-toolkit/schema/api/healthDisplay'
+import { CHARGE_RESET_REGISTRY } from '@artificer-toolkit/shared/core'
 import { useState } from 'react'
 import type { EncounterGmActorDto } from '@artificer-toolkit/schema/api/encounters'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
@@ -316,7 +317,7 @@ export function EncounterActorCard({
                               }
                             />
                             <Text c='dimmed' mt={4} size='xs'>
-                              Resets {feature.resource.resetKind.toLowerCase().replace('_', ' ')}
+                              Resets: {CHARGE_RESET_REGISTRY[feature.resource.resetKind].label}
                             </Text>
                           </div>
                         ) : null}
