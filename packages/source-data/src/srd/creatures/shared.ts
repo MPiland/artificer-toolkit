@@ -76,20 +76,23 @@ export { manualAdjudicationEffect }
 
 export {
   DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
-  DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID
+  DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID
 } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 
 const SRD_RECHARGE_CHARGE_NAMESPACE = '2b7463a4-0980-4e55-8f3d-1b5704d06856'
 
-export function rechargeFeatureCharge(featureId: string) {
+export function rechargeChargeId(featureId: string) {
+  return uuidv5(`${featureId}:recharge-charge`, SRD_RECHARGE_CHARGE_NAMESPACE)
+}
+
+/** One use that a d6 roll of `rechargeMinimumRoll` or higher restores at the start of the turn. */
+export function rechargeFeatureCharge(featureId: string, rechargeMinimumRoll: number) {
   return {
-    id: uuidv5(`${featureId}:recharge-charge`, SRD_RECHARGE_CHARGE_NAMESPACE),
+    id: rechargeChargeId(featureId),
     limitKind: 'FIXED_AMOUNT' as const,
     scalingKind: SCALING.NONE,
-    resetKind: CHARGE_RESET_KIND.MANUAL,
+    resetKind: CHARGE_RESET_KIND.RECHARGE_ROLL,
+    rechargeMinimumRoll,
     amount: 1
   }
 }

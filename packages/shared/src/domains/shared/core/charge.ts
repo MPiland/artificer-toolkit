@@ -34,10 +34,18 @@ export const CHARGE_RESET_KIND = {
   DUSK: 'DUSK',
   LONG_REST: 'LONG_REST',
   SHORT_REST: 'SHORT_REST',
-  MANUAL: 'MANUAL'
+  MANUAL: 'MANUAL',
+  RECHARGE_ROLL: 'RECHARGE_ROLL',
+  TURN_START: 'TURN_START'
 } as const
 
 export type ChargeResetKind = keyof typeof CHARGE_RESET_KIND
+
+/**
+ * The resets a rest, the Campaign clock or a hand applies. The other two are applied only by an
+ * Encounter, at the start of the owner's turn.
+ */
+export type OffTurnChargeResetKind = Exclude<ChargeResetKind, 'RECHARGE_ROLL' | 'TURN_START'>
 
 export type ChargeResetOption = CoreMeta<ChargeResetKind>
 
@@ -76,10 +84,35 @@ export const CHARGE_RESET_REGISTRY: Record<keyof typeof CHARGE_RESET_KIND, Charg
     code: CHARGE_RESET_KIND.MANUAL,
     label: 'Manual',
     description: 'Uses must be restored manually.'
+  },
+
+  [CHARGE_RESET_KIND.RECHARGE_ROLL]: {
+    code: CHARGE_RESET_KIND.RECHARGE_ROLL,
+    label: 'Recharge roll',
+    description:
+      'In combat, a d6 is rolled at the start of the turn of whoever has this, and a high enough roll restores all uses. Outside combat, uses are restored by hand.'
+  },
+
+  [CHARGE_RESET_KIND.TURN_START]: {
+    code: CHARGE_RESET_KIND.TURN_START,
+    label: 'Start of turn',
+    description:
+      'In combat, all uses are restored at the start of the turn of whoever has this. Outside combat, uses are restored by hand.'
   }
 } as const
 
 export const CHARGE_RESET_OPTIONS = valuesOf(CHARGE_RESET_REGISTRY) as readonly ChargeResetOption[]
+
+export function isOffTurnChargeResetKind(kind: ChargeResetKind): kind is OffTurnChargeResetKind {
+  return kind !== CHARGE_RESET_KIND.RECHARGE_ROLL && kind !== CHARGE_RESET_KIND.TURN_START
+}
+
+export const OFF_TURN_CHARGE_RESET_OPTIONS = CHARGE_RESET_OPTIONS.filter(
+  (option): option is CoreMeta<OffTurnChargeResetKind> => isOffTurnChargeResetKind(option.code)
+)
+
+/** The lowest and highest d6 roll a Recharge roll reset can ask for; 1 would always restore. */
+export const CHARGE_RECHARGE_ROLL_RANGE = { minimum: 2, maximum: 6 } as const
 
 export const CHARGE_LIMIT_KIND = {
   FIXED_AMOUNT: 'FIXED_AMOUNT',

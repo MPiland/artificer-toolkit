@@ -93,9 +93,8 @@ export const winterWolf: CreatureAuthored = {
     },
     {
       id: S.featureId(295, 5),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(295, 5)),
+      charges: S.rechargeFeatureCharge(S.featureId(295, 5), 5),
       label: 'Cold Breath (Recharge 5-6)',
       description:
         'The wolf exhales a blast of freezing wind in a 15-foot cone. Each creature in that area must make a DC 12 Dexterity saving throw, taking 18 (4d8) cold damage on a failed save, or half as much damage on a successful one.',
@@ -105,7 +104,7 @@ export const winterWolf: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(295, 5)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(295, 5)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(295, 7),

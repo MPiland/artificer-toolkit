@@ -3,6 +3,7 @@ import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
+import { DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
 import type { CastingTimeAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
@@ -272,9 +273,55 @@ export function keptCastingActivations(
   ]
 }
 
-/** The shape every store's paths and casting times take, authored or compiled. */
+/** The lowest restoring d6 roll each retired recharge rule record stood for (D245). */
+const RETIRED_RECHARGE_RULE_ROLLS: Record<string, number> = {
+  '00000000-0000-4000-8000-0000000000e6': 4,
+  '00000000-0000-4000-8000-0000000000e8': 5,
+  '00000000-0000-4000-8000-0000000000ea': 6
+}
+
+/**
+ * `value` with every Feature's turn reset stated on its own uses (D245). A Feature that named a
+ * recharge rule record states a Recharge roll reset and the roll instead, and no longer names the
+ * record; a legendary action pool states the Start of turn reset its rule record applied. A recharge
+ * rule on a Feature with no uses of its own cannot be mapped and throws, so the migration reports it.
+ */
+function withChargeTurnResets(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withChargeTurnResets)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withChargeTurnResets(child)])
+  )
+  const ruleIds = result.ruleDefinitionIds
+  if (!Array.isArray(ruleIds)) return result
+  const charges = isRecord(result.charges) ? result.charges : undefined
+  const rolls = ruleIds.flatMap((id) =>
+    typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS
+      ? [RETIRED_RECHARGE_RULE_ROLLS[id]!]
+      : []
+  )
+  if (rolls.length > 0) {
+    if (rolls.length > 1 || typeof charges?.resetKind !== 'string')
+      throw new Error('A recharge rule needs exactly one roll and uses of its own to restore.')
+    const kept = ruleIds.filter(
+      (id) => !(typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS)
+    )
+    const { ruleDefinitionIds: _named, ...rest } = result
+    return {
+      ...rest,
+      ...(kept.length > 0 ? { ruleDefinitionIds: kept } : {}),
+      charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: rolls[0]! }
+    }
+  }
+  return ruleIds.includes(DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID) &&
+    charges?.resetKind === 'MANUAL'
+    ? { ...result, charges: { ...charges, resetKind: 'TURN_START' } }
+    : result
+}
+
+/** The shape every store's paths, casting times and turn resets take, authored or compiled. */
 function convertedShape(value: JsonValue): JsonValue {
-  return withStatedCastingTimes(mergeRepeatedPaths(converted(value, false)))
+  return withChargeTurnResets(withStatedCastingTimes(mergeRepeatedPaths(converted(value, false))))
 }
 
 /**
@@ -293,6 +340,8 @@ function convertedShape(value: JsonValue): JsonValue {
  * holds the Effects that decide it. In what an author wrote, a document or a draft, a casting effect
  * that restated the casting time is then left to inherit it (`withInheritedActivations`); a
  * compiled projection keeps the activation each Effect runs with.
+ *
+ * A Feature's turn reset is then stated on its own uses (D245, see `withChargeTurnResets`).
  *
  * It is the one conversion for every store. A path is recognised by its own keys wherever it sits,
  * so the value may be a document, a draft with unfinished paths, an Effect inside a repeat offer or

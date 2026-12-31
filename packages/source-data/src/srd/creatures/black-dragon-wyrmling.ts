@@ -132,9 +132,8 @@ export const blackDragonWyrmling: CreatureAuthored = {
     },
     {
       id: S.featureId(46, 3),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(46, 3)),
+      charges: S.rechargeFeatureCharge(S.featureId(46, 3), 5),
       label: 'Acid Breath (Recharge 5-6)',
       description:
         'The dragon exhales acid in a 15-foot line that is 5 feet wide. Each creature in that line must make a DC 11 Dexterity saving throw, taking 22 (5d8) acid damage on a failed save, or half as much damage on a successful one.',
@@ -144,7 +143,7 @@ export const blackDragonWyrmling: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(46, 3)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(46, 3)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(46, 7),

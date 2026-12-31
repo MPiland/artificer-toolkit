@@ -35,7 +35,7 @@ import {
   legendaryActionChoiceOptionDtoSchema,
   turnActionEconomyRefreshDtoSchema,
   turnLegendaryActionEvidenceDtoSchema,
-  turnLegendaryActionRefreshDtoSchema,
+  turnStartChargeResetDtoSchema,
   turnRechargeCandidateDtoSchema,
   turnDeathSaveCandidateDtoSchema,
   turnDeathSaveExecutionDtoSchema,
@@ -44,7 +44,7 @@ import {
   type TurnDeathSaveExecutionDto,
   type TurnActionEconomyRefreshDto,
   type TurnLegendaryActionEvidenceDto,
-  type TurnLegendaryActionRefreshDto
+  type TurnStartChargeResetDto
 } from './ruleExecutionTurnResources.js'
 import {
   ruleExecutionChecksumSchema as checksumSchema,
@@ -135,7 +135,7 @@ export interface TurnCoordinatorRootDto {
   /** Completed owner decisions retained through later turn pauses and terminal receipt creation. */
   completedLegendaryActions?: TurnLegendaryActionEvidenceDto[]
   /** Owner-start pool recoveries staged with the occurrence and persisted only at terminal commit. */
-  stagedLegendaryActionRefreshes?: TurnLegendaryActionRefreshDto[]
+  stagedTurnStartChargeResets?: TurnStartChargeResetDto[]
   /** System-owned aggregate usage refreshes staged at the authoritative turn boundary. */
   stagedActionEconomyRefreshes?: TurnActionEconomyRefreshDto[]
   completedRechargePlan?: CompletedTurnRechargePlanDto | null
@@ -219,9 +219,9 @@ export const turnCoordinatorRootDtoSchema: z.ZodMiniType<TurnCoordinatorRootDto>
         .array(z.lazy(() => turnLegendaryActionEvidenceDtoSchema))
         .check(z.maxLength(MAX_ENCOUNTER_ACTORS))
     ),
-    stagedLegendaryActionRefreshes: z.optional(
+    stagedTurnStartChargeResets: z.optional(
       z
-        .array(turnLegendaryActionRefreshDtoSchema)
+        .array(turnStartChargeResetDtoSchema)
         .check(z.maxLength(MAX_ENCOUNTER_ACTORS))
         .check(
           z.superRefine((entries, context) => {

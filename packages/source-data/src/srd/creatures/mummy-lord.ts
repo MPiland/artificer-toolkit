@@ -347,7 +347,7 @@ export const mummyLord: CreatureAuthored = {
         id: S.legendaryActionId(202, 500),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 7

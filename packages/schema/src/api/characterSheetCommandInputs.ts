@@ -1,5 +1,6 @@
 import { z, lazySchema } from '../zod.js'
 import { characterCurrencyIdentityDtoSchema } from '../shared/characterCurrency.js'
+import { offTurnChargeResetKindSchema } from '../shared/enums.js'
 import { summonPicksShape } from './summonPickOptions.js'
 
 import {
@@ -195,7 +196,7 @@ export const characterSheetCommandInputDtoSchema = lazySchema(() =>
       z.extend(characterSheetCommandBaseDtoSchema, {
         type: z.literal('RECOVER_SHEET_RESOURCE'),
         owner: characterResourceOwnerRefDtoSchema,
-        trigger: z.enum(['SHORT_REST', 'LONG_REST', 'DAWN', 'DUSK', 'DAILY', 'MANUAL'])
+        trigger: offTurnChargeResetKindSchema
       }),
       z.extend(characterSheetCommandBaseDtoSchema, {
         type: z.literal('END_ACTIVE_EFFECT'),

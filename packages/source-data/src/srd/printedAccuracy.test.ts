@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import * as S from './creatures/shared.js'
 import { conditionTypeId } from './equipment/shared.js'
 import { srdBaselineContent } from './index.js'
 import { SRD_ABILITY_DEFINITION_IDS } from './vocabulary.js'
@@ -66,11 +65,7 @@ function nodesOf(node: unknown, found: Node[] = []): Node[] {
 const ABILITY_NAMES = new Map(
   Object.entries(SRD_ABILITY_DEFINITION_IDS).map(([code, id]) => [id, code.toLowerCase()])
 )
-const RECHARGE_RULES: Record<string, string> = {
-  '4': S.DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID,
-  '5': S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID,
-  '6': S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID
-}
+
 const PRONE = conditionTypeId('PRONE')
 
 const REPEAT_SAVE =
@@ -108,13 +103,18 @@ const CHECKS: Record<string, (unit: Unit, nodes: readonly Node[]) => string[]> =
       )
       .map((ability) => `authors a ${ability} save`),
 
-  /** A label that prints "(Recharge N-6)" holds that recharge rule, and no other record does. */
+  /** A label that prints "(Recharge N-6)" recharges on that roll, and no other record recharges. */
   RECHARGE: ({ label, node }) => {
     const printed = /\(Recharge (\d)(?:-6)?\)/.exec(label)?.[1]
-    const rules = Array.isArray(node.ruleDefinitionIds) ? node.ruleDefinitionIds : []
-    const authored = Object.keys(RECHARGE_RULES).find((roll) =>
-      rules.includes(RECHARGE_RULES[roll])
-    )
+    const charges = node.charges
+    const authored =
+      typeof charges === 'object' &&
+      charges !== null &&
+      'resetKind' in charges &&
+      charges.resetKind === 'RECHARGE_ROLL' &&
+      'rechargeMinimumRoll' in charges
+        ? String(charges.rechargeMinimumRoll)
+        : undefined
     return printed === authored
       ? []
       : [`prints recharge ${printed ?? 'none'}, authors ${authored ?? 'none'}`]

@@ -308,9 +308,8 @@ export const ancientBlackDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(14, 8),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(14, 8)),
+      charges: S.rechargeFeatureCharge(S.featureId(14, 8), 5),
       label: 'Acid Breath (Recharge 5-6)',
       description:
         'The dragon exhales acid in a 90-foot line that is 10 feet wide. Each creature in that line must make a DC 22 Dexterity saving throw, taking 67 (15d8) acid damage on a failed save, or half as much damage on a successful one.',
@@ -320,7 +319,7 @@ export const ancientBlackDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(14, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(14, 8)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(14, 30),
@@ -481,7 +480,7 @@ export const ancientBlackDragon: CreatureAuthored = {
         id: S.legendaryActionId(14, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 9

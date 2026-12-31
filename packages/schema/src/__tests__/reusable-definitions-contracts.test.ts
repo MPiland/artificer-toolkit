@@ -332,7 +332,8 @@ describe('reusable definition contracts', () => {
         replacement: 'SAVE_SUCCESS'
       })
     ).toMatchObject({ kind: 'LEGENDARY_RESISTANCE' })
-    expect(
+    // A recharge roll is a charge reset (D245), so no lifecycle document states one.
+    expect(() =>
       reusableDefinitionDocumentDtoSchema.parse({
         schemaVersion: 1,
         kind: 'RECHARGE',
@@ -342,7 +343,7 @@ describe('reusable definition contracts', () => {
         boundary: 'START_OF_TURN',
         recovery: 'FULL'
       })
-    ).toMatchObject({ kind: 'RECHARGE' })
+    ).toThrow()
     expect(() =>
       reusableDefinitionDocumentDtoSchema.parse({
         ...legendaryAction,

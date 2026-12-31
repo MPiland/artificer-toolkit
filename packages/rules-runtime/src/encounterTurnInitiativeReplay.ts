@@ -71,7 +71,7 @@ export async function restoreEncounterInitiativeTurnActors<
     advance.kind !== 'ROUND_WRAP' ||
     advance.cadence !== 'EACH_ROUND' ||
     root.legendaryActionQueue ||
-    root.stagedLegendaryActionRefreshes ||
+    root.stagedTurnStartChargeResets ||
     root.stagedActionEconomyRefreshes ||
     root.completedRechargePlan !== undefined ||
     root.completedDeathSavePlan !== undefined

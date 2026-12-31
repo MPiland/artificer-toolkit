@@ -132,9 +132,8 @@ export const greenDragonWyrmling: CreatureAuthored = {
     },
     {
       id: S.featureId(150, 3),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(150, 3)),
+      charges: S.rechargeFeatureCharge(S.featureId(150, 3), 5),
       label: 'Poison Breath (Recharge 5-6)',
       description:
         'The dragon exhales poisonous gas in a 15-foot cone. Each creature in that area must make a DC 11 Constitution saving throw, taking 21 (6d6) poison damage on a failed save, or half as much damage on a successful one.',
@@ -144,7 +143,7 @@ export const greenDragonWyrmling: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(150, 3)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(150, 3)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(150, 7),

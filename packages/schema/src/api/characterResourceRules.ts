@@ -2,6 +2,7 @@ import { z, lazySchema } from '../zod.js'
 
 import { characterMechanicSourceSchema } from './characterGrantFoldRules.js'
 import { characterResourcePoolIdentitySchema } from '../shared/characterResourceIdentity.js'
+import { chargeResetKindSchema } from '../shared/enums.js'
 
 const boundedIdentitySchema = lazySchema(() =>
   z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(240))
@@ -14,10 +15,6 @@ export const characterChargeSourceLevelSchema = lazySchema(() =>
   ])
 )
 
-const characterResourceResetKindSchema = lazySchema(() =>
-  z.enum(['DAILY', 'DAWN', 'DUSK', 'LONG_REST', 'SHORT_REST', 'MANUAL'])
-)
-
 const resourcePoolCommonSchema = lazySchema(() =>
   z.strictObject({
     sequence: z.number().check(z.int()).check(z.gte(0)).check(z.lte(9999)),
@@ -25,7 +22,7 @@ const resourcePoolCommonSchema = lazySchema(() =>
     resourceDefinitionId: boundedIdentitySchema,
     chargeId: boundedIdentitySchema,
     chargeCalculationId: characterResourcePoolIdentitySchema,
-    baseResetKind: characterResourceResetKindSchema
+    baseResetKind: chargeResetKindSchema
   })
 )
 
@@ -140,7 +137,7 @@ const characterResourceChargeContributionSchema = lazySchema(() =>
 
 const characterResourceResetResolutionSchema = lazySchema(() =>
   z.strictObject({
-    baseResetKind: characterResourceResetKindSchema,
+    baseResetKind: chargeResetKindSchema,
     appliedGrantId: z.nullable(boundedIdentitySchema),
     source: z.nullable(characterMechanicSourceSchema)
   })
@@ -161,7 +158,7 @@ const resourceOutputCommonSchema = lazySchema(() =>
     reasonCode: z.enum(['CALCULATED', 'MISSING_REQUIRED_FACT']),
     baseContribution: z.nullable(characterResourceChargeContributionSchema),
     bonusContributions: z.array(characterResourceChargeContributionSchema),
-    resetKind: characterResourceResetKindSchema,
+    resetKind: chargeResetKindSchema,
     resetResolution: characterResourceResetResolutionSchema
   })
 )

@@ -103,9 +103,8 @@ export const youngBronzeDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(304, 5),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(304, 5)),
+      charges: S.rechargeFeatureCharge(S.featureId(304, 5), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         'The dragon uses one of the following breath weapons. Lightning Breath. The dragon exhales lightning in a 60-foot line that is 5 feet wide. Each creature in that line must make a DC 15 Dexterity saving throw, taking 55 (10d10) lightning damage on a failed save, or half as much damage on a successful one. Repulsion Breath. The dragon exhales repulsion energy in a 30-foot cone. Each creature in that area must succeed on a DC 15 Strength saving throw. On a failed save, the creature is pushed 40 feet away from the dragon.',
@@ -115,7 +114,7 @@ export const youngBronzeDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(304, 5)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(304, 5)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(304, 21),
@@ -185,7 +184,7 @@ export const youngBronzeDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(304, 5)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(304, 5)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(304, 31),

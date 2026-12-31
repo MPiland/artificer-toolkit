@@ -25,7 +25,7 @@ import { amountBonusDtoSchema } from '../effects/heal.js'
 import { installedModifierGrantKinds } from '../systems/installedSystemSchemas.js'
 import {
   chargeLimitKindSchema,
-  chargeResetKindSchema,
+  offTurnChargeResetKindSchema,
   damageDefenseBypassCodeSchema,
   durationKindSchema,
   attackDomainCodeSchema,
@@ -654,7 +654,7 @@ const durationKindPayloadDtoSchema = lazySchema(() =>
 const shapeKindPayloadDtoSchema = lazySchema(() => z.strictObject({ shapeKind: shapeKindSchema }))
 
 const chargeResetKindPayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ resetKind: chargeResetKindSchema })
+  z.strictObject({ resetKind: offTurnChargeResetKindSchema })
 )
 
 /**

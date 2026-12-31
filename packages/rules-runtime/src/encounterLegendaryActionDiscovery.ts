@@ -12,11 +12,7 @@ import {
   type EncounterFeatureActionCapabilityDescriptor
 } from './encounterFeatureActionCapabilityDiscovery.js'
 import { findEncounterFeatureResource } from './encounterActorRuleOutput.js'
-import {
-  featureChargeUsed,
-  snapshotFeatureDefinitions,
-  withFeatureChargeUsed
-} from './encounterActorState.js'
+import { snapshotFeatureDefinitions } from './encounterActorState.js'
 import { EncounterConflictError, EncounterValidationError } from './encounterErrors.js'
 import type {
   EncounterMovementReactionEncounter,
@@ -51,26 +47,6 @@ export interface EncounterLegendaryActionCandidate extends LegendaryActionEligib
   >[number]['evidence']
 }
 
-interface StagedLegendaryActionRefresh {
-  ordinal: number
-  actorId: string
-  actorCurrentnessChecksum: string
-  ownerFeatureId: string
-  chargeId: string
-  lifecycleDefinitionId: string
-  lifecycleDefinitionVersion: number
-  lifecycleDefinitionChecksum: string
-  beforeUsed: number
-  afterUsed: number
-}
-
-interface EncounterLegendaryActionRefreshPlan<
-  TActor extends EncounterLegendaryActionActor = EncounterLegendaryActionActor
-> {
-  refreshes: readonly StagedLegendaryActionRefresh[]
-  refreshedActor: TActor | null
-}
-
 function requireCurrentIntegrity(current: ReusableDefinitionCurrentDto): void {
   if (checksumRuleDocument(current.document) !== current.checksum)
     throw new EncounterConflictError('Legendary Action lifecycle definition checksum is invalid.')
@@ -88,17 +64,6 @@ function requireCreatureSnapshot(actor: EncounterLegendaryActionActor): {
       'Legendary Action Creature snapshot has no normalized Features.'
     )
   return { systemId: actor.systemId, features }
-}
-
-function actorCurrentnessChecksum(actor: EncounterLegendaryActionActor): string {
-  return checksumRuleDocument({
-    id: actor.id,
-    sourceId: actor.sourceId,
-    sourceRevision: actor.kind === 'CHARACTER' ? null : actor.sourceRevision,
-    systemId: actor.systemId,
-    snapshot: actor.snapshot,
-    resources: actor.resources
-  })
 }
 
 async function resolveLifecycle(input: {
@@ -179,125 +144,6 @@ function capabilityCost(
   )
     return null
   return resourceUse.cost
-}
-
-export async function stageEncounterLegendaryActionRefreshes<
-  TActor extends EncounterLegendaryActionActor
->(input: {
-  actorId: string
-  encounter: Pick<EncounterMovementReactionEncounter, 'gameSystemId'> & {
-    actors: readonly TActor[]
-  }
-  actorRules: EncounterActorRuleOutput
-  definitions: CurrentReusableDefinitionSource
-}): Promise<EncounterLegendaryActionRefreshPlan<TActor>> {
-  const owner = input.encounter.actors.find((actor) => actor.id === input.actorId)
-  if (!owner || owner.kind !== 'CREATURE') return { refreshes: [], refreshedActor: null }
-  if (snapshotFeatureDefinitions(owner).length === 0) return { refreshes: [], refreshedActor: null }
-  const snapshot = requireCreatureSnapshot(owner)
-  let refreshed = owner
-  const refreshes: StagedLegendaryActionRefresh[] = []
-  for (const feature of [...snapshot.features].sort((left, right) =>
-    left.id.localeCompare(right.id)
-  )) {
-    const lifecycle = await resolveLifecycle({
-      definitions: input.definitions,
-      feature,
-      gameSystemId: snapshot.systemId
-    })
-    if (!lifecycle) continue
-    if (lifecycle.refreshStage !== 'START_OF_TURN' || lifecycle.resourceRecovery !== 'FULL')
-      continue
-    const charge =
-      feature.charges?.limitKind === 'FIXED_AMOUNT' && feature.charges.scalingKind === 'NONE'
-        ? feature.charges
-        : null
-    if (!charge || !Number.isSafeInteger(charge.amount) || charge.amount < 1)
-      throw new EncounterValidationError('Legendary Action refresh requires a fixed unscaled pool.')
-    const resource = findEncounterFeatureResource(input.actorRules, owner.id, feature.id)
-    if (
-      !resource ||
-      resource.maximum !== charge.amount ||
-      resource.used < 0 ||
-      resource.used > charge.amount
-    )
-      throw new EncounterConflictError('Legendary Action pool state is stale.')
-    if (resource.used === 0) continue
-    refreshes.push({
-      ordinal: refreshes.length,
-      actorId: owner.id,
-      actorCurrentnessChecksum: actorCurrentnessChecksum(owner),
-      ownerFeatureId: feature.id,
-      chargeId: charge.id,
-      lifecycleDefinitionId: lifecycle.definitionId,
-      lifecycleDefinitionVersion: lifecycle.definitionVersion,
-      lifecycleDefinitionChecksum: lifecycle.definitionChecksum,
-      beforeUsed: resource.used,
-      afterUsed: 0
-    })
-    refreshed = { ...refreshed, resources: withFeatureChargeUsed(refreshed, feature.id, 0) }
-  }
-  return { refreshes, refreshedActor: refreshes.length > 0 ? refreshed : null }
-}
-
-export async function applyStagedLegendaryActionRefreshes<
-  TActor extends EncounterLegendaryActionActor
->(input: {
-  encounter: Pick<EncounterMovementReactionEncounter, 'gameSystemId'> & {
-    actors: readonly TActor[]
-  }
-  definitions: CurrentReusableDefinitionSource
-  refreshes: readonly StagedLegendaryActionRefresh[]
-}): Promise<readonly TActor[]> {
-  if (input.refreshes.length === 0) return []
-  const actorIds = [...new Set(input.refreshes.map((refresh) => refresh.actorId))].sort()
-  const actors: TActor[] = []
-  for (const actorId of actorIds) {
-    const expected = input.refreshes
-      .filter((refresh) => refresh.actorId === actorId)
-      .sort((left, right) => left.ordinal - right.ordinal)
-    const owner = input.encounter.actors.find((actor) => actor.id === actorId)
-    if (!owner || owner.kind !== 'CREATURE')
-      throw new EncounterConflictError('Legendary Action refresh owner is unavailable.')
-    if (
-      expected.some(
-        (refresh) => refresh.actorCurrentnessChecksum !== actorCurrentnessChecksum(owner)
-      )
-    )
-      throw new EncounterConflictError('Legendary Action refresh owner is stale.')
-    const snapshot = requireCreatureSnapshot(owner)
-    let refreshed = owner
-    for (const refresh of expected) {
-      const feature = snapshot.features.find((candidate) => candidate.id === refresh.ownerFeatureId)
-      if (!feature) throw new EncounterConflictError('Legendary Action refresh Feature is stale.')
-      const lifecycle = await resolveLifecycle({
-        definitions: input.definitions,
-        feature,
-        gameSystemId: snapshot.systemId
-      })
-      const charge =
-        feature.charges?.limitKind === 'FIXED_AMOUNT' && feature.charges.scalingKind === 'NONE'
-          ? feature.charges
-          : null
-      if (
-        !lifecycle ||
-        lifecycle.definitionId !== refresh.lifecycleDefinitionId ||
-        lifecycle.definitionVersion !== refresh.lifecycleDefinitionVersion ||
-        lifecycle.definitionChecksum !== refresh.lifecycleDefinitionChecksum ||
-        !charge ||
-        charge.id !== refresh.chargeId ||
-        refresh.afterUsed !== 0 ||
-        featureChargeUsed(refreshed, feature.id) !== refresh.beforeUsed
-      )
-        throw new EncounterConflictError('Legendary Action refresh plan is stale.')
-      refreshed = {
-        ...refreshed,
-        resources: withFeatureChargeUsed(refreshed, feature.id, refresh.afterUsed)
-      }
-    }
-    actors.push(refreshed)
-  }
-  return actors
 }
 
 export async function discoverEncounterLegendaryActionCandidates(input: {

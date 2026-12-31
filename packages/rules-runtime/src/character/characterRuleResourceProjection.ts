@@ -9,6 +9,7 @@ import {
   type CharacterMechanicSourceRef,
   type CharacterResourceOwnerRef
 } from '@artificer-toolkit/shared/character'
+import { isOffTurnChargeResetKind } from '@artificer-toolkit/shared/core'
 import type {
   CharacterAuthored,
   CharacterProvenance
@@ -21,7 +22,11 @@ type SheetResource = CharacterSheetResponseDto['resources']['items'][number]
 type GrantFoldFacts = CharacterRuleEvaluationResult['facts']['grantFoldFacts']
 
 function recovery(resetKind: PolicyResource['resetKind']): SheetResource['recoveries'][number] {
-  return { trigger: resetKind, amount: { kind: 'ALL' } }
+  // A turn reset happens only in an Encounter, so on the Sheet those uses are restored by hand.
+  return {
+    trigger: isOffTurnChargeResetKind(resetKind) ? resetKind : 'MANUAL',
+    amount: { kind: 'ALL' }
+  }
 }
 
 function resourceGrantSourceRef(

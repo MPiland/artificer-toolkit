@@ -59,7 +59,7 @@ export async function completeNativeInitiativeOccurrence(input: {
   rechargePlan?: CompletedTurnRechargePlanDto | null
   deathSavePlan?: TurnDeathSaveExecutionDto | null
   legendaryActions?: TurnCoordinatorRootDto['completedLegendaryActions']
-  legendaryActionRefreshes?: TurnCoordinatorRootDto['stagedLegendaryActionRefreshes']
+  turnStartChargeResets?: TurnCoordinatorRootDto['stagedTurnStartChargeResets']
   actionEconomyRefreshes?: TurnCoordinatorRootDto['stagedActionEconomyRefreshes']
   outgoingEffects?: {
     phase: PendingCompletedTurnPhaseDto
@@ -104,8 +104,8 @@ export async function completeNativeInitiativeOccurrence(input: {
     ...(input.rechargePlan ? { rechargeExecutions: input.rechargePlan.executions } : {}),
     ...(input.deathSavePlan ? { deathSaveExecutions: [input.deathSavePlan] } : {}),
     ...(input.legendaryActions?.length ? { legendaryActions: input.legendaryActions } : {}),
-    ...(input.legendaryActionRefreshes?.length
-      ? { legendaryActionRefreshes: input.legendaryActionRefreshes }
+    ...(input.turnStartChargeResets?.length
+      ? { turnStartChargeResets: input.turnStartChargeResets }
       : {}),
     ...(input.actionEconomyRefreshes?.length
       ? { actionEconomyRefreshes: input.actionEconomyRefreshes }
