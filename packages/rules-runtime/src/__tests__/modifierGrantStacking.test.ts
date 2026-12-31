@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { NO_DEATH_SAVES } from '@artificer-toolkit/schema/subjects/characterState'
 import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
@@ -51,7 +52,7 @@ const walking = (amount: number) => [{ speedId: WALK_SPEED_ID, amount, unit: 'FE
 
 const held = (
   id: number,
-  spell: { label: string; effects?: Parameters<typeof plannedGrantEffect>[0]['effect'][] },
+  spell: Pick<SpellAuthored, 'label' | 'castingTime' | 'effects'>,
   sourceActorId?: string
 ) =>
   plannedGrantEffect({

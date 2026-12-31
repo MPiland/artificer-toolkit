@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { EquipmentAuthored, SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
 import { CREATURE_IDS } from '@artificer-toolkit/source-data/srd/ids.js'
@@ -18,7 +18,7 @@ import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/d
 const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
 /** Equipment carrying spell effects, so the effect node map is what normalizes them. */
-function equipmentWith(effects: SpellAuthored['effects']): EquipmentAuthored {
+function equipmentWith(effects: EquipmentAuthored['effects']): EquipmentAuthored {
   return {
     ...structuredClone(caltropsBagOf20),
     effects: structuredClone(effects)?.map((effect) => ({ ...effect, grip: null }))

@@ -7,6 +7,7 @@ import {
   RANGE_KIND,
   TRIGGER
 } from '@artificer-toolkit/shared/core'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
 import { evasionGrant } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
@@ -68,7 +69,8 @@ const FIRE = srdDamageTypeId('FIRE')
  * success are the SRD data.
  */
 function srdSaveSpell(label: string, baseLevel: number): CreatureFeature {
-  const effect = srdSpells.find((spell) => spell.label === label)?.effects?.[0]
+  const spell = srdSpells.find((entry) => entry.label === label)
+  const effect = spell && spellEffectsAsCast(spell)[0]
   if (effect?.invocation.triggerCode !== 'SAVING_THROW')
     throw new Error(`SRD ${label} is not a saving-throw action.`)
   const { invocation } = effect

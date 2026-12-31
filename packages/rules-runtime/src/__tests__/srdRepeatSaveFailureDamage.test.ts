@@ -50,7 +50,7 @@ function repeatSavePlan(label: string, castLevel?: number) {
 }
 
 /** The result block that holds the repeated save. */
-function repeatBlock(effect: EffectAuthored) {
+function repeatBlock(effect: Pick<EffectAuthored, 'paths'>) {
   const block = effect.paths
     .flatMap((path) => (path.selectionKind === 'FIXED' ? [path.results[0]] : []))
     .find(({ outcomes }) => outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE'))

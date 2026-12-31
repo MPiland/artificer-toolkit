@@ -1,4 +1,5 @@
 import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
+import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { describe, expect, it } from 'vitest'
 import { SRD_BASIC_ACTION_IDS } from '@artificer-toolkit/source-data/srd/basicActions.js'
 import { expeditiousRetreat } from '@artificer-toolkit/source-data/srd/spells/expeditious-retreat.js'
@@ -42,10 +43,7 @@ const HASTE_EFFECT_ID = testUuid(0xf603)
 const RETREAT_EFFECT_ID = testUuid(0xf604)
 const wolf = srdByLabel(SRD.creatures, 'Wolf')
 
-function heldRecord(
-  effectId: string,
-  spell: { effects?: Parameters<typeof plannedModifierGrant>[0]['effect'][] }
-) {
+function heldRecord(effectId: string, spell: Pick<SpellAuthored, 'castingTime' | 'effects'>) {
   const planned = plannedModifierGrant({
     encounterId: ENCOUNTER_ID,
     sourceActorId: CASTER_ID,

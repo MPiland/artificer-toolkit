@@ -13,7 +13,9 @@ import {
 } from '../testing/characterActionDescriptor.js'
 
 /** The zone a spell's cast places, compiled from the SRD spell as authored. */
-function zonePlacementOf(spell: Pick<SpellAuthored, 'label' | 'attributes' | 'effects'>) {
+function zonePlacementOf(
+  spell: Pick<SpellAuthored, 'label' | 'attributes' | 'castingTime' | 'effects'>
+) {
   const [effect] = spell.effects ?? []
   if (!effect) throw new Error(`${spell.label} authors no Effect.`)
   const placement = compileActionPlacement(

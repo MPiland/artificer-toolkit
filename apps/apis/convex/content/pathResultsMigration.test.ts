@@ -647,7 +647,8 @@ describe('an activation a casting effect states (D243)', () => {
                 isRecord(entry) && isRecord(entry.invocation) && !entry.invocation.activation
             )
             const casting = effects[index]
-            if (!isRecord(casting) || !isRecord(casting.invocation)) return payload
+            const invocation = isRecord(casting) ? casting.invocation : undefined
+            if (!isRecord(casting) || !isRecord(invocation)) return payload
             effect = index + 1
             return {
               ...payload,
@@ -656,7 +657,7 @@ describe('an activation a casting effect states (D243)', () => {
                   ? {
                       ...casting,
                       invocation: {
-                        ...casting.invocation,
+                        ...invocation,
                         activation: { code: 'BONUS_ACTION', amount: 1 }
                       }
                     }

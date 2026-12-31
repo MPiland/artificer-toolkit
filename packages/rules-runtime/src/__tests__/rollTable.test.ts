@@ -51,6 +51,7 @@ const TARGET_ID = testUuid(0xa160)
 const UNSAVEABLE_DC = 99
 
 type SpellEffect = NonNullable<SpellAuthored['effects']>[number]
+type CastEffect = ReturnType<typeof spellEffectsAsCast>[number]
 type TablePath = Extract<SpellEffect['paths'][number], { selectionKind: 'ROLL_TABLE' }>
 type TableRow = TablePath['results'][number]
 type RowBlock = Extract<TableRow, { resolutionKind: 'RESULT' }>['resultBlocks'][number]
@@ -821,7 +822,7 @@ describe('a target struck by two rows that last (SPELLS-4.T2ps-d2)', () => {
     const ogre = srdByLabel(SRD.creatures, 'Ogre')
     const [effect] = spellEffectsAsCast(spell)
     const invocation = effect!.invocation as Extract<
-      SpellEffect['invocation'],
+      CastEffect['invocation'],
       { triggerCode: 'SAVING_THROW' }
     >
     return {
