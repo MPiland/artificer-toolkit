@@ -999,7 +999,8 @@ export async function planNativeLiveEncounterAction(
     occurrenceId,
     occurredAt,
     userId: initial.expectedUserId,
-    aimedAttackPerception: attackSceneLoaders(movementTargets).loadAttackPerception,
+    attackPerception: attackSceneLoaders(movementTargets).loadAttackPerception,
+    hearsAim: true,
     reactionChildren: reactionChildWindow,
     answer: castAnswer,
     // A gate pause held the action before any counter was offered, so its answer replays them all.
@@ -1471,12 +1472,15 @@ export async function planNativeLiveEncounterAction(
     // What the target may react with now the action has hit, missed or damaged it (D219).
     reactionOffers:
       storedExecution.status === 'COMPLETE'
-        ? await castPause.planResolvedOffers(
-            hit,
-            mechanics.mechanics.receiptApplications.some(
-              (application) => application.kind === 'DAMAGE' && damageRowHits(application)
-            )
-          )
+        ? await castPause.planResolvedOffers([
+            {
+              actor: prepared.target,
+              hits: hit === null ? [] : [hit],
+              damaged: mechanics.mechanics.receiptApplications.some(
+                (application) => application.kind === 'DAMAGE' && damageRowHits(application)
+              )
+            }
+          ])
         : [],
     spentUseGrants: uses.spentUseGrants,
     forcedMovements,

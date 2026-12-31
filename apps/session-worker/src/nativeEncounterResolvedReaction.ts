@@ -24,10 +24,11 @@ import { offerNativeReactions } from './nativeEncounterReactionCandidate.js'
 type OfferInput = Parameters<typeof offerNativeReactions>[0]
 
 /**
- * The reaction offers a settled action at one creature leaves for its commit to queue (D219): one
- * for the Character it was aimed at when that Character holds a reaction to what the action did to
- * it, with its menu. An attack that hit or missed is one such moment, and damage that reached the
- * Character is another (RULES-8); an action may be both. The event table decides whether a moment
+ * The reaction offer a settled action leaves one creature it reached, for its commit to queue (D219):
+ * one for a Character that holds a reaction to what the action did to it, with its menu. Each attack
+ * roll that hit or missed it is one such moment, and damage that reached it is another (RULES-8); an
+ * action may be several, and the Character is still offered once. An action that reached several
+ * creatures (an area, a list) plans each one's offer here. The event table decides whether a moment
  * meets a reaction's trigger: the outcome and attack range it names, a holder that sees the acting
  * creature, a creature of the size and within the distance it names. The reaction is prepared
  * against the acting creature, which its own range and target requirements are held to. The offer
@@ -41,10 +42,10 @@ export async function planNativeResolvedActionOffers(input: {
   /** The acting creature, which the reaction answers. */
   attacker: EncounterRunActorState
   attackerTarget: ReactorTarget
-  /** The creature the action was aimed at. */
+  /** The creature the action reached. */
   attacked: EncounterRunActorState
-  /** The attack roll the action made: whether it hit, and whether it was a melee attack. */
-  attack: { hit: boolean; melee: boolean } | null
+  /** The attack rolls the action made at the creature: whether each hit, and whether it was a melee attack. */
+  attacks: readonly { hit: boolean; melee: boolean }[]
   /** Whether the action's damage reached the creature (`damageRowHits`). */
   damaged: boolean
   /** The action's own command and the occurrence it settles, which the offer answers. */
@@ -65,7 +66,7 @@ export async function planNativeResolvedActionOffers(input: {
   ): ReturnType<OfferInput['prepare']>
   capture: OfferInput['capture']
 }) {
-  const { state, attacker, attackerTarget, parentCommandId, attack } = input
+  const { state, attacker, attackerTarget, parentCommandId, attacks } = input
   const found = await firstNativeReactorOffered({
     actors: [input.attacked],
     filter: { declinedReactorActorIds: [] },
@@ -76,7 +77,7 @@ export async function planNativeResolvedActionOffers(input: {
         const trigger = mechanicFacts.invocation.reactionTrigger
         const moment = trigger && REACTION_TRIGGERS[trigger.kind].moment
         return (
-          (moment === 'ATTACK_RESOLVED_ON_HOLDER' && attack) ||
+          (moment === 'ATTACK_RESOLVED_ON_HOLDER' && attacks.length > 0) ||
           (moment === 'HOLDER_DAMAGED_BY_CREATURE' && input.damaged)
         )
       })
@@ -90,18 +91,14 @@ export async function planNativeResolvedActionOffers(input: {
         targetToken: scene.sourceToken
       }
       const resolved = (attackerSeen: boolean): EncounterEvent[] => [
-        ...(attack
-          ? [
-              {
-                kind: 'ATTACK_RESOLVED_ON_HOLDER' as const,
-                gameSystemId: state.gameSystemId,
-                ...attack,
-                attackerSeen,
-                attackerSizeCode: encounterActorEffectiveSize(attackerTarget),
-                attackerScene: range
-              }
-            ]
-          : []),
+        ...attacks.map((attack) => ({
+          kind: 'ATTACK_RESOLVED_ON_HOLDER' as const,
+          gameSystemId: state.gameSystemId,
+          ...attack,
+          attackerSeen,
+          attackerSizeCode: encounterActorEffectiveSize(attackerTarget),
+          attackerScene: range
+        })),
         ...(input.damaged
           ? [
               {

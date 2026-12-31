@@ -718,11 +718,15 @@ resolved attack meets a reaction the attacked Character holds, and prepares each
 attacker; an attack made off a Scene plans none. The same planner raises `HOLDER_DAMAGED_BY_CREATURE` when
 the settled action's damage reached its target (a `DAMAGE` receipt row that `damageRowHits`, so damage that
 temporary hit points absorbed counts), whether the action was an attack, a save or automatic damage
-(RULES-8). Current limit: only an action at one creature plans offers. Area commits (point areas, chosen
-lists, rays) carry no `reactionOffers` yet, so neither moment is raised for them; zone, turn-start and
-movement damage raise none either. The plan carries one offer per reactor
-(`reactionOffers` on the commit input), and the attack's own commit stores each as a rule occurrence in
-state `QUEUED` (`queueReactionOffer`, `reactionOffer.ts`): an `AGGREGATE_CHOICE` snapshot whose context kind
+(RULES-8). A multi-creature commit (a point area, a chosen list, a list of rays) plans its offers through
+the same planner once its outcomes are planned (`completeAreaCommit`): one offer for each creature it
+reached, from the attack rolls made at that creature (each kept ray is one `ATTACK_RESOLVED_ON_HOLDER`
+event) and whether any of its entries damaged it, so several rays or darts at one Character raise one
+offer; the offers name the area's root command and root occurrence. Zone, turn-start and
+movement damage raise none. The plan carries one offer per reactor
+(`reactionOffers` on the action and area commit inputs), and the action's own commit stores each as a rule
+occurrence in state `QUEUED` (`queueCommittedReactionOffers`, `reactionOffer.ts`, which both commits call
+after completing their root occurrence, so a replayed command queues nothing): an `AGGREGATE_CHOICE` snapshot whose context kind
 is `ENCOUNTER_REACTION_OFFER`, naming the committed attack command and its occurrence, the reactor, the
 attacker, the reactor's reaction allowance as planned, and the reactor's options with their labels. Its id
 is derived from the attack command and the reactor (`reactionOfferOccurrenceId`), so an attack offers a

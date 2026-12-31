@@ -118,10 +118,15 @@ export function createNativeCastPause(input: {
   chosenActorIds: readonly string[] | null
   /**
    * The Scene's sight, which the reactions to an attack roll read (those to its aim at another
-   * creature, D217, and those to its hit or miss, D219), as do those to the damage of an action at
-   * one creature; null for an area or a list, whose only window that reads it is a ray's.
+   * creature, D217, and those to its hit or miss, D219), as do those to an action's damage; null for
+   * an action that names no Scene.
    */
-  aimedAttackPerception: LoadAttackPerception | null
+  attackPerception: LoadAttackPerception | null
+  /**
+   * Whether this window hears an attack's aim at another creature before its d20 (D217). A list is
+   * aimed ray by ray, so the window of its whole cast hears none and each ray's own does.
+   */
+  hearsAim: boolean
   occurrenceId: string
   occurredAt: string
   userId: string
@@ -300,7 +305,7 @@ export function createNativeCastPause(input: {
       ))())
   /** The creatures beside the attack that may answer its aim at another, before its d20 (D217). */
   const discoverAimed = () => {
-    const loadAttackPerception = input.aimedAttackPerception
+    const loadAttackPerception = input.attackPerception
     const attackerTarget = input.movementTargets.get(prepared.actor.id)
     if (!loadAttackPerception || !attackerTarget) throw new Error('Reaction evidence is stale.')
     return heardAbove(
@@ -321,35 +326,46 @@ export function createNativeCastPause(input: {
     )
   }
   /**
-   * The reaction offers the settled action leaves for its commit to queue (D219): `hit` is its attack
-   * roll's outcome (null when it made none), `damaged` whether its damage reached its target. Range
-   * and sight are read from the Scene, so an action taken without one offers none.
+   * The reaction offers the settled action leaves for its commit to queue (D219), one for each
+   * creature it reached that holds a reaction to what it did: `hits` are the outcomes of the attack
+   * rolls it made at the creature (several rays, or none), `damaged` whether its damage reached the
+   * creature. Range and sight are read from the Scene, so an action taken without one offers none.
    */
-  const planResolvedOffers = async (hit: boolean | null, damaged: boolean) => {
-    const loadAttackPerception = input.aimedAttackPerception
+  const planResolvedOffers = async (
+    reached: readonly {
+      actor: EncounterRunActorState
+      hits: readonly boolean[]
+      damaged: boolean
+    }[]
+  ) => {
+    const loadAttackPerception = input.attackPerception
     const attackerTarget = input.movementTargets.get(prepared.actor.id)
-    if ((hit === null && !damaged) || !input.readScene || !loadAttackPerception || !attackerTarget)
-      return []
-    return planNativeResolvedActionOffers({
-      state,
-      attacker: prepared.actor,
-      attackerTarget,
-      attacked: prepared.target,
-      attack:
-        hit === null
-          ? null
-          : { hit, melee: isMeleeAttackSource(state.gameSystemId, prepared.source) },
-      damaged,
-      parentCommandId: command.commandId,
-      parentOccurrenceId: input.occurrenceId,
-      loadScene: readScene,
-      loadTarget: async (actor) =>
-        input.movementTargets.get(actor.id) ?? (await input.loadTarget(actor)),
-      loadAttackPerception,
-      prepareReaction: (reactor, reactorTarget, actionId) =>
-        prepareReaction(reactor, reactorTarget, actionId, prepared.actor, loadAttackPerception),
-      capture: input.capture
-    })
+    if (!input.readScene || !loadAttackPerception || !attackerTarget) return []
+    const melee = isMeleeAttackSource(state.gameSystemId, prepared.source)
+    const offers = []
+    for (const { actor, hits, damaged } of reached) {
+      if (hits.length === 0 && !damaged) continue
+      offers.push(
+        ...(await planNativeResolvedActionOffers({
+          state,
+          attacker: prepared.actor,
+          attackerTarget,
+          attacked: actor,
+          attacks: hits.map((hit) => ({ hit, melee })),
+          damaged,
+          parentCommandId: command.commandId,
+          parentOccurrenceId: input.occurrenceId,
+          loadScene: readScene,
+          loadTarget: async (loaded) =>
+            input.movementTargets.get(loaded.id) ?? (await input.loadTarget(loaded)),
+          loadAttackPerception,
+          prepareReaction: (reactor, reactorTarget, actionId) =>
+            prepareReaction(reactor, reactorTarget, actionId, prepared.actor, loadAttackPerception),
+          capture: input.capture
+        }))
+      )
+    }
+    return offers
   }
   /** The chosen creatures that may answer being chosen; needs no Scene, only the spell and its targets. */
   const discoverTargeted = () => {
@@ -475,7 +491,8 @@ export function createNativeCastPause(input: {
     offered:
       prepared.makesAttackRoll &&
       prepared.actor.id !== prepared.target.id &&
-      input.aimedAttackPerception &&
+      input.hearsAim &&
+      input.attackPerception &&
       input.readScene,
     discover: discoverAimed,
     answer,

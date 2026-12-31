@@ -2094,9 +2094,10 @@ An effect or a reaction subscribes to events through authored data; a feature ne
   (QUALITY-7.T1). `DAMAGED_BY_CREATURE` answers `HOLDER_DAMAGED_BY_CREATURE` (RULES-8): the holder sees the
   damaging creature when the trigger requires sight, and that creature is within `damagerWithinFeet` of the
   holder when the trigger names a distance; it resumes nothing and its reaction targets the damaging creature.
-  The same planner raises it, after an action at one creature whose damage reached the holder (`damageRowHits`);
-  the SRD Hellish Rebuke is its first consumer. Area damage does not raise it yet
-  ([ADR 0044](../adr/0044-spell-casting-time-stated-once.md)). The attack planner raises `ATTACK_RESOLVED_ON_HOLDER` once an attack has settled, and the
+  The same planner raises it, after an action whose damage reached the holder (`damageRowHits`), whether the
+  action named one creature or reached several (a point area, a chosen list, a list of rays; one offer a holder);
+  the SRD Hellish Rebuke is its first consumer
+  ([ADR 0044](../adr/0044-spell-casting-time-stated-once.md)). The action planner raises `ATTACK_RESOLVED_ON_HOLDER` once an attack has settled (each kept ray of a list is one), and the
   offer is answered and run as the post-commit reaction offer ([persistence](persistence.md)); the SRD Hunter's
   Giant Killer is its first consumer, authored from core options (a Large or larger attacker within 5 feet, seen,
   a bare Feature weapon attack paired with each wielded weapon) with no pending record or timer of its own
