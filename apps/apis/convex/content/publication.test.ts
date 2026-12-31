@@ -209,6 +209,29 @@ describe('native Background publication', () => {
     )
   })
 
+  it('refuses to publish a feature without a name, but still saves and reads the draft', async () => {
+    const { first } = await fixture()
+    const copy = await copyDraft(first.caller)
+    const { features = [] } = backgroundAuthoredDtoSchema.parse(copy.payload)
+    const [feature] = features
+    const draft = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'BACKGROUND',
+      subjectId: copy.subjectId,
+      systemId: copy.systemId,
+      label: copy.label,
+      payload: {
+        ...copy.payload,
+        features: [feature, { ...feature, id: crypto.randomUUID(), label: '  ' }]
+      }
+    })
+
+    await expect(first.caller.mutation(publish, publicationInput(draft))).rejects.toMatchObject({
+      data: {
+        issues: [{ path: ['features', 1, 'label'], message: 'Feature 2 needs a name.' }]
+      }
+    })
+  })
+
   it('restricts CLI source cleanup to empty development fixture sources', async () => {
     const { t, first } = await fixture()
     const draft = await copyDraft(first.caller)

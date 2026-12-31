@@ -82,7 +82,14 @@ export const FEATURE_BASICS_NODE_MAP = feature.define('featureBasics', ({ map, n
   const { text, richText, number } = nodes
 
   map
-    .set('label', text(['label'], 'Name', { section: FEATURE_BASICS_SECTIONS.basics, order: 10 }))
+    .set(
+      'label',
+      text(['label'], 'Name', {
+        section: FEATURE_BASICS_SECTIONS.basics,
+        order: 10,
+        requiredIf: true
+      })
+    )
     .set(
       'description',
       richText(['description'], 'Description', {
@@ -109,7 +116,10 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
 
     map
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
-      .set('label', text(['label'], 'Name', { section: FEATURE_SECTIONS.basics, order: 10 }))
+      .set(
+        'label',
+        text(['label'], 'Name', { section: FEATURE_SECTIONS.basics, order: 10, requiredIf: true })
+      )
       .set(
         'description',
         richText(['description'], 'Description', { section: FEATURE_SECTIONS.basics, order: 20 })

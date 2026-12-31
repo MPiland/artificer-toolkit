@@ -1,3 +1,4 @@
+import { namedFeaturesPublicationSchema } from '@artificer-toolkit/schema/features/feature'
 import { zodToConvex, zodToConvexFields } from 'convex-helpers/server/zod4'
 import { z } from '@artificer-toolkit/schema/zod'
 import {
@@ -129,6 +130,7 @@ export const publishDraft = action({
         }
       ])
     const subject = refuseInvalidFields(() => parsePublicationDocument('CLASS', normalized.values))
+    refuseInvalidFields(() => namedFeaturesPublicationSchema.parse(subject.document))
     const checksum = checksumRuleDocument(subject.document)
     const sourceChecksums = nodeRuntimeSourceChecksumsSchema.parse(
       await Promise.all(
