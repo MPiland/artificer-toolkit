@@ -226,6 +226,13 @@ type SelectablePredicateCode = {
     : never
 }[PredicateCode]
 
+/** What a saving throw knows about each creature that makes it, which its result paths may check. */
+export const SAVE_TARGET_PREDICATE_CODES: readonly PredicateCode[] = [
+  'CREATURE_TYPE',
+  'CREATURE_SIZE',
+  'TARGET_BELOW_MAXIMUM_HIT_POINTS'
+]
+
 export const SELECTABLE_PREDICATE_CODES = [
   'SUBCLASS_SPECIALIZATION',
   'RANGE',

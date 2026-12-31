@@ -38,7 +38,6 @@ import {
   type Trigger
 } from '#core'
 import {
-  AUTHORING_ACTION_PRESENTATIONS,
   type ConditionIfBuilder,
   type NodeInlineSource,
   buildNodeMap,
@@ -50,7 +49,6 @@ import {
 import type { AllUnionFields } from 'type-fest'
 import {
   DURATION_NODE_MAP,
-  FACET_NODE_MAP,
   RANGE_NODE_MAP,
   SAVING_THROW_NODE_MAP,
   SHAPE_NODE_MAP,
@@ -58,6 +56,7 @@ import {
 } from '../../shared/maps/index.js'
 import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 import { inlineOptions } from './inlineOptions.js'
+import { PATH_FACET_GROUP, PATH_FACET_NODE_MAP } from './pathRestrictions.js'
 import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { PathSections } from './outcomeFieldSections.js'
 import {
@@ -1998,14 +1997,6 @@ function pathCodeSource<TPath extends object>(cond: ConditionIfBuilder<TPath>): 
   }
 }
 
-const PATH_RESTRICTIONS_GROUP = {
-  presentation: 'inline',
-  authoring: {
-    actions: [
-      { type: 'collection.add', label: 'Add', presentation: AUTHORING_ACTION_PRESENTATIONS.button }
-    ]
-  }
-} as const
 export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
   'effectPath',
   ({ map, nodes, cond }) => {
@@ -2026,7 +2017,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       .merge(PATH_START_NODE_MAP.nodes)
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, PATH_RESTRICTIONS_GROUP)
+        groupObject(['restrictions'], 'Restrictions', () => PATH_FACET_NODE_MAP, PATH_FACET_GROUP)
       )
       .set('usage', selectSingle(['usage'], 'Usage Limit', inlineOptions(PATH_USAGE_OPTIONS)))
       .set(
@@ -2130,7 +2121,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       .merge(PATH_START_NODE_MAP.nodes)
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, PATH_RESTRICTIONS_GROUP)
+        groupObject(['restrictions'], 'Restrictions', () => PATH_FACET_NODE_MAP, PATH_FACET_GROUP)
       )
       .set('usage', selectSingle(['usage'], 'Usage Limit', inlineOptions(PATH_USAGE_OPTIONS)))
       .set(

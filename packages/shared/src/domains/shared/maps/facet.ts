@@ -1,4 +1,4 @@
-import { buildNodeMap, type NodeEntry, type NodeMap } from '#utils'
+import { buildNodeMap, type ConditionIfExpr, type NodeMap } from '#utils'
 import {
   FacetBodyAuthored,
   FacetBodyGroupAuthored,
@@ -28,6 +28,12 @@ import {
   SELECTABLE_PREDICATE_CODES
 } from '#core'
 import { EFFECT_ID_NODE_MAP } from './effectId.js'
+import {
+  createFacetContextNodeMap,
+  createFacetGroupNodeMap,
+  createFacetNodeMap
+} from './facetChain.js'
+import { facetNarrowingHolds, type FacetNarrowing } from './facetNarrowing.js'
 import { createFacetAmountShowIf, LEVELLED_PROFICIENCY_CODES } from './facetAmounts.js'
 import { createFacetConditionNodeMap } from './facetCondition.js'
 import { createFacetExistsNodeMap, type FacetExistMin } from './facetExists.js'
@@ -236,7 +242,8 @@ const facetPredicateNode = buildNodeMap<PredicateConditionAuthored>()
 
 function createFacetPredicateNodeMap(
   mapId: string,
-  ownerScope: 'PARENT' | 'BODY'
+  ownerScope: 'PARENT' | 'BODY',
+  narrowing?: FacetNarrowing
 ): NodeMap<PredicateConditionAuthored> {
   return facetPredicateNode.define(mapId, ({ map, logic, cond, data, nodes }) => {
     const { and, or } = logic
@@ -254,15 +261,30 @@ function createFacetPredicateNodeMap(
     const attackActivation = predicateCode.eq('ATTACK_ACTIVATION')
     const attackRollMode = predicateCode.eq('ATTACK_ROLL_MODE')
 
+    // A condition sits four levels under the holder that narrows its facet.
+    const narrowed = narrowing && facetNarrowingHolds(cond, 4, narrowing)
+    const whole = (showIf: ConditionIfExpr) =>
+      narrowed ? and([showIf, logic.not(narrowed)]) : showIf
     const predicateOptions = NODE_SUBJECT_OPTIONS.map((s) => ({
-      showIf: p.field(['subject']).eq(s.code),
+      showIf: whole(p.field(['subject']).eq(s.code)),
       options: getPredicateOptionsForSubject(s.code)
-    })).concat(
-      RELATION_CODES.map((relationCode) => ({
-        showIf: p.field(['relationCode']).eq(relationCode),
-        options: getPredicateOptionsForSubject(relationCode)
-      }))
-    )
+    }))
+      .concat(
+        RELATION_CODES.map((relationCode) => ({
+          showIf: whole(p.field(['relationCode']).eq(relationCode)),
+          options: getPredicateOptionsForSubject(relationCode)
+        }))
+      )
+      .concat(
+        narrowed
+          ? {
+              showIf: and([narrowed, p.field(['subject']).eq(narrowing.subject)]),
+              options: getPredicateOptionsForSubject(narrowing.subject).filter((option) =>
+                narrowing.predicateCodes.includes(option.code)
+              )
+            }
+          : []
+      )
 
     const showAuthoringMode = or(SELECTABLE_PREDICATE_CODES.map((c) => predicateCode.eq(c)))
 
@@ -1908,64 +1930,24 @@ const FACET_BODY_CONDITION_NODE_MAP = createFacetConditionNodeMap(
   'BODY'
 )
 
-const facetContext = buildNodeMap<FacetContextAuthored>()
-
-const FACET_CONTEXT_NODE_MAP = facetContext.define(
-  'facetContext',
-  ({ map, nodes }) => {
-    const { groupArray } = nodes
-    const selectionNodes = Object.fromEntries(
-      Object.entries(FACET_SCOPED_NODE_MAP.nodes)
-        .filter(([nodeId]) => nodeId !== 'groups')
-        .map(([nodeId, node]) => [
-          nodeId,
-          nodeId === 'subject' ? node : { ...node, hiddenBehavior: 'CLEAR' }
-        ])
-    ) as Record<string, NodeEntry<FacetContextAuthored>>
-
-    map.merge(selectionNodes).set(
-      'conditions',
-      groupArray(['conditions'], 'Conditions', () => FACET_CONDITION_NODE_MAP, {
-        presentation: 'inline',
-        order: 100,
-        ...LOGIC_CONDITION_AUTHORING
-      })
-    )
-  },
-  {
-    collection: {
-      rowSummary: 'facet-context'
-    }
-  }
+export const FACET_NODE_MAP = createFacetNodeMap(
+  'facet',
+  createFacetGroupNodeMap(
+    'facetGroup',
+    createFacetContextNodeMap('facetContext', FACET_SCOPED_NODE_MAP, FACET_CONDITION_NODE_MAP)
+  )
 )
 
-const facetGroup = buildNodeMap<FacetGroupAuthored>()
-
-const FACET_GROUP_NODE_MAP = facetGroup.define('facetGroup', ({ map, nodes }) => {
-  const { groupArray } = nodes
-
-  map.set(
-    'contexts',
-    groupArray(['contexts'], 'Context', () => FACET_CONTEXT_NODE_MAP, {
-      presentation: 'inline',
-      ...LOGIC_CONTEXT_AUTHORING
-    })
+/** A facet's condition under its own map id, whose facet's holder narrows what it offers. */
+export function createNarrowedFacetConditionNodeMap(mapId: string, narrowing: FacetNarrowing) {
+  return createFacetConditionNodeMap(
+    mapId,
+    FACET_EXISTS_NODE_MAP,
+    createFacetPredicateNodeMap(`${mapId}Predicate`, 'PARENT', narrowing),
+    'PARENT',
+    narrowing
   )
-})
-
-const facet = buildNodeMap<FacetAuthored>()
-
-export const FACET_NODE_MAP = facet.define('facet', ({ map, nodes }) => {
-  const { groupArray } = nodes
-
-  map.set(
-    'groups',
-    groupArray(['groups'], 'Groups', () => FACET_GROUP_NODE_MAP, {
-      presentation: 'inline',
-      ...LOGIC_OPTION_AUTHORING
-    })
-  )
-})
+}
 
 const characterFacetContext = buildNodeMap<FacetContextAuthored<'CHARACTER'>>()
 

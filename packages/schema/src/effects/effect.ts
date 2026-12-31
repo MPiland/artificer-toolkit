@@ -5,7 +5,10 @@ import type {
   FeatureEffectAuthored
 } from '@artificer-toolkit/shared/authored'
 import { repeatedFixedPaths, resolvePathResults } from '@artificer-toolkit/shared/compilers'
-import { WEAPON_ATTACK_TRIGGER_CODES } from '@artificer-toolkit/shared/core'
+import {
+  SAVE_TARGET_PREDICATE_CODES,
+  WEAPON_ATTACK_TRIGGER_CODES
+} from '@artificer-toolkit/shared/core'
 import { parseRollExpression } from '@artificer-toolkit/shared/rolls'
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
 
@@ -289,13 +292,6 @@ function checkWeaponDamageTypeChoices(
     })
 }
 
-/** What a saving throw knows about each creature that makes it, which its result paths may check. */
-const SAVE_TARGET_PREDICATE_CODES: ReadonlySet<string> = new Set([
-  'CREATURE_TYPE',
-  'CREATURE_SIZE',
-  'TARGET_BELOW_MAXIMUM_HIT_POINTS'
-])
-
 /**
  * Path restrictions and usage limits gate the damage an attack's hit or critical owes (D119); the
  * roll mode and the turn they read exist only for that attack, so no other path can carry one. An
@@ -321,7 +317,7 @@ function checkPathRestrictions(
             (facetContext.conditions ?? []).every(
               (condition) =>
                 condition.kind === 'PREDICATE' &&
-                SAVE_TARGET_PREDICATE_CODES.has(condition.predicateCode)
+                SAVE_TARGET_PREDICATE_CODES.includes(condition.predicateCode)
             )
         )
       )

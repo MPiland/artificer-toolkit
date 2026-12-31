@@ -16,6 +16,7 @@ import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { buildAuthoringCanvasGraph, CANVAS_ROOT_ID } from '../canvas/authoringCanvasGraph'
+import { getFieldGroups } from '../canvas/canvasFieldGroups'
 import { layoutAuthoringCanvas } from '../canvas/authoringCanvasLayout'
 import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
 import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
@@ -241,18 +242,26 @@ describe('Authoring canvas graph', () => {
   })
   it("draws a creature feature's effect with the fields and result rows every effect has", async () => {
     const index = adultBlackDragon.features!.findIndex((feature) => feature.effects?.length)
-    const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values: adultBlackDragon })
+    const values = adultBlackDragon as unknown as FormValues
+    const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values })
     const effect = buildAuthoringCanvasGraph({
       model,
-      values: adultBlackDragon as unknown as FormValues,
+      values,
       rootKindLabel: 'Creature',
       openAll: true
     }).find((node) => node.id === `features[${index}].effects[0]`)!
-    const fields = effect.blocks.flatMap((block) => block.fields.map((field) => field.node.label))
+    const special = getFieldGroups(effect).find((group) => group.label === 'Special cases')!
+    const grouped = new Set(
+      getFieldGroups(effect).flatMap((group) => group.members.map(({ field }) => field))
+    )
+    const onBox = effect.blocks
+      .filter((block) => !block.fold)
+      .flatMap((block) => block.fields.filter((field) => !grouped.has(field)))
+      .map((field) => field.node.label)
 
-    // Its own special cases are added to the shared effect's fields, never drawn in their place.
-    expect(fields.slice(0, 2)).toEqual(['Kind', 'Trigger'])
-    expect(fields).toContain('Casts a spell')
+    // Its own special cases sit in their group beside the shared effect's fields, never in their place.
+    expect(onBox.slice(0, 2)).toEqual(['Kind', 'Trigger'])
+    expect(special.members.map(({ field }) => field.node.label)).toContain('Casts a spell')
     expect(effect.rows.length).toBeGreaterThan(0)
   })
   it('reads a row of several fields back as values, counts and named numbers', async () => {

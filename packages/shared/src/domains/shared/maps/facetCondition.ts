@@ -12,6 +12,7 @@ import {
   SELECTABLE_PREDICATE_CODES
 } from '#core'
 import type { FacetExistMin } from './facetExists.js'
+import { facetNarrowingHolds, type FacetNarrowing } from './facetNarrowing.js'
 
 const facetConditionNode = buildNodeMap<FacetConditionAuthored>()
 
@@ -35,7 +36,8 @@ export function createFacetConditionNodeMap(
   mapId: string,
   existsMap: NodeMap<ExistsConditionAuthored>,
   predicateMap: NodeMap<PredicateConditionAuthored>,
-  ownerScope: 'PARENT' | 'BODY'
+  ownerScope: 'PARENT' | 'BODY',
+  narrowing?: FacetNarrowing
 ) {
   return facetConditionNode.define(
     mapId,
@@ -52,6 +54,10 @@ export function createFacetConditionNodeMap(
           owner.field(['relationCode']).eq(relationCode)
         )
       ])
+      // A narrowed facet checks properties only; a condition sits four levels under its holder.
+      const offersRelations = narrowing
+        ? logic.and([ownerSupportsRelations, logic.not(facetNarrowingHolds(cond, 4, narrowing))])
+        : ownerSupportsRelations
       const predicateUsesSelection = logic.or(
         SELECTABLE_PREDICATE_CODES.map((code) => local.field(['predicateCode']).eq(code))
       )
@@ -70,7 +76,7 @@ export function createFacetConditionNodeMap(
                   options: [FACET_PREDICATE_CONDITION_OPTION]
                 },
                 {
-                  showIf: ownerSupportsRelations,
+                  showIf: offersRelations,
                   options: [FACET_EXISTS_CONDITION_OPTION]
                 }
               ]

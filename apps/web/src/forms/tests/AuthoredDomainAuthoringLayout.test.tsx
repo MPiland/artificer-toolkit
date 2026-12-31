@@ -534,7 +534,7 @@ describe('non-character authored domain layout coverage', () => {
       releaseModel()
     }
 
-    expect(await screen.findByRole('heading', { name: 'Basics' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Basic Info' })).toBeInTheDocument()
   })
 
   it('recovers an authoring resolution failure without losing unsaved form values', async () => {
@@ -811,7 +811,7 @@ describe('non-character authored domain layout coverage', () => {
 
     await user.click(await screen.findByRole('link', { name: /^stats/i }))
     await user.click(await screen.findByRole('button', { name: /add sense/i }))
-    await user.click(await screen.findByRole('button', { name: /^sens 1/i }))
+    await user.click(await screen.findByRole('button', { name: /^sense 1/i }))
     await user.click(await screen.findByRole('combobox', { name: /^sense/i }))
     await user.click(await screen.findByRole('option', { name: 'Darkvision' }))
     await user.click(screen.getByRole('button', { name: 'Save Draft' }))
@@ -903,7 +903,7 @@ describe('non-character authored domain layout coverage', () => {
 
     await user.click(await screen.findByRole('link', { name: /^stats/i }))
     await user.click(await screen.findByRole('button', { name: /add sense/i }))
-    await user.click(await screen.findByRole('button', { name: /^sens 1/i }))
+    await user.click(await screen.findByRole('button', { name: /^sense 1/i }))
 
     expect(
       await screen.findByRole('combobox', { name: /^sense/i }, { timeout: 5000 })
