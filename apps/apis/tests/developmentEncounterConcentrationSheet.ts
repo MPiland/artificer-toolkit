@@ -22,8 +22,12 @@ type CastStep = { command: ResolveEncounterActionInputDto; result: EncounterComm
 
 /** Everything the player does in their own browser; the creatures' turns stand in through the owner's API. */
 export type EncounterConcentrationSheetBrowserControls = {
-  /** Casts the named Concentration spell on the named creature from the Actions drawer. */
-  cast: (spell: RegExp, targetLabel: string) => Promise<CastStep>
+  /**
+   * Casts the named spell on the named creature from the Actions drawer. Before the cast is
+   * committed the drawer says how long a minute or hour cast takes (`castingTimeNotice`), and
+   * says nothing of the kind for a shorter one (D243).
+   */
+  cast: (spell: RegExp, targetLabel: string, castingTimeNotice?: string) => Promise<CastStep>
   /** Ends the player's own turn from the turn-order drawer. */
   endTurn: () => Promise<void>
   /** Opens the Sheet: it lists exactly these Concentrations, each with its own End button. */
@@ -40,7 +44,9 @@ export type EncounterConcentrationSheetBrowserRunner = (
 /**
  * A Character who keeps two Concentrations casts Hunter's Mark, then Shield of Faith on its next turn.
  * Its Sheet lists both; the player ends Hunter's Mark from its own row and Shield of Faith stays, then
- * ends that one too (SPELLS-12.3). The creatures' turns go through the owner's API as stand-ins.
+ * ends that one too (SPELLS-12.3). On a later turn it casts Regenerate, a 1-minute spell: the drawer says
+ * how long it takes before the cast is committed, and the cast lands (RULES-8.4). The creatures' turns go
+ * through the owner's API as stand-ins.
  */
 export async function verifyEncounterConcentrationSheet({
   owner,
@@ -144,6 +150,17 @@ export async function verifyEncounterConcentrationSheet({
       await controls.endOnSheet('Shield of Faith')
       await controls.assertSheetConcentrations([])
       assert.equal(await holds(), false, 'Ending both leaves no Concentration.')
+
+      // 4. A 1-minute spell is told so in the drawer and still cast, with no second confirmation.
+      await controls.endTurn()
+      await backToHero()
+      const long = await controls.cast(/^Regenerate/, hero.label, 'Takes 1 minute to cast.')
+      assert.equal(long.command.actorId, hero.id)
+      assert.equal(
+        (await settle(long.result, 20)).occurrence?.status,
+        'COMPLETE',
+        'The 1-minute cast lands.'
+      )
     }
   )
   console.log('Native Concentration sheet journey passed.')

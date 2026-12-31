@@ -104,7 +104,7 @@ describe('SPELL_SCHOOL_IMMUNITY (SPELLS-33.T6m1)', () => {
         decisions: [],
         compiledActionEntryPoints: [],
         magicSchoolIdBySpellId: new Map([[spellId, schoolId(schoolCode)]]),
-        componentsLabelBySpellId: new Map(),
+        shownBySpellId: new Map(),
         unavailable: []
       }
     })

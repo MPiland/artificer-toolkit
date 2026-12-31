@@ -99,12 +99,21 @@ export async function verifyEncounterConcentrationSheetBrowser(
     }
 
     await verify({
-      cast: async (spell, targetLabel) => {
+      cast: async (spell, targetLabel, castingTimeNotice) => {
         stage = 'cast ' + spell.source
         await page.bringToFront()
         await openActions()
         await selectOption('Action', spell)
         await selectOption('Target', targetLabel)
+        const notice = actionsDrawer.getByText(/^Takes .+ to cast\.$/)
+        if (castingTimeNotice) {
+          await expect(notice).toHaveText(castingTimeNotice)
+          await page.screenshot({
+            caret: 'initial',
+            path: input.evidenceDirectory + '/long-cast-notice.png',
+            fullPage: true
+          })
+        } else await expect(notice).toHaveCount(0)
         const count = commands.size
         await page.getByRole('button', { name: 'Resolve action', exact: true }).click()
         const { command, result } = await waitForCommand(commands, count)

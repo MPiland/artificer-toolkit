@@ -759,6 +759,28 @@ describe('Character spell casting in an Encounter', () => {
     ])
   }, 60000)
 
+  it('tells every cast choice its spell casting time, and a ten-minute cast still commits (D243)', async () => {
+    const vigil = healSpell('Vigil', (spell) => {
+      fixHeal(spell, 2)
+      spell.castingTime = { unit: 'MINUTE', amount: 10 }
+    })
+    const mend = healSpell('Mend', (spell) => fixHeal(spell, 1))
+    const fixture = await setup({ known: [vigil, mend] })
+    const choices = await spellChoices(fixture, 0)
+    const castingTimeOf = (label: string) =>
+      choices.find((choice) => choice.label === label)?.castingTime
+    expect(castingTimeOf('Vigil (1st level)')).toEqual({ unit: 'MINUTE', amount: 10 })
+    expect(castingTimeOf('Mend (1st level)')).toEqual({ unit: 'ACTION' })
+
+    const cast = await executeInRoom(fixture.player.caller, {
+      command: castCommand(fixture, await choiceId(fixture, 'Vigil (1st level)', 0), 0)
+    })
+    expect(cast.occurrence?.status).toBe('COMPLETE')
+    expect((await storedCharacter(fixture)).record.state.spellSlots).toEqual([
+      { slotKey: 'STANDARD:1', used: 1 }
+    ])
+  }, 60000)
+
   it('spends the slot with the outcome in one Character version and GM undo restores both', async () => {
     const mend = healSpell('Mend', (spell) => fixHeal(spell, 1))
     const fixture = await setup({ known: [mend] })
