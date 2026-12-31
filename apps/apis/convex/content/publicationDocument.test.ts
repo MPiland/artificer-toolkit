@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { classAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/class'
 import { srdClasses } from '@artificer-toolkit/source-data/srd/classes/index.js'
-import { parsePublicationDocument } from './publicationDocument'
+import { parsePublicationDocument, refuseInvalidFields } from './publicationDocument'
 
 function expectSameParse(input: unknown) {
   const expected = classAuthoredDtoSchema.safeParse(input)
@@ -38,5 +38,21 @@ it('preserves exact class validation errors for malformed documents', () => {
   ]) {
     expect(classAuthoredDtoSchema.safeParse(input).success).toBe(false)
     expectSameParse(input)
+  }
+})
+
+it('refuses a Class at the field its own category got wrong', () => {
+  for (const category of ['BASE', 'SUBCLASS']) {
+    const source = srdClasses.find((item) => item.category === category && item.features?.length)!
+    const input = { ...source, features: [{ ...source.features![0], label: 7 }] }
+
+    expect(() => refuseInvalidFields(() => parsePublicationDocument('CLASS', input))).toThrow(
+      expect.objectContaining({
+        data: {
+          code: 'PUBLICATION_INVALID',
+          issues: [expect.objectContaining({ path: ['features', 0, 'label'] })]
+        }
+      })
+    )
   }
 })

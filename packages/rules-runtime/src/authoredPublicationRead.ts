@@ -4,7 +4,7 @@ import type {
 } from '@artificer-toolkit/schema/api/authoredPublication'
 import { backgroundAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/background'
 import {
-  parentClassAuthoredDtoSchema,
+  classAuthoredDtoSchema,
   subclassAuthoredDtoSchema
 } from '@artificer-toolkit/schema/subjects/class'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
@@ -52,14 +52,16 @@ export function parsePublicationDocument(
     case 'BACKGROUND':
       return { subjectKind, document: backgroundAuthoredDtoSchema.parse(document) }
     case 'CLASS': {
-      // The category picks the one schema, so an invalid Class reports its own fields.
-      const isSubclass =
+      if (
         typeof document === 'object' &&
         document !== null &&
         'category' in document &&
         document.category === 'SUBCLASS'
-      const schema = isSubclass ? subclassAuthoredDtoSchema : parentClassAuthoredDtoSchema
-      return { subjectKind, document: schema.parse(document) }
+      ) {
+        const parsed = subclassAuthoredDtoSchema.safeParse(document)
+        if (parsed.success) return { subjectKind, document: parsed.data }
+      }
+      return { subjectKind, document: classAuthoredDtoSchema.parse(document) }
     }
     case 'CREATURE':
       return { subjectKind, document: creatureAuthoredDtoSchema.parse(document) }
