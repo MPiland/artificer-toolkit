@@ -40,6 +40,11 @@ export const hellishRebuke: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.SAVING_THROW,
+        reactionTrigger: {
+          kind: 'DAMAGED_BY_CREATURE' as const,
+          requiresSight: true,
+          damagerWithinFeet: 60
+        },
         savingThrow: {
           id: spellChildId(SPELL_IDS.HELLISH_REBUKE, 0x214, 1),
           dcMethod: 'SOURCE_SAVE_DC',

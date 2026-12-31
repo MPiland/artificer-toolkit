@@ -407,6 +407,13 @@ function reactionHookMet(
           withinFeet(event.attackerScene, trigger.attackerWithinFeet))
         ? { event: event.kind, trigger: trigger.kind }
         : null
+    case 'DAMAGED_BY_CREATURE':
+      return event.kind === 'HOLDER_DAMAGED_BY_CREATURE' &&
+        (!trigger.requiresSight || event.damagerSeen) &&
+        (trigger.damagerWithinFeet === undefined ||
+          withinFeet(event.damagerScene, trigger.damagerWithinFeet))
+        ? { event: event.kind, trigger: trigger.kind }
+        : null
     case 'MOVEMENT':
       // The registry names no event for a movement, so no event reaches here.
       return null

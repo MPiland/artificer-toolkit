@@ -29,8 +29,9 @@ type ReactionTriggerRow = {
 /**
  * The one registry of reaction triggers (one reaction pipeline, user ruling 2026-11-10): a row per
  * authored `reactionTrigger` kind. A trigger with a row compiles; the event its row names offers it.
- * The attack planner checks `ATTACK_RESOLVED_ON_HOLDER` and queues the offer; the room raises it,
- * takes its answer and runs the chosen reaction (QUALITY-8). Transitional: `MOVEMENT` is still
+ * The action planner checks `ATTACK_RESOLVED_ON_HOLDER` and `HOLDER_DAMAGED_BY_CREATURE` once the
+ * action has settled and queues the offer; the room raises it, takes its answer and runs the chosen
+ * reaction (QUALITY-8, RULES-8). Transitional: `MOVEMENT` is still
  * announced and interrupted by the movement host, not by an Encounter event (QUALITY-9).
  */
 export const REACTION_TRIGGERS = {
@@ -50,6 +51,7 @@ export const REACTION_TRIGGERS = {
     resume: { kind: 'ADJUST_ROLL', outcome: 'IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL' }
   },
   ATTACK_RESOLVED_ON_SELF: { moment: 'ATTACK_RESOLVED_ON_HOLDER', resume: { kind: 'NOTHING' } },
+  DAMAGED_BY_CREATURE: { moment: 'HOLDER_DAMAGED_BY_CREATURE', resume: { kind: 'NOTHING' } },
   MOVEMENT: { moment: null, resume: { kind: 'NOTHING' } }
 } as const satisfies Record<ReactionTriggerKind, ReactionTriggerRow>
 

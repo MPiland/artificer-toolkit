@@ -380,6 +380,7 @@ const SPARES_CREATURES_NODE_MAP = sparesCreatures.define(
 const REACTION_TRIGGER_KIND_OPTIONS: {
   code: ReactionTriggerBindingAuthored['kind']
   label: string
+  description?: string
 }[] = [
   { code: 'MOVEMENT', label: 'A creature moves' },
   { code: 'ATTACKED_SELF', label: 'You are hit by an attack' },
@@ -388,6 +389,12 @@ const REACTION_TRIGGER_KIND_OPTIONS: {
   { code: 'ATTACK_ON_OTHER', label: 'A creature attacks another creature near you' },
   { code: 'ATTACK_RESOLVED_ON_SELF', label: 'An attack against you hits or misses' },
   { code: 'DAMAGE_TAKEN', label: 'You take damage' },
+  {
+    code: 'DAMAGED_BY_CREATURE',
+    label: 'A creature damages you',
+    description:
+      "Offered after another creature's action deals damage to you. The reaction targets that creature."
+  },
   { code: 'TARGETED_SELF', label: 'You are chosen as a target' }
 ]
 
@@ -440,7 +447,13 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
     const isAttackedSelf = local.field(['kind']).eq('ATTACKED_SELF')
     const isAttackOnOther = local.field(['kind']).eq('ATTACK_ON_OTHER')
     const isAttackResolvedOnSelf = local.field(['kind']).eq('ATTACK_RESOLVED_ON_SELF')
-    const answersAnAttacker = logic.or([isAttackedSelf, isAttackOnOther, isAttackResolvedOnSelf])
+    const isDamagedByCreature = local.field(['kind']).eq('DAMAGED_BY_CREATURE')
+    const answersACreature = logic.or([
+      isAttackedSelf,
+      isAttackOnOther,
+      isAttackResolvedOnSelf,
+      isDamagedByCreature
+    ])
     const filtersAttackerSize = logic.or([isAttackOnOther, isAttackResolvedOnSelf])
 
     map
@@ -560,9 +573,9 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
       )
       .set(
         'requiresSight',
-        toggle(['requiresSight'], 'Only against an attacker you see', {
+        toggle(['requiresSight'], 'Only against a creature you see', {
           order: 9,
-          showIf: answersAnAttacker,
+          showIf: answersACreature,
           hiddenBehavior: 'CLEAR'
         })
       )
@@ -612,6 +625,15 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
           order: 14,
           constraints: { minimum: 1 },
           showIf: isAttackResolvedOnSelf,
+          hiddenBehavior: 'CLEAR'
+        })
+      )
+      .set(
+        'damagerWithinFeet',
+        number(['damagerWithinFeet'], 'Damaging creature within (ft) of you', {
+          order: 16,
+          constraints: { minimum: 1 },
+          showIf: isDamagedByCreature,
           hiddenBehavior: 'CLEAR'
         })
       )
