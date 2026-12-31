@@ -190,7 +190,7 @@ export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycle
   define({
     id: legendaryActionLifecycle.id,
     definitionFamilyKey: FAMILY,
-    label: 'Legendary action lifecycle',
+    label: 'Legendary action',
     description: 'D&D legendary action refresh and opportunity lifecycle.',
     document: legendaryActionLifecycle
   }),
@@ -204,7 +204,7 @@ export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycle
   define({
     id: legendaryResistanceLifecycle.id,
     definitionFamilyKey: FAMILY,
-    label: 'Legendary resistance lifecycle',
+    label: 'Legendary resistance',
     description: 'D&D legendary resistance lifecycle.',
     document: legendaryResistanceLifecycle
   }),
@@ -218,7 +218,7 @@ export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycle
   define({
     id: recharge4Lifecycle.id,
     definitionFamilyKey: FAMILY,
-    label: 'Recharge 4–6 lifecycle',
+    label: 'Recharge 4–6',
     description: 'D&D 4–6 recharge lifecycle.',
     document: recharge4Lifecycle
   }),
@@ -232,7 +232,7 @@ export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycle
   define({
     id: recharge5Lifecycle.id,
     definitionFamilyKey: FAMILY,
-    label: 'Recharge 5–6 lifecycle',
+    label: 'Recharge 5–6',
     description: 'D&D 5–6 recharge lifecycle.',
     document: recharge5Lifecycle
   }),
@@ -246,7 +246,7 @@ export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycle
   define({
     id: recharge6Lifecycle.id,
     definitionFamilyKey: FAMILY,
-    label: 'Recharge 6 lifecycle',
+    label: 'Recharge 6',
     description: 'D&D 6 recharge lifecycle.',
     document: recharge6Lifecycle
   })
