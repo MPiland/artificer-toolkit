@@ -360,6 +360,8 @@ describe('native movement target facts', () => {
     expect(effectiveAbility.modifier.effective).toBe(priorAbility.modifier.effective - 1)
     expect(after.targetDerivedFacts).toEqual({
       ...after.effectiveRulePolicyOutput,
+      // The Character's effective size, which a path restriction on the target's size reads.
+      size: 'MEDIUM',
       savingThrowAddedDice: {},
       healingMaximized: false,
       incomingDamage: { halved: false, saveForHalf: [], reductions: [] },
