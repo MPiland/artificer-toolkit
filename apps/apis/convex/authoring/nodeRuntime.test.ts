@@ -1097,7 +1097,11 @@ describe('native Convex authoring resolver', () => {
     expect(stored).toMatchObject({ version: 1, contractVersion: 1, publishedBy: owner })
     expect(Number.isNaN(Date.parse(stored.publishedAt ?? ''))).toBe(false)
 
-    const request = { mapId: 'feature', systemId: srdSystemRecord.id, values: {} }
+    const request = {
+      mapId: 'choiceOptionRequiredRule',
+      systemId: srdSystemRecord.id,
+      values: {}
+    }
     await caller.query(resolve, request)
     await t.run((ctx) =>
       ctx.db.patch(stored._id, {
