@@ -1008,26 +1008,37 @@ describe('a follow-up save on its own hit path (RULES-7)', () => {
           }
     )
   })
-  /** The path with every check of its restrictions excluded instead of included. */
+  /** The path restricted to targets larger than Medium: the seeded save's check, excluded. */
   const excluding = (path: HitPath): HitPath => ({
     ...path,
-    ...(path.restrictions && {
-      restrictions: {
-        ...path.restrictions,
-        groups: path.restrictions.groups.map((group) => ({
-          ...group,
-          contexts: group.contexts.map((context) => ({
-            ...context,
-            ...(context.conditions && {
-              conditions: context.conditions.map((condition) => ({
-                ...condition,
-                constraint: 'EXCLUDE' as const
-              }))
-            })
-          }))
-        }))
-      }
-    })
+    restrictions: {
+      id: testUuid(0xb7),
+      groups: [
+        {
+          id: testUuid(0xb8),
+          order: 0,
+          contexts: [
+            {
+              id: testUuid(0xb9),
+              order: 0,
+              subject: 'CREATURE',
+              authoringModeKind: 'ALL',
+              conditions: [
+                {
+                  id: testUuid(0xba),
+                  order: 0,
+                  kind: 'PREDICATE',
+                  constraint: 'EXCLUDE',
+                  predicateCode: 'CREATURE_SIZE',
+                  authoringModeKind: 'SELECTED',
+                  sizes: ['TINY', 'SMALL', 'MEDIUM']
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   })
   /** A hit (15 + 7) rolling the given faces after it, against the Ogre unless `target` names another. */
   const bash = (
