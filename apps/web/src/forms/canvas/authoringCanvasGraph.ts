@@ -118,6 +118,7 @@ type Visit = Pick<
   | 'title'
   | 'description'
   | 'removal'
+  | 'entry'
   | 'isDetail'
   | 'sharedRecord'
 > & {
@@ -395,7 +396,8 @@ export function buildAuthoringCanvasGraph({
               ),
               removal: removeAction
                 ? { fieldName, rowIndex, restores, orderPath: slot.orderPath }
-                : undefined
+                : undefined,
+              entry: addAction && removeAction ? { slot, index: rowIndex } : undefined
             }
           })
           const { ordering } = node.authoring.collection
@@ -1097,7 +1099,8 @@ export function buildAuthoringCanvasGraph({
                   rowIndex,
                   getResolvedAuthoringScope(model, childMapId, recordName)
                 ),
-                removal
+                removal,
+                entry: { slot, index: rowIndex }
               } satisfies Visit
             ]
           : [],

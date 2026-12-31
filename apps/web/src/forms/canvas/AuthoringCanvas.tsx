@@ -33,6 +33,7 @@ import { moveAndRenumberCollectionRows } from '../rendering/collectionOrdering'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import { ShortRows } from '../rendering/shortRows'
 import { StructuralChangeConfirmationModal } from '../rendering/StructuralChangeConfirmationModal'
+import { cloneAuthoringGroupValue } from '../rendering/authoringCollectionValues'
 import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
 import { useStructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import {
@@ -132,6 +133,13 @@ export const AuthoringCanvas = withForm({
     const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
     const [focus, setFocus] = useState<CanvasFocus>()
     const [removal, setRemoval] = useState<PendingRemoval>()
+    /** The entry last copied, with the node map its list reads entries by. */
+    const [copied, setCopied] = useState<{
+      mapId: string
+      kind?: string
+      title: string
+      value: unknown
+    }>()
     const [isBusy, setIsBusy] = useState(false)
     const [failedNames, setFailedNames] = useRowStableKeys(values, readValues)
     const [asksRepeated, setAsksRepeated] = useState(false)
@@ -319,11 +327,12 @@ export const AuthoringCanvas = withForm({
         setIsBusy(false)
       }
     }
-    const add = (row: CanvasRow, slot: CanvasSlot, kind?: string) =>
+    /** Adds a new part of `kind`, or `pasted` in its place. */
+    const add = (row: CanvasRow, slot: CanvasSlot, kind?: string, pasted?: unknown) =>
       change('The part was not added', async () => {
         const { result } = row
         if (!result) {
-          const id = attachCanvasPart(canvasForm, slot, await build(slot, kind))
+          const id = attachCanvasPart(canvasForm, slot, pasted ?? (await build(slot, kind)))
           // What was open stays open: an only entry is no longer the only one.
           const open = graph
             .flatMap((node) => node.rows)
@@ -350,7 +359,33 @@ export const AuthoringCanvas = withForm({
             ?.result?.join(kind)
         }
         if (!list) throw new Error('No record accepts the new effect.')
-        return attachCanvasPart(canvasForm, list, await build(list, kind))
+        return attachCanvasPart(canvasForm, list, pasted ?? (await build(list, kind)))
+      })
+    const copy = (node: CanvasNode) => {
+      setCopied({
+        mapId: node.entry!.slot.group.childMapId,
+        kind: node.kind,
+        title: node.title,
+        value: getAuthoringFieldValue(form.state.values, node.id)
+      })
+      notifications.show({
+        title: `Copied ${node.title}`,
+        message: 'Paste it from any + that takes this kind of entry.'
+      })
+    }
+    // The copy goes right after its original, in the same list.
+    const duplicate = (node: CanvasNode) =>
+      change('The copy was not added', async () => {
+        const { index, slot } = node.entry!
+        const value = getAuthoringFieldValue(form.state.values, node.id)
+        const id = attachCanvasPart(
+          canvasForm,
+          slot,
+          cloneAuthoringGroupValue(value, index + 2),
+          index + 1
+        )
+        setExpanded((keys) => new Set([...keys, getOpenKey(id)]))
+        return id
       })
     const addShaped = ({ result }: CanvasRow, shape: Record<string, string>) =>
       change('The part was not added', async () => {
@@ -616,6 +651,14 @@ export const AuthoringCanvas = withForm({
                 disabled={isBusy || guard.blocked}
                 label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
                 onAdd={(chosen, kind) => void add(row, chosen, kind)}
+                paste={
+                  copied && slot.group.childMapId === copied.mapId
+                    ? { title: copied.title, kind: copied.kind }
+                    : undefined
+                }
+                onPaste={(chosen) =>
+                  void add(row, chosen, copied?.kind, cloneAuthoringGroupValue(copied?.value, 0))
+                }
                 onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
                 onShape={(shape) => void addShaped(row, shape)}
                 opened={menuId === menuKey}
@@ -650,6 +693,9 @@ export const AuthoringCanvas = withForm({
           problem: repeated?.nodeId === node.id ? repeated.message : refusals.get(node.id),
           isSelected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
           onSelect: () => setSelectedId(node.id),
+          onCopy: node.entry && (() => copy(node)),
+          onDuplicate:
+            node.entry && !isBusy && !guard.blocked ? () => void duplicate(node) : undefined,
           onRemove: nodeRemoval
             ? () =>
                 setRemoval({
@@ -689,12 +735,21 @@ export const AuthoringCanvas = withForm({
     useEffect(() => {
       const onKeyDown = (event: globalThis.KeyboardEvent) => {
         if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return
+        // A field being typed in keeps its own undo and copy, and so does selected text.
+        if (isTextEntry(event.target)) return
         const key = event.key.toLowerCase()
-        const step = key === 'z' ? (event.shiftKey ? redo : undo) : key === 'y' ? redo : undefined
-        // A field being typed in keeps its own undo.
-        if ((key !== 'z' && key !== 'y') || isTextEntry(event.target)) return
-        event.preventDefault()
-        step?.()
+        const entry = graph.find((node) => node.id === selectedId && node.entry)
+        if (key === 'z' || key === 'y') {
+          event.preventDefault()
+          if (key === 'z' && !event.shiftKey) undo?.()
+          else redo?.()
+        } else if (key === 'd' && entry && !isLocked) {
+          event.preventDefault()
+          void duplicate(entry)
+        } else if (key === 'c' && entry && window.getSelection()?.isCollapsed !== false) {
+          event.preventDefault()
+          copy(entry)
+        }
       }
       window.addEventListener('keydown', onKeyDown)
       return () => window.removeEventListener('keydown', onKeyDown)
@@ -721,6 +776,7 @@ export const AuthoringCanvas = withForm({
                 variant='subtle'
                 color='gray'
                 size='lg'
+                className={styles.barAction}
                 aria-label='Undo'
                 disabled={!undo}
                 onClick={undo}
@@ -734,6 +790,7 @@ export const AuthoringCanvas = withForm({
                 variant='subtle'
                 color='gray'
                 size='lg'
+                className={styles.barAction}
                 aria-label='Redo'
                 disabled={!redo}
                 onClick={redo}

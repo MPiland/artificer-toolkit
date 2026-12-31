@@ -153,6 +153,8 @@ export type CanvasNode = {
   rows: readonly CanvasRow[]
   /** Present when the Advanced form would also let the author remove this value. */
   removal?: CanvasRemoval
+  /** Present on an entry of a list that takes more: where a copy of the entry goes. */
+  entry?: { slot: CanvasSlot; index: number }
   /** Settings of this effect's record that are not its alone to change. */
   sharedRecord?: {
     recordId: string
@@ -352,8 +354,16 @@ export function markRow(
   return names.some((name) => failedNames.has(name)) ? 'failed' : 'to-fill'
 }
 
-/** Adds an already built part to the form, returning the id of its node. */
-export function attachCanvasPart(form: CanvasForm, slot: CanvasSlot, part: unknown): string {
+/**
+ * Adds an already built part to the form, returning the id of its node. A list takes it at
+ * `index`, or at its end.
+ */
+export function attachCanvasPart(
+  form: CanvasForm,
+  slot: CanvasSlot,
+  part: unknown,
+  index?: number
+): string {
   const { fieldName, group, soleChoice } = slot
   if (group.groupKind === 'OBJECT') {
     form.setFieldValue(fieldName, part)
@@ -371,10 +381,12 @@ export function attachCanvasPart(form: CanvasForm, slot: CanvasSlot, part: unkno
       form.setFieldValue(soleChoice.fieldName, undefined)
     }
   }
+  const at = Math.min(index ?? count, count)
   if (!Array.isArray(rows)) form.setFieldValue(fieldName, [part])
-  else form.pushFieldValue(fieldName, part)
+  else if (at === count) form.pushFieldValue(fieldName, part)
+  else form.setFieldValue(fieldName, [...rows.slice(0, at), part, ...rows.slice(at)])
   restateRowOrder(form, fieldName, slot.orderPath)
-  return `${fieldName}[${count}]`
+  return `${fieldName}[${at}]`
 }
 
 export function removeCanvasPart(form: CanvasForm, removal: CanvasRemoval) {

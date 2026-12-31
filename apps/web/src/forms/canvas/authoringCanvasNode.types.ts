@@ -40,6 +40,10 @@ export type AuthoringCanvasNodeData = {
   /** Why publication would refuse this box as it stands; set once activation was tried. */
   problem?: string
   fields: ReactNode
+  /** Present on an entry of a list, which can be copied to paste where its kind fits. */
+  onCopy?: () => void
+  /** Present while a copy of the entry can be added after it. */
+  onDuplicate?: () => void
   /** Present when the part can be removed. */
   onRemove?: () => void
   onSelect: () => void

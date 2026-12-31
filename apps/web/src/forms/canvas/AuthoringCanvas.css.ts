@@ -66,6 +66,15 @@ export const barKind = style({
   }
 })
 
+/** Undo and redo: quiet until there is a step to take, with no filled block while there is none. */
+export const barAction = style({
+  '@layer': {
+    [app]: {
+      selectors: { '&:disabled': { backgroundColor: 'transparent' } }
+    }
+  }
+})
+
 export const canvas = style({
   '@layer': {
     [app]: { position: 'relative', flex: 1, minBlockSize: 0, overflow: 'hidden' }
@@ -555,6 +564,17 @@ export const menuDescription = style({
       display: 'block',
       fontSize: '0.75rem',
       lineHeight: 1.4,
+      color: foundationVars.color.text.secondary
+    }
+  }
+})
+
+/** The keys that do the same as a menu item. */
+export const menuKeys = style({
+  '@layer': {
+    [app]: {
+      fontFamily: 'inherit',
+      fontSize: '0.75rem',
       color: foundationVars.color.text.secondary
     }
   }

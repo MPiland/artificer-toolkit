@@ -29,4 +29,24 @@ describe('authoring collection values', () => {
     )
     expect(cloned.feature.options[0]?.effects[0]?.order).toBe(1)
   })
+
+  it('points references inside the copy at the copy and keeps the ones that lead outside it', () => {
+    const source = {
+      id: 'effect-id',
+      order: 1,
+      paths: [
+        { id: 'path-a', order: 1, sourceId: 'outside-id' },
+        { id: 'path-b', order: 2, afterPathId: 'path-a', sourceIds: ['path-a', 'outside-id'] }
+      ]
+    }
+
+    const cloned = cloneAuthoringGroupValue(source, 2) as typeof source
+    const [first, second] = cloned.paths
+
+    expect(first!.id).not.toBe('path-a')
+    expect(second!.afterPathId).toBe(first!.id)
+    expect(second!.sourceIds).toEqual([first!.id, 'outside-id'])
+    expect(first!.sourceId).toBe('outside-id')
+    expect(new Set([cloned.id, first!.id, second!.id]).size).toBe(3)
+  })
 })

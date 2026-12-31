@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Combobox, Loader, useCombobox } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import { ClipboardPaste, Plus } from 'lucide-react'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import * as selectStyles from '#ui/primitives/Select/Select.css'
@@ -17,8 +17,11 @@ type AuthoringCanvasAddMenuProps = {
   label: string
   onAdd: (slot: CanvasSlot, kind?: string) => void
   onOpenedChange: (opened: boolean) => void
+  onPaste: (slot: CanvasSlot) => void
   onShape?: (shape: Record<string, string>) => void
   opened: boolean
+  /** The copied entry, given when these slots read entries by its node map. */
+  paste?: { title: string; kind?: string }
   shapes?: CanvasShapes
   slots: readonly CanvasSlot[]
   systemId: string
@@ -30,8 +33,10 @@ export function AuthoringCanvasAddMenu({
   label,
   onAdd,
   onOpenedChange,
+  onPaste,
   onShape,
   opened,
+  paste,
   shapes,
   slots,
   systemId
@@ -46,7 +51,7 @@ export function AuthoringCanvasAddMenu({
   } as const
   // An entry with no kinds leaves nothing to choose, so the + adds it.
   const [only, ...others] = slots
-  if (!shapes && only && !others.length && only.group.authoring.apart) {
+  if (!shapes && !paste && only && !others.length && only.group.authoring.apart) {
     return (
       <button {...plus} onClick={() => onAdd(only)}>
         <Plus size={16} aria-hidden='true' />
@@ -69,7 +74,8 @@ export function AuthoringCanvasAddMenu({
         const kind = typeof picked.kind === 'string' ? picked.kind : undefined
         const slot = slots.find((candidate) => candidate.fieldName === fieldName)
         onOpenedChange(false)
-        if (slot) onAdd(slot, kind)
+        if (slot && picked.paste === true) onPaste(slot)
+        else if (slot) onAdd(slot, kind)
         if (shapes && typeof shape === 'string') onShape?.({ [shapes.path]: shape })
       }}
     >
@@ -85,7 +91,13 @@ export function AuthoringCanvasAddMenu({
       </Combobox.Target>
       <Combobox.Dropdown>
         {opened ? (
-          <AddMenuOptions label={label} shapes={shapes} slots={slots} systemId={systemId} />
+          <AddMenuOptions
+            label={label}
+            paste={paste}
+            shapes={shapes}
+            slots={slots}
+            systemId={systemId}
+          />
         ) : null}
       </Combobox.Dropdown>
     </Combobox>
@@ -94,10 +106,11 @@ export function AuthoringCanvasAddMenu({
 
 function AddMenuOptions({
   label: menuLabel,
+  paste,
   shapes,
   slots,
   systemId
-}: Pick<AuthoringCanvasAddMenuProps, 'label' | 'shapes' | 'slots' | 'systemId'>) {
+}: Pick<AuthoringCanvasAddMenuProps, 'label' | 'paste' | 'shapes' | 'slots' | 'systemId'>) {
   const [search, setSearch] = useState('')
   // Kept for as long as the menu is open: a default part has new ids each time it is built.
   const [requests] = useState(() =>
@@ -131,6 +144,8 @@ function AddMenuOptions({
         : kindPath
           ? []
           : [{ label: slot.label, description: slot.group.description, kind: undefined }]
+    // Only a list that still offers the copied kind takes the copy.
+    const takesCopy = Boolean(paste) && parts.some((part) => part.kind === paste?.kind)
     const usual = slot.group.authoring.part?.usualKinds?.[slot.ownerMapId] ?? []
     const rank = (kind?: string) => {
       const index = kind === undefined ? -1 : usual.indexOf(kind)
@@ -143,7 +158,8 @@ function AddMenuOptions({
       .sort((first, second) => rank(first.kind) - rank(second.kind))
     // Where the rest start, when the list has both.
     const firstOther = matches.findIndex((part) => rank(part.kind) === usual.length)
-    return matches.length ? [{ slot, parts: matches, firstOther }] : []
+    const pastes = takesCopy && `paste ${paste?.title}`.toLocaleLowerCase().includes(terms)
+    return matches.length || pastes ? [{ slot, parts: matches, firstOther, pastes }] : []
   })
   const otherShapes =
     shapes?.options.filter((option) =>
@@ -160,8 +176,19 @@ function AddMenuOptions({
         aria-label={`Search parts: ${menuLabel}`}
       />
       <Combobox.Options className={styles.menuOptions}>
-        {groups.map(({ firstOther, parts, slot }) => (
+        {groups.map(({ firstOther, parts, pastes, slot }) => (
           <Combobox.Group key={slot.fieldName} label={slot.label}>
+            {pastes ? (
+              <Combobox.Option value={JSON.stringify({ fieldName: slot.fieldName, paste: true })}>
+                <span className={styles.menuOption}>
+                  <ClipboardPaste size={16} className={styles.partIcon} aria-hidden='true' />
+                  <span>
+                    Paste {paste?.title}
+                    <span className={styles.menuDescription}>A copy of what you copied.</span>
+                  </span>
+                </span>
+              </Combobox.Option>
+            ) : null}
             {parts.map(({ description, kind, label }, index) => {
               const { Icon, tone } = getCanvasPartIcon(kind)
               return (
