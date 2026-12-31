@@ -997,6 +997,7 @@ const buildModifierGrantVariants = () =>
     buildModifierGrantVariant('OPPORTUNITY_ATTACK_IMMUNITY', 'ENABLE', emptyDomainDtoSchema),
     buildModifierGrantVariant('FREE_OPPORTUNITY_REACTION', 'ENABLE', emptyDomainDtoSchema),
     buildModifierGrantVariant('HEALING_RECEIVED', 'ENABLE', emptyDomainDtoSchema),
+    buildModifierGrantVariant('FAILED_SAVE_SUCCESS', 'ENABLE', emptyDomainDtoSchema),
     buildModifierGrantVariant(
       'HEALING_DEALT',
       'BONUS',

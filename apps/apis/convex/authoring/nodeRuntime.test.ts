@@ -932,13 +932,13 @@ describe('native Convex authoring resolver', () => {
       definitions: [definition]
     })
     const request = {
-      mapId: 'feature',
+      mapId: 'choiceOptionRequiredRule',
       systemId: srdSystemRecord.id,
       values: {}
     }
     const result = expandNodeRuntimeResponse(await caller.query(resolve, request))
     const nodes = result.steps.flatMap((step) => step.sections.flatMap((section) => section.nodes))
-    expect(nodes.find((node) => node.id === 'ruleDefinitionIds')).toMatchObject({
+    expect(nodes.find((node) => node.id === 'definitionId')).toMatchObject({
       options: [{ value: definition.id, label: definition.label }]
     })
     await t.run(async (ctx) => {
@@ -1026,11 +1026,15 @@ describe('native Convex authoring resolver', () => {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       definitions: imported
     })
-    const request = { mapId: 'feature', systemId: srdSystemRecord.id, values: {} }
+    const request = {
+      mapId: 'choiceOptionRequiredRule',
+      systemId: srdSystemRecord.id,
+      values: {}
+    }
     const choices = async () => {
       const node = expandNodeRuntimeResponse(await caller.query(resolve, request))
         .steps.flatMap((step) => step.sections.flatMap((section) => section.nodes))
-        .find((item) => item.id === 'ruleDefinitionIds')
+        .find((item) => item.id === 'definitionId')
       if (!node || !('options' in node)) throw new Error('Expected definition options')
       return node.options
     }

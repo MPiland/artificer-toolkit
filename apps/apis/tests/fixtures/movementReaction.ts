@@ -226,7 +226,9 @@ function authoredAutomaticEligibilityDefinition() {
 }
 
 const legendaryResistanceFeature = adultBlackDragon.features?.find((feature) =>
-  feature.ruleDefinitionIds?.includes('00000000-0000-4000-8000-0000000000e4')
+  feature.grants?.modifiers?.some(
+    ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
+  )
 )
 if (!legendaryResistanceFeature)
   throw new Error('The native movement fixture requires SRD Legendary Resistance.')

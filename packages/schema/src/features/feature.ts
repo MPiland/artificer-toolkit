@@ -31,21 +31,45 @@ export type FeatureDto = z.infer<typeof featureDtoSchema>
  * What publication asks of a document's Features. Publication only: stored documents are read with
  * the authored schema, which accepts a blank name.
  */
-export const namedFeaturesPublicationSchema = lazySchema(() =>
+export const featuresPublicationSchema = lazySchema(() =>
   z.looseObject({
     features: z.optional(
-      z.array(z.looseObject({ label: z.string() })).check(
-        z.superRefine((features, context) => {
-          features.forEach(({ label }, index) => {
-            if (!label.trim())
-              context.addIssue({
-                code: 'custom',
-                path: [index, 'label'],
-                message: `Feature ${index + 1} needs a name.`
+      z
+        .array(
+          z.looseObject({
+            label: z.string(),
+            charges: z.optional(z.unknown()),
+            grants: z.optional(
+              z.looseObject({
+                modifiers: z.optional(
+                  z.array(z.looseObject({ valueDomainCode: z.optional(z.string()) }))
+                )
               })
+            )
           })
-        })
-      )
+        )
+        .check(
+          z.superRefine((features, context) => {
+            features.forEach(({ label, charges, grants }, index) => {
+              if (!label.trim())
+                context.addIssue({
+                  code: 'custom',
+                  path: [index, 'label'],
+                  message: `Feature ${index + 1} needs a name.`
+                })
+              // The modifier spends a use of the Feature that grants it; with none it never applies.
+              const spending = grants?.modifiers?.findIndex(
+                ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
+              )
+              if (spending !== undefined && spending >= 0 && !charges)
+                context.addIssue({
+                  code: 'custom',
+                  path: [index, 'grants', 'modifiers', spending, 'valueDomainCode'],
+                  message: `Feature ${index + 1} needs uses: turning a failed save into a success spends one.`
+                })
+            })
+          })
+        )
     )
   })
 )

@@ -69,7 +69,7 @@ export const vampire: CreatureAuthored = {
     },
     {
       id: S.featureId(277, 2),
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID],
+      grants: S.failedSaveSuccessGrants(277, 1001),
       label: 'Legendary Resistance (3/Day)',
       description:
         'Legendary Resistance (3/Day). If the vampire fails a saving throw, it can choose to succeed instead.',

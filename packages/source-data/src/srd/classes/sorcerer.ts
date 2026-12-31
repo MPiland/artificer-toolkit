@@ -642,19 +642,6 @@ export const sorcerer: ClassAuthored = {
       order: 1
     },
     {
-      id: classRowId(S, 4, 3),
-      label: 'Ability Score Improvement',
-      attributes: [FEATURE_ATTRIBUTE.HIDDEN_ON_SHEET],
-      description: abilityScoreImprovementDescription,
-      availableAtLevel: 4,
-      order: 2,
-      optionChoices: [{ level: 4, count: 1 }],
-      options: abilityScoreImprovementOptions(
-        (entry) => classRowId(S, 6, entry),
-        abilityScoreImprovementDescription
-      )
-    },
-    {
       id: classRowId(S, 4, 4),
       label: 'Font of Magic',
       description:
@@ -702,7 +689,7 @@ export const sorcerer: ClassAuthored = {
         }
       ],
       availableAtLevel: 2,
-      order: 3
+      order: 2
     },
     {
       id: classRowId(S, 4, 5),
@@ -710,7 +697,7 @@ export const sorcerer: ClassAuthored = {
       description:
         'At 3rd level, you gain the ability to twist your spells to suit your needs. You gain two of the following Metamagic options of your choice. You gain another one at 10th and 17th level.\n\nYou can use only one Metamagic option on a spell when you cast it, unless otherwise noted.',
       availableAtLevel: 3,
-      order: 4,
+      order: 3,
       optionChoices: [
         { level: 3, count: 2 },
         { level: 10, count: 1 },
@@ -948,6 +935,19 @@ export const sorcerer: ClassAuthored = {
           order: 7
         }
       ]
+    },
+    {
+      id: classRowId(S, 4, 3),
+      label: 'Ability Score Improvement',
+      attributes: [FEATURE_ATTRIBUTE.HIDDEN_ON_SHEET],
+      description: abilityScoreImprovementDescription,
+      availableAtLevel: 4,
+      order: 4,
+      optionChoices: [{ level: 4, count: 1 }],
+      options: abilityScoreImprovementOptions(
+        (entry) => classRowId(S, 6, entry),
+        abilityScoreImprovementDescription
+      )
     },
     {
       id: classRowId(S, 4, 6),

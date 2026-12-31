@@ -1046,11 +1046,22 @@ export const cleric: ClassAuthored = {
       order: 8
     },
     {
+      id: classRowId(C, 3, 11),
+      label: 'Divine Intervention',
+      description:
+        "Beginning at 10th level, you can call on your deity to intervene on your behalf when your need is great. Imploring your deity's aid requires you to use your action. Describe the assistance you seek, and roll percentile dice. If you roll a number equal to or lower than your cleric level, your deity intervenes. The GM chooses the nature of the intervention; the effect of any cleric spell or cleric domain spell would be appropriate. If your deity intervenes, you can't use this feature again for 7 days. Otherwise, you can use it again after you finish a long rest. At 20th level, your call for intervention succeeds automatically, no roll required.",
+      availableAtLevel: 10,
+      order: 9,
+      attributes: [FEATURE_ATTRIBUTE.LIMITED_USE],
+      charges: divineInterventionCharge,
+      effects: [divineInterventionEffect]
+    },
+    {
       id: classRowId(C, 3, 10),
       label: 'Ability Score Improvement',
       description: abilityScoreImprovementDescription,
       availableAtLevel: 12,
-      order: 9,
+      order: 10,
       optionChoices: [{ level: 12, count: 1 }],
       options: abilityScoreImprovementOptions(
         (optionEntry) => classRowId(C, 10, optionEntry),
@@ -1058,15 +1069,16 @@ export const cleric: ClassAuthored = {
       )
     },
     {
-      id: classRowId(C, 3, 11),
-      label: 'Divine Intervention',
-      description:
-        "Beginning at 10th level, you can call on your deity to intervene on your behalf when your need is great. Imploring your deity's aid requires you to use your action. Describe the assistance you seek, and roll percentile dice. If you roll a number equal to or lower than your cleric level, your deity intervenes. The GM chooses the nature of the intervention; the effect of any cleric spell or cleric domain spell would be appropriate. If your deity intervenes, you can't use this feature again for 7 days. Otherwise, you can use it again after you finish a long rest. At 20th level, your call for intervention succeeds automatically, no roll required.",
-      availableAtLevel: 10,
-      order: 10,
-      attributes: [FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: divineInterventionCharge,
-      effects: [divineInterventionEffect]
+      id: classRowId(C, 3, 13),
+      label: 'Ability Score Improvement',
+      description: abilityScoreImprovementDescription,
+      availableAtLevel: 16,
+      order: 11,
+      optionChoices: [{ level: 16, count: 1 }],
+      options: abilityScoreImprovementOptions(
+        (optionEntry) => classRowId(C, 13, optionEntry),
+        abilityScoreImprovementDescription
+      )
     },
     {
       id: classRowId(C, 3, 12),
@@ -1074,19 +1086,7 @@ export const cleric: ClassAuthored = {
       description:
         'Choose one domain related to your deity, such as Life. Each domain is detailed at the end of the class description, and each one provides examples of gods associated with it. Your choice grants you domain spells and other features when you choose it at 1st level. It also grants you additional ways to use Channel Divinity when you gain that feature at 2nd level, and additional benefits at 6th, 8th, and 17th levels.',
       availableAtLevel: 17,
-      order: 11
-    },
-    {
-      id: classRowId(C, 3, 13),
-      label: 'Ability Score Improvement',
-      description: abilityScoreImprovementDescription,
-      availableAtLevel: 16,
-      order: 12,
-      optionChoices: [{ level: 16, count: 1 }],
-      options: abilityScoreImprovementOptions(
-        (optionEntry) => classRowId(C, 13, optionEntry),
-        abilityScoreImprovementDescription
-      )
+      order: 12
     },
     {
       id: classRowId(C, 3, 14),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { featureDtoSchema } from '@artificer-toolkit/schema/features/feature'
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
@@ -478,7 +479,7 @@ describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
   const charges = { id: 'c', limitKind: 'FIXED_AMOUNT', scalingKind: 'NONE', amount: 1 }
   const creatures = jsonValueSchema.parse(
     JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
-  ) as { features?: { ruleDefinitionIds?: string[]; charges?: { [key: string]: JsonValue } }[] }[]
+  ) as { features?: { charges?: { [key: string]: JsonValue } }[] }[]
 
   /** The SRD creatures as they were stored while a rule record held each turn reset. */
   const formerCreatures = creatures.map((creature) => ({
@@ -495,7 +496,6 @@ describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
       return {
         ...feature,
         ruleDefinitionIds: [
-          ...(feature.ruleDefinitionIds ?? []),
           {
             4: '00000000-0000-4000-8000-0000000000e6',
             5: RECHARGE_5,
@@ -517,15 +517,64 @@ describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
     expect(convertStoredPathResults(stored)).toEqual(creatures)
   })
 
-  it('keeps the other rule records a Feature names', () => {
+  it('drops the rule records no Feature was read for, since a Feature names none (RULES-9.T3)', () => {
     expect(
       convertPathResults({
         ruleDefinitionIds: ['other', RECHARGE_5],
         charges: { ...charges, resetKind: 'MANUAL' }
       })
-    ).toEqual({
-      ruleDefinitionIds: ['other'],
-      charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: 5 }
+    ).toEqual({ charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: 5 } })
+    expect(convertPathResults({ id: 'f', ruleDefinitionIds: ['other'] })).toEqual({ id: 'f' })
+  })
+
+  it('states the failed-save record a Feature named as the modifier it grants (RULES-9.T3)', () => {
+    const FAILED_SAVE = '00000000-0000-4000-8000-0000000000e4'
+    const lich = srdBaselineContent.subjects.creatures.find(({ label }) => label === 'Lich')
+    const current = lich?.features?.find(({ grants }) =>
+      grants?.modifiers?.some(({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS')
+    )
+    if (!current?.grants?.modifiers) throw new Error('The SRD Lich must turn failed saves.')
+    const { grants: _grants, ...withoutGrant } = jsonValueSchema.parse(
+      JSON.parse(JSON.stringify(current))
+    ) as { [key: string]: JsonValue }
+    const converted = convertPathResults({ ...withoutGrant, ruleDefinitionIds: [FAILED_SAVE] })
+    // The stored Feature becomes the one the SRD authors; only the grant's id is the Feature's own.
+    expect(featureDtoSchema.parse(converted)).toEqual({
+      ...current,
+      grants: {
+        modifiers: [{ ...current.grants.modifiers[0], id: `${current.id}:failed-save-success` }]
+      }
+    })
+    expect(convertPathResults(converted)).toEqual(converted)
+    // A Feature that already grants modifiers keeps them, and a compiled Feature lists the grant.
+    const other = { id: 'm', order: 0 }
+    expect(
+      convertPathResults({
+        id: 'f',
+        description: '',
+        grants: { senses: [], modifiers: [other] },
+        ruleDefinitionIds: [FAILED_SAVE]
+      })
+    ).toMatchObject({
+      grants: {
+        senses: [],
+        modifiers: [other, { id: 'f:failed-save-success', order: 1, modifierKind: 'ENABLE' }]
+      }
+    })
+    expect(convertPathResults({ id: 'f', ruleDefinitionIds: [FAILED_SAVE] })).toEqual({
+      id: 'f',
+      modifiers: [
+        {
+          id: 'f:failed-save-success',
+          order: 0,
+          grantKind: 'MODIFIER_GRANT',
+          selectionKind: 'GRANTED',
+          valueDomainCode: 'FAILED_SAVE_SUCCESS',
+          modifierKind: 'ENABLE',
+          scope: 'GLOBAL',
+          domain: {}
+        }
+      ]
     })
   })
 

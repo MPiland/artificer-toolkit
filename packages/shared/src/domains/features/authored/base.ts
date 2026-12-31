@@ -71,7 +71,6 @@ export interface FeatureBaseAuthored<N extends NodeSubjectCode = NodeSubjectCode
   details?: DetailAuthored[]
   effects?: FeatureEffectAuthored[]
   rollDefinitions?: FeatureRollDefinitionAuthored[]
-  ruleDefinitionIds?: string[]
   charges?: ChargeAuthored<true>
   grants?: {
     feats?: FeatGrantAuthored<N>[]

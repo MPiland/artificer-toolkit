@@ -31,6 +31,7 @@ export const VALUE_DOMAIN_CODE = {
   INCOMING_DAMAGE: 'INCOMING_DAMAGE',
   INCOMING_ATTACK_GATE: 'INCOMING_ATTACK_GATE',
   HEALING_RECEIVED: 'HEALING_RECEIVED',
+  FAILED_SAVE_SUCCESS: 'FAILED_SAVE_SUCCESS',
   HEALING_DEALT: 'HEALING_DEALT',
   DEFEAT_TEMPORARY_HIT_POINTS: 'DEFEAT_TEMPORARY_HIT_POINTS',
   ARMOR_CLASS: 'ARMOR_CLASS',
@@ -238,6 +239,12 @@ export const VALUE_DOMAIN_REGISTRY: Record<ValueDomainCode, ValueDomainOption> =
     code: VALUE_DOMAIN_CODE.HEALING_RECEIVED,
     label: 'Healing Received',
     description: 'Enabled, every die of healing the holder receives takes its maximum value.'
+  },
+
+  [VALUE_DOMAIN_CODE.FAILED_SAVE_SUCCESS]: {
+    code: VALUE_DOMAIN_CODE.FAILED_SAVE_SUCCESS,
+    label: 'Turn a failed save into a success',
+    description: 'When a save fails, spend one use to succeed instead.'
   },
 
   [VALUE_DOMAIN_CODE.HEALING_DEALT]: {
@@ -606,6 +613,9 @@ export type ValueDomainParamByCode = {
 
   // Healing the holder receives is maximized (Beacon of Hope).
   HEALING_RECEIVED: EmptyObject
+
+  // A failed save its holder may turn into a success by spending a use of the Feature that grants it.
+  FAILED_SAVE_SUCCESS: EmptyObject
 
   // Healing the holder’s spells restore; `addsSpellLevel` also adds the level the spell is cast at.
   HEALING_DEALT: { addsSpellLevel?: boolean }

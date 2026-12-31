@@ -193,8 +193,6 @@ function rugSmotherCapability(heldAtOnce = 1, recurrence: RecurrenceOverrides = 
     ownerFeatureId: rugIds.feature,
     featureOptionId: null,
     actionFeatureId: null,
-    ownerRuleDefinitionIds: [],
-    optionRuleDefinitionIds: [],
     sourceRevision: 1,
     sourceVersionId: rugIds.sourceVersion,
     sourceChecksum: 'a'.repeat(64),

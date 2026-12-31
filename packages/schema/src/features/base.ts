@@ -8,7 +8,6 @@ import { featureReferenceDtoSchema } from './reference.js'
 import { chargeUseDtoSchema } from '../shared/charge.js'
 import { detailDtoSchema } from '../shared/detail.js'
 import { facetDtoSchema } from '../shared/facet.js'
-import { postgresUuidSchema as serverUuidIdentityDtoSchema } from '../shared/postgresUuid.js'
 import { featureAttributeSchema } from '../shared/enums.js'
 import { featureEffectDtoSchema } from '../effects/effect.js'
 import { featGrantDtoSchema } from '../grants/feat.js'
@@ -29,25 +28,6 @@ const featureGrantsDtoSchemaBase = lazySchema(() =>
   })
 )
 
-const ruleDefinitionIdsDtoSchema = lazySchema(() =>
-  z
-    .array(serverUuidIdentityDtoSchema)
-    .check(z.maxLength(16))
-    .check(
-      z.superRefine((definitionIds, context) => {
-        for (let index = 1; index < definitionIds.length; index += 1) {
-          if (definitionIds[index - 1] >= definitionIds[index]) {
-            context.addIssue({
-              code: 'custom',
-              path: [index],
-              message: 'Rule definition IDs must be unique and in canonical ascending UUID order.'
-            })
-          }
-        }
-      })
-    )
-)
-
 export { featureRollDefinitionDtoSchema, type FeatureRollDefinitionDto } from './reference.js'
 
 export type FeatureGrantsDto = z.infer<typeof featureGrantsDtoSchemaBase>
@@ -63,7 +43,6 @@ const featureBaseDtoSchemaBase = lazySchema(() =>
     details: z.optional(authoredNestedCollectionSchema(detailDtoSchema)),
     effects: z.optional(authoredNestedCollectionSchema(featureEffectDtoSchema)),
     rollDefinitions: featureReferenceDtoSchema.shape.rollDefinitions,
-    ruleDefinitionIds: z.optional(ruleDefinitionIdsDtoSchema),
     charges: z.optional(chargeUseDtoSchema),
     grants: z.optional(featureGrantsDtoSchema),
     restrictions: z.optional(facetDtoSchema),

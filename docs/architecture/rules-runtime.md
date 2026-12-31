@@ -2274,6 +2274,11 @@ where the Scene geometry reports it (`encounterZoneContacts.ts`).
 
 ### Legendary Resistance on single-target saves (current, D104)
 
+A Creature has the choice when one of its Features grants the `FAILED_SAVE_SUCCESS` `ENABLE` modifier and
+has a fixed number of uses (RULES-9.T3, D245). `discoverEncounterLegendaryResistanceCandidate` reads that
+grant from the Creature's snapshot and runs the choice under the lifecycle its System publishes
+(`failedSaveSuccessLifecycleDefinitionId` on the Legendary policy adapter). No Feature names a rule record.
+
 A failed Creature save on a single-target `RESOLVE_ACTION` TEST that ends `ON_SAVE_FAIL` holds the action
 before its OUTCOME runs. The `ENCOUNTER_ACTION` pending context keeps a sealed `LEGENDARY_RESISTANCE` pause
 with the creature as roller, and nothing is spent while it waits. The answer is the existing `DECLINE` or

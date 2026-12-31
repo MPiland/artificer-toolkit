@@ -1,4 +1,4 @@
-import { namedFeaturesPublicationSchema } from '@artificer-toolkit/schema/features/feature'
+import { featuresPublicationSchema } from '@artificer-toolkit/schema/features/feature'
 import {
   EncounterDomainRejection,
   rejectDomain
@@ -211,7 +211,7 @@ export async function normalizePublicationDocument(
   const subject = refuseInvalidFields((context) =>
     parsePublicationDocument(input.subjectKind, normalized.values, context)
   )
-  refuseInvalidFields((context) => namedFeaturesPublicationSchema.parse(subject.document, context))
+  refuseInvalidFields((context) => featuresPublicationSchema.parse(subject.document, context))
   if (subject.subjectKind === 'CLASS' && subject.document.category === 'SUBCLASS' && root)
     await assertNoClassChildren(ctx, root.systemId, root.id)
   if (subject.subjectKind === 'RACE' && subject.document.category === 'SUBRACE' && root)

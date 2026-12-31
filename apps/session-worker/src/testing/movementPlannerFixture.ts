@@ -20,7 +20,6 @@ import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/a
 import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 /** The SRD rule definition the Legendary Resistance Feature names. */
-const LEGENDARY_RESISTANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e4'
 
 /** The SRD Wolf as the corpus seeds it, its Bite stopping at the damage: these fixtures use it as a plain attacker. */
 const srdWolf = (() => {
@@ -225,7 +224,9 @@ export const pushingReactionWolf: CreatureAuthored = (() => {
 /** A Wolf that carries the Dragon's Legendary Resistance (its saves may be turned into successes). */
 export const legendaryWolf: CreatureAuthored = (() => {
   const resistance = adultBlackDragon.features?.find((feature) =>
-    feature.ruleDefinitionIds?.includes(LEGENDARY_RESISTANCE_DEFINITION_ID)
+    feature.grants?.modifiers?.some(
+      ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
+    )
   )
   if (!resistance) throw new Error('SRD Legendary Resistance is missing.')
   return {

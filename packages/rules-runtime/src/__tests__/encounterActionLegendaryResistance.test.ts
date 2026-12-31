@@ -30,7 +30,6 @@ const SOURCE_ID = '00000000-0000-4000-8000-0000000d1001'
 const DRAGON_ID = '00000000-0000-4000-8000-0000000d1002'
 const FEATURE_ID = '00000000-0000-4000-8000-0000000d1003'
 const OCCURRENCE_ID = '00000000-0000-4000-8000-0000000d1004'
-const LEGENDARY_RESISTANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e4'
 const FAILED = 0
 const SAVED = 19
 
@@ -44,7 +43,9 @@ const runtime = createPlatformRulesRuntime({
 
 const legendaryResistanceFeature = (() => {
   const feature = adultBlackDragon.features?.find((entry) =>
-    entry.ruleDefinitionIds?.includes(LEGENDARY_RESISTANCE_DEFINITION_ID)
+    entry.grants?.modifiers?.some(
+      ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
+    )
   )
   if (!feature) throw new Error('SRD Legendary Resistance is missing.')
   return feature
@@ -209,6 +210,36 @@ describe('a failed single-target save against a creature with Legendary Resistan
     expect(discover).not.toHaveBeenCalled()
     if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
     expect(execution.d20).toMatchObject({ resultPath: 'ON_SAVE_SUCCESS' })
+  })
+})
+
+describe('a creature Feature that turns a failed save into a success (RULES-9.T3)', () => {
+  const HOMEBREW_ID = '00000000-0000-4000-8000-0000000d1030'
+  const { grants, charges } = legendaryResistanceFeature
+  const homebrew = (stated: Pick<CreatureFeature, 'grants' | 'charges'>): CreatureFeature => ({
+    id: HOMEBREW_ID,
+    label: 'Stubborn Hide (2/Day)',
+    description: 'Homebrew: the modifier and its uses, naming no rule record.',
+    order: 1,
+    ...stated
+  })
+  const offered = (feature: CreatureFeature) =>
+    discoverOn(
+      creatureActor({ id: DRAGON_ID, label: 'Homebrew', features: [feature], hitPoints: 100 })
+    ).discover()
+
+  it('offers the choice for the modifier a homebrew Feature grants with its own uses', async () => {
+    if (!charges) throw new Error('SRD Legendary Resistance must author uses.')
+    expect(
+      await offered(
+        homebrew({ grants, charges: { ...charges, id: `${HOMEBREW_ID}-uses`, amount: 2 } })
+      )
+    ).toMatchObject({ targetActorId: DRAGON_ID, ownerFeatureId: HOMEBREW_ID })
+  })
+
+  it('offers nothing for uses without the modifier, or the modifier without uses', async () => {
+    expect(await offered(homebrew({ charges }))).toBeNull()
+    expect(await offered(homebrew({ grants }))).toBeNull()
   })
 })
 
