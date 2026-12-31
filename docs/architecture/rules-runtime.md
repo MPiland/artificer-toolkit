@@ -1258,6 +1258,19 @@ damage path leaves the save. The owed damage and rulings are applied first, then
 follow-up saves on a hit is still refused, and a hit point maximum reduction in a save band reads the damage of the
 save's own result block only.
 
+**What a Character's hit save binds (current, RULES-7).** The save of a hit is rolled against a fixed DC, a derived one
+(8 + bonuses) or the attacker's spell save DC (`SOURCE_SAVE_DC`); `isImmediateFollowUpSave` admits all three, and a
+failure-margin rider still needs the fixed DC. The attacker's DC is settled on the action (`action.save.dc`) and bound
+on `nested-save-test`: a spell cast binds the spell save DC of the source it is cast through, an item's or a class
+Feature's hit binds the Character's own spell save DC, and a Character with none is refused at binding ("D&D nested
+save needs the save DC of its source, which has none."); no DC is ever defaulted. The hit's primary damage may scale
+with the cast level (`PER_LEVEL` dice): the level rows of one outcome share its entry, the cast's row is rolled
+(doubled on a critical hit), and the action's roll bound counts the largest row, so it holds at the highest slot. A
+failed save that repeats at the end of the target's turns freezes the DC of the hit's save, not the Armor Class the
+attack was rolled against (`nestedD20` in `prepareEncounterActionEffectPlans`); a repeating save against a derived DC
+is refused, as it is for every recurring save (`dnd5eRepeatSave`). A hit that also leaves a lasting effect of its own
+beside the save is refused ([Deferred edge cases](../roadmap/future-enhancements.md#deferred-edge-cases-watch-for-in-real-use)).
+
 A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
 rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks
 the same question as the interpreter through the shared `damageReducedTargetToZero`. A test path's proposal binds the gate
@@ -4067,6 +4080,17 @@ so it is the same whichever the roll owes; the published graph is what differs. 
 checks are evaluated; any other subject fails its group. A path whose every group is restricted away
 produces no OUTCOME graph, which the phase resolver rejects for a template that exists (see Deferred
 edge cases in `docs/roadmap/future-enhancements.md`).
+
+**Restrictions on a saving throw's result paths (current, RULES-7).** An `ON_SAVE_FAIL` or `ON_SAVE_SUCCESS` path may
+carry `restrictions` that check only the creature making the save: a `CREATURE` context with `CREATURE_TYPE`,
+`CREATURE_SIZE` or `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`checkPathRestrictions` in `packages/schema/src/effects/effect.ts`
+refuses any other subject or check there, since a save has no roll mode, weapon or approach to read). "An undead that
+fails is also frightened" is a second failed-save path with the restriction, beside the unrestricted one. The save TEST
+binds the same target facts as an attack TEST (`dnd5eTestTargetFacts`), once for each creature that saves, and the one
+evaluator decides (`entryOwed`, `attackRestrictionsMet`): a path the creature does not meet applies nothing to it, and a
+save whose every result is withheld settles with no application. A zone's saves are frozen at placement, before the
+creatures that make them are known, so `zoneComponentPlan` refuses a restricted save result ("A zone’s saving throw
+cannot limit a result to some targets.").
 
 **Enemy near the target (D119 e).** `ENEMY_NEAR_TARGET {feet}` is the second circumstance check: another
 creature hostile to the target, able to act (not defeated, not incapacitated), within `feet` of the target,

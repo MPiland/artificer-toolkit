@@ -70,10 +70,15 @@ function gazeLeaves(blocks: readonly DreadStrikeBlock[], saveFace: number) {
   return wolfActs(dreadGazeWolf(blocks), DREAD_GAZE_LABEL, saveFace)
 }
 
-async function wolfActs(wolf: ReturnType<typeof dreadWolf>, featureLabel: string, face: number) {
+async function wolfActs(
+  wolf: ReturnType<typeof dreadWolf>,
+  featureLabel: string,
+  face: number,
+  target = srdCreatureActor({ id: TARGET_ID, creature: OGRE })
+) {
   const prepared = await prepareCreatureAction({
     actor: srdCreatureActor({ id: ATTACKER_ID, creature: wolf }),
-    target: srdCreatureActor({ id: TARGET_ID, creature: OGRE }),
+    target,
     featureId: creatureFeature(wolf, featureLabel).id,
     overridable: true
   })
@@ -344,6 +349,138 @@ describe('a creature’s hit or failed save whose results end at different times
     expect((await gazeLeaves([SHAKEN_UNTIL_THE_WOLFS_TURN_ENDS], FAILED)).effects).toEqual([
       untilTheWolfsTurnEnds
     ])
+  })
+})
+
+describe('a failed save’s result that only some creatures take (RULES-7)', () => {
+  type TargetCheck =
+    | { predicateCode: 'CREATURE_TYPE'; authoringModeKind: 'SELECTED'; creatureTypeIds: string[] }
+    | { predicateCode: 'CREATURE_SIZE'; authoringModeKind: 'SELECTED'; sizes: string[] }
+    | { predicateCode: 'TARGET_BELOW_MAXIMUM_HIT_POINTS' }
+
+  /**
+   * The Dread Gaze whose failed save deals its damage to anyone, and frightens for 1 minute only a
+   * creature that meets `check`: the fright is a second failed-save path with that restriction.
+   */
+  function selectiveGaze(check: TargetCheck, damages = true) {
+    const wolf = dreadGazeWolf([FRIGHTENED_FOR_A_MINUTE])
+    return {
+      ...wolf,
+      features: wolf.features?.map((feature) => ({
+        ...feature,
+        ...(feature.label === DREAD_GAZE_LABEL && {
+          effects: feature.effects?.map((effect) => ({
+            ...effect,
+            paths: effect.paths?.flatMap((path) => {
+              if (path.pathCode !== 'ON_SAVE_FAIL' || path.selectionKind !== 'FIXED') return [path]
+              const [damage, ...fright] = path.results ?? []
+              if (!damage) throw new Error('The Dread Gaze deals no damage.')
+              return [
+                ...(damages ? [{ ...path, results: [damage] }] : []),
+                {
+                  ...path,
+                  id: testUuid(0xd7a0),
+                  order: 9,
+                  results: fright,
+                  restrictions: {
+                    id: testUuid(0xd7a1),
+                    groups: [
+                      {
+                        id: testUuid(0xd7a2),
+                        order: 0,
+                        contexts: [
+                          {
+                            id: testUuid(0xd7a3),
+                            order: 0,
+                            subject: 'CREATURE' as const,
+                            authoringModeKind: 'ALL' as const,
+                            conditions: [
+                              {
+                                id: testUuid(0xd7a4),
+                                order: 0,
+                                kind: 'PREDICATE' as const,
+                                constraint: 'INCLUDE' as const,
+                                ...check
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            })
+          }))
+        })
+      }))
+    }
+  }
+  const gazesAt = (
+    check: TargetCheck,
+    target: Parameters<typeof srdCreatureActor>[0]['creature'],
+    saveFace = FAILED,
+    currentHitPoints?: number
+  ) =>
+    wolfActs(
+      selectiveGaze(check),
+      DREAD_GAZE_LABEL,
+      saveFace,
+      srdCreatureActor({ id: TARGET_ID, creature: target, currentHitPoints })
+    )
+  const BOAR = srdByLabel(SRD.creatures, 'Boar')
+  const FRIGHTENED_TOO = { applied: ['DAMAGE', FRIGHTENED], effects: [A_MINUTE_HELD] }
+  const DAMAGE_ONLY = { applied: ['DAMAGE'], effects: [] }
+
+  it('frightens only a creature of the type it names, and damages either', async () => {
+    const giants = {
+      predicateCode: 'CREATURE_TYPE' as const,
+      authoringModeKind: 'SELECTED' as const,
+      creatureTypeIds: [OGRE.creatureTypeId]
+    }
+    expect(await gazesAt(giants, OGRE)).toMatchObject(FRIGHTENED_TOO)
+    expect(await gazesAt(giants, BOAR)).toMatchObject(DAMAGE_ONLY)
+  })
+
+  it('frightens only a creature of the size it names', async () => {
+    const large = {
+      predicateCode: 'CREATURE_SIZE' as const,
+      authoringModeKind: 'SELECTED' as const,
+      sizes: ['LARGE']
+    }
+    expect(await gazesAt(large, OGRE)).toMatchObject(FRIGHTENED_TOO)
+    expect(await gazesAt(large, BOAR)).toMatchObject(DAMAGE_ONLY)
+  })
+
+  it('frightens only a creature already below its hit point maximum', async () => {
+    const wounded = { predicateCode: 'TARGET_BELOW_MAXIMUM_HIT_POINTS' as const }
+    expect(await gazesAt(wounded, OGRE, FAILED, OGRE.hitPoints - 1)).toMatchObject(FRIGHTENED_TOO)
+    expect(await gazesAt(wounded, OGRE)).toMatchObject(DAMAGE_ONLY)
+  })
+
+  it('leaves nothing on a creature that fails a save whose only result names another', async () => {
+    const large = {
+      predicateCode: 'CREATURE_SIZE' as const,
+      authoringModeKind: 'SELECTED' as const,
+      sizes: ['LARGE']
+    }
+    const gazeAt = (creature: typeof OGRE) =>
+      wolfActs(
+        selectiveGaze(large, false),
+        DREAD_GAZE_LABEL,
+        FAILED,
+        srdCreatureActor({ id: TARGET_ID, creature })
+      )
+    expect(await gazeAt(OGRE)).toMatchObject({ applied: [FRIGHTENED], effects: [A_MINUTE_HELD] })
+    expect(await gazeAt(BOAR)).toMatchObject({ applied: [], effects: [] })
+  })
+
+  it('leaves nothing on a successful save, whatever the creature', async () => {
+    const wounded = { predicateCode: 'TARGET_BELOW_MAXIMUM_HIT_POINTS' as const }
+    expect(await gazesAt(wounded, OGRE, SAVED, OGRE.hitPoints - 1)).toMatchObject({
+      applied: [],
+      effects: []
+    })
   })
 })
 

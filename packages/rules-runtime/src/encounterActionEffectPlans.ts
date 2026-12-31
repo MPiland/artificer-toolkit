@@ -202,6 +202,8 @@ export function prepareEncounterActionEffectPlans(input: {
   published: ServerPublishedRuleDefinitionDto
   execution: ServerCompletedRuleExecutionDto
   d20: ServerRuleExecutionD20EvidenceDto | null
+  /** The save a hit called in its outcome, whose DC a repeat of that save freezes; omitted for an action that calls none. */
+  nestedD20?: ServerRuleExecutionD20EvidenceDto | null
   applications: readonly CharacterRuleActionApplication[]
   /** What triggered a reaction, which its effect may bind (resistance to the triggering damage). */
   trigger?: { damageTypeIds: readonly string[] }
@@ -578,7 +580,7 @@ export function prepareRecurringActiveEffect(
     throw new EncounterActionEffectPlanError('The repeated save needs the cast save DC.')
   const castSaveDcFact =
     plan.castSaveDcFactKey && input.d20
-      ? { key: plan.castSaveDcFactKey, dc: input.d20.defenseOrDc }
+      ? { key: plan.castSaveDcFactKey, dc: (input.nestedD20 ?? input.d20).defenseOrDc }
       : null
   const castFacts = Object.fromEntries(
     (plan.castFactKeys ?? []).map((key) => {

@@ -224,7 +224,8 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
 type NativeActionEffectsInput<TCharacterFacts extends CharacterActionMovementFacts> = {
   prepared: PreparedMechanics<TCharacterFacts>
   /** The settled graph run; a contest win supplies its own d20 and no applications. */
-  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20' | 'applications'>
+  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20' | 'applications'> &
+    Partial<Pick<CompleteExecution, 'nestedD20'>>
   occurrenceId: string
   commandId: string
   activeEffectsByActorId: ReadonlyMap<string, readonly ActiveRuleEffectRecord[]>
@@ -422,6 +423,7 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     published: execution.published,
     execution: execution.execution,
     d20: execution.d20,
+    nestedD20: execution.nestedD20,
     applications: execution.applications,
     trigger: input.trigger,
     campaignClockMinute: input.campaignClockMinute
