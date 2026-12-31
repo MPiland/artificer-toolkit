@@ -42,6 +42,7 @@ import {
   directGates,
   gateFacts,
   gateNodeInputs,
+  reducedToZeroDamageNodeId,
   refuseDirectGates,
   refuseUnboundGate,
   testPathGates
@@ -1758,28 +1759,6 @@ function exactDiceConfiguration(
   return resolved
 }
 
-/**
- * The node of the damage proposal a `REDUCED_TO_ZERO_BY` outcome follows. That damage outcome is
- * owed earlier in the same path, so its proposal is committed (and applied) before this one.
- */
-function reducedToZeroDamageNodeId(
-  groups: readonly (readonly CompiledEffectGroup['entries'][number][])[],
-  groupIndex: number,
-  damageOutcomeId: string,
-  outcome: SpecializedOutcome
-): string {
-  const damageIndex = groups.findIndex(([candidate]) => candidate?.entryId === damageOutcomeId)
-  const damageEntry = groups[damageIndex]?.[0]
-  if (!damageEntry || damageIndex > groupIndex || !('outcome' in damageEntry))
-    unsupported('D&D reduced-to-0 gate needs its damage outcome owed earlier in the path.')
-  const damageKind = specializedTestOutcome(damageEntry, null).kind
-  if (damageKind !== 'DAMAGE' && damageKind !== 'DICE_DAMAGE' && damageKind !== 'RESOLVED_DAMAGE')
-    unsupported('D&D reduced-to-0 gate must name a damage outcome.')
-  if (outcome.kind !== 'KILL' && outcome.kind !== 'CONDITION_APPLY' && outcome.kind !== 'HEAL')
-    unsupported('D&D reduced-to-0 gate belongs to a kill, condition or heal outcome.')
-  return `outcome${damageIndex + 1}-proposal-${damageEntry.pathCode.toLowerCase()}`
-}
-
 function authoredOutcomeGroups(
   action: Dnd5eCompiledEffectActionSource,
   pathCode: SpecializedPath
@@ -1911,10 +1890,21 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
         ...nodePrefix
       })
     })
+    // The hit's roll tables are results of their own, between its damage and the save it calls.
+    const tables = selectedOutcomeGroups(input.action, input.selectedPath).filter(
+      (rows) => rows[0] !== undefined && isRollTableEntry(rows[0]) && rows.every(owed)
+    )
     const definition = mergedOutcomeGraphDefinition({
       action: input.action,
       definitions: [
         ...primaryDefinitions,
+        ...tables.map((rows, index) =>
+          hitRollTableGraph(input.action, rows, {
+            nodePrefix: `outcome${primaryDefinitions.length + index + 1}-`,
+            diceChanges: (row) => hitDamageDiceChanges(input.selectedPath, row, input.facts),
+            conditionsBefore: hitConditionFactCount(tables.slice(0, index), rows[0]!.pathCode)
+          })
+        ),
         ...(saveOwed ? [immediateFollowUpSaveGraphDefinition(input.action)] : [])
       ]
     })

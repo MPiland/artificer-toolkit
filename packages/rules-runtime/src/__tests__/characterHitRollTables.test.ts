@@ -4,6 +4,7 @@ import type { EquipmentAuthored, FeatureAuthored } from '@artificer-toolkit/shar
 import { conditionSave } from '@artificer-toolkit/source-data/srd/creatures/shared.js'
 import {
   SRD_ABILITIES,
+  SRD_ABILITY_DEFINITION_IDS,
   SRD_CONDITION_TYPES,
   SRD_DAMAGE_TYPES,
   SRD_SYSTEM_ID
@@ -13,6 +14,8 @@ import { discoverCharacterActionCapabilities } from '../characterActionCapabilit
 import { advanceNativeActionGraphs } from '../encounterActionAdvance.js'
 import { encounterActiveEffectPlans } from '../encounterActionEffects.js'
 import { buildCompiledActionCompilerSource } from '../encounterActionEntryPointCompiler.js'
+import { resolveNativeActionOnHit } from '../encounterActionOnHit.js'
+import type { EncounterOnHitCandidate } from '../encounterOnHitChoice.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
 import {
   SRD,
@@ -21,9 +24,20 @@ import {
   srdByLabel,
   type SrdCharacter
 } from '../testing/dnd5eSrdCharacter.js'
-import { srdCondition, testUuid } from '../testing/dnd5eSrdEncounter.js'
+import { srdCondition, srdCreatureActor, testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { dreadMace } from '../testing/dreadStrike.js'
-import { optionalPoolStrike } from '../testing/optionalSmite.js'
+import {
+  OPTIONAL_POOL_STRIKE_CHARGE_ID,
+  OPTIONAL_POOL_STRIKE_EFFECT_ID,
+  optionalPoolStrike
+} from '../testing/optionalSmite.js'
+import {
+  QUILL_VOLLEY_ID,
+  creatureActor,
+  prepareCreatureAction,
+  quillVolley,
+  settleCreatureAction
+} from './encounterCreatureAction.js'
 import {
   HIT,
   MISS,
@@ -34,6 +48,7 @@ import {
   scriptedRolls,
   smiteRuntime,
   smiteTargetBinding,
+  smiter,
   smiterWeaponAttack
 } from './optionalSmiteAttack.js'
 
@@ -149,8 +164,8 @@ function maceWielder(mace: EquipmentAuthored) {
   })
 }
 
-/** A passive Feature whose every melee weapon hit rolls on `table`, acquired `times` over. */
-function tableRiderWielder(table: TablePath, times = 1) {
+/** A passive Feature whose every melee weapon hit also takes `path`, with no choice and no cost. */
+function passiveRider(path: WeaponPath): FeatureAuthored {
   const feature = optionalPoolStrike({
     maximum: 4,
     cost: 1,
@@ -162,10 +177,12 @@ function tableRiderWielder(table: TablePath, times = 1) {
     throw new Error('The pool strike has a cost.')
   const { optionalOnHit: _cost, ...invocation } = effect.invocation
   const { charges: _pool, attributes: _limited, ...unlimited } = feature
-  const rider: FeatureAuthored = {
-    ...unlimited,
-    effects: [{ ...effect, invocation, paths: [{ ...table, order: 1 }] }]
-  }
+  return { ...unlimited, effects: [{ ...effect, invocation, paths: [{ ...path, order: 1 }] }] }
+}
+
+/** A passive Feature whose every melee weapon hit rolls on `table`, acquired `times` over. */
+function tableRiderWielder(table: TablePath, times = 1) {
+  const rider = passiveRider(table)
   return evaluateSrdCharacter({
     abilities: { STRENGTH: 16, DEXTERITY: 16 },
     classes: [{ label: 'Fighter', level: 5 }],
@@ -182,18 +199,34 @@ function tableRiderWielder(table: TablePath, times = 1) {
 
 /**
  * The weapon's attack settled against Armor Class 11, every scripted roll used. With
- * `damageRerollAtOrBelow` the attacker rolls a damage die at or below that face once more.
+ * `damageRerollAtOrBelow` the attacker rolls a damage die at or below that face once more. With
+ * `chosen` the hit is held for that on-hit choice, which the attacker then takes.
  */
 async function settle(
   character: SrdCharacter,
   weaponLabel: string,
   rolls: readonly number[],
-  target: { resistantTo?: string; damageRerollAtOrBelow?: number } = {}
+  target: { resistantTo?: string; damageRerollAtOrBelow?: number } = {},
+  chosen?: EncounterOnHitCandidate
 ) {
   const attack = smiterWeaponAttack(weaponLabel, ONE_HANDED, character)
   const scripted = scriptedRolls(rolls)
-  const binding = smiteTargetBinding(attack.actionMechanic, target)
-  const execution = await advanceNativeActionGraphs({
+  const bound = smiteTargetBinding(attack.actionMechanic, target)
+  const binding = {
+    ...bound,
+    targetDerivedFacts: {
+      ...bound.targetDerivedFacts,
+      savingThrowDefinitions: [
+        {
+          abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH,
+          modifier: 0,
+          rollMode: 'NORMAL' as const,
+          contributors: []
+        }
+      ]
+    }
+  }
+  const source = {
     runtime: smiteRuntime(),
     adapter: dnd5eCharacterRuleActionSystemAdapter,
     plan: attack.plan,
@@ -213,9 +246,25 @@ async function settle(
             }
           },
     afterTest: async () => undefined,
-    random: scripted.next,
-    onHitCandidates: []
+    random: scripted.next
+  }
+  const held = await advanceNativeActionGraphs({
+    ...source,
+    onHitCandidates: chosen ? [chosen] : []
   })
+  if (chosen && (held.kind !== 'PENDING' || held.pause?.kind !== 'ON_HIT'))
+    throw new Error('The hit must be held for the on-hit choice.')
+  const execution =
+    chosen && held.kind === 'PENDING' && held.pause?.kind === 'ON_HIT'
+      ? (
+          await resolveNativeActionOnHit({
+            ...source,
+            candidates: [chosen],
+            offer: held.pause.payload,
+            selection: { kind: 'OPTION', optionId: held.pause.payload.options[0]!.useOptionId }
+          })
+        ).execution
+      : held
   if (execution.kind !== 'COMPLETE') throw new Error('The action must settle.')
   expect(scripted.remaining()).toEqual([])
   return execution
@@ -292,6 +341,132 @@ describe('a roll table on a Character’s hit, from core options (RULES-7)', () 
     expect(dealt(await settle(maceWielder(critical), critical.label, [NATURAL_20, 0, 2]))).toEqual([
       [5, damageType('PSYCHIC')],
       [3, damageType('FIRE')]
+    ])
+  })
+
+  /** The mace's own hit path, with a DC 13 Strength save against Prone in a second result. */
+  function savingPath(seed: number, repeatsAtTurnEnd = false): WeaponPath {
+    const [effect] = dreadMace([]).effects ?? []
+    const [own] = effect?.paths ?? []
+    if (own?.selectionKind !== 'FIXED') throw new Error('The mace has a hit path.')
+    return {
+      ...own,
+      results: [
+        ...own.results,
+        {
+          id: testUuid(seed),
+          order: 2,
+          resultKind: 'SINGLE',
+          outcomes: [
+            conditionSave({
+              id: testUuid(seed + 1),
+              savingThrowId: testUuid(seed + 2),
+              ability: 'STRENGTH',
+              dc: 13,
+              conditionOutcomeId: testUuid(seed + 3),
+              conditionId: PRONE,
+              repeatsAtTurnEnd
+            })
+          ]
+        }
+      ]
+    }
+  }
+
+  it.each([
+    ['fails', 0, 'ON_SAVE_FAIL', true],
+    ['is made', 12, 'ON_SAVE_SUCCESS', false]
+  ] as const)(
+    'rolls the table and then calls the save the same hit carries: the save %s',
+    async (_label, saveFace, resultPath, prone) => {
+      const saving = tableMace([hitTable(0xf700)], [savingPath(0xf750)])
+      // attack d20, the table's d4 (2: cold), the row's d6 (4), then the target's save against DC 13.
+      const execution = await settle(maceWielder(saving), saving.label, [HIT, 1, 3, saveFace])
+      expect(dealt(execution)).toEqual([
+        [5, damageType('PSYCHIC')],
+        [4, damageType('COLD')]
+      ])
+      expect(execution.nestedD20).toMatchObject({ resultPath, defenseOrDc: 13 })
+      expect(JSON.stringify(execution.applications).includes(PRONE)).toBe(prone)
+    }
+  )
+
+  it('rolls the table die once on a critical hit that also calls a save', async () => {
+    const saving = tableMace([hitTable(0xf700)], [savingPath(0xf750)])
+    // attack d20, the table's d4 (4: acid), the row's d6 twice, then the save.
+    const execution = await settle(maceWielder(saving), saving.label, [NATURAL_20, 3, 1, 4, 0])
+    expect(dealt(execution)).toEqual([
+      [5, damageType('PSYCHIC')],
+      [7, damageType('ACID')]
+    ])
+    expect(execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+    expect(JSON.stringify(execution.applications)).toContain(PRONE)
+  })
+
+  it('rolls a weapon’s table on the hit a Feature’s save rides', async () => {
+    const [effect] = dreadMace([]).effects ?? []
+    const [own] = effect?.paths ?? []
+    if (!own) throw new Error('The mace has a hit path.')
+    const [, save] = (savingPath(0xf760) as Extract<WeaponPath, { selectionKind: 'FIXED' }>).results
+    if (own.selectionKind !== 'FIXED' || !save) throw new Error('The save has its own result.')
+    const rider = passiveRider({ ...own, results: [{ ...save, order: 1 }] })
+    const character = evaluateSrdCharacter({
+      abilities: { STRENGTH: 16, DEXTERITY: 16 },
+      classes: [{ label: 'Fighter', level: 5 }],
+      extraEquipment: [mace],
+      items: [{ label: mace.label, equipped: true }],
+      extraFeatures: [rider],
+      features: [
+        {
+          acquisitionId: 'acquired:hit-save-rider',
+          featureId: rider.id,
+          source: { kind: 'CLASS', classId: FIGHTER.id, classLevel: 1 },
+          timing: { kind: 'CLASS_LEVEL', classId: FIGHTER.id, classLevel: 1 }
+        }
+      ]
+    })
+    // attack d20, the weapon's table (3: lightning) and its d6 (6), then the Feature's save.
+    const execution = await settle(character, mace.label, [HIT, 2, 5, 0])
+    expect(dealt(execution)).toEqual([
+      [5, damageType('PSYCHIC')],
+      [6, damageType('LIGHTNING')]
+    ])
+    expect(execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL', defenseOrDc: 13 })
+    expect(JSON.stringify(execution.applications)).toContain(PRONE)
+  })
+
+  it('rolls a paid rider’s table only on the hit its attacker spends on it', async () => {
+    const strike = optionalPoolStrike({
+      maximum: 4,
+      cost: 1,
+      diceConfig: '1d8',
+      damageTypeCode: 'PIERCING'
+    })
+    const [effect] = strike.effects ?? []
+    if (!effect) throw new Error('The pool strike has an Effect.')
+    const paid = smiter('Longsword', {
+      ...strike,
+      effects: [{ ...effect, paths: [{ ...hitTable(0xf780), order: 1 }] }]
+    })
+    // attack d20 and the longsword's d8: the unspent rider rolls nothing.
+    expect(dealt(await settle(paid, 'Longsword', [HIT, 2]))).toEqual([[6, damageType('SLASHING')]])
+    // Spent: the table's d4 (1: fire) and the row's d6 (5) follow the longsword's d8.
+    const spent = await settle(
+      paid,
+      'Longsword',
+      [HIT, 2, 0, 4],
+      {},
+      {
+        kind: 'RESOURCE_POOL',
+        riderId: OPTIONAL_POOL_STRIKE_EFFECT_ID,
+        riderLabel: 'Optional Pool Strike',
+        poolId: OPTIONAL_POOL_STRIKE_CHARGE_ID,
+        cost: 1
+      }
+    )
+    expect(dealt(spent)).toEqual([
+      [6, damageType('SLASHING')],
+      [5, damageType('FIRE')]
     ])
   })
 
@@ -385,6 +560,81 @@ describe('a roll table on a Character’s hit, from core options (RULES-7)', () 
     expect(held(await settle(character, lasting.label, [MISS]))).toBe(0)
   })
 
+  it.each([false, true])(
+    'refuses a row that lasts beside a save the hit calls at once (the save repeats: %s)',
+    (repeats) => {
+      const lasting = tableMace(
+        [
+          hitTable(0xfc00, {
+            results: [
+              lastingRow(0xfc00, 1, FRIGHTENED),
+              ...ELEMENTS.slice(1).map((code, index) => damageRow(0xfc00, index + 2, code))
+            ]
+          })
+        ],
+        [savingPath(0xfc50, repeats)]
+      )
+      expect(() => compileAttack(lasting)).toThrow(
+        'D&D roll table row that lasts cannot share the hit with a follow-up save.'
+      )
+    }
+  )
+
+  it('holds a paid rider’s lasting row only on the hit its attacker spends on it', async () => {
+    const strike = optionalPoolStrike({
+      maximum: 4,
+      cost: 1,
+      diceConfig: '1d8',
+      damageTypeCode: 'PIERCING'
+    })
+    const [effect] = strike.effects ?? []
+    if (!effect) throw new Error('The pool strike has an Effect.')
+    const table = hitTable(0xfd00, {
+      order: 1,
+      results: [
+        lastingRow(0xfd00, 1, FRIGHTENED),
+        ...ELEMENTS.slice(1).map((code, index) => damageRow(0xfd00, index + 2, code))
+      ]
+    })
+    const paid = smiter('Longsword', { ...strike, effects: [{ ...effect, paths: [table] }] })
+    const { entry } = smiterWeaponAttack('Longsword', ONE_HANDED, paid)
+    expect(entry.compilation.activeEffectPlans.map(({ rollTableRow }) => rollTableRow)).toEqual([
+      { min: 1, max: 1 }
+    ])
+    const held = (execution: Awaited<ReturnType<typeof settle>>) =>
+      encounterActiveEffectPlans(
+        {
+          source: { kind: 'CHARACTER_ACTION', entry },
+          movementTargets: new Map(),
+          target: { id: SMITE_TARGET_ID }
+        } as unknown as Parameters<typeof encounterActiveEffectPlans>[0],
+        execution.published,
+        execution.execution.outputs
+      ).length
+    const unspent = await settle(paid, 'Longsword', [HIT, 2])
+    expect(unspent.applications).toMatchObject([{ kind: 'DAMAGE' }])
+    expect(held(unspent)).toBe(0)
+    // Spent: the table's d4 lands on the row that frightens for a minute.
+    const spent = await settle(
+      paid,
+      'Longsword',
+      [HIT, 2, 0],
+      {},
+      {
+        kind: 'RESOURCE_POOL',
+        riderId: OPTIONAL_POOL_STRIKE_EFFECT_ID,
+        riderLabel: 'Optional Pool Strike',
+        poolId: OPTIONAL_POOL_STRIKE_CHARGE_ID,
+        cost: 1
+      }
+    )
+    expect(spent.applications).toMatchObject([
+      { kind: 'DAMAGE' },
+      { kind: 'CONDITION_APPLY', conditionId: FRIGHTENED }
+    ])
+    expect(held(spent)).toBe(1)
+  })
+
   it('refuses a hit table that rolls itself again', () => {
     const repeating = tableMace([
       hitTable(0xf600, {
@@ -402,42 +652,6 @@ describe('a roll table on a Character’s hit, from core options (RULES-7)', () 
     ])
     expect(() => compileAttack(repeating)).toThrow(
       'D&D roll table on a hit cannot roll itself again.'
-    )
-  })
-
-  it('refuses a hit table beside a save the hit calls at once', () => {
-    const [effect] = dreadMace([]).effects ?? []
-    const [own] = effect?.paths ?? []
-    if (own?.selectionKind !== 'FIXED') throw new Error('The mace has a hit path.')
-    const saving = tableMace(
-      [hitTable(0xf700)],
-      [
-        {
-          ...own,
-          results: [
-            ...own.results,
-            {
-              id: testUuid(0xf750),
-              order: 2,
-              resultKind: 'SINGLE',
-              outcomes: [
-                conditionSave({
-                  id: testUuid(0xf751),
-                  savingThrowId: testUuid(0xf752),
-                  ability: 'STRENGTH',
-                  dc: 13,
-                  conditionOutcomeId: testUuid(0xf753),
-                  conditionId: PRONE,
-                  repeatsAtTurnEnd: false
-                })
-              ]
-            }
-          ]
-        }
-      ]
-    )
-    expect(() => compileAttack(saving)).toThrow(
-      'D&D roll table on a hit cannot share the hit with a follow-up save.'
     )
   })
 
@@ -459,5 +673,54 @@ describe('a roll table on a Character’s hit, from core options (RULES-7)', () 
     expect(() => compileAttack(tableMace([hitTable(0xfa00, { order: 1 })], []))).toThrow(
       'D&D roll table on a hit needs the hit’s own damage before it.'
     )
+  })
+})
+
+describe('a roll table on a Creature’s hit (RULES-7)', () => {
+  /** A +5 ranged Quill Volley at the Ogre (AC 11): 3 piercing on a hit, then the d4 table. */
+  async function quillShot(rolls: readonly number[]) {
+    const volley = quillVolley({ charges: 1, cost: 1, rangeFeet: 80 })
+    const [effect] = volley.effects ?? []
+    if (!effect) throw new Error('Quill Volley has an Effect.')
+    const prepared = await prepareCreatureAction({
+      actor: creatureActor({
+        id: testUuid(0xfe01),
+        label: 'Quill Beast',
+        features: [
+          {
+            ...volley,
+            effects: [{ ...effect, paths: [...(effect.paths ?? []), hitTable(0xfe10)] }]
+          }
+        ]
+      }),
+      target: srdCreatureActor({
+        id: testUuid(0xfe02),
+        creature: srdByLabel(SRD.creatures, 'Ogre')
+      }),
+      featureId: QUILL_VOLLEY_ID,
+      overridable: true
+    })
+    const { execution } = await settleCreatureAction({ prepared, rolls })
+    return execution.applications
+  }
+
+  it('settles the landed row of its authored attack’s table', async () => {
+    // attack d20 (11 + 5 against AC 11), the table's d4 (2: cold), the row's d6 (4).
+    expect(await quillShot([10, 1, 3])).toMatchObject([
+      { requestedAmount: 3, damageTypeId: damageType('PIERCING') },
+      { requestedAmount: 4, damageTypeId: damageType('COLD') }
+    ])
+  })
+
+  it('rolls the table die once on a critical hit and the landed row’s dice twice', async () => {
+    // a natural 20, the table's d4 (4: acid), then the row's d6 twice.
+    expect(await quillShot([19, 3, 1, 4])).toMatchObject([
+      { requestedAmount: 3, damageTypeId: damageType('PIERCING') },
+      { requestedAmount: 7, damageTypeId: damageType('ACID') }
+    ])
+  })
+
+  it('rolls no table on a miss', async () => {
+    expect(await quillShot([0])).toEqual([])
   })
 })
