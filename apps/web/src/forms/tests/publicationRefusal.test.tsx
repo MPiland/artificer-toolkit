@@ -132,7 +132,11 @@ describe('a refused activation', () => {
     expect(name).toBeInvalid()
     const alert = canvas.getByRole('alert')
     expect(alert).toHaveTextContent(NAME_ISSUE)
-    expect(alert).toHaveTextContent(UNSHOWN_ISSUE)
+    expect(
+      within(alert)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([`Name: ${NAME_ISSUE}`, `User: ${UNSHOWN_ISSUE}`])
 
     await user.type(name, ' Revised')
     await waitFor(() => expect(name).not.toBeInvalid())

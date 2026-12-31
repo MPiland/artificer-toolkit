@@ -1,9 +1,10 @@
-import { Alert, Text } from '@mantine/core'
-import { useAuthoringSession } from '../layout/AuthoringFormContext'
+import { Alert, List, Text } from '@mantine/core'
+import { useAuthoringResolution, useAuthoringSession } from '../layout/AuthoringFormContext'
 import {
   findAuthoringValidationTarget,
   type AuthoringNavigationTarget
 } from '../layout/authoringNavigation'
+import { describeIssuePath } from './authoringIssueLabel'
 
 type AuthoringValidationAlertProps = {
   /** The canvas has no step rail, so it lists every issue. */
@@ -21,6 +22,7 @@ export function AuthoringValidationAlert({
   validationTargets
 }: AuthoringValidationAlertProps) {
   const { validationIssues } = useAuthoringSession()
+  const { model } = useAuthoringResolution()
   if (!target && !listsAllIssues) return null
 
   const issues = validationIssues.filter((issue) => {
@@ -32,7 +34,21 @@ export function AuthoringValidationAlert({
 
   return (
     <Alert color='red' title='Fix validation issues'>
-      <Text size='sm'>{issues.map((issue) => issue.message).join(' ')}</Text>
+      <List size='sm' spacing={4} withPadding>
+        {issues.map((issue, index) => {
+          const field = describeIssuePath(model, issue.path)
+          return (
+            <List.Item key={index}>
+              {field ? (
+                <Text component='span' fw={600} inherit>
+                  {field}:{' '}
+                </Text>
+              ) : null}
+              {issue.message}
+            </List.Item>
+          )
+        })}
+      </List>
     </Alert>
   )
 }
