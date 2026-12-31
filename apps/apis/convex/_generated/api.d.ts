@@ -292327,6 +292327,10 @@ export declare const api: {
                   "SAVE_AUTO_SUCCESS" | "SAVE_DISADVANTAGE" | "EXTRA_TARGET";
               };
             }>;
+            castingTime?:
+              | { unit: "ACTION" | "BONUS_ACTION" }
+              | { reactionText?: string; unit: "REACTION" }
+              | { amount: number; unit: "MINUTE" | "HOUR" };
             chosenSpend?: { max: number; unitCost: number };
             componentsLabel?: string;
             damageLabel?: string;
@@ -294118,6 +294122,10 @@ export declare const api: {
                   "SAVE_AUTO_SUCCESS" | "SAVE_DISADVANTAGE" | "EXTRA_TARGET";
               };
             }>;
+            castingTime?:
+              | { unit: "ACTION" | "BONUS_ACTION" }
+              | { reactionText?: string; unit: "REACTION" }
+              | { amount: number; unit: "MINUTE" | "HOUR" };
             chosenSpend?: { max: number; unitCost: number };
             componentsLabel?: string;
             damageLabel?: string;
