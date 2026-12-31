@@ -140,22 +140,41 @@ async function onSheet(
   if (answer.type !== 'COMMAND_COMMITTED') throw new Error(JSON.stringify(answer))
 }
 
-/** Ends the Wolf's turn; the recharge d6 the room then asks for at the Character's turn. */
+/** Ends the Wolf's turn; the request of the recharge d6 the room then asks for at the Character's turn. */
 async function askedRecharge(acting: Room) {
-  await acting.advanceTurn()
-  const decision = await acting.pendingDecision()
-  if (decision.pending.kind !== 'RECHARGE_EVIDENCE')
+  const answer = await acting.send({
+    type: 'ADVANCE_TURN',
+    encounterId: acting.room.encounterId,
+    commandId: crypto.randomUUID(),
+    expectedVersion: await acting.version()
+  })
+  if (
+    answer.type !== 'COMMAND_COMMITTED' ||
+    answer.delta?.scope !== 'ENCOUNTER' ||
+    !('occurrence' in answer.delta.result)
+  )
+    throw new Error(JSON.stringify(answer))
+  const decision = answer.delta.result.occurrence?.pending
+  if (decision?.kind !== 'RECHARGE_EVIDENCE')
     throw new Error('Expected the Character’s recharge roll to wait.')
+  return decision.request.requestId
 }
 
 /** Enters `die` for the waiting recharge d6. The answer must commit, which ends the turn change. */
-async function answerRecharge(acting: Room, die: number) {
-  const decision = await acting.pendingDecision()
-  if (decision.pending.kind !== 'RECHARGE_EVIDENCE') throw new Error('No recharge roll waits.')
-  const answer = await acting.resolve(decision, {
-    kind: 'ENTER_INTEGER',
-    requestId: decision.pending.request.requestId,
-    value: die
+async function answerRecharge(acting: Room, requestId: string, die: number) {
+  const waiting = (await readRoomHistory(acting.room.base.stub)).occurrences.find(
+    ({ state }) => state === 'PENDING'
+  )
+  if (!waiting) throw new Error('No recharge roll waits.')
+  const answer = await acting.send({
+    type: 'RESOLVE_RULE_OCCURRENCE',
+    encounterId: acting.room.encounterId,
+    commandId: crypto.randomUUID(),
+    expectedVersion: await acting.version(),
+    correlationId: null,
+    occurrenceId: waiting.id,
+    expectedOccurrenceVersion: waiting.version,
+    resolution: { kind: 'ENTER_INTEGER', requestId, value: die }
   })
   expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
   const history = await readRoomHistory(acting.room.base.stub)
@@ -220,11 +239,11 @@ describe('a Character’s Sheet changed while its turn start waits on a roll (RU
 
   it('completes the turn when the pool was restored by hand before the d6 was answered', async () => {
     const acting = await room(recharge, 1, undefined, true)
-    await askedRecharge(acting)
+    const requestId = await askedRecharge(acting)
 
     await onSheet(acting, { type: 'RESTORE_RESOURCE', resourceGrantId: CLASS_POOL_ID, all: true })
     expect(await used(acting)).toBe(0)
-    await answerRecharge(acting, 6)
+    await answerRecharge(acting, requestId, 6)
 
     expect(await used(acting)).toBe(0)
   })
@@ -234,10 +253,10 @@ describe('a Character’s Sheet changed while its turn start waits on a roll (RU
     ['leaves what is spent now when the d6 falls short', 4, SPENT + 1]
   ] as const)('%s after the player spent more before answering', async (_label, die, usedAfter) => {
     const acting = await room(recharge, 1, undefined, true)
-    await askedRecharge(acting)
+    const requestId = await askedRecharge(acting)
 
     await onSheet(acting, { type: 'USE_RESOURCE', resourceGrantId: CLASS_POOL_ID, amount: 1 })
-    await answerRecharge(acting, die)
+    await answerRecharge(acting, requestId, die)
 
     expect(await used(acting)).toBe(usedAfter)
   })
@@ -261,10 +280,10 @@ describe('a Character’s Sheet changed while its turn start waits on a roll (RU
     await onSheet(acting, { type: 'USE_RESOURCE', resourceGrantId: featurePool.id, amount: 1 })
 
     // The turn start stages the class pool's refill, then waits on the feature's d6.
-    await askedRecharge(acting)
+    const requestId = await askedRecharge(acting)
     expect(await used(acting)).toBe(SPENT)
     await onSheet(acting, { type: 'USE_RESOURCE', resourceGrantId: CLASS_POOL_ID, amount: 1 })
-    await answerRecharge(acting, 4)
+    await answerRecharge(acting, requestId, 4)
 
     expect(await used(acting)).toBe(0)
     expect(
