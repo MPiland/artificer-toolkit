@@ -733,7 +733,7 @@ describe('native Spell publication', () => {
     await expect(
       first.caller.mutation(publish, publicationInput(await withActivation('BONUS_ACTION')))
     ).rejects.toThrow(
-      'Effect 1 is cast with the spell, so it takes its casting time (1 action). Clear its'
+      'Effect 1 happens as the spell is cast, so it uses its casting time (1 action). Clear its'
     )
 
     // Stating the casting time again says nothing new, so it publishes.

@@ -139,7 +139,7 @@ describe('SRD spell casting times', () => {
         {
           path: ['effects', 0, 'invocation', 'activation'],
           message:
-            'Effect 1 is cast with the spell, so it takes its casting time (1 bonus action). Clear its "Action used", or offer it from the effect that starts the spell if it is used on a later turn.'
+            'Effect 1 happens as the spell is cast, so it uses its casting time (1 bonus action). Clear its "Action used". If it is used on a later turn, link it from the effect that starts the spell.'
         }
       ])
     })
