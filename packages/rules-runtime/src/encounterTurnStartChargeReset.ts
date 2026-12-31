@@ -84,16 +84,20 @@ export function stageTurnStartChargeResets<TActor extends EncounterProjectionAct
   return { resets, resetActor: resets.length > 0 ? reset : null }
 }
 
-/** Reapplies staged Feature resets to the current actors, and refuses a plan the actor has moved past. */
+/**
+ * Reapplies staged Feature resets to the current actors, and refuses a plan the actor has moved past.
+ * A Character pool's reset is not an actor write, so it is left to the Character's own usage.
+ */
 export function applyStagedTurnStartChargeResets<
   TActor extends EncounterProjectionActorInput
 >(input: {
   actors: readonly TActor[]
-  resets: readonly Extract<TurnStartChargeResetDto, { ownerFeatureId: string }>[]
+  resets: readonly TurnStartChargeResetDto[]
 }): readonly TActor[] {
-  const actorIds = [...new Set(input.resets.map((reset) => reset.actorId))].sort()
+  const featureResets = input.resets.flatMap((reset) => ('ownerFeatureId' in reset ? [reset] : []))
+  const actorIds = [...new Set(featureResets.map((reset) => reset.actorId))].sort()
   return actorIds.map((actorId) => {
-    const expected = input.resets
+    const expected = featureResets
       .filter((reset) => reset.actorId === actorId)
       .sort((left, right) => left.ordinal - right.ordinal)
     const owner = input.actors.find((actor) => actor.id === actorId)
