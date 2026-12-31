@@ -45,6 +45,11 @@ Every row on every canvas box is drawn by `canvas/AuthoringCanvasRow.tsx`: label
 ## Canvas follow-ups
 
 - Collapse a branch at any node: a toggle on the node hides everything to its right and leaves that node visible.
+- Limit the selects on `reusable_definitions` to the records their owner can use (its own slice from the phase branch, after the canvas lands).
+  - Today: all four selects list every published definition, internal graphs included, because the table exposes only `id` and `label` ([nodeRuntimeSources.ts](../../../../packages/schema/src/api/nodeRuntimeSources.ts)) and neither reader checks the family ([systemSourceRows.ts](../../../../packages/authoring/src/nodeRuntime/systemSourceRows.ts), `readCurrentSourceDefinitionChoices` in [definitionStore.ts](../../../apis/convex/content/definitionStore.ts)). A Feature silently ignores any `ruleDefinitionIds` entry ([feature.ts](../../../../packages/shared/src/domains/features/maps/feature.ts)) that is not an encounter lifecycle record: see [encounterLegendaryActionDiscovery.ts](../../../../packages/rules-runtime/src/encounterLegendaryActionDiscovery.ts), [encounterLegendaryResistanceDiscovery.ts](../../../../packages/rules-runtime/src/encounterLegendaryResistanceDiscovery.ts) and [encounterRechargeLifecycle.ts](../../../../packages/rules-runtime/src/encounterRechargeLifecycle.ts).
+  - Direction: each System's registry says what a definition family is for, the option row carries that purpose, and the select filters on the purpose, so no System's family key appears in a shared map.
+  - A chosen value that is no longer offered must keep its name, as INLINE_GROUPS already does with `keepsUnlistedValue` (`resolveUnlistedOptions` in [nodeRuntimeService.ts](../../../../packages/authoring/src/nodeRuntime/nodeRuntimeService.ts)); a DATA source cannot do this yet.
+  - Not traced yet: the families the other three selects can use, `eligibilityDefinitionId` ([invocation.ts](../../../../packages/shared/src/domains/effects/maps/invocation.ts)), `actionDefinitionIds` ([pathLifecycle.ts](../../../../packages/shared/src/domains/effects/maps/pathLifecycle.ts)) and `ruleDefinitionId` ([modifierDomain.ts](../../../../packages/shared/src/domains/grants/maps/modifierDomain.ts)).
 
 ## Focused validation
 
