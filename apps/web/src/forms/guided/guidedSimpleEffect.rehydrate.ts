@@ -179,7 +179,7 @@ function isGuidedSpellEffect(effect: SpellEffectAuthored): boolean {
   if (invocation.triggerCode === 'SAVING_THROW') {
     if (
       !invocation.savingThrow ||
-      !hasOnlyKeys(invocation.savingThrow, ['id', 'dcMethod', 'ability']) ||
+      !hasOnlyKeys(invocation.savingThrow, ['id', 'dcMethod', 'abilityDefinitionId']) ||
       invocation.savingThrow.dcMethod !== 'SOURCE_SAVE_DC'
     ) {
       return false

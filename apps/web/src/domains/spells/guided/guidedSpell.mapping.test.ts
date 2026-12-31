@@ -88,6 +88,25 @@ describe('guided spell effect mapping', () => {
     expect(rehydrateGuidedSpell([action], ids)?.draft).toEqual(draft)
   })
 
+  it.each([
+    ['a spell', createGuidedCastingEffect, rehydrateGuidedCastingEffect],
+    ['a feature', createGuidedBaseEffect, rehydrateGuidedSpell]
+  ])('reopens the saving throw Guided wrote for %s', (_label, createBase, rehydrate) => {
+    const draft = createGuidedSpellDraft('DAMAGE', { damageTypeId: 'fire' })
+    draft.target = 'CREATURE'
+    draft.saveAbilityDefinitionId = '00000000-0000-0000-0011-000200000000'
+
+    // A draft stores what the mapping wrote as JSON.
+    const saved: unknown = JSON.parse(
+      JSON.stringify(mapGuidedSpellEffect(draft, createBase(), ids))
+    )
+    const reopened = rehydrate([saved], { ...ids, savingThrowId: 'another-save' })
+
+    expect(reopened?.draft).toEqual(draft)
+    expect(reopened?.ids).toEqual(ids)
+    expect(mapGuidedSpellEffect(draft, reopened!.effect, reopened!.ids)).toEqual(saved)
+  })
+
   it('removes condition duration when changing to a different outcome', () => {
     const condition = createGuidedSpellDraft('CONDITION', { conditionTypeId: 'blinded' })
     condition.conditionDuration = 'MINUTE'
