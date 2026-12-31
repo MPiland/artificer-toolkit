@@ -72,14 +72,27 @@ const spellEffect = buildNodeMap<SpellEffectAuthored>()
 /** The shared invocation editor, whose "Action used" a spell's casting effect leaves blank (D243). */
 const SPELL_INVOCATION_NODE_MAP = spellInvocation.define(
   'spellInvocation',
-  ({ map, cond }) => {
-    const { activation, savingThrow, ...rest } = INVOCATION_NODE_MAP.nodes as NodeMap<
-      SpellEffectAuthored['invocation']
-    >['nodes']
-    if (!activation || !savingThrow)
-      throw new Error('The invocation map has no activation or saving throw node.')
+  ({ map, cond, logic }) => {
+    const { activation, reactionTrigger, savingThrow, ...rest } =
+      INVOCATION_NODE_MAP.nodes as NodeMap<SpellEffectAuthored['invocation']>['nodes']
+    if (!activation || !reactionTrigger?.showIf || !savingThrow)
+      throw new Error('The invocation map has no activation, reaction trigger or saving throw.')
+    const local = cond.local()
     map
       .merge(rest)
+      .set('reactionTrigger', {
+        ...reactionTrigger,
+        // A casting effect states no action: it is a reaction when the casting time is one.
+        showIf: logic.or([
+          reactionTrigger.showIf,
+          logic.and([
+            local.field(['kind']).eq('ACTION'),
+            local.field(['activation', 'code']).empty(),
+            logic.not(local.field(['triggerCode']).eq('CHECK')),
+            cond.ancestor<SpellAuthored>(2).field(['castingTime', 'unit']).eq('REACTION')
+          ])
+        ])
+      })
       .set('activation', {
         ...activation,
         requiredIf: undefined,

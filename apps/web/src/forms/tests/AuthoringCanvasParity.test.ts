@@ -5,7 +5,11 @@ import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { buildAuthoringCanvasGraph } from '../canvas/authoringCanvasGraph'
 import { isSameOrInside } from '../canvas/authoringCanvasModel'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
-import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
+import {
+  getAuthoringFieldValue,
+  setAuthoringFieldValue,
+  toAuthoringFieldName
+} from '../utils/pathUtils'
 import { findMissingRequiredFields } from '../validation/authoringProgress'
 import { isRecord } from '../utils/valueGuards'
 
@@ -27,7 +31,9 @@ function* askedFields(
   model: NodeRuntimeResolveResponseDto,
   values: Values,
   entries: Set<string>,
-  prefix?: string
+  prefix?: string,
+  /** Collects the groups asked for, by field name. */
+  groups?: Map<string, string>
 ): Generator<{ fieldName: string; label: string }> {
   for (const node of model.steps.flatMap((step) => step.sections).flatMap((s) => s.nodes)) {
     if (!node.visible || node.authoring.exposure === 'system') continue
@@ -36,6 +42,7 @@ function* askedFields(
       yield { fieldName, label: node.label }
       continue
     }
+    groups?.set(fieldName, node.label)
     const value = getAuthoringFieldValue(values, fieldName)
     const entryNames =
       node.groupKind === 'OBJECT'
@@ -47,7 +54,7 @@ function* askedFields(
       entries.add(entryName)
       if (!isRecord(getAuthoringFieldValue(values, entryName))) continue
       const scope = getResolvedAuthoringScope(model, node.childMapId, entryName)
-      if (scope) yield* askedFields(scope, values, entries, entryName)
+      if (scope) yield* askedFields(scope, values, entries, entryName, groups)
     }
   }
 }
@@ -134,6 +141,45 @@ describe('Authoring canvas over every SRD record', () => {
     expect([...stated].sort()).toEqual(STATED_WITHOUT_A_FIELD)
     expect(asks).toBeGreaterThan(50_000)
   }, 240_000)
+
+  it('asks for every stored field while that field is still blank, so an author can reach it', async () => {
+    // A field or group shown only because it is stored cannot be written from blank. Each shape is
+    // tried on the first records that store it.
+    const RECORDS_PER_SHAPE = 2
+    const tried = new Map<string, number>()
+    const unreachable: string[] = []
+    for (const [collection, mapId] of Object.entries(MAP_IDS)) {
+      for (const record of srdBaselineContent.subjects[collection as keyof typeof MAP_IDS]) {
+        const stored = structuredClone(record) as unknown as Values
+        const model = await resolveFixtureNodeRuntime({ mapId, values: stored })
+        const groups = new Map<string, string>()
+        const fields = [...askedFields(model, stored, new Set(), undefined, groups)]
+        const places = [
+          ...fields.map((field) => [field.fieldName, field.label] as const),
+          ...groups
+        ]
+        for (const [fieldName, label] of places) {
+          const value = getAuthoringFieldValue(stored, fieldName)
+          if (value === undefined || value === null || value === '') continue
+          const shape = `${mapId}: ${fieldName.replace(/\[\d+\]/g, '[]')} "${label}"`
+          const tries = tried.get(shape) ?? 0
+          if (tries === RECORDS_PER_SHAPE) continue
+          tried.set(shape, tries + 1)
+          const values = setAuthoringFieldValue(stored, fieldName, undefined)
+          const blanked = await resolveFixtureNodeRuntime({ mapId, values })
+          const askedGroups = new Map<string, string>()
+          const asked = [...askedFields(blanked, values, new Set(), undefined, askedGroups)]
+          if (!askedGroups.has(fieldName) && !asked.some((field) => field.fieldName === fieldName))
+            unreachable.push(`${shape} (${record.label})`)
+        }
+      }
+    }
+    expect(unreachable).toEqual([
+      // Relentless Rage holds charges without being marked Limited Use, which is what offers them.
+      'class: features[].charges "Charges" (Barbarian)'
+    ])
+    expect(tried.size).toBeGreaterThan(500)
+  }, 600_000)
 
   it('asks for when a save repeats, and for what triggers it, once its timing needs them', async () => {
     const aboleth = srdBaselineContent.subjects.creatures.find(
