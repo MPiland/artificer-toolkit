@@ -10,6 +10,7 @@ import { giantCentipede } from '@artificer-toolkit/source-data/srd/creatures/gia
 import { giantSpider } from '@artificer-toolkit/source-data/srd/creatures/giant-spider.js'
 import { jackal } from '@artificer-toolkit/source-data/srd/creatures/jackal.js'
 import { skeleton } from '@artificer-toolkit/source-data/srd/creatures/skeleton.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { polymorph } from '@artificer-toolkit/source-data/srd/spells/polymorph.js'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { runInDurableObject } from 'cloudflare:test'
@@ -206,7 +207,7 @@ describe('a form whose effect its holder can end reverts with that end (SPELLS-4
   const UNCONSCIOUS = srdSystemRecord.conditionTypes.find(({ code }) => code === 'UNCONSCIOUS')!.id
   /** Polymorph authored as Wild Shape ends: no Concentration, a bonus action or falling Unconscious. */
   const shedding = ((): SpellAuthored => {
-    const [effect] = polymorph.effects ?? []
+    const [effect] = spellEffectsAsCast(polymorph)
     const [path] = effect?.paths ?? []
     if (!effect || path?.selectionKind !== 'FIXED') throw new Error('Polymorph has no form path.')
     const lifecycle = {

@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
@@ -19,7 +18,7 @@ export const locateObject: SpellAuthored = {
   label: 'Locate Object',
   description:
     "<p>Describe or name an object that is familiar to you. You sense the direction to the object's location, as long as that object is within 1,000 feet of you. If the object is in motion, you know the direction of its movement. The spell can locate a specific object known to you, as long as you have seen it up close-within 30 feet-at least once. Alternatively, the spell can locate the nearest object of a particular kind, such as a certain kind of apparel, jewelry, furniture, tool, or weapon. This spell can't locate an object if any thickness of lead, even a thin sheet, blocks a direct path between you and the object.</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 2,
   classIds: [
     CLASS_IDS.BARD,
@@ -40,10 +39,6 @@ export const locateObject: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.LOCATE_OBJECT, 0x211, 1),
           rangeKind: RANGE_KIND.SELF

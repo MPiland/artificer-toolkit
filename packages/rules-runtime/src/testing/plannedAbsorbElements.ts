@@ -1,5 +1,5 @@
 import type { ServerCompletedRuleExecutionDto } from '@artificer-toolkit/schema/shared/rulesExecution'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 
 import { prepareEncounterActionEffectPlans } from '../encounterActionEffectPlans.js'
 import { buildCompiledActionCompilerSource } from '../encounterActionEntryPointCompiler.js'
@@ -22,7 +22,7 @@ export function plannedAbsorbElements(input: {
   triggerDamageTypeCodes?: readonly string[]
   castLevel?: number
 }) {
-  const [effect] = absorbElementsSpell(input.chosenDamageTypeCodes ?? ['FIRE']).effects ?? []
+  const [effect] = spellEffectsAsCast(absorbElementsSpell(input.chosenDamageTypeCodes ?? ['FIRE']))
   if (!effect) throw new Error('The reaction fixture has no authored effect.')
   const action = characterActionDescriptor(
     compileEffect({ ...effect, id: ACTION_EFFECT_ID }),

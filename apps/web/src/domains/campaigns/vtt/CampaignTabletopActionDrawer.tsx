@@ -48,6 +48,7 @@ import {
   EQUIPMENT_GRIP_REGISTRY,
   formatLengthMeasurement
 } from '@artificer-toolkit/shared/core'
+import { formatCastingTime, isLongCastingTime } from '@artificer-toolkit/shared/subjects/core'
 import type { SpatialWallSide } from '@artificer-toolkit/shared/vtt'
 import { GmRollVisibilityToggle } from '#app/components/dice/GmRollVisibilityToggle'
 import { SummonPicks } from '#app/components/summonPicks/SummonPicks'
@@ -1292,6 +1293,11 @@ export function CampaignTabletopActionDrawer({
               {selectedAction?.componentsLabel ? (
                 <Text c='dimmed' size='sm'>
                   Components: {selectedAction.componentsLabel}
+                </Text>
+              ) : null}
+              {selectedAction?.castingTime && isLongCastingTime(selectedAction.castingTime.unit) ? (
+                <Text c='dimmed' size='sm'>
+                  Takes {formatCastingTime(selectedAction.castingTime)} to cast.
                 </Text>
               ) : null}
               {selectedAction?.warnings.length ? (

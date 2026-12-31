@@ -24,6 +24,7 @@ When an ADR and code disagree, verify the code and tests first, then update the 
 | [0039](0039-composable-system-neutral-rules-engine.md)      | Composable, System-neutral rules engine; size and import ratchets     | decision (RULES-2 in progress) |
 | [0042](0042-tree-shakable-system-capability-registries.md)  | Tree-shakable System capability registries, one list per capability   | accepted (PERF-6.T12)          |
 | [0043](0043-effect-path-results-array.md)                   | Every effect path holds its results in one array                      | accepted (RULES-4)             |
+| [0044](0044-spell-casting-time-stated-once.md)              | A spell states its casting time once                                  | accepted (RULES-8, slice 1)    |
 
 ### Authoring and content
 

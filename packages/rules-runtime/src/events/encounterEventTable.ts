@@ -163,6 +163,15 @@ export type EncounterEvent =
       attackerSizeCode: string | null
       attackerScene: EncounterActionSceneContext | null
     }
+  /**
+   * Another creature's action has damaged the holder (damage that reached it, `damageRowHits`):
+   * whether the holder sees that creature, and the Scene from the holder to it (null off a Scene).
+   */
+  | {
+      kind: 'HOLDER_DAMAGED_BY_CREATURE'
+      damagerSeen: boolean
+      damagerScene: EncounterActionSceneContext | null
+    }
   /** The holder is chosen as a target of a cast of `castOwnerId` (the spell cast). */
   | { kind: 'TARGETED_BY_CAST'; castOwnerId: string }
   /**
@@ -271,6 +280,7 @@ export type EncounterReactionHook =
   | { event: 'ATTACK_ROLLED_BY_OTHER'; trigger: 'ATTACK_ROLL_BY_OTHER' }
   | { event: 'ATTACK_AIMED_AT_OTHER'; trigger: 'ATTACK_ON_OTHER' }
   | { event: 'ATTACK_RESOLVED_ON_HOLDER'; trigger: 'ATTACK_RESOLVED_ON_SELF' }
+  | { event: 'HOLDER_DAMAGED_BY_CREATURE'; trigger: 'DAMAGED_BY_CREATURE' }
   | { event: 'TARGETED_BY_CAST'; trigger: 'TARGETED_SELF' }
 
 /**

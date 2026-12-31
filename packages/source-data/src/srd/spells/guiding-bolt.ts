@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   AUTHORING_SELECTION_KIND,
   CASTING_TIME_UNIT_CODE,
@@ -30,7 +29,7 @@ export const guidingBolt: SpellAuthored = {
   label: 'Guiding Bolt',
   description:
     '<p>A flash of light streaks toward a creature of your choice within range. Make a ranged spell attack against the target. On a hit, the target takes 4d6 radiant damage, and the next attack roll made against this target before the end of your next turn has advantage, thanks to the mystical dim light glittering on the target until then. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d6 for each slot level above 1st.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 1,
   classIds: [CLASS_IDS.CLERIC],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -42,10 +41,6 @@ export const guidingBolt: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.RANGED_SPELL_ATTACK,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.GUIDING_BOLT, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

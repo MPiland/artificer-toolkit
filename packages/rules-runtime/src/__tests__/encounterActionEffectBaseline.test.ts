@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { ServerCompletedRuleExecutionDto } from '@artificer-toolkit/schema/shared/rulesExecution'
-import { compileEffect, compileSpellEffect } from '@artificer-toolkit/shared/compilers'
+import {
+  compileEffect,
+  compileSpellEffect,
+  spellEffectsAsCast
+} from '@artificer-toolkit/shared/compilers'
 import { crocodile } from '@artificer-toolkit/source-data/srd/creatures/crocodile.js'
 import { callLightning } from '@artificer-toolkit/source-data/srd/spells/call-lightning.js'
 import { giantInsect } from '@artificer-toolkit/source-data/srd/spells/giant-insect.js'
@@ -659,7 +663,7 @@ describe('encounter Grappled outcome held at once', () => {
 
 describe('encounter actor link plan (SPELLS-28)', () => {
   const bondPlan = (memberActorIds: readonly string[]) => {
-    const effect = telepathicBond.effects?.[0]
+    const effect = spellEffectsAsCast(telepathicBond)[0]
     if (!effect) throw new Error('Telepathic Bond has no effect.')
     const action = characterActionDescriptor(compileEffect({ ...effect, id: ACTION_EFFECT_ID }))
     const published = dnd5eCharacterRuleActionSystemAdapter.compile({ action })
@@ -707,7 +711,7 @@ describe('encounter actor link plan (SPELLS-28)', () => {
 })
 
 describe('plan-owned outcomes on a test result path (RULES-2.T6d)', () => {
-  type SpellEffect = NonNullable<typeof telepathicBond.effects>[number]
+  type SpellEffect = ReturnType<typeof spellEffectsAsCast>[number]
   const CONSTITUTION = SRD_ABILITIES.find(({ code }) => code === 'CONSTITUTION')!.id
 
   /** `effect` cast as a Constitution save of one target, its outcome authored on `pathCode`. */
@@ -805,7 +809,7 @@ describe('plan-owned outcomes on a test result path (RULES-2.T6d)', () => {
     effect?.definition.stateContributions.map(({ kind }) => kind) ?? null
 
   it('bonds a creature that fails the save, and no creature that makes it', () => {
-    const compiled = savePlan(asSave(telepathicBond.effects?.[0], PATH_CODE.ON_SAVE_FAIL))
+    const compiled = savePlan(asSave(spellEffectsAsCast(telepathicBond)[0], PATH_CODE.ON_SAVE_FAIL))
     expect(compiled.plan).toMatchObject({
       resultGate: { paths: ['ON_SAVE_FAIL'] },
       actorLinkContribution: { linkKind: 'TELEPATHIC' }
@@ -815,7 +819,7 @@ describe('plan-owned outcomes on a test result path (RULES-2.T6d)', () => {
   })
 
   it('swaps a creature that makes the save into the chosen form, and no creature that fails it', () => {
-    const compiled = savePlan(asSave(giantInsect.effects?.[0], PATH_CODE.ON_SAVE_SUCCESS))
+    const compiled = savePlan(asSave(spellEffectsAsCast(giantInsect)[0], PATH_CODE.ON_SAVE_SUCCESS))
     expect(compiled.plan).toMatchObject({
       resultGate: { paths: ['ON_SAVE_SUCCESS'] },
       creatureFormContribution: { excessDamageCarriesOver: false }
@@ -839,11 +843,11 @@ describe('plan-owned outcomes on a test result path (RULES-2.T6d)', () => {
 describe('a save repeat offered by a cast that forced no save (QUALITY-15.T3y3, D166)', () => {
   /** Call Lightning's cast, compiled as the Encounter's cast entry compiles it. */
   const cast = () => {
-    const effects = callLightning.effects ?? []
+    const effects = spellEffectsAsCast(callLightning)
     const action = {
       ...characterActionDescriptor(
         compileSpellEffect(
-          { attributes: callLightning.attributes, effects },
+          { attributes: callLightning.attributes, castingTime: callLightning.castingTime, effects },
           { ...effects[0]!, id: ACTION_EFFECT_ID }
         ),
         callLightning.level

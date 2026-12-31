@@ -114,11 +114,20 @@ export async function verifyEncounterHeldEffectBrowser(
     }
 
     await verify({
-      castHuntersMark: async () => {
-        stage = 'cast Hunter’s Mark'
+      cast: async (spell, targetLabel, castingTimeNotice) => {
+        stage = 'cast ' + spell.source
         await openActions()
-        await selectOption('Action', /^Hunter.s Mark/)
-        await selectOption('Target', input.marked.label)
+        await selectOption('Action', spell)
+        await selectOption('Target', targetLabel)
+        const notice = actionsDrawer.getByText(/^Takes .+ to cast\.$/)
+        if (castingTimeNotice) {
+          await expect(notice).toHaveText(castingTimeNotice)
+          await page.screenshot({
+            caret: 'initial',
+            path: input.evidenceDirectory + '/long-cast-notice.png',
+            fullPage: true
+          })
+        } else await expect(notice).toHaveCount(0)
         const step = await submit<ResolveEncounterActionInputDto>('RESOLVE_ACTION', () =>
           page.getByRole('button', { name: 'Resolve action', exact: true }).click()
         )
@@ -212,7 +221,11 @@ export async function verifyEncounterHeldEffectBrowser(
         return step
       }
     })
-    expect(submitted.map((command) => command.type)).toEqual(['RESOLVE_ACTION', 'MOVE_HELD_EFFECT'])
+    expect(submitted.map((command) => command.type)).toEqual([
+      'RESOLVE_ACTION',
+      'MOVE_HELD_EFFECT',
+      'RESOLVE_ACTION'
+    ])
     expect(forbiddenLegacyRequests).toEqual([])
   } catch (error) {
     failure = error instanceof Error ? error.message : 'Held effect browser proof failed.'

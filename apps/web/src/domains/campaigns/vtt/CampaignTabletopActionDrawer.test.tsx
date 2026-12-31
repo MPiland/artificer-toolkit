@@ -1610,6 +1610,37 @@ describe('CampaignTabletopActionDrawer spell components (D171)', () => {
   })
 })
 
+describe('CampaignTabletopActionDrawer long casting time (D243)', () => {
+  it('shows how long a minute or hour cast takes before it is committed, and nothing for an action cast', async () => {
+    const spell = { ...actions[0]!, sourceLabel: 'Spell', attackBonus: undefined }
+    const choices = (
+      [
+        { id: 'spell-minute:cast', label: 'Chant', castingTime: { unit: 'MINUTE', amount: 1 } },
+        { id: 'spell-minutes:cast', label: 'Rite', castingTime: { unit: 'MINUTE', amount: 10 } },
+        { id: 'spell-hour:cast', label: 'Vigil', castingTime: { unit: 'HOUR', amount: 1 } },
+        { id: 'spell-action:cast', label: 'Bolt', castingTime: { unit: 'ACTION' } }
+      ] as const
+    ).map((cast) => validatedChoice({ ...spell, ...cast }))
+    const user = userEvent.setup()
+    const onResolve = vi.fn()
+    renderDrawer(onResolve, { choices })
+    const choose = async (label: RegExp) => {
+      await user.click(await screen.findByRole('combobox', { name: 'Action' }))
+      await user.click(await screen.findByRole('option', { name: label }))
+    }
+
+    await choose(/Chant/)
+    expect(await screen.findByText('Takes 1 minute to cast.')).toBeVisible()
+    await choose(/Rite/)
+    expect(await screen.findByText('Takes 10 minutes to cast.')).toBeVisible()
+    await choose(/Vigil/)
+    expect(await screen.findByText('Takes 1 hour to cast.')).toBeVisible()
+    await choose(/Bolt/)
+    await waitFor(() => expect(screen.queryByText(/to cast\./)).not.toBeInTheDocument())
+    expect(onResolve).not.toHaveBeenCalled()
+  })
+})
+
 describe('CampaignTabletopActionDrawer area origin (D103)', () => {
   const fireballArea = {
     kind: 'RADIUS' as const,

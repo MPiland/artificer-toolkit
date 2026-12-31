@@ -3,6 +3,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { divineWord } from '@artificer-toolkit/source-data/srd/spells/divine-word.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -61,7 +62,7 @@ function lastingRow(order: number, rollRange: [number, number], condition: strin
  * Homebrew (parity with any authored table): Divine Word's saving throw at one creature, whose
  * failure rolls a d6, blinded for a round on 1-3 and deafened for a round on 4-6.
  */
-const [wordEffect] = divineWord.effects!
+const [wordEffect] = spellEffectsAsCast(divineWord)
 const shock: SpellAuthored = {
   ...divineWord,
   id: testUuid(0xf43),

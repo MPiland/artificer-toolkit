@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   GRANT_KIND,
   MODIFIER_KIND,
@@ -29,7 +28,7 @@ export const beaconOfHope: SpellAuthored = {
   label: 'Beacon of Hope',
   description:
     '<p>This spell bestows hope and vitality. Choose any number of creatures within range. For the duration, each target has advantage on Wisdom saving throws and death saving throws, and regains the maximum number of hit points possible from any healing.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 3,
   classIds: [CLASS_IDS.CLERIC],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -42,10 +41,6 @@ export const beaconOfHope: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.BEACON_OF_HOPE, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

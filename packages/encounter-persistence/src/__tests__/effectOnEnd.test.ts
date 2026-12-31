@@ -7,6 +7,7 @@ import {
   creatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { haste } from '@artificer-toolkit/source-data/srd/spells/haste.js'
 
 import {
@@ -64,7 +65,7 @@ async function hastedHolder() {
       emptyDependentPolicy: 'TERMINATE_WHEN_EMPTY'
     }
   })
-  const [effect] = haste.effects ?? []
+  const [effect] = spellEffectsAsCast(haste)
   const planned = plannedModifierGrant({
     encounterId: ENCOUNTER_ID,
     sourceActorId: CASTER_ID,

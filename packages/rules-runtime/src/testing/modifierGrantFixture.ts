@@ -7,7 +7,7 @@ import type {
   ModifierGrantAuthored,
   PathLifecycleAuthored
 } from '@artificer-toolkit/shared/authored'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import {
   SRD_BASIC_ACTION_DEFINITIONS,
   SRD_BASIC_ACTION_IDS
@@ -51,7 +51,7 @@ export function withGrantModifiers(
  * resolves it in SPELLS-8) and its heal dropped, leaving the grant.
  */
 export function aidAtSecondLevel(): EffectAuthored {
-  const [effect] = aid.effects ?? []
+  const [effect] = spellEffectsAsCast(aid)
   if (!effect) throw new Error('The SRD Aid has no effect.')
   return {
     ...effect,

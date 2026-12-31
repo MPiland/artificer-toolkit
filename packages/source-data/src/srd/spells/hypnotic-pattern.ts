@@ -1,6 +1,5 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
   PATH_GROUP_TYPE,
@@ -38,7 +37,7 @@ export const hypnoticPattern: SpellAuthored = {
   label: 'Hypnotic Pattern',
   description:
     '<p>You create a twisting pattern of colors that weaves through the air inside a 30-foot cube within range. The pattern appears for a moment and vanishes. Each creature in the area who sees the pattern must make a Wisdom saving throw. On a failed save, the creature becomes charmed for the duration. While charmed by this spell, the creature is incapacitated and has a speed of 0. The spell ends for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 3,
   classIds: [CLASS_IDS.BARD, CLASS_IDS.SORCERER, CLASS_IDS.WARLOCK, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.SOMATIC, SPELL_COMPONENT.MATERIAL],
@@ -57,10 +56,6 @@ export const hypnoticPattern: SpellAuthored = {
           id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x214, 1),
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.HYPNOTIC_PATTERN, 0x211, 1),

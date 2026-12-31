@@ -7,6 +7,7 @@ import { CREATURE_IDS } from '@artificer-toolkit/source-data/srd/ids.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { applyCreatureAttackRolls } from '@artificer-toolkit/source-data/srd/creatures/attack-rolls.js'
 import { giantCentipede } from '@artificer-toolkit/source-data/srd/creatures/giant-centipede.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { magicMissile } from '@artificer-toolkit/source-data/srd/spells/magic-missile.js'
 import { giantInsect } from '@artificer-toolkit/source-data/srd/spells/giant-insect.js'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
@@ -22,7 +23,7 @@ const CHARACTER_ACTOR_ID = testUuid(0x8c0)
 const CHARACTER_ID = testUuid(0x8c1)
 const BEAST_IDS = [0x8c2, 0x8c3].map(testUuid)
 const RANGE_UNCHECKED: EncounterRuleWarningCodeDto[] = ['TARGET_RANGE_UNCHECKED']
-const FORMS = (giantInsect.effects ?? []).flatMap((effect) =>
+const FORMS = spellEffectsAsCast(giantInsect).flatMap((effect) =>
   effect.paths.flatMap((path) =>
     path.selectionKind === 'FIXED'
       ? path.results[0]!.outcomes.flatMap((outcome) =>

@@ -2,6 +2,7 @@ import {
   characterActor,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { beaconOfHope } from '@artificer-toolkit/source-data/srd/spells/beacon-of-hope.js'
 import { massHealingWord } from '@artificer-toolkit/source-data/srd/spells/mass-healing-word.js'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -32,7 +33,7 @@ afterEach(() => {
 
 /** The healed hit points after the Character casts Mass Healing Word, with or without Beacon of Hope. */
 async function healedHitPoints(beacon: boolean) {
-  const [grant] = beaconOfHope.effects ?? []
+  const [grant] = spellEffectsAsCast(beaconOfHope)
   if (!grant) throw new Error('The SRD Beacon of Hope has no effect.')
   const room = await actionRoom({
     actors: [

@@ -3,6 +3,7 @@ import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projectio
 import { systemAuthoredDtoSchema } from '@artificer-toolkit/schema/vocabulary/system'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import { greatclub } from '@artificer-toolkit/source-data/srd/equipment/greatclub.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { bless } from '@artificer-toolkit/source-data/srd/spells/bless.js'
 import { divineFavor } from '@artificer-toolkit/source-data/srd/spells/divine-favor.js'
 import { guidance } from '@artificer-toolkit/source-data/srd/spells/guidance.js'
@@ -77,14 +78,16 @@ function held(effect: EffectAuthored | undefined, index: number, sourceLabel: st
     sourceLabel
   })
 }
-const wardingBondHeld = (index = 0) => held(wardingBond.effects?.[0], index, wardingBond.label)
-const slowHeld = () => held(slow.effects?.[0], 2, slow.label)
+const wardingBondHeld = (index = 0) =>
+  held(spellEffectsAsCast(wardingBond)[0], index, wardingBond.label)
+const slowHeld = () => held(spellEffectsAsCast(slow)[0], 2, slow.label)
 /** Homebrew: Bless authored as a flat +2 to attack rolls where the spell rolls a d4. */
-const warChant = () => held(withGrantModifiers(bless.effects?.[0], FLAT_TWO), 3, 'War Chant')
+const warChant = () =>
+  held(withGrantModifiers(spellEffectsAsCast(bless)[0], FLAT_TWO), 3, 'War Chant')
 /** Homebrew: Warding Bond authored at +2, its copies adding when the author says so. */
 const twinWard = (index: number, stacking?: 'ADDITIVE') =>
   held(
-    withGrantModifiers(wardingBond.effects?.[0], {
+    withGrantModifiers(spellEffectsAsCast(wardingBond)[0], {
       payload: { valueKind: 'FIXED', amount: 2 },
       ...(stacking && { stacking })
     }),
@@ -92,9 +95,11 @@ const twinWard = (index: number, stacking?: 'ADDITIVE') =>
     'Twin Ward'
   )
 /** Homebrew: Divine Favor authored as a flat +2 damage where the spell rolls a d4. */
-const keenEdge = () => held(withGrantModifiers(divineFavor.effects?.[0], FLAT_TWO), 5, 'Keen Edge')
+const keenEdge = () =>
+  held(withGrantModifiers(spellEffectsAsCast(divineFavor)[0], FLAT_TWO), 5, 'Keen Edge')
 /** Homebrew: Guidance authored as a flat +2 where the cantrip rolls a d4 (any ability check). */
-const steadyHand = () => held(withGrantModifiers(guidance.effects?.[0], FLAT_TWO), 6, 'Steady Hand')
+const steadyHand = () =>
+  held(withGrantModifiers(spellEffectsAsCast(guidance)[0], FLAT_TWO), 6, 'Steady Hand')
 
 const npc = creatureActor({
   id: HOLDER_ID,
@@ -294,7 +299,7 @@ describe('a Creature’s ability checks under a flat check grant', () => {
   })
 
   it('leaves a save grant and a rolled check die out of the flat check modifier', () => {
-    const guided = held(guidance.effects?.[0], 7, guidance.label)
+    const guided = held(spellEffectsAsCast(guidance)[0], 7, guidance.label)
     expect(frozenModifier(STRENGTH_CHECK, [wardingBondHeld(), guided])).toBe(2)
   })
 })
@@ -381,7 +386,7 @@ describe('a Creature’s attack under a flat attack or damage grant', () => {
       const planned = plannedGrantEffect({
         id: testUuid(0xcb30),
         holderActorId: HOLDER_ID,
-        effect: magicWeapon.effects?.[0],
+        effect: spellEffectsAsCast(magicWeapon)[0],
         sourceLabel: magicWeapon.label,
         spellCastLevel: 2
       })

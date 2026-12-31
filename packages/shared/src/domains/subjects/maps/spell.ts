@@ -1,7 +1,12 @@
 import { CASTING_TIME_UNIT_OPTIONS, SPELL_COMPONENT_OPTIONS, SPELL_ATTRIBUTE_OPTIONS } from '#core'
-import { buildNodeMap, ARRANGED_COLLECTION_AUTHORING, SYSTEM_FIELD_AUTHORING } from '#utils'
-import { EFFECT_NODE_MAP } from '#maps'
-import type { SpellAuthored, CastingTimeAuthored } from '#authored'
+import {
+  buildNodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING,
+  type NodeMap
+} from '#utils'
+import { EFFECT_NODE_MAP, INVOCATION_NODE_MAP } from '#maps'
+import type { SpellAuthored, SpellEffectAuthored, CastingTimeAuthored } from '#authored'
 
 const SPELL_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -18,25 +23,88 @@ const SPELL_LEVEL_OPTIONS = [
   }))
 ]
 
-// Casting Time Node Map - Fixed with proper DSL
 const castingTimeNode = buildNodeMap<CastingTimeAuthored>()
-export const CASTING_TIME_NODE_MAP = castingTimeNode.define('castingTime', ({ map, nodes }) => {
-  const { selectSingle, number } = nodes
-  map
-    .set(
-      'unit',
-      selectSingle(
-        ['unit'],
-        'Unit',
-        {
-          kind: 'INLINE_OPTIONS',
-          options: CASTING_TIME_UNIT_OPTIONS
-        },
-        { requiredIf: true }
+export const CASTING_TIME_NODE_MAP = castingTimeNode.define(
+  'castingTime',
+  ({ map, nodes, cond, logic }) => {
+    map.clearWhenHidden(['amount', 'reactionText'])
+    const { selectSingle, number, text } = nodes
+    const local = cond.local()
+    const isTimed = logic.or([local.field(['unit']).eq('MINUTE'), local.field(['unit']).eq('HOUR')])
+    map
+      .set(
+        'unit',
+        selectSingle(
+          ['unit'],
+          'Casting time',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: CASTING_TIME_UNIT_OPTIONS
+          },
+          { order: 1, requiredIf: true }
+        )
       )
-    )
-    .set('amount', number(['amount'], 'Amount', { requiredIf: true }))
+      .set(
+        'amount',
+        number(['amount'], 'How many', {
+          description: 'The number of minutes or hours the spell takes to cast.',
+          constraints: { minimum: 1 },
+          order: 2,
+          requiredIf: isTimed,
+          showIf: isTimed
+        })
+      )
+      .set(
+        'reactionText',
+        text(['reactionText'], 'When it can be cast', {
+          description:
+            'What the caster reacts to, as the spell prints it: "which you take when you are hit by an attack". Shown to players. It does not decide when the spell is offered.',
+          order: 3,
+          showIf: local.field(['unit']).eq('REACTION')
+        })
+      )
+  }
+)
+
+const spellInvocation = buildNodeMap<SpellEffectAuthored['invocation']>()
+const spellEffect = buildNodeMap<SpellEffectAuthored>()
+
+/** The shared invocation editor, whose "Action used" a spell's casting effect leaves blank (D243). */
+const SPELL_INVOCATION_NODE_MAP = spellInvocation.define('spellInvocation', ({ map, cond }) => {
+  const { activation, savingThrow, ...rest } = INVOCATION_NODE_MAP.nodes as NodeMap<
+    SpellEffectAuthored['invocation']
+  >['nodes']
+  if (!activation || !savingThrow)
+    throw new Error('The invocation map has no activation or saving throw node.')
+  map
+    .merge(rest)
+    .set('activation', {
+      ...activation,
+      requiredIf: undefined,
+      description:
+        "Leave blank when this happens as the spell is cast: it then takes the spell's casting time. Set it only for something the caster does on a later turn."
+    })
+    .set('savingThrow', {
+      ...savingThrow,
+      requiredIf: cond.local().field(['triggerCode']).eq('SAVING_THROW')
+    })
 })
+
+const SPELL_EFFECT_NODE_MAP = spellEffect.define(
+  'spellEffect',
+  ({ map }) => {
+    const { invocation, paths, ...rest } =
+      EFFECT_NODE_MAP.nodes as NodeMap<SpellEffectAuthored>['nodes']
+    if (invocation?.kind !== 'GROUP' || invocation.groupKind !== 'OBJECT' || !paths)
+      throw new Error('The effect map has no invocation group or outcome paths.')
+    map
+      .merge(rest)
+      .set('invocation', { ...invocation, nodes: () => SPELL_INVOCATION_NODE_MAP })
+      // Every spell Effect has at least one outcome path.
+      .set('paths', { ...paths, requiredIf: true })
+  },
+  EFFECT_NODE_MAP.authoring
+)
 
 // Spell Node Map - Complete map with ALL SpellAuthored properties
 const spellNode = buildNodeMap<SpellAuthored>()
@@ -165,7 +233,7 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
     )
     .set(
       'effects',
-      groupArray(['effects'], 'Effects', () => EFFECT_NODE_MAP, {
+      groupArray(['effects'], 'Effects', () => SPELL_EFFECT_NODE_MAP, {
         section: SPELL_SECTIONS.effects,
         order: 10,
         presentation: 'branch',

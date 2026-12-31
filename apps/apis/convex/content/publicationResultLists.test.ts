@@ -7,6 +7,7 @@ import {
 } from '@artificer-toolkit/schema/api/authoredPublication'
 import { bard } from '@artificer-toolkit/source-data/srd/classes/bard.js'
 import { druid } from '@artificer-toolkit/source-data/srd/classes/druid.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { heatMetal } from '@artificer-toolkit/source-data/srd/spells/heat-metal.js'
 import { importedSubject, publicationFixture } from '../../tests/fixtures/publication'
 import { api } from '../_generated/api'
@@ -42,7 +43,7 @@ describe('a path with no result', () => {
           expectedDraftUpdatedAt: draft.updatedAt
         })
       )
-    const [effect, ...laterEffects] = heatMetal.effects ?? []
+    const [effect, ...laterEffects] = spellEffectsAsCast(heatMetal)
     if (!effect) throw new Error('SRD Heat Metal has no effect.')
     const [path, ...laterPaths] = effect.paths
     if (path?.selectionKind !== 'FIXED') throw new Error('SRD Heat Metal opens on a fixed path.')

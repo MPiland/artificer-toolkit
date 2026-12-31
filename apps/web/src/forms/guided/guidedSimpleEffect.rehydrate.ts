@@ -1,9 +1,9 @@
 import type {
   DurationAuthored,
-  EffectAuthored,
-  OutcomeAuthored
+  OutcomeAuthored,
+  SpellEffectAuthored
 } from '@artificer-toolkit/shared/authored'
-import { effectDtoSchema } from '@artificer-toolkit/schema/effects'
+import { effectDtoSchema, spellEffectDtoSchema } from '@artificer-toolkit/schema/effects'
 import type {
   GuidedEffectIds,
   GuidedSpellDraft,
@@ -11,16 +11,33 @@ import type {
 } from './guidedSimpleEffect.types'
 
 type RehydratedGuidedSpell = {
-  effect: EffectAuthored
+  effect: SpellEffectAuthored
   draft: GuidedSpellDraft
   ids: GuidedEffectIds
 }
 
+/** The answers behind the one effect Guided wrote, which uses one action. */
 export function rehydrateGuidedSpell(
   effects: readonly unknown[] | undefined,
   fallbackIds: GuidedEffectIds
 ): RehydratedGuidedSpell | null {
-  const effect = readGuidedSpellEffect(effects)
+  return rehydrate(effects, effectDtoSchema, fallbackIds)
+}
+
+/** The answers behind a spell's one Guided effect, which may leave its activation to the casting time (D243). */
+export function rehydrateGuidedCastingEffect(
+  effects: readonly unknown[] | undefined,
+  fallbackIds: GuidedEffectIds
+): RehydratedGuidedSpell | null {
+  return rehydrate(effects, spellEffectDtoSchema, fallbackIds)
+}
+
+function rehydrate(
+  effects: readonly unknown[] | undefined,
+  schema: typeof effectDtoSchema | typeof spellEffectDtoSchema,
+  fallbackIds: GuidedEffectIds
+): RehydratedGuidedSpell | null {
+  const effect = readGuidedSpellEffect(effects, schema)
   if (!effect) return null
 
   const path = effect.paths[0]
@@ -100,16 +117,19 @@ export function rehydrateGuidedSpell(
   }
 }
 
-function readGuidedSpellEffect(effects: readonly unknown[] | undefined): EffectAuthored | null {
+function readGuidedSpellEffect(
+  effects: readonly unknown[] | undefined,
+  schema: typeof effectDtoSchema | typeof spellEffectDtoSchema
+): SpellEffectAuthored | null {
   if (!effects || effects.length !== 1) return null
 
-  const parsed = effectDtoSchema.safeParse(effects[0])
+  const parsed = schema.safeParse(effects[0])
   if (!parsed.success) return null
 
   return isGuidedSpellEffect(parsed.data) ? parsed.data : null
 }
 
-function isGuidedSpellEffect(effect: EffectAuthored): boolean {
+function isGuidedSpellEffect(effect: SpellEffectAuthored): boolean {
   if (!hasOnlyKeys(effect, ['id', 'order', 'invocation', 'paths'])) return false
 
   const invocation = effect.invocation
@@ -126,7 +146,9 @@ function isGuidedSpellEffect(effect: EffectAuthored): boolean {
     return false
   }
   if (invocation.kind !== 'ACTION') return false
-  if (!hasActionActivation(invocation.activation)) return false
+  if (invocation.activation !== undefined && !hasActionActivation(invocation.activation)) {
+    return false
+  }
   if ('shape' in invocation) return false
 
   const rangeKind = invocation.range.rangeKind
@@ -157,7 +179,7 @@ function isGuidedSpellEffect(effect: EffectAuthored): boolean {
   if (invocation.triggerCode === 'SAVING_THROW') {
     if (
       !invocation.savingThrow ||
-      !hasOnlyKeys(invocation.savingThrow, ['id', 'dcMethod', 'ability']) ||
+      !hasOnlyKeys(invocation.savingThrow, ['id', 'dcMethod', 'abilityDefinitionId']) ||
       invocation.savingThrow.dcMethod !== 'SOURCE_SAVE_DC'
     ) {
       return false

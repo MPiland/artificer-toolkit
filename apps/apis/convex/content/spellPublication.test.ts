@@ -323,9 +323,9 @@ describe('native Spell publication', () => {
       level: fireball.level,
       magicSchoolId: fireball.magicSchoolId,
       magicSchoolLabel: 'Evocation',
-      castingTimeUnit: fireball.castingTime.unit,
-      castingTimeAmount: fireball.castingTime.amount
+      castingTimeUnit: 'ACTION'
     })
+    expect(items.find((item) => item.id === fireball.id)).not.toHaveProperty('castingTimeAmount')
     expect(items.map((item) => item.id)).toEqual(
       expect.arrayContaining([fireball.id, prismaticWall.id, draft.subjectId])
     )
@@ -701,21 +701,46 @@ describe('native Spell publication', () => {
       subjectId: draft.subjectId,
       systemId: draft.systemId,
       label: draft.label,
-      payload: {
-        ...copied,
-        // A reaction that names no trigger: the Encounter has nothing to offer the cast on.
-        effects: [
-          {
-            ...effect,
-            invocation: { ...effect!.invocation, activation: { code: 'REACTION', amount: 1 } }
-          }
-        ]
-      }
+      // A reaction whose effect names no trigger: the Encounter has nothing to offer the cast on.
+      payload: { ...copied, castingTime: { unit: 'REACTION' } }
     })
 
     const republished = await first.caller.mutation(publish, publicationInput(edited))
 
     expect(republished.subjectId).toBe(draft.subjectId)
     expect(republished.unautomatedEffects).toEqual([{ effectId: effect!.id, label: draft.label }])
+  }, 30_000)
+
+  it('refuses to publish a casting effect that states an activation other than the casting time (D243)', async () => {
+    const { first } = await fixture()
+    const draft = await copyDraft(first.caller)
+    const copied = spellAuthoredDtoSchema.parse(draft.payload)
+    const [effect] = copied.effects!
+    const withActivation = (code: 'ACTION' | 'BONUS_ACTION') =>
+      first.caller.mutation(api.content.drafts.save, {
+        subjectKind: 'SPELL',
+        subjectId: draft.subjectId,
+        systemId: draft.systemId,
+        label: draft.label,
+        payload: {
+          ...copied,
+          effects: [
+            { ...effect, invocation: { ...effect!.invocation, activation: { code, amount: 1 } } }
+          ]
+        }
+      })
+
+    await expect(
+      first.caller.mutation(publish, publicationInput(await withActivation('BONUS_ACTION')))
+    ).rejects.toThrow(
+      'Effect 1 happens as the spell is cast, so it uses its casting time (1 action). Clear its'
+    )
+
+    // Stating the casting time again says nothing new, so it publishes.
+    const restated = await first.caller.mutation(
+      publish,
+      publicationInput(await withActivation('ACTION'))
+    )
+    expect(restated.subjectId).toBe(draft.subjectId)
   }, 30_000)
 })

@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs'
 
+import {
+  spellAuthoredDtoSchema,
+  spellPublicationDtoSchema
+} from '@artificer-toolkit/schema/subjects/spell'
 import { ACTIVATION_CODE, CASTING_TIME_UNIT_CODE, RANGE_KIND } from '@artificer-toolkit/shared'
+import { compileSpell } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 
 import { srdSpells } from './spells/index.js'
@@ -20,29 +25,38 @@ const srdCastingTimeLines = lines.flatMap((line, index) => {
   return [{ name: lines[index - 2] ?? '', text: match[1] ?? '', range }]
 })
 
-/** Actions, bonus actions and reactions are authored as one round; longer times keep their unit. */
+/**
+ * The casting time as the line prints it: a number of minutes or hours, a reaction with the words
+ * that say when it can be taken, a bonus action, or an action. A line offering an action or a
+ * longer casting ("1 action or 8 hours") is an action.
+ */
 const expectedCastingTime = (text: string) => {
   const timed = /^(\d+) (minute|hour)s?\b/.exec(text)
-  return timed
-    ? {
-        unit: timed[2] === 'hour' ? CASTING_TIME_UNIT_CODE.HOUR : CASTING_TIME_UNIT_CODE.MINUTE,
-        amount: Number(timed[1])
-      }
-    : { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 }
+  if (timed)
+    return {
+      unit: timed[2] === 'hour' ? CASTING_TIME_UNIT_CODE.HOUR : CASTING_TIME_UNIT_CODE.MINUTE,
+      amount: Number(timed[1])
+    }
+  const reaction = /^1 reaction(?:, (.+))?$/.exec(text)
+  if (reaction)
+    return {
+      unit: CASTING_TIME_UNIT_CODE.REACTION,
+      ...(reaction[1] ? { reactionText: reaction[1] } : {})
+    }
+  return {
+    unit: /^1 bonus action$/.test(text)
+      ? CASTING_TIME_UNIT_CODE.BONUS_ACTION
+      : CASTING_TIME_UNIT_CODE.ACTION
+  }
 }
 
-/** What casting costs on the turn: a bonus action or a reaction when the line says so, else an action. */
-const expectedActivation = (text: string) =>
-  /\bbonus action\b/.test(text)
-    ? ACTIVATION_CODE.BONUS_ACTION
-    : /\breaction\b/.test(text)
-      ? ACTIVATION_CODE.REACTION
-      : ACTIVATION_CODE.ACTION
-
-/** Spells whose casting effect cannot yet cost what the SRD prints, each with its reason. */
-const ACTIVATION_EXCEPTIONS: Record<string, string> = {
-  'Hellish Rebuke':
-    'Prints a reaction to being damaged by a creature seen within 60 feet. No reaction trigger answers damage from any source: DAMAGE_TAKEN names damage types and answers only an attack hit, and ATTACK_RESOLVED_ON_SELF answers only attacks.'
+/** What casting costs on the turn: the stated action, bonus action or reaction; a longer casting is an action. */
+const ACTIVATION_BY_CASTING_TIME_UNIT = {
+  [CASTING_TIME_UNIT_CODE.ACTION]: ACTIVATION_CODE.ACTION,
+  [CASTING_TIME_UNIT_CODE.BONUS_ACTION]: ACTIVATION_CODE.BONUS_ACTION,
+  [CASTING_TIME_UNIT_CODE.REACTION]: ACTIVATION_CODE.REACTION,
+  [CASTING_TIME_UNIT_CODE.MINUTE]: ACTIVATION_CODE.ACTION,
+  [CASTING_TIME_UNIT_CODE.HOUR]: ACTIVATION_CODE.ACTION
 }
 
 /** Spells printed with a Range of Self whose caster-only casting effect keeps a distance, each with its reason. */
@@ -77,16 +91,102 @@ describe('SRD spell casting times', () => {
     expect(spell?.castingTime).toEqual(expectedCastingTime(text))
   })
 
-  // Only the casting effect: a later effect (the attack a conjured blade makes) costs its own action.
-  it.each(srdCastingTimeLines.filter(({ name }) => !(name in ACTIVATION_EXCEPTIONS)))(
-    '$name costs what the SRD line "$text" says to cast',
-    ({ name, text }) => {
-      const [casting] =
-        srdSpells.find((candidate) => normalize(candidate.label) === normalize(name))?.effects ?? []
-      if (casting?.invocation.kind !== 'ACTION') return
-      expect(casting.invocation.activation?.code).toBe(expectedActivation(text))
+  // Only the casting effects: a later effect (the attack a conjured blade makes) costs its own action.
+  it.each(srdSpells)('$label costs its stated casting time to cast', (spell) => {
+    for (const { invocation } of compileSpell(spell).effects ?? []) {
+      if (invocation.kind !== 'ACTION') continue
+      expect(invocation.activation).toEqual({
+        code: ACTIVATION_BY_CASTING_TIME_UNIT[spell.castingTime.unit],
+        amount: 1
+      })
     }
-  )
+  })
+
+  // A casting effect inherits the spell's casting time (D243); only an effect used later states its own.
+  it.each(srdSpells)('$label states an activation only on an effect used later', (spell) => {
+    const castingEffectIds = new Set(compileSpell(spell).effects?.map(({ id }) => id))
+    for (const { id, invocation } of spell.effects ?? []) {
+      if (invocation.kind !== 'ACTION') continue
+      expect(invocation.activation === undefined, `effect ${id}`).toBe(castingEffectIds.has(id))
+    }
+  })
+
+  describe('an activation a casting effect states (D243)', () => {
+    const named = (label: string) => {
+      const spell = srdSpells.find((candidate) => candidate.label === label)
+      if (!spell?.effects?.[0]) throw new Error(`SRD spell ${label} has no effect.`)
+      return spell
+    }
+    /** The spell with its first Effect stating this activation. */
+    const stating = (label: string, code: 'ACTION' | 'BONUS_ACTION') => {
+      const spell = named(label)
+      const [casting, ...later] = spell.effects ?? []
+      return {
+        ...spell,
+        effects: [
+          { ...casting, invocation: { ...casting?.invocation, activation: { code, amount: 1 } } },
+          ...later
+        ]
+      }
+    }
+    const issues = (result: ReturnType<typeof spellPublicationDtoSchema.safeParse>) =>
+      result.success ? [] : result.error.issues.map(({ path, message }) => ({ path, message }))
+
+    it('is refused at publication when it differs from the casting time, in words that say what to do', () => {
+      expect(
+        issues(spellPublicationDtoSchema.safeParse(stating('Healing Word', 'ACTION')))
+      ).toEqual([
+        {
+          path: ['effects', 0, 'invocation', 'activation'],
+          message:
+            'Effect 1 happens as the spell is cast, so it uses its casting time (1 bonus action). Clear its "Action used". If it is used on a later turn, link it from the effect that starts the spell.'
+        }
+      ])
+    })
+
+    it('stays readable in a stored spell when it differs', () => {
+      expect(spellAuthoredDtoSchema.safeParse(stating('Healing Word', 'ACTION')).success).toBe(true)
+    })
+
+    it('is published when it repeats the casting time', () => {
+      expect(
+        spellPublicationDtoSchema.safeParse(stating('Healing Word', 'BONUS_ACTION')).success
+      ).toBe(true)
+    })
+
+    it('is refused on a spell that takes minutes when it is not the action that begins the casting', () => {
+      const result = spellPublicationDtoSchema.safeParse(stating('Alarm', 'BONUS_ACTION'))
+      expect(issues(result).map(({ path }) => path)).toEqual([
+        ['effects', 0, 'invocation', 'activation']
+      ])
+      expect(spellPublicationDtoSchema.safeParse(stating('Alarm', 'ACTION')).success).toBe(true)
+    })
+
+    it('is published on an effect an offer names, which the caster uses on a later turn', () => {
+      const spiritualWeapon = named('Spiritual Weapon')
+      expect(spiritualWeapon.castingTime).toEqual({ unit: 'BONUS_ACTION' })
+      expect(
+        spiritualWeapon.effects?.map(({ invocation }) =>
+          invocation.kind === 'ACTION' ? invocation.activation : undefined
+        )
+      ).toEqual([undefined, { code: 'BONUS_ACTION', amount: 1 }])
+      expect(spellPublicationDtoSchema.safeParse(spiritualWeapon).success).toBe(true)
+    })
+
+    it('is required of a reaction-trigger effect unless the spell is cast as a reaction', () => {
+      const shield = named('Shield')
+      expect(spellAuthoredDtoSchema.safeParse(shield).success).toBe(true)
+      const result = spellAuthoredDtoSchema.safeParse({
+        ...shield,
+        castingTime: { unit: 'ACTION' }
+      })
+      expect(issues(result)[0]).toEqual({
+        path: ['effects', 0, 'invocation', 'reactionTrigger'],
+        message:
+          "Effect 1 answers a reaction trigger, so the spell is cast as a reaction. Set the spell's casting time to Reaction, or remove the effect's reaction trigger."
+      })
+    })
+  })
 
   it('reads the printed Range of the spells cast on their caster', () => {
     expect(srdSelfRangeLines.length).toBeGreaterThan(50)
@@ -107,13 +207,5 @@ describe('SRD spell casting times', () => {
     expect(srdSelfRangeLines.map((entry) => entry.name)).toContain(name)
     expect(casterOnlyRange(name)).not.toBe(RANGE_KIND.SELF)
     expect(casterOnlyRange(name)).toBeDefined()
-  })
-
-  it.each(Object.keys(ACTIVATION_EXCEPTIONS))('%s is still an exception', (name) => {
-    const line = srdCastingTimeLines.find((entry) => entry.name === name)
-    const [casting] = srdSpells.find((spell) => spell.label === name)?.effects ?? []
-    if (!line || casting?.invocation.kind !== 'ACTION')
-      throw new Error(`${name} has no casting action.`)
-    expect(casting.invocation.activation?.code).not.toBe(expectedActivation(line.text))
   })
 })

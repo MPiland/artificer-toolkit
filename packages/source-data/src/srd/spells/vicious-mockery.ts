@@ -1,7 +1,6 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import {
   ATTACK_DOMAIN_CODE,
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
   PATH_GROUP_TYPE,
@@ -32,7 +31,7 @@ export const viciousMockery: SpellAuthored = {
   label: 'Vicious Mockery',
   description:
     "<p>You unleash a string of insults laced with subtle enchantments at a creature you can see within range. If the target can hear you (though it need not understand you), it must succeed on a Wisdom saving throw or take 1d4 psychic damage and have disadvantage on the next attack roll it makes before the end of its next turn. This spell's damage increases by 1d4 when you reach 5th level (2d4), 11th level (3d4), and 17th level (4d4).</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 0,
   classIds: [CLASS_IDS.BARD],
   components: [SPELL_COMPONENT.VERBAL],
@@ -48,10 +47,6 @@ export const viciousMockery: SpellAuthored = {
           id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x211, 1),
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.VICIOUS_MOCKERY, 0x212, 1),

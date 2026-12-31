@@ -506,7 +506,7 @@ export function buildMovementTarget<
               decisions: [],
               compiledActionEntryPoints: [],
               magicSchoolIdBySpellId: new Map(),
-              componentsLabelBySpellId: new Map(),
+              shownBySpellId: new Map(),
               unavailable: []
             }
           : null

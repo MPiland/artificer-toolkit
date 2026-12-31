@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 import {
   SRD_CONDITION_TYPES,
@@ -38,7 +38,8 @@ const FEET_GRID: SceneGrid = {
 }
 
 const spellEffect = (label: string) => {
-  const effect = srdSpells.find((spell) => spell.label === label)?.effects?.[0]
+  const spell = srdSpells.find((candidate) => candidate.label === label)
+  const [effect] = spell ? spellEffectsAsCast(spell) : []
   if (!effect) throw new Error(`${label} has no effect`)
   return effect
 }
@@ -658,7 +659,7 @@ describe('chosen-creature spells in the SRD corpus (SPELLS-26.1)', () => {
     }
   }
   const capped = srdSpells.flatMap((spell) =>
-    (spell.effects ?? []).flatMap((effect) => {
+    spellEffectsAsCast(spell).flatMap((effect) => {
       const { targeting } = effect.invocation
       return targeting?.selectionKind === 'CHOSEN_CREATURES' &&
         (targeting.maxTargets !== undefined || targeting.maxTargetsScaling !== undefined)

@@ -242,6 +242,7 @@ export async function evaluateNativeLiveActionEconomy(input: {
           actor: prepared.actor,
           state: input.state,
           activation: { code: activation.code, amount: activation.amount },
+          castingTimeUnit: prepared.source.candidate.castingTimeUnit,
           cantrip: prepared.source.candidate.spellLevel === 0
         })
       : null

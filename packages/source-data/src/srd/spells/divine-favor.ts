@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   AUTHORING_SELECTION_KIND,
   CASTING_TIME_UNIT_CODE,
@@ -36,7 +35,7 @@ export const divineFavor: SpellAuthored = {
   label: 'Divine Favor',
   description:
     '<p>Your prayer empowers you with divine radiance. Until the spell ends, your weapon attacks deal an extra 1d4 radiant damage on a hit.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.BONUS_ACTION },
   level: 1,
   classIds: [CLASS_IDS.PALADIN],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -49,10 +48,6 @@ export const divineFavor: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.DIVINE_FAVOR, 0x211, 1),
           rangeKind: RANGE_KIND.SELF

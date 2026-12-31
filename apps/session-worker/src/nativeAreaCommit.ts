@@ -16,6 +16,7 @@ import type {
   LiveSessionEncounterRulesRequest
 } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
 import { type EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
+import { damageRowHits } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { encounterAreaLegendaryResistanceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaLegendaryResistance'
 import {
@@ -35,6 +36,7 @@ import type { EncounterActorFormCreature } from '@artificer-toolkit/rules-runtim
 import { snapshotCreatureTypeId } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { passedHeldWard } from '@artificer-toolkit/rules-runtime/encounterWardImmunity'
 import { executeEncounterActorsAction } from '@artificer-toolkit/rules-runtime/encounterActorsActionExecution'
+import { isHitPath } from '@artificer-toolkit/rules-runtime/encounterActionExecution'
 import { buildEncounterLostRayStoredExecution } from '@artificer-toolkit/rules-runtime/encounterActionReceipt'
 import { preparedCastsSpell } from '@artificer-toolkit/rules-runtime/encounterPreparedSpellCast'
 import {
@@ -55,6 +57,7 @@ import {
   type AreaReach,
   type MovementTargets,
   prepareCasterActionOnTarget,
+  reachCastPause,
   reachRuleOverrides
 } from './nativeAreaPreparation.js'
 import {
@@ -215,6 +218,8 @@ export async function completeAreaCommit(args: {
   caster: EncounterRunActorState
   occurredAt: string
   movementTargets: ReadonlyMap<string, MovementTargets>
+  /** The Scene the cast was aimed on, where the reactions to what it did read range and sight. */
+  scene: AreaReach['scene']
   kept: readonly { actor: EncounterRunActorState; target: { prepared: AreaPrepared } }[]
   /**
    * Every caught entry in its sealed order, when a ray was lost at its creature's incoming gate: `kept`
@@ -262,6 +267,7 @@ export async function completeAreaCommit(args: {
     caster,
     occurredAt,
     movementTargets,
+    scene,
     kept: caughtKept,
     lead,
     ruleOverrides,
@@ -477,7 +483,39 @@ export async function completeAreaCommit(args: {
     maintainedState,
     zoneMaintenanceTransition
   })
-  return { ...commit, lostRays }
+  // What each creature the cast attacked or damaged may react with now it has settled (D219): one
+  // offer a creature, however many of the cast's rays, darts or collisions reached it.
+  const reactionOffers = await reachCastPause(
+    { ...input, command },
+    {
+      reach: { scene, movementTargets },
+      lead,
+      chosenActorIds: null,
+      occurrenceId: areaOccurrenceId,
+      occurredAt,
+      answer: null
+    }
+  ).planResolvedOffers(
+    [...new Map(kept.map(({ actor }) => [actor.id, actor])).values()].map((actor) => ({
+      actor,
+      // Only the cast's own entries are attack rolls; a collision's is a save.
+      hits: lead.makesAttackRoll
+        ? outcomes.children
+            .slice(0, caughtKept.length)
+            .flatMap((child) =>
+              child.actorId === actor.id ? [isHitPath(child.complete.d20?.resultPath)] : []
+            )
+        : [],
+      damaged: outcomes.children.some(
+        (child) =>
+          child.actorId === actor.id &&
+          child.mechanics.mechanics.receiptApplications.some(
+            (application) => application.kind === 'DAMAGE' && damageRowHits(application)
+          )
+      )
+    }))
+  )
+  return { ...commit, lostRays, reactionOffers }
 }
 
 /** The completed area and its per-creature child contracts the room persists in one transaction. */
@@ -527,6 +565,7 @@ export function buildNativeLiveEncounterAreaCommitInput(
     itemConsumption: plan.itemConsumption,
     spellConsumption: plan.spellConsumption,
     consumedGrants: plan.consumedGrants,
+    reactionOffers: plan.reactionOffers,
     label: plan.label,
     ruleOverrides: plan.ruleOverrides,
     concentration: plan.concentration.completed,

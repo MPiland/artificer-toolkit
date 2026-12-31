@@ -3549,10 +3549,10 @@ export declare const api: {
               attributes?: Array<
                 "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
               >;
-              castingTime?: {
-                amount: number;
-                unit: "ROUND" | "MINUTE" | "HOUR";
-              };
+              castingTime?:
+                | { unit: "ACTION" | "BONUS_ACTION" }
+                | { reactionText?: string; unit: "REACTION" }
+                | { amount: number; unit: "MINUTE" | "HOUR" };
               components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
               description?: string;
               id: string;
@@ -9407,7 +9407,8 @@ export declare const api: {
           page: Array<{
             activeUpdatedAt: string;
             castingTimeAmount?: number;
-            castingTimeUnit?: "ROUND" | "MINUTE" | "HOUR";
+            castingTimeUnit?:
+              "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
             category?: string;
             classIds?: Array<string>;
             classLabels?: Array<string>;
@@ -11055,7 +11056,8 @@ export declare const api: {
           page: Array<{
             activeUpdatedAt: string;
             castingTimeAmount?: number;
-            castingTimeUnit?: "ROUND" | "MINUTE" | "HOUR";
+            castingTimeUnit?:
+              "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
             category?: string;
             classIds?: Array<string>;
             classLabels?: Array<string>;
@@ -18604,10 +18606,10 @@ export declare const api: {
               attributes?: Array<
                 "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
               >;
-              castingTime?: {
-                amount: number;
-                unit: "ROUND" | "MINUTE" | "HOUR";
-              };
+              castingTime?:
+                | { unit: "ACTION" | "BONUS_ACTION" }
+                | { reactionText?: string; unit: "REACTION" }
+                | { amount: number; unit: "MINUTE" | "HOUR" };
               components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
               description?: string;
               id: string;
@@ -20929,10 +20931,10 @@ export declare const api: {
                   attributes?: Array<
                     "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
                   >;
-                  castingTime?: {
-                    amount: number;
-                    unit: "ROUND" | "MINUTE" | "HOUR";
-                  };
+                  castingTime?:
+                    | { unit: "ACTION" | "BONUS_ACTION" }
+                    | { reactionText?: string; unit: "REACTION" }
+                    | { amount: number; unit: "MINUTE" | "HOUR" };
                   components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
                   description?: string;
                   id: string;
@@ -21403,10 +21405,10 @@ export declare const api: {
                   attributes?: Array<
                     "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
                   >;
-                  castingTime?: {
-                    amount: number;
-                    unit: "ROUND" | "MINUTE" | "HOUR";
-                  };
+                  castingTime?:
+                    | { unit: "ACTION" | "BONUS_ACTION" }
+                    | { reactionText?: string; unit: "REACTION" }
+                    | { amount: number; unit: "MINUTE" | "HOUR" };
                   components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
                   description?: string;
                   id: string;
@@ -27829,6 +27831,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -31518,6 +31525,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -37725,6 +37737,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -41350,6 +41367,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -47628,6 +47650,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -51253,6 +51280,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -57678,6 +57710,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -61367,6 +61404,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -67574,6 +67616,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -71199,6 +71246,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -77477,6 +77529,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -81102,6 +81159,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -87536,6 +87598,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -91225,6 +91292,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -97432,6 +97504,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -101057,6 +101134,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -107335,6 +107417,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -110960,6 +111047,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -117385,6 +117477,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -121074,6 +121171,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -127281,6 +127383,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -130906,6 +131013,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -137184,6 +137296,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -140809,6 +140926,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -147269,6 +147391,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -150958,6 +151085,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -157165,6 +157297,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -160790,6 +160927,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -167068,6 +167210,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -170693,6 +170840,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -177118,6 +177270,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -180807,6 +180964,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -187014,6 +187176,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -190639,6 +190806,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -196917,6 +197089,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -200542,6 +200719,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -206954,6 +207136,11 @@ export declare const api: {
                                     kind: "ATTACK_RESOLVED_ON_SELF";
                                     outcome: "HIT" | "MISS" | "ANY";
                                     requiresSight?: boolean;
+                                  }
+                                | {
+                                    damagerWithinFeet?: number;
+                                    kind: "DAMAGED_BY_CREATURE";
+                                    requiresSight?: boolean;
                                   };
                               resourceUse?: { chargeId: string; cost: number };
                               ridesFeatureId?: never;
@@ -210627,6 +210814,11 @@ export declare const api: {
                                     attackerWithinFeet?: number;
                                     kind: "ATTACK_RESOLVED_ON_SELF";
                                     outcome: "HIT" | "MISS" | "ANY";
+                                    requiresSight?: boolean;
+                                  }
+                                | {
+                                    damagerWithinFeet?: number;
+                                    kind: "DAMAGED_BY_CREATURE";
                                     requiresSight?: boolean;
                                   };
                               resourceUse?: { chargeId: string; cost: number };
@@ -216751,6 +216943,11 @@ export declare const api: {
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
+                            }
+                          | {
+                              damagerWithinFeet?: number;
+                              kind: "DAMAGED_BY_CREATURE";
+                              requiresSight?: boolean;
                             };
                         resourceUse?: { chargeId: string; cost: number };
                         ridesFeatureId?: never;
@@ -220327,6 +220524,11 @@ export declare const api: {
                               attackerWithinFeet?: number;
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
+                              requiresSight?: boolean;
+                            }
+                          | {
+                              damagerWithinFeet?: number;
+                              kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
                         resourceUse?: { chargeId: string; cost: number };
@@ -226523,6 +226725,11 @@ export declare const api: {
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
+                            }
+                          | {
+                              damagerWithinFeet?: number;
+                              kind: "DAMAGED_BY_CREATURE";
+                              requiresSight?: boolean;
                             };
                         resourceUse?: { chargeId: string; cost: number };
                         ridesFeatureId?: never;
@@ -230099,6 +230306,11 @@ export declare const api: {
                               attackerWithinFeet?: number;
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
+                              requiresSight?: boolean;
+                            }
+                          | {
+                              damagerWithinFeet?: number;
+                              kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
                         resourceUse?: { chargeId: string; cost: number };
@@ -236518,6 +236730,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -240207,6 +240424,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -246414,6 +246636,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -250039,6 +250266,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -256317,6 +256549,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -259942,6 +260179,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -266367,6 +266609,11 @@ export declare const api: {
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
+                                      requiresSight?: boolean;
                                     };
                                 resourceUse?: {
                                   chargeId: string;
@@ -270056,6 +270303,11 @@ export declare const api: {
                                       attackerWithinFeet?: number;
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
+                                      requiresSight?: boolean;
+                                    }
+                                  | {
+                                      damagerWithinFeet?: number;
+                                      kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
                                 resourceUse?: {
@@ -276263,6 +276515,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -279888,6 +280145,11 @@ export declare const api: {
                                 attackerWithinFeet?: number;
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
+                                requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
@@ -286166,6 +286428,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -289792,6 +290059,11 @@ export declare const api: {
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
+                              }
+                            | {
+                                damagerWithinFeet?: number;
+                                kind: "DAMAGED_BY_CREATURE";
+                                requiresSight?: boolean;
                               };
                           resourceUse?: { chargeId: string; cost: number };
                           ridesFeatureId?: never;
@@ -292055,6 +292327,10 @@ export declare const api: {
                   "SAVE_AUTO_SUCCESS" | "SAVE_DISADVANTAGE" | "EXTRA_TARGET";
               };
             }>;
+            castingTime?:
+              | { unit: "ACTION" | "BONUS_ACTION" }
+              | { reactionText?: string; unit: "REACTION" }
+              | { amount: number; unit: "MINUTE" | "HOUR" };
             chosenSpend?: { max: number; unitCost: number };
             componentsLabel?: string;
             damageLabel?: string;
@@ -293846,6 +294122,10 @@ export declare const api: {
                   "SAVE_AUTO_SUCCESS" | "SAVE_DISADVANTAGE" | "EXTRA_TARGET";
               };
             }>;
+            castingTime?:
+              | { unit: "ACTION" | "BONUS_ACTION" }
+              | { reactionText?: string; unit: "REACTION" }
+              | { amount: number; unit: "MINUTE" | "HOUR" };
             chosenSpend?: { max: number; unitCost: number };
             componentsLabel?: string;
             damageLabel?: string;
@@ -309626,9 +309906,29 @@ export declare const internal: {
         "internal",
         { cursor: string | null; store: number; write: boolean },
         {
+          castingTimes: Array<{
+            castingTime: string;
+            id: string;
+            label: string;
+            reason:
+              | "CASTING_EFFECT"
+              | "NO_CASTING_EFFECT"
+              | "FREE_CASTING_EFFECT"
+              | "SEVERAL_ROUNDS";
+            rounds: number;
+            table: string;
+          }>;
           converted: number;
           current: number;
           cursor: string | null;
+          keptActivations: Array<{
+            activation: string;
+            castingTime: string;
+            effect: number;
+            id: string;
+            label: string;
+            table: string;
+          }>;
           refusals: Array<{ id: string; reason: string; table: string }>;
           unconverted: number;
         }
@@ -309638,6 +309938,28 @@ export declare const internal: {
         "internal",
         { dryRun: boolean },
         {
+          castingTimeCount: number;
+          castingTimes: Array<{
+            castingTime: string;
+            id: string;
+            label: string;
+            reason:
+              | "CASTING_EFFECT"
+              | "NO_CASTING_EFFECT"
+              | "FREE_CASTING_EFFECT"
+              | "SEVERAL_ROUNDS";
+            rounds: number;
+            table: string;
+          }>;
+          keptActivationCount: number;
+          keptActivations: Array<{
+            activation: string;
+            castingTime: string;
+            effect: number;
+            id: string;
+            label: string;
+            table: string;
+          }>;
           refusalCount: number;
           refusals: Array<{ id: string; reason: string; table: string }>;
           stores: Array<{

@@ -1,9 +1,10 @@
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import { criticalHitThresholdGrants } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { divineFavor } from '@artificer-toolkit/source-data/srd/spells/divine-favor.js'
 
 /** Divine Favor's authored effect, whose grant adds a 1d4 radiant die to melee and ranged hits. */
-export const DIVINE_FAVOR_EFFECT = divineFavor.effects?.[0] as EffectAuthored
+export const DIVINE_FAVOR_EFFECT = spellEffectsAsCast(divineFavor)[0] as EffectAuthored
 
 /**
  * Divine Favor's effect with `threshold` also granted for melee, ranged and unarmed attacks: a

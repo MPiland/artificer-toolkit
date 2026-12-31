@@ -122,6 +122,37 @@ export async function queueReactionOffer(
   )
 }
 
+/**
+ * Queues the reaction offers a committed action planned (D219), behind its own decisions: each is
+ * that command's own, against its source, for another actor of the Run.
+ */
+export async function queueCommittedReactionOffers(
+  ctx: EncounterWriteContext,
+  input: {
+    /** The Run as the action's commit leaves it. */
+    state: EncounterRunState
+    offers: readonly ServerRuleExecutionPendingSnapshotDto[]
+    commandId: string
+    occurrenceId: string
+    sourceActorId: string
+    actorIds: readonly string[]
+    now: string
+  }
+) {
+  for (const offer of input.offers) {
+    const context = offer.applicationContext
+    if (
+      context.kind !== 'ENCOUNTER_REACTION_OFFER' ||
+      context.parentCommandId !== input.commandId ||
+      context.parentOccurrenceId !== input.occurrenceId ||
+      context.attackerActorId !== input.sourceActorId ||
+      !input.actorIds.includes(context.reactorActorId)
+    )
+      throw new Error('Reaction offer scope mismatch.')
+    await queueReactionOffer(ctx, input.state, offer, input.now)
+  }
+}
+
 /** The Run's queued offers, the earliest attack first and its reactors in actor-id order. */
 async function readQueuedReactionOffers(ctx: EncounterReadContext, encounterId: string) {
   const queued = await ctx.db

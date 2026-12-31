@@ -57,6 +57,8 @@ export interface EncounterFeatureActionCapabilityDescriptor extends EffectAction
    * pool, whose id keys its used count; null for an action that spends neither.
    */
   spellSlotUse: { ownerFeatureId: string; slotKey: string; spellId: string } | null
+  /** The casting time the pinned Spell states (D243), on a cast of one; shown, never enforced. */
+  castingTime?: CompiledSpell['castingTime']
   /** Exact held Equipment source backing this Feature action, when authored. */
   equipmentBinding?: {
     loadoutEntryId: string
@@ -483,6 +485,7 @@ interface CreatureSpellCastAction {
   spellSlotUse: EncounterFeatureActionCapabilityDescriptor['spellSlotUse']
   attackMechanic: EncounterFeatureActionCapabilityDescriptor['attackMechanic']
   spellSaveDc: number | null
+  castingTime: CompiledSpell['castingTime']
 }
 
 /**
@@ -531,7 +534,7 @@ function creatureSpellCastActions(input: {
     const castAction = (
       action: Omit<
         CreatureSpellCastAction,
-        'castLevel' | 'spellSlotUse' | 'attackMechanic' | 'spellSaveDc'
+        'castLevel' | 'spellSlotUse' | 'attackMechanic' | 'spellSaveDc' | 'castingTime'
       >
     ) => {
       const { invocation } = action.compiledEffect
@@ -559,7 +562,8 @@ function creatureSpellCastActions(input: {
                 rollMode: 'NORMAL',
                 definitionChecksum: null
               },
-        spellSaveDc: spellcasting?.saveDc ?? null
+        spellSaveDc: spellcasting?.saveDc ?? null,
+        castingTime: spell.castingTime
       }
     }
     return [
@@ -1177,6 +1181,7 @@ export function discoverUncompiledEncounterFeatureActions(input: {
       equipmentBinding: null,
       attackMechanic: action.attackMechanic,
       spellSaveDc: action.spellSaveDc,
+      ...(action.castingTime && { castingTime: action.castingTime }),
       ...provenance
     })
   }

@@ -24,7 +24,7 @@ export const entangle: SpellAuthored = {
   label: 'Entangle',
   description:
     '<p>Grasping weeds and vines sprout from the ground in a 20-foot square starting from a point within range. For the duration, these plants turn the ground in the area into difficult terrain. A creature in the area when you cast the spell must succeed on a Strength saving throw or be restrained by the entangling plants until the spell ends. A creature restrained by the plants can use its action to make a Strength check against your spell save DC. On a success, it frees itself. When the spell ends, the conjured plants wilt away.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 1,
   classIds: [CLASS_IDS.DRUID],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -43,10 +43,6 @@ export const entangle: SpellAuthored = {
           id: spellChildId(SPELL_IDS.ENTANGLE, 0x230, 1),
           dcMethod: 'SOURCE_SAVE_DC' as const,
           abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.ENTANGLE, 0x211, 1),

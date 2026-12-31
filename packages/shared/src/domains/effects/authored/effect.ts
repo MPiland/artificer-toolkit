@@ -213,6 +213,17 @@ export type ReactionAttackResolvedOnSelfTriggerBindingAuthored = {
   attackerSize?: SizeRangeAuthored
 }
 
+/**
+ * A creature's action damaged the reactor; the reaction answers that creature. `requiresSight`
+ * needs a damaging creature the reactor sees, `damagerWithinFeet` one within that many feet of the
+ * reactor.
+ */
+export type ReactionDamagedByCreatureTriggerBindingAuthored = {
+  kind: 'DAMAGED_BY_CREATURE'
+  requiresSight?: boolean
+  damagerWithinFeet?: number
+}
+
 export type ReactionTriggerBindingAuthored =
   | ReactionMovementTriggerBindingAuthored
   | ReactionAttackRollByOtherTriggerBindingAuthored
@@ -221,6 +232,7 @@ export type ReactionTriggerBindingAuthored =
   | ReactionAttackedSelfTriggerBindingAuthored
   | ReactionSpellCastTriggerBindingAuthored
   | ReactionDamageTakenTriggerBindingAuthored
+  | ReactionDamagedByCreatureTriggerBindingAuthored
   | ReactionTargetedSelfTriggerBindingAuthored
 
 type ReactionActivationAuthored = {

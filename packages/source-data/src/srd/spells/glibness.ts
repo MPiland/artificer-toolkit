@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   GRANT_KIND,
   MODIFIER_KIND,
@@ -32,7 +31,7 @@ export const glibness: SpellAuthored = {
   label: 'Glibness',
   description:
     '<p>Until the spell ends, when you make a Charisma check, you can replace the number you roll with a 15. Additionally, no matter what you say, magic that would determine if you are telling the truth indicates that you are being truthful.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 8,
   classIds: [CLASS_IDS.BARD, CLASS_IDS.WARLOCK],
   components: [SPELL_COMPONENT.VERBAL],
@@ -44,10 +43,6 @@ export const glibness: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.GLIBNESS, 0x211, 1),
           rangeKind: RANGE_KIND.SELF

@@ -392,6 +392,11 @@ export const identityFields = style({
 
 export const full = style({ '@layer': { [app]: { gridColumn: '1 / -1' } } })
 
+/** Keeps a follow-up field under the second-column field it qualifies; narrow screens stack. */
+export const identitySecondColumn = style({
+  '@layer': { [app]: { '@media': { '(min-width: 761px)': { gridColumn: '2' } } } }
+})
+
 export const navigation = style({
   '@layer': {
     [app]: {

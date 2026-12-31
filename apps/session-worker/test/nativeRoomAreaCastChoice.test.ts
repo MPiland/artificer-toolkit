@@ -3,6 +3,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { antipathySympathy } from '@artificer-toolkit/source-data/srd/spells/antipathy-sympathy.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -47,7 +48,7 @@ function castRoom() {
 
 /** The authored option `label` of the spell's pick, with the ruling its outcome lands. */
 function authoredOption(label: string) {
-  const path = antipathySympathy.effects?.[0]?.paths[0]
+  const path = spellEffectsAsCast(antipathySympathy)[0]?.paths[0]
   if (path?.selectionKind !== 'CHOICE') throw new Error('The spell offers a pick.')
   const option = path.results.find((each) => each.label === label)
   const outcome = option?.resultBlocks[0]!.outcomes[0]

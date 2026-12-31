@@ -5,6 +5,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import type { ScenePoint } from '@artificer-toolkit/shared/vtt'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { mirrorImage } from '@artificer-toolkit/source-data/srd/spells/mirror-image.js'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -32,7 +33,7 @@ const WOLF_START: ScenePoint = { x: 150, y: 150 }
 /** A d20 face that hits a decoy's armor class and the Wolf's alike. */
 const HITS = 18
 
-const [mirrorImageEffect] = mirrorImage.effects ?? []
+const [mirrorImageEffect] = spellEffectsAsCast(mirrorImage)
 
 afterEach(() => {
   closeTrackedSockets()

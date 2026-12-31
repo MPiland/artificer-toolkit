@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
   PATH_GROUP_TYPE,
@@ -28,7 +27,7 @@ export const shieldOfFaith: SpellAuthored = {
   label: 'Shield of Faith',
   description:
     '<p>A shimmering field appears and surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.BONUS_ACTION },
   level: 1,
   classIds: [CLASS_IDS.CLERIC, CLASS_IDS.PALADIN],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC, SPELL_COMPONENT.MATERIAL],
@@ -42,10 +41,6 @@ export const shieldOfFaith: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.SHIELD_OF_FAITH, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

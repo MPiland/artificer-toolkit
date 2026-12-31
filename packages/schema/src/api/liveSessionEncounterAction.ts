@@ -213,8 +213,9 @@ export type LiveSessionEncounterActionCommitInput = Omit<
   /** The spell's per-effect ability checks, pending on the caster's d20 under this cast's root (D182a). */
   spellCheck?: z.infer<typeof serverRuleExecutionPendingSnapshotDtoSchema>
   /**
-   * The reactions this attack offers other creatures once it has resolved (D219), one offer for each
-   * reactor: its commit stores them queued, and the room raises them one at a time afterwards.
+   * The reactions this action offers the creatures it attacked or damaged once it has resolved
+   * (D219), one offer for each reactor: its commit stores them queued, and the room raises them one
+   * at a time afterwards.
    */
   reactionOffers: z.infer<typeof serverRuleExecutionPendingSnapshotDtoSchema>[]
   /** The attacker's grants this attack roll used up; its commit deletes them, its undo restores them. */
@@ -411,7 +412,7 @@ export const liveSessionSummonedTokenSchema: z.ZodMiniType<LiveSessionSummonedTo
  */
 export type LiveSessionEncounterAreaCommitInput = Omit<
   LiveSessionEncounterActionCommitInput,
-  'execution' | 'createdEffects' | 'cleaving' | 'reactionOffers' | 'spentUseGrants'
+  'execution' | 'createdEffects' | 'cleaving' | 'spentUseGrants'
 > & {
   execution: z.infer<typeof storedRuleExecutionResultDtoSchema>
   targets: {
@@ -485,6 +486,9 @@ export const liveSessionEncounterAreaCommitInputSchema: z.ZodMiniType<LiveSessio
         .check(z.maxLength(MAX_ZONE_LAYERS + 1)),
       zoneSourceGrant: z.nullable(activeRuleEffectRecordSchema),
       summonedTokens: z.array(liveSessionSummonedTokenSchema).check(z.maxLength(1)),
+      reactionOffers: z
+        .array(serverRuleExecutionPendingSnapshotDtoSchema)
+        .check(z.maxLength(MAX_ENCOUNTER_ACTORS)),
       rules: encounterActorRuleOutputSchema,
       resourceConsumption: z.nullable(liveSessionCharacterResourceConsumptionSchema),
       itemConsumption: z.nullable(liveSessionCharacterItemConsumptionSchema),

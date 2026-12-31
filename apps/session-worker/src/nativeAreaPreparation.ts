@@ -930,9 +930,11 @@ export async function reachRollReactions(
  * action, or the window of one ray of its list, held over that ray's own preparation.
  */
 export function reachCastPause(
-  input: ReachPlanInput,
+  input: AreaPlanBase & Pick<Parameters<typeof createNativeCastPause>[0], 'command'>,
   cast: {
-    reach: Pick<AreaReach, 'scene' | 'movementTargets'>
+    reach: Pick<AreaReach, 'scene'> & {
+      movementTargets: ReadonlyMap<string, MovementTargets>
+    }
     lead: AreaPrepared
     chosenActorIds: readonly string[] | null
     occurrenceId: string
@@ -961,8 +963,9 @@ export function reachCastPause(
     // Range is read from the Scene, so a cast aimed at none offers no reaction.
     readScene: scene ? async () => scene : null,
     chosenActorIds: cast.chosenActorIds,
-    // A list's attack is aimed ray by ray, so only a ray's own window reads the Scene's sight.
-    aimedAttackPerception: cast.ray && scene ? reachAttackPerception(input, scene) : null,
+    attackPerception: scene ? reachAttackPerception(input, scene) : null,
+    // A list's attack is aimed ray by ray, so only a ray's own window hears its aim.
+    hearsAim: cast.ray !== undefined,
     reactionChildren: { ...input.reactionChildren, ...cast.ray },
     occurrenceId: cast.occurrenceId,
     occurredAt: cast.occurredAt,

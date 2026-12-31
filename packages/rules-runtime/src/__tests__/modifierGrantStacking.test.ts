@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { NO_DEATH_SAVES } from '@artificer-toolkit/schema/subjects/characterState'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { haste } from '@artificer-toolkit/source-data/srd/spells/haste.js'
 import { huntersMark } from '@artificer-toolkit/source-data/srd/spells/hunters-mark.js'
 import { passWithoutTrace } from '@artificer-toolkit/source-data/srd/spells/pass-without-trace.js'
@@ -50,13 +52,13 @@ const walking = (amount: number) => [{ speedId: WALK_SPEED_ID, amount, unit: 'FE
 
 const held = (
   id: number,
-  spell: { label: string; effects?: Parameters<typeof plannedGrantEffect>[0]['effect'][] },
+  spell: Pick<SpellAuthored, 'label' | 'castingTime' | 'effects'>,
   sourceActorId?: string
 ) =>
   plannedGrantEffect({
     id: testUuid(id),
     holderActorId: HOLDER_ID,
-    effect: spell.effects?.[0],
+    effect: spellEffectsAsCast(spell)[0],
     sourceLabel: spell.label,
     ...(sourceActorId && { sourceActorId })
   })
@@ -163,7 +165,7 @@ describe('one effect held twice from separate uses', () => {
       plannedGrantEffect({
         id: testUuid(id),
         holderActorId: HOLDER_ID,
-        effect: withGrantModifiers(shieldOfFaith.effects?.[0], {
+        effect: withGrantModifiers(spellEffectsAsCast(shieldOfFaith)[0], {
           modifierKind,
           payload:
             modifierKind === 'ABILITY_MODIFIER_BONUS'
@@ -223,7 +225,7 @@ describe('effects that still add', () => {
       plannedGrantEffect({
         id: testUuid(id),
         holderActorId: HOLDER_ID,
-        effect: withGrantModifiers(shieldOfFaith.effects?.[0], { stacking: 'ADDITIVE' }),
+        effect: withGrantModifiers(spellEffectsAsCast(shieldOfFaith)[0], { stacking: 'ADDITIVE' }),
         sourceLabel: 'Layered Ward'
       })
     const twice = [additive(15), additive(16)]
@@ -236,7 +238,7 @@ describe('effects that still add', () => {
       plannedGrantEffect({
         id: testUuid(id),
         holderActorId: HOLDER_ID,
-        effect: withGrantModifiers(passWithoutTrace.effects?.[0], {
+        effect: withGrantModifiers(spellEffectsAsCast(passWithoutTrace)[0], {
           domain: { skillId },
           payload: { valueKind: 'FIXED', amount }
         }),

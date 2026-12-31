@@ -1,5 +1,6 @@
 import { androsphinx } from '@artificer-toolkit/source-data/srd/creatures/androsphinx.js'
 import { gynosphinx } from '@artificer-toolkit/source-data/srd/creatures/gynosphinx.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { mindBlank } from '@artificer-toolkit/source-data/srd/spells/mind-blank.js'
 import {
   SRD_MAGIC_SCHOOLS,
@@ -38,7 +39,7 @@ const mindBlankEffect = () =>
   plannedGrantEffect({
     id: EFFECT_ID,
     holderActorId: HOLDER_ID,
-    effect: mindBlank.effects?.[0],
+    effect: spellEffectsAsCast(mindBlank)[0],
     sourceLabel: mindBlank.label
   })
 
@@ -103,7 +104,7 @@ describe('SPELL_SCHOOL_IMMUNITY (SPELLS-33.T6m1)', () => {
         decisions: [],
         compiledActionEntryPoints: [],
         magicSchoolIdBySpellId: new Map([[spellId, schoolId(schoolCode)]]),
-        componentsLabelBySpellId: new Map(),
+        shownBySpellId: new Map(),
         unavailable: []
       }
     })

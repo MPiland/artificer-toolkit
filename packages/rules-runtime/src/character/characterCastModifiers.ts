@@ -6,6 +6,7 @@ import type {
 } from '@artificer-toolkit/shared/authored'
 import type { RangeDto } from '@artificer-toolkit/schema/shared/range'
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
+import { isLongCastingTime, type CastingTimeUnitCode } from '@artificer-toolkit/shared/core'
 import type { DamageRerollCostDto } from '@artificer-toolkit/schema/shared/ruleExecutionDamageRollWindow'
 import { ROUNDS_PER_CAMPAIGN_MINUTE } from '../campaignClock.js'
 import type { NativeCharacterActionResourceConsumption } from './characterNativeActionResources.js'
@@ -113,17 +114,20 @@ export function castModifierRange(
 
 /**
  * The activation a cast has once a paid modifier's parameters change it, or null when a parameter
- * does not fit the spell: `ACTIVATION` replaces a cast of exactly one Action, and fits no other.
+ * does not fit the spell: `ACTIVATION` replaces a cast of exactly one Action, and fits no other. A
+ * spell that takes minutes or hours is only begun with an action, so its casting time names it out.
  * Offering and refusing share it as they do `castModifierRange`.
  */
 export function castModifierActivation(
   parameters: readonly CastModifierParameterAuthored[],
-  activation: { code: string; amount: number | null } | null
+  activation: { code: string; amount: number | null } | null,
+  castingTimeUnit: CastingTimeUnitCode | undefined
 ): { code: string; amount: number | null } | null {
   let changed = activation
   for (const parameter of parameters) {
     if (parameter.parameter !== 'ACTIVATION') continue
     if (changed?.code !== 'ACTION' || changed.amount !== 1) return null
+    if (castingTimeUnit && isLongCastingTime(castingTimeUnit)) return null
     changed = { code: parameter.activation, amount: 1 }
   }
   return changed

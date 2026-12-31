@@ -37,6 +37,19 @@ describe('a Creature casts from the Run’s pinned Spells in a real room (SPELLS
     expect(labels).toContain('Fire Bolt')
   })
 
+  it('tells each Spell cast choice the casting time its pinned Spell states, and no other action one (D243)', async () => {
+    const room = await mageRoom(true)
+    const { actions } = await room.actionChoices()
+    const castingTimeOf = (start: string) =>
+      actions.find(({ label }) => label.startsWith(start))?.castingTime
+    expect(castingTimeOf('Fire Bolt')).toEqual({ unit: 'ACTION' })
+    expect(castingTimeOf('Fireball')).toEqual({ unit: 'ACTION' })
+    expect(castingTimeOf('Misty Step')).toEqual({ unit: 'BONUS_ACTION' })
+    const dagger = actions.find(({ label }) => label.startsWith('Dagger'))
+    expect(dagger).toBeDefined()
+    expect(dagger).not.toHaveProperty('castingTime')
+  })
+
   it('offers no Spell cast from a Run that holds no pins, and never reads a source', async () => {
     const room = await mageRoom(false)
     const labels = (await room.actionChoices()).actions.map(({ label }) => label)

@@ -81,3 +81,18 @@ describe('the impose-roll-mode outcome contract (D217)', () => {
     ).toBe(false)
   })
 })
+
+describe('the damaged-by-a-creature reaction trigger contract (RULES-8)', () => {
+  const parse = (fields: Record<string, unknown>) =>
+    reactionTriggerBindingDtoSchema.safeParse({ kind: 'DAMAGED_BY_CREATURE', ...fields }).success
+
+  it('accepts the trigger alone, and with sight and a distance', () => {
+    expect(parse({})).toBe(true)
+    expect(parse({ requiresSight: true, damagerWithinFeet: 60 })).toBe(true)
+  })
+
+  it('refuses a distance that is not positive, and a predicate of another trigger', () => {
+    expect(parse({ damagerWithinFeet: 0 })).toBe(false)
+    expect(parse({ attackerWithinFeet: 5 })).toBe(false)
+  })
+})

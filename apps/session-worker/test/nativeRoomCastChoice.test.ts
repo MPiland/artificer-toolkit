@@ -5,6 +5,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { blindnessDeafness } from '@artificer-toolkit/source-data/srd/spells/blindness-deafness.js'
 import { protectionFromEnergy } from '@artificer-toolkit/source-data/srd/spells/protection-from-energy.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -113,7 +114,7 @@ describe('room Protection from Energy cast with the damage type picked (SPELLS-3
     expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
 
     const history = await readRoomHistory(room.room.base.stub)
-    const path = protectionFromEnergy.effects?.[0]?.paths[0]
+    const path = spellEffectsAsCast(protectionFromEnergy)[0]?.paths[0]
     if (path?.selectionKind !== 'CHOICE') throw new Error('The spell offers a pick.')
     const fireOutcome = path.results.find((each) => each.id === fire)?.resultBlocks[0]!.outcomes[0]
     if (fireOutcome?.effectKind !== 'APPLY_GRANT') throw new Error('Fire grants a modifier.')

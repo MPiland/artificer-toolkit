@@ -188,6 +188,13 @@ export const reactionTriggerBindingDtoSchema = lazySchema(() =>
       attackerWithinFeet: z.optional(authoredPositiveLengthAmountSchema),
       /** Answers only an attacker whose size falls in this range. */
       attackerSize: z.optional(sizeRangeDtoSchema)
+    }),
+    z.strictObject({
+      kind: z.literal('DAMAGED_BY_CREATURE'),
+      /** Answers only a damaging creature the reactor sees. */
+      requiresSight: z.optional(z.boolean()),
+      /** Answers only a damaging creature within this many feet of the reactor. */
+      damagerWithinFeet: z.optional(authoredPositiveLengthAmountSchema)
     })
   ])
 )

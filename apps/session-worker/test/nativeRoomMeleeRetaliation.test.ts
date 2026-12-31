@@ -13,6 +13,7 @@ import {
 import { storedRuleExecutionResultDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { deathWard } from '@artificer-toolkit/source-data/srd/spells/death-ward.js'
 import { fireShield } from '@artificer-toolkit/source-data/srd/spells/fire-shield.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -445,7 +446,7 @@ describe('a warm Fire Shield’s burn the attacker takes none of (QUALITY-14.T2e
 })
 describe('a warm Fire Shield’s burn a Death Ward holds off the attacker’s hit points (QUALITY-14.T2e2f2, D132, D220)', () => {
   it('commits the warded Wolf’s bite, which keeps it at 1 hit point and spends the ward', async () => {
-    const [deathWardEffect] = deathWard.effects ?? []
+    const [deathWardEffect] = spellEffectsAsCast(deathWard)
     if (!deathWardEffect) throw new Error('The SRD Death Ward has no effect.')
     const wardId = testUuid(0x2259)
     const room = await actionRoom({

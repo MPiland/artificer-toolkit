@@ -131,7 +131,7 @@ Every stored column that can hold free JSON is classified in `pathResultColumns`
 **Deploy order, inside one maintenance window:**
 
 1. Close live tables and end running Encounters; take a snapshot export of the deployment.
-2. Deploy Convex. The deploy changes no stored validator, so it does not depend on the data. The dry run needs this code deployed.
+2. Deploy Convex. The path change alters no stored validator, but the casting-time conversion that rides in the same run narrows two typed columns ([ADR 0044](0044-spell-casting-time-stated-once.md)), so this is the transitional deploy of the release runbook (`schemaValidation: false`), and the normal deploy follows the seed in step 5. The dry run needs this code deployed.
 3. Run `content/pathResultsMigration:run` with `dryRun: true`. Clear what it refuses, or roll back.
 4. Run it with `dryRun: false`, then again: the second report converts nothing.
 5. Run the SRD seed. Then run `content/sourceMigrations:backfillAuthoringSources`, which re-derives the source facts of every stored root (the Authoring resolver rejects facts of a superseded `AUTHORED_SOURCE_FACTS_VERSION`, and the seed refreshes only canonical ones).

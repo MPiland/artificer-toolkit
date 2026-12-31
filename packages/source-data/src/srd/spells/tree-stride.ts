@@ -27,7 +27,7 @@ export const treeStride: SpellAuthored = {
   label: 'Tree Stride',
   description:
     "<p>You gain the ability to enter a tree and move from inside it to inside another tree of the same kind within 500 feet. Both trees must be living and at least the same size as you. You must use 5 feet of movement to enter a tree. You instantly know the location of all other trees of the same kind within 500 feet and, as part of the move used to enter the tree, can either pass into one of those trees or step out of the tree you're in. You appear in a spot of your choice within 5 feet of the destination tree, using another 5 feet of movement. If you have no movement left, you appear within 5 feet of the tree you entered. You can use this transportation ability once per round for the duration. You must end each turn outside a tree.</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 5,
   classIds: [CLASS_IDS.DRUID, CLASS_IDS.RANGER],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -40,7 +40,6 @@ export const treeStride: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: { id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x211, 1), rangeKind: RANGE_KIND.SELF },
         targeting: {
           selectionKind: TARGET_SELECTION_KIND.SELF

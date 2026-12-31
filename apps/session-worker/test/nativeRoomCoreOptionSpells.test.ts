@@ -15,6 +15,7 @@ import { MAX_ACTIVE_EFFECT_STORED_TICKS } from '@artificer-toolkit/schema/shared
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import { initiativePolicySnapshot } from '@artificer-toolkit/rules-runtime/testing/initiativePolicySnapshot'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { arcaneEye } from '@artificer-toolkit/source-data/srd/spells/arcane-eye.js'
 import { arcaneHand } from '@artificer-toolkit/source-data/srd/spells/arcane-hand.js'
 import { barkskin } from '@artificer-toolkit/source-data/srd/spells/barkskin.js'
@@ -1093,7 +1094,7 @@ describe('room Spiritual Weapon (SPELLS-4.T2v2a3d)', () => {
   it('gives an own-initiative stat-block summon a rolled initiative and a turn of its own', async () => {
     const ownInitiative = {
       ...spiritualWeapon,
-      effects: spiritualWeapon.effects?.map((effect) => ({
+      effects: spellEffectsAsCast(spiritualWeapon).map((effect) => ({
         ...effect,
         paths: effect.paths.map((path) =>
           path.selectionKind === 'FIXED'
@@ -1259,7 +1260,7 @@ describe('room summon with its own initiative ends (SPELLS-35.T3b)', () => {
       ownerFeatureId: creatureFeature(wolf, 'Bite').id,
       ...(carrierRounds !== undefined && {
         seed: async ({ effects, encounterId, occurredAt }) => {
-          const [effect] = haste.effects ?? []
+          const [effect] = spellEffectsAsCast(haste)
           const grant = plannedModifierGrant({
             encounterId,
             sourceActorId: CHARACTER_ACTOR_ID,
@@ -1428,7 +1429,7 @@ describe('room Arcane Hand (SPELLS-4.T2v2b)', () => {
             hitPoints: { current: 25, maximum: 25, temp: 0 },
             actions: [
               {
-                id: arcaneHand.effects?.[1]?.id,
+                id: spellEffectsAsCast(arcaneHand)[1]?.id,
                 label: 'Melee Spell Attack',
                 description: 'Bonus Action'
               }
@@ -1470,7 +1471,7 @@ describe('room Arcane Hand (SPELLS-4.T2v2b)', () => {
  * actor's live hit points until it falls.
  */
 describe('room Find Familiar (SPELLS-34.T3a)', () => {
-  const summonOutcome = findFamiliar.effects
+  const summonOutcome = spellEffectsAsCast(findFamiliar)
     ?.flatMap((effect) => effect.paths)
     .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((outcome) => outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON')
@@ -1641,7 +1642,7 @@ describe('room Find Familiar (SPELLS-34.T3a)', () => {
  */
 describe('room multi-creature Conjure (SPELLS-35.T7)', () => {
   const forms = (() => {
-    const outcome = conjureAnimals.effects
+    const outcome = spellEffectsAsCast(conjureAnimals)
       ?.flatMap((effect) => effect.paths)
       .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
@@ -1861,7 +1862,7 @@ describe('room multi-creature Conjure (SPELLS-35.T7)', () => {
  */
 describe('room Animate Objects (QUALITY-15.T3x2)', () => {
   const forms = (() => {
-    const outcome = animateObjects.effects
+    const outcome = spellEffectsAsCast(animateObjects)
       ?.flatMap((effect) => effect.paths)
       .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find(
@@ -2184,7 +2185,7 @@ describe('room Scrying (QUALITY-15.T3y2b)', () => {
 
 describe('room Conjure Fey (QUALITY-15.T3x)', () => {
   it('keeps the creature when the caster’s Concentration breaks, released from its owner and hostile', async () => {
-    const outcome = conjureFey.effects
+    const outcome = spellEffectsAsCast(conjureFey)
       ?.flatMap((effect) => effect.paths)
       .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
       .find((candidate) => candidate.effectKind === 'MANIFEST')

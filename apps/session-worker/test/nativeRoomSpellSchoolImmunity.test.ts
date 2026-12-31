@@ -3,6 +3,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { colorSpray } from '@artificer-toolkit/source-data/srd/spells/color-spray.js'
 import { mindBlank } from '@artificer-toolkit/source-data/srd/spells/mind-blank.js'
 import {
@@ -38,7 +39,7 @@ const divination =
   (() => {
     throw new Error('The SRD vocabulary lacks Divination.')
   })()
-const mindBlankEffect = mindBlank.effects?.[0]
+const mindBlankEffect = spellEffectsAsCast(mindBlank)[0]
 if (!mindBlankEffect) throw new Error('The SRD Mind Blank must author its effect.')
 
 afterEach(() => {

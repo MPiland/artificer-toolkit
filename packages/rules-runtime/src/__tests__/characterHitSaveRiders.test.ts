@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { FeatureAuthored } from '@artificer-toolkit/shared/authored'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { compileSpell } from '@artificer-toolkit/shared/subjects/compilers'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { blight } from '@artificer-toolkit/source-data/srd/spells/blight.js'
 import { guidingBolt } from '@artificer-toolkit/source-data/srd/spells/guiding-bolt.js'
 import { conditionSave } from '@artificer-toolkit/source-data/srd/creatures/shared.js'
@@ -432,7 +433,7 @@ function saveDc(execution: Awaited<ReturnType<typeof settle>>) {
  * 1st), then the save against the caster's spell save DC in a second result of the hit.
  */
 function topplingBolt(): SpellAuthored {
-  const [effect] = guidingBolt.effects ?? []
+  const [effect] = spellEffectsAsCast(guidingBolt)
   const [path] = effect?.paths ?? []
   const [damageResult] = (path?.selectionKind === 'FIXED' && path.results) || []
   if (!effect || path?.selectionKind !== 'FIXED' || !damageResult)
@@ -657,7 +658,7 @@ describe('a hit’s save against the attacker’s spell save DC (RULES-7)', () =
 describe('a Character’s save spell whose failed result names its targets (RULES-7)', () => {
   /** Blight, whose 8d8 on a failed save only a Large creature takes; a made save still halves it. */
   function largeOnlyBlight(): SpellAuthored {
-    const [effect] = blight.effects ?? []
+    const [effect] = spellEffectsAsCast(blight)
     if (!effect) throw new Error('Blight has an effect.')
     return {
       ...blight,

@@ -216,6 +216,7 @@ export async function planNativeLiveEncounterActorsAction(
     caster,
     occurredAt: window.occurredAt,
     movementTargets,
+    scene: reach.scene,
     kept: prepared.map(({ actor, prepared: entry }) => ({ actor, target: { prepared: entry } })),
     lead,
     formCreature,

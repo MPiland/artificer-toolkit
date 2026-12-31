@@ -4,6 +4,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { haste } from '@artificer-toolkit/source-data/srd/spells/haste.js'
 import {
   SRD_CONDITION_TYPES,
@@ -211,7 +212,7 @@ describe('a grant anchored to a source that is gone (SPELLS-5.4)', () => {
   })
 
   describe('Haste’s lethargy (SPELLS-4.T2l)', () => {
-    const [hasteEffect] = haste.effects ?? []
+    const [hasteEffect] = spellEffectsAsCast(haste)
 
     /** Haste is gone and its holder keeps the one-turn lethargy that ends nothing further. */
     function expectLethargyOnly(effects: Awaited<ReturnType<typeof activeEffects>>) {

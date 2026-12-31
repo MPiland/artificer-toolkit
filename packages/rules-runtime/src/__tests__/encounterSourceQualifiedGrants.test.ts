@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { freedomOfMovement } from '@artificer-toolkit/source-data/srd/spells/freedom-of-movement.js'
 import { gaseousForm } from '@artificer-toolkit/source-data/srd/spells/gaseous-form.js'
 import { SRD_DAMAGE_TYPES, SRD_SPEEDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -108,7 +109,7 @@ describe('Freedom of Movement as a magical-source condition immunity (SPELLS-4.T
         plannedGrantEffect({
           id: WARD_ID,
           holderActorId: HOLDER_ID,
-          effect: freedomOfMovement.effects?.[0],
+          effect: spellEffectsAsCast(freedomOfMovement)[0],
           sourceLabel: freedomOfMovement.label
         })
       ])
@@ -196,7 +197,7 @@ describe('Gaseous Form as a qualified resistance to all damage (SPELLS-4.T2p)', 
       plannedGrantEffect({
         id: WARD_ID,
         holderActorId: HOLDER_ID,
-        effect: gaseousForm.effects?.[0],
+        effect: spellEffectsAsCast(gaseousForm)[0],
         sourceLabel: gaseousForm.label
       })
     ])

@@ -5,6 +5,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { aidAtSecondLevel } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { fly } from '@artificer-toolkit/source-data/srd/spells/fly.js'
 import { spiderClimb } from '@artificer-toolkit/source-data/srd/spells/spider-climb.js'
 import { longstrider } from '@artificer-toolkit/source-data/srd/spells/longstrider.js'
@@ -58,7 +59,7 @@ const longstriderGrant = {
   sourceActorId: MOVER_ID,
   holderActorId: MOVER_ID,
   lifecycle: {},
-  effect: longstrider.effects?.[0],
+  effect: spellEffectsAsCast(longstrider)[0],
   sourceLabel: longstrider.label
 }
 
@@ -120,7 +121,7 @@ describe('a Fly grant adds a speed type the Character lacks (SPELLS-5.6)', () =>
       sourceActorId: MOVER_ID,
       holderActorId: MOVER_ID,
       lifecycle: {},
-      effect: fly.effects?.[0],
+      effect: spellEffectsAsCast(fly)[0],
       sourceLabel: fly.label
     })
     const allowances = await moverAllowances(flying)
@@ -138,7 +139,7 @@ describe('a speed equal to another speed (SPELLS-4.T2o)', () => {
       sourceActorId: MOVER_ID,
       holderActorId: MOVER_ID,
       lifecycle: {},
-      effect: spiderClimb.effects?.[0],
+      effect: spellEffectsAsCast(spiderClimb)[0],
       sourceLabel: spiderClimb.label
     })
     const allowances = await moverAllowances(climbing)

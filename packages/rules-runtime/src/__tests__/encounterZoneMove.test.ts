@@ -13,19 +13,14 @@ import {
 } from '../testing/characterActionDescriptor.js'
 
 /** The zone a spell's cast places, compiled from the SRD spell as authored. */
-function zonePlacementOf(spell: Pick<SpellAuthored, 'label' | 'attributes' | 'effects'>) {
+function zonePlacementOf(
+  spell: Pick<SpellAuthored, 'label' | 'attributes' | 'castingTime' | 'effects'>
+) {
   const [effect] = spell.effects ?? []
   if (!effect) throw new Error(`${spell.label} authors no Effect.`)
   const placement = compileActionPlacement(
     dnd5eCharacterRuleActionSystemAdapter,
-    characterActionDescriptor(
-      compileSpellEffect(
-        { attributes: spell.attributes, effects: spell.effects ?? [] },
-        { ...effect, id: ACTION_EFFECT_ID }
-      ),
-      2,
-      20
-    )
+    characterActionDescriptor(compileSpellEffect(spell, { ...effect, id: ACTION_EFFECT_ID }), 2, 20)
   )
   if (placement?.kind !== 'ZONE' || 'options' in placement.zonePlacement)
     throw new Error(`${spell.label} places no single zone.`)

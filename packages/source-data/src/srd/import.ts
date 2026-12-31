@@ -15,7 +15,7 @@ import { creaturePublicationDtoSchema } from '@artificer-toolkit/schema/subjects
 import { equipmentAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/equipment'
 import { featAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/feat'
 import { raceAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/race'
-import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
+import { spellPublicationDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import { vehicleAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/vehicle'
 import { systemAuthoredDtoSchema } from '@artificer-toolkit/schema/vocabulary/system'
 import {
@@ -134,7 +134,7 @@ export function prepareSrdImport(
   add('EQUIPMENT', bundle.subjects.equipment, equipmentAuthoredDtoSchema)
   add('FEAT', bundle.subjects.feats, featAuthoredDtoSchema)
   add('RACE', bundle.subjects.races, raceAuthoredDtoSchema)
-  add('SPELL', bundle.subjects.spells, spellAuthoredDtoSchema)
+  add('SPELL', bundle.subjects.spells, spellPublicationDtoSchema)
   add('VEHICLE', bundle.subjects.vehicles, vehicleAuthoredDtoSchema)
   subjects.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
   const subjectIds = new Set(subjects.map((subject) => subject.id.toLowerCase()))

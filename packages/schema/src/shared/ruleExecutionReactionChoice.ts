@@ -66,7 +66,8 @@ export const encounterReactionPinDtoSchema = lazySchema(() =>
       'TARGETED_SELF',
       'ATTACK_ROLL_BY_OTHER',
       'ATTACK_ON_OTHER',
-      'ATTACK_RESOLVED_ON_SELF'
+      'ATTACK_RESOLVED_ON_SELF',
+      'DAMAGED_BY_CREATURE'
     ]),
     ...reactionPinShape()
   })

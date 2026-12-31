@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 
@@ -17,7 +17,7 @@ const ACID_SPLASH = srdSpells.find((spell) => spell.label === 'Acid Splash')!
 const MEND = fixedHealSpell()
 
 const spellAction = (spell: SpellAuthored) => {
-  const effect = spell.effects?.[0]
+  const [effect] = spellEffectsAsCast(spell)
   if (!effect) throw new Error(`${spell.label} has no effect`)
   const action = characterActionDescriptor(compileEffect({ ...effect, id: ACTION_EFFECT_ID }))
   return { action, compilerSource: buildCompiledActionCompilerSource(action) }

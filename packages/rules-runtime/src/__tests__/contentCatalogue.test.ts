@@ -105,7 +105,7 @@ describe('content catalogue spells', () => {
         magicSchoolId: id(20),
         magicSchoolLabel: 'Evocation',
         classIds: [id(1), id(99)],
-        castingTime: { unit: 'ROUND', amount: 1 }
+        castingTime: { unit: 'ACTION' }
       },
       {
         ...identity(11, 'Alarm'),
@@ -124,7 +124,11 @@ describe('content catalogue spells', () => {
     expect(items.find((item) => item.label === 'Fire Bolt')).toMatchObject({
       classIds: [id(1)],
       classLabels: ['Wizard'],
-      castingTimeUnit: 'ROUND',
+      castingTimeUnit: 'ACTION'
+    })
+    expect(items.find((item) => item.label === 'Fire Bolt')).not.toHaveProperty('castingTimeAmount')
+    expect(items.find((item) => item.label === 'Alarm')).toMatchObject({
+      castingTimeUnit: 'MINUTE',
       castingTimeAmount: 1
     })
   })

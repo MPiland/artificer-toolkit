@@ -1,3 +1,5 @@
+import type { CastingTimeUnitCode } from '@artificer-toolkit/shared/core'
+
 export type ActionEconomyCapabilityBinding =
   | { kind: 'NONE' }
   | {
@@ -41,12 +43,14 @@ export interface ActionEconomyCapabilityAdapter {
   }): boolean
   /**
    * The limit a spell cast with this activation falls under, given the spells the actor has already
-   * cast this turn. `refusal` is the reason the cast is not allowed; `marks` is the record a cast
+   * cast this turn. `castingTimeUnit` is the spell's own casting time, which may be longer than the
+   * activation that begins it. `refusal` is the reason the cast is not allowed; `marks` is the record a cast
    * that is allowed leaves for the actor's later spells. Absent when the System limits no spells.
    */
   spellCastingLimit?(input: {
     activationKind: string
     activationAmount: number
+    castingTimeUnit: CastingTimeUnitCode | undefined
     cantrip: boolean
     held: { bonusActionSpell: boolean; actionSpell: boolean }
   }): { refusal: string | null; marks: 'bonusActionSpell' | 'actionSpell' | null }

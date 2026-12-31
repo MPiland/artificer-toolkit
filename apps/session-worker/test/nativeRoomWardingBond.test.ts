@@ -6,6 +6,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { wardingBond } from '@artificer-toolkit/source-data/srd/spells/warding-bond.js'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -35,7 +36,7 @@ const MIRRORED_DAMAGE = BITE_DAMAGE / 2
 const CHARACTER_HIT_POINTS = 11
 
 const wolf = biteWolf('ATTACK', { damage: BITE_DAMAGE })
-const [bondEffect] = wardingBond.effects ?? []
+const [bondEffect] = spellEffectsAsCast(wardingBond)
 
 afterEach(() => {
   closeTrackedSockets()

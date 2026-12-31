@@ -12,6 +12,7 @@ import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projecti
 import { DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { ancientRedDragon } from '@artificer-toolkit/source-data/srd/creatures/ancient-red-dragon.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { deathWard } from '@artificer-toolkit/source-data/srd/spells/death-ward.js'
 import { mirrorImage } from '@artificer-toolkit/source-data/srd/spells/mirror-image.js'
 import { unicorn as srdUnicorn } from '@artificer-toolkit/source-data/srd/creatures/unicorn.js'
@@ -1253,7 +1254,7 @@ describe('a warm Fire Shield answers a Legendary Action’s melee hit (SPELLS-20
 describe('a Legendary Action attack against a Mirror Image (SPELLS-4.T2k2b)', () => {
   const EFFECT_ID = testUuid(0x5752)
   const TURN_ACTOR_ID = testUuid(0x735)
-  const [mirrorImageEffect] = mirrorImage.effects ?? []
+  const [mirrorImageEffect] = spellEffectsAsCast(mirrorImage)
 
   /** The dragon's Legendary Tail attack strikes the Wolf, which holds a Mirror Image with `remaining` decoys. */
   async function decoyStrike(remaining: number, wolfConditionIds: string[] = []) {
@@ -1587,7 +1588,7 @@ describe('a warm Fire Shield’s burn a Legendary Action’s attacker takes none
 })
 describe('a warm Fire Shield’s burn a Death Ward holds off a Legendary Action’s attacker (QUALITY-14.T2e2f2, D132, D220)', () => {
   it('commits the warded dragon’s Tail, which keeps it at 1 hit point and spends the ward', async () => {
-    const [deathWardEffect] = deathWard.effects ?? []
+    const [deathWardEffect] = spellEffectsAsCast(deathWard)
     if (!deathWardEffect) throw new Error('The SRD Death Ward has no effect.')
     const wardId = testUuid(0x747)
     const room = await movementRoom({

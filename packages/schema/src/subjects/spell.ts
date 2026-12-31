@@ -1,7 +1,10 @@
+import type { SpellAuthored } from '@artificer-toolkit/shared/authored'
+import { misstatedCastingEffects } from '@artificer-toolkit/shared/compilers'
+import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 import { z, lazySchema } from '../zod.js'
 
 import { castingTimeDtoSchema } from './castingTime.js'
-import { effectDtoSchema } from '../effects/effect.js'
+import { spellEffectDtoSchema } from '../effects/effect.js'
 import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema,
@@ -15,7 +18,45 @@ import {
   spellComponentSchema
 } from '../shared/enums.js'
 
-export const spellAuthoredDtoSchema = lazySchema(() =>
+/**
+ * An Effect that answers a reaction trigger and states no activation is cast as that reaction, so
+ * the spell's casting time must be a reaction (D243).
+ */
+function checkReactionCastingEffects(
+  spell: Pick<SpellAuthored, 'castingTime' | 'effects'>,
+  context: z.core.$RefinementCtx
+) {
+  if (spell.castingTime.unit === 'REACTION') return
+  spell.effects?.forEach(({ invocation }, index) => {
+    if (invocation.kind !== 'PASSIVE' && invocation.reactionTrigger && !invocation.activation)
+      context.addIssue({
+        code: 'custom',
+        path: ['effects', index, 'invocation', 'reactionTrigger'],
+        message: `Effect ${index + 1} answers a reaction trigger, so the spell is cast as a reaction. Set the spell's casting time to Reaction, or remove the effect's reaction trigger.`
+      })
+  })
+}
+
+/**
+ * An Effect that happens as the spell is cast takes the spell's casting time, so it may not state
+ * a different activation (D243). Checked when a spell is published: stored spells stay readable.
+ */
+function checkCastingEffectActivations(
+  spell: Pick<SpellAuthored, 'castingTime' | 'effects'>,
+  context: z.core.$RefinementCtx
+) {
+  const misstated = new Set(misstatedCastingEffects(spell))
+  spell.effects?.forEach((effect, index) => {
+    if (misstated.has(effect))
+      context.addIssue({
+        code: 'custom',
+        path: ['effects', index, 'invocation', 'activation'],
+        message: `Effect ${index + 1} happens as the spell is cast, so it uses its casting time (${formatCastingTime(spell.castingTime)}). Clear its "Action used". If it is used on a later turn, link it from the effect that starts the spell.`
+      })
+  })
+}
+
+const spellAuthoredDtoObject = lazySchema(() =>
   z.object({
     kind: z.literal('SPELL'),
     id: authoredIdentifierSchema,
@@ -25,7 +66,7 @@ export const spellAuthoredDtoSchema = lazySchema(() =>
     components: z.optional(authoredReferenceCollectionSchema(spellComponentSchema)),
     description: authoredRichTextSchema,
     castingTime: castingTimeDtoSchema,
-    effects: z.optional(authoredNestedCollectionSchema(effectDtoSchema)),
+    effects: z.optional(authoredNestedCollectionSchema(spellEffectDtoSchema)),
     level: z.number().check(z.int()).check(z.gte(0)).check(z.lte(9)),
     classIds: authoredReferenceCollectionSchema(authoredIdentifierSchema),
     magicSchoolId: authoredIdentifierSchema,
@@ -35,12 +76,21 @@ export const spellAuthoredDtoSchema = lazySchema(() =>
   })
 )
 
+export const spellAuthoredDtoSchema = lazySchema(() =>
+  spellAuthoredDtoObject.check(z.superRefine(checkReactionCastingEffects))
+)
+
+/** The Spell a publication (platform seed or owner publish) may commit. */
+export const spellPublicationDtoSchema = lazySchema(() =>
+  spellAuthoredDtoSchema.check(z.superRefine(checkCastingEffectActivations))
+)
+
 export type SpellAuthoredDto = z.infer<typeof spellAuthoredDtoSchema>
 
 export const spellAuthoringInputDtoSchema = lazySchema(() =>
-  z.extend(spellAuthoredDtoSchema, {
-    userId: z.optional(authoredIdentifierSchema)
-  })
+  z
+    .extend(spellAuthoredDtoObject, { userId: z.optional(authoredIdentifierSchema) })
+    .check(z.superRefine(checkReactionCastingEffects))
 )
 
 export type SpellAuthoringInputDto = z.infer<typeof spellAuthoringInputDtoSchema>

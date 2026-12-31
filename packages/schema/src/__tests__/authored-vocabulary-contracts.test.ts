@@ -116,7 +116,7 @@ describe('authored closed-vocabulary contracts', () => {
         id: 'spell-1',
         label: 'Spell',
         description: 'Spell description.',
-        castingTime: { unit: 'ROUND', amount: 1 },
+        castingTime: { unit: 'ACTION' },
         level: 1,
         classIds: [],
         magicSchoolId: 'evocation',

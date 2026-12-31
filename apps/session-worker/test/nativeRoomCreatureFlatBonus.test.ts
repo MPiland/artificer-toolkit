@@ -9,6 +9,7 @@ import {
   plannedModifierGrant,
   withGrantModifiers
 } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { bless } from '@artificer-toolkit/source-data/srd/spells/bless.js'
 import { divineFavor } from '@artificer-toolkit/source-data/srd/spells/divine-favor.js'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -34,8 +35,8 @@ const GRANT_ID = testUuid(0x9f73)
 const CHARACTER_HIT_POINTS = 11
 const NATURAL = 18
 const FLAT_TWO = { modifierKind: 'BONUS', payload: { valueKind: 'FIXED', amount: 2 } } as const
-const KEEN_EDGE = withGrantModifiers(divineFavor.effects?.[0], FLAT_TWO)
-const WAR_CHANT = withGrantModifiers(bless.effects?.[0], FLAT_TWO)
+const KEEN_EDGE = withGrantModifiers(spellEffectsAsCast(divineFavor)[0], FLAT_TWO)
+const WAR_CHANT = withGrantModifiers(spellEffectsAsCast(bless)[0], FLAT_TWO)
 
 afterEach(() => {
   closeTrackedSockets()

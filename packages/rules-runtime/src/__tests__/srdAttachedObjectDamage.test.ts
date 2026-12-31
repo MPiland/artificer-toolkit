@@ -1,7 +1,11 @@
 import type { ServerPublishedRuleDefinitionDto } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import { describe, expect, it } from 'vitest'
-import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
-import { compileSpellEffect } from '@artificer-toolkit/shared/compilers'
+import type {
+  CastingTimeAuthored,
+  EffectAuthored,
+  SpellEffectAuthored
+} from '@artificer-toolkit/shared/authored'
+import { compileEffect, compileSpellEffect } from '@artificer-toolkit/shared/compilers'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { compileCastChoicePlans } from '../encounterActionEntryPointCompiler.js'
@@ -22,17 +26,21 @@ const conditionDefinitionIds = srdSystemRecord.conditionTypes.map(({ id }) => id
 
 /** The SRD subject's one Effect, compiled as a 20th-level Character's action and its plans. */
 function attachedObjectPlans(
-  { effects = [] }: { effects?: readonly EffectAuthored[] },
+  {
+    castingTime,
+    effects = []
+  }: { castingTime?: CastingTimeAuthored; effects?: readonly SpellEffectAuthored[] },
   castLevel: number | undefined
 ) {
   const [effect] = effects
   if (!effect) throw new Error('The subject has no Effect.')
+  const cast = { ...effect, id: ACTION_EFFECT_ID }
   const action = {
     ...characterActionDescriptor(
-      compileSpellEffect(
-        { attributes: [], effects: [effect] },
-        { ...effect, id: ACTION_EFFECT_ID }
-      ),
+      // A spell's casting effect takes its activation from the spell's casting time (D243).
+      castingTime
+        ? compileSpellEffect({ attributes: [], castingTime, effects: [effect] }, cast)
+        : compileEffect(cast as EffectAuthored),
       castLevel,
       20
     ),
@@ -56,7 +64,7 @@ function frozenDice(frozenGraph: ServerPublishedRuleDefinitionDto) {
 }
 
 /** The authored outcome of the subject's Effect with this effect kind. */
-function authoredOutcome(effect: EffectAuthored, effectKind: string) {
+function authoredOutcome(effect: Pick<EffectAuthored, 'paths'>, effectKind: string) {
   const outcome = effect.paths
     .flatMap((path) =>
       path.selectionKind === 'FIXED' ? path.results.flatMap((block) => block.outcomes) : []

@@ -7,6 +7,7 @@ import { readCharacterPlay } from '@artificer-toolkit/schema/projections/charact
 import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { gmRulingEffect } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { aid } from '@artificer-toolkit/source-data/srd/spells/aid.js'
 import { darkvision } from '@artificer-toolkit/source-data/srd/spells/darkvision.js'
 import { fly } from '@artificer-toolkit/source-data/srd/spells/fly.js'
@@ -186,7 +187,7 @@ describe('SRD APPLY_GRANT spells cast in an Encounter (SPELLS-8.3)', () => {
     expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
     const held = await wolfGrants(room)
     expect(held.effects).toHaveLength(1)
-    const outcome = darkvision.effects?.[0]?.paths[0]
+    const outcome = spellEffectsAsCast(darkvision)[0]?.paths[0]
     if (outcome?.selectionKind !== 'FIXED') throw new Error('Darkvision has a fixed result.')
     const [grant] = outcome.results[0]!.outcomes.flatMap((each) =>
       each.effectKind === 'APPLY_GRANT' ? (each.grants.senses ?? []) : []

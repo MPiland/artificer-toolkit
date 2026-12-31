@@ -4,6 +4,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { mirrorImage } from '@artificer-toolkit/source-data/srd/spells/mirror-image.js'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -28,7 +29,7 @@ const HITS = 14
 const MISSES = 1
 
 const attacker = biteWolf('ATTACK')
-const [mirrorImageEffect] = mirrorImage.effects ?? []
+const [mirrorImageEffect] = spellEffectsAsCast(mirrorImage)
 
 afterEach(() => {
   closeTrackedSockets()

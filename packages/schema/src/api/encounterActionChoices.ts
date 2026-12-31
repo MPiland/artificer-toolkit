@@ -18,6 +18,7 @@ import {
 } from '../shared/shape.js'
 import { basicActionReusableDefinitionDocumentDtoSchema } from '../shared/basicActions.js'
 import { targetingSelfDtoSchema } from '../effects/targeting.js'
+import { castingTimeDtoSchema } from '../subjects/castingTime.js'
 import {
   effectOfferRangeDtoSchema,
   repeatOfferTargetSchema,
@@ -147,6 +148,11 @@ export const encounterActionChoiceDtoSchema = lazySchema(() =>
     rangeLabel: z.optional(labelSchema),
     /** A spell cast's components as its data names them ("V, S, M (a pearl)"); shown, never enforced (D171). */
     componentsLabel: z.optional(labelSchema),
+    /**
+     * A spell cast's casting time as the spell states it (D243), on every cast of a Spell. The cast
+     * is never refused for it; the action drawer says how long a minute or hour cast takes.
+     */
+    castingTime: z.optional(castingTimeDtoSchema),
     attackBonus: z.optional(z.number().check(z.int())),
     damageLabel: z.optional(labelSchema),
     /**

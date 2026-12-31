@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import {
   creatureFeature,
   srdCreatureActor
@@ -45,7 +46,7 @@ async function biteUnder(
       sourceActorId: BITER_ID,
       holderActorId,
       lifecycle: {},
-      effect: spell.effects?.[0],
+      effect: spellEffectsAsCast(spell)[0],
       sourceLabel: spell.label,
       spellCastLevel
     })

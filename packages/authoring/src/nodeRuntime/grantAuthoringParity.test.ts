@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { alterSelf } from '@artificer-toolkit/source-data/srd/spells/alter-self.js'
 import { bane } from '@artificer-toolkit/source-data/srd/spells/bane.js'
 import { bestowCurse } from '@artificer-toolkit/source-data/srd/spells/bestow-curse.js'
@@ -64,7 +65,7 @@ describe('a spell authored from core Modifier Grants through the effect node map
     ['Ray of Enfeeblement', rayOfEnfeeblement]
   ])('keeps the SRD %s effect exactly as authored', async (_name, spell) => {
     // Equipment authoring the spell's effects: the effect list every owner shares.
-    const authored = { ...structuredClone(caltropsBagOf20), effects: spell.effects }
+    const authored = { ...structuredClone(caltropsBagOf20), effects: spellEffectsAsCast(spell) }
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',
       systemId: srdSystemRecord.id,
@@ -90,7 +91,7 @@ describe('the Stacking option of a Modifier Grant', () => {
   }
   /** The SRD Slow effect through the equipment effect list, its Modifier Grants given `stacking`. */
   async function normalizedSlow(stacking?: 'ADDITIVE') {
-    const effects = structuredClone(slow.effects)
+    const effects = structuredClone(spellEffectsAsCast(slow))
     if (stacking) for (const grant of modifierGrants(effects)) grant.stacking = stacking
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',

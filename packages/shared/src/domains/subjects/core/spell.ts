@@ -69,37 +69,77 @@ export const SPELL_COMPONENT_OPTIONS = valuesOf(
   SPELL_COMPONENT_REGISTRY
 ) as readonly SpellComponentOption[]
 
+/** A casting time as SRD 5.1 prints it: one action, bonus action or reaction, or minutes or hours. */
 export const CASTING_TIME_UNIT_CODE = {
-  ROUND: 'ROUND',
+  ACTION: 'ACTION',
+  BONUS_ACTION: 'BONUS_ACTION',
+  REACTION: 'REACTION',
   MINUTE: 'MINUTE',
   HOUR: 'HOUR'
 } as const
 
 export type CastingTimeUnitCode = keyof typeof CASTING_TIME_UNIT_CODE
 
-export type CastingTimeUnitOption = CoreMeta<CastingTimeUnitCode>
+/** `noun` is the unit as a printed casting time names it: "1 action", "10 minutes". */
+export type CastingTimeUnitOption = CoreMeta<CastingTimeUnitCode> & { noun: string }
 
 export const CASTING_TIME_UNIT_REGISTRY: Record<CastingTimeUnitCode, CastingTimeUnitOption> = {
-  [CASTING_TIME_UNIT_CODE.ROUND]: {
-    code: CASTING_TIME_UNIT_CODE.ROUND,
-    label: 'Round',
-    description: '6 seconds per round.'
+  [CASTING_TIME_UNIT_CODE.ACTION]: {
+    code: CASTING_TIME_UNIT_CODE.ACTION,
+    label: 'Action',
+    noun: 'action',
+    description: 'Cast with the action of a turn.'
+  },
+  [CASTING_TIME_UNIT_CODE.BONUS_ACTION]: {
+    code: CASTING_TIME_UNIT_CODE.BONUS_ACTION,
+    label: 'Bonus Action',
+    noun: 'bonus action',
+    description: 'Cast with the bonus action of a turn.'
+  },
+  [CASTING_TIME_UNIT_CODE.REACTION]: {
+    code: CASTING_TIME_UNIT_CODE.REACTION,
+    label: 'Reaction',
+    noun: 'reaction',
+    description: 'Cast in response to something, on any turn.'
   },
   [CASTING_TIME_UNIT_CODE.MINUTE]: {
     code: CASTING_TIME_UNIT_CODE.MINUTE,
-    label: 'Minute',
-    description: '10 rounds per minute.'
+    label: 'Minutes',
+    noun: 'minute',
+    description: 'Cast over a number of minutes.'
   },
   [CASTING_TIME_UNIT_CODE.HOUR]: {
     code: CASTING_TIME_UNIT_CODE.HOUR,
-    label: 'Hour',
-    description: 'Long-form ritual casting.'
+    label: 'Hours',
+    noun: 'hour',
+    description: 'Cast over a number of hours.'
   }
 }
 
 export const CASTING_TIME_UNIT_OPTIONS = valuesOf(
   CASTING_TIME_UNIT_REGISTRY
 ) as readonly CastingTimeUnitOption[]
+
+/**
+ * A casting time as a spell's line prints it: "1 action", "1 reaction", "10 minutes". Only minutes
+ * and hours state an amount; an action, bonus action or reaction is always one.
+ */
+export function formatCastingTime(castingTime: {
+  unit: CastingTimeUnitCode
+  amount?: number
+}): string {
+  const amount = castingTime.amount ?? 1
+  const { noun } = CASTING_TIME_UNIT_REGISTRY[castingTime.unit]
+  return `${amount} ${noun}${amount === 1 ? '' : 's'}`
+}
+
+/**
+ * Whether casting takes minutes or hours. The caster begins such a spell with an action, so it has
+ * no casting time of one action for the rules that ask (D243).
+ */
+export function isLongCastingTime(unit: CastingTimeUnitCode): unit is 'MINUTE' | 'HOUR' {
+  return unit === CASTING_TIME_UNIT_CODE.MINUTE || unit === CASTING_TIME_UNIT_CODE.HOUR
+}
 
 // FOR FUTURE USE WHEN NEEDING RUNTIME CHECKING
 

@@ -1,4 +1,5 @@
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { sanctuary } from '@artificer-toolkit/source-data/srd/spells/sanctuary.js'
 import { describe, expect, it } from 'vitest'
 
@@ -13,7 +14,7 @@ const CASTER_ID = testUuid(0xe001)
 const HOLDER_ID = testUuid(0xe002)
 const ATTACKER_ID = testUuid(0xe004)
 const attacker = { actorId: ATTACKER_ID, characterId: null }
-const [warding] = sanctuary.effects ?? []
+const [warding] = spellEffectsAsCast(sanctuary)
 
 /** Sanctuary as the real planner stores it on its holder, under `id`. */
 function heldSanctuary(id: string, sourceActorId: string = CASTER_ID): ActiveRuleEffectRecord {
