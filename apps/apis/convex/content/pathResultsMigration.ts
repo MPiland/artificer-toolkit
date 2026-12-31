@@ -476,11 +476,11 @@ const stores = [
     const version = await ctx.db.get(row.currentVersionId)
     if (!version) throw new Error('Stored authored root has no current version.')
     const document = convertPathResults(await readStoredAuthoredVersionDocument(ctx, version))
-    const castingTime = castingTimeDtoSchema.parse(isRecord(document) && document.castingTime)
-    return () =>
-      ctx.db.patch(row._id, {
-        catalogue: { ...catalogue, spell: { ...catalogue.spell, castingTime } }
-      })
+    const restated = authoredCatalogueMetadataSchema.parse({
+      ...catalogue,
+      spell: { ...catalogue.spell, castingTime: isRecord(document) && document.castingTime }
+    })
+    return () => ctx.db.patch(row._id, { catalogue: restated })
   }),
   store('authoredVersions', 1, async (ctx, row, reportCastingTimes) => {
     const root = await ctx.db

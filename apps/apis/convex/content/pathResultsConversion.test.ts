@@ -269,7 +269,7 @@ describe('the stored path conversion', () => {
 
 describe('casting times stored in rounds (RULES-8)', () => {
   const ONE_ROUND = { unit: 'ROUND', amount: 1 }
-  const effect = (id: string, activation?: string) => ({
+  const effect = (id: string, activation?: string): { [key: string]: JsonValue } => ({
     id,
     invocation: activation
       ? { kind: 'ACTION', activation: { code: activation, amount: 1 } }

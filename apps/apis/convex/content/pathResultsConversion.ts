@@ -127,7 +127,14 @@ function offeredEffectIds(value: JsonValue): JsonValue[] {
  * effect, which is its first activated Effect that no repeat offer names. A spell with none, or
  * whose casting effect is Free, is cast as an action. More than one round becomes 1 minute.
  */
-function statedCastingTime(holder: { [key: string]: JsonValue }) {
+function statedCastingTime(holder: { [key: string]: JsonValue }):
+  | {
+      label: string
+      rounds: number
+      castingTime: { [key: string]: JsonValue }
+      reason: 'CASTING_EFFECT' | 'FREE_CASTING_EFFECT' | 'NO_CASTING_EFFECT' | 'SEVERAL_ROUNDS'
+    }
+  | undefined {
   const stored = holder.castingTime
   if (!isRecord(stored) || stored.unit !== 'ROUND') return undefined
   const rounds = typeof stored.amount === 'number' ? stored.amount : 1
@@ -136,7 +143,7 @@ function statedCastingTime(holder: { [key: string]: JsonValue }) {
     return {
       ...subject,
       castingTime: { unit: 'MINUTE', amount: 1 },
-      reason: 'SEVERAL_ROUNDS' as const
+      reason: 'SEVERAL_ROUNDS'
     }
   const effects = Array.isArray(holder.effects) ? holder.effects.filter(isRecord) : []
   const offered = new Set(offeredEffectIds(effects))
@@ -154,10 +161,10 @@ function statedCastingTime(holder: { [key: string]: JsonValue }) {
     castingTime: { unit: unit || 'ACTION' },
     reason:
       activation === undefined
-        ? ('NO_CASTING_EFFECT' as const)
+        ? 'NO_CASTING_EFFECT'
         : unit
-          ? ('CASTING_EFFECT' as const)
-          : ('FREE_CASTING_EFFECT' as const)
+          ? 'CASTING_EFFECT'
+          : 'FREE_CASTING_EFFECT'
   }
 }
 
