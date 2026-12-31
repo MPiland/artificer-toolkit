@@ -44,10 +44,6 @@ export const entangle: SpellAuthored = {
           dcMethod: 'SOURCE_SAVE_DC' as const,
           abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH
         },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.ENTANGLE, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

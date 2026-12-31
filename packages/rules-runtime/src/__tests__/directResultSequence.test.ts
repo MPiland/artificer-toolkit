@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -19,8 +19,9 @@ import { testUuid } from '../testing/dnd5eSrdEncounter.js'
 const conditionDefinitionIds = srdSystemRecord.conditionTypes.map(({ id }) => id)
 const poisoned = srdSystemRecord.conditionTypes.find(({ code }) => code === 'POISONED')!.id
 
-const longstrider = srdBaselineContent.subjects.spells.find(({ label }) => label === 'Longstrider')
-  ?.effects?.[0]
+const [longstrider] = spellEffectsAsCast(
+  srdBaselineContent.subjects.spells.find(({ label }) => label === 'Longstrider')!
+)
 if (!longstrider) throw new Error('SRD spell Longstrider is missing.')
 
 /** END_EFFECTS then Longstrider's grant, which lasts an hour (the block's one duration). */

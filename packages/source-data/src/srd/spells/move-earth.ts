@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
@@ -41,10 +40,6 @@ export const moveEarth: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.MOVE_EARTH, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

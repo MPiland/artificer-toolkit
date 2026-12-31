@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 import { createActiveRuleEffectStore } from '@artificer-toolkit/encounter-persistence/effectStore'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
@@ -13,7 +14,7 @@ type HeldSpell = typeof guidance | typeof resistance | typeof bless
 
 /** The spell's one effect, its die authored to be offered after the d20 and limited to `ability` when given. */
 function heldAfterRoll(spell: HeldSpell, change: { ability?: 'DEXTERITY'; count?: number } = {}) {
-  const effect = structuredClone(spell.effects![0]!)
+  const effect = structuredClone(spellEffectsAsCast(spell)[0]!)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
       for (const outcome of path.results[0].outcomes)

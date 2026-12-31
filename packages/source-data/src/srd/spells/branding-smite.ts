@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   AUTHORING_SELECTION_KIND,
   CASTING_TIME_UNIT_CODE,
@@ -49,10 +48,6 @@ export const brandingSmite: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.BRANDING_SMITE, 0x211, 1),
           rangeKind: RANGE_KIND.SELF

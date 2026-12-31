@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { ACTIVATION_CODE, CASTING_TIME_UNIT_CODE, RANGE_KIND } from '@artificer-toolkit/shared'
+import { compileSpell } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 
 import { srdSpells } from './spells/index.js'
@@ -86,13 +87,24 @@ describe('SRD spell casting times', () => {
     expect(spell?.castingTime).toEqual(expectedCastingTime(text))
   })
 
-  // Only the casting effect: a later effect (the attack a conjured blade makes) costs its own action.
+  // Only the casting effects: a later effect (the attack a conjured blade makes) costs its own action.
   it.each(srdSpells)('$label costs its stated casting time to cast', (spell) => {
-    const [casting] = spell.effects ?? []
-    if (casting?.invocation.kind !== 'ACTION') return
-    expect(casting.invocation.activation?.code).toBe(
-      ACTIVATION_BY_CASTING_TIME_UNIT[spell.castingTime.unit]
-    )
+    for (const { invocation } of compileSpell(spell).effects ?? []) {
+      if (invocation.kind !== 'ACTION') continue
+      expect(invocation.activation).toEqual({
+        code: ACTIVATION_BY_CASTING_TIME_UNIT[spell.castingTime.unit],
+        amount: 1
+      })
+    }
+  })
+
+  // A casting effect inherits the spell's casting time (D243); only an effect used later states its own.
+  it.each(srdSpells)('$label states an activation only on an effect used later', (spell) => {
+    const castingEffectIds = new Set(compileSpell(spell).effects?.map(({ id }) => id))
+    for (const { id, invocation } of spell.effects ?? []) {
+      if (invocation.kind !== 'ACTION') continue
+      expect(invocation.activation === undefined, `effect ${id}`).toBe(castingEffectIds.has(id))
+    }
   })
 
   it('reads the printed Range of the spells cast on their caster', () => {

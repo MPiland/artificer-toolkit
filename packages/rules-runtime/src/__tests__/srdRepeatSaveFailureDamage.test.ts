@@ -31,7 +31,7 @@ function repeatSavePlan(label: string, castLevel?: number) {
   const action = {
     ...characterActionDescriptor(
       compileSpellEffect(
-        { attributes: spell.attributes ?? [], effects: [effect] },
+        { ...spell, effects: [effect] },
         { ...effect, id: ACTION_EFFECT_ID }
       ),
       castLevel ?? spell.level,

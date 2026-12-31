@@ -1,6 +1,5 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import {
-  ACTIVATION_CODE,
   ACTION_ECONOMY_RULE_KIND,
   CASTING_TIME_UNIT_CODE,
   DURATION_KIND,
@@ -85,7 +84,6 @@ export const stinkingCloud: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: {
           id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

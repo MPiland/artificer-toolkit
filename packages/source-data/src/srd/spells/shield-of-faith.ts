@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
   PATH_GROUP_TYPE,
@@ -42,10 +41,6 @@ export const shieldOfFaith: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.SHIELD_OF_FAITH, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

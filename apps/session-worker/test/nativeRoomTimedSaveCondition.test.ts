@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import {
   characterActor,
   srdCreatureActor
@@ -86,7 +87,7 @@ function conditionWolf(codes: readonly ConditionCode[]) {
 /** Fireball's sphere and save at 1st level, blinding and deafening for 1 minute under Concentration. */
 function concentrationConditionSphere(): SpellAuthored {
   const spell = structuredClone(fireball)
-  const effect = spell.effects?.[0]
+  const effect = spellEffectsAsCast(spell)[0]
   const path = effect?.paths?.[0]
   if (!effect || !path || path.selectionKind !== 'FIXED')
     throw new Error('Fireball has a result block.')

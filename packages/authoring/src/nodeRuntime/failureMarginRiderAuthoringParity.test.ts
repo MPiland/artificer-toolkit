@@ -4,6 +4,7 @@ import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/autho
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { srdCreatureRecords } from '@artificer-toolkit/source-data/srd/creatures/index.js'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { holdPerson } from '@artificer-toolkit/source-data/srd/spells/hold-person.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -53,7 +54,7 @@ describe('a failed save that also applies a condition when it failed by a margin
       ({ pathCode }) => pathCode === 'ON_SAVE_FAIL'
     )
     if (!failure) throw new Error('The glare has no failure path.')
-    const effect = structuredClone(holdPerson.effects?.[0])
+    const effect = structuredClone(spellEffectsAsCast(holdPerson)[0])
     if (!effect) throw new Error('Hold Person has no effect.')
     const authored = {
       ...structuredClone(caltropsBagOf20),

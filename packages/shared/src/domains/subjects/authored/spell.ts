@@ -17,6 +17,19 @@ export type CastingTimeAuthored =
   | { unit: Extract<CastingTimeUnitCode, 'REACTION'>; reactionText?: string }
   | { unit: Extract<CastingTimeUnitCode, 'MINUTE' | 'HOUR'>; amount: number }
 
+/**
+ * One Effect of a spell (D243). An activated Effect that states no `activation` is a casting
+ * effect: it happens as the spell is cast and takes the spell's casting time. An Effect that
+ * states one is used later, on the caster's own turn, at the cost it states.
+ */
+export type SpellEffectAuthored = Omit<EffectAuthored, 'invocation'> & {
+  invocation: OptionalActivation<EffectAuthored['invocation']>
+}
+
+type OptionalActivation<TInvocation> = TInvocation extends { activation: unknown }
+  ? Omit<TInvocation, 'activation'> & Partial<Pick<TInvocation, 'activation'>>
+  : TInvocation
+
 export type SpellAuthored = {
   kind: typeof SUBJECT.SPELL
   id: string
@@ -26,7 +39,7 @@ export type SpellAuthored = {
   components?: SpellComponent[]
   description: string
   castingTime: CastingTimeAuthored
-  effects?: EffectAuthored[]
+  effects?: SpellEffectAuthored[]
   level: number // int
   classIds: string[]
   magicSchoolId: string

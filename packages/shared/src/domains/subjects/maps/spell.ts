@@ -1,7 +1,12 @@
 import { CASTING_TIME_UNIT_OPTIONS, SPELL_COMPONENT_OPTIONS, SPELL_ATTRIBUTE_OPTIONS } from '#core'
-import { buildNodeMap, ARRANGED_COLLECTION_AUTHORING, SYSTEM_FIELD_AUTHORING } from '#utils'
-import { EFFECT_NODE_MAP } from '#maps'
-import type { SpellAuthored, CastingTimeAuthored } from '#authored'
+import {
+  buildNodeMap,
+  ARRANGED_COLLECTION_AUTHORING,
+  SYSTEM_FIELD_AUTHORING,
+  type NodeMap
+} from '#utils'
+import { EFFECT_NODE_MAP, INVOCATION_NODE_MAP } from '#maps'
+import type { SpellAuthored, SpellEffectAuthored, CastingTimeAuthored } from '#authored'
 
 const SPELL_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
@@ -59,6 +64,34 @@ export const CASTING_TIME_NODE_MAP = castingTimeNode.define(
         })
       )
   }
+)
+
+const spellInvocation = buildNodeMap<SpellEffectAuthored['invocation']>()
+const spellEffect = buildNodeMap<SpellEffectAuthored>()
+
+/** The shared invocation editor, whose "Action used" a spell's casting effect leaves blank (D243). */
+const SPELL_INVOCATION_NODE_MAP = spellInvocation.define('spellInvocation', ({ map }) => {
+  const { activation, ...rest } = INVOCATION_NODE_MAP.nodes as NodeMap<
+    SpellEffectAuthored['invocation']
+  >['nodes']
+  if (!activation) throw new Error('The invocation map has no activation node.')
+  map.merge(rest).set('activation', {
+    ...activation,
+    requiredIf: undefined,
+    description:
+      "Leave blank when this happens as the spell is cast: it then takes the spell's casting time. Set it only for something the caster does on a later turn."
+  })
+})
+
+const SPELL_EFFECT_NODE_MAP = spellEffect.define(
+  'spellEffect',
+  ({ map }) => {
+    const { invocation, ...rest } = EFFECT_NODE_MAP.nodes as NodeMap<SpellEffectAuthored>['nodes']
+    if (invocation?.kind !== 'GROUP' || invocation.groupKind !== 'OBJECT')
+      throw new Error('The effect map has no invocation group.')
+    map.merge(rest).set('invocation', { ...invocation, nodes: () => SPELL_INVOCATION_NODE_MAP })
+  },
+  EFFECT_NODE_MAP.authoring
 )
 
 // Spell Node Map - Complete map with ALL SpellAuthored properties
@@ -188,7 +221,7 @@ export const SPELL_NODE_MAP = spellNode.define('spell', ({ map, nodes, data, con
     )
     .set(
       'effects',
-      groupArray(['effects'], 'Effects', () => EFFECT_NODE_MAP, {
+      groupArray(['effects'], 'Effects', () => SPELL_EFFECT_NODE_MAP, {
         section: SPELL_SECTIONS.effects,
         order: 10,
         presentation: 'branch',

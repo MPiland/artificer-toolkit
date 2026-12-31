@@ -1,6 +1,5 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import {
-  ACTIVATION_CODE,
   DAMAGE_VALUE_KIND,
   SCALING,
   SCALING_SOURCE,
@@ -42,10 +41,6 @@ export const feeblemind: SpellAuthored = {
           id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x213, 1),
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.INTELLIGENCE
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.FEEBLEMIND, 0x211, 1),

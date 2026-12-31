@@ -4,6 +4,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import { plannedTimedCondition } from '@artificer-toolkit/rules-runtime/testing/plannedTimedCondition'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { chainLightning } from '@artificer-toolkit/source-data/srd/spells/chain-lightning.js'
 import { cloudkill } from '@artificer-toolkit/source-data/srd/spells/cloudkill.js'
 import { deathWard } from '@artificer-toolkit/source-data/srd/spells/death-ward.js'
@@ -53,7 +54,7 @@ afterEach(() => {
  * save fails and each damage die is a 1.
  */
 function wardedWolfRoom(spells: SpellAuthored[], castLabel: string) {
-  const [deathWardEffect] = deathWard.effects ?? []
+  const [deathWardEffect] = spellEffectsAsCast(deathWard)
   if (!deathWardEffect) throw new Error('The SRD Death Ward has no effect.')
   return actionRoom({
     actors: [

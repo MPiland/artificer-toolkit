@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   CASTING_TIME_UNIT_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
@@ -36,10 +35,6 @@ export const raiseDead: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.RAISE_DEAD, 0x211, 1),
           rangeKind: RANGE_KIND.TOUCH

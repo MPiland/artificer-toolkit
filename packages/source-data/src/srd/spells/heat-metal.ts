@@ -122,10 +122,6 @@ export const heatMetal: SpellAuthored = {
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.CONSTITUTION
         },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.HEAT_METAL, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

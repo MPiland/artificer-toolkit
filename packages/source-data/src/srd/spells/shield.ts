@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
   PATH_GROUP_TYPE,
@@ -35,10 +34,6 @@ const shieldReaction = (
   invocation: {
     kind: 'ACTION' as const,
     triggerCode: TRIGGER.ACTIVATED,
-    activation: {
-      code: ACTIVATION_CODE.REACTION,
-      amount: 1
-    },
     reactionTrigger,
     range: {
       id: spellChildId(SPELL_IDS.SHIELD, base + 1, 1),

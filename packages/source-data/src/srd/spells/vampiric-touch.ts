@@ -91,10 +91,6 @@ export const vampiricTouch: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.MELEE_SPELL_ATTACK,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.VAMPIRIC_TOUCH, 0x211, 1),
           rangeKind: RANGE_KIND.TOUCH

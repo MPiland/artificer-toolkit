@@ -15,6 +15,7 @@ import type {
 } from '@artificer-toolkit/schema/api/characterSheetData'
 import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
 import { CREATURE_IDS } from '@artificer-toolkit/source-data/srd/ids.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { findFamiliar } from '@artificer-toolkit/source-data/srd/spells/find-familiar.js'
 import { creatureTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
 import { arcaneHand } from '@artificer-toolkit/source-data/srd/spells/arcane-hand.js'
@@ -149,7 +150,7 @@ describe('a summon cast from the Sheet outside an Encounter (D190, SPELLS-34)', 
       // The Clenched Fist the spell lets its caster strike with (SPELLS-34.1).
       actions: [
         {
-          id: arcaneHand.effects?.[1]?.id,
+          id: spellEffectsAsCast(arcaneHand)[1]?.id,
           label: 'Melee Spell Attack',
           description: 'Bonus Action'
         }
@@ -195,7 +196,7 @@ describe('a summon cast from the Sheet outside an Encounter (D190, SPELLS-34)', 
   it('conjures the form and Creature Type picked on the Sheet, kept through a long rest (SPELLS-34.2)', async () => {
     const cat = seededSrdCreature('Cat')
     const { cast, rest, panel } = await fixture(findFamiliar, [cat])
-    const outcome = findFamiliar.effects
+    const outcome = spellEffectsAsCast(findFamiliar)
       ?.flatMap((effect) => effect.paths)
       .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
       .find((candidate) => candidate.effectKind === 'MANIFEST')
@@ -257,7 +258,7 @@ describe('a summon cast from the Sheet outside an Encounter (D190, SPELLS-34)', 
       displayName: 'Spiritual Weapon',
       actions: [
         {
-          id: spiritualWeapon.effects?.[1]?.id,
+          id: spellEffectsAsCast(spiritualWeapon)[1]?.id,
           label: 'Melee Spell Attack',
           description: 'Bonus Action'
         }

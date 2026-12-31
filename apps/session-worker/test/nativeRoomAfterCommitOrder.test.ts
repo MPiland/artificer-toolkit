@@ -7,6 +7,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { spiritGuardians } from '@artificer-toolkit/source-data/srd/spells/spirit-guardians.js'
 import { wardingBond } from '@artificer-toolkit/source-data/srd/spells/warding-bond.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -40,7 +41,7 @@ const source = srdCreatureActor({
   creature: deathBurstWolf(30),
   currentHitPoints: MIRRORED_DAMAGE
 })
-const [bondEffect] = wardingBond.effects ?? []
+const [bondEffect] = spellEffectsAsCast(wardingBond)
 
 afterEach(() => {
   closeTrackedSockets()

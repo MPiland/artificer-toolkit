@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { banishment } from '@artificer-toolkit/source-data/srd/spells/banishment.js'
 import { blink } from '@artificer-toolkit/source-data/srd/spells/blink.js'
 import { etherealness } from '@artificer-toolkit/source-data/srd/spells/etherealness.js'
@@ -35,13 +36,13 @@ describe('the removed-from-play effect through the effect node map (SPELLS-4.T2h
     ['Imprisonment', imprisonment],
     ['Maze', maze]
   ])('keeps the SRD %s effect exactly as authored', async (_name, spell) => {
-    const { authored, result } = await normalizeEffects(spell.effects)
+    const { authored, result } = await normalizeEffects(spellEffectsAsCast(spell))
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
   })
 
   it('keeps a homebrew variant that keeps its turn and clears keepsTurn when the kind changes', async () => {
-    const effects = structuredClone(banishment.effects ?? [])
+    const effects = structuredClone(spellEffectsAsCast(banishment))
     const [path] = effects[0]?.paths ?? []
     if (path?.selectionKind !== 'FIXED') throw new Error('Banishment must author a fixed path.')
     Object.assign(path.results[0].outcomes[1]!, { keepsTurn: true })
@@ -54,13 +55,13 @@ describe('the removed-from-play effect through the effect node map (SPELLS-4.T2h
 /** SPELLS-4.T2h2: the turn-end d20 gate on a lifecycle (ADR 0038 parity). */
 describe('the turn-end roll gate through the effect node map (SPELLS-4.T2h2)', () => {
   it('keeps the SRD Blink effect exactly as authored', async () => {
-    const { authored, result } = await normalizeEffects(blink.effects)
+    const { authored, result } = await normalizeEffects(spellEffectsAsCast(blink))
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
   })
 
   it('keeps a homebrew gate at another threshold that does not keep its turn', async () => {
-    const effects = structuredClone(blink.effects ?? [])
+    const effects = structuredClone(spellEffectsAsCast(blink))
     const [path] = effects[0]?.paths ?? []
     if (path?.selectionKind !== 'FIXED') throw new Error('Blink must author a fixed path.')
     path.results[0].lifecycle = { turnEndGate: { minimumRoll: 15 } }
@@ -77,7 +78,7 @@ describe('the curse-removal GM rulings through the effect node map (SPELLS-4.T2f
     ['Remove Curse', removeCurse],
     ['Greater Restoration', greaterRestoration]
   ])('keeps the SRD %s effect exactly as authored', async (_name, spell) => {
-    const { authored, result } = await normalizeEffects(spell.effects)
+    const { authored, result } = await normalizeEffects(spellEffectsAsCast(spell))
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
   })

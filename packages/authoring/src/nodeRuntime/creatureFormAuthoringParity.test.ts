@@ -4,6 +4,7 @@ import type { EquipmentAuthored, SpellAuthored } from '@artificer-toolkit/shared
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
 import { CREATURE_IDS } from '@artificer-toolkit/source-data/srd/ids.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { animalShapes } from '@artificer-toolkit/source-data/srd/spells/animal-shapes.js'
 import { giantInsect } from '@artificer-toolkit/source-data/srd/spells/giant-insect.js'
 import { polymorph } from '@artificer-toolkit/source-data/srd/spells/polymorph.js'
@@ -37,7 +38,7 @@ function normalize(equipment: EquipmentAuthored) {
 
 /** The creature form the way the Builder authors it: another set of forms, with the excess carried over. */
 function polymorphShaped(): EquipmentAuthored {
-  const equipment = equipmentWith(giantInsect.effects)
+  const equipment = equipmentWith(spellEffectsAsCast(giantInsect))
   const path = equipment.effects?.[0]?.paths[0]
   const manifest = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (manifest?.effectKind !== 'MANIFEST' || manifest.manifestKind !== 'CREATURE')
@@ -57,14 +58,14 @@ function polymorphShaped(): EquipmentAuthored {
 
 describe('the creature form through the effect node map (ADR 0038)', () => {
   it('keeps the SRD Giant Insect forms exactly as authored', async () => {
-    const authored = equipmentWith(giantInsect.effects)
+    const authored = equipmentWith(spellEffectsAsCast(giantInsect))
     const result = await normalize(authored)
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
   })
 
   it('keeps the SRD Polymorph form filter exactly as authored, beside no fixed forms', async () => {
-    const authored = equipmentWith(polymorph.effects)
+    const authored = equipmentWith(spellEffectsAsCast(polymorph))
     const result = await normalize(authored)
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
@@ -77,7 +78,7 @@ describe('the creature form through the effect node map (ADR 0038)', () => {
   ])(
     'keeps the SRD %s form, its retained scores and its ruling exactly as authored',
     async (_name, spell) => {
-      const authored = equipmentWith(spell.effects)
+      const authored = equipmentWith(spellEffectsAsCast(spell))
       const result = await normalize(authored)
       expect(result.clearedPaths).toEqual([])
       expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)

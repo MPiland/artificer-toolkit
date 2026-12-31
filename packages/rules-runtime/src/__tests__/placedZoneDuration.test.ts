@@ -29,7 +29,7 @@ function compiledZone(spell: SpellAuthored) {
   const action = {
     ...characterActionDescriptor(
       compileSpellEffect(
-        { attributes: spell.attributes ?? [], effects: [effect, ...others] },
+        { ...spell, effects: [effect, ...others] },
         effect
       ),
       spell.level

@@ -1,6 +1,7 @@
 import type { EncounterSpatialRuleEffectRecord } from '@artificer-toolkit/schema/projections/spatialRuleEffectPersistence'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { fireShield } from '@artificer-toolkit/source-data/srd/spells/fire-shield.js'
 
 import { planEncounterPlacedZone, plannedSpatialEffectRecord } from '../encounterPlacedZone.js'
@@ -12,7 +13,7 @@ type AuthoredEffects = NonNullable<EquipmentAuthored['effects']>
 
 /** An item carrying Fire Shield's authored effects, gripless as an item's effects are, edited by `change`. */
 export function carryingFireShield(change: (effects: AuthoredEffects) => void = () => {}) {
-  const effects = structuredClone(fireShield.effects ?? []).map((effect) => ({
+  const effects = structuredClone(spellEffectsAsCast(fireShield)).map((effect) => ({
     ...effect,
     grip: null
   }))

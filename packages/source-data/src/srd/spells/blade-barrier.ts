@@ -1,6 +1,5 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import {
-  ACTIVATION_CODE,
   CASTING_TIME_UNIT_CODE,
   DURATION_KIND,
   EFFECT_KIND,
@@ -148,7 +147,6 @@ export const bladeBarrier: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: {
           id: spellChildId(SPELL_IDS.BLADE_BARRIER, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

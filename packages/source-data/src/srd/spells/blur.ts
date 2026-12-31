@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   AUTHORING_SELECTION_KIND,
   GRANT_KIND,
@@ -58,10 +57,6 @@ export const blur: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.BLUR, 0x211, 1),
           rangeKind: RANGE_KIND.SELF

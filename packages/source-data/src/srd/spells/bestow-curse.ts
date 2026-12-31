@@ -3,7 +3,6 @@ import {
   SRD_ABILITIES
 } from '../vocabulary.js'
 import {
-  ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   AUTHORING_SELECTION_KIND,
   CASTING_TIME_UNIT_CODE,
@@ -156,10 +155,6 @@ export const bestowCurse: SpellAuthored = {
           id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x214, 1),
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.BESTOW_CURSE, 0x211, 1),

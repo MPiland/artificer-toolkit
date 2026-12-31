@@ -9,6 +9,7 @@ import {
   RANGE_KIND,
   TRIGGER
 } from '@artificer-toolkit/shared/core'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { astralProjection } from '@artificer-toolkit/source-data/srd/spells/astral-projection.js'
 import { SRD_ABILITIES, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -138,7 +139,7 @@ describe('a chosen-creature list resolves an outcome that lands on its target on
   })
 
   it('a GM ruling, as the SRD Astral Projection authors it', async () => {
-    const [effect] = astralProjection.effects ?? []
+    const [effect] = spellEffectsAsCast(astralProjection)
     if (!effect) throw new Error('The SRD Astral Projection has no effect.')
     const settled = await castOnBoth({
       id: FEATURE_ID,

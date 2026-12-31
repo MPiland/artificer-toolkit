@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 import { onEndGrantEffectId } from '@artificer-toolkit/rules-runtime/encounterEffectOnEnd'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
@@ -76,7 +77,7 @@ async function markedRun(spell: {
     sourceActorId: SOURCE_ID,
     holderActorId: FROM_ID,
     lifecycle: {},
-    effect: spell.effects?.[0],
+    effect: spellEffectsAsCast(spell)[0],
     rounds: 10
   })
   const before = await store.create({

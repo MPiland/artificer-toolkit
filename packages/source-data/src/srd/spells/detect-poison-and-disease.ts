@@ -1,6 +1,5 @@
 import {
   TARGET_DISPOSITION_KIND,
-  ACTIVATION_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
@@ -34,10 +33,6 @@ export const detectPoisonAndDisease: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.DETECT_POISON_AND_DISEASE, 0x211, 1),
           rangeKind: RANGE_KIND.SELF

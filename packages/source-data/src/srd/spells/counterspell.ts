@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
@@ -37,10 +36,6 @@ export const counterspell: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.REACTION,
-          amount: 1
-        },
         reactionTrigger: {
           kind: 'SPELL_CAST' as const,
           higherLevelCheck: { ability: SPELLCASTING_ABILITY_REFERENCE, baseDc: 10 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { damageDispositionOf } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { wardingBond } from '@artificer-toolkit/source-data/srd/spells/warding-bond.js'
 import { SRD_DAMAGE_TYPES, SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -28,7 +29,7 @@ const bond = (id: string, sourceActorId = SOURCE_ID, holderActorId = HOLDER_ID) 
   plannedGrantEffect({
     id,
     holderActorId,
-    effect: wardingBond.effects?.[0],
+    effect: spellEffectsAsCast(wardingBond)[0],
     sourceLabel: wardingBond.label,
     sourceActorId
   })

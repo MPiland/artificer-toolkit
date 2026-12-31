@@ -1,4 +1,5 @@
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { powerWordStun } from '@artificer-toolkit/source-data/srd/spells/power-word-stun.js'
 
 import { SRD_ABILITIES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -31,7 +32,7 @@ export const sourceTurnStartPlaneTransport = {
 
 /** Power Word Stun with its repeated save moved to the start of its source's next turn. */
 export function sourceTurnStartSpell(onFailureOutcomes: readonly object[]): SpellAuthored {
-  const [effect] = powerWordStun.effects ?? []
+  const [effect] = spellEffectsAsCast(powerWordStun)
   const [path] = effect!.paths
   if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result-block path.')
   const block = path.results[0]

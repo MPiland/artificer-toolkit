@@ -20,7 +20,7 @@ function zonePlacementOf(label: string) {
     dnd5eCharacterRuleActionSystemAdapter,
     characterActionDescriptor(
       compileSpellEffect(
-        { attributes: spell.attributes, effects: spell.effects ?? [] },
+        spell,
         { ...effect, id: ACTION_EFFECT_ID }
       ),
       SPELL_CAST_LEVEL,

@@ -1,4 +1,5 @@
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { holdPerson } from '@artificer-toolkit/source-data/srd/spells/hold-person.js'
 import {
@@ -54,7 +55,7 @@ export function frightenedResultBlock() {
  */
 export function concentrationFrightSphere(): SpellAuthored {
   const spell = structuredClone(fireball)
-  const effect = spell.effects?.[0]
+  const effect = spellEffectsAsCast(spell)[0]
   const path = effect?.paths?.[0]
   if (!effect || !path || path.selectionKind !== 'FIXED')
     throw new Error('Fireball has a result block.')

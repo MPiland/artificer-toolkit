@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import { ACTIVATION_CODE } from '@artificer-toolkit/shared/core'
 import { shortsword } from '@artificer-toolkit/source-data/srd/equipment/shortsword.js'
@@ -47,7 +47,7 @@ describe('a weapon attack authored as a bonus action (two-weapon fighting)', () 
 
 describe('a spell attack authored as a bonus action (SPELLS-4.T2v2a3d)', () => {
   it('compiles, as Spiritual Weapon’s attack is a bonus action', () => {
-    const attack = spiritualWeapon.effects?.find(
+    const attack = spellEffectsAsCast(spiritualWeapon).find(
       (effect) =>
         effect.invocation.kind === 'ACTION' &&
         effect.invocation.triggerCode === 'MELEE_SPELL_ATTACK'

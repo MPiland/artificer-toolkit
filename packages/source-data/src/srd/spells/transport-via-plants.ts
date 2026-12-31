@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   CASTING_TIME_UNIT_CODE,
   DURATION_KIND,
   EFFECT_KIND,
@@ -34,7 +33,6 @@ export const transportViaPlants: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: {
           id: spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

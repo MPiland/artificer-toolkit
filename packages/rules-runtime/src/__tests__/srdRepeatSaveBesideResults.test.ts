@@ -157,7 +157,7 @@ function spellCast(label: string) {
   const action = {
     ...characterActionDescriptor(
       compileSpellEffect(
-        { attributes: spell.attributes ?? [], effects: [effect] },
+        { ...spell, effects: [effect] },
         { ...effect, id: ACTION_EFFECT_ID }
       ),
       spell.level,

@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   CASTING_TIME_UNIT_CODE,
   PATH_CODE,
@@ -40,10 +39,6 @@ export const shockingGrasp: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.MELEE_SPELL_ATTACK,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.SHOCKING_GRASP, 0x211, 1),
           rangeKind: RANGE_KIND.TOUCH

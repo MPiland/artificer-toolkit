@@ -1,6 +1,5 @@
 import {
   TARGET_DISPOSITION_KIND,
-  ACTIVATION_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
@@ -34,10 +33,6 @@ export const massHealingWord: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.MASS_HEALING_WORD, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

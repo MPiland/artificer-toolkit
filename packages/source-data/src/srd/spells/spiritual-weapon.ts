@@ -47,10 +47,6 @@ export const spiritualWeapon: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { haste } from '@artificer-toolkit/source-data/srd/spells/haste.js'
 import { huntersMark } from '@artificer-toolkit/source-data/srd/spells/hunters-mark.js'
 
@@ -42,7 +43,7 @@ function heldRecord(effect: Parameters<typeof plannedModifierGrant>[0]['effect']
   }
 }
 
-const marked = () => heldRecord(huntersMark.effects?.[0])
+const marked = () => heldRecord(spellEffectsAsCast(huntersMark)[0])
 const byHolder = (record = marked()) => new Map([[HOLDER_ID, [record]]])
 const atZero = new Set([HOLDER_ID])
 
@@ -125,7 +126,7 @@ describe('the effect offers a held effect makes', () => {
       sourceActorId: SOURCE_ID,
       holderActorId: HOLDER_ID,
       lifecycle: { effectOffers: [offer] },
-      effect: haste.effects?.[0],
+      effect: spellEffectsAsCast(haste)[0],
       rounds: 10
     })
     const held = {

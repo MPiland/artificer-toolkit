@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { CreatureAuthored, SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { compileSpell } from '@artificer-toolkit/shared/subjects/compilers'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { divineWord } from '@artificer-toolkit/source-data/srd/spells/divine-word.js'
 import { prismaticSpray } from '@artificer-toolkit/source-data/srd/spells/prismatic-spray.js'
 import { viciousMockery } from '@artificer-toolkit/source-data/srd/spells/vicious-mockery.js'
@@ -149,7 +150,7 @@ function tableSpell(
   path: Partial<Pick<TablePath, 'dieConfig' | 'rollTableKind' | 'results'>> = {},
   otherPaths: readonly TablePath[] = []
 ): SpellAuthored {
-  const [effect] = divineWord.effects!
+  const [effect] = spellEffectsAsCast(divineWord)
   return {
     ...divineWord,
     id: testUuid(0xa131),
@@ -161,7 +162,7 @@ function tableSpell(
 /** The table on a test-less self Effect's own ON_USE path: no attack, save or check rolls first. */
 function selfTableSpell(path: Partial<Pick<TablePath, 'results'>> = {}): SpellAuthored {
   const spell = tableSpell(path)
-  const [effect] = spell.effects!
+  const [effect] = spellEffectsAsCast(spell)
   const { savingThrow: _save, ...invocation } = effect!.invocation as Extract<
     SpellEffect['invocation'],
     { triggerCode: 'SAVING_THROW' }
@@ -208,7 +209,7 @@ function castCompilation(spell: SpellAuthored) {
 
 /** Compiles the spell's one Effect straight through the System adapter, for its refusals. */
 function compileTable(spell: SpellAuthored) {
-  const [effect] = spell.effects!
+  const [effect] = spellEffectsAsCast(spell)
   const compiled = compileSpell({ ...spell, effects: [{ ...effect!, id: ACTION_EFFECT_ID }] })
   const action = {
     ...characterActionDescriptor(compiled.effects![0]!, 7),
@@ -491,7 +492,7 @@ function sprayWithRowsEmptiedFrom(firstEmptied: number): SpellAuthored {
 function sprayWithRowsEmptied(emptied: (order: number) => boolean): SpellAuthored {
   return {
     ...prismaticSpray,
-    effects: prismaticSpray.effects!.map((effect) => ({
+    effects: spellEffectsAsCast(prismaticSpray).map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) =>
         path.selectionKind === 'ROLL_TABLE'
@@ -677,7 +678,7 @@ describe('a roll table on a test-less action (ATTACK-16.T1c2a)', () => {
 
   it('refuses a direct outcome beside the table on its path', () => {
     const spell = selfTableSpell()
-    const [effect] = spell.effects!
+    const [effect] = spellEffectsAsCast(spell)
     const [path] = effect!.paths
     const direct = {
       id: testUuid(0xa133),
@@ -818,7 +819,7 @@ describe('a target struck by two rows that last (SPELLS-4.T2ps-d2)', () => {
   /** An ogre whose feature is the spell's one Effect, a Wisdom save or the spell's own. */
   function tableOgre(spell: SpellAuthored, save?: { baseDc: number }): CreatureAuthored {
     const ogre = srdByLabel(SRD.creatures, 'Ogre')
-    const [effect] = spell.effects!
+    const [effect] = spellEffectsAsCast(spell)
     const invocation = effect!.invocation as Extract<
       SpellEffect['invocation'],
       { triggerCode: 'SAVING_THROW' }

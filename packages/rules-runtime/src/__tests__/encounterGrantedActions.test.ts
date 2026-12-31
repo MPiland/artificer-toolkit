@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 import { SRD_BASIC_ACTION_IDS } from '@artificer-toolkit/source-data/srd/basicActions.js'
 import { expeditiousRetreat } from '@artificer-toolkit/source-data/srd/spells/expeditious-retreat.js'
@@ -50,7 +51,7 @@ function heldRecord(
     sourceActorId: CASTER_ID,
     holderActorId: HOLDER_ID,
     lifecycle: {},
-    effect: spell.effects?.[0],
+    effect: spellEffectsAsCast(spell)[0],
     rounds: 10
   })
   return {

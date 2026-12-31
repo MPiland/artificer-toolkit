@@ -9,6 +9,7 @@ import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/s
 import { turnCoordinatorRootDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { deathWard } from '@artificer-toolkit/source-data/srd/spells/death-ward.js'
 import { SRD_CONDITION_TYPES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -70,7 +71,7 @@ async function effectPair(first: Partial<TurnSaveDamageEffectInput>, second = fi
 
 /** The SRD Death Ward as the Goblin holds it with its one use: no turn recurrence, so it never runs. */
 function heldDeathWard(): ActiveRuleEffectRecord {
-  const [wardEffect] = deathWard.effects ?? []
+  const [wardEffect] = spellEffectsAsCast(deathWard)
   if (!wardEffect) throw new Error('The SRD Death Ward has no effect.')
   const planned = plannedModifierGrant({
     encounterId: ENCOUNTER_ID,

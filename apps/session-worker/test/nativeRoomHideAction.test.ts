@@ -9,6 +9,7 @@ import { basicActionReusableDefinitionDocumentDtoSchema } from '@artificer-toolk
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
 import { BASIC_ACTION_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { guidance } from '@artificer-toolkit/source-data/srd/spells/guidance.js'
 import { glibness } from '@artificer-toolkit/source-data/srd/spells/glibness.js'
 import {
@@ -771,7 +772,7 @@ describe('hiding again, in the room', () => {
 
 describe('a held d20 floor on a Hide check, in the room', () => {
   /** Glibness's real effect with its Charisma narrowing lifted, so the floor reaches a Stealth check. */
-  const floorEffect = withGrantModifiers(glibness.effects?.[0], { domain: {} })
+  const floorEffect = withGrantModifiers(spellEffectsAsCast(glibness)[0], { domain: {} })
   const floorSeed = seedModifierGrant({
     sourceActorId: HIDER_ID,
     holderActorId: HIDER_ID,
@@ -812,7 +813,7 @@ describe('a held d20 floor on a Hide check, in the room', () => {
         sourceActorId: HIDER_ID,
         holderActorId: HIDER_ID,
         lifecycle: {},
-        effect: guidance.effects?.[0],
+        effect: spellEffectsAsCast(guidance)[0],
         sourceLabel: guidance.label
       })
     })

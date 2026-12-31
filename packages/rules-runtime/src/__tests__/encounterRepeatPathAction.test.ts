@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { flameBlade } from '@artificer-toolkit/source-data/srd/spells/flame-blade.js'
 import { heatMetal } from '@artificer-toolkit/source-data/srd/spells/heat-metal.js'
 import { huntersMark } from '@artificer-toolkit/source-data/srd/spells/hunters-mark.js'
@@ -46,7 +46,7 @@ const LATER_TURN = {
 
 /** The offer Heat Metal compiles to, with the DC and cast level its cast froze written in. */
 function frozenOffer() {
-  const [effect] = heatMetal.effects ?? []
+  const [effect] = spellEffectsAsCast(heatMetal)
   if (!effect) throw new Error('The SRD Heat Metal has no effect.')
   const offer = compileEffect(effect)
     .entries.flatMap((entry) => ('lifecycle' in entry ? (entry.lifecycle?.effectOffers ?? []) : []))
@@ -73,10 +73,10 @@ function frozenOffer() {
 }
 
 /** The repeat offer the SRD spell's first Effect compiles to, siblings in hand. */
-function compiledOffer(spell: { effects?: Parameters<typeof compileEffect>[0][] }) {
-  const [effect] = spell.effects ?? []
+function compiledOffer(spell: Parameters<typeof spellEffectsAsCast>[0]) {
+  const [effect] = spellEffectsAsCast(spell)
   if (!effect) throw new Error('The SRD spell has no effect.')
-  const offer = compileEffect(effect, spell.effects)
+  const offer = compileEffect(effect, spellEffectsAsCast(spell))
     .entries.flatMap((entry) => ('lifecycle' in entry ? (entry.lifecycle?.effectOffers ?? []) : []))
     .find((candidate) => candidate.kind === 'REPEAT_SOURCE_PATH')
   if (offer?.kind !== 'REPEAT_SOURCE_PATH') throw new Error('The spell must offer a repeat.')
@@ -90,7 +90,7 @@ function heldCarrier(offer: ReturnType<typeof compiledOffer> = frozenOffer()) {
     sourceActorId: SOURCE_ID,
     holderActorId: HOLDER_ID,
     lifecycle: {},
-    effect: huntersMark.effects?.[0],
+    effect: spellEffectsAsCast(huntersMark)[0],
     sourceLabel: 'Heat Metal'
   })
   const { definition } = planned
@@ -200,7 +200,7 @@ describe('the repeat a held effect offers its source (SPELLS-4.T2lb2a, D166)', (
 
     // Flame Blade re-runs its sibling attack Effect against whoever the attack picks.
     const blade = compiledOffer(flameBlade)
-    const attackEffect = flameBlade.effects?.[1]
+    const attackEffect = spellEffectsAsCast(flameBlade)[1]
     expect(blade).toMatchObject({ target: 'INVOCATION', effect: { id: attackEffect?.id } })
     expect(resolve(blade)).toMatchObject({ target: 'INVOCATION', effectId: attackEffect?.id })
   })

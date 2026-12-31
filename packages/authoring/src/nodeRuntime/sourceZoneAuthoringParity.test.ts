@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { EquipmentAuthored, SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { bladeBarrier } from '@artificer-toolkit/source-data/srd/spells/blade-barrier.js'
 import { blackTentacles } from '@artificer-toolkit/source-data/srd/spells/black-tentacles.js'
 import { cloudkill } from '@artificer-toolkit/source-data/srd/spells/cloudkill.js'
@@ -71,7 +72,7 @@ function auraZones(equipment: EquipmentAuthored) {
 
 /** The zone the way the Builder authors it with another radius and save DC method. */
 function variant(spell: SpellAuthored = spiritGuardians): EquipmentAuthored {
-  const equipment = carrying(spell.effects as EquipmentAuthored['effects'])
+  const equipment = carrying(spellEffectsAsCast(spell) as EquipmentAuthored['effects'])
   for (const aura of auraZones(equipment)) {
     const behavior = aura.components?.[0]?.behaviors?.[0]
     if (!behavior || !('savingThrow' in behavior.invocation))
@@ -88,14 +89,14 @@ function variant(spell: SpellAuthored = spiritGuardians): EquipmentAuthored {
 
 describe('the source aura through the equipment node map', () => {
   it('keeps the SRD Spirit Guardians aura exactly as authored', async () => {
-    const authored = carrying(spiritGuardians.effects as EquipmentAuthored['effects'])
+    const authored = carrying(spellEffectsAsCast(spiritGuardians) as EquipmentAuthored['effects'])
     const result = await normalize(authored)
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
   })
 
   it('keeps the choice of unaffected creatures a Builder authors on a zone, which the SRD aura sets the same way', async () => {
-    const authored = carrying(spiritGuardians.effects as EquipmentAuthored['effects'])
+    const authored = carrying(spellEffectsAsCast(spiritGuardians) as EquipmentAuthored['effects'])
     for (const aura of auraZones(authored)) {
       expect(aura.components?.[0]?.choosesUnaffected).toBe(true)
       delete aura.components?.[0]?.choosesUnaffected
@@ -133,7 +134,7 @@ describe('the source aura through the equipment node map', () => {
   ])(
     'keeps the SRD %s zone exactly as authored (SPELLS-4.T1a, T1b, T1c, T1d, T1e, T2a4, T2q, T2r; SPELLS-20.T6d1; SPELLS-30.T2)',
     async (_name, spell) => {
-      const authored = carrying(spell.effects as EquipmentAuthored['effects'])
+      const authored = carrying(spellEffectsAsCast(spell) as EquipmentAuthored['effects'])
       const result = await normalize(authored)
       expect(result.clearedPaths).toEqual([])
       expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)

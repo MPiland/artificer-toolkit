@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
@@ -38,7 +39,7 @@ function spellEffect(
 ) {
   return plannedGrantEffect({
     id: EFFECT_ID,
-    effect: spell.effects?.[0],
+    effect: spellEffectsAsCast(spell)[0],
     sourceLabel: spell.label,
     ...input
   })

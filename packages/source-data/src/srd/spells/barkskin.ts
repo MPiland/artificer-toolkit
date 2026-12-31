@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   CASTING_TIME_UNIT_CODE,
   DURATION_KIND,
@@ -42,7 +41,6 @@ export const barkskin: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: { id: spellChildId(SPELL_IDS.BARKSKIN, 0x211, 1), rangeKind: RANGE_KIND.TOUCH },
         targeting: {
           selectionKind: TARGET_SELECTION_KIND.SINGLE_TARGET,

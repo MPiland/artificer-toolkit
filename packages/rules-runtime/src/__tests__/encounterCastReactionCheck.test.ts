@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { counterspell } from '@artificer-toolkit/source-data/srd/spells/counterspell.js'
 
 import {
@@ -9,7 +9,7 @@ import {
 import { srdCreatureActor, srdCreatureTarget, testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { GOBLIN } from './encounterActiveEffectFixtures.js'
 
-const effect = counterspell.effects?.[0]
+const effect = spellEffectsAsCast(counterspell)[0]
 if (!effect) throw new Error('Counterspell has no authored effect.')
 const { invocation } = compileEffect(effect)
 const reactionTrigger = 'reactionTrigger' in invocation ? invocation.reactionTrigger : undefined

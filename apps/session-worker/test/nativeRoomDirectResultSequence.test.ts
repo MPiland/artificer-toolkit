@@ -4,6 +4,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { lesserRestoration } from '@artificer-toolkit/source-data/srd/spells/lesser-restoration.js'
 import { longstrider } from '@artificer-toolkit/source-data/srd/spells/longstrider.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -30,9 +31,9 @@ const POISONED = srdSystemRecord.conditionTypes.find(({ code }) => code === 'POI
 /** Lesser Restoration's END_EFFECTS followed by Longstrider's hour-long speed grant. */
 const restoreAndQuicken: SpellAuthored = (() => {
   const spell = structuredClone(lesserRestoration)
-  const effect = spell.effects?.[0]
+  const effect = spellEffectsAsCast(spell)[0]
   const path = effect?.paths?.[0]
-  const grantPath = longstrider.effects?.[0]?.paths?.[0]
+  const grantPath = spellEffectsAsCast(longstrider)[0]?.paths?.[0]
   if (path?.selectionKind !== 'FIXED' || grantPath?.selectionKind !== 'FIXED')
     throw new Error('Both spells author a fixed path.')
   path.groupType = 'SEQUENTIAL'

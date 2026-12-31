@@ -1,4 +1,4 @@
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { balor } from '@artificer-toolkit/source-data/srd/creatures/balor.js'
 import { marilith } from '@artificer-toolkit/source-data/srd/creatures/marilith.js'
 import { RANGE_KIND } from '@artificer-toolkit/shared/core'
@@ -23,7 +23,7 @@ const TARGET_ID = '00000000-0000-4000-8000-000000000011'
 const OCCURRENCE_ID = '00000000-0000-4000-8000-000000000012'
 
 function authoredEffect(spell: { effects?: readonly object[] }) {
-  const [effect] = spell.effects ?? []
+  const [effect] = spellEffectsAsCast(spell)
   if (!effect) throw new Error('The spell has no effect.')
   return effect
 }

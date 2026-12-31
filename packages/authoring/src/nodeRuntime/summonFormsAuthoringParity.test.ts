@@ -4,6 +4,7 @@ import type { EquipmentAuthored, SpellAuthored } from '@artificer-toolkit/shared
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
 import { CREATURE_IDS } from '@artificer-toolkit/source-data/srd/ids.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { conjureElemental } from '@artificer-toolkit/source-data/srd/spells/conjure-elemental.js'
 import { conjureFey } from '@artificer-toolkit/source-data/srd/spells/conjure-fey.js'
 import { findFamiliar } from '@artificer-toolkit/source-data/srd/spells/find-familiar.js'
@@ -34,7 +35,7 @@ function normalize(equipment: EquipmentAuthored) {
 
 /** A homebrew companion: one other System Creature, always of one Creature Type. */
 function homebrewCompanion(): EquipmentAuthored {
-  const equipment = equipmentWith(findFamiliar.effects)
+  const equipment = equipmentWith(spellEffectsAsCast(findFamiliar))
   const path = equipment.effects?.[0]?.paths[0]
   const summon = path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
   if (summon?.effectKind !== 'MANIFEST' || summon.manifestKind !== 'SUMMON')
@@ -54,7 +55,7 @@ function homebrewCompanion(): EquipmentAuthored {
 
 describe('a summon of System Creature forms through the effect node map (SPELLS-34.T3a)', () => {
   it('keeps the SRD Find Familiar forms and Creature Types exactly as authored', async () => {
-    const authored = equipmentWith(findFamiliar.effects)
+    const authored = equipmentWith(spellEffectsAsCast(findFamiliar))
     const result = await normalize(authored)
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)
@@ -101,7 +102,7 @@ describe('a summon of System Creature forms through the effect node map (SPELLS-
   ])(
     'keeps the SRD %s summon that turns hostile when released, so an author builds it (QUALITY-15.T3x)',
     async (_label, spell) => {
-      const authored = equipmentWith(spell.effects)
+      const authored = equipmentWith(spellEffectsAsCast(spell))
       const result = await normalize(authored)
       expect(result.clearedPaths).toEqual([])
       expect(getValueAtPath(result.values, ['effects'])).toEqual(authored.effects)

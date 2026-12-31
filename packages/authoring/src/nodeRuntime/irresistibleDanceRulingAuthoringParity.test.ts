@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { irresistibleDance } from '@artificer-toolkit/source-data/srd/spells/irresistible-dance.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -20,7 +21,7 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
 describe('Irresistible Dance holder-action save as a GM ruling (D187a)', () => {
   it('authors the grants beside the ruling on the one cast outcome path', () => {
-    const outcomes = (irresistibleDance.effects ?? []).flatMap((effect) =>
+    const outcomes = (spellEffectsAsCast(irresistibleDance)).flatMap((effect) =>
       effect.paths.flatMap((path) =>
         path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
       )
@@ -32,7 +33,7 @@ describe('Irresistible Dance holder-action save as a GM ruling (D187a)', () => {
   })
 
   it('keeps the effects exactly as authored through the equipment node map', async () => {
-    const authored = { ...structuredClone(caltropsBagOf20), effects: irresistibleDance.effects }
+    const authored = { ...structuredClone(caltropsBagOf20), effects: spellEffectsAsCast(irresistibleDance) }
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',
       systemId: srdSystemRecord.id,

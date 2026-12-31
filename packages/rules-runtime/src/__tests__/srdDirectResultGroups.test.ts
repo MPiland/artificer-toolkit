@@ -24,7 +24,7 @@ function castOf(spellLabel: string) {
   const effect = effects.find(isActivatedEffect)
   if (!effect) throw new Error(`${spellLabel} has no activated effect.`)
   const compiled = compileSpellEffect(
-    { attributes: spell.attributes, effects },
+    { ...spell, effects },
     { ...effect, id: ACTION_EFFECT_ID }
   )
   const action = {

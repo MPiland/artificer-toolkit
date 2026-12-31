@@ -8,7 +8,7 @@ import type {
   PathLifecycleAuthored,
   SpellAuthored
 } from '@artificer-toolkit/shared/authored'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { compileSpell } from '@artificer-toolkit/shared/subjects/compilers'
 import {
   SRD_BASIC_ACTION_DEFINITIONS,
@@ -307,7 +307,7 @@ describe('grant plans', () => {
   ] as const)(
     'compiles the real %s record once its anchor is authored',
     (_label, spell, anchor) => {
-      const plan = srdPlan(onlyEffect(spell.effects), { turnAnchor: anchor })
+      const plan = srdPlan(onlyEffect(spellEffectsAsCast(spell)), { turnAnchor: anchor })
       expect(plan).toMatchObject({
         recurrenceStage: anchor.boundary,
         tickAnchor: anchor.actor === 'SOURCE' ? 'SOURCE' : 'HOLDER'
@@ -317,28 +317,28 @@ describe('grant plans', () => {
   )
 
   it('compiles the real Darkvision sense grant', () => {
-    expect(srdPlan(onlyEffect(darkvision.effects), {})).toMatchObject({
+    expect(srdPlan(onlyEffect(spellEffectsAsCast(darkvision)), {})).toMatchObject({
       initialRemaining: 4800,
       modifierGrantContribution: { modifiers: [], senses: [{ range: { amount: 60 } }] }
     })
   })
 
   it('leaves the real Aid manual until casting resolves its slot-scaled bonus', () => {
-    expect(plansFor(onlyEffect(aid.effects), {})).toEqual([])
+    expect(plansFor(onlyEffect(spellEffectsAsCast(aid)), {})).toEqual([])
   })
 
   it('consumes the real Vicious Mockery grant on the first attack roll', () => {
     expect(
-      srdPlan(onlyEffect(viciousMockery.effects), {
+      srdPlan(onlyEffect(spellEffectsAsCast(viciousMockery)), {
         turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' }
       }).modifierGrantContribution?.endTriggers
     ).toEqual([{ event: 'LIFECYCLE', timing: 'CONSUME', code: 'ON_ATTACK_ROLL' }])
   })
 
   it.each([
-    ['Fly', fly, onlyEffect(fly.effects)],
-    ['Heroism', heroism, onlyEffect(heroism.effects)],
-    ['Shield of Faith', shieldOfFaith, onlyEffect(shieldOfFaith.effects)],
+    ['Fly', fly, onlyEffect(spellEffectsAsCast(fly))],
+    ['Heroism', heroism, onlyEffect(spellEffectsAsCast(heroism))],
+    ['Shield of Faith', shieldOfFaith, onlyEffect(spellEffectsAsCast(shieldOfFaith))],
     ['Protection from Energy', protectionFromEnergy, protectionFromEnergyChoice('Fire')]
   ])('makes the real %s grant depend on the caster’s Concentration', (_label, spell, effect) => {
     expect(srdPlan(effect, {}, spell).maintenance).toEqual({
@@ -392,7 +392,7 @@ describe('stored grants', () => {
       storedGrant({ lifecycle: {}, currentActorId: null, effect, lifetimeScope }).definition
         .recurrence.lifetimeScope
     expect(lifetime(antitoxin(), 'OWNER')).toBe('OWNER')
-    expect(lifetime(onlyEffect(shieldOfFaith.effects), 'OWNER')).toBe('OWNER')
+    expect(lifetime(onlyEffect(spellEffectsAsCast(shieldOfFaith)), 'OWNER')).toBe('OWNER')
   })
 
   it('stay Encounter-scoped on a Creature, Concentration or not', () => {
@@ -400,14 +400,14 @@ describe('stored grants', () => {
       storedGrant({ lifecycle: {}, currentActorId: null, effect, lifetimeScope: 'ENCOUNTER' })
         .definition.recurrence.lifetimeScope
     expect(lifetime(antitoxin())).toBe('ENCOUNTER')
-    expect(lifetime(onlyEffect(shieldOfFaith.effects))).toBe('ENCOUNTER')
+    expect(lifetime(onlyEffect(spellEffectsAsCast(shieldOfFaith)))).toBe('ENCOUNTER')
   })
 
   it('keep the Run as their source only while a Concentration state maintains them', () => {
     const { definition, lifecycle } = storedGrant({
       lifecycle: {},
       currentActorId: null,
-      effect: onlyEffect(shieldOfFaith.effects),
+      effect: onlyEffect(spellEffectsAsCast(shieldOfFaith)),
       lifetimeScope: 'OWNER'
     })
     const record = (maintainedEffectStateId: string | null) =>
@@ -1621,7 +1621,7 @@ describe('discoverEncounterEventHooks over every authored subscription', () => {
 describe('discoverEncounterEventHooks for an ability check (D156)', () => {
   /** The real Guidance effect, its die limited to one ability when `ability` is given. */
   function dieEffect(spell: SpellAuthored, ability?: 'STRENGTH') {
-    const effect = structuredClone(onlyEffect(spell.effects))
+    const effect = structuredClone(onlyEffect(spellEffectsAsCast(spell)))
     for (const path of effect.paths)
       if (path.selectionKind === 'FIXED')
         for (const outcome of path.results[0].outcomes)
@@ -1712,7 +1712,7 @@ describe('discoverEncounterEventHooks for an ability check (D156)', () => {
         storedGrant({
           lifecycle: {},
           currentActorId: null,
-          effect: withGrantModifiers(onlyEffect(guidance.effects), {
+          effect: withGrantModifiers(onlyEffect(spellEffectsAsCast(guidance)), {
             payload: { count: 1, faces: size, sign: 'ADD' }
           })
         }),
@@ -1755,7 +1755,7 @@ describe('discoverEncounterEventHooks for an ability check (D156)', () => {
 describe('discoverEncounterEventHooks for a saving throw (D156)', () => {
   /** The real Resistance effect, its die limited to one ability when `ability` is given. */
   function dieEffect(ability?: 'STRENGTH') {
-    const effect = structuredClone(onlyEffect(resistance.effects))
+    const effect = structuredClone(onlyEffect(spellEffectsAsCast(resistance)))
     for (const path of effect.paths)
       if (path.selectionKind === 'FIXED')
         for (const outcome of path.results[0].outcomes)
@@ -1841,7 +1841,7 @@ describe('discoverEncounterEventHooks for a saving throw (D156)', () => {
   it('keeps a saving-throw die through an ability check, and a check die through a save', () => {
     const saveDie = heldDie(0xc375)
     const checkDie = grantRecord(
-      storedGrant({ lifecycle: {}, currentActorId: null, effect: onlyEffect(guidance.effects) }),
+      storedGrant({ lifecycle: {}, currentActorId: null, effect: onlyEffect(spellEffectsAsCast(guidance)) }),
       { id: 0xc376, holderId: TARGET_ID }
     )
     expect(
@@ -1865,7 +1865,7 @@ describe('discoverEncounterEventHooks for a saving throw (D156)', () => {
 
 describe('what a saving throw ends for its holder (SPELLS-4.T2c2b)', () => {
   const dieFor = (id: number, ability?: 'STRENGTH') => {
-    const effect = structuredClone(onlyEffect(resistance.effects))
+    const effect = structuredClone(onlyEffect(spellEffectsAsCast(resistance)))
     for (const path of effect.paths)
       if (path.selectionKind === 'FIXED')
         for (const outcome of path.results[0].outcomes)

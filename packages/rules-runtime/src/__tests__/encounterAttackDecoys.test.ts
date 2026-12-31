@@ -1,4 +1,5 @@
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { mirrorImage } from '@artificer-toolkit/source-data/srd/spells/mirror-image.js'
 import {
   SRD_ABILITIES,
@@ -21,7 +22,7 @@ import { ENCOUNTER_ID, testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { plannedModifierGrant } from '../testing/modifierGrantFixture.js'
 
 const HOLDER_ID = testUuid(0xd002)
-const [mirrorImageEffect] = mirrorImage.effects ?? []
+const [mirrorImageEffect] = spellEffectsAsCast(mirrorImage)
 const system = { id: SRD_SYSTEM_ID, abilities: SRD_ABILITIES.map(({ id, code }) => ({ id, code })) }
 const dexterityId = SRD_ABILITY_DEFINITION_IDS.DEXTERITY
 const scalarValues = { [dexterityId]: 14 }

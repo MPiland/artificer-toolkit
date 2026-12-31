@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import {
   ACTIVATION_CODE,
@@ -51,7 +51,7 @@ function operationKeys(value: unknown): string[] {
 }
 
 function shieldEffect(): EffectAuthored {
-  const effect = shield.effects?.[0]
+  const effect = spellEffectsAsCast(shield)[0]
   if (!effect) throw new Error('Shield has no authored effect.')
   return { ...effect, id: ACTION_EFFECT_ID }
 }
@@ -89,7 +89,7 @@ describe('a reaction authored with the ATTACKED_SELF trigger compiles through th
 
 describe('a reaction authored with the DAMAGE_TAKEN trigger compiles through the dnd5e adapter', () => {
   function absorbElementsEffect(): EffectAuthored {
-    const effect = absorbElementsSpell(['FIRE', 'COLD']).effects?.[0]
+    const [effect] = spellEffectsAsCast(absorbElementsSpell(['FIRE', 'COLD']))
     if (!effect) throw new Error('The fixture has no authored effect.')
     return { ...effect, id: ACTION_EFFECT_ID }
   }
@@ -281,7 +281,7 @@ describe('a reaction authored with the ATTACK_RESOLVED_ON_SELF trigger (D217)', 
   // A reaction attack that carries its own outcomes: the real SRD Fire Bolt, made as a reaction to
   // an attack resolved on its user.
   function reactionAttack(reactionTrigger: Record<string, unknown>): EffectAuthored {
-    const effect = fireBolt.effects?.[0]
+    const effect = spellEffectsAsCast(fireBolt)[0]
     if (!effect) throw new Error('Fire Bolt has no authored effect.')
     return {
       ...effect,
@@ -348,7 +348,7 @@ describe('a reaction authored with the ATTACK_RESOLVED_ON_SELF trigger (D217)', 
 
 describe('a reaction authored with the SPELL_CAST trigger compiles through the dnd5e adapter', () => {
   function counterspellEffect(): EffectAuthored {
-    const effect = counterspell.effects?.[0]
+    const effect = spellEffectsAsCast(counterspell)[0]
     if (!effect) throw new Error('Counterspell has no authored effect.')
     return { ...effect, id: ACTION_EFFECT_ID }
   }

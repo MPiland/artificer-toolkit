@@ -7,6 +7,7 @@ import {
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import { blackDragonWyrmling } from '@artificer-toolkit/source-data/srd/creatures/black-dragon-wyrmling.js'
 import { giantApe } from '@artificer-toolkit/source-data/srd/creatures/giant-ape.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { deathWard } from '@artificer-toolkit/source-data/srd/spells/death-ward.js'
 import { resistance } from '@artificer-toolkit/source-data/srd/spells/resistance.js'
 import {
@@ -79,7 +80,7 @@ function concentratingRoom(
       const { effects, encounterId, occurredAt } = input
       await form?.seed(input)
       if (warded) {
-        const [wardEffect] = deathWard.effects ?? []
+        const [wardEffect] = spellEffectsAsCast(deathWard)
         if (!wardEffect) throw new Error('The SRD Death Ward has no effect.')
         const planned = plannedModifierGrant({
           encounterId,

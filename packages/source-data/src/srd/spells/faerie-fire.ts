@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
@@ -48,10 +47,6 @@ export const faerieFire: SpellAuthored = {
           id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x215, 1),
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x211, 1),

@@ -19,6 +19,7 @@ import {
   SRD_BASIC_ACTION_DEFINITIONS,
   SRD_BASIC_ACTION_IDS
 } from '@artificer-toolkit/source-data/srd/basicActions.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { fly } from '@artificer-toolkit/source-data/srd/spells/fly.js'
 import { heroism } from '@artificer-toolkit/source-data/srd/spells/heroism.js'
 import { imprisonment } from '@artificer-toolkit/source-data/srd/spells/imprisonment.js'
@@ -467,13 +468,13 @@ describe('polarity of real SRD grants (D110)', () => {
     SRD_BASIC_ACTION_DEFINITIONS.find((action) => action.id === id)?.document.effects?.[0]
 
   it('reads Fly (speed set above zero) as beneficial', () => {
-    expect(srdPolarity(fly.effects?.[0])).toEqual(['BENEFICIAL'])
+    expect(srdPolarity(spellEffectsAsCast(fly)[0])).toEqual(['BENEFICIAL'])
   })
 
   it('reads Shocking Grasp (reactions set to zero) as harmful', () => {
     expect(
       srdPolarity(
-        shockingGrasp.effects?.[0],
+        spellEffectsAsCast(shockingGrasp)[0],
         {
           turnAnchor: { actor: 'TARGET', boundary: 'START_OF_TURN' }
         },
@@ -485,7 +486,7 @@ describe('polarity of real SRD grants (D110)', () => {
   it('reads Ray of Frost (a speed penalty) as harmful', () => {
     expect(
       srdPolarity(
-        rayOfFrost.effects?.[0],
+        spellEffectsAsCast(rayOfFrost)[0],
         {
           turnAnchor: { actor: 'SOURCE', boundary: 'START_OF_TURN' }
         },
@@ -497,7 +498,7 @@ describe('polarity of real SRD grants (D110)', () => {
   it('reads Vicious Mockery (disadvantage on attacks) as harmful', () => {
     expect(
       srdPolarity(
-        viciousMockery.effects?.[0],
+        spellEffectsAsCast(viciousMockery)[0],
         {
           turnAnchor: { actor: 'TARGET', boundary: 'END_OF_TURN' }
         },
@@ -510,18 +511,18 @@ describe('polarity of real SRD grants (D110)', () => {
   it('reads Dodge, Disengage and Heroism as beneficial', () => {
     expect(srdPolarity(basicAction(SRD_BASIC_ACTION_IDS.DODGE))).toEqual(['BENEFICIAL'])
     expect(srdPolarity(basicAction(SRD_BASIC_ACTION_IDS.DISENGAGE))).toEqual(['BENEFICIAL'])
-    expect(srdPolarity(heroism.effects?.[0])).toEqual(['BENEFICIAL'])
+    expect(srdPolarity(spellEffectsAsCast(heroism)[0])).toEqual(['BENEFICIAL'])
   })
 
   it('reads a grant that mixes Fly with Ray of Frost as neutral', () => {
-    const frost = rayOfFrost.effects?.[0]?.paths
+    const frost = spellEffectsAsCast(rayOfFrost)[0]?.paths
       .flatMap((path) =>
         path.selectionKind === 'FIXED' ? path.results.flatMap((block) => block.outcomes) : []
       )
       .flatMap((outcome) =>
         outcome.effectKind === 'APPLY_GRANT' ? (outcome.grants.modifiers ?? []) : []
       )
-    const flyEffect = fly.effects?.[0]
+    const flyEffect = spellEffectsAsCast(fly)[0]
     if (!flyEffect || !frost?.length) throw new Error('The SRD sources lack the expected grants.')
     expect(
       srdPolarity({

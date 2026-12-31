@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { meleeRetaliationEvidenceDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionEffectEvidence'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { deathWard } from '@artificer-toolkit/source-data/srd/spells/death-ward.js'
 
 import {
@@ -180,7 +181,7 @@ describe('a melee retaliation ending the effects its damage ends on the attacker
 })
 
 describe('a melee retaliation against an attacker holding a damage interception (QUALITY-17.T1)', () => {
-  const [wardEffect] = deathWard.effects ?? []
+  const [wardEffect] = spellEffectsAsCast(deathWard)
   if (!wardEffect) throw new Error('The SRD Death Ward has no effect.')
   const planned = plannedModifierGrant({
     encounterId: state.id,

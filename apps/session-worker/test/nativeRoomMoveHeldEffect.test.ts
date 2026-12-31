@@ -3,6 +3,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { huntersMark } from '@artificer-toolkit/source-data/srd/spells/hunters-mark.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -57,7 +58,7 @@ async function markedRoom(
       sourceActorId: SOURCE_ID,
       holderActorId: MARKED_ID,
       lifecycle: {},
-      effect: huntersMark.effects?.[0],
+      effect: spellEffectsAsCast(huntersMark)[0],
       maintainedEffectStateId: CONCENTRATION_STATE_ID
     })
   })

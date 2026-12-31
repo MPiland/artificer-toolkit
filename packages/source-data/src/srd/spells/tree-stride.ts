@@ -40,7 +40,6 @@ export const treeStride: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: { id: spellChildId(SPELL_IDS.TREE_STRIDE, 0x211, 1), rangeKind: RANGE_KIND.SELF },
         targeting: {
           selectionKind: TARGET_SELECTION_KIND.SELF

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { createActiveRuleEffectStore } from '@artificer-toolkit/encounter-persistence/effectStore'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { bless } from '@artificer-toolkit/source-data/srd/spells/bless.js'
 import { divineFavor } from '@artificer-toolkit/source-data/srd/spells/divine-favor.js'
 import { glibness } from '@artificer-toolkit/source-data/srd/spells/glibness.js'
@@ -24,7 +25,7 @@ type CarriedSpell =
 
 /** The spell's one effect, its die limited to `ability` when given. */
 function carriedEffect(spell: CarriedSpell, ability?: 'DEXTERITY') {
-  const effect = structuredClone(spell.effects![0]!)
+  const effect = structuredClone(spellEffectsAsCast(spell)[0]!)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
       for (const outcome of path.results[0].outcomes)
@@ -312,7 +313,7 @@ describe("a carried mark on the Sheet's attack rows", () => {
           sourceActorId: actor.id,
           holderActorId: crypto.randomUUID(),
           lifecycle: {},
-          effect: huntersMark.effects![0]!,
+          effect: spellEffectsAsCast(huntersMark)[0]!,
           sourceLabel: huntersMark.label,
           rounds: 600,
           lifetimeScope: 'OWNER'
