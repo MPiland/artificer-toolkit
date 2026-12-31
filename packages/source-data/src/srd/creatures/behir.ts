@@ -23,9 +23,7 @@ export const behir: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 168,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])],
   conditionImmunities: [],
   hitDice: {
     count: 16,
@@ -37,7 +35,6 @@ export const behir: CreatureAuthored = {
     S.grantedSkillProficiency(43, 1, 'PERCEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(43, 2, 'DRACONIC')
   ],
-  damageImmunities: ['lightning'],
   senses: [S.darkvision(90)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_11,

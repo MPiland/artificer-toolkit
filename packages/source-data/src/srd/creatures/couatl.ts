@@ -24,8 +24,11 @@ export const couatl: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 97,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['RADIANT']),
+    S.damageDefense('IMMUNITY', ['PSYCHIC']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 13,
@@ -34,8 +37,6 @@ export const couatl: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.fly(90)],
   proficiencies: [S.grantedSaveProficiency(8048, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA')],
-  damageResistances: ['radiant'],
-  damageImmunities: ['psychic', 'bludgeoning, piercing, and slashing from nonmagical attacks'],
   senses: [S.truesight(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_4,

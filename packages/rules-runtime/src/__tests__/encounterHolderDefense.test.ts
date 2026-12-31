@@ -411,9 +411,7 @@ describe('holder-state predicates CAN_ACT and SPEED_ABOVE_ZERO', () => {
               abilityScores: scores,
               speeds,
               senses: [],
-              damageVulnerabilities: [],
-              damageResistances: [],
-              damageImmunities: [],
+              damageDefenses: [],
               conditionImmunities: []
             },
             ruleFacts: creatureRuleFacts(scores)

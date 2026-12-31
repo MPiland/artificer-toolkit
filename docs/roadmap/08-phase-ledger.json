@@ -6775,6 +6775,182 @@
               "text": "Show the casting time of a minute-or-longer spell in the Encounter cast step, without refusing the cast."
             }
           ]
+        },
+        {
+          "id": "RULES-9",
+          "title": "Special rules are authored with the building blocks authors already use",
+          "status": "IN_PROGRESS",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
+          ],
+          "acs": [
+            {
+              "id": "RULES-9.1",
+              "text": "A limited use can come back on a recharge roll: the author chooses the lowest roll that restores it, and the creature rolls at the start of its turn.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
+              ]
+            },
+            {
+              "id": "RULES-9.2",
+              "text": "A feature placed in the Legendary Action section is offered at the end of another creature's turn and spends the legendary action uses, which refill at the start of the creature's own turn; nothing else has to be picked.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
+              ]
+            },
+            {
+              "id": "RULES-9.3",
+              "text": "A limited-use modifier can turn a failed saving throw into a success, and SRD Legendary Resistance uses it.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
+              ]
+            },
+            {
+              "id": "RULES-9.4",
+              "text": "A creature has one damage defenses list: resistance, immunity or vulnerability, the damage types, and optionally the attacks it does not apply to, with the same choices as the damage defense modifier.",
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/creatureDamageDefenseAuthoring.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterDamageDefenses.test.ts",
+                "apps/web/src/components/AuthoredDetail/AuthoredDomainDetailPages.test.tsx",
+                "apps/apis/convex/content/pathResultsConversion.test.ts",
+                "Merged m975 (97b94225e)"
+              ],
+              "origin": [
+                "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
+              ]
+            },
+            {
+              "id": "RULES-9.5",
+              "text": "On a failed save the author can add results for failing by a chosen amount or more; only the highest matching row applies, and a row can hold any result a failed save can.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
+              ]
+            },
+            {
+              "id": "RULES-9.6",
+              "text": "No authoring field asks the author to pick an internal rule record.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 8,
+            "size": 13
+          },
+          "tasks": [
+            {
+              "id": "RULES-9.T1",
+              "status": "IN_PROGRESS",
+              "closes": ["RULES-9.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 8,
+                "size": 5
+              },
+              "text": "Two charge resets, a recharge roll with its lowest restoring roll and the start of the turn; the recharge reader reads the charge, one internal System graph replaces the six recharge records; convert SRD data and stored content."
+            },
+            {
+              "id": "RULES-9.T2",
+              "status": "TODO",
+              "closes": ["RULES-9.2"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Offer legendary actions from the feature section and refill their uses with the start-of-turn reset; convert 26 SRD creatures."
+            },
+            {
+              "id": "RULES-9.T3",
+              "status": "TODO",
+              "closes": ["RULES-9.3"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 3,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "A limited-use modifier that turns a failed save into a success, authored on any source and offered to the GM for creatures; convert 23 SRD creatures; delete the feature rule field."
+            },
+            {
+              "id": "RULES-9.T4",
+              "status": "TODO",
+              "closes": ["RULES-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Offer the same modifier to a player whose Character fails a save, so homebrew Characters, items and features can use it."
+            },
+            {
+              "id": "RULES-9.T5",
+              "status": "DONE",
+              "closes": ["RULES-9.4"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Fold resistances, immunities, vulnerabilities and qualified damage defenses into one damage defenses list on creatures and summoned stat blocks; convert SRD data and stored content."
+            },
+            {
+              "id": "RULES-9.T6",
+              "status": "TODO",
+              "closes": ["RULES-9.5"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "Failed-by rows on a failed save, highest matching row applies: Mummy, Mummy Lord, Ghost and Medusa."
+            },
+            {
+              "id": "RULES-9.T7",
+              "status": "TODO",
+              "closes": ["RULES-9.5"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "The same rows on follow-up saves: Drow, Pseudodragon, Sprite and Homunculus; delete the failure margin rider."
+            },
+            {
+              "id": "RULES-9.T8",
+              "status": "TODO",
+              "closes": ["RULES-9.6"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Remaining rule selects: list basic actions by name, derive movement reaction eligibility, hide the optional-rule field from authors, replace the save modifier rule with a restriction, remove the capabilities select; delete the reusable-definition source."
+            }
+          ]
         }
       ]
     },

@@ -21,10 +21,7 @@ export const rat: CreatureAuthored = {
   hitPoints: 1,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 1,

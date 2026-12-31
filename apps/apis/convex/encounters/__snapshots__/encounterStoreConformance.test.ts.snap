@@ -125,9 +125,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
           "challengeRatingId": "<uuid:7>",
           "conditionImmunities": [],
           "creatureTypeId": "<uuid:8>",
-          "damageImmunities": [],
-          "damageResistances": [],
-          "damageVulnerabilities": [],
+          "damageDefenses": [],
           "details": [],
           "features": [
             {
@@ -240,7 +238,6 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
               ],
             },
           ],
-          "qualifiedDamageDefenses": [],
           "senses": [],
           "size": "MEDIUM",
           "speeds": [
@@ -683,10 +680,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -812,10 +806,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -1295,10 +1286,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -1424,10 +1412,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
             },
             "armorClass": 13,
             "conditionImmunities": [],
-            "damageImmunities": [],
-            "damageResistances": [],
-            "damageVulnerabilities": [],
-            "qualifiedDamageDefenses": [],
+            "damageDefenses": [],
             "senses": [],
             "speeds": [
               {
@@ -1680,10 +1665,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {
@@ -1820,10 +1802,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
               },
               "armorClass": 13,
               "conditionImmunities": [],
-              "damageImmunities": [],
-              "damageResistances": [],
-              "damageVulnerabilities": [],
-              "qualifiedDamageDefenses": [],
+              "damageDefenses": [],
               "senses": [],
               "speeds": [
                 {

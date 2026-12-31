@@ -9,15 +9,20 @@ import {
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import formerPathShapes from '../../tests/fixtures/formerPathShapes.json'
-import { formerCastingTimeShape } from '../../tests/fixtures/pathResultsMigration'
+import {
+  formerCastingTimeShape,
+  formerDamageDefenseShape
+} from '../../tests/fixtures/pathResultsMigration'
 import repeatedPathShapes from '../../tests/fixtures/repeatedPathShapes.json'
 import {
   convertPathResults,
   convertStoredPathResults,
   keptCastingActivations,
-  restatedCastingTimes
+  restatedCastingTimes,
+  unmappedDamageDefenses
 } from './pathResultsConversion'
 
 // Four SRD spells as they were stored before ADR 0043, one per selection kind plus the repeat
@@ -463,6 +468,104 @@ describe('casting times stored in rounds (RULES-8)', () => {
 
       expect(convertStoredPathResults(stored)).toEqual(stored)
       expect(convertStoredPathResults(projection)).toEqual(projection)
+    })
+  })
+})
+
+describe('one damage defense list (D245)', () => {
+  const damageTypes = srdSystemRecord.damageTypes.map(({ id, code, label }) => ({
+    systemId: srdSystemRecord.id,
+    id,
+    code,
+    label
+  }))
+  const typeId = (code: string) => damageTypes.find((type) => type.code === code)!.id
+  const text = { damageTypes, systemId: srdSystemRecord.id }
+  const unlabelled: Record<string, JsonValue> = {
+    damageVulnerabilities: ['radiant while in shadow', 'COLD'],
+    damageResistances: [typeId('FIRE'), 'Fire', ' acid '],
+    damageImmunities: ['poison', 'nonmagical weapon damage'],
+    qualifiedDamageDefenses: [
+      { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] },
+      { damageTypeIds: [] },
+      { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] }
+    ]
+  }
+  const homebrew = { label: 'Ash Hound', systemId: srdSystemRecord.id, ...unlabelled }
+  const listed = [
+    { kind: 'VULNERABILITY', damageTypeIds: [typeId('COLD')] },
+    { kind: 'RESISTANCE', damageTypeIds: [typeId('FIRE'), typeId('ACID')] },
+    { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] },
+    { kind: 'IMMUNITY', damageTypeIds: [typeId('POISON')] },
+    { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] },
+    { damageTypeIds: [] }
+  ]
+
+  it('gives every SRD creature stored with four lists the one its record has', () => {
+    const creatures = jsonValueSchema.parse(
+      JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
+    )
+    const former = formerDamageDefenseShape(creatures)
+
+    expect(former).not.toEqual(creatures)
+    expect(convertPathResults(former)).toEqual(creatures)
+    expect(unmappedDamageDefenses(former, text)).toEqual([])
+  })
+
+  it('reads text that names a damage type of the System, and reports what it leaves out', () => {
+    const converted = convertPathResults(homebrew, { damageTypes })
+
+    expect(converted).toEqual({
+      label: 'Ash Hound',
+      systemId: srdSystemRecord.id,
+      damageDefenses: listed
+    })
+    expect(convertPathResults(converted, { damageTypes })).toEqual(converted)
+    expect(unmappedDamageDefenses(homebrew, { damageTypes })).toEqual([
+      { label: 'Ash Hound', kind: 'VULNERABILITY', text: 'radiant while in shadow' },
+      { label: 'Ash Hound', kind: 'IMMUNITY', text: 'nonmagical weapon damage' }
+    ])
+    expect(unmappedDamageDefenses(converted, { damageTypes })).toEqual([])
+  })
+
+  it('matches text only to the damage types of the System the record belongs to', () => {
+    const elsewhere = { ...homebrew, systemId: '00000000-0000-4000-8000-0000000000aa' }
+
+    expect(unmappedDamageDefenses(elsewhere, text).map((entry) => entry.text)).toEqual([
+      'radiant while in shadow',
+      'COLD',
+      'Fire',
+      ' acid ',
+      'poison',
+      'nonmagical weapon damage'
+    ])
+  })
+
+  it('converts a summoned stat block, a snapshot and a compiled projection', () => {
+    const summon = { systemId: srdSystemRecord.id, effects: [{ statBlock: unlabelled }] }
+    const projectionJson = canonicalizeRuleDocument(homebrew)
+
+    expect(convertPathResults(summon, { damageTypes })).toEqual({
+      systemId: srdSystemRecord.id,
+      effects: [{ statBlock: { damageDefenses: listed } }]
+    })
+    const stored = convertStoredPathResults(
+      {
+        payload: unlabelled,
+        compilation: {
+          projectionJson,
+          projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
+        }
+      },
+      text
+    )
+    const convertedJson = canonicalizeRuleDocument(convertPathResults(homebrew, text))
+    expect(stored).toEqual({
+      payload: { damageDefenses: listed },
+      compilation: {
+        projectionJson: convertedJson,
+        projectionChecksum: checksumCanonicalRuleDocument(convertedJson)
+      }
     })
   })
 })

@@ -22,10 +22,7 @@ export const violetFungus: CreatureAuthored = {
   hitPoints: 18,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   hitDice: {
     count: 4,
     die: 8,

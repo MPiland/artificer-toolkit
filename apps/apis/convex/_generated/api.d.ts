@@ -296386,13 +296386,10 @@ export declare const api: {
                     abilityScores: Record<string, number> | null;
                     armorClass: number | null;
                     conditionImmunities: Array<string>;
-                    damageImmunities: Array<string>;
-                    damageResistances: Array<string>;
-                    damageVulnerabilities: Array<string>;
-                    qualifiedDamageDefenses: Array<{
-                      bypassedBy: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                    damageDefenses: Array<{
+                      bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                       damageTypeIds: Array<string>;
-                      kind: "RESISTANCE" | "IMMUNITY";
+                      kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
                     }>;
                     senses: Array<{
                       qualifier?: string;
@@ -298769,13 +298766,10 @@ export declare const api: {
                     abilityScores: Record<string, number> | null;
                     armorClass: number | null;
                     conditionImmunities: Array<string>;
-                    damageImmunities: Array<string>;
-                    damageResistances: Array<string>;
-                    damageVulnerabilities: Array<string>;
-                    qualifiedDamageDefenses: Array<{
-                      bypassedBy: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                    damageDefenses: Array<{
+                      bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                       damageTypeIds: Array<string>;
-                      kind: "RESISTANCE" | "IMMUNITY";
+                      kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
                     }>;
                     senses: Array<{
                       qualifier?: string;
@@ -300381,13 +300375,10 @@ export declare const api: {
                 abilityScores: Record<string, number> | null;
                 armorClass: number | null;
                 conditionImmunities: Array<string>;
-                damageImmunities: Array<string>;
-                damageResistances: Array<string>;
-                damageVulnerabilities: Array<string>;
-                qualifiedDamageDefenses: Array<{
-                  bypassedBy: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                damageDefenses: Array<{
+                  bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                   damageTypeIds: Array<string>;
-                  kind: "RESISTANCE" | "IMMUNITY";
+                  kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
                 }>;
                 senses: Array<{
                   qualifier?: string;
@@ -300838,13 +300829,10 @@ export declare const api: {
                     abilityScores: Record<string, number> | null;
                     armorClass: number | null;
                     conditionImmunities: Array<string>;
-                    damageImmunities: Array<string>;
-                    damageResistances: Array<string>;
-                    damageVulnerabilities: Array<string>;
-                    qualifiedDamageDefenses: Array<{
-                      bypassedBy: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                    damageDefenses: Array<{
+                      bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                       damageTypeIds: Array<string>;
-                      kind: "RESISTANCE" | "IMMUNITY";
+                      kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
                     }>;
                     senses: Array<{
                       qualifier?: string;
@@ -302162,13 +302150,10 @@ export declare const api: {
               abilityScores: Record<string, number> | null;
               armorClass: number | null;
               conditionImmunities: Array<string>;
-              damageImmunities: Array<string>;
-              damageResistances: Array<string>;
-              damageVulnerabilities: Array<string>;
-              qualifiedDamageDefenses: Array<{
-                bypassedBy: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+              damageDefenses: Array<{
+                bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                 damageTypeIds: Array<string>;
-                kind: "RESISTANCE" | "IMMUNITY";
+                kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
               }>;
               senses: Array<{
                 qualifier?: string;
@@ -309902,10 +309887,34 @@ export declare const internal: {
       >;
     };
     pathResultsMigration: {
+      damageTypes: FunctionReference<
+        "query",
+        "internal",
+        { cursor: string | null },
+        {
+          cursor: string | null;
+          damageTypes: Array<{
+            code: string;
+            id: string;
+            label: string;
+            systemId: string;
+          }>;
+        }
+      >;
       page: FunctionReference<
         "mutation",
         "internal",
-        { cursor: string | null; store: number; write: boolean },
+        {
+          cursor: string | null;
+          damageTypes: Array<{
+            code: string;
+            id: string;
+            label: string;
+            systemId: string;
+          }>;
+          store: number;
+          write: boolean;
+        },
         {
           castingTimes: Array<{
             castingTime: string;
@@ -309932,6 +309941,13 @@ export declare const internal: {
           }>;
           refusals: Array<{ id: string; reason: string; table: string }>;
           unconverted: number;
+          unmappedDefenses: Array<{
+            id: string;
+            kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+            label: string;
+            table: string;
+            text: string;
+          }>;
         }
       >;
       run: FunctionReference<
@@ -309968,6 +309984,14 @@ export declare const internal: {
             current: number;
             table: string;
             unconverted: number;
+          }>;
+          unmappedDefenseCount: number;
+          unmappedDefenses: Array<{
+            id: string;
+            kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+            label: string;
+            table: string;
+            text: string;
           }>;
           written: boolean;
         }

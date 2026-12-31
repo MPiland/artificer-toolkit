@@ -4005,10 +4005,7 @@ async function localEncounterFixture(
       speeds: [],
       senses: [],
       features,
-      damageVulnerabilities: [],
-      damageResistances: [],
-      damageImmunities: [],
-      qualifiedDamageDefenses: [],
+      damageDefenses: [],
       conditionImmunities: []
     }
     return encounterRunActorStateSchema.parse({

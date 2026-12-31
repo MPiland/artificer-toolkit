@@ -52,10 +52,7 @@ export const bulette: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 94,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 9,

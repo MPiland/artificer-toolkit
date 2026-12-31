@@ -195,9 +195,7 @@ describe('Creature movement target', () => {
     abilityScores: scores,
     speeds: [],
     senses: [],
-    damageVulnerabilities: [],
-    damageResistances: [fire, cold],
-    damageImmunities: [],
+    damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [fire, cold] }],
     conditionImmunities: [poisoned]
   }
   const creature = creatureActor({
@@ -288,10 +286,7 @@ describe('Creature movement target', () => {
           abilityScores: scores,
           speeds: [],
           senses: [],
-          damageVulnerabilities: [],
-          damageResistances: [fire, cold],
-          damageImmunities: [],
-          qualifiedDamageDefenses: [],
+          damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [fire, cold] }],
           conditionImmunities: [poisoned]
         }
       },
@@ -340,7 +335,10 @@ describe('Creature movement target', () => {
         actor: creatureActor({
           id: CREATURE_ID,
           snapshot: {
-            payload: { ...payload, damageResistances: 'fire' },
+            payload: {
+              ...payload,
+              damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: ['fire'] }]
+            },
             ruleFacts: creatureRuleFacts(scores)
           }
         }),

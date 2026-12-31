@@ -360,10 +360,7 @@ export const tabletopArmedCreature = {
     abilityScores: null,
     speeds: [],
     senses: [],
-    damageVulnerabilities: [],
-    damageResistances: [],
-    damageImmunities: [],
-    qualifiedDamageDefenses: [],
+    damageDefenses: [],
     conditionImmunities: []
   }
 } satisfies EncounterGmProjectionDto['actors'][number]

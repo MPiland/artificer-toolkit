@@ -24,8 +24,11 @@ export const hornedDevil: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 178,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 17,
     die: 10,
@@ -36,10 +39,6 @@ export const hornedDevil: CreatureAuthored = {
     S.grantedSaveProficiency(9677, 1, 'STRENGTH', 'DEXTERITY', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(9677, 2, 'INFERNAL')
   ],
-  damageResistances: [
-    'cold; bludgeoning, piercing, and slashing from nonmagical attacks not made with silvered weapons'
-  ],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 13,

@@ -21,9 +21,7 @@ export const halfRedDragonVeteran: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 65,
   details: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 10,
@@ -35,7 +33,6 @@ export const halfRedDragonVeteran: CreatureAuthored = {
     S.grantedSkillProficiency(158, 1, 'ATHLETICS', 'PERCEPTION'),
     S.grantedLanguageProficiency(158, 2, 'COMMON', 'DRACONIC')
   ],
-  damageResistances: ['fire'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_5,

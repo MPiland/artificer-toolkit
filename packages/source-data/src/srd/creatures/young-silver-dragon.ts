@@ -22,9 +22,7 @@ export const youngSilverDragon: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 168,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
   conditionImmunities: [],
   hitDice: {
     count: 16,
@@ -38,7 +36,6 @@ export const youngSilverDragon: CreatureAuthored = {
     S.grantedSkillProficiency(309, 2, 'ARCANA', 'HISTORY', 'STEALTH'),
     S.grantedLanguageProficiency(309, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['cold'],
   senses: [S.blindsight(30), S.darkvision(120)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_9,

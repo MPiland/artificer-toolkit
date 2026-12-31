@@ -22,9 +22,7 @@ export const adultWhiteDragon: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 200,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
   conditionImmunities: [],
   hitDice: {
     count: 16,
@@ -38,7 +36,6 @@ export const adultWhiteDragon: CreatureAuthored = {
     S.grantedSkillProficiency(12, 2, 'STEALTH'),
     S.grantedLanguageProficiency(12, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['cold'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 21,
   challengeRatingId: S.CR.CR_13,

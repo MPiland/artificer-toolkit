@@ -22,10 +22,7 @@ export const shrieker: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   hitDice: {
     count: 3,
     die: 8,

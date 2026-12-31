@@ -21,10 +21,7 @@ export const purpleWorm: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 247,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 15,

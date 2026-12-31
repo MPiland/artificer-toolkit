@@ -81,7 +81,9 @@ async function shoot(input: {
       label: 'Target Wolf',
       features: [],
       hitPoints: input.hitPoints,
-      ...(input.resistant ? { damageResistanceIds: [PIERCING] } : {})
+      ...(input.resistant
+        ? { damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [PIERCING] }] }
+        : {})
     }),
     featureId: QUILL_VOLLEY_ID,
     overridable: true

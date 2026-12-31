@@ -599,8 +599,13 @@ describe('ending a caltrop slow (SPELLS-17)', () => {
       id: WALKER_ID,
       creature: {
         ...selfHealWolf,
-        damageResistances: [
-          srdSystemRecord.damageTypes!.find(({ code }) => code === 'PIERCING')!.id
+        damageDefenses: [
+          {
+            kind: 'RESISTANCE',
+            damageTypeIds: [
+              srdSystemRecord.damageTypes!.find(({ code }) => code === 'PIERCING')!.id
+            ]
+          }
         ]
       }
     })

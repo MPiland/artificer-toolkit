@@ -24,10 +24,7 @@ export const aboleth: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 135,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 18,

@@ -21,8 +21,10 @@ export const iceMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 21,
   details: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['BLUDGEONING', 'FIRE']),
+    S.damageDefense('IMMUNITY', ['COLD', 'POISON'])
+  ],
   hitDice: {
     count: 6,
     die: 6,
@@ -33,8 +35,6 @@ export const iceMephit: CreatureAuthored = {
     S.grantedSkillProficiency(172, 1, 'PERCEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(172, 2, 'AQUAN', 'AURAN')
   ],
-  damageVulnerabilities: ['bludgeoning', 'fire'],
-  damageImmunities: ['cold', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 12,

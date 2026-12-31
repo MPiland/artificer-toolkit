@@ -21,9 +21,7 @@ export const azer: CreatureAuthored = {
   hitPoints: 39,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])],
   hitDice: {
     count: 6,
     die: 8,
@@ -34,7 +32,6 @@ export const azer: CreatureAuthored = {
     S.grantedSaveProficiency(33, 1, 'CONSTITUTION'),
     S.grantedLanguageProficiency(33, 2, 'IGNAN')
   ],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,

@@ -22,16 +22,13 @@ export const shieldGuardian: CreatureAuthored = {
   hitPoints: 142,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 15,
     die: 10,
     modifier: 60
   },
   speeds: [...S.walk(30)],
-  damageImmunities: ['poison'],
   conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 10,

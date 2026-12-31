@@ -22,16 +22,13 @@ export const swarmOfBats: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 5,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(0), ...S.fly(30)],
-  damageResistances: ['bludgeoning', 'piercing', 'slashing'],
   conditionImmunities: [
     'charmed',
     'frightened',

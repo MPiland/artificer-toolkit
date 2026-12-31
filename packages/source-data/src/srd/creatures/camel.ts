@@ -22,10 +22,7 @@ export const camel: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 2,

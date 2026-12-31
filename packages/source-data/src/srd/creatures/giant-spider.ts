@@ -21,10 +21,7 @@ export const giantSpider: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 26,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 4,

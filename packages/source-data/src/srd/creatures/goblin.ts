@@ -26,10 +26,7 @@ export const goblin: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 7,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 2,

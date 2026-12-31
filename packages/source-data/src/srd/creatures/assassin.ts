@@ -24,9 +24,7 @@ export const assassin: CreatureAuthored = {
   hitPoints: 78,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['POISON'])],
   conditionImmunities: [],
   hitDice: {
     count: 12,
@@ -39,7 +37,6 @@ export const assassin: CreatureAuthored = {
     S.grantedSaveProficiency(29, 1, 'DEXTERITY', 'INTELLIGENCE'),
     S.grantedSkillProficiency(29, 2, 'ACROBATICS', 'DECEPTION', 'PERCEPTION')
   ],
-  damageResistances: ['poison'],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_8,
   xp: 3900,

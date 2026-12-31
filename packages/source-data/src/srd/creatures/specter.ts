@@ -23,23 +23,17 @@ export const specter: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+  ],
   hitDice: {
     count: 5,
     die: 8,
     modifier: 0
   },
   speeds: [...S.fly(50)],
-  damageResistances: [
-    'acid',
-    'cold',
-    'fire',
-    'lightning',
-    'thunder',
-    'bludgeoning, piercing, and slashing from nonmagical attacks'
-  ],
-  damageImmunities: ['necrotic', 'poison'],
   conditionImmunities: [
     'charmed',
     'exhaustion',

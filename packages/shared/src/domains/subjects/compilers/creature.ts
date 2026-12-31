@@ -60,10 +60,7 @@ export interface CompiledCreature extends CompiledCreatureBase {
   hitDice?: CreatureAuthored['hitDice']
   senses?: CreatureAuthored['senses']
   passivePerception?: number
-  damageVulnerabilities?: string[]
-  damageResistances?: string[]
-  damageImmunities?: string[]
-  qualifiedDamageDefenses?: CreatureAuthored['qualifiedDamageDefenses']
+  damageDefenses?: CreatureAuthored['damageDefenses']
   conditionImmunities?: string[]
   challengeRatingId?: string
   xp?: number
@@ -245,10 +242,7 @@ function compileCreatureFields(authored: CreatureAuthored): CompiledCreature {
     hitDice: authored.hitDice,
     senses: authored.senses,
     passivePerception: authored.passivePerception,
-    damageVulnerabilities: authored.damageVulnerabilities,
-    damageResistances: authored.damageResistances,
-    damageImmunities: authored.damageImmunities,
-    qualifiedDamageDefenses: authored.qualifiedDamageDefenses,
+    damageDefenses: authored.damageDefenses,
     conditionImmunities: authored.conditionImmunities,
     challengeRatingId: authored.challengeRatingId,
     xp: authored.xp,

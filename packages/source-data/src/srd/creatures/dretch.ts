@@ -24,8 +24,10 @@ export const dretch: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 18,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 4,
     die: 6,
@@ -33,8 +35,6 @@ export const dretch: CreatureAuthored = {
   },
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedLanguageProficiency(86, 1, 'ABYSSAL')],
-  damageResistances: ['cold', 'fire', 'lightning'],
-  damageImmunities: ['poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 9,

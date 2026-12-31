@@ -21,9 +21,7 @@ export const fireGiant: CreatureAuthored = {
   hitPoints: 162,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 13,
@@ -36,7 +34,6 @@ export const fireGiant: CreatureAuthored = {
     S.grantedSkillProficiency(102, 2, 'ATHLETICS', 'PERCEPTION'),
     S.grantedLanguageProficiency(102, 3, 'GIANT')
   ],
-  damageImmunities: ['fire'],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_9,
   xp: 5000,

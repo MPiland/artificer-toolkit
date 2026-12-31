@@ -22,8 +22,11 @@ export const solar: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 243,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['RADIANT']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+  ],
   hitDice: {
     count: 18,
     die: 10,
@@ -34,8 +37,6 @@ export const solar: CreatureAuthored = {
     S.grantedSkillProficiency(256, 2, 'PERCEPTION'),
     S.grantedSaveProficiency(256, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA')
   ],
-  damageResistances: ['radiant', 'bludgeoning, piercing, and slashing from nonmagical attacks'],
-  damageImmunities: ['necrotic', 'poison'],
   conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 24,

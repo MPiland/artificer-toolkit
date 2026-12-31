@@ -21,9 +21,7 @@ export const efreeti: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 200,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 16,
@@ -35,7 +33,6 @@ export const efreeti: CreatureAuthored = {
     S.grantedSaveProficiency(95, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(95, 2, 'IGNAN')
   ],
-  damageImmunities: ['fire'],
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_11,

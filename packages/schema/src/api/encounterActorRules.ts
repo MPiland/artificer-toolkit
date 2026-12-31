@@ -19,7 +19,7 @@ const encounterActorTargetDefenseSchema = lazySchema(() =>
 )
 
 /** A defense against attacks without any of `bypassedBy` ("from nonmagical attacks"). */
-export const encounterActorQualifiedDefenseSchema = lazySchema(() =>
+const encounterActorQualifiedDefenseSchema = lazySchema(() =>
   z.strictObject({
     kind: z.enum(['RESISTANCE', 'IMMUNITY']),
     damageTypeId: serverUuidIdentityDtoSchema,

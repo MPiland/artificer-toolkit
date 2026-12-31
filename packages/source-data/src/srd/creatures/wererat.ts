@@ -23,9 +23,9 @@ export const wererat: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 33,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 6,
@@ -34,9 +34,6 @@ export const wererat: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(289, 1, 'PERCEPTION', 'STEALTH')],
-  damageImmunities: [
-    'bludgeoning, piercing, and slashing from nonmagical attacks not made with silvered weapons'
-  ],
   senses: [S.darkvision(60, '(rat form only)')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,

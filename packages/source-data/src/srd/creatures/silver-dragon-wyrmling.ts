@@ -22,9 +22,7 @@ export const silverDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 45,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
   conditionImmunities: [],
   hitDice: {
     count: 6,
@@ -38,7 +36,6 @@ export const silverDragonWyrmling: CreatureAuthored = {
     S.grantedSkillProficiency(254, 2, 'STEALTH'),
     S.grantedLanguageProficiency(254, 3, 'DRACONIC')
   ],
-  damageImmunities: ['cold'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_2,

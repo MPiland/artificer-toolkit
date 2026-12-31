@@ -3,7 +3,6 @@ import {
   CREATURE_MOUNT_TYPE_CODE,
   CREATURE_COMPANION_BOND_TYPE_CODE,
   CREATURE_INITIATIVE_MODE_CODE,
-  DAMAGE_DEFENSE_BYPASS_OPTIONS,
   EQUIPMENT_SLOT_CODES,
   EQUIPMENT_SLOT_LABELS,
   MEASUREMENT_UNIT_OPTIONS,
@@ -11,6 +10,8 @@ import {
 } from '#core'
 import {
   CREATURE_FEATURE_NODE_MAP,
+  DAMAGE_DEFENSE_NODE_MAP,
+  DAMAGE_DEFENSES_GROUP,
   PROFICIENCY_NODE_MAP,
   SENSE_RANGE_NODE_MAP,
   SPEED_NODE_MAP
@@ -29,7 +30,6 @@ import type {
   CreatureEquipmentLoadoutEntry,
   CreatureMountProfile,
   CreatureNpcProfile,
-  CreatureQualifiedDamageDefenseAuthored,
   CreatureSenseAuthored,
   DetailAuthored
 } from '#authored'
@@ -251,56 +251,6 @@ export const CREATURE_EQUIPMENT_LOADOUT_NODE_MAP = creatureEquipmentLoadoutNode.
           valuePath: ['id'],
           labelPath: ['label']
         })
-      )
-  }
-)
-
-const qualifiedDamageDefenseNode = buildNodeMap<CreatureQualifiedDamageDefenseAuthored>()
-
-export const CREATURE_QUALIFIED_DAMAGE_DEFENSE_NODE_MAP = qualifiedDamageDefenseNode.define(
-  'creatureQualifiedDamageDefense',
-  ({ map, nodes, data }) => {
-    map
-      .set(
-        'kind',
-        nodes.selectSingle(
-          ['kind'],
-          'Defense',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: [
-              { code: 'RESISTANCE', label: 'Resistance' },
-              { code: 'IMMUNITY', label: 'Immunity' }
-            ]
-          },
-          { requiredIf: true }
-        )
-      )
-      .set(
-        'damageTypeIds',
-        nodes.selectMulti(
-          ['damageTypeIds'],
-          'Damage Types',
-          {
-            kind: 'DATA',
-            relationship: data.table('damage_types', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          { requiredIf: true }
-        )
-      )
-      .set(
-        'bypassedBy',
-        nodes.selectMulti(
-          ['bypassedBy'],
-          'Except Attacks That Are',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: DAMAGE_DEFENSE_BYPASS_OPTIONS
-          },
-          { requiredIf: true }
-        )
       )
   }
 )
@@ -565,63 +515,12 @@ export const CREATURE_NODE_MAP = creatureNode.define(
 
       // Defense arrays also retain authored prose, not only vocabulary IDs.
       .set(
-        'damageVulnerabilities',
-        selectMulti(
-          ['damageVulnerabilities'],
-          'Damage Vulnerabilities',
-          {
-            kind: 'DATA',
-            preserveUnknownOptions: true,
-            relationship: table('damage_types', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          { section: CREATURE_SECTIONS.defenses, order: 10 }
-        )
-      )
-      .set(
-        'damageResistances',
-        selectMulti(
-          ['damageResistances'],
-          'Damage Resistances',
-          {
-            kind: 'DATA',
-            preserveUnknownOptions: true,
-            relationship: table('damage_types', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          { section: CREATURE_SECTIONS.defenses, order: 20 }
-        )
-      )
-      .set(
-        'damageImmunities',
-        selectMulti(
-          ['damageImmunities'],
-          'Damage Immunities',
-          {
-            kind: 'DATA',
-            preserveUnknownOptions: true,
-            relationship: table('damage_types', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          { section: CREATURE_SECTIONS.defenses, order: 30 }
-        )
-      )
-      .set(
-        'qualifiedDamageDefenses',
-        groupArray(
-          ['qualifiedDamageDefenses'],
-          'Qualified Damage Defenses',
-          () => CREATURE_QUALIFIED_DAMAGE_DEFENSE_NODE_MAP,
-          {
-            presentation: 'inline',
-            authoring: { ownNode: true },
-            section: CREATURE_SECTIONS.defenses,
-            order: 35
-          }
-        )
+        'damageDefenses',
+        groupArray(['damageDefenses'], 'Damage Defenses', () => DAMAGE_DEFENSE_NODE_MAP, {
+          ...DAMAGE_DEFENSES_GROUP,
+          section: CREATURE_SECTIONS.defenses,
+          order: 10
+        })
       )
       .set(
         'conditionImmunities',

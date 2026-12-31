@@ -21,10 +21,7 @@ export const bugbear: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 27,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 5,

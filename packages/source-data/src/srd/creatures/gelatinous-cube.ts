@@ -23,10 +23,7 @@ export const gelatinousCube: CreatureAuthored = {
   hitPoints: 84,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   hitDice: {
     count: 8,
     die: 10,

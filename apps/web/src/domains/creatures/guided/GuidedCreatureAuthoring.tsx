@@ -8,6 +8,7 @@ import { AuthoringArtworkControl } from '#forms/AuthoringArtworkControl'
 import { GuidedFeatureAccordion } from '#forms/guided/GuidedFeatureAccordion'
 import type { GuidedDomainAuthoringProps } from '#forms/guided/guidedAuthoring.types'
 import { GuidedSummaryRow } from '#forms/guided/GuidedSummaryRow'
+import { AppMultiSelect } from '#ui/primitives/Select'
 import * as styles from '#forms/guided/guidedAuthoring.css'
 import {
   EMPTY_GUIDED_FORM_VALUES,
@@ -17,6 +18,13 @@ import {
   toFeatures,
   toSelectOption
 } from '#forms/guided/guidedValues'
+import { plainDamageTypeIds, withPlainDamageTypeIds } from './guidedDamageDefenses'
+
+const DAMAGE_DEFENSE_QUESTIONS = [
+  { kind: 'VULNERABILITY', label: 'Damage vulnerabilities' },
+  { kind: 'RESISTANCE', label: 'Damage resistances' },
+  { kind: 'IMMUNITY', label: 'Damage immunities' }
+] as const
 
 export const GuidedCreatureAuthoring = withForm({
   defaultValues: EMPTY_GUIDED_FORM_VALUES,
@@ -33,6 +41,7 @@ export const GuidedCreatureAuthoring = withForm({
     const draft = readGuidedValues('creature', values)
     const label = (draft.label ?? '').trim()
     const features = toFeatures(draft.features)
+    const damageDefenses = draft.damageDefenses ?? []
     const advancedCount = (draft.details?.length ?? 0) + (draft.proficiencies?.length ?? 0)
     const categoryLocked = session.mode === 'edit'
 
@@ -151,30 +160,20 @@ export const GuidedCreatureAuthoring = withForm({
         ) : null}
         {step === 3 ? (
           <div className={styles.fields}>
-            <form.AppField name={guidedField('creature', 'damageVulnerabilities')}>
-              {(field) => (
-                <field.MultiSelectField
-                  data={system.damageTypes.map(toSelectOption)}
-                  label='Damage vulnerabilities'
-                />
-              )}
-            </form.AppField>
-            <form.AppField name={guidedField('creature', 'damageResistances')}>
-              {(field) => (
-                <field.MultiSelectField
-                  data={system.damageTypes.map(toSelectOption)}
-                  label='Damage resistances'
-                />
-              )}
-            </form.AppField>
-            <form.AppField name={guidedField('creature', 'damageImmunities')}>
-              {(field) => (
-                <field.MultiSelectField
-                  data={system.damageTypes.map(toSelectOption)}
-                  label='Damage immunities'
-                />
-              )}
-            </form.AppField>
+            {DAMAGE_DEFENSE_QUESTIONS.map(({ kind, label }) => (
+              <AppMultiSelect
+                key={kind}
+                data={system.damageTypes.map(toSelectOption)}
+                label={label}
+                value={plainDamageTypeIds(damageDefenses, kind)}
+                onChange={(damageTypeIds) =>
+                  form.setFieldValue(
+                    guidedField('creature', 'damageDefenses'),
+                    withPlainDamageTypeIds(damageDefenses, kind, damageTypeIds)
+                  )
+                }
+              />
+            ))}
             <form.AppField name={guidedField('creature', 'conditionImmunities')}>
               {(field) => (
                 <field.MultiSelectField

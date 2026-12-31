@@ -22,10 +22,7 @@ export const polarBear: CreatureAuthored = {
   hitPoints: 42,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 5,

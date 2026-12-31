@@ -23,8 +23,11 @@ export const erinyes: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 153,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 18,
     die: 8,
@@ -35,10 +38,6 @@ export const erinyes: CreatureAuthored = {
     S.grantedSaveProficiency(98, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(98, 2, 'INFERNAL')
   ],
-  damageResistances: [
-    "cold; bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
-  ],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 12,

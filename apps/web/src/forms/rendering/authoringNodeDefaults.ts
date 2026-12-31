@@ -14,6 +14,7 @@ import type {
   StartingEquipmentSetDto
 } from '@artificer-toolkit/schema/shared/startingEquipment'
 import type { ChargeBonusDto, ChargeDto } from '@artificer-toolkit/schema/shared/charge'
+import type { DamageDefenseDto } from '@artificer-toolkit/schema/shared/damageDefense'
 import type { DetailDto } from '@artificer-toolkit/schema/shared/detail'
 import type { DiceExpressionDto } from '@artificer-toolkit/schema/shared/dice'
 import type {
@@ -37,7 +38,6 @@ import type {
   CreatureEquipmentLoadoutEntryDto,
   CreatureMountProfileDto,
   CreatureNpcProfileDto,
-  CreatureQualifiedDamageDefenseDto,
   CreatureSenseDto
 } from '@artificer-toolkit/schema/subjects/creature'
 import type {
@@ -310,11 +310,8 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       } satisfies Unfinished<CreatureEquipmentLoadoutEntryDto>
     case 'creatureHitDice':
       return {} satisfies Unfinished<DiceExpressionDto>
-    case 'creatureQualifiedDamageDefense':
-      return {
-        damageTypeIds: [],
-        bypassedBy: []
-      } satisfies Unfinished<CreatureQualifiedDamageDefenseDto>
+    case 'damageDefense':
+      return { damageTypeIds: [] } satisfies Unfinished<DamageDefenseDto>
     case 'creatureSense':
       return { senseDefinitionId: '' } satisfies Unfinished<Partial<CreatureSenseDto>>
     case 'creatureMountProfile':

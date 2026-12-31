@@ -23,10 +23,7 @@ export const giantElk: CreatureAuthored = {
   hitPoints: 42,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 5,

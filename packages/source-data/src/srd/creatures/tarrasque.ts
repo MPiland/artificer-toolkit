@@ -24,9 +24,10 @@ export const tarrasque: CreatureAuthored = {
   naturalArmorBonus: 15,
   hitPoints: 676,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   hitDice: {
     count: 33,
     die: 20,
@@ -34,11 +35,6 @@ export const tarrasque: CreatureAuthored = {
   },
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSaveProficiency(268, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA')],
-  damageImmunities: [
-    'fire',
-    'poison',
-    'bludgeoning, piercing, and slashing from nonmagical attacks'
-  ],
   conditionImmunities: ['charmed', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.blindsight(120)],
   passivePerception: 10,

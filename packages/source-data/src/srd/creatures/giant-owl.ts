@@ -20,10 +20,7 @@ export const giantOwl: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 19,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 3,

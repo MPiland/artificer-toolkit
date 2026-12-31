@@ -21,9 +21,7 @@ export const ogreZombie: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 85,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 9,
     die: 10,
@@ -31,7 +29,6 @@ export const ogreZombie: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSaveProficiency(210, 1, 'WISDOM')],
-  damageImmunities: ['poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 8,

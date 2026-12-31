@@ -22,16 +22,13 @@ export const swarmOfInsects: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 5,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(20), ...S.climb(20)],
-  damageResistances: ['bludgeoning', 'piercing', 'slashing'],
   conditionImmunities: [
     'charmed',
     'frightened',
