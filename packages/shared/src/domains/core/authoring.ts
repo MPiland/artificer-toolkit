@@ -20,7 +20,7 @@ export const AUTHORING_MODE_KIND_REGISTRY: Record<AuthoringModeKind, AuthoringMo
   [AUTHORING_MODE_KIND.SELECTED]: {
     code: AUTHORING_MODE_KIND.SELECTED,
     label: 'Selected',
-    description: 'Only selected options are ed.'
+    description: 'Only the selected options apply.'
   }
 }
 
