@@ -372,7 +372,7 @@ describe('a failed save’s result that only some creatures take (RULES-7)', () 
           effects: feature.effects?.map((effect) => ({
             ...effect,
             paths: effect.paths?.flatMap((path) => {
-              if (path.pathCode !== 'ON_SAVE_FAIL') return [path]
+              if (path.pathCode !== 'ON_SAVE_FAIL' || path.selectionKind !== 'FIXED') return [path]
               const [damage, ...fright] = path.results ?? []
               if (!damage) throw new Error('The Dread Gaze deals no damage.')
               return [
