@@ -199,7 +199,7 @@ describe('native Background publication', () => {
       .catch((error: unknown) => error)
 
     expect(refusal).toBeInstanceOf(ConvexError)
-    const { data } = refusal as ConvexError<object>
+    const { data } = refusal as { data: unknown }
     expect(authoredPublicationRefusalSchema.parse(data).issues).toEqual(
       rows.map((index) => ({
         code: 'invalid_type',

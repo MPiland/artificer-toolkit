@@ -37,7 +37,7 @@ const reader = createNodeRuntimeSourceReader({
   readReusableDefinitions: async () => []
 })
 
-const EVERY_ABILITY = Object.values(ABILITY_CODE).toSorted()
+const EVERY_ABILITY = [...Object.values(ABILITY_CODE)].sort()
 
 async function abilityControls(context: Record<string, unknown>, predicateCode: string) {
   const resolved = await resolveNodeRuntime(reader, {
@@ -62,7 +62,7 @@ async function abilityControls(context: Record<string, unknown>, predicateCode: 
     .flatMap((section) => section.nodes)
     .flatMap((node) =>
       node.visible && node.path.at(-1) === 'abilities' && 'options' in node
-        ? [{ type: node.type, offered: node.options.map(({ value }) => value).toSorted() }]
+        ? [{ type: node.type, offered: node.options.map(({ value }) => value).sort() }]
         : []
     )
 }
