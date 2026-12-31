@@ -6673,9 +6673,12 @@
         {
           "id": "RULES-8",
           "title": "A spell states its casting time once, as the book prints it",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/apis/tests/developmentEncounterHeldEffect.ts",
+            "apps/web/tests/live-backend/encounterHeldEffect.ts"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
           ],
@@ -6683,8 +6686,14 @@
             {
               "id": "RULES-8.1",
               "text": "A spell states its casting time once, as an action, bonus action, reaction or a number of minutes or hours; a reaction can say when it is taken; and every SRD spell matches the book's Casting Time line.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/source-data/src/srd/spellCastingTimes.test.ts",
+                "packages/authoring/src/nodeRuntime/coreOptionSpellAuthoringParity.test.ts",
+                "packages/authoring/src/nodeRuntime/damagedByReactionTriggerAuthoringParity.test.ts",
+                "apps/session-worker/test/nativeRoomDamagedByReactionOffer.test.ts",
+                "Merged m973 (5b0e3b520)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
               ]
@@ -6692,8 +6701,13 @@
             {
               "id": "RULES-8.2",
               "text": "An effect that happens when the spell is cast has no action of its own and uses the spell's; an effect used on a later turn states its own. Creatures, items and features are authored as before, and compiled SRD actions do not change.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/coreOptionSpellAuthoringParity.test.ts",
+                "apps/apis/convex/content/spellPublication.test.ts",
+                "packages/rules-runtime/src/__tests__/__golden__/srdEffectCompile.golden.txt",
+                "Merged m973 (5b0e3b520)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
               ]
@@ -6701,8 +6715,14 @@
             {
               "id": "RULES-8.3",
               "text": "The spell page, spell list and Character Sheet show the same casting time, such as \"1 reaction\" or \"10 minutes\", including for a spell with no effects.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/components/AuthoredDetail/AuthoredDomainDetailPages.test.tsx",
+                "apps/web/src/data/spells/spellListMapper.test.ts",
+                "apps/apis/convex/characters/sheetSpellSelection.test.ts",
+                "Merged m973 (5b0e3b520)",
+                "Merged m974 (1c82e633b)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
               ]
@@ -6710,8 +6730,14 @@
             {
               "id": "RULES-8.4",
               "text": "Choosing a spell that takes a minute or longer in an Encounter shows how long it takes before the cast is confirmed, and the cast still runs.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/domains/campaigns/vtt/CampaignTabletopActionDrawer.test.tsx",
+                "apps/session-worker/test/nativeRoomPinnedSpellCasts.test.ts",
+                "apps/apis/convex/encounters/actionSpellCasting.test.ts",
+                "packages/rules-runtime/src/__tests__/creatureSpellCastDiscovery.test.ts",
+                "Merged m973 (5b0e3b520)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D243): \"I'm in, let's go your way as long as it holds and there's no edge cases we have to account for\", after the casting-time proposal; built after RULES-3 to RULES-7."
               ]
@@ -6726,7 +6752,7 @@
           "tasks": [
             {
               "id": "RULES-8.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-8.1", "RULES-8.2", "RULES-8.3"],
               "wsjf": {
                 "bv": 8,
@@ -6738,7 +6764,7 @@
             },
             {
               "id": "RULES-8.T2",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-8.4"],
               "wsjf": {
                 "bv": 5,
