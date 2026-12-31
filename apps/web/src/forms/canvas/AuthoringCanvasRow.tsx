@@ -5,6 +5,7 @@ import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import { RequiredNote } from '../rendering/RequiredNote'
 import { AuthoringCanvasBranchIcon } from './AuthoringCanvasBranchIcon'
 import { AuthoringCanvasBranchToggle } from './AuthoringCanvasBranchToggle'
+import { AuthoringCanvasText } from './AuthoringCanvasText'
 import * as styles from './AuthoringCanvas.css'
 
 type AuthoringCanvasRowProps = {
@@ -57,15 +58,13 @@ export function AuthoringCanvasRow({
       data-canvas-row
       data-missing={missing}
       data-borders={branch || add ? (branch && add ? 'both' : 'one') : undefined}
+      data-summarized={(problem ?? summary) ? true : undefined}
     >
-      <span className={styles.rowLabel} title={label}>
-        {label}
+      <AuthoringCanvasText className={styles.rowLabel} text={label}>
         {required ? <span aria-hidden='true'> *</span> : null}
-      </span>
+      </AuthoringCanvasText>
       {help ? <HelpIcon label={label}>{help}</HelpIcon> : null}
-      <span className={styles.rowSummary} title={summary}>
-        {problem ?? summary}
-      </span>
+      <AuthoringCanvasText className={styles.rowSummary} text={problem ?? summary ?? ''} />
       {children}
       {missing && !problem ? <RequiredNote failed={missing === 'failed'} label={label} /> : null}
       {onRemove ? (

@@ -62,6 +62,7 @@ export const DAMAGE_DEFENSES_GROUP = {
   authoring: {
     collection: {
       itemLabel: 'Damage Defense',
+      nameFrom: 'kind',
       actions: [
         {
           type: 'collection.add',

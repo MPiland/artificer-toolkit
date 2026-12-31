@@ -155,6 +155,8 @@ export type NodeCollectionAuthoringMeta = {
    * each option, so it takes no more once every option has its row.
    */
   oneEachOf?: string
+  /** Name, in each row, of the choice whose chosen option the row is called by. */
+  nameFrom?: string
   rowLayout?: CollectionRowLayout
   rowExpansion?: CollectionRowExpansion
   rowSummary?: CollectionRowSummary
@@ -395,6 +397,7 @@ export function resolveArrayAuthoringMeta(
       ...(collection?.showHeading === undefined ? {} : { showHeading: collection.showHeading }),
       ...(collection?.join === undefined ? {} : { join: collection.join }),
       ...(collection?.oneEachOf === undefined ? {} : { oneEachOf: collection.oneEachOf }),
+      ...(collection?.nameFrom === undefined ? {} : { nameFrom: collection.nameFrom }),
       ...(collection?.rowLayout === undefined ? {} : { rowLayout: collection.rowLayout }),
       ...(collection?.rowExpansion === undefined ? {} : { rowExpansion: collection.rowExpansion }),
       ...((collection?.keyLabelFrom ?? mapAuthoring?.collection?.keyLabelFrom) === undefined

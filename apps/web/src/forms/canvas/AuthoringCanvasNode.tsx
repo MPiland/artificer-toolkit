@@ -6,6 +6,7 @@ import { Copy, CopyPlus, Ellipsis, Trash2 } from 'lucide-react'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { AuthoringCanvasBoxBody } from './AuthoringCanvasBoxBody'
 import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
+import { AuthoringCanvasText } from './AuthoringCanvasText'
 import * as styles from './AuthoringCanvas.css'
 
 export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowNode>) {
@@ -42,8 +43,8 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
       <div className={styles.nodeHeader}>
         <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
         <div className={styles.titleCell}>
-          <h2 className={styles.nodeTitle} title={title}>
-            {title}
+          <h2 className={styles.nodeTitle}>
+            <AuthoringCanvasText text={title} />
           </h2>
           {description ? <HelpIcon label={title}>{description}</HelpIcon> : null}
         </div>

@@ -5,6 +5,7 @@ import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import type { AuthoringCanvasNodeData } from './authoringCanvasNode.types'
 import { AuthoringCanvasBoxBody } from './AuthoringCanvasBoxBody'
 import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
+import { AuthoringCanvasText } from './AuthoringCanvasText'
 import * as styles from './AuthoringCanvas.css'
 
 /**
@@ -83,10 +84,13 @@ export function AuthoringCanvasOutline({
                 >
                   <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
                   <span className={styles.outlineText}>
-                    <span className={styles.nodeTitle}>{title}</span>
+                    <AuthoringCanvasText className={styles.nodeTitle} text={title} />
                     {data?.problem || summary ? (
                       <span className={styles.outlineSummary} data-problem={Boolean(data?.problem)}>
-                        {data?.problem ?? summary}
+                        <AuthoringCanvasText
+                          position='bottom'
+                          text={data?.problem ?? summary ?? ''}
+                        />
                       </span>
                     ) : null}
                   </span>
@@ -129,7 +133,7 @@ export function AuthoringCanvasOutline({
                 data-tone={OpenIcon.tone}
                 aria-hidden='true'
               />
-              <span className={styles.nodeTitle}>{open.data.title}</span>
+              <AuthoringCanvasText className={styles.nodeTitle} text={open.data.title} />
               {open.data.description ? (
                 <HelpIcon label={open.data.title}>{open.data.description}</HelpIcon>
               ) : null}

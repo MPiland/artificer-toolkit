@@ -65,15 +65,20 @@ describe('the lists on a root', () => {
     const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values })
     const graph = buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Creature' })
 
+    // Each row is named by its choice and says the rest beside the name; the last row adds an entry.
     expect(
-      graph
-        .find((node) => node.id === 'damageDefenses')
-        ?.rows.map((row) => [row.label, row.value].filter(Boolean).join(' '))
-      // The last row adds an entry.
+      graph.find((node) => node.id === 'damageDefenses')?.rows.map((row) => [row.label, row.value])
     ).toEqual([
-      'Resistance Necrotic',
-      'Resistance Bludgeoning, Piercing, Slashing except Magical',
-      'Damage Defense'
+      ['Resistance', 'Necrotic'],
+      ['Resistance', 'Bludgeoning, Piercing, Slashing except Magical'],
+      ['Damage Defense', undefined]
     ])
+    const opened = buildAuthoringCanvasGraph({
+      model,
+      values,
+      rootKindLabel: 'Creature',
+      openAll: true
+    })
+    expect(opened.find((node) => node.id === 'damageDefenses[1]')?.title).toBe('Resistance')
   })
 })

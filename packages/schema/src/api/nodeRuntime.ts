@@ -264,6 +264,7 @@ export const nodeRuntimeCollectionAuthoringDtoSchema = lazySchema(() =>
     showHeading: z.optional(z.boolean()),
     join: z.optional(z.enum(['AND', 'OR'])),
     oneEachOf: z.optional(z.string()),
+    nameFrom: z.optional(z.string()),
     rowLayout: z.optional(z.enum(['default', 'card', 'flat', 'compact'])),
     rowExpansion: z.optional(z.enum(['collapsible', 'expanded'])),
     rowSummary: z.optional(

@@ -129,6 +129,13 @@ export function getCollectionRowName(
   const label = summary ? getRowSummaryLabel(summary, row, rowScope) : undefined
   if (label) return label
 
+  const nameFrom = node.authoring?.collection?.nameFrom
+  const chosen =
+    nameFrom && isRecord(row)
+      ? getResolvedOptionLabel(rowScope, nameFrom, readString(row[nameFrom]))
+      : undefined
+  if (chosen) return chosen
+
   return getProficiencyRowLabel(row) ?? getClassSpellLimitRowLabel(row)
 }
 

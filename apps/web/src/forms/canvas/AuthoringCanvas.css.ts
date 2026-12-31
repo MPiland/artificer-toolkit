@@ -49,12 +49,9 @@ export const barTitle = style({
     [app]: {
       minInlineSize: 0,
       margin: 0,
-      overflow: 'hidden',
       fontSize: foundationVars.typography.body.fontSize,
       fontWeight: foundationVars.fontWeight.bold,
-      lineHeight: 1.4,
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap'
+      lineHeight: 1.4
     }
   }
 })
@@ -135,6 +132,19 @@ export const titleCell = style({
   }
 })
 
+/** The one way text is cut on the canvas; `AuthoringCanvasText` draws it and shows it whole. */
+export const cutText = style({
+  '@layer': {
+    [app]: {
+      display: 'block',
+      minInlineSize: 0,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap'
+    }
+  }
+})
+
 export const nodeTitle = style({
   '@layer': {
     [app]: {
@@ -142,10 +152,7 @@ export const nodeTitle = style({
       margin: 0,
       fontSize: foundationVars.typography.body.fontSize,
       fontWeight: foundationVars.fontWeight.bold,
-      lineHeight: 1.4,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap'
+      lineHeight: 1.4
     }
   }
 })
@@ -272,12 +279,9 @@ export const row = style({
 export const rowLabel = style({
   '@layer': {
     [app]: {
-      // Gives way only when the row's controls would not fit beside it.
-      minInlineSize: 0,
-      maxInlineSize: '60%',
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap'
+      // Takes the room it needs, and leaves a summary that follows it its share.
+      flex: '0 1 auto',
+      selectors: { '[data-summarized] > &': { maxInlineSize: '60%' } }
     }
   }
 })
@@ -286,10 +290,6 @@ export const rowSummary = style({
   '@layer': {
     [app]: {
       flex: 1,
-      minInlineSize: 0,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
       color: foundationVars.color.text.secondary
     }
   }
@@ -809,11 +809,8 @@ export const outlineText = style({
 export const outlineSummary = style({
   '@layer': {
     [app]: {
-      overflow: 'hidden',
       color: foundationVars.color.text.secondary,
       fontSize: foundationVars.typography.bodySm.fontSize,
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
       selectors: { '&[data-problem="true"]': { color: foundationVars.color.status.danger } }
     }
   }
@@ -832,8 +829,10 @@ export const sheetTitle = style({
   '@layer': {
     [app]: {
       display: 'flex',
+      flex: 1,
       alignItems: 'center',
-      gap: foundationVars.space[2]
+      gap: foundationVars.space[2],
+      minInlineSize: 0
     }
   }
 })

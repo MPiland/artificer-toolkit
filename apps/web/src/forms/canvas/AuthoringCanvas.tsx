@@ -97,6 +97,7 @@ import { getGroupKeysHolding, getRevealKey } from './canvasFieldGroups'
 import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHistory'
 import { useRowStableKeys } from './useRowStableKeys'
 import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
+import { AuthoringCanvasText } from './AuthoringCanvasText'
 import * as styles from './AuthoringCanvas.css'
 
 type FormValues = Record<string, unknown>
@@ -862,7 +863,9 @@ const AuthoringCanvasTree = withForm({
       <ShortRows value={{ systemId }}>
         <div ref={containerRef} className={styles.workspace}>
           <header className={styles.bar}>
-            <h1 className={styles.barTitle}>{graph[0]?.title}</h1>
+            <h1 className={styles.barTitle}>
+              <AuthoringCanvasText text={graph[0]?.title ?? ''} />
+            </h1>
             <span className={styles.barKind}>{rootKindLabel}</span>
             <VisuallyHidden role='status'>
               {missing[0] && failedNames.has(missing[0].fieldName)
