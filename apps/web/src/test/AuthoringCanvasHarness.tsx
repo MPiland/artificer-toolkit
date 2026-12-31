@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '@tanstack/react-form'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getFunctionName } from 'convex/server'
 import { api } from '@artificer-toolkit/apis/convex/api'
+import type { AuthoredValidationIssueDto } from '@artificer-toolkit/schema/api/content'
 import {
   nodeRuntimeNormalizeValuesRequestDtoSchema,
   nodeRuntimeResolveRequestDtoSchema,
@@ -12,6 +13,7 @@ import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRu
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { useAppForm } from '#forms/app-form/AppForm'
 import { AuthoringCanvas } from '#forms/canvas/AuthoringCanvas'
+import { AuthoringSessionContext, useAuthoringSession } from '#forms/layout/AuthoringFormContext'
 import { AuthoringFormProvider } from '#forms/layout/AuthoringFormProvider'
 import { normalizeFixtureNodeRuntimeValues, resolveFixtureNodeRuntime } from './nodeRuntimeResolver'
 
@@ -39,16 +41,35 @@ export function createFixtureQueryClient() {
   return queryClient
 }
 
+/** Stands in for publication's refusal, which reaches the canvas through the session. */
+function RefusedSession({
+  children,
+  issues
+}: {
+  children: ReactNode
+  issues: readonly AuthoredValidationIssueDto[]
+}) {
+  const session = useAuthoringSession()
+  return (
+    <AuthoringSessionContext value={{ ...session, validationIssues: issues }}>
+      {children}
+    </AuthoringSessionContext>
+  )
+}
+
 /** The canvas over a real form, with its node map resolved by the real resolver. */
 export function AuthoringCanvasHarness({
   initialValues,
   mapId = 'spell',
   onSave,
+  refusedWith = [],
   rootKindLabel = 'Spell'
 }: {
   initialValues: FormValues
   mapId?: string
   onSave?: (values: FormValues) => void
+  /** What publication refused, as the server would name it. */
+  refusedWith?: readonly AuthoredValidationIssueDto[]
   rootKindLabel?: string
 }) {
   const [queryClient] = useState(createFixtureQueryClient)
@@ -73,14 +94,16 @@ export function AuthoringCanvasHarness({
   return (
     <QueryClientProvider client={queryClient}>
       <AuthoringFormProvider>
-        <form.AppForm>
-          <AuthoringCanvas
-            form={form}
-            model={model}
-            rootKindLabel={rootKindLabel}
-            systemId={srdSystemRecord.id}
-          />
-        </form.AppForm>
+        <RefusedSession issues={refusedWith}>
+          <form.AppForm>
+            <AuthoringCanvas
+              form={form}
+              model={model}
+              rootKindLabel={rootKindLabel}
+              systemId={srdSystemRecord.id}
+            />
+          </form.AppForm>
+        </RefusedSession>
       </AuthoringFormProvider>
     </QueryClientProvider>
   )

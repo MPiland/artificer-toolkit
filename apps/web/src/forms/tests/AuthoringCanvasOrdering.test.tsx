@@ -6,6 +6,7 @@ import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { holdPerson } from '@artificer-toolkit/source-data/srd/spells/hold-person.js'
 import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
+import '#test/canvasMeasurements'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 
 type Sortable = { id: string; index: number; initialIndex: number }
@@ -33,24 +34,6 @@ vi.mock('convex/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('convex/react')>()),
   useConvex: () => fixtureNodeRuntimeClient
 }))
-
-// React Flow keeps a node hidden until it has been measured.
-Object.defineProperties(HTMLElement.prototype, {
-  offsetWidth: { configurable: true, get: () => 288 },
-  offsetHeight: { configurable: true, get: () => 160 }
-})
-globalThis.ResizeObserver = class implements ResizeObserver {
-  constructor(private readonly callback: ResizeObserverCallback) {}
-  observe(target: Element) {
-    const contentRect = target.getBoundingClientRect()
-    queueMicrotask(() => this.callback([{ contentRect, target } as ResizeObserverEntry], this))
-  }
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.DOMMatrixReadOnly = class {
-  m22 = 1
-} as unknown as typeof DOMMatrixReadOnly
 
 afterEach(cleanup)
 

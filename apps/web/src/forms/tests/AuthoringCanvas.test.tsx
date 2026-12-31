@@ -13,6 +13,7 @@ import {
 } from '#test/AuthoringCanvasHarness'
 import { createCanvasPart } from '../canvas/createCanvasPart'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
+import '#test/canvasMeasurements'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { buildAuthoringCanvasGraph, CANVAS_ROOT_ID } from '../canvas/authoringCanvasGraph'
@@ -33,33 +34,6 @@ type FormValues = Record<string, unknown>
 
 const values = fireball as unknown as FormValues
 const failedSaveId = 'effects[0].paths[0]'
-
-// jsdom has no layout; the rich text editor asks for these while it applies typing.
-const noRects = () => [] as unknown as DOMRectList
-Object.assign(Range.prototype, {
-  getClientRects: noRects,
-  getBoundingClientRect: () => new DOMRect()
-})
-Object.assign(Text.prototype, { getClientRects: noRects })
-document.elementFromPoint = () => null
-
-// React Flow keeps a node hidden until it has been measured.
-Object.defineProperties(HTMLElement.prototype, {
-  offsetWidth: { configurable: true, get: () => 288 },
-  offsetHeight: { configurable: true, get: () => 160 }
-})
-globalThis.ResizeObserver = class implements ResizeObserver {
-  constructor(private readonly callback: ResizeObserverCallback) {}
-  observe(target: Element) {
-    const contentRect = target.getBoundingClientRect()
-    queueMicrotask(() => this.callback([{ contentRect, target } as ResizeObserverEntry], this))
-  }
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.DOMMatrixReadOnly = class {
-  m22 = 1
-} as unknown as typeof DOMMatrixReadOnly
 
 afterEach(cleanup)
 
