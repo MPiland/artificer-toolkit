@@ -229,13 +229,17 @@ describe('a creature Feature that turns a failed save into a success (RULES-9.T3
     ).discover()
 
   it('offers the choice for the modifier a homebrew Feature grants with its own uses', async () => {
-    if (charges?.limitKind !== 'FIXED_AMOUNT')
-      throw new Error('SRD Legendary Resistance must author a fixed number of uses.')
-    expect(
-      await offered(
-        homebrew({ grants, charges: { ...charges, id: `${HOMEBREW_ID}-uses`, amount: 2 } })
-      )
-    ).toMatchObject({ targetActorId: DRAGON_ID, ownerFeatureId: HOMEBREW_ID })
+    const uses = {
+      id: `${HOMEBREW_ID}-uses`,
+      limitKind: 'FIXED_AMOUNT' as const,
+      scalingKind: 'NONE' as const,
+      resetKind: 'LONG_REST' as const,
+      amount: 2
+    }
+    expect(await offered(homebrew({ grants, charges: uses }))).toMatchObject({
+      targetActorId: DRAGON_ID,
+      ownerFeatureId: HOMEBREW_ID
+    })
   })
 
   it('offers nothing for uses without the modifier, or the modifier without uses', async () => {
