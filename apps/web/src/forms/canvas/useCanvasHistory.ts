@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react'
+import { isRecord } from '../utils/valueGuards'
+
+type Values = Record<string, unknown>
+
+type HistoryForm = {
+  state: { values: Values }
+  store: { subscribe(listener: () => void): { unsubscribe(): void } }
+  setFieldValue(field: string, value: unknown): void
+}
+
+/** Whether the author types into this element, which then has an undo of its own. */
+export const isTextEntry = (element: unknown) =>
+  element instanceof Element &&
+  element.closest('input:not([readonly]), textarea, [contenteditable="true"]') !== null
+
+/**
+ * One history over the whole form value. A step is what one action changed: everything written in
+ * the same turn, everything written inside `group`, or a run of typing in one field.
+ */
+export function useCanvasHistory(form: HistoryForm) {
+  const history = useRef({
+    past: [] as Values[],
+    future: [] as Values[],
+    present: form.state.values,
+    isStepOpen: false,
+    isSilent: false,
+    groups: 0,
+    typedAt: undefined as string | undefined
+  }).current
+  const [sizes, setSizes] = useState({ past: 0, future: 0 })
+  const report = () => setSizes({ past: history.past.length, future: history.future.length })
+
+  useEffect(() => {
+    history.present = form.state.values
+    const subscription = form.store.subscribe(() => {
+      const next = form.state.values
+      const previous = history.present
+      if (next === previous) return
+      const change = findChange(previous, next)
+      history.present = next
+      if (history.isSilent || change === undefined) return
+
+      // Typing on in the field that changed last adds to the same step.
+      const continuesTyping = change === history.typedAt && isTextEntry(document.activeElement)
+      history.typedAt = change === SEVERAL ? undefined : change
+      if (history.isStepOpen || continuesTyping) return
+
+      history.past.push(previous)
+      history.future = []
+      history.isStepOpen = true
+      queueMicrotask(() => {
+        if (!history.groups) history.isStepOpen = false
+      })
+      report()
+    })
+    return () => subscription.unsubscribe()
+  }, [form])
+
+  const silently = (apply: () => void) => {
+    history.isSilent = true
+    try {
+      apply()
+    } finally {
+      history.isSilent = false
+    }
+  }
+  const restore = (from: Values[], to: Values[]) => {
+    const target = from.pop()
+    if (!target) return
+    to.push(history.present)
+    history.typedAt = undefined
+    silently(() => {
+      const current = form.state.values
+      for (const key of new Set([...Object.keys(current), ...Object.keys(target)])) {
+        if (current[key] !== target[key]) form.setFieldValue(key, target[key])
+      }
+    })
+    report()
+  }
+
+  return {
+    canUndo: sizes.past > 0,
+    canRedo: sizes.future > 0,
+    undo: () => restore(history.past, history.future),
+    redo: () => restore(history.future, history.past),
+    /** Writes that are not the author's doing, such as the blank a setting is given to show. */
+    silently,
+    /** Everything written until `apply` settles is one step. */
+    group: async <TResult>(apply: () => Promise<TResult>) => {
+      history.groups += 1
+      try {
+        return await apply()
+      } finally {
+        history.groups -= 1
+        if (!history.groups) history.isStepOpen = false
+      }
+    }
+  }
+}
+
+const SEVERAL = Symbol('several')
+
+/** Where two values differ: nowhere, at one path, or in several places. */
+function findChange(
+  before: unknown,
+  after: unknown,
+  path = ''
+): string | typeof SEVERAL | undefined {
+  if (before === after) return undefined
+  const isList = Array.isArray(before) && Array.isArray(after)
+  if (!isList && !(isRecord(before) && isRecord(after))) return path
+  if (isList && before.length !== after.length) return SEVERAL
+
+  const held = before as Record<string, unknown>
+  const next = after as Record<string, unknown>
+  let found: string | typeof SEVERAL | undefined
+  for (const key of new Set([...Object.keys(held), ...Object.keys(next)])) {
+    const change = findChange(held[key], next[key], path ? `${path}.${key}` : key)
+    if (change === undefined) continue
+    if (found !== undefined || change === SEVERAL) return SEVERAL
+    found = change
+  }
+  return found
+}

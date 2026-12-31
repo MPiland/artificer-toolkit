@@ -1,0 +1,113 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
+import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
+import '#test/canvasMeasurements'
+import { TestRouterProvider } from '#test/TestRouterProvider'
+
+vi.mock('convex/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('convex/react')>()),
+  useConvex: () => fixtureNodeRuntimeClient
+}))
+
+afterEach(cleanup)
+
+type FormValues = Record<string, unknown>
+
+async function openFireball() {
+  const saved: FormValues[] = []
+  render(
+    <TestRouterProvider>
+      <AuthoringCanvasHarness
+        initialValues={fireball as unknown as FormValues}
+        onSave={(value) => saved.push(value)}
+      />
+    </TestRouterProvider>
+  )
+  const user = userEvent.setup()
+  await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+  const save = async () => {
+    const count = saved.length
+    await user.click(screen.getByRole('button', { name: 'Activate' }))
+    await waitFor(() => expect(saved.length).toBe(count + 1), { timeout: 10_000 })
+    return saved.at(-1) as typeof fireball
+  }
+  const button = (name: string) => screen.getByRole('button', { name })
+  return { user, save, button }
+}
+
+describe('undo and redo on the canvas', () => {
+  it('has nothing to undo until the author changes something', async () => {
+    const { button } = await openFireball()
+
+    expect(button('Undo')).toBeDisabled()
+    expect(button('Redo')).toBeDisabled()
+  }, 60_000)
+
+  it('takes back a run of typing as one step and puts it back again', async () => {
+    const { user, save, button } = await openFireball()
+    const name = within(screen.getByRole('group', { name: 'Fireball' })).getByRole('textbox', {
+      name: /^name/i
+    })
+    await user.clear(name)
+    await user.type(name, 'Cinderburst')
+
+    await user.click(button('Undo'))
+
+    expect(name).toHaveValue('Fireball')
+    expect(button('Undo')).toBeDisabled()
+    await user.click(button('Redo'))
+    expect(name).toHaveValue('Cinderburst')
+    expect(button('Redo')).toBeDisabled()
+    expect((await save()).label).toBe('Cinderburst')
+  }, 60_000)
+
+  it('leaves Ctrl+Z to the field being typed in', async () => {
+    const { user, button } = await openFireball()
+    const name = within(screen.getByRole('group', { name: 'Fireball' })).getByRole('textbox', {
+      name: /^name/i
+    })
+    await user.clear(name)
+    await user.type(name, 'Cinderburst')
+
+    await user.keyboard('{Control>}z{/Control}')
+
+    // The canvas did not step back: its own undo is still there to use.
+    expect(name).toHaveValue('Cinderburst')
+    expect(button('Undo')).toBeEnabled()
+  }, 60_000)
+
+  it('puts a removed box back where it was, by the keyboard, and removes it again', async () => {
+    const { user, save, button } = await openFireball()
+    const failed = await screen.findByRole(
+      'group',
+      { name: 'Damage, under On Save Failure' },
+      { timeout: 20_000 }
+    )
+    await user.click(within(failed).getByRole('button', { name: /^remove/i }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Damage, under On Save Failure' })).toBeNull()
+    )
+
+    await user.keyboard('{Control>}z{/Control}')
+
+    await screen.findByRole('group', { name: 'Damage, under On Save Failure' })
+    expect((await save()).effects).toEqual(fireball.effects)
+
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Damage, under On Save Failure' })).toBeNull()
+    )
+    await user.click(button('Undo'))
+    await screen.findByRole('group', { name: 'Damage, under On Save Failure' })
+    await user.keyboard('{Control>}y{/Control}')
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Damage, under On Save Failure' })).toBeNull()
+    )
+    expect((await save()).effects?.[0]?.paths).toHaveLength(1)
+  }, 120_000)
+})

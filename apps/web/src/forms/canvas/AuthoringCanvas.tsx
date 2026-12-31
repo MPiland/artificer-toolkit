@@ -1,7 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore } from '@tanstack/react-form'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { Button, Group, Modal, Text, useComputedColorScheme, VisuallyHidden } from '@mantine/core'
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Modal,
+  Text,
+  Tooltip,
+  useComputedColorScheme,
+  VisuallyHidden
+} from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   Background,
@@ -12,6 +21,7 @@ import {
   type ReactFlowInstance
 } from '@xyflow/react'
 import { useConvex } from 'convex/react'
+import { Redo2, Undo2 } from 'lucide-react'
 import '@xyflow/react/style.css'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
@@ -69,6 +79,7 @@ import {
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getGroupKeysHolding, getRevealKey } from './canvasFieldGroups'
+import { isTextEntry, useCanvasHistory } from './useCanvasHistory'
 import { useRowStableKeys } from './useRowStableKeys'
 import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
@@ -105,6 +116,7 @@ export const AuthoringCanvas = withForm({
     const convex = useConvex()
     const queryClient = useQueryClient()
     const guard = useStructuralChangeGuard({ form, rootMapId: model.mapId, rootSystemId: systemId })
+    const history = useCanvasHistory(form)
     const colorScheme = useComputedColorScheme('dark')
     const containerRef = useRef<HTMLDivElement>(null)
     const [flow, setFlow] = useState<ReactFlowInstance<AuthoringCanvasFlowNode>>()
@@ -235,7 +247,8 @@ export const AuthoringCanvas = withForm({
         if (only !== undefined && only !== fieldName) continue
         untouched.current.delete(fieldName)
         const held = getAuthoringFieldValue(form.state.values, fieldName)
-        if (JSON.stringify(held) === blank) canvasForm.setFieldValue(fieldName, undefined)
+        if (JSON.stringify(held) === blank)
+          history.silently(() => canvasForm.setFieldValue(fieldName, undefined))
       }
     }
     const toggleField = ({ fieldName, node, value }: CanvasField) => {
@@ -246,9 +259,13 @@ export const AuthoringCanvas = withForm({
         (value === undefined || value === null)
       ) {
         const blank = createDefaultAuthoringObjectItem(node)
-        canvasForm.setFieldValue(fieldName, blank)
         // A merged map's fields join the box, where its own Remove takes them away.
-        if (isMergedPart(node)) return
+        if (isMergedPart(node)) {
+          canvasForm.setFieldValue(fieldName, blank)
+          return
+        }
+        // Looking at a setting is not a step to undo.
+        history.silently(() => canvasForm.setFieldValue(fieldName, blank))
         untouched.current.set(fieldName, JSON.stringify(blank))
       }
       toggleExpanded(fieldName)
@@ -293,7 +310,7 @@ export const AuthoringCanvas = withForm({
     const change = async (failure: string, apply: () => Promise<string>) => {
       setIsBusy(true)
       try {
-        const id = await apply()
+        const id = await history.group(apply)
         setSelectedId(id)
         setFocus({ nodeId: id })
       } catch {
@@ -665,6 +682,23 @@ export const AuthoringCanvas = withForm({
     const deselectOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) setSelectedId(undefined)
     }
+    const isLocked = isBusy || guard.blocked || removal !== undefined
+    const undo = isLocked || !history.canUndo ? undefined : history.undo
+    const redo = isLocked || !history.canRedo ? undefined : history.redo
+    // Listens on the window: after a click on the empty canvas nothing inside it has the focus.
+    useEffect(() => {
+      const onKeyDown = (event: globalThis.KeyboardEvent) => {
+        if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return
+        const key = event.key.toLowerCase()
+        const step = key === 'z' ? (event.shiftKey ? redo : undo) : key === 'y' ? redo : undefined
+        // A field being typed in keeps its own undo.
+        if ((key !== 'z' && key !== 'y') || isTextEntry(event.target)) return
+        event.preventDefault()
+        step?.()
+      }
+      window.addEventListener('keydown', onKeyDown)
+      return () => window.removeEventListener('keydown', onKeyDown)
+    })
 
     return (
       <ShortRows value={{ systemId }}>
@@ -681,6 +715,32 @@ export const AuthoringCanvas = withForm({
                     ? `Not activated. ${validationIssues[0].message}`
                     : ''}
             </VisuallyHidden>
+            <Tooltip label='Undo (Ctrl+Z)'>
+              <ActionIcon
+                type='button'
+                variant='subtle'
+                color='gray'
+                size='lg'
+                aria-label='Undo'
+                disabled={!undo}
+                onClick={undo}
+              >
+                <Undo2 size={18} aria-hidden='true' />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label='Redo (Ctrl+Shift+Z)'>
+              <ActionIcon
+                type='button'
+                variant='subtle'
+                color='gray'
+                size='lg'
+                aria-label='Redo'
+                disabled={!redo}
+                onClick={redo}
+              >
+                <Redo2 size={18} aria-hidden='true' />
+              </ActionIcon>
+            </Tooltip>
             <Button
               type='button'
               loading={isBusy}
