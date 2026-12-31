@@ -1,4 +1,5 @@
 import { makeFunctionReference } from 'convex/server'
+import { ConvexError } from 'convex/values'
 import { describe, expect, it, vi } from 'vitest'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
 import {
@@ -8,9 +9,10 @@ import {
 import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import type {
-  AuthoredDetailReadInput,
-  AuthoredDetailReadResult
+import {
+  authoredPublicationRefusalSchema,
+  type AuthoredDetailReadInput,
+  type AuthoredDetailReadResult
 } from '@artificer-toolkit/schema/api/content'
 import {
   authoredPublishDraftInputSchema,
@@ -174,6 +176,38 @@ describe('native Background publication', () => {
       ).toBeNull()
     }
   )
+
+  it('refuses an invalid draft with each document field the author must change', async () => {
+    const { first } = await fixture()
+    const copy = await copyDraft(first.caller)
+    const [feature] = backgroundAuthoredDtoSchema.parse(copy.payload).features ?? []
+    // More messages than one capped rejection message could carry.
+    const rows = Array.from({ length: 6 }, (_, index) => index)
+    const draft = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'BACKGROUND',
+      subjectId: copy.subjectId,
+      systemId: copy.systemId,
+      label: copy.label,
+      payload: {
+        ...copy.payload,
+        features: rows.map(() => ({ ...feature, id: crypto.randomUUID(), description: 42 }))
+      }
+    })
+
+    const refusal: unknown = await first.caller
+      .mutation(publish, publicationInput(draft))
+      .catch((error: unknown) => error)
+
+    expect(refusal).toBeInstanceOf(ConvexError)
+    const { data } = refusal as ConvexError<object>
+    expect(authoredPublicationRefusalSchema.parse(data).issues).toEqual(
+      rows.map((index) => ({
+        code: 'invalid_type',
+        message: 'Invalid input: expected string, received number',
+        path: ['features', index, 'description']
+      }))
+    )
+  })
 
   it('restricts CLI source cleanup to empty development fixture sources', async () => {
     const { t, first } = await fixture()

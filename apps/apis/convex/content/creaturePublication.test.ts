@@ -200,8 +200,14 @@ describe('native Creature publication', () => {
       first.caller.mutation(publish, creaturePublicationInput(withoutAttackRoll))
     ).rejects.toMatchObject({
       data: {
-        message:
-          '"Hooves" makes an attack, so it must define exactly one ATTACK roll with its attack bonus (it defines 0).'
+        code: 'PUBLICATION_INVALID',
+        issues: [
+          {
+            message:
+              '"Hooves" makes an attack, so it must define exactly one ATTACK roll with its attack bonus (it defines 0).',
+            path: ['features', 1, 'rollDefinitions']
+          }
+        ]
       }
     })
     expect(
@@ -299,14 +305,22 @@ describe('native Creature publication', () => {
 
     // Node-map normalization drops a sense id outside the System vocabulary (unknown, another
     // System's, or unlisted), so publication then finds the sense without its definition id.
-    const droppedSense =
-      /"senseDefinitionId"\s*\],\s*"message": "Invalid input: expected string, received undefined"/
+    const droppedSense = {
+      data: {
+        issues: [
+          {
+            path: ['senses', 0, 'senseDefinitionId'],
+            message: 'Invalid input: expected string, received undefined'
+          }
+        ]
+      }
+    }
     for (const senseDefinitionId of [
       '00000000-0000-0000-000a-0ff000000000',
       foreignSenseId,
       unlistedSenseId
     ])
-      await expect(saveAndPublish([sense(senseDefinitionId)])).rejects.toThrow(droppedSense)
+      await expect(saveAndPublish([sense(senseDefinitionId)])).rejects.toMatchObject(droppedSense)
     // An empty id survives normalization and names no definition.
     await expect(saveAndPublish([sense('')])).rejects.toThrow(
       'Every Creature sense must reference a published sense definition.'
@@ -367,9 +381,16 @@ describe('native Creature publication', () => {
     // finds the speed without its id.
     await expect(
       saveAndPublish([{ ...walk, speedId: '00000000-0000-0000-000b-0ff000000000' }])
-    ).rejects.toThrow(
-      /"speedId"\s*\],\s*"message": "Invalid input: expected string, received undefined"/
-    )
+    ).rejects.toMatchObject({
+      data: {
+        issues: [
+          {
+            path: ['speeds', 0, 'speedId'],
+            message: 'Invalid input: expected string, received undefined'
+          }
+        ]
+      }
+    })
     await expect(saveAndPublish([{ speedId: walk.speedId, amount: 40 }])).rejects.toThrow()
     await expect(
       saveAndPublish([{ speedId: walk.speedId, amount: 40, unit: 'FURLONGS' }])

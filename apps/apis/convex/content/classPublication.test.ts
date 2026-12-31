@@ -721,9 +721,16 @@ describe('native Class publication', () => {
         label: subclass.label,
         payload: { ...subclass.payload, parentClassId }
       })
-      await expect(first.caller.action(publish, publicationInput(invalid))).rejects.toThrow(
-        'A readable base class in the same System is required.'
-      )
+      await expect(first.caller.action(publish, publicationInput(invalid))).rejects.toMatchObject({
+        data: {
+          issues: [
+            {
+              path: ['parentClassId'],
+              message: 'A readable base class in the same System is required.'
+            }
+          ]
+        }
+      })
       expect(
         await t.run((ctx) =>
           ctx.db

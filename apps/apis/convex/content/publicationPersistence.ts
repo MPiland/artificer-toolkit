@@ -1,4 +1,7 @@
-import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import {
+  EncounterDomainRejection,
+  rejectDomain
+} from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { AuthoredNodeRuntimeSourceFacts } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import {
   authoredPublicationNameErrorSchema,
@@ -25,7 +28,11 @@ import {
   readDraft,
   readPublishedDocument
 } from './documents'
-import { parsePublicationDocument } from './publicationDocument'
+import {
+  parsePublicationDocument,
+  refuseInvalidFields,
+  refusePublication
+} from './publicationDocument'
 import {
   assertClassRelationshipsIndexed,
   assertNoClassChildren,
@@ -157,23 +164,37 @@ export async function normalizePublicationDocument(
 ) {
   const { input, userId, draft, root } = state
   const saved = await readDraft(ctx, draft)
-  const authored = parsePublicationDocument(
-    input.subjectKind,
-    writeBlankMeanings(input.subjectKind.toLowerCase(), {
-      ...saved.payload,
-      ...(input.subjectKind === 'BACKGROUND' ? { kind: 'BACKGROUND' } : {}),
-      id: draft.subjectId,
-      label: draft.label,
-      systemId: draft.systemId,
-      userId,
-      status: 'ACTIVE'
-    })
+  const authored = refuseInvalidFields(() =>
+    parsePublicationDocument(
+      input.subjectKind,
+      writeBlankMeanings(input.subjectKind.toLowerCase(), {
+        ...saved.payload,
+        ...(input.subjectKind === 'BACKGROUND' ? { kind: 'BACKGROUND' } : {}),
+        id: draft.subjectId,
+        label: draft.label,
+        systemId: draft.systemId,
+        userId,
+        status: 'ACTIVE'
+      })
+    )
   )
-  requireAuthoredAbilities(authored)
+  try {
+    requireAuthoredAbilities(authored)
+  } catch (error) {
+    if (!(error instanceof Error)) throw error
+    refusePublication([{ code: 'custom', message: error.message, path: ['abilityScores'] }])
+  }
   if (authored.subjectKind === 'CLASS' && authored.document.category === 'SUBCLASS')
     await requireClassParent(ctx, authored.document, userId)
-  if (authored.subjectKind === 'RACE' && authored.document.category === 'SUBRACE')
-    await requireRaceParent(ctx, authored.document, userId)
+  if (authored.subjectKind === 'RACE' && authored.document.category === 'SUBRACE') {
+    try {
+      await requireRaceParent(ctx, authored.document, userId)
+    } catch (error) {
+      if (error instanceof EncounterDomainRejection && error.data.reason === 'INVALID_INPUT')
+        refusePublication([{ code: 'custom', message: error.data.message, path: ['parentRaceId'] }])
+      throw error
+    }
+  }
   const reader = await createSystemSourceReader(
     ctx,
     draft.systemId,
@@ -188,7 +209,9 @@ export async function normalizePublicationDocument(
     systemId: draft.systemId,
     values: authored.document
   })
-  const subject = parsePublicationDocument(input.subjectKind, normalized.values)
+  const subject = refuseInvalidFields(() =>
+    parsePublicationDocument(input.subjectKind, normalized.values)
+  )
   if (subject.subjectKind === 'CLASS' && subject.document.category === 'SUBCLASS' && root)
     await assertNoClassChildren(ctx, root.systemId, root.id)
   if (subject.subjectKind === 'RACE' && subject.document.category === 'SUBRACE' && root)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useConvex } from 'convex/react'
+import type { AuthoredValidationIssueDto } from '@artificer-toolkit/schema/api/content'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
@@ -54,6 +55,7 @@ import {
   readAuthoringStep,
   toAuthoringStepSearchValue
 } from './authoringSearch'
+import { findAuthoringValidationTarget } from './authoringNavigation'
 import { useShellReturnHref } from '#app/shell/returnLocation'
 import { AuthoringLeaveConfirmation } from './AuthoringLeaveConfirmation'
 import {
@@ -161,6 +163,7 @@ export function AuthoringFormProvider({
   const operations = authoredSession?.operations ?? EMPTY_OPERATION_CONFIG
   const { mutateAsync: activateAsync, isPending: isActivating } = useMutation({
     mutationFn: (payload: object) => operations.activate(payload),
+    onMutate: () => setSession((current) => ({ ...current, validationIssues: [] })),
     onSuccess: async (response: ActivatedAuthoringResponse) => {
       setSession((current) => ({ ...current, validationIssues: [] }))
       await operations.onActivateSuccess?.(queryClient, response)
@@ -185,6 +188,26 @@ export function AuthoringFormProvider({
       await operations.onDuplicateSuccess?.(queryClient)
     }
   })
+  // The targets are derived after the form, so the refusal handler reads the latest ones by ref.
+  const navigationTargetsRef = useRef(EMPTY_NAVIGATION_TARGETS)
+  const showRefusedFields = useCallback(
+    (validationIssues: readonly AuthoredValidationIssueDto[]) => {
+      const target = validationIssues
+        .map((issue) => findAuthoringValidationTarget(issue.path, navigationTargetsRef.current))
+        .find(Boolean)
+
+      setSession((current) => ({
+        ...current,
+        validationIssues,
+        activeNavigationTargetId: target?.id ?? current.activeNavigationTargetId,
+        visitedStepIds: target
+          ? addVisitedStep(current.visitedStepIds, target.id)
+          : current.visitedStepIds
+      }))
+      if (target) navigateToAuthoringStep(target.id)
+    },
+    [navigateToAuthoringStep]
+  )
   const {
     confirmation: deleteConfirmation,
     isDeleting,
@@ -205,11 +228,12 @@ export function AuthoringFormProvider({
       messages: authoredSession.actionFactory.messages,
       navigate: navigateWithoutBlock,
       notifier: notifications,
+      onRefused: showRefusedFields,
       readOnly: authoredSession.readOnly,
       router,
       subjectId: authoredSession.subjectId
     })
-  }, [activateAsync, authoredSession, navigateWithoutBlock, router])
+  }, [activateAsync, authoredSession, navigateWithoutBlock, router, showRefusedFields])
   const getCancelAction = useCallback(
     () =>
       cancelHref
@@ -392,6 +416,9 @@ export function AuthoringFormProvider({
   )
   const navigationState = hostedNavigation ?? authoredNavigation
   const { navigationTargets, visibleSteps } = navigationState
+  useEffect(() => {
+    navigationTargetsRef.current = navigationTargets
+  }, [navigationTargets])
   const activeNavigationTarget =
     navigationTargets.find((target) =>
       areAuthoringStepIdsEqual(target.id, session.activeNavigationTargetId)

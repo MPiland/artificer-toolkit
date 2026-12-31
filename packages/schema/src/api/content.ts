@@ -135,6 +135,19 @@ export const authoredValidationIssueDtoSchema = lazySchema(() =>
   })
 )
 
+/** The most issues one refused publication reports; the author fixes these and activates again. */
+export const AUTHORED_PUBLICATION_ISSUE_LIMIT = 50
+
+/** Publication refused the draft. Each issue's path is the document field the author changes. */
+export const authoredPublicationRefusalSchema = lazySchema(() =>
+  z.strictObject({
+    code: z.literal('PUBLICATION_INVALID'),
+    issues: z
+      .array(authoredValidationIssueDtoSchema)
+      .check(z.minLength(1), z.maxLength(AUTHORED_PUBLICATION_ISSUE_LIMIT))
+  })
+)
+
 export const authoredDetailRequestDtoSchema = lazySchema(() =>
   z.object({
     id: z.string().check(z.minLength(1)),

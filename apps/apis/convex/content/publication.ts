@@ -12,7 +12,7 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { mutation } from '../lib/mutations'
 import { assertCreatureLoadoutHands, readCreatureArmorClass } from './creatureLoadoutHands'
 import { assertCreatureSensesDefined } from './creatureSensePublication'
-import { compilePublicationDocument } from './publicationDocument'
+import { compilePublicationDocument, refusePublication } from './publicationDocument'
 import {
   assertEquipmentRelationshipsIndexed,
   compileCurrentEquipment,
@@ -46,11 +46,7 @@ export const publishDraft = mutation({
     const subject = await normalizePublicationDocument(ctx, state)
     if (subject.subjectKind === 'CREATURE') {
       const publishable = creaturePublicationDtoSchema.safeParse(subject.document)
-      if (!publishable.success)
-        rejectDomain(
-          'INVALID_INPUT',
-          publishable.error.issues.map((issue) => issue.message).join(' ')
-        )
+      if (!publishable.success) refusePublication(publishable.error.issues)
       await assertCreatureSensesDefined(ctx, publishable.data, state.userId)
       await assertCreatureLoadoutHands(ctx, publishable.data, state.userId)
       const armorClass = await readCreatureArmorClass(ctx, publishable.data, state.userId)

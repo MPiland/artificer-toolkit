@@ -640,9 +640,18 @@ describe('native Race publication', () => {
       payload: { ...child.payload, parentRaceId: base.subjectId }
     })
     const beforeSystem = await storedState(t)
-    await expect(first.caller.mutation(publish, publicationInput(wrongSystem))).rejects.toThrow(
-      'A readable base Race in the same System is required.'
-    )
+    await expect(
+      first.caller.mutation(publish, publicationInput(wrongSystem))
+    ).rejects.toMatchObject({
+      data: {
+        issues: [
+          {
+            path: ['parentRaceId'],
+            message: 'A readable base Race in the same System is required.'
+          }
+        ]
+      }
+    })
     expect(await storedState(t)).toEqual(beforeSystem)
     await t.run((ctx) => ctx.db.patch(rootId, { systemId: base.systemId }))
   })
