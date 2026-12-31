@@ -54,7 +54,7 @@ export function createFacetContextNodeMap(
         'subject',
         nodes.selectSingle(
           ['subject'],
-          'Context',
+          'Subject',
           {
             kind: 'INLINE_GROUPS',
             optionGroups: [
@@ -81,7 +81,7 @@ export function createFacetGroupNodeMap(
   return facetGroup.define(mapId, ({ map, nodes }) => {
     map.set(
       'contexts',
-      nodes.groupArray(['contexts'], 'Context', () => contextMap, {
+      nodes.groupArray(['contexts'], 'Subject', () => contextMap, {
         presentation: 'inline',
         ...LOGIC_CONTEXT_AUTHORING
       })

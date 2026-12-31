@@ -1,10 +1,11 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ComponentPropsWithRef } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Combobox, Drawer, Loader, Tooltip, useCombobox, VisuallyHidden } from '@mantine/core'
 import { ClipboardPaste, Plus } from 'lucide-react'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import * as selectStyles from '#ui/primitives/Select/Select.css'
+import { AddRowButton } from '../rendering/AddRowButton'
 import { isRecord } from '../utils/valueGuards'
 import { findScopeNode, type CanvasShapes, type CanvasSlot } from './authoringCanvasModel'
 import { getCanvasPartIcon } from './canvasPartIcons'
@@ -24,6 +25,11 @@ type AuthoringCanvasAddMenuProps = {
   opened: boolean
   /** The copied entry, given when these slots read entries by its node map. */
   paste?: { title: string; kind?: string }
+  /**
+   * What the list calls an entry, given where the + adds another row to the rows over it on the same
+   * box. It is then the list's own last row, in place of the round + on the box's border.
+   */
+  rowItem?: string
   shapes?: CanvasShapes
   /** Given on a phone, where the list opens as a sheet from the bottom under this title. */
   sheetTitle?: string
@@ -42,39 +48,49 @@ export function AuthoringCanvasAddMenu({
   onShape,
   opened,
   paste,
+  rowItem,
   shapes,
   sheetTitle,
   slots,
   systemId
 }: AuthoringCanvasAddMenuProps) {
   const combobox = useCombobox({ opened, onOpenedChange })
-  const plus = {
-    type: 'button',
-    className: `${styles.addButton} nopan`,
-    'aria-label': label,
-    'data-add-menu': true,
-    disabled
-  } as const
+  const trigger = ({ children, ...button }: ComponentPropsWithRef<'button'>) =>
+    rowItem === undefined ? (
+      <button
+        type='button'
+        className={`${styles.addButton} nopan`}
+        aria-label={label}
+        data-add-menu
+        disabled={disabled}
+        {...button}
+      >
+        <Plus size={16} aria-hidden='true' />
+        {children}
+      </button>
+    ) : (
+      <AddRowButton item={rowItem} className='nopan' data-add-menu disabled={disabled} {...button}>
+        {children}
+      </AddRowButton>
+    )
   const reasonId = useId()
   // Still focusable, so that the reason can be read and heard.
   if (fullReason) {
     return (
       <Tooltip label={fullReason} multiline w={240}>
-        <button {...plus} disabled={false} aria-disabled='true' aria-describedby={reasonId}>
-          <Plus size={16} aria-hidden='true' />
-          <VisuallyHidden id={reasonId}>{fullReason}</VisuallyHidden>
-        </button>
+        {trigger({
+          disabled: false,
+          'aria-disabled': 'true',
+          'aria-describedby': reasonId,
+          children: <VisuallyHidden id={reasonId}>{fullReason}</VisuallyHidden>
+        })}
       </Tooltip>
     )
   }
   // An entry with no kinds leaves nothing to choose, so the + adds it.
   const [only, ...others] = slots
   if (!shapes && !paste && only && !others.length && only.group.authoring.apart) {
-    return (
-      <button {...plus} onClick={() => onAdd(only)}>
-        <Plus size={16} aria-hidden='true' />
-      </button>
-    )
+    return trigger({ onClick: () => onAdd(only) })
   }
 
   const submit = (value: string) => {
@@ -95,14 +111,11 @@ export function AuthoringCanvasAddMenu({
   if (sheetTitle !== undefined) {
     return (
       <>
-        <button
-          {...plus}
-          aria-haspopup='dialog'
-          aria-expanded={opened}
-          onClick={() => onOpenedChange(true)}
-        >
-          <Plus size={16} aria-hidden='true' />
-        </button>
+        {trigger({
+          'aria-haspopup': 'dialog',
+          'aria-expanded': opened,
+          onClick: () => onOpenedChange(true)
+        })}
         <Drawer
           position='bottom'
           size='min(85dvh, 44rem)'
@@ -135,14 +148,11 @@ export function AuthoringCanvasAddMenu({
       onOptionSubmit={submit}
     >
       <Combobox.Target withAriaAttributes={false}>
-        <button
-          {...plus}
-          aria-haspopup='listbox'
-          aria-expanded={opened}
-          onClick={() => onOpenedChange(!opened)}
-        >
-          <Plus size={16} aria-hidden='true' />
-        </button>
+        {trigger({
+          'aria-haspopup': 'listbox',
+          'aria-expanded': opened,
+          onClick: () => onOpenedChange(!opened)
+        })}
       </Combobox.Target>
       <Combobox.Dropdown>{options}</Combobox.Dropdown>
     </Combobox>

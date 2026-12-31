@@ -90,6 +90,10 @@ export function summarizeRow(
   title: string,
   itemLabel: string
 ): string {
+  // An entry that holds joined lists is what they say.
+  const joined = summarizeJoinedLists(list.childMapId, value, fieldName, model)
+  if (joined !== undefined) return joined
+
   const { entries, turn, isNegated, read } = readRow(list, value, fieldName, model, title)
   if (read) {
     // Beside its title a line does not say the title again.
@@ -206,7 +210,7 @@ function summarizeList(
   model: NodeRuntimeResolveResponseDto
 ): string {
   if (!rows.length) return ''
-  if (node.authoring.headed) return summarizeHeaded(node, rows, fieldName, model)
+  if (node.authoring.collection.join) return summarizeJoined(node, rows, fieldName, model)
 
   const names = rows.slice(0, NAMED_IN_SUMMARY).flatMap((row, index) => {
     // The row's own label, without the level a list row shows beside it.
@@ -225,52 +229,61 @@ function summarizeList(
 }
 
 /**
- * A list whose entries are headings reads by the rows under them, each with its values, joined the
- * way the list joins its entries: "Creature Type: Undead, Fiend or Size: Large".
+ * A list that joins its entries with "or" or "and" reads by them, each through the joined lists it
+ * holds down to the entries that hold none, which read with their values: "Creature Type: Undead,
+ * Fiend or Size: Large".
  */
-function summarizeHeaded(
-  node: NodeRuntimeArrayGroupNodeDto,
+function summarizeJoined(
+  list: NodeRuntimeArrayGroupNodeDto,
   rows: readonly unknown[],
   fieldName: string,
   model: NodeRuntimeResolveResponseDto
 ): string {
+  const { itemLabel } = getCollectionPresentation(list)
   return rows
     .map((row, index) => {
       const at = `${fieldName}[${index}]`
-      const scope = getResolvedAuthoringScope(model, node.childMapId, at)
-      return getScopeNodes(scope)
-        .flatMap((held) => {
-          if (held.kind !== 'GROUP' || held.groupKind !== 'ARRAY' || !isRecord(row)) return []
-          const heldName = toAuthoringFieldName(at, held.path)
-          const value = getAuthoringFieldValue(row, toAuthoringFieldName(undefined, held.path))
-          const list = Array.isArray(value) ? value : []
-          if (held.authoring.headed) return summarizeHeaded(held, list, heldName, model)
-          const { itemLabel } = getCollectionPresentation(held)
-          return list
-            .map((entry, entryIndex) => {
-              const entryName = `${heldName}[${entryIndex}]`
-              const title =
-                getCollectionRowName(
-                  held,
-                  entry,
-                  getResolvedAuthoringScope(model, held.childMapId, entryName)
-                ) ?? ''
-              // A line its pattern reads whole stands without a heading.
-              const { isNegated, read } = readRow(held, entry, entryName, model, title)
-              if (read) return isNegated ? `not ${read}` : read
-              const said = summarizeRow(held, entry, entryName, model, title, itemLabel)
-              return [title, said].filter(Boolean).join(': ')
-            })
-            .filter(Boolean)
-            .join(joinWord(held))
-        })
+      const held = summarizeJoinedLists(list.childMapId, row, at, model)
+      if (held !== undefined) return held
+      const scope = getResolvedAuthoringScope(model, list.childMapId, at)
+      const title = getCollectionRowName(list, row, scope) ?? ''
+      // A line its pattern reads whole stands without a name before it.
+      const { isNegated, read } = readRow(list, row, at, model, title)
+      if (read) return isNegated ? `not ${read}` : read
+      return [title, summarizeRow(list, row, at, model, title, itemLabel)]
         .filter(Boolean)
-        .join(', ')
+        .join(': ')
     })
     .filter(Boolean)
-    .join(joinWord(node))
+    .join(joinWord(list))
 }
 
+/** What the joined lists in a record read as, or nothing where its node map holds none. */
+function summarizeJoinedLists(
+  mapId: string,
+  value: unknown,
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto
+): string | undefined {
+  const lists = getScopeNodes(getResolvedAuthoringScope(model, mapId, fieldName)).flatMap((node) =>
+    node.kind === 'GROUP' && node.groupKind === 'ARRAY' && node.authoring.collection.join
+      ? [node]
+      : []
+  )
+  if (!lists.length || !isRecord(value)) return undefined
+  return lists
+    .map((list) => {
+      const rows = getAuthoringFieldValue(value, toAuthoringFieldName(undefined, list.path))
+      return summarizeJoined(
+        list,
+        Array.isArray(rows) ? rows : [],
+        toAuthoringFieldName(fieldName, list.path),
+        model
+      )
+    })
+    .filter(Boolean)
+    .join(', ')
+}
 /** The word a list puts between its entries: "or" where one is enough, "and" where all are needed. */
 function joinWord(node: NodeRuntimeArrayGroupNodeDto): string {
   const { join } = node.authoring.collection

@@ -263,6 +263,7 @@ export const nodeRuntimeCollectionAuthoringDtoSchema = lazySchema(() =>
     emptyLabel: z.optional(z.string().check(z.minLength(1))),
     showHeading: z.optional(z.boolean()),
     join: z.optional(z.enum(['AND', 'OR'])),
+    oneEachOf: z.optional(z.string()),
     rowLayout: z.optional(z.enum(['default', 'card', 'flat', 'compact'])),
     rowExpansion: z.optional(z.enum(['collapsible', 'expanded'])),
     rowSummary: z.optional(
@@ -348,7 +349,6 @@ export const nodeRuntimeAuthoringDtoSchema = lazySchema(() =>
     collection: nodeRuntimeCollectionAuthoringDtoSchema,
     part: z.optional(nodeRuntimePartAuthoringDtoSchema),
     ownNode: z.optional(z.literal(true)),
-    headed: z.optional(z.literal(true)),
     apart: z.optional(z.literal(true))
   })
 )

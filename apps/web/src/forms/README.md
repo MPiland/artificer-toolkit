@@ -37,7 +37,9 @@ Every row on every canvas box is drawn by `canvas/AuthoringCanvasRow.tsx`: label
 
 - Up/down caret: the row opens fields in place, on the same box. Opening an empty optional group and closing it untouched leaves no object behind.
 - Round branch button on the right border (`canvas/AuthoringCanvasBranchToggle.tsx`, the one home of its icon): the row leads to boxes to its right and shows or hides them. A row that leads to an always-open list box has no button.
-- Orange + on the right border: the row adds a box to the right. A filled row that takes more entries carries both, the + just inside the branch button. Scaling's full-width + that adds an input row in place is the only other add control.
+- Orange + on the right border: the row adds a box to the right. A filled row that takes more entries carries both, the + just inside the branch button.
+- Plain + row: a list that shows its entries as rows on a box ends with one more row that adds an entry to it. `rendering/AddRowButton.tsx` is the one home of that row, on the canvas, in the phone sheet and in the form's lists: full width, no border, fill or radius, the + centered, named "Add <item>". An empty list keeps its labelled row with the orange + instead, since nothing else names it.
+- A list that declares `collection.join` shows that word between its rows as a rule ("or" between restrictions, "and" between a restriction's subjects and a subject's conditions). Each level of a restriction is a box of its own; no box holds another.
 - An object group marked `authoring.inPlace` in its node map (Targeting) keeps its fields on the holding box behind one row; only the lists inside it get rows and boxes of their own.
 - Help text comes from node-map `description` on fields, groups and sections; the canvas writes none.
 - Summaries read back chosen values through one function (`canvas/summarizeAuthoringValue.ts`): switches are never read back, and an input marked `authoring.quiet` in its node map (a feature's Attributes) stays out of its entry's row summary.

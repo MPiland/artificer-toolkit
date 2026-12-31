@@ -7,11 +7,11 @@ import type {
 import {
   AUTHORING_CONSTRAINT,
   AUTHORING_CONSTRAINT_OPTIONS,
-  AUTHORING_MODE_KIND_OPTIONS,
   RELATION_CODES,
   RELATION_SUBJECTS,
   SELECTABLE_PREDICATE_CODES
 } from '#core'
+import { WHICH_ONES_OPTIONS } from './facetLogicAuthoring.js'
 import type { FacetExistMin } from './facetExists.js'
 import { facetNarrowingHolds, type FacetNarrowing } from './facetNarrowing.js'
 
@@ -89,7 +89,7 @@ export function createFacetConditionNodeMap(
           'constraint',
           nodes.selectSingle(
             ['constraint'],
-            'Constraint',
+            'Match',
             {
               kind: 'INLINE_OPTIONS',
               options: AUTHORING_CONSTRAINT_OPTIONS
@@ -101,10 +101,10 @@ export function createFacetConditionNodeMap(
           'authoringModeKind',
           nodes.selectSingle(
             ['authoringModeKind'],
-            'Authoring Mode',
+            'Which ones',
             {
               kind: 'INLINE_OPTIONS',
-              options: AUTHORING_MODE_KIND_OPTIONS
+              options: WHICH_ONES_OPTIONS
             },
             {
               order: 3,

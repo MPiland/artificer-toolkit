@@ -85,13 +85,10 @@ export type CanvasRow = {
   slot?: CanvasSlot
   /** A choice that opens its own node. */
   choice?: CanvasField
-  /**
-   * Set on the first row of an entry drawn on the box that holds its list: what the entry is
-   * called, the word that joins it to the entry before, and how the entry is removed.
-   */
-  heading?: { label: string; join?: string; removal?: CanvasRemoval }
-  /** The fields of such an entry, drawn on the row in place of a name. */
-  blocks?: readonly CanvasBlock[]
+  /** The word between this entry and the one before it in their list: "or" or "and". */
+  join?: string
+  /** Set on the + that is its list's own last row, under the entries it adds to. */
+  plain?: true
   /**
    * Present on a row that shows and hides the boxes it leads to. `holds` names those boxes when
    * the row is not itself the field they are read from.
@@ -267,7 +264,7 @@ export function isSameOrInside(fieldName: string, container: string) {
 /** Which node holds a form field, and which of that node's fields or rows leads to it. */
 export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: string) {
   for (const node of nodes) {
-    const field = [...node.blocks, ...node.rows.flatMap((row) => row.blocks ?? [])]
+    const field = node.blocks
       .flatMap((block) => block.fields)
       .find((candidate) => isSameOrInside(fieldName, candidate.fieldName))
     if (field) return { node, field }

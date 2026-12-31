@@ -1221,7 +1221,7 @@ describe('authoring form platform', () => {
       </TestRouterProvider>
     )
 
-    expect(screen.getByRole('button', { name: /^remove option$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^remove restriction$/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^remove condition$/i })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^remove subject$/i }))
 

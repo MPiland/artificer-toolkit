@@ -162,7 +162,7 @@ export const ShortswordPlusOneDamageModifierDrawer: Story = {
     const drawerCanvas = within(drawer)
     await expect(drawerCanvas.getByText('Restrictions')).toBeInTheDocument()
     await expect(
-      await drawerCanvas.findByRole('button', { name: /remove option/i })
+      await drawerCanvas.findByRole('button', { name: /remove restriction/i })
     ).toBeInTheDocument()
     await expect(
       await drawerCanvas.findByRole('button', { name: /remove condition/i })
@@ -310,10 +310,10 @@ export const ShortswordPlusOneDenseDesktop: Story = {
     await expectNoHorizontalOverflow(canvasElement.ownerDocument)
 
     const [addCondition] = await inEditor.findAllByRole('button', { name: 'Add condition' })
-    const addOption = inEditor.getByRole('button', { name: 'Add option' })
+    const addOption = inEditor.getByRole('button', { name: 'Add restriction' })
     const [removeCondition] = inEditor.getAllByRole('button', { name: 'Remove condition' })
-    const [removeOption] = inEditor.getAllByRole('button', { name: 'Remove option' })
-    const optionLabel = inEditor.getByText('Option 1', { exact: true })
+    const [removeOption] = inEditor.getAllByRole('button', { name: 'Remove restriction' })
+    const optionLabel = inEditor.getByText('Restriction 1', { exact: true })
     await expect(addCondition).toBeVisible()
     await expect(addOption).toBeVisible()
     await expect(removeCondition).toBeVisible()
@@ -333,8 +333,8 @@ export const ShortswordPlusOneDenseDesktop: Story = {
     await userEvent.click(addCondition)
     await expect(await inEditor.findByRole('separator', { name: 'AND condition' })).toBeVisible()
     await userEvent.click(addOption)
-    await expect(await inEditor.findByRole('separator', { name: 'OR option' })).toBeVisible()
-    await expect(inEditor.getAllByRole('button', { name: 'Remove option' })).toHaveLength(2)
+    await expect(await inEditor.findByRole('separator', { name: 'OR restriction' })).toBeVisible()
+    await expect(inEditor.getAllByRole('button', { name: 'Remove restriction' })).toHaveLength(2)
 
     await userEvent.click(cancel)
 
@@ -425,7 +425,7 @@ export const ShortswordPlusOneMobile: Story = {
     const save = inEditor.getByRole('button', { name: /^save$/i })
     const [addCondition] = inEditor.getAllByRole('button', { name: 'Add condition' })
     await expect(addCondition).toHaveAttribute('data-variant', 'default')
-    await expect(inEditor.getByRole('button', { name: 'Add option' })).toHaveAttribute(
+    await expect(inEditor.getByRole('button', { name: 'Add restriction' })).toHaveAttribute(
       'data-variant',
       'default'
     )

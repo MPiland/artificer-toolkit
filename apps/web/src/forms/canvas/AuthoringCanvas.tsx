@@ -653,17 +653,15 @@ const AuthoringCanvasTree = withForm({
       )
       const hasOpenField =
         node.isDetail ||
-        [...node.blocks, ...node.rows.flatMap((row) => row.blocks ?? [])].some((block) =>
-          block.fields.some((field) => expanded.has(field.fieldName))
-        )
-      const drawFields = (drawn: CanvasNode) => (
+        node.blocks.some((block) => block.fields.some((field) => expanded.has(field.fieldName)))
+      const fields = (
         <MissingFieldMarking value={isAsking ? failedNames : null}>
           <AuthoringCanvasFields
             form={form}
             expanded={expanded}
             guard={guard}
             missing={nodeMissing}
-            node={drawn}
+            node={node}
             onOpenShared={(recordId) => {
               setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
               setSelectedId(recordId)
@@ -696,19 +694,8 @@ const AuthoringCanvasTree = withForm({
           connected: row.connected,
           unlisted: row.unlisted,
           place: row.place,
-          heading: row.heading && {
-            label: row.heading.label,
-            join: row.heading.join,
-            onRemove:
-              row.heading.removal &&
-              (() =>
-                setRemoval({
-                  title: row.heading!.label,
-                  target: row.heading!.removal!,
-                  nextSelectedId: node.id
-                }))
-          },
-          fields: row.blocks && drawFields({ ...node, blocks: row.blocks, rows: [] }),
+          join: row.join,
+          plain: row.plain,
           missing: markRow(
             nodeMissing,
             { toggle, fieldNames: row.fieldNames.filter((name) => name !== resultList) },
@@ -756,6 +743,7 @@ const AuthoringCanvasTree = withForm({
                 }
                 label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
                 onAdd={(chosen, kind) => void add(row, chosen, kind)}
+                rowItem={row.plain ? slot.label : undefined}
                 paste={
                   copied && slot.group.childMapId === copied.mapId
                     ? { title: copied.title, kind: copied.kind }
@@ -811,9 +799,7 @@ const AuthoringCanvasTree = withForm({
                 })
             : undefined,
           fields:
-            node.blocks.every((block) => !block.fields.length) && node.rows.length
-              ? null
-              : drawFields(node)
+            node.blocks.every((block) => !block.fields.length) && node.rows.length ? null : fields
         }
       }
     })

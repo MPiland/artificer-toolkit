@@ -12,7 +12,6 @@ import {
 import {
   ACTIVATION_OPTIONS,
   AUTHORING_CONSTRAINT_OPTIONS,
-  AUTHORING_MODE_KIND_OPTIONS,
   CHARGE_LIMIT_OPTIONS,
   CHARGE_RESET_OPTIONS,
   DAMAGE_DEFENSE_BYPASS_OPTIONS,
@@ -42,7 +41,8 @@ import { createFacetScopedNodeMap } from './facetScoped.js'
 import {
   LOGIC_CONDITION_AUTHORING,
   LOGIC_CONTEXT_AUTHORING,
-  LOGIC_OPTION_AUTHORING
+  LOGIC_OPTION_AUTHORING,
+  WHICH_ONES_OPTIONS
 } from './facetLogicAuthoring.js'
 
 const CODE_COLUMNS = ['id', 'label', 'description'] as const
@@ -82,10 +82,10 @@ const FACET_BODY_NODE_MAP = facetBodyNode.define(
         'authoringModeKind',
         selectSingle(
           ['authoringModeKind'],
-          'Authoring Mode',
+          'Which ones',
           {
             kind: 'INLINE_OPTIONS',
-            options: AUTHORING_MODE_KIND_OPTIONS
+            options: WHICH_ONES_OPTIONS
           },
           {
             order: 2
@@ -296,7 +296,7 @@ function createFacetPredicateNodeMap(
         'constraint',
         selectSingle(
           ['constraint'],
-          'Constraint',
+          'Match',
           {
             kind: 'INLINE_OPTIONS',
             options: AUTHORING_CONSTRAINT_OPTIONS
@@ -320,10 +320,10 @@ function createFacetPredicateNodeMap(
         'authoringModeKind',
         selectSingle(
           ['authoringModeKind'],
-          'Authoring Mode',
+          'Which ones',
           {
             kind: 'INLINE_OPTIONS',
-            options: AUTHORING_MODE_KIND_OPTIONS
+            options: WHICH_ONES_OPTIONS
           },
           { order: 2, showIf: showAuthoringMode }
         )
@@ -1831,7 +1831,7 @@ const CHARACTER_FACET_CONTEXT_NODE_MAP = characterFacetContext.define(
         'subject',
         selectSingle(
           ['subject'],
-          'Context',
+          'Subject',
           {
             kind: 'INLINE_OPTIONS',
             options: NODE_SUBJECT_OPTIONS.filter((option) => option.code === 'CHARACTER')
@@ -1863,7 +1863,7 @@ const CHARACTER_FACET_GROUP_NODE_MAP = characterFacetGroup.define(
   ({ map, nodes }) => {
     map.set(
       'contexts',
-      nodes.groupArray(['contexts'], 'Context', () => CHARACTER_FACET_CONTEXT_NODE_MAP, {
+      nodes.groupArray(['contexts'], 'Subject', () => CHARACTER_FACET_CONTEXT_NODE_MAP, {
         presentation: 'inline',
         ...LOGIC_CONTEXT_AUTHORING
       })

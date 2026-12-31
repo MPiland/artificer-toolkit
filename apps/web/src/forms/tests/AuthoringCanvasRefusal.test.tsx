@@ -24,7 +24,11 @@ describe('a refused publication on the canvas, its issues supplied by the test',
         ...['grants', 'modifiers', 0, 'restrictions', 'groups', 0, 'contexts', 1]
       ]
     }
-    const box = () => document.querySelector<HTMLElement>(`[data-canvas-node="${restrictions}"]`)
+    // The refused subject has a box of its own, under its restriction's.
+    const box = () =>
+      document.querySelector<HTMLElement>(
+        `[data-canvas-node="${restrictions}.groups[0].contexts[1]"]`
+      )
     const canvas = (refusedWith: (typeof refused)[]) => (
       <TestRouterProvider>
         <AuthoringCanvasHarness

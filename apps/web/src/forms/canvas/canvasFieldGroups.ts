@@ -16,7 +16,7 @@ export type CanvasFieldGroup = {
 }
 
 /** The node map's own section for a field, where it names one. */
-export function getFieldSection(scope: CanvasBlock['scope'], nodeId: string) {
+function getFieldSection(scope: CanvasBlock['scope'], nodeId: string) {
   // By id: a hidden node of the same map may store to the same path.
   const section = scope.steps
     .flatMap((step) => step.sections)

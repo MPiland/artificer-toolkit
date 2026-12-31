@@ -7,12 +7,12 @@ import {
 } from '#authored'
 import {
   AUTHORING_CONSTRAINT_OPTIONS,
-  AUTHORING_MODE_KIND_OPTIONS,
   getRelatedSubjectOptions,
   PROFICIENCY_KIND_OPTIONS,
   RELATION_CODES,
   RELATION_SUBJECTS
 } from '#core'
+import { WHICH_ONES_OPTIONS } from './facetLogicAuthoring.js'
 import type { AllUnionFields } from 'type-fest'
 
 const facetExistsNode = buildNodeMap<ExistsConditionAuthored>()
@@ -56,7 +56,7 @@ export function createFacetExistsNodeMap(
         'constraint',
         selectSingle(
           ['constraint'],
-          'Constraint',
+          'Match',
           {
             kind: 'INLINE_OPTIONS',
             options: AUTHORING_CONSTRAINT_OPTIONS
@@ -80,10 +80,10 @@ export function createFacetExistsNodeMap(
         'authoringModeKind',
         selectSingle(
           ['authoringModeKind'],
-          'Authoring Mode',
+          'Which ones',
           {
             kind: 'INLINE_OPTIONS',
-            options: AUTHORING_MODE_KIND_OPTIONS
+            options: WHICH_ONES_OPTIONS
           },
           { order: 3 }
         )

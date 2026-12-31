@@ -1,24 +1,26 @@
-import { Button } from '@mantine/core'
+import type { ComponentPropsWithRef } from 'react'
 import { Plus } from 'lucide-react'
-import type { MouseEvent } from 'react'
+import * as styles from './AddRowButton.css'
 
-/** A list's own last row: one full width + that adds the next item. */
+/**
+ * A list's own last row, wherever a list is drawn: plain and full width, with one + that adds the
+ * next item. Named by what it adds, such as "Add restriction".
+ */
 export function AddRowButton({
+  children,
+  className,
   item,
-  onClick
-}: {
-  item: string
-  onClick: (event: MouseEvent<HTMLButtonElement>) => void
-}) {
+  ...button
+}: { item: string } & ComponentPropsWithRef<'button'>) {
   return (
-    <Button
+    <button
       type='button'
-      variant='default'
-      fullWidth
       aria-label={`Add ${item.toLocaleLowerCase()}`}
-      onClick={onClick}
+      {...button}
+      className={className ? `${styles.addRow} ${className}` : styles.addRow}
     >
       <Plus size={16} aria-hidden='true' />
-    </Button>
+      {children}
+    </button>
   )
 }

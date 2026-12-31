@@ -76,7 +76,7 @@ export function AuthoringCanvasOutline({
                 >
                   <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
                   <span className={styles.outlineText}>
-                    <span className={styles.outlineTitle}>{title}</span>
+                    <span className={styles.nodeTitle}>{title}</span>
                     {data?.problem || summary ? (
                       <span className={styles.outlineSummary} data-problem={Boolean(data?.problem)}>
                         {data?.problem ?? summary}
@@ -122,7 +122,7 @@ export function AuthoringCanvasOutline({
                 data-tone={OpenIcon.tone}
                 aria-hidden='true'
               />
-              {open.data.title}
+              <span className={styles.nodeTitle}>{open.data.title}</span>
               {open.data.description ? (
                 <HelpIcon label={open.data.title}>{open.data.description}</HelpIcon>
               ) : null}

@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '../../css/foundations.css.ts'
 import { app } from '../../css/layers.css.ts'
+import { addRow } from '../rendering/AddRowButton.css.ts'
 import {
   collectionItem,
   manualOrderingHandle,
@@ -442,45 +443,33 @@ export const port = style({
   '@layer': { [app]: { position: 'relative' } }
 })
 
-/** The name of an entry drawn on the box that holds its list, over the entry's rows. */
-export const entryHeading = style({
+/**
+ * The word between two entries of a list, "or" or "and", in the middle of the line that parts them.
+ * It stands for the top border of the row under it.
+ */
+export const joinRule = style({
   '@layer': {
     [app]: {
       display: 'flex',
-      flexWrap: 'wrap',
       alignItems: 'center',
       gap: foundationVars.space[2],
-      minBlockSize: '2.5rem',
-      paddingInlineStart: foundationVars.space[3],
-      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
-      background: foundationVars.color.authoring.canvas
-    }
-  }
-})
-
-/** The word between two entries: any one of them, or all of them. */
-export const entryJoin = style({
-  '@layer': {
-    [app]: {
-      flexBasis: '100%',
-      paddingBlockStart: foundationVars.space[2],
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      fontStyle: 'italic',
-      color: foundationVars.color.text.secondary
-    }
-  }
-})
-
-export const entryTitle = style({
-  '@layer': {
-    [app]: {
-      flex: 1,
-      minInlineSize: 0,
       margin: 0,
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      fontWeight: foundationVars.fontWeight.bold
+      fontSize: foundationVars.typography.caption.fontSize,
+      lineHeight: 1.5,
+      color: foundationVars.color.text.secondary,
+      selectors: {
+        '&::before, &::after': {
+          content: '""',
+          flex: 1,
+          borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`
+        }
+      }
     }
   }
+})
+
+globalStyle(`.${joinRule} ~ .${row}, .${joinRule} ~ * .${row}`, {
+  '@layer': { [app]: { borderBlockStart: 0 } }
 })
 
 /** The dragged row is drawn outside the canvas, so its contents are scaled as the canvas is. */
@@ -500,8 +489,9 @@ globalStyle(`${canvas} [data-dnd-placeholder]::after`, {
 })
 
 // An arranged row reads as one line: handle, name, summary, bin and caret. The handle column follows
-// its content, so the dragged copy, drawn at the view's scale, keeps the same shape.
-globalStyle(`${canvas} ${manualOrderingRow}`, {
+// its content, so the dragged copy, drawn at the view's scale, keeps the same shape. A box's rows are
+// drawn the same on the canvas and in a phone's sheet.
+globalStyle(`.${ports} ${manualOrderingRow}`, {
   '@layer': {
     [app]: {
       gridTemplateColumns: 'auto minmax(0, 1fr)',
@@ -514,10 +504,14 @@ globalStyle(`${canvas} ${manualOrderingRow}`, {
 // The handle takes the row's leading room, and the line above belongs to the two of them, so with it
 // they stand as tall as a row without a handle.
 const underOrderingLine = 'calc(2.5rem - 1px)'
-globalStyle(`${canvas} ${manualOrderingRow} ${row}`, {
+globalStyle(`.${ports} ${manualOrderingRow} ${row}`, {
   '@layer': {
     [app]: { minBlockSize: underOrderingLine, paddingInlineStart: 0, borderBlockStart: 0 }
   }
+})
+// The word between two entries is their line.
+globalStyle(`.${joinRule} ~ ${manualOrderingRow}`, {
+  '@layer': { [app]: { borderBlockStart: 0 } }
 })
 
 globalStyle(`${canvas} ${manualOrderingHandle}`, {
@@ -762,17 +756,11 @@ export const outlineList = style({
   }
 })
 
-export const outlineRow = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      alignItems: 'stretch',
-      border: `1px solid ${foundationVars.color.authoring.fieldBorder}`,
-      borderRadius: foundationVars.radius.lg,
-      backgroundColor: foundationVars.color.authoring.panel
-    }
-  }
-})
+/** A part in the phone's list: the box it is on the canvas, shut. */
+export const outlineRow = style([
+  node,
+  { '@layer': { [app]: { display: 'flex', alignItems: 'stretch' } } }
+])
 
 export const outlinePart = style({
   '@layer': {
@@ -817,18 +805,6 @@ export const outlineText = style({
   }
 })
 
-export const outlineTitle = style({
-  '@layer': {
-    [app]: {
-      overflow: 'hidden',
-      fontSize: foundationVars.typography.body.fontSize,
-      fontWeight: 600,
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap'
-    }
-  }
-})
-
 export const outlineSummary = style({
   '@layer': {
     [app]: {
@@ -856,9 +832,7 @@ export const sheetTitle = style({
     [app]: {
       display: 'flex',
       alignItems: 'center',
-      gap: foundationVars.space[2],
-      fontSize: foundationVars.typography.body.fontSize,
-      fontWeight: 600
+      gap: foundationVars.space[2]
     }
   }
 })
@@ -909,6 +883,7 @@ globalStyle(`${sheet} ${addButton}:not(${rowJump})::after`, {
 globalStyle(`${sheet} ${row}`, {
   '@layer': { [app]: { minBlockSize: '2.75rem', paddingInlineEnd: foundationVars.space[2] } }
 })
+globalStyle(`${sheet} ${addRow}`, { '@layer': { [app]: { minBlockSize: '2.75rem' } } })
 // The whole row opens what it leads to; its other controls stay in reach above that.
 globalStyle(`${sheet} ${rowJump}::before`, {
   '@layer': { [app]: { content: '""', position: 'absolute', inset: 0 } }

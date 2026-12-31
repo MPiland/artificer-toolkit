@@ -1,7 +1,7 @@
 import { buildNodeMap, type NodeMap } from '#utils'
 import type { FacetBodyGroupAuthored, ScopedFacetAuthored } from '#authored'
-import { AUTHORING_MODE_KIND_OPTIONS, NODE_SUBJECT_OPTIONS, PROFICIENCY_KIND_OPTIONS } from '#core'
-import { LOGIC_OPTION_AUTHORING } from './facetLogicAuthoring.js'
+import { NODE_SUBJECT_OPTIONS, PROFICIENCY_KIND_OPTIONS } from '#core'
+import { LOGIC_OPTION_AUTHORING, WHICH_ONES_OPTIONS } from './facetLogicAuthoring.js'
 
 const facetScopedNode = buildNodeMap<ScopedFacetAuthored>()
 
@@ -21,7 +21,7 @@ export function createFacetScopedNodeMap(
         'subject',
         selectSingle(
           ['subject'],
-          'Context',
+          'Subject',
           {
             kind: 'INLINE_OPTIONS',
             options: NODE_SUBJECT_OPTIONS
@@ -36,10 +36,10 @@ export function createFacetScopedNodeMap(
         'authoringModeKind',
         selectSingle(
           ['authoringModeKind'],
-          'Authoring Mode',
+          'Which ones',
           {
             kind: 'INLINE_OPTIONS',
-            options: AUTHORING_MODE_KIND_OPTIONS
+            options: WHICH_ONES_OPTIONS
           },
           {
             order: 2,

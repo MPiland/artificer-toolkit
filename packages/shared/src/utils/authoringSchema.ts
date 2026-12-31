@@ -150,6 +150,11 @@ export type NodeCollectionAuthoringMeta = {
   emptyLabel?: string
   showHeading?: boolean
   join?: CollectionJoin
+  /**
+   * Name, in each row, of the choice that says what the row is about. The list takes one row for
+   * each option, so it takes no more once every option has its row.
+   */
+  oneEachOf?: string
   rowLayout?: CollectionRowLayout
   rowExpansion?: CollectionRowExpansion
   rowSummary?: CollectionRowSummary
@@ -190,11 +195,6 @@ export type NodeArrayAuthoringMeta = NodeAuthoringMeta & {
   collection?: Partial<NodeCollectionAuthoringMeta>
   /** A tree client gives the list a node of its own, listing its entries, off one row. */
   ownNode?: true
-  /**
-   * A tree client draws each entry on the box that holds the list, under a heading of its own,
-   * never as a box: the entry's fields first, then its rows.
-   */
-  headed?: true
 }
 
 /**
@@ -276,7 +276,6 @@ export type ResolvedArrayAuthoringMeta = {
   collection: NodeCollectionAuthoringMeta
   part?: AuthoringPartMeta
   ownNode?: true
-  headed?: true
   apart?: true
 }
 
@@ -388,7 +387,6 @@ export function resolveArrayAuthoringMeta(
     exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,
     ...(authoring?.appearance === undefined ? {} : { appearance: authoring.appearance }),
     ...(authoring?.ownNode === undefined ? {} : { ownNode: authoring.ownNode }),
-    ...(authoring?.headed === undefined ? {} : { headed: authoring.headed }),
     collection: {
       actions,
       ordering: collection?.ordering ?? { mode: 'derived' },
@@ -396,6 +394,7 @@ export function resolveArrayAuthoringMeta(
       ...(collection?.emptyLabel === undefined ? {} : { emptyLabel: collection.emptyLabel }),
       ...(collection?.showHeading === undefined ? {} : { showHeading: collection.showHeading }),
       ...(collection?.join === undefined ? {} : { join: collection.join }),
+      ...(collection?.oneEachOf === undefined ? {} : { oneEachOf: collection.oneEachOf }),
       ...(collection?.rowLayout === undefined ? {} : { rowLayout: collection.rowLayout }),
       ...(collection?.rowExpansion === undefined ? {} : { rowExpansion: collection.rowExpansion }),
       ...((collection?.keyLabelFrom ?? mapAuthoring?.collection?.keyLabelFrom) === undefined

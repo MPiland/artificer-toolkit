@@ -52,48 +52,46 @@ describe('Authoring canvas over the SRD restrictions', () => {
     (await graphOf(label))
       .find((node) => node.id === name)!
       .rows.map((row) =>
-        [
-          row.heading && [row.heading.join, row.heading.label].filter(Boolean).join(' '),
-          row.blocks ? undefined : row.label,
-          row.value,
-          row.slot && '+'
-        ]
+        [row.join, row.plain ? `+ ${row.slot?.label}` : row.label, row.value]
           .filter(Boolean)
           .join(' | ')
       )
 
-  it('heads each option and subject, and reads each condition as the rule it states', async () => {
-    expect(
-      await rowsOf('Cleric', 'startingEquipment.sets[0].groups[0].options[1].eligibility')
-    ).toEqual([
-      'Option 1 · Character',
+  it('lists restrictions, their subjects and their conditions each on a box of its own', async () => {
+    const eligibility = 'startingEquipment.sets[0].groups[0].options[1].eligibility'
+    // Any one restriction is enough, and each is called by where it stands.
+    expect(await rowsOf('Cleric', eligibility)).toEqual([
+      'Restriction 1 | Equipment Proficiency: Warhammer, Full',
+      'or | Restriction 2 | Equipment Property Proficiency: Weapon, Martial',
+      '+ restriction'
+    ])
+    // Only a character can be asked here, and it is, so the box takes no other subject.
+    expect(await rowsOf('Cleric', `${eligibility}.groups[0]`)).toEqual([
+      'Character | Equipment Proficiency: Warhammer, Full'
+    ])
+    expect(await rowsOf('Cleric', `${eligibility}.groups[0].contexts[0]`)).toEqual([
       'Equipment Proficiency | Warhammer, Full',
-      'Condition | +',
-      'Subject | +',
-      'or Option 2 · Character',
-      'Equipment Property Proficiency | Weapon, Martial',
-      'Condition | +',
-      'Subject | +',
-      'Option | +'
+      '+ condition'
     ])
-    // One option is not numbered, and a condition that must not match says so.
-    expect(
-      await rowsOf(
-        'Barbarian',
-        'features[0].effects[0].paths[0].results[0].outcomes[0].grants.modifiers[0].restrictions'
-      )
-    ).toEqual([
-      'Character',
+
+    const restrictions =
+      'features[0].effects[0].paths[0].results[0].outcomes[0].grants.modifiers[0].restrictions'
+    expect(await rowsOf('Barbarian', restrictions)).toEqual([
+      'Restriction 1 | Barbarian level 1 to 8 and Equipment Equipped: not Armor, Heavy and Attack Ability: Strength',
+      '+ restriction'
+    ])
+    // Every subject of a restriction has to hold, and one that must not match says so.
+    expect(await rowsOf('Barbarian', `${restrictions}.groups[0]`)).toEqual([
+      'Character | Barbarian level 1 to 8 and Equipment Equipped: not Armor, Heavy',
+      'and | Equipment | Attack Ability: Strength',
+      '+ subject'
+    ])
+    expect(await rowsOf('Barbarian', `${restrictions}.groups[0].contexts[0]`)).toEqual([
       'Class Level | Barbarian level 1 to 8',
-      'Equipment Equipped | not Armor, Heavy',
-      'Condition | +',
-      'and Equipment',
-      'Attack Ability | Strength',
-      'Condition | +',
-      'Subject | +',
-      'Option | +'
+      'and | Equipment Equipped | not Armor, Heavy',
+      '+ condition'
     ])
-  })
+  }, 60_000)
 
   it('says on the row leading to a restriction what it asks for, option by option', async () => {
     const said = async (label: string, name: string) =>
@@ -125,7 +123,7 @@ describe('Authoring canvas over the SRD restrictions', () => {
           if (value === undefined) delete stored[key]
       })
       const row = graph
-        .find((node) => node.id === restrictions)!
+        .find((node) => node.id === `${restrictions}.groups[0].contexts[0]`)!
         .rows.find((candidate) => candidate.id === condition)!
       const line = graph.flatMap((node) => node.rows).find((held) => held.id === restrictions)!
       return [[row.label, row.value].join(' | '), line.value!.split(' and ')[0]]
@@ -152,7 +150,7 @@ describe('Authoring canvas over the SRD restrictions', () => {
       'Class Level | Barbarian',
       'Class Level: Barbarian'
     ])
-    // A condition that must not match keeps its "not", with and without its heading.
+    // A condition that must not match keeps its "not", on its own row and on the row leading to it.
     expect(await read({ constraint: 'EXCLUDE' })).toEqual([
       'Class Level | not Barbarian level 1 to 8',
       'not Barbarian level 1 to 8'
@@ -204,7 +202,7 @@ describe('Authoring canvas over the SRD restrictions', () => {
       'features[0].options[0].effects[0].paths[0].restrictions.groups[0].contexts[0].conditions[0]'
     )
     expect(creature).not.toContain('Condition Type')
-    expect(creature).toContain('Constraint')
+    expect(creature).toContain('Match')
     // A character can also be asked for something related to it.
     expect(
       await asked(
@@ -220,14 +218,14 @@ describe('Authoring canvas over the SRD restrictions', () => {
       'features[0].effects[0].paths[0].results[0].outcomes[0].grants.modifiers[0].restrictions'
     const subject = `${restrictions}.groups[0].contexts[0]`
 
-    // A condition has a box of its own; a subject is a heading on the restriction's box.
+    // A condition and a subject each have a box of their own.
     expect(locateRefusedBox(graph, `${subject}.conditions[1]`)?.id).toBe(`${subject}.conditions[1]`)
-    expect(locateRefusedBox(graph, subject)?.id).toBe(restrictions)
+    expect(locateRefusedBox(graph, subject)?.id).toBe(subject)
     // A refused field says so itself.
     expect(locateRefusedBox(graph, `${subject}.subject`)).toBeUndefined()
   })
 
-  it('opens every stored restriction as headed options on one box, changing nothing', async () => {
+  it('opens every stored restriction as a box for each level of it, changing nothing', async () => {
     let walked = 0
     for (const [collection, mapId] of Object.entries(MAP_IDS)) {
       const records = srdBaselineContent.subjects[collection as keyof typeof MAP_IDS]
@@ -251,20 +249,25 @@ describe('Authoring canvas over the SRD restrictions', () => {
           // A restriction inside a condition of another is edited on that condition's box.
           if (!ids.has(name)) continue
           walked += 1
+          // Each entry is a row on the box of the level above and a box of its own, joined to the
+          // entry before it the way its list joins them.
+          const isDrawn = (id: string, join: string | undefined) => {
+            expect(ids.has(id), `${record.label} ${id}`).toBe(true)
+            const row = rows.find((candidate) => candidate.id === id)
+            expect(row, `${record.label} ${id}`).toBeDefined()
+            expect(row!.join, `${record.label} ${id}`).toBe(join)
+          }
           groups.forEach((group, groupIndex) => {
-            const option = `${name}.groups[${groupIndex}]`
-            expect(ids.has(option), `${record.label} ${option}`).toBe(false)
+            const restriction = `${name}.groups[${groupIndex}]`
+            isDrawn(restriction, groupIndex > 0 ? 'or' : undefined)
             ;(group.contexts as Values[]).forEach((context, contextIndex) => {
-              const id = `${option}.contexts[${contextIndex}]`
-              expect(ids.has(id), `${record.label} ${id}`).toBe(false)
-              const heading = rows.find((row) => row.id === id)?.heading
-              expect(heading, `${record.label} ${id}`).toBeDefined()
-              expect(heading!.join, `${record.label} ${id}`).toBe(
-                contextIndex > 0 ? 'and' : groupIndex > 0 ? 'or' : undefined
-              )
+              const id = `${restriction}.contexts[${contextIndex}]`
+              isDrawn(id, contextIndex > 0 ? 'and' : undefined)
               ;((context.conditions ?? []) as unknown[]).forEach((_, conditionIndex) => {
-                const condition = `${id}.conditions[${conditionIndex}]`
-                expect(ids.has(condition), `${record.label} ${condition}`).toBe(true)
+                isDrawn(
+                  `${id}.conditions[${conditionIndex}]`,
+                  conditionIndex > 0 ? 'and' : undefined
+                )
               })
             })
           })

@@ -13,7 +13,7 @@ import { toAuthoringFieldName } from '../utils/pathUtils'
  */
 export const ShortRows = createContext<{ systemId: string } | undefined>(undefined)
 
-export type ShortRowColumn = {
+type ShortRowColumn = {
   node: NodeRuntimeInputNodeDto
   path: NodeRuntimeInputNodeDto['path']
 }

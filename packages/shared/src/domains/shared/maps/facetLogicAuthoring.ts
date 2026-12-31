@@ -2,16 +2,16 @@ import {
   actionAppearancePresets,
   actionPresentationPresets
 } from '@artificer-toolkit/design-system'
+import { AUTHORING_MODE_KIND_REGISTRY } from '#core'
 
 export const LOGIC_OPTION_AUTHORING = {
-  description: 'Adds another way to qualify. Only one option has to be met.',
+  description: 'Adds another way to qualify. Only one restriction has to be met.',
   authoring: {
-    headed: true,
     collection: {
       actions: [
         {
           type: 'collection.add',
-          label: 'Add option',
+          label: 'Add restriction',
           presentation: {
             default: actionAppearancePresets.text,
             compact: {
@@ -23,13 +23,13 @@ export const LOGIC_OPTION_AUTHORING = {
         },
         {
           type: 'collection.remove',
-          label: 'Remove option',
+          label: 'Remove restriction',
           presentation: actionPresentationPresets.icon
         }
       ],
       ordering: { mode: 'derived' },
-      itemLabel: 'option',
-      emptyLabel: 'No restriction options added yet.',
+      itemLabel: 'restriction',
+      emptyLabel: 'No restrictions added yet.',
       showHeading: false,
       join: 'OR',
       rowLayout: 'card',
@@ -42,7 +42,6 @@ export const LOGIC_CONTEXT_AUTHORING = {
   description:
     'Also checks something other than the one above, such as the weapon as well as the character holding it.',
   authoring: {
-    headed: true,
     collection: {
       actions: [
         {
@@ -68,6 +67,7 @@ export const LOGIC_CONTEXT_AUTHORING = {
       emptyLabel: 'No conditions added yet.',
       showHeading: false,
       join: 'AND',
+      oneEachOf: 'subject',
       rowLayout: 'flat',
       rowExpansion: 'expanded',
       rowSummary: 'facet-context'
@@ -102,3 +102,13 @@ export const LOGIC_CONDITION_AUTHORING = {
     }
   }
 } as const
+
+/** Whether a restriction means any of what its subject names, or only the ones picked. */
+export const WHICH_ONES_OPTIONS = [
+  { ...AUTHORING_MODE_KIND_REGISTRY.ALL, label: 'Any', description: 'Any of them counts.' },
+  {
+    ...AUTHORING_MODE_KIND_REGISTRY.SELECTED,
+    label: 'Only these',
+    description: 'Only the ones picked count.'
+  }
+]

@@ -91,11 +91,7 @@ describe('Authoring canvas over every SRD record', () => {
         })
         // Opening is all a save writes back, so the stored value is what would be saved.
         expect(values, record.label).toEqual(record)
-        const fields = graph.flatMap((node) =>
-          [...node.blocks, ...node.rows.flatMap((row) => row.blocks ?? [])].flatMap(
-            (block) => block.fields
-          )
-        )
+        const fields = graph.flatMap((node) => node.blocks.flatMap((block) => block.fields))
         // Bookkeeping such as "Starts From" and "Outcome Group" is never the author's to set.
         expect(
           fields

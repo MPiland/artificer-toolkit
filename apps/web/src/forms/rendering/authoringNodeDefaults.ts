@@ -363,33 +363,19 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
     case 'facet':
       return {
         id: crypto.randomUUID(),
-        groups: []
-      } satisfies FacetAuthored
+        groups: [createFacetGroup(1)]
+      } satisfies Unfinished<FacetAuthored>
     case 'facetBody':
       return {
         authoringModeKind: 'ALL',
-        groups: []
-      } satisfies Partial<FacetBodyAuthored>
+        groups: [createFacetBodyGroup(1)]
+      } satisfies Unfinished<FacetBodyAuthored>
     case 'facetBodyGroup':
-      return {
-        id: crypto.randomUUID(),
-        order,
-        conditions: []
-      } satisfies FacetBodyGroupAuthored
+      return createFacetBodyGroup(order)
     case 'facetCondition':
       return createFacetCondition(order)
     case 'facetContext':
-      return {
-        id: crypto.randomUUID(),
-        order,
-        // The character context map offers no other subject.
-        subject: 'CHARACTER',
-        conditions: [createFacetCondition(1)]
-      } satisfies Unfinished<
-        Partial<Omit<FacetContextAuthored<'CHARACTER'>, 'conditions'>> & {
-          conditions: object[]
-        }
-      >
+      return createFacetContext(order)
     case 'facetExists':
       return {
         id: crypto.randomUUID(),
@@ -398,11 +384,7 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         authoringModeKind: 'ALL'
       } satisfies Unfinished<Partial<Extract<ExistsConditionAuthored, { relationCode: 'FEATURE' }>>>
     case 'facetGroup':
-      return {
-        id: crypto.randomUUID(),
-        order,
-        contexts: []
-      } satisfies FacetGroupAuthored
+      return createFacetGroup(order)
     case 'feature':
       return createFeatureLike(order)
     case 'featureRollDefinition':
@@ -995,6 +977,38 @@ function createSavingThrow() {
   return { id: crypto.randomUUID(), abilityDefinitionId: '', bonuses: [] } satisfies Unfinished<
     Extract<SavingThrowAuthored, { dcMethod: 'FIXED_DC' }>
   >
+}
+
+// A restriction says nothing until it has a subject with a condition, so each level starts with
+// its first entry.
+function createFacetGroup(order: number) {
+  return {
+    id: crypto.randomUUID(),
+    order,
+    contexts: [createFacetContext(1)]
+  } satisfies Unfinished<FacetGroupAuthored>
+}
+
+function createFacetContext(order: number) {
+  return {
+    id: crypto.randomUUID(),
+    order,
+    // The character context map offers no other subject.
+    subject: 'CHARACTER',
+    conditions: [createFacetCondition(1)]
+  } satisfies Unfinished<
+    Partial<Omit<FacetContextAuthored<'CHARACTER'>, 'conditions'>> & {
+      conditions: object[]
+    }
+  >
+}
+
+function createFacetBodyGroup(order: number) {
+  return {
+    id: crypto.randomUUID(),
+    order,
+    conditions: [createFacetCondition(1)]
+  } satisfies Unfinished<FacetBodyGroupAuthored>
 }
 
 function createFacetCondition(order: number) {

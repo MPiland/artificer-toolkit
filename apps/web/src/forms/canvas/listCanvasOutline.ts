@@ -1,6 +1,6 @@
 import { getOpenKey, type CanvasNode, type CanvasRow } from './authoringCanvasModel'
 
-export type CanvasOutlineItem = {
+type CanvasOutlineItem = {
   depth: number
   /** The box drawn here. Without one the item is a row whose boxes are hidden, or are several. */
   node?: CanvasNode

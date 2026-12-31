@@ -15,7 +15,7 @@ import {
   type LucideIcon
 } from 'lucide-react'
 
-export type CanvasPartTone = 'neutral' | 'craft' | 'check' | 'harm' | 'help' | 'state'
+type CanvasPartTone = 'neutral' | 'craft' | 'check' | 'harm' | 'help' | 'state'
 type CanvasPartIcon = { Icon: LucideIcon; tone: CanvasPartTone }
 
 export const ROOT_PART_ICON: CanvasPartIcon = { Icon: ScrollText, tone: 'craft' }

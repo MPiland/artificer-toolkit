@@ -177,7 +177,7 @@ describe('Authoring canvas graph', () => {
       return summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
     }
 
-    expect(summary(0, 'Casting Time')).toMatch(/^1 round$/i)
+    expect(summary(0, 'Casting Time')).toBe('Action')
     expect(summary(1, 'Range')).toBe('150 ft')
     // Prose is only said to be there.
     expect(summary(0, 'Description')).toBe('Added')
@@ -310,24 +310,18 @@ describe('Authoring canvas', () => {
         { timeout: 20_000 }
       )
     )
-  const enterAmount = async (user: User, title: RegExp | string) =>
-    user.type(await within(await findGroup(title)).findByRole('textbox', { name: /^amount/i }), '1')
   // A new spell starts blank, so the author answers these before it can be activated.
   async function fillSpellBasics(user: User, spell: string) {
     await select(user, spell, /^level/i, /^Cantrip/)
     await openRow(user, spell, /^casting time/i)
-    await select(user, spell, /^unit/i, /^Round/)
-    await enterAmount(user, spell)
+    await select(user, spell, /^casting time/i, /^Action/)
   }
   async function fillEffectBasics(user: User, effect: RegExp) {
-    await openRow(user, effect, /^action used/i)
-    await select(user, effect, /^action used/i, /^Action/)
-    await enterAmount(user, effect)
     await openRow(user, effect, /^range/i)
     await select(user, effect, /^range/i, /^Self/)
   }
 
-  it("draws every add control as the + of a shared row, Scaling's input rows aside", async () => {
+  it("draws every add control as a row's + or a list's own last line, Scaling's input rows aside", async () => {
     await renderCanvas()
     await screen.findAllByRole('group', { name: /^Scaling, detail of/ }, { timeout: 20_000 })
     const adds = screen
@@ -339,14 +333,45 @@ describe('Authoring canvas', () => {
       const box = control.closest<HTMLElement>('[data-canvas-node]')!
       // Scaling adds an input row in place, the one add control that is not a row's +.
       if (/^Scaling, detail of/.test(box.getAttribute('aria-label') ?? '')) continue
-      expect(
-        control.closest('[data-canvas-row]'),
-        control.getAttribute('aria-label')!
-      ).not.toBeNull()
-      // Never a text button that adds: an add is the + on a row's border.
+      // An add is the + on a row's border, or a list's own last line with nothing else on it.
+      if (!control.closest('[data-canvas-row]')) {
+        expect(control.closest('li')?.textContent, control.getAttribute('aria-label')!).toBe('')
+      }
+      // Never a text button that adds.
       expect(control.textContent).toBe('')
     }
   }, 180_000)
+
+  it('starts a restriction with its first subject and condition, each open on a box of its own', async () => {
+    const { user } = await renderCanvas()
+    const restrictions = `${failedSaveId}.restrictions`
+    const box = (id: string) =>
+      document.querySelector<HTMLElement>(`[data-canvas-node="${CSS.escape(id)}"]`)
+    const isShown = (id: string) =>
+      waitFor(() => expect(box(id)).not.toBeNull(), { timeout: 20_000 })
+
+    await user.click(
+      await within(await findGroup('Damage, under On Save Failure')).findByRole(
+        'button',
+        { name: 'Add restrictions' },
+        { timeout: 20_000 }
+      )
+    )
+    await isShown(`${restrictions}.groups[0].contexts[0].conditions[0]`)
+    expect(box(`${restrictions}.groups[0].contexts[0]`)).not.toBeNull()
+    expect(box(`${restrictions}.groups[0]`)).not.toBeNull()
+    // One restriction has nothing to be told apart from.
+    expect(within(box(restrictions)!).queryByText('or')).toBeNull()
+
+    // The next one is added by the list's own last row, which is a row and not a + on one.
+    const add = within(box(restrictions)!).getByRole('button', { name: 'Add restriction' })
+    expect(add.closest('[data-canvas-row]')).toBeNull()
+    await user.click(add)
+    await isShown(`${restrictions}.groups[1].contexts[0].conditions[0]`)
+    // What was open stays open, and the two are parted by the word that joins them.
+    expect(box(`${restrictions}.groups[0].contexts[0].conditions[0]`)).not.toBeNull()
+    expect(within(box(restrictions)!).getByText('or')).toBeInTheDocument()
+  }, 120_000)
 
   it('saves an edit made in a field on a node', async () => {
     const { user, save } = await renderCanvas()
@@ -988,7 +1013,9 @@ describe('Authoring canvas', () => {
     // The row is still closed and empty: nothing was added by asking about it.
     expect(rowOf(row)).toHaveTextContent('Nothing set')
     expect(row).toHaveAttribute('aria-expanded', 'false')
-    expect(within(spell).queryByRole('combobox', { name: /^unit/i })).not.toBeInTheDocument()
+    expect(
+      within(spell).queryByRole('combobox', { name: /^casting time/i })
+    ).not.toBeInTheDocument()
 
     // A dropdown says it the same way, and a name that says enough has no icon.
     expect(within(spell).getByRole('button', { name: 'About Level' })).toBeInTheDocument()
