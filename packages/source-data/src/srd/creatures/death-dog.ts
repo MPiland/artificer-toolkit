@@ -24,10 +24,7 @@ export const deathDog: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 39,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 6,

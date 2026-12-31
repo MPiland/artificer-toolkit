@@ -27,10 +27,7 @@ export const lamia: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 97,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 13,

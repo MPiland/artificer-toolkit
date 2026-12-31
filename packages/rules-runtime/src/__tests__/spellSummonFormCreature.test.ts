@@ -47,6 +47,20 @@ describe('summonFormCreature (QUALITY-15.T3x2)', () => {
     })
   })
 
+  it('keeps the damage defenses its stat block prints', () => {
+    const form = forms[0]!
+    const damageDefenses = [
+      {
+        kind: 'IMMUNITY' as const,
+        damageTypeIds: [SRD_VOCABULARY.document.damageTypes[0]!.id],
+        bypassedBy: ['MAGICAL' as const]
+      }
+    ]
+    expect(
+      build({ ...form, statBlock: { ...form.statBlock, damageDefenses } }).damageDefenses
+    ).toEqual(damageDefenses)
+  })
+
   it('carries the immutable source provenance creature actions are discovered from', () => {
     const form = forms[0]!
     const { snapshot } = summonFormActorCreature({

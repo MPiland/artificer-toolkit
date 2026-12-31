@@ -20,10 +20,7 @@ export const killerWhale: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 90,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 12,

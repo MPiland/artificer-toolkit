@@ -22,8 +22,11 @@ export const waterElemental: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 114,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['ACID']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 12,
     die: 10,
@@ -31,8 +34,6 @@ export const waterElemental: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.swim(90)],
   proficiencies: [S.grantedLanguageProficiency(285, 1, 'AQUAN')],
-  damageResistances: ['acid', 'bludgeoning, piercing, and slashing from nonmagical attacks'],
-  damageImmunities: ['poison'],
   conditionImmunities: [
     'exhaustion',
     'grappled',

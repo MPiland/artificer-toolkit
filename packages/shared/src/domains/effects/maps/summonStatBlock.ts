@@ -1,7 +1,12 @@
 import type { SummonAttackAuthored, SummonStatBlockAuthored } from '#authored'
 import { SUMMON_DAMAGEABILITY_KIND, SUMMON_VISIBILITY_KIND } from '#authored'
 import { AUTHORED_LIMITS, buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
-import { NUMERIC_EXPR_NODE_MAP, SPEED_NODE_MAP } from '../../shared/maps/index.js'
+import {
+  DAMAGE_DEFENSE_NODE_MAP,
+  DAMAGE_DEFENSES_GROUP,
+  NUMERIC_EXPR_NODE_MAP,
+  SPEED_NODE_MAP
+} from '../../shared/maps/index.js'
 
 type SummonAbilityScoresNode = NonNullable<SummonStatBlockAuthored['abilityScores']>
 
@@ -140,31 +145,13 @@ export const SUMMON_STAT_BLOCK_NODE_MAP: NodeMap<SummonStatBlockAuthored> = summ
         })
       )
       .set(
-        'damageVulnerabilities',
-        selectMulti(['damageVulnerabilities'], 'Damage Vulnerabilities', {
-          kind: 'DATA',
-          relationship: table('damage_types', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        })
-      )
-      .set(
-        'damageResistances',
-        selectMulti(['damageResistances'], 'Damage Resistances', {
-          kind: 'DATA',
-          relationship: table('damage_types', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        })
-      )
-      .set(
-        'damageImmunities',
-        selectMulti(['damageImmunities'], 'Damage Immunities', {
-          kind: 'DATA',
-          relationship: table('damage_types', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        })
+        'damageDefenses',
+        groupArray(
+          ['damageDefenses'],
+          'Damage Defenses',
+          () => DAMAGE_DEFENSE_NODE_MAP,
+          DAMAGE_DEFENSES_GROUP
+        )
       )
       .set(
         'conditionImmunities',

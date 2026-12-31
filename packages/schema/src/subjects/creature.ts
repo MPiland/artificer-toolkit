@@ -7,6 +7,7 @@ import {
   authoredRichTextSchema,
   authoredShortTextSchema
 } from '../shared/authoredLimits.js'
+import { damageDefenseDtoSchema } from '../shared/damageDefense.js'
 import { detailDtoSchema } from '../shared/detail.js'
 import {
   EQUIPMENT_SLOT_CODES,
@@ -24,7 +25,6 @@ import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import {
   authoredRecordStatusSchema,
   creatureCategoryCodeSchema,
-  damageDefenseBypassCodeSchema,
   measurementUnitCodeSchema
 } from '../shared/enums.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
@@ -61,20 +61,6 @@ const creatureSensesSchema = lazySchema(() =>
     })
   )
 )
-
-export const creatureQualifiedDamageDefenseDtoSchema = lazySchema(() =>
-  z.strictObject({
-    kind: z.enum(['RESISTANCE', 'IMMUNITY']),
-    damageTypeIds: authoredReferenceCollectionSchema(postgresUuidSchema).check(z.minLength(1)),
-    bypassedBy: authoredReferenceCollectionSchema(damageDefenseBypassCodeSchema).check(
-      z.minLength(1)
-    )
-  })
-)
-
-export type CreatureQualifiedDamageDefenseDto = z.infer<
-  typeof creatureQualifiedDamageDefenseDtoSchema
->
 
 export const creatureMountProfileDtoSchema = lazySchema(() =>
   z.object({
@@ -411,12 +397,7 @@ const creatureAuthoredDtoObject = lazySchema(() =>
     speeds: authoredNestedCollectionSchema(speedDtoSchema),
     senses: creatureSensesSchema,
     passivePerception: z.optional(z.number()),
-    damageVulnerabilities: authoredReferenceCollectionSchema(authoredShortTextSchema),
-    damageResistances: authoredReferenceCollectionSchema(authoredShortTextSchema),
-    damageImmunities: authoredReferenceCollectionSchema(authoredShortTextSchema),
-    qualifiedDamageDefenses: authoredNestedCollectionSchema(
-      creatureQualifiedDamageDefenseDtoSchema
-    ),
+    damageDefenses: authoredNestedCollectionSchema(damageDefenseDtoSchema),
     conditionImmunities: authoredReferenceCollectionSchema(authoredShortTextSchema),
     challengeRatingId: z.optional(authoredIdentifierSchema),
     xp: z.optional(z.number()),

@@ -21,10 +21,7 @@ export const guard: CreatureAuthored = {
   hitPoints: 11,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 2,

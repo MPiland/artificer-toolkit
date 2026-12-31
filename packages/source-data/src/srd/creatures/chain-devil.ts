@@ -39,8 +39,11 @@ export const chainDevil: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 85,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 10,
     die: 8,
@@ -51,10 +54,6 @@ export const chainDevil: CreatureAuthored = {
     S.grantedSaveProficiency(61, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(61, 2, 'INFERNAL')
   ],
-  damageResistances: [
-    "cold; bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
-  ],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 11,
@@ -225,8 +224,10 @@ export const chainDevil: CreatureAuthored = {
                         size: S.SIZE_CODE.MEDIUM,
                         armorClass: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
                         hitPoints: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
-                        damageResistances: [S.damageTypeId('PIERCING')],
-                        damageImmunities: [S.damageTypeId('PSYCHIC'), S.damageTypeId('THUNDER')]
+                        damageDefenses: [
+                          S.damageDefense('RESISTANCE', ['PIERCING']),
+                          S.damageDefense('IMMUNITY', ['PSYCHIC', 'THUNDER'])
+                        ]
                       }
                     },
                     {

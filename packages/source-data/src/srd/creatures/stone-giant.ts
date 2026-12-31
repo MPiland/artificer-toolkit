@@ -20,10 +20,7 @@ export const stoneGiant: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 126,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 11,

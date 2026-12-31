@@ -23,9 +23,7 @@ export const mimic: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 58,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
   hitDice: {
     count: 9,
     die: 8,
@@ -33,7 +31,6 @@ export const mimic: CreatureAuthored = {
   },
   speeds: [...S.walk(15)],
   proficiencies: [S.grantedSkillExpertise(10197, 1, 'STEALTH')],
-  damageImmunities: ['acid'],
   conditionImmunities: ['prone'],
   senses: [S.darkvision(60)],
   passivePerception: 11,

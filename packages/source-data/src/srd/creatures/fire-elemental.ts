@@ -21,8 +21,10 @@ export const fireElemental: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 102,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 12,
     die: 10,
@@ -30,8 +32,6 @@ export const fireElemental: CreatureAuthored = {
   },
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedLanguageProficiency(101, 1, 'IGNAN')],
-  damageResistances: ['bludgeoning, piercing, and slashing from nonmagical attacks'],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: [
     'exhaustion',
     'grappled',

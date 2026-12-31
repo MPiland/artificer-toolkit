@@ -59,8 +59,10 @@ describe('Creature-summoned allies (D198)', () => {
       statBlock: {
         armorClass: { kind: 'FIXED', value: 20 },
         hitPoints: { kind: 'FIXED', value: 20 },
-        damageResistances: [damageTypeId('PIERCING')],
-        damageImmunities: [damageTypeId('PSYCHIC'), damageTypeId('THUNDER')]
+        damageDefenses: [
+          { kind: 'RESISTANCE', damageTypeIds: [damageTypeId('PIERCING')] },
+          { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('PSYCHIC'), damageTypeId('THUNDER')] }
+        ]
       }
     })
     expect(ruling).toMatchObject({ effectKind: 'MANUAL_ADJUDICATION', label: 'Animate Chains' })
@@ -76,8 +78,15 @@ describe('Creature-summoned allies (D198)', () => {
       ...summon.statBlock,
       armorClass: { kind: 'FIXED', value: 15 },
       hitPoints: { kind: 'FIXED', value: 30 },
-      damageResistances: [damageTypeId('SLASHING')],
-      damageImmunities: [damageTypeId('POISON')]
+      damageDefenses: [
+        {
+          kind: 'RESISTANCE',
+          damageTypeIds: [damageTypeId('SLASHING')],
+          bypassedBy: ['MAGICAL', 'ADAMANTINE']
+        },
+        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] },
+        { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('THUNDER')] }
+      ]
     }
     await expectAuthoringParity(authored)
   })

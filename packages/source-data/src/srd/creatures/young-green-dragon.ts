@@ -21,9 +21,7 @@ export const youngGreenDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 136,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 16,
     die: 10,
@@ -36,7 +34,6 @@ export const youngGreenDragon: CreatureAuthored = {
     S.grantedSkillProficiency(307, 2, 'DECEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(307, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.blindsight(30), S.darkvision(120)],
   passivePerception: 17,

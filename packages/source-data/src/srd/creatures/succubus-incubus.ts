@@ -24,9 +24,10 @@ export const succubusIncubus: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 66,
   details: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING', 'POISON']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 12,
@@ -37,13 +38,6 @@ export const succubusIncubus: CreatureAuthored = {
   proficiencies: [
     S.grantedLanguageProficiency(267, 2, 'ABYSSAL', 'COMMON', 'INFERNAL'),
     S.grantedSkillExpertise(267, 1, 'DECEPTION', 'INSIGHT', 'PERCEPTION', 'PERSUASION', 'STEALTH')
-  ],
-  damageResistances: [
-    'cold',
-    'fire',
-    'lightning',
-    'poison',
-    'bludgeoning, piercing, and slashing from nonmagical attacks'
   ],
   senses: [S.darkvision(60)],
   passivePerception: 15,

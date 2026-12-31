@@ -23,10 +23,7 @@ export const seaHorse: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 1,

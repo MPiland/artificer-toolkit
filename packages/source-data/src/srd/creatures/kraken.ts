@@ -33,9 +33,10 @@ export const kraken: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 472,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['LIGHTNING']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   hitDice: {
     count: 27,
     die: 20,
@@ -54,7 +55,6 @@ export const kraken: CreatureAuthored = {
     ),
     S.grantedLanguageProficiency(9001, 3, 'ABYSSAL', 'CELESTIAL', 'INFERNAL', 'PRIMORDIAL')
   ],
-  damageImmunities: ['lightning', 'bludgeoning, piercing, and slashing from nonmagical attacks'],
   conditionImmunities: ['frightened', 'paralyzed'],
   senses: [S.truesight(120)],
   passivePerception: 14,

@@ -1,6 +1,20 @@
 import { type CoreMeta } from '#core'
 import { valuesOf } from '#utils'
 
+export const DAMAGE_DEFENSE_KIND = {
+  VULNERABILITY: 'VULNERABILITY',
+  RESISTANCE: 'RESISTANCE',
+  IMMUNITY: 'IMMUNITY'
+} as const
+
+export type DamageDefenseKind = keyof typeof DAMAGE_DEFENSE_KIND
+
+export const DAMAGE_DEFENSE_KIND_OPTIONS: readonly CoreMeta<DamageDefenseKind>[] = [
+  { code: DAMAGE_DEFENSE_KIND.VULNERABILITY, label: 'Vulnerability' },
+  { code: DAMAGE_DEFENSE_KIND.RESISTANCE, label: 'Resistance' },
+  { code: DAMAGE_DEFENSE_KIND.IMMUNITY, label: 'Immunity' }
+]
+
 /** An attack trait that ignores a qualified damage defense ("from nonmagical attacks ..."). */
 export const DAMAGE_DEFENSE_BYPASS_CODE = {
   MAGICAL: 'MAGICAL',

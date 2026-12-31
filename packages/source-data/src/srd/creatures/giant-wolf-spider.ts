@@ -20,10 +20,7 @@ export const giantWolfSpider: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 2,

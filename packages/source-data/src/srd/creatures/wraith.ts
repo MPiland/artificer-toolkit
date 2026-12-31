@@ -25,23 +25,17 @@ export const wraith: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
+    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+  ],
   hitDice: {
     count: 9,
     die: 8,
     modifier: 27
   },
   speeds: [...S.fly(60)],
-  damageResistances: [
-    'acid',
-    'cold',
-    'fire',
-    'lightning',
-    'thunder',
-    "bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
-  ],
-  damageImmunities: ['necrotic', 'poison'],
   conditionImmunities: [
     'charmed',
     'exhaustion',

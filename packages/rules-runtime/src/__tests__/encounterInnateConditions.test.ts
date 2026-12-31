@@ -126,7 +126,7 @@ describe('Magic Weapons as an attack-trait grant (SPELLS-33.T4de)', () => {
         id: TARGET_ID,
         label: 'Wolf',
         features: [],
-        qualifiedDamageDefenses: [
+        damageDefenses: [
           { kind: 'IMMUNITY', damageTypeIds: [piercing], bypassedBy: ['MAGICAL', 'SILVERED'] }
         ]
       }),

@@ -22,10 +22,7 @@ export const giantCrocodile: CreatureAuthored = {
   hitPoints: 85,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 9,

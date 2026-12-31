@@ -27,9 +27,10 @@ export const androsphinx: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 199,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['PSYCHIC']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   hitDice: {
     count: 19,
     die: 10,
@@ -42,7 +43,6 @@ export const androsphinx: CreatureAuthored = {
     S.grantedSkillProficiency(24, 2, 'ARCANA', 'PERCEPTION'),
     S.grantedLanguageProficiency(24, 3, 'COMMON', 'SPHINX')
   ],
-  damageImmunities: ['psychic', 'bludgeoning, piercing, and slashing from nonmagical attacks'],
   conditionImmunities: ['charmed', 'frightened'],
   senses: [S.truesight(120)],
   passivePerception: 20,

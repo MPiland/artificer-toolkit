@@ -22,16 +22,13 @@ export const swarmOfPoisonousSnakes: CreatureAuthored = {
   hitPoints: 36,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 8,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(30), ...S.swim(30)],
-  damageResistances: ['bludgeoning', 'piercing', 'slashing'],
   conditionImmunities: [
     'charmed',
     'frightened',

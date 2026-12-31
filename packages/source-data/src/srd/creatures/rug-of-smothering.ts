@@ -24,16 +24,13 @@ export const rugOfSmothering: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
   hitDice: {
     count: 6,
     die: 10,
     modifier: 0
   },
   speeds: [...S.walk(10)],
-  damageImmunities: ['poison', 'psychic'],
   conditionImmunities: [
     'blinded',
     'charmed',

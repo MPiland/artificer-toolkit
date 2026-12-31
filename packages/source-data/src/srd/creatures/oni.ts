@@ -21,10 +21,7 @@ export const oni: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 110,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 13,

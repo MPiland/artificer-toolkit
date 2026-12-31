@@ -23,10 +23,7 @@ export const tyrannosaurusRex: CreatureAuthored = {
   hitPoints: 136,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 13,

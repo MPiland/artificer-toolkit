@@ -22,16 +22,16 @@ export const lemure: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 3,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(15)],
-  damageResistances: ['cold'],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['charmed', 'frightened', 'poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 10,

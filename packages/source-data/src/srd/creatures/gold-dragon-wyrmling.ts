@@ -21,9 +21,7 @@ export const goldDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 60,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 8,
@@ -37,7 +35,6 @@ export const goldDragonWyrmling: CreatureAuthored = {
     S.grantedSkillProficiency(3328, 2, 'STEALTH'),
     S.grantedLanguageProficiency(3328, 3, 'DRACONIC')
   ],
-  damageImmunities: ['fire'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_3,

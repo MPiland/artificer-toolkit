@@ -1,4 +1,5 @@
 import type {
+  DamageDefenseAuthored,
   EffectAuthored,
   HeldEscapeDcAuthored,
   NonManifestOutcomeAuthored,
@@ -267,9 +268,7 @@ export type SummonStatBlockAuthored = {
   abilityScores?: Partial<Record<SummonAbilityScoreCode, NumericExpr>>
   senses?: string[]
   passivePerception?: NumericExpr
-  damageVulnerabilities?: string[]
-  damageResistances?: string[]
-  damageImmunities?: string[]
+  damageDefenses?: DamageDefenseAuthored[]
   conditionImmunities?: string[]
   damageabilityKind?: SummonDamageabilityKind
   visibilityKind?: SummonVisibilityKind

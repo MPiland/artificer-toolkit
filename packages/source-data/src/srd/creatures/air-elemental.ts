@@ -24,8 +24,11 @@ export const airElemental: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 90,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['LIGHTNING', 'THUNDER']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 12,
     die: 10,
@@ -33,10 +36,6 @@ export const airElemental: CreatureAuthored = {
   },
   speeds: [...S.walk(0), ...S.fly(90)],
   proficiencies: [S.grantedLanguageProficiency(6076, 1, 'AURAN')],
-  damageResistances: [
-    'lightning; thunder; bludgeoning, piercing, and slashing from nonmagical attacks'
-  ],
-  damageImmunities: ['poison'],
   conditionImmunities: [
     'exhaustion',
     'grappled',

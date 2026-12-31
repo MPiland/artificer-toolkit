@@ -22,8 +22,10 @@ export const treant: CreatureAuthored = {
   hitPoints: 138,
   details: [],
   senses: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['FIRE']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 12,
@@ -32,8 +34,6 @@ export const treant: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(271, 1, 'COMMON', 'DRUIDIC', 'ELVISH', 'SYLVAN')],
-  damageVulnerabilities: ['fire'],
-  damageResistances: ['bludgeoning', 'piercing'],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_9,
   xp: 5000,

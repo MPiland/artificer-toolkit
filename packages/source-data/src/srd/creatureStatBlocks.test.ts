@@ -1,5 +1,8 @@
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
-import { printCreatureSenses } from '@artificer-toolkit/shared/subjects/core'
+import {
+  printCreatureSenses,
+  type DamageDefenseKind
+} from '@artificer-toolkit/shared/subjects/core'
 import { describe, expect, it } from 'vitest'
 import { SRD_CREATURE_DESCRIPTION_ONLY_ACTIONS } from './creatureDescriptionOnlyActions.js'
 import { isPrintedMultiattack, printedActionHasMechanics } from './creatureStatBlockAudit.js'
@@ -110,7 +113,13 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
         .filter((defense) => !defense.bypassedBy && !defense.qualifier)
         .flatMap((defense) => defense.damageTypes)
     )
-  const qualified = (kind: 'RESISTANCE' | 'IMMUNITY', printed: readonly Defense[] | undefined) =>
+  const authoredDefenses = (kind: DamageDefenseKind) =>
+    codes(
+      creature.damageDefenses.flatMap((defense) =>
+        defense.kind === kind && !defense.bypassedBy ? defense.damageTypeIds : []
+      )
+    )
+  const qualified = (kind: DamageDefenseKind, printed: readonly Defense[] | undefined) =>
     (printed ?? [])
       .filter((defense) => defense.bypassedBy)
       .map((defense) => ({
@@ -158,20 +167,23 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
     skills: [block.skills ?? {}, authoredSkills],
     damageVulnerabilities: [
       defenses(block.damageVulnerabilities),
-      codes(creature.damageVulnerabilities)
+      authoredDefenses('VULNERABILITY')
     ],
-    damageResistances: [defenses(block.damageResistances), codes(creature.damageResistances)],
-    damageImmunities: [defenses(block.damageImmunities), codes(creature.damageImmunities)],
+    damageResistances: [defenses(block.damageResistances), authoredDefenses('RESISTANCE')],
+    damageImmunities: [defenses(block.damageImmunities), authoredDefenses('IMMUNITY')],
     qualifiedDamageDefenses: [
       [
+        ...qualified('VULNERABILITY', block.damageVulnerabilities),
         ...qualified('RESISTANCE', block.damageResistances),
         ...qualified('IMMUNITY', block.damageImmunities)
       ],
-      creature.qualifiedDamageDefenses.map((defense) => ({
-        kind: defense.kind,
-        damageTypes: codes(defense.damageTypeIds),
-        bypassedBy: sorted(defense.bypassedBy)
-      }))
+      creature.damageDefenses
+        .filter((defense) => defense.bypassedBy)
+        .map((defense) => ({
+          kind: defense.kind,
+          damageTypes: codes(defense.damageTypeIds),
+          bypassedBy: sorted(defense.bypassedBy)
+        }))
     ],
     unrepresentedDamageDefenses: [
       [

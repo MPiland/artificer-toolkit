@@ -22,16 +22,16 @@ export const minotaurSkeleton: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 9,
     die: 10,
     modifier: 18
   },
   speeds: [...S.walk(40)],
-  damageVulnerabilities: ['bludgeoning'],
-  damageImmunities: ['poison'],
   conditionImmunities: ['exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 9,

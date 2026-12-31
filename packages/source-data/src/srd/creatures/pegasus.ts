@@ -21,10 +21,7 @@ export const pegasus: CreatureAuthored = {
   hitPoints: 59,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 7,

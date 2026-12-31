@@ -1,3 +1,4 @@
+import { werewolf } from '@artificer-toolkit/source-data/srd/creatures/werewolf.js'
 import { SRD_SYSTEM_ID, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { screen, within } from '@testing-library/react'
 import { beforeEach, vi } from 'vitest'
@@ -275,10 +276,7 @@ const brassDragonResponse: NonNullable<CreatureResponseDto> = {
     details: [],
     proficiencies: [],
     senses: [],
-    damageVulnerabilities: [],
-    damageResistances: [],
-    damageImmunities: [],
-    qualifiedDamageDefenses: [],
+    damageDefenses: [],
     conditionImmunities: [],
     description: '<p>A brass dragon.</p>',
     status: 'ACTIVE',
@@ -707,6 +705,32 @@ describe('authored domain detail pages', () => {
     expect(
       within(legendaryActionsSection as HTMLElement).queryByText('Legendary Resistance (3/Day)')
     ).not.toBeInTheDocument()
+  })
+
+  it('prints a defense limited to some attacks on the stat block line it belongs to', () => {
+    renderWithAppProviders(
+      <CreatureDetailPage
+        creatureId={werewolf.id}
+        draft={null}
+        response={{
+          ...brassDragonResponse,
+          item: { ...brassDragonResponse.item, ...werewolf },
+          meta: {
+            ...brassDragonResponse.meta,
+            damageTypes: srdSystemRecord.damageTypes.map(({ id, label }) => ({ value: id, label }))
+          }
+        }}
+        view='active'
+      />
+    )
+
+    expect(screen.getByText('Damage Immunities')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Damage Resistances')).not.toBeInTheDocument()
   })
 
   it('shows a visible creature legendary action option gap', () => {

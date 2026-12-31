@@ -24,22 +24,17 @@ export const ghost: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['ACID', 'FIRE', 'LIGHTNING', 'THUNDER']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['COLD', 'NECROTIC', 'POISON'])
+  ],
   hitDice: {
     count: 10,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(0), ...S.fly(40)],
-  damageResistances: [
-    'acid',
-    'fire',
-    'lightning',
-    'thunder',
-    'bludgeoning, piercing, and slashing from nonmagical attacks'
-  ],
-  damageImmunities: ['cold', 'necrotic', 'poison'],
   conditionImmunities: [
     'charmed',
     'exhaustion',

@@ -22,8 +22,10 @@ export const awakenedTree: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['FIRE']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 7,
@@ -31,8 +33,6 @@ export const awakenedTree: CreatureAuthored = {
     modifier: 14
   },
   speeds: [...S.walk(20)],
-  damageVulnerabilities: ['fire'],
-  damageResistances: ['bludgeoning', 'piercing'],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
   xp: 450,

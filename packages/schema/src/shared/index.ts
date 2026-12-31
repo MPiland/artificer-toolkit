@@ -1,3 +1,4 @@
+export * from './damageDefense.js'
 export * from './detail.js'
 export * from './dice.js'
 export * from './enums.js'

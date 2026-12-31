@@ -20,10 +20,7 @@ export const hunterShark: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 45,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 6,

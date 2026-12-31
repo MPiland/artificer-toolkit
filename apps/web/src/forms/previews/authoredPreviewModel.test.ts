@@ -1,3 +1,5 @@
+import { werewolf } from '@artificer-toolkit/source-data/srd/creatures/werewolf.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { describe, expect, it } from 'vitest'
 import {
   authoredRouteStorySystem,
@@ -12,6 +14,17 @@ import { collectDamagePreviewItems, createAuthoredPreviewModel } from './authore
 import type { PreviewSection } from './authoredPreview.types'
 
 describe('authored preview factories', () => {
+  it('previews a creature defense limited to some attacks', () => {
+    const model = createAuthoredPreviewModel({
+      domain: 'creature',
+      system: srdSystemRecord,
+      values: { ...werewolf }
+    })
+    expect(JSON.stringify(model)).toContain(
+      "Immune: Bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
+    )
+  })
+
   it('registers every non-character authored domain', () => {
     expect(Object.keys(authoredPreviewFactories).sort()).toEqual([
       'background',
