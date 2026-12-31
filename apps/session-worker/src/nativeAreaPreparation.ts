@@ -932,7 +932,9 @@ export async function reachRollReactions(
 export function reachCastPause(
   input: AreaPlanBase & Pick<Parameters<typeof createNativeCastPause>[0], 'command'>,
   cast: {
-    reach: Pick<AreaReach, 'scene' | 'movementTargets'>
+    reach: Pick<AreaReach, 'scene'> & {
+      movementTargets: ReadonlyMap<string, MovementTargets>
+    }
     lead: AreaPrepared
     chosenActorIds: readonly string[] | null
     occurrenceId: string
