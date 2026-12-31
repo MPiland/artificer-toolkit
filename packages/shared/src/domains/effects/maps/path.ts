@@ -39,6 +39,7 @@ import {
 } from '#core'
 import {
   type ConditionIfBuilder,
+  type ConditionIfExpr,
   type NodeInlineSource,
   buildNodeMap,
   type BuildNodeMap,
@@ -57,6 +58,7 @@ import {
 import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 import { inlineOptions } from './inlineOptions.js'
 import { PATH_FACET_GROUP, PATH_FACET_NODE_MAP } from './pathRestrictions.js'
+import { failsOwnSave, ridesWeaponHit } from './pathApplies.js'
 import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { PathSections } from './outcomeFieldSections.js'
 import {
@@ -277,7 +279,9 @@ function registerOutcomeFields(
   cond: OutcomeNodeMapApi['cond'],
   logic: OutcomeNodeMapApi['logic'],
   data: OutcomeNodeMapApi['data'],
-  effectKindOptions: readonly { code: string; label: string }[]
+  effectKindOptions: readonly { code: string; label: string }[],
+  /** Set where the outcome can be damage that rides a weapon hit. */
+  ridesHit?: ConditionIfExpr
 ) {
   PathSections.outcome(map)
   map.clearWhenHidden(PATH_CLEARED_NODES.outcome)
@@ -514,7 +518,14 @@ function registerOutcomeFields(
     .set(
       'usesTriggeringWeaponDamageType',
       toggle(['usesTriggeringWeaponDamageType'], "Use the triggering weapon's damage type", {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        // A stored choice stays in view wherever it is, so it is never cleared unseen.
+        showIf: and([
+          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          or([
+            ...(ridesHit ? [ridesHit] : []),
+            local.field(['usesTriggeringWeaponDamageType']).eq(true)
+          ])
+        ])
       })
     )
     .set(
@@ -1550,7 +1561,15 @@ const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUp
 const OUTCOME_NODE_MAP: NodeMap<OutcomeNode> = outcome.define(
   'outcome',
   ({ map, nodes, cond, logic, data }) => {
-    registerOutcomeFields(map, nodes, cond, logic, data, EFFECT_KIND_OPTIONS)
+    registerOutcomeFields(
+      map,
+      nodes,
+      cond,
+      logic,
+      data,
+      EFFECT_KIND_OPTIONS,
+      ridesWeaponHit(cond, 2)
+    )
   },
   {
     collection: {
@@ -1582,7 +1601,7 @@ const NON_MANIFEST_OUTCOME_NODE_MAP: NodeMap<NonManifestOutcomeNode> = nonManife
 
 const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
   'resultBlock',
-  ({ map, nodes, data }) => {
+  ({ map, nodes, data, cond, logic }) => {
     PathSections.resultBlock(map)
     const { table } = data
     const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
@@ -1610,7 +1629,10 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
           ['failureMarginRider'],
           'Failure Margin Rider',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          { presentation: 'inline' }
+          {
+            presentation: 'inline',
+            showIf: logic.or([failsOwnSave(cond, 1), cond.local().holds(['failureMarginRider'])])
+          }
         )
       )
       .set(

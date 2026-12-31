@@ -722,7 +722,18 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
         groupObject(['reactionTrigger'], 'Reaction Trigger', () => REACTION_TRIGGER_NODE_MAP, {
           presentation: 'inline',
           order: 5,
-          showIf: local.field(['kind']).eq('ACTION')
+          // Only a reaction that does not start from a check binds a trigger (the invocation
+          // contract admits none elsewhere); a stored one stays in view.
+          showIf: logic.and([
+            local.field(['kind']).eq('ACTION'),
+            logic.or([
+              logic.and([
+                local.field(['activation', 'code']).eq('REACTION'),
+                logic.not(local.field(['triggerCode']).eq('CHECK'))
+              ]),
+              local.holds(['reactionTrigger'])
+            ])
+          ])
         })
       )
       .set(

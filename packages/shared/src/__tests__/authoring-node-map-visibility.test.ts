@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CHARGE_LIMIT_KIND, EFFECT_KIND } from '#core'
 import {
   CHARGE_NODE_MAP,
+  INVOCATION_NODE_MAP,
   MODIFIER_GRANT_NODE_MAP,
   PATH_NODE_MAP,
   PROFICIENCY_NODE_MAP
@@ -225,8 +226,26 @@ describe('authoring node map visibility', () => {
     const damageTypeNode = outcome('damageTypeId')
     const damage = { effectKind: EFFECT_KIND.DAMAGE }
 
-    expect(isVisible(toggleNode, damage)).toBe(true)
-    expect(isVisible(toggleNode, { effectKind: EFFECT_KIND.HEAL })).toBe(false)
+    // Only a passive Effect's fixed ON_HIT path has a triggering weapon; a stored choice stays.
+    const onHit = { selectionKind: 'FIXED', pathCode: 'ON_HIT' }
+    const passive = { invocation: { kind: 'PASSIVE', triggerCode: 'MELEE_WEAPON_ATTACK' } }
+    const action = { invocation: { kind: 'ACTION', triggerCode: 'MELEE_WEAPON_ATTACK' } }
+    expect(isVisible(toggleNode, damage, [{}, onHit, passive])).toBe(true)
+    expect(isVisible(toggleNode, damage, [{}, onHit, action])).toBe(false)
+    expect(isVisible(toggleNode, damage, [{}, { ...onHit, pathCode: 'ON_USE' }, passive])).toBe(
+      false
+    )
+    expect(isVisible(toggleNode, damage)).toBe(false)
+    expect(
+      isVisible(toggleNode, { ...damage, usesTriggeringWeaponDamageType: true }, [
+        {},
+        onHit,
+        action
+      ])
+    ).toBe(true)
+    expect(isVisible(toggleNode, { effectKind: EFFECT_KIND.HEAL }, [{}, onHit, passive])).toBe(
+      false
+    )
 
     for (const values of [damage, { ...damage, usesTriggeringWeaponDamageType: false }]) {
       expect(isVisible(damageTypeNode, values)).toBe(true)
@@ -235,6 +254,44 @@ describe('authoring node map visibility', () => {
     const weaponType = { ...damage, usesTriggeringWeaponDamageType: true }
     expect(isVisible(damageTypeNode, weaponType)).toBe(false)
     expect(isRequired(damageTypeNode, weaponType)).toBe(false)
+  })
+
+  it('offers a failure margin rider only on the failed save of a saving-throw action', () => {
+    const rider = groupMap(PATH_NODE_MAP.nodes.results)('failureMarginRider')
+    const failed = { selectionKind: 'FIXED', pathCode: 'ON_SAVE_FAIL' }
+    const save = { invocation: { kind: 'ACTION', triggerCode: 'SAVING_THROW' } }
+
+    expect(isVisible(rider, {}, [failed, save])).toBe(true)
+    expect(isVisible(rider, {}, [{ ...failed, pathCode: 'ON_SAVE_SUCCESS' }, save])).toBe(false)
+    expect(isVisible(rider, {}, [{ ...failed, pathCode: 'ON_HIT' }, save])).toBe(false)
+    expect(isVisible(rider, {}, [{ ...failed, selectionKind: 'CHOICE' }, save])).toBe(false)
+    expect(
+      isVisible(rider, {}, [failed, { invocation: { ...save.invocation, kind: 'PASSIVE' } }])
+    ).toBe(false)
+    expect(
+      isVisible(rider, {}, [
+        failed,
+        { invocation: { kind: 'ACTION', triggerCode: 'MELEE_WEAPON_ATTACK' } }
+      ])
+    ).toBe(false)
+    // A stored rider stays in view wherever it is.
+    expect(isVisible(rider, { failureMarginRider: { dc: 5 } }, [{}, save])).toBe(true)
+  })
+
+  it('offers a reaction trigger only to a reaction that does not start from a check', () => {
+    const trigger = INVOCATION_NODE_MAP.nodes.reactionTrigger
+    const reaction = { kind: 'ACTION', triggerCode: 'ACTIVATED', activation: { code: 'REACTION' } }
+
+    expect(isVisible(trigger, reaction)).toBe(true)
+    expect(isVisible(trigger, { ...reaction, activation: { code: 'ACTION' } })).toBe(false)
+    expect(isVisible(trigger, { ...reaction, triggerCode: 'CHECK' })).toBe(false)
+    expect(isVisible(trigger, { ...reaction, kind: 'PASSIVE' })).toBe(false)
+    // A stored trigger stays in view while the Effect is an action.
+    const stored = { reactionTrigger: { kind: 'ATTACKED' } }
+    expect(isVisible(trigger, { ...reaction, activation: { code: 'ACTION' }, ...stored })).toBe(
+      true
+    )
+    expect(isVisible(trigger, { ...reaction, kind: 'PASSIVE', ...stored })).toBe(false)
   })
 
   it('mirrors nonnegative bonus controls without constraining penalties', () => {
@@ -256,8 +313,12 @@ describe('authoring node map visibility', () => {
   })
 })
 
-function isVisible(node: { showIf?: ConditionIfExpr }, values: Record<string, unknown>) {
-  return node.showIf ? evaluateConditionIf(node.showIf, { values }) : true
+function isVisible(
+  node: { showIf?: ConditionIfExpr },
+  values: Record<string, unknown>,
+  ancestors?: readonly Record<string, unknown>[]
+) {
+  return node.showIf ? evaluateConditionIf(node.showIf, { values, ancestors }) : true
 }
 
 function isRequired(
