@@ -258,7 +258,8 @@ export async function persistEncounterTurnZoneEffects(
         encounterId: state.id,
         occurrenceId: input.occurrenceId,
         sourceCommandId: input.rootCommandId,
-        targetActorId: target.id
+        targetActorId: target.id,
+        currentActorId: null
       })
       if (held) {
         const { endsWithZone, ...effect } = held

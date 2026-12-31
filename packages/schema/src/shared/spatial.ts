@@ -241,6 +241,12 @@ export function spatialHeldConditionDtoSchema<
       z.number().check(z.int()).check(z.gte(1)).check(z.lte(MAX_ACTIVE_EFFECT_TURNS))
     ),
     /**
+     * `holderTurns` is authored "for the turn" (`TURN`), which already counts the turn the
+     * condition is gained in; absent, a condition gained during its holder's own turn counts one
+     * more turn (RULES-7).
+     */
+    includesCurrentTurn: z.optional(z.literal(true)),
+    /**
      * A condition counted in its holder's turns whose own result names the zone's maintenance, so
      * it also ends when that maintenance does.
      */

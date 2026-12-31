@@ -506,13 +506,15 @@ export const androsphinx: CreatureAuthored = {
             }
           ]
         },
-        {
-          id: '00000000-0005-00cb-0070-001800000000',
+        S.legendaryRulingOption({
+          creatureIndex: 24,
+          order: 3,
+          chargeId: S.legendaryActionId(24, 99),
+          cost: 3,
           label: 'Cast a Spell (Costs 3 Actions)',
           description:
-            'The sphinx casts a spell from its list of prepared spells, using a spell slot as normal.',
-          order: 3
-        }
+            'The sphinx casts a spell from its list of prepared spells, using a spell slot as normal.'
+        })
       ],
       ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',

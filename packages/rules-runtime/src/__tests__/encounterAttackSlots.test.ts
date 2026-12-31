@@ -2,6 +2,7 @@ import { adultRedDragon } from '@artificer-toolkit/source-data/srd/creatures/adu
 import { brownBear } from '@artificer-toolkit/source-data/srd/creatures/brown-bear.js'
 import { chimera } from '@artificer-toolkit/source-data/srd/creatures/chimera.js'
 import { drider } from '@artificer-toolkit/source-data/srd/creatures/drider.js'
+import { gladiator } from '@artificer-toolkit/source-data/srd/creatures/gladiator.js'
 import { describe, expect, it } from 'vitest'
 import {
   attackSlotConditionHolds,
@@ -56,6 +57,27 @@ describe('a Brown Bear Multiattack', () => {
   it("can't bite twice", () => {
     expect(
       evaluateAttackSlots(DND5E_SYSTEM_ID, slots, attacksOf(brownBear, 'Bite', 'Bite')).fits
+    ).toBe(false)
+  })
+})
+
+describe('a Gladiator Multiattack', () => {
+  // "The gladiator makes three melee attacks or two ranged attacks."
+  it('takes a Shield Bash, with its size-restricted save path, as one of three melee attacks', () => {
+    const slots = multiattack(gladiator)
+    expect(
+      evaluateAttackSlots(
+        DND5E_SYSTEM_ID,
+        slots,
+        attacksOf(gladiator, 'Spear', 'Shield Bash', 'Shield Bash')
+      )
+    ).toEqual({ fits: true, incomplete: false })
+    expect(
+      evaluateAttackSlots(
+        DND5E_SYSTEM_ID,
+        slots,
+        attacksOf(gladiator, 'Shield Bash', 'Shield Bash', 'Shield Bash', 'Shield Bash')
+      ).fits
     ).toBe(false)
   })
 })

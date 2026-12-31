@@ -1,6 +1,5 @@
 import { aboleth } from './aboleth.js'
 import { acolyte } from './acolyte.js'
-import { normalizeLegendaryActionOptions } from './shared.js'
 import { applyCreatureEquipmentLoadouts } from './equipment-loadouts.js'
 import { applyCreatureAttackRolls } from './attack-rolls.js'
 import { adultBlackDragon } from './adult-black-dragon.js'
@@ -640,7 +639,6 @@ const rawSrdCreatureRecords = [
 ]
 
 export const srdCreatureRecords = rawSrdCreatureRecords
-  .map(normalizeLegendaryActionOptions)
   .map(applyCreatureEquipmentLoadouts)
   .map(applyCreatureAttackRolls)
 export const srdCreatures = srdCreatureRecords

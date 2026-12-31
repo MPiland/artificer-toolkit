@@ -30,7 +30,8 @@ const TARGET_ID = testUuid(0xb2)
  * with every roll a 0-based die face in request order.
  */
 async function attackOgre(input: {
-  attacker: string
+  /** The label of a seeded SRD Creature, or a Creature built from one. */
+  attacker: string | (typeof SRD.creatures)[number]
   feature: string
   rolls: readonly number[]
   attackerHitPoints?: number
@@ -43,7 +44,8 @@ async function attackOgre(input: {
   /** Conditions the target starts with. */
   targetConditionIds?: readonly string[]
 }) {
-  const attacker = srdByLabel(SRD.creatures, input.attacker)
+  const attacker =
+    typeof input.attacker === 'string' ? srdByLabel(SRD.creatures, input.attacker) : input.attacker
   const prepared = await prepareCreatureAction({
     actor: srdCreatureActor({
       id: ATTACKER_ID,
@@ -853,6 +855,254 @@ describe('SRD Creature hits that force a saving throw', () => {
       },
       lifecycle: { remainingTicks: 10 }
     })
+  })
+
+  it.each([
+    // Shortsword, +6: 6 (1d6 + 3) piercing. Light Crossbow, +6: 7 (1d8 + 3) piercing.
+    { feature: 'Shortsword', piercing: 3 + 3 },
+    { feature: 'Light Crossbow', piercing: 3 + 3 }
+  ])(
+    'adds the Assassin’s $feature poison only on its hit: full on a failed save, half on a success (RULES-7)',
+    async ({ feature, piercing }) => {
+      // Then DC 15 Constitution: 24 (7d6) poison, half on a success.
+      const poisonDice = Array<number>(7).fill(1)
+      const failed = await attackOgre({
+        attacker: 'Assassin',
+        feature,
+        rolls: [9, 2, 0, ...poisonDice]
+      })
+      expect(failed.execution.nestedD20).toMatchObject({
+        defenseOrDc: 15,
+        resultPath: 'ON_SAVE_FAIL'
+      })
+      expect(failed.damage).toEqual([
+        [piercing, srdDamageTypeId('PIERCING')],
+        [14, srdDamageTypeId('POISON')]
+      ])
+
+      const saved = await attackOgre({
+        attacker: 'Assassin',
+        feature,
+        rolls: [9, 2, 19, ...poisonDice]
+      })
+      expect(saved.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_SUCCESS' })
+      expect(saved.damage.map(([amount]) => amount)).toEqual([piercing, 7])
+
+      const missed = await attackOgre({ attacker: 'Assassin', feature, rolls: [0] })
+      expect(missed.execution.d20).toMatchObject({ resultPath: 'ON_MISS' })
+      expect(missed.execution.nestedD20).toBeNull()
+      expect(missed.damage).toEqual([])
+    }
+  )
+
+  it('poisons the target of the Bone Devil’s Sting for 1 minute only on a hit and a failed save, repeating the save each turn (RULES-7)', async () => {
+    // Sting, +8: 13 (2d8 + 4) piercing plus 17 (5d6) poison, then DC 14 Constitution or poisoned.
+    const hitDice = [1, 2, ...Array<number>(5).fill(1)]
+    const failed = await attackOgre({
+      attacker: 'Bone Devil',
+      feature: 'Sting',
+      rolls: [9, ...hitDice, 9]
+    })
+    expect(failed.execution.nestedD20).toMatchObject({
+      total: 10 + 3,
+      defenseOrDc: 14,
+      resultPath: 'ON_SAVE_FAIL'
+    })
+    expect(failed.damage).toEqual([
+      [2 + 3 + 4, srdDamageTypeId('PIERCING')],
+      [10, srdDamageTypeId('POISON')]
+    ])
+    expect(failed.conditionIds).toEqual([srdCondition('Poisoned')])
+    expect(failed.effects.recurringEffect).toMatchObject({
+      definition: {
+        recurrence: {
+          recurrenceStage: 'END_OF_TURN',
+          anchor: 'HOLDER',
+          expiration: { kind: 'TICKS', initialRemaining: 10, decrementStage: 'END_OF_TURN' }
+        }
+      }
+    })
+
+    const saved = await attackOgre({
+      attacker: 'Bone Devil',
+      feature: 'Sting',
+      rolls: [9, ...hitDice, 10]
+    })
+    expect(saved.execution.nestedD20).toMatchObject({ total: 14, resultPath: 'ON_SAVE_SUCCESS' })
+    expect(saved.damage.map(([amount]) => amount)).toEqual([9, 10])
+    expect(saved.conditionIds).toEqual([])
+    expect(saved.effects.recurringEffect).toBeNull()
+
+    const missed = await attackOgre({ attacker: 'Bone Devil', feature: 'Sting', rolls: [0] })
+    expect(missed.execution.nestedD20).toBeNull()
+    expect(missed.conditionIds).toEqual([])
+  })
+
+  it.each([
+    // Shield Bash, +7: 9 (2d4 + 4) bludgeoning; a Medium or smaller target saves, DC 15 Strength, or is prone.
+    { attacker: 'Gladiator', feature: 'Shield Bash', hitDice: [1, 1] },
+    // Bites, +2: 17 (5d6) piercing; a Medium or smaller target saves, DC 10 Strength, or is prone.
+    { attacker: 'Gibbering Mouther', feature: 'Bites', hitDice: Array<number>(5).fill(1) }
+  ])(
+    'knocks only a Medium or smaller target of the $attacker’s $feature prone, with no ruling left to the GM (RULES-7)',
+    async ({ attacker, feature, hitDice }) => {
+      // The Bandit is Medium; the Ogre is Large. Each fails the save on a natural 1.
+      const medium = await attackOgre({
+        attacker,
+        feature,
+        target: 'Bandit',
+        rolls: [14, ...hitDice, 0]
+      })
+      expect(medium.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+      expect(medium.conditionIds).toEqual([srdCondition('Prone')])
+      expect(gmRulingProposed(medium.execution)).toBe(false)
+
+      // No save is rolled for the Ogre: a scripted roll left unused fails the settlement.
+      const large = await attackOgre({ attacker, feature, rolls: [14, ...hitDice] })
+      expect(large.damage).toHaveLength(1)
+      expect(large.execution.nestedD20).toBeNull()
+      expect(large.conditionIds).toEqual([])
+      expect(gmRulingProposed(large.execution)).toBe(false)
+
+      // A critical hit doubles the damage dice and asks for the same save. The Bandit's dice roll 1s.
+      const criticalDice = [...hitDice, ...hitDice]
+      const mediumCritical = await attackOgre({
+        attacker,
+        feature,
+        target: 'Bandit',
+        rolls: [19, ...criticalDice.map(() => 0), 0]
+      })
+      expect(mediumCritical.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+      expect(mediumCritical.conditionIds).toEqual([srdCondition('Prone')])
+      const largeCritical = await attackOgre({ attacker, feature, rolls: [19, ...criticalDice] })
+      expect(largeCritical.damage).toHaveLength(1)
+      expect(largeCritical.damage[0]?.[0]).toBe((large.damage[0]?.[0] ?? 0) + 2 * hitDice.length)
+      expect(largeCritical.execution.nestedD20).toBeNull()
+      expect(largeCritical.conditionIds).toEqual([])
+    }
+  )
+})
+
+describe('a follow-up save on its own hit path (RULES-7)', () => {
+  const gladiator = srdByLabel(SRD.creatures, 'Gladiator')
+  type HitPath = Extract<
+    NonNullable<
+      NonNullable<(typeof gladiator)['features']>[number]['effects']
+    >[number]['paths'][number],
+    { selectionKind: 'FIXED' }
+  >
+  /** The seeded Gladiator with its Shield Bash paths rewritten by `rewrite`. */
+  const withShieldBashPaths = (rewrite: (paths: HitPath[]) => HitPath[]) => ({
+    ...gladiator,
+    features: gladiator.features?.map((feature) =>
+      feature.label !== 'Shield Bash'
+        ? feature
+        : {
+            ...feature,
+            effects: feature.effects?.map((effect) => ({
+              ...effect,
+              paths: rewrite(
+                effect.paths.flatMap((path) => (path.selectionKind === 'FIXED' ? [path] : []))
+              )
+            }))
+          }
+    )
+  })
+  /** The path restricted to targets larger than Medium: the seeded save's check, excluded. */
+  const excluding = (path: HitPath): HitPath => ({
+    ...path,
+    restrictions: {
+      id: testUuid(0xb7),
+      groups: [
+        {
+          id: testUuid(0xb8),
+          order: 0,
+          contexts: [
+            {
+              id: testUuid(0xb9),
+              order: 0,
+              subject: 'CREATURE',
+              authoringModeKind: 'ALL',
+              conditions: [
+                {
+                  id: testUuid(0xba),
+                  order: 0,
+                  kind: 'PREDICATE',
+                  constraint: 'EXCLUDE',
+                  predicateCode: 'CREATURE_SIZE',
+                  authoringModeKind: 'SELECTED',
+                  sizes: ['TINY', 'SMALL', 'MEDIUM']
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  })
+  /** A hit (15 + 7) rolling the given faces after it, against the Ogre unless `target` names another. */
+  const bash = (
+    attacker: (typeof SRD.creatures)[number],
+    rolls: readonly number[],
+    target?: string
+  ) =>
+    attackOgre({
+      attacker,
+      feature: 'Shield Bash',
+      rolls: [14, ...rolls],
+      ...(target ? { target } : {})
+    })
+
+  it('deals the damage first and then calls the save when the save’s path is authored first', async () => {
+    const saveFirst = withShieldBashPaths(([damage, save]) => [
+      { ...save, order: damage.order },
+      { ...damage, order: save.order }
+    ])
+    const medium = await bash(saveFirst, [1, 1, 0], 'Bandit')
+    expect(medium.damage).toEqual([[2 + 2 + 4, srdDamageTypeId('BLUDGEONING')]])
+    expect(medium.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+    expect(medium.conditionIds).toEqual([srdCondition('Prone')])
+    const large = await bash(saveFirst, [1, 1])
+    expect(large.damage).toEqual([[2 + 2 + 4, srdDamageTypeId('BLUDGEONING')]])
+    expect(large.execution.nestedD20).toBeNull()
+  })
+
+  it('calls a save that excludes the sizes only for a larger target', async () => {
+    const largerOnly = withShieldBashPaths(([damage, save]) => [damage, excluding(save)])
+    const medium = await bash(largerOnly, [1, 1], 'Bandit')
+    expect(medium.execution.nestedD20).toBeNull()
+    expect(medium.conditionIds).toEqual([])
+    const large = await bash(largerOnly, [1, 1, 0])
+    expect(large.damage).toHaveLength(1)
+    // The Ogre adds +4 Strength to a natural 1 against DC 15.
+    expect(large.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+    expect(large.conditionIds).toEqual([srdCondition('Prone')])
+  })
+
+  it('keeps the save when a restriction withholds the damage, and the reverse', async () => {
+    const restrictedDamage = withShieldBashPaths(([damage, save]) => [
+      // The damage takes the Medium-or-smaller check and the save its opposite.
+      { ...damage, restrictions: save.restrictions },
+      excluding(save)
+    ])
+    const large = await bash(restrictedDamage, [0])
+    expect(large.damage).toEqual([])
+    expect(large.execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL' })
+    expect(large.conditionIds).toEqual([srdCondition('Prone')])
+  })
+
+  it('still refuses two follow-up saves on one hit', async () => {
+    const twoSaves = withShieldBashPaths(([damage, save]) => [
+      damage,
+      save,
+      {
+        ...excluding(save),
+        id: testUuid(0xb5),
+        order: save.order + 1,
+        results: save.results.map((result) => ({ ...result, id: testUuid(0xb6) }))
+      }
+    ])
+    await expect(bash(twoSaves, [1, 1, 0])).rejects.toThrow('The Feature has no discovered action.')
   })
 })
 

@@ -104,10 +104,10 @@ import { reactionTriggerDamageTypeIds } from '@artificer-toolkit/rules-runtime/e
 import type { RulesRuntimeService } from '@artificer-toolkit/rules-runtime/rulesRuntimeService'
 import { settleEncounterAttackActionHit } from '@artificer-toolkit/rules-runtime/encounterAttackAction'
 import {
-  encounterActorEffectiveSize,
   prepareNativeActionEffectsPlan,
   readCampaignClockForEffects
 } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import { prepareAttackTargetGrantTriggers } from '@artificer-toolkit/rules-runtime/encounterAttackAppliedEffects'
 import {
   reactedUnderAwaitedChild,

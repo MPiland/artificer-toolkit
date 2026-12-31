@@ -59,7 +59,7 @@ import {
   findEncounterRescues
 } from '@artificer-toolkit/rules-runtime/encounterEscapeCheck'
 import { encounterRelationships } from '@artificer-toolkit/rules-runtime/encounterRelationshipActionFacts'
-import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import { encounterDragDoublesCost } from '@artificer-toolkit/rules-runtime/encounterMovementDrag'
 import { defaultSize, sizeSpaceFeet } from '@artificer-toolkit/rules-runtime/systemSizes'
 import type { CompiledActionSummonPlacement } from '@artificer-toolkit/schema/projections/characterMechanics'
@@ -280,13 +280,15 @@ export async function readEncounterActionChoices(
       spells: await readEncounterSpellPins(tx, state.id)
     })
   }
-  // What a creature's action shows, whether the creature acts itself or in the actor's place. The
-  // actor's own attack lists the bonus its roll is prepared with, held flat bonuses included (RULES-7).
+  // What a creature's action shows, whether the creature acts itself or in the actor's place. Its
+  // attack lists the bonus the roll is prepared with: the flat bonuses of the effects the attacking
+  // creature holds included (RULES-7).
   const creatureActionChoice = (
     action: Awaited<ReturnType<typeof discoverCreatureActions>>['available'][number],
-    attackMechanic: { attackBonus: number } | null | undefined = action.attackMechanic
+    attacker: Pick<Parameters<typeof withCreatureActiveGrantAttackBonuses>[0], 'actor' | 'effects'>
   ) => {
     const targetPolicy = buildCompiledActionTargetPolicy(action)
+    const attackMechanic = withCreatureActiveGrantAttackBonuses({ capability: action, ...attacker })
     return {
       id: action.actionId,
       label: action.label,
@@ -540,14 +542,7 @@ export async function readEncounterActionChoices(
               triggerCode: action.mechanicFacts.invocation.triggerCode
             })
           return {
-            ...creatureActionChoice(
-              action,
-              withCreatureActiveGrantAttackBonuses({
-                capability: action,
-                actor,
-                effects: heldEffects
-              })
-            ),
+            ...creatureActionChoice(action, { actor, effects: heldEffects }),
             ...handReleaseChoice(
               handReleaseFor(
                 creatureActionDrawWeapon(
@@ -701,8 +696,9 @@ export async function readEncounterActionChoices(
         triggerCode: ''
       })
       const { available } = await discoverCreatureActions(delegate)
+      const delegateEffects = await listActiveRuleEffects(tx, turnEffectOwner(delegate, state.id))
       for (const action of available.filter(({ attackMechanic }) => attackMechanic)) {
-        const choice = creatureActionChoice(action)
+        const choice = creatureActionChoice(action, { actor: delegate, effects: delegateEffects })
         const forgone = await readEconomy(
           { code: 'ACTION', amount: 1 },
           action.mechanicFacts.invocation.triggerCode,

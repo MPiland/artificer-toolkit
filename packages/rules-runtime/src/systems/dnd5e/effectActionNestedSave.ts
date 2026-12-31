@@ -31,6 +31,7 @@ import {
   isUuid,
   uuid,
   unsupported,
+  Dnd5eEffectActionCompilerError,
   NESTED_SAVE_MARGIN_NODE_ID,
   nestedSaveRiderConditionNodeId,
   DND5E_NESTED_SAVE_GATE_OPERATION_KEY,
@@ -90,20 +91,19 @@ export type FollowUpSaveConditionOutcome = Extract<
 
 /**
  * A save a hit calls for at once, settled inside the hit's OUTCOME so it cannot become an
- * independently invoked action or a delayed workflow: one roll against a fixed DC, or against one
- * derived from the attacker (8 + bonuses), whose failure has outcomes and whose success ends it or
- * has outcomes of its own.
+ * independently invoked action or a delayed workflow: one roll against a fixed DC, or against the
+ * attacker's (its spell save DC, or one derived as 8 + bonuses), whose failure has outcomes and whose
+ * success ends it or has outcomes of its own.
  */
 export function isImmediateFollowUpSave(save: FollowUpSaveOutcome): save is FollowUpSaveOutcome & {
   attempts: Extract<FollowUpSaveOutcome['attempts'], { kind: 'ONCE' }>
-  savingThrow: Extract<FollowUpSaveOutcome['savingThrow'], { dcMethod: 'FIXED_DC' | 'DERIVED_DC' }>
 } {
   return (
     save.timing === 'IMMEDIATE' &&
     save.attempts.kind === 'ONCE' &&
-    (save.savingThrow.dcMethod === 'FIXED_DC' || save.savingThrow.dcMethod === 'DERIVED_DC') &&
     UUID.test(save.savingThrow.abilityDefinitionId) &&
-    Number.isSafeInteger(save.savingThrow.baseDc) &&
+    (save.savingThrow.dcMethod === 'SOURCE_SAVE_DC' ||
+      Number.isSafeInteger(save.savingThrow.baseDc)) &&
     save.onFailure.kind === 'OUTCOMES' &&
     (save.onSuccess.kind === 'END' || save.onSuccess.kind === 'OUTCOMES')
   )
@@ -325,16 +325,31 @@ export function immediateFollowUpSaveEntries(
   primaryEntries: readonly ImmediatePrimaryEntry[]
   saveEntry: ImmediateSaveEntry
 } | null {
-  const saveEntry = entries.at(-1)
-  const primaryEntries = entries.slice(0, -1)
+  // A save that is the sole outcome of its own result block (a hit with no damage before its save,
+  // as Spit Poison; a save on its own, perhaps restricted, ON_HIT path) is called after the
+  // Effect's other hit outcomes, wherever its path is authored. Otherwise it ends its block.
+  const saves = entries.filter(
+    (entry) => 'outcome' in entry && entry.outcome.effectKind === 'FOLLOW_UP_SAVE'
+  )
+  const [onlySave] = saves
+  const aloneInBlock =
+    saves.length === 1 &&
+    onlySave !== undefined &&
+    'resultBlockId' in onlySave &&
+    entries.every(
+      (entry) =>
+        entry === onlySave ||
+        !('resultBlockId' in entry) ||
+        entry.resultBlockId !== onlySave.resultBlockId
+    )
+  const saveEntry = aloneInBlock ? onlySave : entries.at(-1)
+  const primaryEntries = entries.filter((entry) => entry !== saveEntry)
   if (!saveEntry) return null
   if (!('resultBlockId' in saveEntry) || !('outcome' in saveEntry)) return null
   const resultBlockId = saveEntry.resultBlockId
   if (
     saveEntry.resolutionKind !== 'DIRECT' ||
-    // A hit with no damage before its save (Spit Poison) is a SINGLE group of that one save.
-    (saveEntry.groupKind !== 'SEQUENTIAL' &&
-      !(primaryEntries.length === 0 && saveEntry.groupKind === 'SINGLE')) ||
+    (saveEntry.groupKind !== 'SEQUENTIAL' && !(aloneInBlock && saveEntry.groupKind === 'SINGLE')) ||
     saveEntry.pathCode !== 'ON_HIT' ||
     saveEntry.outcome.effectKind !== 'FOLLOW_UP_SAVE'
   ) {
@@ -346,9 +361,10 @@ export function immediateFollowUpSaveEntries(
     const outcome = entry.outcome
     if (
       entry.resolutionKind !== 'DIRECT' ||
-      entry.groupKind !== 'SEQUENTIAL' ||
+      (aloneInBlock
+        ? entry.groupKind !== 'SINGLE' && entry.groupKind !== 'SEQUENTIAL'
+        : entry.groupKind !== 'SEQUENTIAL' || entry.resultBlockId !== resultBlockId) ||
       entry.pathCode !== 'ON_HIT' ||
-      entry.resultBlockId !== resultBlockId ||
       !UUID.test(entry.entryId) ||
       (outcome.effectKind !== 'MANUAL_ADJUDICATION' &&
         (outcome.effectKind !== 'DAMAGE' ||
@@ -363,6 +379,37 @@ export function immediateFollowUpSaveEntries(
     primaryEntries: primary,
     saveEntry: saveEntry as ImmediateSaveEntry
   }
+}
+
+/** A hit's primary entries by authored outcome: a damage that scales by level has a row per level. */
+export function primaryOutcomeRows(
+  entries: readonly ImmediatePrimaryEntry[]
+): readonly (readonly ImmediatePrimaryEntry[])[] {
+  const rows = new Map<string, ImmediatePrimaryEntry[]>()
+  for (const entry of entries) rows.set(entry.entryId, [...(rows.get(entry.entryId) ?? []), entry])
+  return [...rows.values()]
+}
+
+/**
+ * The DC of a hit's nested save: fixed in the graph, or the attacker's own (derived, or its spell
+ * save DC) as settled on the action. A source with no such DC is refused; none is ever defaulted.
+ */
+export function nestedSaveDc(
+  threshold: RuleGraphDefinition['nodes'][number]['inputs'][string] | undefined,
+  sourceDc: unknown
+): number {
+  const dc =
+    threshold?.kind === 'FACT'
+      ? sourceDc
+      : threshold?.kind === 'LITERAL'
+        ? threshold.value
+        : undefined
+  if (typeof dc === 'number' && Number.isSafeInteger(dc)) return dc
+  throw new Dnd5eEffectActionCompilerError(
+    threshold?.kind === 'FACT'
+      ? 'D&D nested save needs the save DC of its source, which has none.'
+      : 'D&D nested save graph is invalid.'
+  )
 }
 
 /** The authored duration of a hit's result block, which its follow-up save's condition lasts. */
@@ -396,10 +443,12 @@ export function exactFailureMarginRider(rider: FailureMarginRiderAuthored): bool
 
 /**
  * The dice one primary hit-damage outcome requests before the nested save: its exact bounded
- * term (a flat modifier or ability bonuses allowed, at most 15 dice) or none for a fixed amount.
+ * term (a flat modifier or ability bonuses allowed, at most 15 dice) or none for a fixed amount. A
+ * damage that scales by level is one such row per level, of which the hit rolls one.
  */
 export function primaryDamageDiceCount(outcome: ImmediatePrimaryDamageOutcome): number | null {
-  if (outcome.scalingKind !== 'NONE') return null
+  if (outcome.scalingKind !== 'NONE' && outcome.scalingKind !== 'PER_LEVEL') return null
+  if (outcome.scalingKind === 'PER_LEVEL' && outcome.valueKind !== 'DICE') return null
   if (outcome.valueKind === 'FIXED')
     return Number.isSafeInteger(outcome.amount) && outcome.amount > 0 && !outcome.bonuses?.length
       ? 0
@@ -469,9 +518,9 @@ export function immediateFollowUpSaveGraphDefinition(
     unsupported('D&D immediate follow-up save source is unavailable.')
   // A band's timings are held by its active effects; this refuses one that cannot be.
   timedBandConditions(save)
-  const dc = save.savingThrow.baseDc
-  // A derived DC is the attacker's, bound at the hit; a fixed one is the graph's own.
-  const derivedDc = save.savingThrow.dcMethod === 'DERIVED_DC'
+  const { savingThrow } = save
+  // A fixed DC is the graph's own; the attacker's (its spell save DC, or a derived one) is bound at the hit.
+  const fixedDc = savingThrow.dcMethod === 'FIXED_DC' ? savingThrow.baseDc : null
   // An escalating save's repeat is held by its active effect, not proposed by the hit.
   const repeat = escalatingImmediateSave(save)?.repeat
   const bands = [
@@ -502,11 +551,22 @@ export function immediateFollowUpSaveGraphDefinition(
   if (dice && dice.modifier !== 0)
     unsupported('D&D immediate follow-up save dice exceed the exact bounded contract.')
   // A GM ruling before the save rolls nothing and sizes nothing.
-  const primaryDamage = resolved.primaryEntries.flatMap(({ outcome }) =>
-    outcome.effectKind === 'DAMAGE' ? [outcome] : []
+  const primaryDamageEntries = resolved.primaryEntries.filter(
+    ({ outcome }) => outcome.effectKind === 'DAMAGE'
   )
-  const primaryDiceCount = primaryDamage.reduce(
-    (total, outcome) => total + (primaryDamageDiceCount(outcome) ?? 0),
+  // "The damage the hit dealt" is the damage of the save's own result block, never another path's.
+  const ownBlockDamageId = primaryDamageEntries.find(
+    (entry) => entry.resultBlockId === resolved.saveEntry.resultBlockId
+  )?.outcome.id
+  // A damage that scales by level rolls one of its rows: its largest bounds the dice.
+  const primaryDiceCount = primaryOutcomeRows(primaryDamageEntries).reduce(
+    (total, rows) =>
+      total +
+      Math.max(
+        ...rows.map(({ outcome }) =>
+          outcome.effectKind === 'DAMAGE' ? (primaryDamageDiceCount(outcome) ?? 0) : 0
+        )
+      ),
     0
   )
   // One TEST d20, doubled primary critical dice, one nested save d20, and the nested damage dice
@@ -542,7 +602,7 @@ export function immediateFollowUpSaveGraphDefinition(
         const source = outcome.amountSource
         if (
           source.kind !== 'DAMAGE_TAKEN' ||
-          source.damageOutcomeId !== primaryDamage[0]?.id ||
+          source.damageOutcomeId !== ownBlockDamageId ||
           !UUID.test(source.damageOutcomeId) ||
           !hitPointMaximumReductionRecoveryTagsSchema.safeParse(outcome.recoveryTags).success
         )
@@ -609,7 +669,7 @@ export function immediateFollowUpSaveGraphDefinition(
       repeat ||
       save.onDurationComplete ||
       !exactFailureMarginRider(rider) ||
-      derivedDc)
+      fixedDc === null)
   )
     unsupported(
       'D&D failure-margin rider must add bounded conditions to a save that does not repeat.'
@@ -641,9 +701,10 @@ export function immediateFollowUpSaveGraphDefinition(
             port: 'value'
           },
           modifier: { kind: 'FACT', factKey: DND5E_SAVE_MODIFIER_FACT_KEY },
-          threshold: derivedDc
-            ? { kind: 'FACT', factKey: DND5E_SAVE_DC_FACT_KEY }
-            : { kind: 'LITERAL', value: dc },
+          threshold:
+            fixedDc === null
+              ? { kind: 'FACT', factKey: DND5E_SAVE_DC_FACT_KEY }
+              : { kind: 'LITERAL', value: fixedDc },
           contributorChecksum: {
             kind: 'FACT',
             factKey: DND5E_ROLL_CONTRIBUTOR_CHECKSUM_FACT_KEY
@@ -654,7 +715,7 @@ export function immediateFollowUpSaveGraphDefinition(
       ...(roll?.nodes ?? []),
       ...gateNodes,
       ...bandOutcomeNodes.flatMap(({ nodes }) => nodes),
-      ...(rider
+      ...(rider && fixedDc !== null
         ? [
             {
               id: NESTED_SAVE_MARGIN_NODE_ID,
@@ -662,7 +723,7 @@ export function immediateFollowUpSaveGraphDefinition(
               inputs: {
                 value: { kind: 'NODE_OUTPUT' as const, nodeId: 'nested-save-test', port: 'total' },
                 // A total at or above this does not fail by the rider's margin.
-                threshold: { kind: 'LITERAL' as const, value: dc - rider.failedBy + 1 }
+                threshold: { kind: 'LITERAL' as const, value: fixedDc - rider.failedBy + 1 }
               }
             },
             ...rider.outcomes.map((outcome, index) => ({

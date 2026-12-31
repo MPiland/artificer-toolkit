@@ -4,7 +4,7 @@ import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/s
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { EncounterSpatialRuleEffectRecord } from '@artificer-toolkit/schema/projections/spatialRuleEffectPersistence'
 
-import { conditionBaselinePresent } from './encounterActionEffectPlans.js'
+import { conditionBaselinePresent, countsFromNextOwnTurnEnd } from './encounterActionEffectPlans.js'
 import { endSubscriptions } from './events/effectHooks.js'
 import { discoverEncounterEventHooks } from './events/encounterEventHooks.js'
 
@@ -24,7 +24,11 @@ export const heldConditionEndsWithZone = (held: { holderTurns?: number; maintain
  * Concentration. It ends when the creature leaves the area if the zone says so, and offers the
  * zone's escape. The zone's frozen graph is only its provenance, unless the holder repeats a
  * save against the condition: then the effect is that repeated save's, counted as any other
- * (Indigo's three failures, Violet's save at its source's next turn). Null when the zone holds no
+ * (Indigo's three failures, Violet's save at its source's next turn). A condition timed in its
+ * holder's turns and gained during the holder's own turn (`currentActorId`: it walks in, or an
+ * action lands on it) counts one more, as any lasting effect made on its anchor's turn does
+ * (RULES-7); a turn boundary passes null, since a start-of-turn condition has that whole turn ahead
+ * and an end-of-turn one is planned after the turn's count has run. Null when the zone holds no
  * condition, the save did not apply it (the creature resisted or is immune), or the zone already
  * holds it on the creature.
  */
@@ -36,6 +40,7 @@ export function planSpatialHeldCondition(input: {
   occurrenceId: string
   sourceCommandId: string
   targetActorId: string
+  currentActorId: string | null
 }) {
   const { zone, holder } = input
   const held = zone.placement.heldCondition
@@ -57,7 +62,17 @@ export function planSpatialHeldCondition(input: {
     return null
   // A condition its holder repeats a save against is counted by that save's own graph, not the zone's.
   const repeat = held.repeatSave
-  const remaining = repeat?.initialRemaining ?? held.holderTurns
+  const remaining =
+    repeat?.initialRemaining ??
+    (held.holderTurns &&
+      held.holderTurns +
+        (countsFromNextOwnTurnEnd({
+          includesCurrentTurn: held.includesCurrentTurn,
+          anchorActorId: input.targetActorId,
+          currentActorId: input.currentActorId
+        })
+          ? 1
+          : 0))
   return {
     id: uuidv5(
       `${input.occurrenceId}:${input.sourceCommandId}:${zone.id}:${input.targetActorId}`,

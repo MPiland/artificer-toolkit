@@ -35,6 +35,7 @@ import {
   incomingDamageProfile
 } from './encounterActiveGrants.js'
 import { listActiveEffectGrants } from './character/activeEffectGrantTotals.js'
+import { toCharacterInitiativeActorFacts } from './character/characterInitiativeFacts.js'
 import { abilityScoreCapabilityRegistry } from './platformPolicyModules.js'
 import type { IncomingDamageProfileDto } from '@artificer-toolkit/schema/grants/modifier'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
@@ -247,6 +248,35 @@ function creatureRuleFacts(snapshot: unknown, gameSystemId: string) {
   if (facts.gameSystemId !== gameSystemId)
     throw new Error('Encounter actor scalar facts are stale.')
   return facts
+}
+
+/** A Creature snapshot's size, else null. */
+export function creatureSnapshotSize({ snapshot }: { snapshot: unknown }): string | null {
+  const payload =
+    typeof snapshot === 'object' && snapshot !== null && 'payload' in snapshot
+      ? snapshot.payload
+      : null
+  return typeof payload === 'object' &&
+    payload !== null &&
+    'size' in payload &&
+    typeof payload.size === 'string'
+    ? payload.size
+    : null
+}
+
+/** An actor's size now: a Creature's snapshot size, or a Character's effective size from its facts. */
+export function encounterActorEffectiveSize(
+  target: Pick<MovementTarget<CharacterMovementFacts>, 'actor' | 'characterFacts'>
+): string | null {
+  if (target.actor.kind !== 'CHARACTER') return creatureSnapshotSize(target.actor)
+  const facts = target.characterFacts
+  return facts
+    ? toCharacterInitiativeActorFacts({
+        snapshot: facts.ruleEvaluation.snapshot,
+        registry: facts.ruleEvaluation.registry,
+        rulePolicyOutput: facts.ruleEvaluation.output
+      }).effectiveSize
+    : null
 }
 
 /** The Character's policy output with its armor class replaced by the form's. */
@@ -571,6 +601,7 @@ export function buildMovementTarget<
         ...effectiveRulePolicyOutput,
         // The form's ability scores resolve its attacks' damage, as a Creature's stat block does (T4d).
         ...(formStatBlock ? { statBlock: formStatBlock } : {}),
+        size: encounterActorEffectiveSize({ actor, characterFacts }),
         savingThrowAddedDice: encounterSavingThrowAddedDice(gameSystemId, activeEffects),
         healingMaximized: encounterGrantsEnabledDomain(activeEffects, 'HEALING_RECEIVED'),
         incomingDamage,
@@ -693,6 +724,7 @@ export function buildMovementTarget<
       incomingDamage,
       featureResources: actorRule.featureResources,
       creatureTypeId: snapshotCreatureTypeId(actor),
+      size: encounterActorEffectiveSize({ actor, characterFacts: null }),
       ...(creatureFacts?.challengeRatingValue !== undefined
         ? { challengeRatingValue: creatureFacts.challengeRatingValue }
         : {}),

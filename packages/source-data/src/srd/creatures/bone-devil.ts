@@ -1,4 +1,3 @@
-import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
 import { conditionTypeId } from '../equipment/shared.js'
 import * as S from './shared.js'
@@ -186,9 +185,14 @@ export const boneDevil: CreatureAuthored = {
               selectionKind: 'FIXED' as const,
               results: [
                 {
-                  id: S.actionId(52, 10) + '__result',
+                  id: S.actionId(52, 108),
                   order: 1,
                   resultKind: 'SEQUENCE' as const,
+                  duration: {
+                    id: S.actionId(52, 109),
+                    durationKind: DURATION_KIND.MINUTE,
+                    amount: 1
+                  },
                   outcomes: [
                     {
                       id: S.actionId(52, 10),
@@ -205,14 +209,7 @@ export const boneDevil: CreatureAuthored = {
                           order: 1
                         }
                       ]
-                    }
-                  ]
-                },
-                {
-                  id: S.actionId(52, 12) + '__result',
-                  order: 2,
-                  resultKind: 'SEQUENCE' as const,
-                  outcomes: [
+                    },
                     {
                       id: S.actionId(52, 12),
                       effectKind: S.EFFECT_KIND.DAMAGE,
@@ -220,75 +217,16 @@ export const boneDevil: CreatureAuthored = {
                       valueKind: S.DAMAGE_VALUE_KIND.DICE,
                       scalingKind: S.SCALING.NONE,
                       diceConfig: '5d6'
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          id: S.actionId(52, 105),
-          order: 2,
-          invocation: {
-            kind: 'ACTION',
-            triggerCode: S.TRIGGER.SAVING_THROW,
-            savingThrow: {
-              id: S.actionId(52, 106),
-              dcMethod: 'FIXED_DC',
-              abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-              baseDc: 14
-            },
-            activation: { code: S.ACTIVATION_CODE.FREE },
-            range: {
-              id: S.actionId(52, 107),
-              rangeKind: S.RANGE_KIND.DISTANCE,
-              amount: 10,
-              unit: S.MEASUREMENT_UNIT_CODE.FEET
-            },
-            targeting: {
-              selectionKind: S.TARGET_SELECTION_KIND.SINGLE_TARGET,
-              dispositionKind: S.TARGET_DISPOSITION_KIND.ANY
-            }
-          },
-          paths: [
-            {
-              id: S.actionId(52, 108),
-              order: 1,
-              pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-              groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
-              originKind: 'SOURCE',
-              selectionKind: 'FIXED',
-              results: [
-                {
-                  id: `${S.actionId(52, 108)}__result`,
-                  order: 1,
-                  resultKind: 'SEQUENCE',
-                  duration: {
-                    id: S.actionId(52, 109),
-                    durationKind: DURATION_KIND.MINUTE,
-                    amount: 1
-                  },
-                  outcomes: [
-                    {
-                      id: S.actionId(52, 110),
-                      effectKind: S.EFFECT_KIND.CONDITION,
-                      conditionId: conditionTypeId('POISONED')
                     },
-                    {
+                    S.conditionSave({
                       id: S.actionId(52, 111),
-                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                      timing: 'TARGET_TURN_END',
-                      savingThrow: {
-                        id: S.actionId(52, 112),
-                        dcMethod: 'FIXED_DC',
-                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                        baseDc: 14
-                      },
-                      attempts: { kind: 'ONCE', repeatOnFailure: true },
-                      onSuccess: { kind: 'END' },
-                      onFailure: { kind: 'CONTINUE' }
-                    }
+                      savingThrowId: S.actionId(52, 106),
+                      ability: 'CONSTITUTION',
+                      dc: 14,
+                      conditionOutcomeId: S.actionId(52, 110),
+                      conditionId: conditionTypeId('POISONED'),
+                      repeatsAtTurnEnd: true
+                    })
                   ]
                 }
               ]

@@ -573,6 +573,9 @@ function zoneComponentPlan(
     unsupported('A zone that needs sight of its source gates a saving throw.')
   if (invocation.triggerCode !== 'SAVING_THROW')
     return unsavedZonePlacementPlan(action, placement, entries, successImmunity)
+  // A zone's saves are frozen when it is placed, before any creature that will make them is known.
+  if (entries.some((entry) => 'restrictions' in entry && entry.restrictions))
+    unsupported('A zone’s saving throw cannot limit a result to some targets.')
   if (
     invocation.triggerCode !== 'SAVING_THROW' ||
     !zoneSave ||
@@ -878,6 +881,7 @@ function zoneHeldCondition(
     return {
       conditionId: entry.outcome.conditionId,
       holderTurns: durationTurns,
+      ...(entry.duration?.durationKind === 'TURN' ? { includesCurrentTurn: true as const } : {}),
       ...(entry.maintenanceDefinitionId ? { maintained: true as const } : {}),
       ...(entry.outcome.recordsSource ? { recordsSource: true as const } : {})
     }

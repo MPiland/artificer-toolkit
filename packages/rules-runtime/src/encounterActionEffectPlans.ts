@@ -43,6 +43,20 @@ type RiderEndsWith = NonNullable<
 export class EncounterActionEffectPlanError extends Error {}
 
 /**
+ * Whether an effect that only lasts, counted at the ends of its anchor actor's turns, takes one more
+ * turn: it is made during that actor's own turn, so the end of that turn would otherwise take one
+ * of its duration (RULES-7). A duration authored "for the turn" (`includesCurrentTurn`) already
+ * counts the turn it is made in.
+ */
+export function countsFromNextOwnTurnEnd(input: {
+  includesCurrentTurn: true | undefined
+  anchorActorId: string
+  currentActorId: string | null
+}) {
+  return !input.includesCurrentTurn && input.currentActorId === input.anchorActorId
+}
+
+/**
  * Whether the plan gives a result at the end of each turn it counts (a turn-end roll, a recurring
  * heal or damage). Its count is of those results and the end of the turn it is made in is the first
  * of them, so it takes no extra turn; an effect that only lasts, or whose result comes at a turn's
@@ -188,6 +202,8 @@ export function prepareEncounterActionEffectPlans(input: {
   published: ServerPublishedRuleDefinitionDto
   execution: ServerCompletedRuleExecutionDto
   d20: ServerRuleExecutionD20EvidenceDto | null
+  /** The save a hit called in its outcome, whose DC a repeat of that save freezes; omitted for an action that calls none. */
+  nestedD20?: ServerRuleExecutionD20EvidenceDto | null
   applications: readonly CharacterRuleActionApplication[]
   /** What triggered a reaction, which its effect may bind (resistance to the triggering damage). */
   trigger?: { damageTypeIds: readonly string[] }
@@ -564,7 +580,7 @@ export function prepareRecurringActiveEffect(
     throw new EncounterActionEffectPlanError('The repeated save needs the cast save DC.')
   const castSaveDcFact =
     plan.castSaveDcFactKey && input.d20
-      ? { key: plan.castSaveDcFactKey, dc: input.d20.defenseOrDc }
+      ? { key: plan.castSaveDcFactKey, dc: (input.nestedD20 ?? input.d20).defenseOrDc }
       : null
   const castFacts = Object.fromEntries(
     (plan.castFactKeys ?? []).map((key) => {
@@ -599,10 +615,13 @@ export function prepareRecurringActiveEffect(
   // "for 1 minute" count one more. A duration "for the turn" already is that end of turn.
   const initialRemaining =
     baseRemaining !== null &&
-    !plan.includesCurrentTurn &&
     !firesAtCountedTurnEnd(plan) &&
     plan.recurrenceStage === 'END_OF_TURN' &&
-    input.currentActorId === (tickAnchor === 'SOURCE' ? input.sourceActorId : input.target.actorId)
+    countsFromNextOwnTurnEnd({
+      includesCurrentTurn: plan.includesCurrentTurn,
+      anchorActorId: tickAnchor === 'SOURCE' ? input.sourceActorId : input.target.actorId,
+      currentActorId: input.currentActorId
+    })
       ? baseRemaining + 1
       : baseRemaining
   // The held effect this one ends with (D172), as Frenzy ends with Rage; its action admits only a

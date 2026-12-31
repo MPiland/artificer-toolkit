@@ -28,6 +28,7 @@ import {
   OCCURRENCE_ID,
   placedZone,
   SCENE_ID,
+  SOURCE_ID,
   tokens
 } from '../testing/encounterTurnZoneFixture.js'
 
@@ -43,11 +44,15 @@ const PASSING_PATH = [START_POINT, { x: 450, y: 350 }]
 
 const blindingZone = (
   requiredSight: 'OCCUPANT_SEES_ZONE' | 'OCCUPANT_SEES_SOURCE',
-  interactionKind: 'ENTER_OR_PASS_THROUGH' | 'START_TURN_IN_SPACE' = 'ENTER_OR_PASS_THROUGH'
+  interactionKind: 'ENTER_OR_PASS_THROUGH' | 'START_TURN_IN_SPACE' = 'ENTER_OR_PASS_THROUGH',
+  duration: { durationKind: 'MINUTE' | 'ROUND' | 'TURN'; amount: number } = {
+    durationKind: 'MINUTE',
+    amount: 1
+  }
 ) =>
   authoredZone([interactionKind], undefined, { requiredSight: [requiredSight] }, (parts) => {
     failedSaveOnly({ id: extraId(21), effectKind: 'CONDITION', conditionId: BLINDED })(parts)
-    parts.savePath.results[0].duration = { id: extraId(22), durationKind: 'MINUTE', amount: 1 }
+    parts.savePath.results[0].duration = { id: extraId(22), ...duration }
   })
 const zone = placedZone(0x3a1, blindingZone('OCCUPANT_SEES_ZONE'), 1)
 const state = srdEncounterState({ actors, currentActorId: GOBLIN_ID, turnSequence: 3 })
@@ -132,11 +137,12 @@ const heldBlindness = (execution: Awaited<ReturnType<typeof goblinWalksThrough>>
     encounterId: state.id,
     occurrenceId: OCCURRENCE_ID,
     sourceCommandId: testUuid(0xb02),
-    targetActorId: GOBLIN_ID
+    targetActorId: GOBLIN_ID,
+    currentActorId: state.currentActorId
   })
 
 describe('a zone that blinds a creature moving within it while seeing it (QUALITY-15.T3v3b, D223)', () => {
-  it('blinds a mover that sees the zone from where it began and fails the save, for 10 of its turns', async () => {
+  it('blinds a mover that sees the zone from where it began and fails the save, through its next 10 turns', async () => {
     const { execution, sightReads } = await goblinWalksThrough(true)
 
     expect(sightReads).toEqual([
@@ -147,8 +153,9 @@ describe('a zone that blinds a creature moving within it while seeing it (QUALIT
       }
     ])
     expect(execution.execution.outputs.resultPath).toBe('ON_SAVE_FAIL')
+    // The goblin walks in on its own turn, whose end takes none of the minute (RULES-7).
     expect(heldBlindness(execution)).toMatchObject({
-      lifecycle: { remainingTicks: 10 },
+      lifecycle: { remainingTicks: 11 },
       definition: { stateContributions: [{ conditionId: BLINDED, baselinePresent: false }] }
     })
   })
@@ -168,5 +175,37 @@ describe('a zone that blinds a creature moving within it while seeing it (QUALIT
     expect(compileItemEntry(blindingZone('OCCUPANT_SEES_SOURCE')).compilation).toMatchObject({
       kind: 'MANUAL'
     })
+  })
+})
+
+describe('a timed zone condition gained during a turn (RULES-7)', () => {
+  /** The turns the real planner counts for the zone's blindness on the goblin, gained on `turnOf`'s turn. */
+  const countedTurns = (
+    duration: NonNullable<Parameters<typeof blindingZone>[2]>,
+    turnOf: string | null
+  ) =>
+    planSpatialHeldCondition({
+      zone: placedZone(0x3a2, blindingZone('OCCUPANT_SEES_ZONE', undefined, duration), 1),
+      holder: { activeEffects: [], conditionIds: [] },
+      applications: [{ kind: 'CONDITION_APPLY', conditionId: BLINDED }],
+      encounterId: state.id,
+      occurrenceId: OCCURRENCE_ID,
+      sourceCommandId: testUuid(0xb02),
+      targetActorId: GOBLIN_ID,
+      currentActorId: turnOf
+    })?.lifecycle.remainingTicks
+
+  it('counts from the holder’s next end of turn when gained on the holder’s own turn', () => {
+    expect(countedTurns({ durationKind: 'MINUTE', amount: 1 }, GOBLIN_ID)).toBe(11)
+    expect(countedTurns({ durationKind: 'ROUND', amount: 1 }, GOBLIN_ID)).toBe(2)
+  })
+
+  it('gains nothing when gained on another creature’s turn or at a turn boundary', () => {
+    expect(countedTurns({ durationKind: 'MINUTE', amount: 1 }, SOURCE_ID)).toBe(10)
+    expect(countedTurns({ durationKind: 'MINUTE', amount: 1 }, null)).toBe(10)
+  })
+
+  it('ends a condition authored for the turn at the end of the turn it is gained in', () => {
+    expect(countedTurns({ durationKind: 'TURN', amount: 1 }, GOBLIN_ID)).toBe(1)
   })
 })

@@ -7,6 +7,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { srdByLabel } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdCharacter'
+import { withGrantModifiers } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import type { ResolveEncounterActionInputDto } from '@artificer-toolkit/schema/api/encounterRuleCommands'
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
 import { warlock } from '@artificer-toolkit/source-data/srd/classes/warlock.js'
@@ -14,6 +15,7 @@ import { initiativePolicySnapshot } from '@artificer-toolkit/rules-runtime/testi
 import { applyCreatureAttackRolls } from '@artificer-toolkit/source-data/srd/creatures/attack-rolls.js'
 import { cat } from '@artificer-toolkit/source-data/srd/creatures/cat.js'
 import { CREATURE_IDS } from '@artificer-toolkit/source-data/srd/ids.js'
+import { bless } from '@artificer-toolkit/source-data/srd/spells/bless.js'
 import { findFamiliar } from '@artificer-toolkit/source-data/srd/spells/find-familiar.js'
 import { creatureTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -78,10 +80,30 @@ const summonForm = () => {
 }
 
 /**
- * A 5th-level Warlock (first in the order) who prepares Find Familiar, then a Wolf. Every d20 shows
- * 19 and every damage die 1.
+ * Homebrew: Bless's attack bonus authored as a flat +2 where the spell rolls a d4, so no rolled die
+ * could carry it. Its bonus to saving throws is left out: a flat one names an ability.
  */
-function chainRoom(feature: ClassFeature = pactFeature()) {
+const warChantEffect = withGrantModifiers(bless.effects?.[0], {
+  modifierKind: 'BONUS',
+  payload: { valueKind: 'FIXED', amount: 2 }
+})
+for (const path of warChantEffect.paths)
+  if (path.selectionKind === 'FIXED')
+    for (const outcome of path.results[0].outcomes)
+      if (outcome.effectKind === 'APPLY_GRANT')
+        outcome.grants.modifiers = outcome.grants.modifiers?.filter(
+          ({ valueDomainCode }) => valueDomainCode === 'ATTACK_ROLL'
+        )
+const WAR_CHANT = { ...bless, effects: [warChantEffect] }
+
+/**
+ * A 5th-level Warlock (first in the order) who prepares `spells`, then a Wolf. Every d20 shows 19
+ * and every damage die 1.
+ */
+function chainRoom(
+  feature: ClassFeature = pactFeature(),
+  spells: readonly (typeof findFamiliar)[] = [findFamiliar]
+) {
   return actionRoom({
     // The familiar's initiative d20 at the cast, then the attack's.
     rolls: [9, 18],
@@ -95,7 +117,7 @@ function chainRoom(feature: ClassFeature = pactFeature()) {
     ],
     characterClassFeatures: [feature],
     characterPlay: { characterClass: warlock, classLevel: 5 },
-    characterSpellcasting: { spells: [findFamiliar], prepared: [findFamiliar.id] },
+    characterSpellcasting: { spells: [...spells], prepared: spells.map(({ id }) => id) },
     characterAction: (action) => action.label.startsWith(findFamiliar.label),
     formCreatures: [applyCreatureAttackRolls(cat)],
     initiativePolicy: initiativePolicySnapshot({
@@ -119,9 +141,18 @@ async function currentActorId(room: ChainRoom) {
   return run ? readRunState(run).currentActorId : undefined
 }
 
+/** The turns go round to the Warlock again, with its Action back. */
+async function untilWarlockTurn(room: ChainRoom) {
+  for (let turn = 0; turn < 4; turn += 1) {
+    await room.advanceTurn()
+    if ((await currentActorId(room)) === CHARACTER_ACTOR_ID) break
+  }
+  expect(await currentActorId(room)).toBe(CHARACTER_ACTOR_ID)
+}
+
 /**
  * The Warlock casts Find Familiar one square below itself, then the turns go round to the Warlock
- * again with its Action back. Returns the familiar and its Claws attack.
+ * again. Returns the familiar and its Claws attack.
  */
 async function summonFamiliar(room: ChainRoom) {
   const cast = await room.startAreaCommand({
@@ -136,11 +167,7 @@ async function summonFamiliar(room: ChainRoom) {
   )
   const familiar = actors.find((actor) => actor.owner?.ownerActorId === CHARACTER_ACTOR_ID)
   if (!familiar) throw new Error('The cast conjured no familiar.')
-  for (let turn = 0; turn < 4; turn += 1) {
-    await room.advanceTurn()
-    if ((await currentActorId(room)) === CHARACTER_ACTOR_ID) break
-  }
-  expect(await currentActorId(room)).toBe(CHARACTER_ACTOR_ID)
+  await untilWarlockTurn(room)
   // The action's identity names the actor, its feature and its effect, so the Cat's stat block
   // under the familiar's id discovers it.
   const form = srdCreatureActor({ id: familiar.id, creature: applyCreatureAttackRolls(cat) })
@@ -307,6 +334,49 @@ describe('room Pact of the Chain delegated attack (SPELLS-31.T4v2a)', () => {
     expect(
       (await room.actionChoices(CHARACTER_ACTOR_ID)).actions.some(({ id }) => id === clawsId)
     ).toBe(false)
+  }, 180000)
+
+  it('lists the familiar’s attack with the bonus its roll adds, a flat bonus the familiar holds included (RULES-7)', async () => {
+    const room = await chainRoom(pactFeature(), [findFamiliar, WAR_CHANT])
+    const { familiar, clawsId } = await summonFamiliar(room)
+    const listedAttackBonus = async () => {
+      const { actions } = await room.actionChoices(CHARACTER_ACTOR_ID)
+      const claws = actions.find(({ id }) => id === clawsId)
+      if (claws?.attackBonus === undefined) throw new Error('The familiar’s attack lists no bonus.')
+      return claws.attackBonus
+    }
+    const plain = await listedAttackBonus()
+
+    // The Warlock gives the familiar the flat bonus, and its Action comes back on its next turn.
+    const chant = (await room.actionChoices(CHARACTER_ACTOR_ID)).actions.find(({ label }) =>
+      label.startsWith(bless.label)
+    )
+    if (!chant) throw new Error('The Warlock must offer the homebrew grant.')
+    const cast = await room.send({
+      type: 'RESOLVE_ACTION',
+      acceptedWieldConflict: null,
+      acknowledgedWarnings: [...new Set([...RANGE, ...chant.warnings.map(({ code }) => code)])],
+      encounterId: room.room.encounterId,
+      commandId: crypto.randomUUID(),
+      expectedVersion: await room.version(),
+      actorId: CHARACTER_ACTOR_ID,
+      target: { kind: 'ACTORS', actorIds: [familiar.id], scene: null },
+      actionId: chant.id,
+      optionalCombatIntent: null,
+      sceneContext: null
+    })
+    expect(cast.type, JSON.stringify(cast)).toBe('COMMAND_COMMITTED')
+    await settlePendingAction(room)
+    await untilWarlockTurn(room)
+
+    const listed = await listedAttackBonus()
+    expect(listed).toBe(plain + 2)
+    const attack = await delegatedAttack(room, familiar.id, clawsId)
+    expect(attack.answer.type, JSON.stringify(attack.answer)).toBe('COMMAND_COMMITTED')
+    await settlePendingAction(room)
+    const { d20 } = await settledBatch(room, attack.command.commandId)
+    if (!d20) throw new Error('The familiar rolled no attack.')
+    expect(listed).toBe(d20.total - d20.selectedNatural)
   }, 180000)
 
   it('offers no delegated attack to a Warlock without the grant', async () => {

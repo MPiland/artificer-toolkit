@@ -270,7 +270,7 @@ import {
 } from './effectActionOutcomeAspect.js'
 import {
   dnd5eEffectScalingFacts,
-  dnd5eAttackTargetFacts,
+  dnd5eTestTargetFacts,
   parseBoundedDiceConfiguration,
   scalingLevel,
   type Dnd5eEffectScalingFacts
@@ -283,6 +283,8 @@ import {
   isImmediateFollowUpSave,
   escalatingImmediateSave,
   immediateFollowUpSaveEntries,
+  primaryOutcomeRows,
+  nestedSaveDc,
   immediateFollowUpSaveDuration,
   exactFailureMarginRider,
   immediateFollowUpSaveGraphDefinition,
@@ -1950,13 +1952,13 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
     const owed = (entry: CompiledEffectGroup['entries'][number]) =>
       entryOwed(entry, input.action.compiledEffect.id, input.facts)
     // A rider merged into the hit (D164 Charge) deals its damage and calls its save only when owed.
-    const owedPrimaryEntries = immediate.primaryEntries.filter(owed)
+    const owedPrimaries = primaryOutcomeRows(immediate.primaryEntries.filter(owed))
     const saveOwed = owed(immediate.saveEntry)
-    if (owedPrimaryEntries.length === 0 && !saveOwed) return null
-    const primaryDefinitions = owedPrimaryEntries.map((primaryDamageEntry, index) => {
+    if (owedPrimaries.length === 0 && !saveOwed) return null
+    const primaryDefinitions = owedPrimaries.map((rows, index) => {
+      const primaryDamageEntry = rows[0]!
       const primaryDamage = specializedTestOutcome(primaryDamageEntry, input.action, input.facts)
-      const nodePrefix =
-        owedPrimaryEntries.length > 1 ? { nodePrefix: `primary-${index + 1}-` } : {}
+      const nodePrefix = owedPrimaries.length > 1 ? { nodePrefix: `primary-${index + 1}-` } : {}
       // A fixed amount ("1 piercing damage") has no dice to double on a critical hit, and a GM
       // ruling beside the damage (a lycanthrope's curse) proposes its instructions without any.
       if (primaryDamage.kind === 'DAMAGE' || primaryDamage.kind === 'MANUAL_ADJUDICATION')
@@ -1969,11 +1971,11 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
       if (primaryDamage.kind !== 'DICE_DAMAGE')
         unsupported('D&D immediate follow-up save requires damage before the save.')
       const primaryDiceConfiguration = exactDiceConfiguration(
-        [primaryDamageEntry.outcome],
+        rows.map(({ outcome }) => outcome),
         input.facts,
         input.selectedPath,
         compiledOutcomeIdentity(primaryDamageEntry),
-        false
+        'optionalRider' in primaryDamageEntry && primaryDamageEntry.optionalRider !== undefined
       )
       return diceGraphDefinition({
         action: input.action,
@@ -2945,17 +2947,9 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
       const nestedSaveTest = published.definition.nodes.find(
         (node) => node.id === 'nested-save-test'
       )
-      const dcBinding = nestedSaveTest?.inputs.threshold
-      // A derived DC (ability modifier + proficiency) is settled on the action; a fixed one is in the graph.
-      const dcValue =
-        dcBinding?.kind === 'FACT'
-          ? action.save?.dc
-          : dcBinding?.kind === 'LITERAL'
-            ? dcBinding.value
-            : undefined
-      const dc = typeof dcValue === 'number' && Number.isSafeInteger(dcValue) ? dcValue : null
-      if (!nestedSaveNode || !nestedSaveTest || dc === null)
+      if (!nestedSaveNode || !nestedSaveTest)
         throw new Dnd5eEffectActionCompilerError('D&D nested save graph is invalid.')
+      const dc = nestedSaveDc(nestedSaveTest.inputs.threshold, action.save?.dc)
       const savingThrowDefinitions = targetDerivedFacts.savingThrowDefinitions
       if (!Array.isArray(savingThrowDefinitions))
         throw new Dnd5eEffectActionCompilerError('D&D target saving throws are unavailable.')
@@ -3078,7 +3072,7 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
             : {}),
           [DND5E_ATTACK_MODIFIER_FACT_KEY]: folded.modifier,
           [DND5E_TARGET_DEFENSE_FACT_KEY]: folded.defenseOrDc,
-          ...dnd5eAttackTargetFacts(targetDerivedFacts, currentHitPoints, maximumHitPoints),
+          ...dnd5eTestTargetFacts(targetDerivedFacts, currentHitPoints, maximumHitPoints),
           ...attackCircumstanceFacts,
           [DND5E_ROLL_CONTRIBUTOR_CHECKSUM_FACT_KEY]: contributorChecksum,
           [DND5E_TEST_OUTCOME_RULE_FACT_KEY]: conditionOutcomeRules?.hitIsCritical
@@ -3138,6 +3132,7 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
           ...dnd5eAddedDiceFacts(addedDice, true, heldDice),
           [DND5E_SAVE_MODIFIER_FACT_KEY]: folded.modifier,
           [DND5E_SAVE_DC_FACT_KEY]: folded.defenseOrDc,
+          ...dnd5eTestTargetFacts(targetDerivedFacts, currentHitPoints, maximumHitPoints),
           [DND5E_ROLL_CONTRIBUTOR_CHECKSUM_FACT_KEY]: contributorChecksum,
           ...saveOutcomeFact(conditionOutcomeRules, save.abilityDefinitionId)
         },

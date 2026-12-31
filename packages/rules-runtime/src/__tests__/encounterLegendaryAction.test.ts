@@ -80,7 +80,8 @@ const srdLegendaryActions = creatureFeature(ancientRedDragon, 'Legendary Actions
 /**
  * The Ancient Red Dragon's pool of 3: Detect and Tail Attack cost 1, Wing Attack costs 2. Tail Attack
  * runs the dragon's own Tail (D51 option B). Wing Attack is an area save, which a turn cannot run
- * yet, so it keeps its identity, charge and cost but takes a supported self-action shape.
+ * yet, so it keeps its identity, charge and cost but takes a supported self-action shape. Detect
+ * stays the GM ruling the SRD authors, which spends 1 on the dragon itself (RULES-7).
  */
 /** `ruling` swaps the stand-in's damage for a 30-day GM ruling, an effect only the Campaign clock bounds. */
 function standInLegendaryActions(ruling: boolean): typeof srdLegendaryActions {
@@ -89,7 +90,7 @@ function standInLegendaryActions(ruling: boolean): typeof srdLegendaryActions {
     ...srdLegendaryActions,
     options: srdLegendaryActions.options?.map((option) => ({
       ...option,
-      ...(option.effects && {
+      ...(option.effects?.some((effect) => effect.invocation.triggerCode === 'SAVING_THROW') && {
         effects: option.effects.map((effect) => {
           if (effect.invocation.kind !== 'ACTION') throw new Error('Expected an action option.')
           return {
@@ -313,11 +314,18 @@ describe('Legendary Action choices offered at the end of a turn', () => {
     })
     expect(others).toEqual([])
     expect(choice?.ownerActorId).toBe(DRAGON_ID)
-    // Detect is a check with no executable effect, so only the two attacks are offered. Tail Attack
-    // runs the dragon's Tail against another actor; the stand-in Wing Attack targets its user.
+    // Detect is a GM ruling on the dragon itself. Tail Attack runs the dragon's Tail against
+    // another actor; the stand-in Wing Attack targets its user.
     expect(
       [...(choice?.options ?? [])].sort((left, right) => left.label.localeCompare(right.label))
     ).toEqual([
+      {
+        label: 'Detect',
+        targetActorIds: [DRAGON_ID],
+        featureCost: 1,
+        poolBefore: 3,
+        poolRemaining: 2
+      },
       {
         label: 'Tail Attack',
         targetActorIds: [WOLF_ID],
@@ -372,6 +380,13 @@ describe('Legendary Action choices offered at the end of a turn', () => {
         ownerActorId: DRAGON_ID,
         options: [
           {
+            label: 'Detect',
+            targetActorIds: [DRAGON_ID],
+            featureCost: 1,
+            poolBefore: 1,
+            poolRemaining: 0
+          },
+          {
             label: 'Tail Attack',
             targetActorIds: [WOLF_ID],
             featureCost: 1,
@@ -399,7 +414,14 @@ describe('Legendary Action choices offered at the end of a turn', () => {
         featureCharges: { [srdLegendaryActions.id]: 0 }
       })
     // The SRD Wing Attack is an area centered on the dragon, which only its token can center; Tail
-    // Attack runs the Tail.
+    // Attack runs the Tail, and Detect is a GM ruling on the dragon itself.
+    const detect = {
+      label: 'Detect',
+      targetActorIds: [DRAGON_ID],
+      featureCost: 1,
+      poolBefore: 3,
+      poolRemaining: 2
+    }
     const tailAttack = {
       label: 'Tail Attack',
       targetActorIds: [WOLF_ID],
@@ -409,7 +431,7 @@ describe('Legendary Action choices offered at the end of a turn', () => {
     }
     const actors = [srdDragon(srdLegendaryActions.options), wolfActor]
     expect(await offered({ actors, outgoingActorId: WOLF_ID })).toEqual([
-      { ownerActorId: DRAGON_ID, options: [tailAttack] }
+      { ownerActorId: DRAGON_ID, options: [detect, tailAttack] }
     ])
     // With a token, Wing Attack is offered as an option the area coordinator runs, naming its owner.
     const [window] = await discoverWindows({
@@ -429,6 +451,7 @@ describe('Legendary Action choices offered at the end of a turn', () => {
         }))
         .sort((left, right) => left.label.localeCompare(right.label))
     ).toEqual([
+      { ...detect, delegated: undefined },
       { ...tailAttack, delegated: undefined },
       {
         label: 'Wing Attack (Costs 2 Actions)',
@@ -860,6 +883,31 @@ describe('Legendary Action turn window', () => {
     expect(featureChargeUsed(settledDragon, legendaryActions.id)).toBe(1)
     // Later turn stages see the wounded Wolf.
     expect(done.movementTargets.get(WOLF_ID)?.state.current).toBe(0)
+  })
+
+  it('spends one Legendary Action on Detect, an option the GM rules from its book text (RULES-7)', async () => {
+    const actors = [dragon(), wolfActor]
+    const { snapshot, context, tailAttack: detect } = await pausedChoice(actors, 'Detect')
+    const done = await prepare({
+      actors,
+      turnRoot: context.root,
+      pending: snapshot,
+      resolution: { kind: 'LEGENDARY_OPTION', optionId: detect.optionId, targetActorId: DRAGON_ID }
+    })
+    if (done.kind !== 'COMPLETE') throw new Error('Detect settles the window.')
+    const [evidence] = done.root.completedLegendaryActions ?? []
+    if (evidence?.resolution.kind !== 'EXECUTED') throw new Error('Expected the executed window.')
+    expect(evidence.resolution).toMatchObject({
+      selectedOptionId: detect.optionId,
+      application: {
+        sourceActorId: DRAGON_ID,
+        featureResourceConsumption: { cost: 1, beforeUsed: 0, afterUsed: 1 }
+      }
+    })
+    const settledDragon = done.actors.find((actor) => actor.id === DRAGON_ID)
+    if (!settledDragon) throw new Error('Expected the dragon.')
+    expect(featureChargeUsed(settledDragon, legendaryActions.id)).toBe(1)
+    expect(wolfHitPoints(done.actors)).toBe(wolfHitPoints(actors))
   })
 
   describe('an option that plants a Campaign-minute ruling (QUALITY-15.T3i3, D222)', () => {

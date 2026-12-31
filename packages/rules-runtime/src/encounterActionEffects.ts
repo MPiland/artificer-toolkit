@@ -5,7 +5,6 @@ import {
   prepareRecurringActiveEffect
 } from './encounterActionEffectPlans.js'
 import type { CharacterRuleActionActiveEffectPlan } from './characterRuleActionSystemAdapter.js'
-import { toCharacterInitiativeActorFacts } from './character/characterInitiativeFacts.js'
 import { prepareEncounterActionMechanics } from './encounterActionMechanicsPreparation.js'
 import { advanceNativeActionGraphs } from './encounterActionAdvance.js'
 import { encounterAttackActionAttacks } from './encounterAttackAction.js'
@@ -33,6 +32,8 @@ import { createdHitPointMaximumRaise } from './character/activeEffectGrantTotals
 import { planSpatialHeldCondition } from './encounterSpatialHeldCondition.js'
 import {
   characterClassLevels,
+  creatureSnapshotSize,
+  encounterActorEffectiveSize,
   type CharacterMovementFacts,
   type MovementTarget
 } from './encounterMovementTargets.js'
@@ -220,39 +221,11 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
       faces.some((face) => typeof face === 'number' && face >= row.min && face <= row.max)
   )
 }
-/** A Creature snapshot's size, else null. */
-export function creatureSnapshotSize({ snapshot }: { snapshot: unknown }): string | null {
-  const payload =
-    typeof snapshot === 'object' && snapshot !== null && 'payload' in snapshot
-      ? snapshot.payload
-      : null
-  return typeof payload === 'object' &&
-    payload !== null &&
-    'size' in payload &&
-    typeof payload.size === 'string'
-    ? payload.size
-    : null
-}
-
-/** An actor's size now: a Creature's snapshot size, or a Character's effective size from its facts. */
-export function encounterActorEffectiveSize(
-  target: MovementTarget<CharacterMovementFacts>
-): string | null {
-  if (target.actor.kind !== 'CHARACTER') return creatureSnapshotSize(target.actor)
-  const facts = target.characterFacts
-  return facts
-    ? toCharacterInitiativeActorFacts({
-        snapshot: facts.ruleEvaluation.snapshot,
-        registry: facts.ruleEvaluation.registry,
-        rulePolicyOutput: facts.ruleEvaluation.output
-      }).effectiveSize
-    : null
-}
-
 type NativeActionEffectsInput<TCharacterFacts extends CharacterActionMovementFacts> = {
   prepared: PreparedMechanics<TCharacterFacts>
   /** The settled graph run; a contest win supplies its own d20 and no applications. */
-  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20' | 'applications'>
+  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20' | 'applications'> &
+    Partial<Pick<CompleteExecution, 'nestedD20'>>
   occurrenceId: string
   commandId: string
   activeEffectsByActorId: ReadonlyMap<string, readonly ActiveRuleEffectRecord[]>
@@ -450,6 +423,7 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     published: execution.published,
     execution: execution.execution,
     d20: execution.d20,
+    nestedD20: execution.nestedD20,
     applications: execution.applications,
     trigger: input.trigger,
     campaignClockMinute: input.campaignClockMinute
@@ -529,7 +503,8 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
       encounterId: prepared.state.id,
       occurrenceId: input.occurrenceId,
       sourceCommandId: input.commandId,
-      targetActorId: prepared.target.id
+      targetActorId: prepared.target.id,
+      currentActorId: input.afterTurnEnd ? null : prepared.state.currentActorId
     })
   const finalRecurringEffect =
     recurringEffect ?? (hold ? { definition: hold.definition, lifecycle: hold.lifecycle } : null)

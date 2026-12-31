@@ -59,4 +59,39 @@ describe('SRD Creature limited-use audit (D244)', () => {
       })
     ).toEqual(failing)
   })
+  it('fails a limited-use Feature’s option that spends none of its charge (RULES-7)', () => {
+    const vampire = srdBaselineContent.subjects.creatures.find(
+      (creature) => creature.label === 'Vampire'
+    )
+    const legendary = vampire?.features.find((feature) => feature.section === 'LEGENDARY_ACTION')
+    const move = legendary?.options?.find((option) => option.label === 'Move')
+    if (!vampire || !legendary || !move) throw new Error('The SRD Vampire’s Move is missing.')
+    const withMove = (edited: typeof move) =>
+      auditCreatureLimitedUses([
+        {
+          ...vampire,
+          features: vampire.features.map((feature) =>
+            feature.id === legendary.id
+              ? {
+                  ...legendary,
+                  options: legendary.options?.map((option) =>
+                    option.id === move.id ? edited : option
+                  )
+                }
+              : feature
+          )
+        }
+      ])
+    expect(withMove(move)).toEqual([])
+    expect(withMove({ ...move, effects: [] })).toEqual([
+      {
+        domain: 'creatures',
+        id: vampire.id,
+        label: 'Vampire',
+        issue:
+          'limited-use Feature "Legendary Actions" has an option that spends none of its charge',
+        paths: [move.id]
+      }
+    ])
+  })
 })

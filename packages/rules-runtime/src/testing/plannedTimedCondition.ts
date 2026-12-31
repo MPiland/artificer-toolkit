@@ -28,7 +28,8 @@ type SpellAccessCandidate = CharacterRulePolicyInput['spellAccessCandidates'][nu
 /**
  * A spell cast compiled to its Encounter action by the real cast and entry compilers: `cast` is the
  * policy's offered candidate, available by `decision`, and `spellAccessCandidates` the grants it
- * came through.
+ * came through. `descriptor`, `policyOutput` and `decisions` are what the cast was compiled from, for
+ * a test that goes on to prepare and play it.
  */
 export function compiledTestSpellCast(input: {
   spell: SpellAuthored
@@ -37,76 +38,76 @@ export function compiledTestSpellCast(input: {
   spellAccessCandidates?: readonly SpellAccessCandidate[]
   /** The riders the caster's features owe a cast of this spell. */
   onHitRiders?: readonly OnHitRider[]
+  /** The mechanics the policy resolved for the cast; ones that resolve nothing by default. */
+  spellCastMechanics?: CharacterRulePolicyOutput['spellCastMechanics']
   /** The System adapter the cast compiles through; the installed one by default. */
   adapter?: CharacterRuleActionSystemAdapter
 }) {
   const { spell, cast } = input
+  const policyOutput = {
+    grantFold: { modifiers: [] },
+    derivedStats: { abilities: [] },
+    resources: [],
+    spellCastDecisions: [{ candidateId: cast.candidateId, ...input.decision }],
+    spellCastMechanics: input.spellCastMechanics ?? [
+      {
+        sequence: 0,
+        candidateId: cast.candidateId,
+        spellId: spell.id,
+        source: cast.source,
+        castLevel: cast.castLevel,
+        mechanics: (compileSpell(spell).effects ?? []).map((effect) => ({
+          effectId: effect.id,
+          trigger: effect.invocation.triggerCode,
+          activation: null,
+          rangeLabel: null,
+          attackKind: null,
+          attackDomain: null,
+          attackAbility: null,
+          attackBonus: null,
+          attackRollMode: null,
+          save: null,
+          outcomes: []
+        }))
+      }
+    ],
+    spellSlots: {
+      calculationId: 'slots',
+      sourceClassIds: [],
+      maxByLevel: [
+        {
+          spellLevel: spell.level,
+          slotCount: 1,
+          sourceIds: [],
+          rawUsed: 0,
+          effectiveUsed: 0,
+          remaining: 1
+        }
+      ],
+      slotPools: [],
+      fusionStrategy: 'NONE' as const
+    }
+  }
   const built = buildCharacterSpellCastActions({
     gameSystemId: SRD_SYSTEM_ID,
     spellCastCandidates: [cast],
     spellAccessCandidates: input.spellAccessCandidates ?? [],
     onHitRiders: input.onHitRiders ?? [],
     castableCandidateIds: new Set([cast.candidateId]),
-    policyOutput: {
-      grantFold: { modifiers: [] },
-      derivedStats: { abilities: [] },
-      resources: [],
-      spellCastDecisions: [{ candidateId: cast.candidateId, ...input.decision }],
-      spellCastMechanics: [
-        {
-          sequence: 0,
-          candidateId: cast.candidateId,
-          spellId: spell.id,
-          source: cast.source,
-          castLevel: cast.castLevel,
-          mechanics: (compileSpell(spell).effects ?? []).map((effect) => ({
-            effectId: effect.id,
-            trigger: effect.invocation.triggerCode,
-            activation: null,
-            rangeLabel: null,
-            attackKind: null,
-            attackDomain: null,
-            attackAbility: null,
-            attackBonus: null,
-            attackRollMode: null,
-            save: null,
-            outcomes: []
-          }))
-        }
-      ],
-      spellSlots: {
-        calculationId: 'slots',
-        sourceClassIds: [],
-        maxByLevel: [
-          {
-            spellLevel: spell.level,
-            slotCount: 1,
-            sourceIds: [],
-            rawUsed: 0,
-            effectiveUsed: 0,
-            remaining: 1
-          }
-        ],
-        slotPools: [],
-        fusionStrategy: 'NONE' as const
-      }
-    },
+    policyOutput,
     spellsById: new Map([[spell.id, compileSpell(spell)]]),
     firstSequence: 10,
     characterLevel: 1
   })
+  const descriptors = discoverCharacterActionCapabilities({
+    gameSystemId: SRD_SYSTEM_ID,
+    candidates: built.candidates,
+    conditionDefinitionIds: SRD_CONDITION_TYPES.map(({ id }) => id).sort(),
+    abilityDefinitions: SRD_ABILITIES.map(({ id, code }) => ({ id, code })),
+    entryPoints: built.entryPoints
+  })
   const [entry] = compileCharacterActionEntryPoints(
-    {
-      gameSystemId: SRD_SYSTEM_ID,
-      candidates: built.candidates,
-      descriptors: discoverCharacterActionCapabilities({
-        gameSystemId: SRD_SYSTEM_ID,
-        candidates: built.candidates,
-        conditionDefinitionIds: SRD_CONDITION_TYPES.map(({ id }) => id).sort(),
-        abilityDefinitions: SRD_ABILITIES.map(({ id, code }) => ({ id, code })),
-        entryPoints: built.entryPoints
-      })
-    },
+    { gameSystemId: SRD_SYSTEM_ID, candidates: built.candidates, descriptors },
     input.adapter
   )
   if (
@@ -115,7 +116,13 @@ export function compiledTestSpellCast(input: {
     entry.compilation.kind !== 'COMPILED'
   )
     throw new Error(`${spell.label} does not compile to an Encounter action.`)
-  return { entry: { ...entry, compilation: entry.compilation }, candidate: built.candidates[0]! }
+  return {
+    entry: { ...entry, compilation: entry.compilation },
+    candidate: built.candidates[0]!,
+    descriptor: descriptors[0]!,
+    policyOutput,
+    decisions: built.decisions
+  }
 }
 
 /**
