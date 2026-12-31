@@ -171,6 +171,7 @@ async function resolveNodeRuntimeScope(
       resolvedSections.push({
         id: section.id,
         label: section.label,
+        ...(section.description === undefined ? {} : { description: section.description }),
         order: section.order,
         nodes
       })

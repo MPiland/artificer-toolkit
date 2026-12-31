@@ -38,6 +38,7 @@ import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
 import {
   attachCanvasPart,
   findRepeatedRecord,
+  isMergedPart,
   isSameOrInside,
   locateCanvasField,
   markRow,
@@ -84,10 +85,6 @@ type PendingRemoval = {
 
 const nodeTypes = { authoring: AuthoringCanvasNode }
 
-/** A node that only lists its entries has no strip of settings over them. */
-const isListOnly = ({ blocks, kindUnlisted, rows, sharedRecord }: CanvasNode) =>
-  rows.length > 0 && !kindUnlisted && !sharedRecord && blocks.every((block) => !block.fields.length)
-
 /** Marks a record whose shared settings were asked for. */
 const SHARED = 'shared:'
 
@@ -112,6 +109,8 @@ export const AuthoringCanvas = withForm({
     const setSelectedId = (id: string | undefined) =>
       setSelection(() => (id === undefined ? [] : [id]))
     const [menuId, setMenuId] = useState<string>()
+    /** Settings opened while empty, each with the blank it was given to show its fields. */
+    const untouched = useRef(new Map<string, string>())
     const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
     const [focus, setFocus] = useState<CanvasFocus>()
     const [removal, setRemoval] = useState<PendingRemoval>()
@@ -223,6 +222,31 @@ export const AuthoringCanvas = withForm({
         if (!next.delete(key)) next.add(key)
         return next
       })
+    // A setting opened while empty is given its fields to show; left as it was, it is taken away
+    // again, so that looking at it never leaves something empty behind.
+    const dropUntouched = (only?: string) => {
+      for (const [fieldName, blank] of untouched.current) {
+        if (only !== undefined && only !== fieldName) continue
+        untouched.current.delete(fieldName)
+        const held = getAuthoringFieldValue(form.state.values, fieldName)
+        if (JSON.stringify(held) === blank) canvasForm.setFieldValue(fieldName, undefined)
+      }
+    }
+    const toggleField = ({ fieldName, node, value }: CanvasField) => {
+      if (expanded.has(fieldName)) dropUntouched(fieldName)
+      else if (
+        node.kind === 'GROUP' &&
+        node.groupKind === 'OBJECT' &&
+        (value === undefined || value === null)
+      ) {
+        const blank = createDefaultAuthoringObjectItem(node)
+        canvasForm.setFieldValue(fieldName, blank)
+        // A merged map's fields join the box, where its own Remove takes them away.
+        if (isMergedPart(node)) return
+        untouched.current.set(fieldName, JSON.stringify(blank))
+      }
+      toggleExpanded(fieldName)
+    }
     const measure = (changes: NodeChangeset<AuthoringCanvasFlowNode>) => {
       const measured = changes
         .toArray()
@@ -366,20 +390,22 @@ export const AuthoringCanvas = withForm({
       }
       setExpanded((current) => new Set([...current, ...keys]))
     }
-    const toggleRow = ({ fieldName, open }: NonNullable<CanvasRow['toggle']>) => {
+    const toggleRow = ({ fieldName, holds = [], open }: NonNullable<CanvasRow['toggle']>) => {
       setExpanded((current) => {
         const next = new Set(current)
-        next.delete(open ? getOpenKey(fieldName) : getShutKey(fieldName))
+        if (open) for (const held of [fieldName, ...holds]) next.delete(getOpenKey(held))
+        else next.delete(getShutKey(fieldName))
         return next.add(open ? getShutKey(fieldName) : getOpenKey(fieldName))
       })
-      // Brings the definition that was just opened into view.
-      if (!open) setFocus({ nodeId: fieldName })
+      // Brings the box that was just shown into view.
+      if (!open) setFocus({ nodeId: holds[0] ?? fieldName })
     }
 
     // Fields that are not on screen have no validators, so the node map itself says what is missing.
     const activate = async () => {
       setIsBusy(true)
       try {
+        dropUntouched()
         const current = toResolvedNodeValues(form.state.values)
         const currentModel = await resolveCurrent()
         const stillMissing = listMissing(currentModel, current)
@@ -482,33 +508,34 @@ export const AuthoringCanvas = withForm({
           onRemove:
             rowRemoval &&
             (() => setRemoval({ title: row.label, target: rowRemoval, nextSelectedId: node.id })),
-          control: choice ? (
-            <AuthoringCanvasChoiceMenu
-              disabled={guard.blocked}
-              field={choice}
-              onChoose={(nextValue) =>
-                guard.request({
-                  commit: () => canvasForm.setFieldValue(choice.fieldName, nextValue),
-                  fieldName: choice.fieldName,
-                  label: choice.node.label,
-                  nextValue
-                })
-              }
-            />
-          ) : slot ? (
-            <AuthoringCanvasAddMenu
-              disabled={isBusy || guard.blocked}
-              label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
-              onAdd={(chosen, kind) => void add(row, chosen, kind)}
-              onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
-              onShape={(shape) => void addShaped(row, shape)}
-              opened={menuId === menuKey}
-              quiet={row.connected}
-              shapes={row.result?.shapes}
-              slots={[slot]}
-              systemId={systemId}
-            />
-          ) : null
+          // Once chosen, the choice is changed on the box it opens.
+          control:
+            choice && !toggle ? (
+              <AuthoringCanvasChoiceMenu
+                disabled={guard.blocked}
+                field={choice}
+                onChoose={(nextValue) =>
+                  guard.request({
+                    commit: () => canvasForm.setFieldValue(choice.fieldName, nextValue),
+                    fieldName: choice.fieldName,
+                    label: choice.node.label,
+                    nextValue
+                  })
+                }
+              />
+            ) : slot ? (
+              <AuthoringCanvasAddMenu
+                disabled={isBusy || guard.blocked}
+                label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
+                onAdd={(chosen, kind) => void add(row, chosen, kind)}
+                onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
+                onShape={(shape) => void addShaped(row, shape)}
+                opened={menuId === menuKey}
+                shapes={row.result?.shapes}
+                slots={[slot]}
+                systemId={systemId}
+              />
+            ) : null
         }
       })
 
@@ -562,6 +589,7 @@ export const AuthoringCanvas = withForm({
                     setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
                   }
                   onToggle={toggleExpanded}
+                  onToggleField={toggleField}
                   systemId={systemId}
                 />
               </MissingFieldMarking>

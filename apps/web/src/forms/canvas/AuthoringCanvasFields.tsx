@@ -1,27 +1,17 @@
 import { Fragment, useContext } from 'react'
 import { Button } from '@mantine/core'
-import { ChevronDown, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { withForm } from '../app-form/AppForm'
-import {
-  createDefaultAuthoringArrayItem,
-  createDefaultAuthoringObjectItem
-} from '../rendering/authoringNodeDefaults'
 import { canRemoveObjectGroup } from '../rendering/collectionPresentation'
 import { FormRenderer } from '../rendering/FormRenderer'
-import { LabelHelp } from '../rendering/LabelHelp'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
-import { RequiredNote } from '../rendering/RequiredNote'
 import type { StructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import type { MissingRequiredField } from '../validation/authoringProgress'
 import {
-  getOpenKey,
-  hasContent,
-  isMergedPart,
   isSameOrInside,
   type CanvasBlock,
   type CanvasField,
-  type CanvasForm,
   type CanvasNode
 } from './authoringCanvasModel'
 import {
@@ -31,6 +21,7 @@ import {
   isOwnList,
   type CanvasFieldGroup
 } from './canvasFieldGroups'
+import { AuthoringCanvasRow } from './AuthoringCanvasRow'
 import { readGroupSummary, nameValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
 import * as styles from './AuthoringCanvas.css'
 
@@ -48,6 +39,8 @@ type AuthoringCanvasFieldsProps = {
   onSplit: (field: CanvasField) => void
   onRemove: (removal: { fieldName: string; label: string }) => void
   onToggle: (key: string) => void
+  /** Opens or closes a field too large to sit on the box as one control. */
+  onToggleField: (field: CanvasField) => void
   systemId: string
 }
 
@@ -67,9 +60,9 @@ export const AuthoringCanvasFields = withForm({
     onRemove,
     onSplit,
     onToggle,
+    onToggleField,
     systemId
   }) {
-    const canvasForm: CanvasForm = form
     const failedNames = useContext(MissingFieldMarking)
 
     if (node.blocks.length === 0) {
@@ -107,106 +100,72 @@ export const AuthoringCanvasFields = withForm({
       )
     }
 
-    const drawFields = (block: CanvasBlock, label: string, fields: readonly CanvasField[]) => {
+    const drawFields = (
+      block: CanvasBlock,
+      label: string,
+      fields: readonly CanvasField[],
+      removal?: CanvasBlock['removal']
+    ) => {
       // A detail exists to edit its groups, so they are open on it rather than on demand.
       const onDemand = (field: CanvasField) => !node.isDetail && opensOnDemand(field.node)
       const inputs = fields.filter((field) => !onDemand(field))
 
       return (
         <>
-          {inputs.length
-            ? renderFields(
-                block,
-                label,
-                inputs.map((field) => field.node)
-              )
-            : null}
+          {inputs.length || removal ? (
+            <div className={styles.block}>
+              {inputs.length
+                ? renderFields(
+                    block,
+                    label,
+                    inputs.map((field) => field.node)
+                  )
+                : null}
+              {removal ? (
+                <Button
+                  type='button'
+                  size='compact-sm'
+                  variant='subtle'
+                  color='red'
+                  leftSection={<Trash2 size={14} aria-hidden='true' />}
+                  onClick={() => onRemove(removal)}
+                >
+                  {`Remove ${removal.label}`}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {fields.filter(onDemand).map((field) => {
             const { fieldName, node: fieldNode, value } = field
-            const isOpen = expanded.has(fieldName)
             const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
-            const isMissing = hidden.length > 0
             const isInvalid = hidden.some((entry) => entry.invalid)
             const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
             const isObject = fieldNode.kind === 'GROUP' && fieldNode.groupKind === 'OBJECT'
-            // A group drawn apart leaves the box for a row of its own once it holds something.
-            const apart = fieldNode.kind === 'GROUP' && Boolean(fieldNode.authoring.apart)
-            const isAbsent = isObject
-              ? value === undefined || value === null
-              : apart && !hasContent(value)
+            const isAbsent = isObject && (value === undefined || value === null)
+            const isOpen = expanded.has(fieldName) && !isAbsent
 
             return (
               <div key={fieldName} data-field-name={fieldName}>
-                <LabelHelp
-                  at='row'
-                  help={fieldNode.description}
+                <AuthoringCanvasRow
                   label={fieldNode.label}
+                  help={fieldNode.description}
                   required={fieldNode.required}
-                >
-                  <button
-                    type='button'
-                    className={styles.fieldRow}
-                    aria-expanded={isAbsent ? undefined : isOpen}
-                    data-missing={isMissing ? (isFailed ? 'failed' : 'to-fill') : undefined}
-                    aria-invalid={isFailed || undefined}
-                    disabled={isAbsent && guard.blocked}
-                    onClick={() => {
-                      if (isAbsent && fieldNode.kind === 'GROUP') {
-                        canvasForm.setFieldValue(
-                          fieldName,
-                          fieldNode.groupKind === 'ARRAY'
-                            ? [createDefaultAuthoringArrayItem(fieldNode, 0)]
-                            : createDefaultAuthoringObjectItem(fieldNode)
-                        )
-                      }
-                      // A merged map's fields join the node, so there is nothing to open.
-                      if (!isMergedPart(fieldNode)) {
-                        onToggle(apart ? getOpenKey(fieldName) : fieldName)
-                      }
-                    }}
-                  >
-                    <span className={styles.fieldRowLabel}>
-                      {fieldNode.label}
-                      {fieldNode.required ? <span aria-hidden='true'> *</span> : null}
-                    </span>
-                    <span className={styles.fieldRowValue}>
-                      {isMissing
-                        ? isInvalid
-                          ? 'Check value'
-                          : null
-                        : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
-                          (isAbsent ? 'Add' : 'Not set')}
-                    </span>
-                    {isAbsent ? (
-                      <Plus size={16} aria-hidden='true' />
-                    ) : (
-                      <ChevronDown
-                        size={16}
-                        className={styles.chevron}
-                        data-open={isOpen || undefined}
-                        aria-hidden='true'
-                      />
-                    )}
-                    {isMissing && !isInvalid ? (
-                      <RequiredNote failed={isFailed} label={fieldNode.label} />
-                    ) : null}
-                  </button>
-                </LabelHelp>
-                {isOpen && !isAbsent ? (
-                  <div className={styles.openField}>
+                  summary={
+                    summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
+                    'Nothing set'
+                  }
+                  missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
+                  problem={isInvalid ? 'Check value' : undefined}
+                  onRemove={
+                    !isAbsent && isObject && canRemoveObjectGroup(fieldNode, block.fieldPathPrefix)
+                      ? () => onRemove({ fieldName, label: fieldNode.label })
+                      : undefined
+                  }
+                  fold={{ open: isOpen, onToggle: () => onToggleField(field) }}
+                />
+                {isOpen ? (
+                  <div className={styles.openGroup}>
                     {renderFields(block, fieldNode.label, [fieldNode])}
-                    {isObject && canRemoveObjectGroup(fieldNode, block.fieldPathPrefix) ? (
-                      <Button
-                        type='button'
-                        size='compact-sm'
-                        variant='subtle'
-                        color='red'
-                        leftSection={<Trash2 size={14} aria-hidden='true' />}
-                        onClick={() => onRemove({ fieldName, label: fieldNode.label })}
-                      >
-                        {`Remove ${fieldNode.label}`}
-                      </Button>
-                    ) : null}
                   </div>
                 ) : null}
               </div>
@@ -219,7 +178,10 @@ export const AuthoringCanvasFields = withForm({
     const groups = getFieldGroups(node)
     const grouped = new Set(groups.flatMap((group) => group.members.map(({ field }) => field)))
     const blocks = node.blocks.map((block) => {
-      const fields = block.fields.filter((field) => !field.opensDetail && !grouped.has(field))
+      // The choice a detail opens for is a row on the box before it, and a field on the detail.
+      const fields = block.fields.filter(
+        (field) => (node.isDetail || !field.opensDetail) && !grouped.has(field)
+      )
       return {
         block,
         singles: fields.filter((field) => !isOwnList(field.node)),
@@ -256,24 +218,13 @@ export const AuthoringCanvasFields = withForm({
 
       return (
         <div key={key}>
-          <button
-            type='button'
-            className={styles.fieldRow}
-            aria-expanded={isOpen}
-            data-missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
-            aria-invalid={isFailed || undefined}
-            onClick={toggle}
-          >
-            <span className={styles.fieldRowLabel}>{group.label}</span>
-            <span className={styles.fieldRowValue}>{summary || 'Nothing set'}</span>
-            <ChevronDown
-              size={16}
-              className={styles.chevron}
-              data-open={isOpen || undefined}
-              aria-hidden='true'
-            />
-            {hidden.length ? <RequiredNote failed={isFailed} label={group.label} /> : null}
-          </button>
+          <AuthoringCanvasRow
+            label={group.label}
+            help={group.description}
+            summary={summary || 'Nothing set'}
+            missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
+            fold={{ open: isOpen, onToggle: toggle }}
+          />
           {isOpen ? (
             <div className={styles.openGroup}>
               {node.blocks.map((block) => {
@@ -308,35 +259,30 @@ export const AuthoringCanvasFields = withForm({
       const isOpen = expanded.has(key)
       return (
         <div>
-          <button
-            type='button'
-            className={styles.fieldRow}
-            aria-expanded={isOpen}
-            onClick={() => onToggle(key)}
-          >
-            <span className={styles.fieldRowLabel}>Result settings</span>
-            <span className={styles.fieldRowValue}>Nothing set</span>
-            <ChevronDown
-              size={16}
-              className={styles.chevron}
-              data-open={isOpen || undefined}
-              aria-hidden='true'
-            />
-          </button>
+          <AuthoringCanvasRow
+            label='Result settings'
+            summary='Nothing set'
+            fold={{ open: isOpen, onToggle: () => onToggle(key) }}
+          />
           {isOpen ? (
             <div role='group' aria-label='Result settings' className={styles.openGroup}>
               {fields.map((field) => (
-                <button
+                <AuthoringCanvasRow
                   key={field.fieldName}
-                  type='button'
-                  className={styles.fieldRow}
-                  disabled={guard.blocked}
-                  onClick={() => onSplit(field)}
-                >
-                  <span className={styles.fieldRowLabel}>{field.node.label}</span>
-                  <span className={styles.fieldRowValue}>Add</span>
-                  <Plus size={16} aria-hidden='true' />
-                </button>
+                  label={field.node.label}
+                  help={field.node.description}
+                  add={
+                    <button
+                      type='button'
+                      className={`${styles.addButton} nopan`}
+                      aria-label={`Add ${field.node.label}`}
+                      disabled={guard.blocked}
+                      onClick={() => onSplit(field)}
+                    >
+                      <Plus size={16} aria-hidden='true' />
+                    </button>
+                  }
+                />
               ))}
               {sharedSettingsLink}
             </div>
@@ -348,33 +294,18 @@ export const AuthoringCanvasFields = withForm({
     return (
       <>
         {blocks.map(({ block, singles }) => (
-          <div key={block.fieldPathPrefix ?? ''} className={styles.block}>
+          <Fragment key={block.fieldPathPrefix ?? ''}>
             {/* Not the node's title, which changes, and would remount the field, as it is typed. */}
             {drawFields(block, 'Fields', singles)}
-          </div>
+          </Fragment>
         ))}
         {groups.map(drawGroup)}
         {/* Last, so a long list does not push the box's single fields out of sight. */}
-        {blocks.map(({ block, lists }) => {
-          const { removal } = block
-          return (
-            <div key={`lists:${block.fieldPathPrefix ?? ''}`} className={styles.block}>
-              {drawFields(block, 'Lists', lists)}
-              {removal ? (
-                <Button
-                  type='button'
-                  size='compact-sm'
-                  variant='subtle'
-                  color='red'
-                  leftSection={<Trash2 size={14} aria-hidden='true' />}
-                  onClick={() => onRemove(removal)}
-                >
-                  {`Remove ${removal.label}`}
-                </Button>
-              ) : null}
-            </div>
-          )
-        })}
+        {blocks.map(({ block, lists }) => (
+          <Fragment key={`lists:${block.fieldPathPrefix ?? ''}`}>
+            {drawFields(block, 'Lists', lists, block.removal)}
+          </Fragment>
+        ))}
         {sharedRecord?.fields.length ? drawResultSettings(sharedRecord.fields) : null}
         {sharedRecord && !sharedRecord.fields.length ? sharedSettingsLink : null}
       </>

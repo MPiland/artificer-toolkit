@@ -20,8 +20,6 @@ type AuthoringCanvasAddMenuProps = {
   onShape?: (shape: Record<string, string>) => void
   opened: boolean
   shapes?: CanvasShapes
-  /** The row already has something on it, so another is the lesser action. */
-  quiet: boolean
   slots: readonly CanvasSlot[]
   systemId: string
 }
@@ -34,7 +32,6 @@ export function AuthoringCanvasAddMenu({
   onOpenedChange,
   onShape,
   opened,
-  quiet,
   shapes,
   slots,
   systemId
@@ -44,7 +41,6 @@ export function AuthoringCanvasAddMenu({
     type: 'button',
     className: `${styles.addButton} nopan`,
     'aria-label': label,
-    'data-quiet': quiet || undefined,
     'data-add-menu': true,
     disabled
   } as const

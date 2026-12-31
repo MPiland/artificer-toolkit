@@ -824,7 +824,8 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
         'targeting',
         groupObject(['targeting'], 'Targeting', () => TARGETING_NODE_MAP, {
           presentation: 'inline',
-          order: 10
+          order: 10,
+          authoring: { inPlace: true }
         })
       )
   },

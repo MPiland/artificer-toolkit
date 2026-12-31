@@ -11,6 +11,7 @@ const UNNAMED_SECTION_ID = 'default'
 export type CanvasFieldGroup = {
   id: string
   label: string
+  description?: string
   members: readonly { block: CanvasBlock; field: CanvasField }[]
 }
 
@@ -54,10 +55,15 @@ export function getFieldGroups(node: CanvasNode): CanvasFieldGroup[] {
     { order: number; group: CanvasFieldGroup & { members: CanvasFieldGroup['members'][number][] } }
   >()
   for (const block of node.blocks) {
+    // A group kept behind its own row holds all of its fields there.
+    if (block.fold) continue
     for (const field of block.fields) {
       if (!isSectionedOptional(node, block, field)) continue
-      const { id, label, order } = getFieldSection(block.scope, field.node.id)!
-      const section = sections.get(id) ?? { order, group: { id, label, members: [] } }
+      const { description, id, label, order } = getFieldSection(block.scope, field.node.id)!
+      const section = sections.get(id) ?? {
+        order,
+        group: { id, label, description, members: [] }
+      }
       section.group.members.push({ block, field })
       sections.set(id, section)
     }

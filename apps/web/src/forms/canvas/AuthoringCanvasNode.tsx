@@ -2,13 +2,14 @@ import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import { useEffect } from 'react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { ActionIcon } from '@mantine/core'
-import { ChevronRight, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import {
   ManualCollectionOrderingProvider,
   ManualCollectionOrderingRow
 } from '../rendering/ManualCollectionOrdering'
 import { RequiredNote } from '../rendering/RequiredNote'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
+import { AuthoringCanvasRow } from './AuthoringCanvasRow'
 import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import * as styles from './AuthoringCanvas.css'
 
@@ -45,7 +46,9 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
       <div className={styles.nodeHeader}>
         <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
         <div className={styles.titleCell}>
-          <h2 className={styles.nodeTitle}>{title}</h2>
+          <h2 className={styles.nodeTitle} title={title}>
+            {title}
+          </h2>
           {description ? <HelpIcon label={title}>{description}</HelpIcon> : null}
         </div>
         {kindUnlisted ? <span className={styles.warningBadge}>Not offered here</span> : null}
@@ -68,62 +71,26 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
         const list = (
           <ul className={`${styles.ports} nopan`} data-missing={data.missingResult}>
             {segment.rows.map((row) => {
-              const named = (
-                <>
-                  <span className={styles.portLabel}>{row.label}</span>
-                  {row.description ? (
-                    <HelpIcon label={row.label}>{row.description}</HelpIcon>
-                  ) : null}
-                  {row.value ? <span className={styles.portValue}>{row.value}</span> : null}
-                </>
-              )
-              const content = (
-                <>
-                  {row.onToggle ? (
-                    <button
-                      type='button'
-                      className={styles.rowToggle}
-                      aria-expanded={row.open}
-                      onClick={row.onToggle}
-                    >
-                      <ChevronRight
-                        size={16}
-                        className={styles.chevron}
-                        data-open={row.open || undefined}
-                        aria-hidden='true'
-                      />
-                      {named}
-                    </button>
-                  ) : (
-                    named
-                  )}
+              const line = (
+                <AuthoringCanvasRow
+                  label={row.label}
+                  help={row.description}
+                  summary={row.value}
+                  missing={row.missing}
+                  removeLabel={[row.label, row.value].filter(Boolean).join(', ')}
+                  onRemove={row.onRemove}
+                  branch={row.onToggle && { open: Boolean(row.open), onToggle: row.onToggle }}
+                  add={row.control}
+                >
                   {row.unlisted ? (
                     <span className={styles.warningBadge}>Not offered here</span>
                   ) : null}
-                  {row.missing ? (
-                    <RequiredNote failed={row.missing === 'failed'} label={row.label} />
-                  ) : null}
-                  {row.control}
-                  {row.onRemove ? (
-                    <ActionIcon
-                      type='button'
-                      variant='subtle'
-                      color='gray'
-                      aria-label={`Remove ${[row.label, row.value].filter(Boolean).join(', ')}`}
-                      onClick={row.onRemove}
-                    >
-                      <Trash2 size={16} aria-hidden='true' />
-                    </ActionIcon>
-                  ) : null}
-                </>
+                </AuthoringCanvasRow>
               )
               return (
                 <li
                   key={row.place?.itemId ?? row.id}
                   className={styles.port}
-                  data-arranged={segment.arranged || undefined}
-                  data-entry={row.onToggle ? true : undefined}
-                  data-missing={row.missing}
                   data-row-fields={row.fieldNames.join(' ')}
                 >
                   {segment.arranged && row.place ? (
@@ -133,10 +100,10 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
                       index={row.place.index}
                       label={row.label}
                     >
-                      <div className={styles.arrangedRow}>{content}</div>
+                      {line}
                     </ManualCollectionOrderingRow>
                   ) : (
-                    content
+                    line
                   )}
                   <Handle
                     className={styles.handle}

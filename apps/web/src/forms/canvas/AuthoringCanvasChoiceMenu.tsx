@@ -1,5 +1,5 @@
 import { Menu } from '@mantine/core'
-import { ChevronDown, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import * as selectStyles from '#ui/primitives/Select/Select.css'
 import type { CanvasField } from './authoringCanvasModel'
 import * as styles from './AuthoringCanvas.css'
@@ -24,15 +24,10 @@ export function AuthoringCanvasChoiceMenu({
         <button
           type='button'
           className={styles.addButton}
-          data-quiet={chosen ? true : undefined}
           aria-label={`${chosen ? 'Change' : 'Choose'} ${node.label}`}
           disabled={disabled}
         >
-          {chosen ? (
-            <ChevronDown size={16} aria-hidden='true' />
-          ) : (
-            <Plus size={16} aria-hidden='true' />
-          )}
+          <Plus size={16} aria-hidden='true' />
         </button>
       </Menu.Target>
       <Menu.Dropdown>

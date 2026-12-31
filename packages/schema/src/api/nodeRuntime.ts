@@ -329,6 +329,7 @@ const nodeRuntimeObjectAuthoringDtoSchema = lazySchema(() =>
     appearance: z.optional(nodeRuntimeGroupAppearanceDtoSchema),
     emptyLabel: z.optional(z.string().check(z.minLength(1))),
     summaryPattern: z.optional(z.string().check(z.minLength(1))),
+    inPlace: z.optional(z.literal(true)),
     part: z.optional(nodeRuntimePartAuthoringDtoSchema),
     apart: z.optional(z.literal(true))
   })
@@ -431,6 +432,7 @@ export const nodeRuntimeSectionDtoSchema = lazySchema(() =>
   z.strictObject({
     id: z.string(),
     label: z.string(),
+    description: z.optional(z.string()),
     order: z.number(),
     nodes: z.array(nodeRuntimeNodeDtoSchema)
   })

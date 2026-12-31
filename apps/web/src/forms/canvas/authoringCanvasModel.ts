@@ -60,6 +60,8 @@ export type CanvasBlock = {
   fields: readonly CanvasField[]
   /** Present on a merged map the author may take away again. */
   removal?: { fieldName: string; label: string }
+  /** The group these fields belong to, when the box keeps them behind that group's row. */
+  fold?: CanvasField
 }
 
 /** A line on a node that other nodes connect to. */
@@ -82,8 +84,11 @@ export type CanvasRow = {
   slot?: CanvasSlot
   /** A choice that opens its own node. */
   choice?: CanvasField
-  /** An entry whose definition is a node of its own, which the row opens and closes. */
-  toggle?: { fieldName: string; open: boolean }
+  /**
+   * Present on a row that shows and hides the boxes it leads to. `holds` names those boxes when
+   * the row is not itself the field they are read from.
+   */
+  toggle?: { fieldName: string; open: boolean; holds?: readonly string[] }
   /** Present on an entry's row, so it can be removed while closed. */
   removal?: CanvasRemoval
   /** Present on a row of effects: one result, such as a failed save, or a list of blocks. */
@@ -267,8 +272,9 @@ export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: strin
   return closed[0]
 }
 
-const holdsClosed = (row: Pick<CanvasRow, 'toggle'>, fieldName: string) =>
-  row.toggle?.open === false && isSameOrInside(fieldName, row.toggle.fieldName)
+const holdsClosed = ({ toggle }: Pick<CanvasRow, 'toggle'>, fieldName: string) =>
+  toggle?.open === false &&
+  [toggle.fieldName, ...(toggle.holds ?? [])].some((held) => isSameOrInside(fieldName, held))
 
 /** The list every result row of a node draws from, which any one result satisfies. */
 export function sharedResultList(rows: readonly CanvasRow[]): string | undefined {

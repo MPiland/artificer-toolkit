@@ -83,7 +83,8 @@ export const node = style({
       backgroundColor: foundationVars.color.authoring.panel,
       transition: `border-color ${foundationVars.motion.fast} ease-out`,
       selectors: {
-        ...focusRing,
+        // The box is only focused by selecting it, which its border already shows.
+        '&:focus-visible': { outline: 'none' },
         // Describes the node above it: lighter than the nodes that say what happens.
         '&[data-detail]': {
           borderStyle: 'dashed',
@@ -93,8 +94,8 @@ export const node = style({
         '&[data-selected]': {
           borderColor: foundationVars.color.accent.solid
         },
-        // A heavier edge that moves nothing and leaves the focus ring alone.
-        '&[data-selected]:not(:focus-visible)': {
+        // A heavier edge that moves nothing.
+        '&[data-selected], &[data-selected]:focus-visible': {
           outline: `1px solid ${foundationVars.color.accent.solid}`,
           outlineOffset: -2
         }
@@ -136,7 +137,9 @@ export const nodeTitle = style({
       fontSize: foundationVars.typography.body.fontSize,
       fontWeight: foundationVars.fontWeight.bold,
       lineHeight: 1.4,
-      overflowWrap: 'anywhere'
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap'
     }
   }
 })
@@ -175,6 +178,7 @@ export const warningBadge = style({
 export const removeAction = style({
   '@layer': {
     [app]: {
+      flexShrink: 0,
       opacity: 0,
       selectors: {
         [`${node}:hover &, ${node}:focus-within &, ${node}[data-selected] &`]: { opacity: 1 }
@@ -189,9 +193,6 @@ export const nodeBody = style({
     [app]: {
       display: 'flex',
       flexDirection: 'column',
-      gap: foundationVars.space[2],
-      padding: foundationVars.space[3],
-      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
       cursor: 'default',
       selectors: { '&:empty': { display: 'none' } }
     }
@@ -202,6 +203,7 @@ export const nodeStatus = style({
   '@layer': {
     [app]: {
       margin: 0,
+      padding: foundationVars.space[3],
       fontSize: foundationVars.typography.bodySm.fontSize,
       color: foundationVars.color.text.secondary
     }
@@ -220,67 +222,95 @@ export const nodeProblem = style({
   }
 })
 
+/** The fields typed or chosen in, the only things on a box that look like inputs. */
 export const block = style({
   '@layer': {
     [app]: {
       display: 'flex',
       flexDirection: 'column',
+      alignItems: 'flex-start',
       gap: foundationVars.space[2],
+      padding: foundationVars.space[3],
+      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
       selectors: { '&:empty': { display: 'none' } }
     }
   }
 })
 
-export const fieldRow = style({
+/**
+ * One line of a box, the same wherever it is drawn: name, help, what it holds, bin, and at the right
+ * the one control that says what the line does.
+ */
+export const row = style({
   '@layer': {
     [app]: {
       position: 'relative',
-      display: 'grid',
-      gridTemplateColumns: 'minmax(0, auto) minmax(0, 1fr) auto',
+      display: 'flex',
       alignItems: 'center',
       gap: foundationVars.space[2],
       inlineSize: '100%',
+      boxSizing: 'border-box',
       minBlockSize: '2.5rem',
-      padding: `${foundationVars.space[1]} ${foundationVars.space[2]}`,
-      border: `1px solid ${foundationVars.color.authoring.fieldBorder}`,
-      borderRadius: foundationVars.radius.md,
-      backgroundColor: foundationVars.color.authoring.field,
-      color: foundationVars.color.text.primary,
-      font: 'inherit',
+      paddingInline: `${foundationVars.space[3]} ${foundationVars.space[2]}`,
+      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
       fontSize: foundationVars.typography.bodySm.fontSize,
-      textAlign: 'start',
-      cursor: 'pointer',
       selectors: {
-        ...focusRing,
-        '&:hover': { borderColor: foundationVars.color.border.strong },
-        '&[data-missing]': { borderStyle: 'dashed' },
-        '&[data-missing="to-fill"]': { borderColor: foundationVars.color.accent.solid },
-        '&[data-missing="failed"]': { borderColor: foundationVars.color.status.danger },
-        '&:disabled': { cursor: 'default', opacity: 0.6 }
+        // Clear of the round controls on the box's border, and of the + set just inside one.
+        '&[data-borders="one"]': { paddingInlineEnd: '1.5rem' },
+        '&[data-borders="both"]': { paddingInlineEnd: '3.75rem' }
       }
     }
   }
 })
 
-export const fieldRowLabel = style({
+export const rowLabel = style({
   '@layer': {
-    [app]: { color: foundationVars.color.text.secondary }
+    [app]: {
+      flexShrink: 0,
+      maxInlineSize: '60%',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap'
+    }
   }
 })
 
-export const fieldRowValue = style({
+export const rowSummary = style({
   '@layer': {
     [app]: {
-      // Two lines before a summary is cut, so that the names in it can be read.
-      display: '-webkit-box',
-      WebkitBoxOrient: 'vertical',
-      WebkitLineClamp: 2,
+      flex: 1,
+      minInlineSize: 0,
       overflow: 'hidden',
-      overflowWrap: 'anywhere',
-      textAlign: 'end',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      color: foundationVars.color.text.secondary
+    }
+  }
+})
+
+/** Kept away from the caret, so that opening a row is never a slip from removing it. */
+export const rowRemove = style({
+  '@layer': { [app]: { flexShrink: 0, marginInlineEnd: foundationVars.space[3] } }
+})
+
+export const rowCaret = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      flexShrink: 0,
+      placeItems: 'center',
+      inlineSize: '1.75rem',
+      blockSize: '1.75rem',
+      padding: 0,
+      border: 0,
+      borderRadius: foundationVars.radius.md,
+      background: 'transparent',
+      color: foundationVars.color.text.secondary,
+      cursor: 'pointer',
       selectors: {
-        [`${fieldRow}[data-missing="to-fill"] &`]: { color: foundationVars.color.text.accent },
-        [`${fieldRow}[data-missing="failed"] &`]: { color: foundationVars.color.status.danger }
+        ...focusRing,
+        '&:hover': { color: foundationVars.color.text.primary },
+        '&:disabled': { cursor: 'default', opacity: 0.5 }
       }
     }
   }
@@ -296,23 +326,12 @@ export const chevron = style({
   }
 })
 
-export const openField = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'flex-start',
-      gap: foundationVars.space[2],
-      paddingBlock: foundationVars.space[3]
-    }
-  }
-})
-
 export const linkAction = style({
   '@layer': {
     [app]: {
       alignSelf: 'flex-start',
       minBlockSize: '2rem',
+      marginInline: foundationVars.space[2],
       padding: `0 ${foundationVars.space[1]}`,
       border: 0,
       borderRadius: foundationVars.radius.sm,
@@ -353,25 +372,47 @@ export const addButton = style({
           backgroundColor: foundationVars.color.accent.solid,
           color: foundationVars.color.accent.contrast
         },
-        // The line leaves from the connector, so another one is offered just inside the node.
-        '&[data-quiet]': {
-          insetInlineEnd: foundationVars.space[3],
-          inlineSize: 24,
-          blockSize: 24,
-          borderColor: foundationVars.color.authoring.fieldBorder,
-          color: foundationVars.color.text.secondary
-        },
         '&:disabled': { cursor: 'default', opacity: 0.5 }
       }
     }
   }
 })
 
-export const openGroup = style([
-  openField,
-  // Rows in a group fill it like the box's own, which also keeps their help icons off their values.
-  { '@layer': { [app]: { alignItems: 'stretch', paddingInline: foundationVars.space[2] } } }
+/** Shows and hides the boxes a row leads to: outlined while hidden, filled while they show. */
+export const branchButton = style([
+  addButton,
+  {
+    '@layer': {
+      [app]: {
+        borderColor: foundationVars.color.accent.tertiarySolid,
+        color: foundationVars.color.accent.tertiarySolid,
+        selectors: {
+          '&:hover, &[data-open]': {
+            backgroundColor: foundationVars.color.accent.tertiarySolid,
+            color: foundationVars.color.authoring.canvas
+          }
+        }
+      }
+    }
+  }
 ])
+
+// Beside a row's branch button, the + stands just inside the border, clear of it.
+globalStyle(`.${row}[data-borders="both"] .${addButton}:not(.${branchButton})`, {
+  '@layer': { [app]: { insetInlineEnd: 22 } }
+})
+
+/** What an open row shows under itself, set in from the row that opened it. */
+export const openGroup = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flexDirection: 'column',
+      paddingInlineStart: foundationVars.space[3],
+      selectors: { '&:empty': { display: 'none' } }
+    }
+  }
+})
 
 export const ports = style({
   '@layer': {
@@ -380,43 +421,13 @@ export const ports = style({
       margin: 0,
       padding: 0,
       listStyle: 'none',
-      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
       cursor: 'default'
     }
   }
 })
 
 export const port = style({
-  '@layer': {
-    [app]: {
-      position: 'relative',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      gap: foundationVars.space[2],
-      minBlockSize: '2.5rem',
-      paddingInline: `${foundationVars.space[3]} 2.75rem`,
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      selectors: {
-        '& + &': { borderBlockStart: `1px solid ${foundationVars.color.authoring.border}` }
-      }
-    }
-  }
-})
-
-/** A dragged row's handle takes the row's leading padding, and its content still ends at the line. */
-globalStyle(`${port}[data-arranged]`, { paddingInlineStart: 0 })
-globalStyle(`${port}[data-arranged] > *`, { flex: 1, alignItems: 'center' })
-
-export const arrangedRow = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      gap: foundationVars.space[2]
-    }
-  }
+  '@layer': { [app]: { position: 'relative' } }
 })
 
 /** The dragged row is drawn outside the canvas, so its contents are scaled as the canvas is. */
@@ -435,12 +446,21 @@ globalStyle(`${canvas} [data-dnd-placeholder]::after`, {
   borderRadius: foundationVars.radius.sm
 })
 
-// An arranged row reads as one line: handle, chevron, name, action and bin, closely set. The handle
-// column follows its content, so the dragged copy, drawn at the view's scale, keeps the same shape.
+// An arranged row reads as one line: handle, name, summary, bin and caret. The handle column follows
+// its content, so the dragged copy, drawn at the view's scale, keeps the same shape.
 globalStyle(`${canvas} ${manualOrderingRow}`, {
   '@layer': {
-    [app]: { gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 0, alignItems: 'center' }
+    [app]: {
+      gridTemplateColumns: 'auto minmax(0, 1fr)',
+      gap: 0,
+      alignItems: 'center',
+      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`
+    }
   }
+})
+// The handle takes the row's leading room, and the line above belongs to the two of them.
+globalStyle(`${canvas} ${manualOrderingRow} ${row}`, {
+  '@layer': { [app]: { paddingInlineStart: 0, borderBlockStart: 0 } }
 })
 
 globalStyle(`${canvas} ${manualOrderingHandle}`, {
@@ -457,51 +477,6 @@ globalStyle(`${canvas} ${collectionItem}`, {
 
 globalStyle(`${canvas} ${manualOrderingRow} ${collectionItem}`, {
   '@layer': { [app]: { paddingInlineStart: 0 } }
-})
-
-/** An entry's row: the whole name opens it, so the target is the row and not only the chevron. */
-export const rowToggle = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      flex: 1,
-      alignItems: 'center',
-      gap: foundationVars.space[2],
-      minInlineSize: 0,
-      minBlockSize: '2.5rem',
-      padding: 0,
-      border: 0,
-      background: 'none',
-      color: 'inherit',
-      font: 'inherit',
-      textAlign: 'start',
-      cursor: 'pointer',
-      selectors: focusRing
-    }
-  }
-})
-export const portLabel = style({
-  '@layer': {
-    [app]: {
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
-      // An entry's name is what finds it, so its summary gives way first.
-      selectors: { [`${rowToggle} &`]: { flexShrink: 0, maxInlineSize: '75%' } }
-    }
-  }
-})
-
-export const portValue = style({
-  '@layer': {
-    [app]: {
-      overflow: 'hidden',
-      marginInlineStart: 'auto',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
-      color: foundationVars.color.text.secondary
-    }
-  }
 })
 
 export const menuOptions = style({
@@ -656,7 +631,7 @@ globalStyle(
 )
 
 // The connector rows and the ask for any one result draw their border inside themselves.
-globalStyle(`.${port}[data-missing]::before, .${ports}[data-missing]::before`, {
+globalStyle(`.${row}[data-missing]::before, .${ports}[data-missing]::before`, {
   '@layer': {
     [app]: {
       content: '""',
@@ -668,7 +643,7 @@ globalStyle(`.${port}[data-missing]::before, .${ports}[data-missing]::before`, {
     }
   }
 })
-globalStyle(`.${port}[data-missing="failed"]::before, .${ports}[data-missing="failed"]::before`, {
+globalStyle(`.${row}[data-missing="failed"]::before, .${ports}[data-missing="failed"]::before`, {
   '@layer': { [app]: { borderColor: foundationVars.color.status.danger } }
 })
 
@@ -694,7 +669,7 @@ globalStyle(`${canvas} [data-required-note]`, {
 globalStyle(`${canvas} ${mark('failed')}`, {
   '@layer': { [app]: { color: foundationVars.color.status.danger } }
 })
-globalStyle(`.${port} > [data-required-note], .${ports} > li > [data-required-note]`, {
+globalStyle(`.${row} > [data-required-note], .${ports} > li > [data-required-note]`, {
   '@layer': {
     [app]: { insetBlockEnd: foundationVars.space[1], insetInlineEnd: '2.25rem' }
   }

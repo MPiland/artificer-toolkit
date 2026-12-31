@@ -39,7 +39,6 @@ import {
   governedEffects,
   isShownSetting
 } from './authoringCanvasRecords'
-import { getFieldSection, isOwnList } from './canvasFieldGroups'
 import { summarizeAuthoringValue, summarizeFirstRow, summarizeRow } from './summarizeAuthoringValue'
 
 /** The node of the list of effects inside a record, through any lists of blocks on the way. */
@@ -248,16 +247,23 @@ export function buildAuthoringCanvasGraph({
         if (value === alone.value && (!Array.isArray(rows) || rows.length <= 1)) continue
       }
 
-      // An optional setting with a group of the node map's waits there until it holds something.
-      const waits =
-        node.kind === 'GROUP' &&
-        node.authoring.apart &&
-        !isNodePart(node) &&
-        !node.required &&
-        !isOwnList(node) &&
-        !hasContent(value) &&
-        getFieldSection(scope, node.id) !== undefined
-      if (node.kind === 'GROUP' && !waits && (node.authoring.apart || isNodePart(node))) {
+      const inPlace =
+        node.kind === 'GROUP' && node.groupKind === 'OBJECT' && Boolean(node.authoring.inPlace)
+      if (inPlace && node.kind === 'GROUP' && isRecord(value)) {
+        // Its fields stay on this box behind one row; only the lists inside it are drawn apart.
+        const held: Draft = { blocks: [], rows: [], kindUnlisted: false }
+        readPart(held, nodeId, depth, fieldName, node.childMapId, childContext, undefined, undefined)
+        const fold: CanvasField = {
+          fieldName,
+          node,
+          value,
+          hasContent: hasContent(value),
+          isQuiet: false,
+          opensDetail: false
+        }
+        draft.blocks.push(...held.blocks.map((block) => ({ ...block, fold })))
+        draft.rows.push(...held.rows)
+      } else if (node.kind === 'GROUP' && !inPlace && (node.authoring.apart || isNodePart(node))) {
         const apart = Boolean(node.authoring.apart)
         const child = { parentId: nodeId, parentRow: fieldName, depth: depth + 1 }
         const slot: CanvasSlot = {
@@ -508,7 +514,15 @@ export function buildAuthoringCanvasGraph({
                   description: select.node.description,
                   isDetail: true,
                   kindUnlisted: false,
-                  blocks: [{ fieldPathPrefix: prefix || undefined, scope, context, fields: held }],
+                  // The choice heads its own box, where it is changed like any other field.
+                  blocks: [
+                    {
+                      fieldPathPrefix: prefix || undefined,
+                      scope,
+                      context,
+                      fields: [select, ...held]
+                    }
+                  ],
                   rows: [],
                   removal: {
                     fieldName: select.fieldName,
@@ -1063,5 +1077,29 @@ export function buildAuthoringCanvasGraph({
     title: typeof label === 'string' && label.trim() ? label : rootKindLabel
   })
 
-  return nodes
+  // A row hides the boxes it leads to, except a list that is only ever shown whole.
+  const shut = new Set<string>()
+  const folded = nodes.map((node) => {
+    const rows = node.rows.map((row) => {
+      if (row.toggle) return row
+      const led = nodes.filter((next) => next.parentId === node.id && next.parentRow === row.id)
+      if (!led.length || led.every((next) => next.isList)) return row
+      const fieldName = `${node.id}>${row.id}`
+      const holds = led.map((next) => next.id)
+      const open = isOpen(fieldName, true) || holds.some((held) => expanded.has(getOpenKey(held)))
+      if (!open) shut.add(fieldName)
+      return { ...row, connected: open, toggle: { fieldName, open, holds } }
+    })
+    // What only adds a box comes after the rows that already lead to one; results keep their order.
+    const adds = (row: CanvasRow) =>
+      !row.toggle && !row.connected && !row.result && Boolean(row.slot ?? row.choice)
+    return { ...node, rows: [...rows.filter((row) => !adds(row)), ...rows.filter(adds)] }
+  })
+  const hidden = new Set<string>()
+  return folded.filter((node) => {
+    if (node.parentId === undefined) return true
+    const isHidden = hidden.has(node.parentId) || shut.has(`${node.parentId}>${node.parentRow}`)
+    if (isHidden) hidden.add(node.id)
+    return !isHidden
+  })
 }

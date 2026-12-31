@@ -156,6 +156,11 @@ export type NodeObjectAuthoringMeta = NodeAuthoringMeta & {
    * Used once every named field holds a value.
    */
   summaryPattern?: string
+  /**
+   * A tree client keeps the group's fields on the node that holds it, behind one row, and draws
+   * only the lists inside it apart.
+   */
+  inPlace?: true
 }
 
 /** Authoring semantics that apply only to array groups. */
@@ -229,6 +234,7 @@ export type ResolvedObjectAuthoringMeta = {
   appearance?: AuthoringGroupAppearance
   emptyLabel?: string
   summaryPattern?: string
+  inPlace?: true
   part?: AuthoringPartMeta
   /** Set by the resolver from the node maps; see `isDrawnApart`. */
   apart?: true
@@ -290,6 +296,7 @@ export function resolveObjectAuthoringMeta(
     ...(authoring?.summaryPattern === undefined
       ? {}
       : { summaryPattern: authoring.summaryPattern }),
+    ...(authoring?.inPlace === undefined ? {} : { inPlace: authoring.inPlace }),
     ...(mapAuthoring?.part === undefined ? {} : { part: mapAuthoring.part })
   }
 }
