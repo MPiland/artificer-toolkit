@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
@@ -21,10 +22,10 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
  * Equipment carrying spell effects, so the effect node map is what normalizes them; an item authors them
  * with no grip, as Caltrops does.
  */
-function equipmentWith(effects: EquipmentAuthored['effects']): EquipmentAuthored {
+function equipmentWith(effects: EffectAuthored[]): EquipmentAuthored {
   return {
     ...structuredClone(caltropsBagOf20),
-    effects: structuredClone(effects)?.map((effect) => ({ ...effect, grip: null }))
+    effects: structuredClone(effects).map((effect) => ({ ...effect, grip: null }))
   }
 }
 

@@ -23,11 +23,15 @@ import {
 const TARGET_ID = '00000000-0000-4000-8000-000000000011'
 const OCCURRENCE_ID = '00000000-0000-4000-8000-000000000012'
 
-function authoredEffect(spell: Pick<SpellAuthored, 'castingTime' | 'effects'>) {
-  const [effect] = spellEffectsAsCast(spell)
-  if (!effect) throw new Error('The spell has no effect.')
+function authoredEffect(source: { effects?: readonly object[] }) {
+  const [effect] = source.effects ?? []
+  if (!effect) throw new Error('The source has no effect.')
   return effect
 }
+
+/** A spell's Effects as they run: each casting effect holds the casting time's activation (D243). */
+const asCast = (spell: SpellAuthored) => ({ effects: spellEffectsAsCast(spell) })
+const mistyStepCast = asCast(mistyStep)
 
 function teleportFeature<Feature extends { label: string }>(creature: {
   features: readonly Feature[]
@@ -85,8 +89,8 @@ async function cast(effect: object) {
 
 describe('the in-Scene teleport allowance', () => {
   it.each([
-    ['Misty Step', mistyStep, { maxFeet: 30, destinationKind: 'VISIBLE' }],
-    ['Dimension Door', dimensionDoor, { maxFeet: 500, destinationKind: 'SPECIFIED_POINT' }],
+    ['Misty Step', mistyStepCast, { maxFeet: 30, destinationKind: 'VISIBLE' }],
+    ['Dimension Door', asCast(dimensionDoor), { maxFeet: 500, destinationKind: 'SPECIFIED_POINT' }],
     ['Balor Teleport', teleportFeature(balor), { maxFeet: 120, destinationKind: 'VISIBLE' }],
     ['Marilith Teleport', teleportFeature(marilith), { maxFeet: 120, destinationKind: 'VISIBLE' }]
   ])(
@@ -104,10 +108,10 @@ describe('the in-Scene teleport allowance', () => {
 
   it('is authored from core options: a custom Spell of a 15 foot visible teleport', async () => {
     const custom = {
-      ...authoredEffect(mistyStep),
+      ...authoredEffect(mistyStepCast),
       id: '00000000-0000-4000-8000-0000000009a0',
       invocation: {
-        ...(authoredEffect(mistyStep) as { invocation: object }).invocation,
+        ...(authoredEffect(mistyStepCast) as { invocation: object }).invocation,
         range: {
           id: '00000000-0000-4000-8000-0000000009a1',
           rangeKind: RANGE_KIND.DISTANCE,
@@ -132,7 +136,7 @@ describe('the in-Scene teleport allowance', () => {
   })
 
   it('still refuses teleports that are not a self teleport with a measured range', () => {
-    const effect = authoredEffect(mistyStep) as {
+    const effect = authoredEffect(mistyStepCast) as {
       invocation: { range: object }
       paths: { results: { outcomes: object[] }[] }[]
     }
