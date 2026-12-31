@@ -6608,8 +6608,16 @@
             {
               "id": "RULES-7.1",
               "text": "A hit can roll on a table (such as a random damage type), a character's spell or weapon attack can call for a follow-up save, and a save result can carry a target restriction.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/characterHitRollTables.test.ts",
+                "packages/rules-runtime/src/__tests__/characterHitSaveRiders.test.ts",
+                "packages/rules-runtime/src/__tests__/hitLastingResults.test.ts",
+                "packages/schema/src/__tests__/effect-schema-parsing.test.ts",
+                "Merged m968 (3c1d45867)",
+                "Merged m969 (2c075e84e)",
+                "Merged m970 (c212d6d0e)"
+              ],
               "origin": [
                 "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
               ]
@@ -6638,7 +6646,7 @@
           "tasks": [
             {
               "id": "RULES-7.T1",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-7.1"],
               "wsjf": {
                 "bv": 5,
@@ -6665,7 +6673,7 @@
         {
           "id": "RULES-8",
           "title": "A spell states its casting time once, as the book prints it",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -6718,7 +6726,7 @@
           "tasks": [
             {
               "id": "RULES-8.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-8.1", "RULES-8.2", "RULES-8.3"],
               "wsjf": {
                 "bv": 8,
