@@ -11,11 +11,17 @@ import * as styles from './AuthoringCanvas.css'
 const MOST_INDENTS = 6
 
 type OutlinePart = {
-  id: string
+  key: string
   depth: number
-  data: AuthoringCanvasNodeData
+  title: string
   /** What the row leading to the part says of it on the canvas. */
   summary?: string
+  /** The box and what it holds. Without them the line is a row whose boxes are not under it. */
+  id?: string
+  data?: AuthoringCanvasNodeData
+  /** Shows and hides what is under the line, in the state the canvas has it in. */
+  caret?: { open: boolean; onToggle: () => void }
+  onOpen: () => void
 }
 
 /**
@@ -25,7 +31,6 @@ type OutlinePart = {
 export function AuthoringCanvasOutline({
   label,
   onClose,
-  onOpen,
   onSheet,
   openId,
   parts,
@@ -33,7 +38,6 @@ export function AuthoringCanvasOutline({
 }: {
   label: string
   onClose: () => void
-  onOpen: (id: string) => void
   /** Told the sheet's element once it is drawn, and null when it goes. */
   onSheet: (sheet: HTMLElement | null) => void
   openId: string | undefined
@@ -41,7 +45,7 @@ export function AuthoringCanvasOutline({
   /** The part the list stands at once no sheet is open. */
   spot: string | undefined
 }) {
-  const open = parts.find((part) => part.id === openId)
+  const open = parts.flatMap(({ data, id }) => (data && id === openId ? [{ data, id }] : []))[0]
   const iconOf = ({ isRoot, kind }: AuthoringCanvasNodeData) =>
     isRoot ? ROOT_PART_ICON : getCanvasPartIcon(kind)
   const OpenIcon = open && iconOf(open.data)
@@ -55,14 +59,11 @@ export function AuthoringCanvasOutline({
   return (
     <div className={styles.outline}>
       <ul ref={list} className={styles.outlineList} aria-label={label}>
-        {parts.map(({ data, depth, id, summary }) => {
-          const { Icon, tone } = iconOf(data)
-          // One caret shows and hides everything the part's rows lead to.
-          const branches = data.rows.filter((row) => row.onToggle)
-          const isOpen = branches.some((row) => row.open)
+        {parts.map(({ caret, data, depth, id, key, onOpen, summary, title }) => {
+          const { Icon, tone } = data ? iconOf(data) : getCanvasPartIcon(undefined)
           return (
             <li
-              key={id}
+              key={key}
               style={{ paddingInlineStart: `${Math.min(depth, MOST_INDENTS) * 0.875}rem` }}
             >
               <div className={styles.outlineRow}>
@@ -71,32 +72,30 @@ export function AuthoringCanvasOutline({
                   className={styles.outlinePart}
                   aria-haspopup='dialog'
                   data-outline-part={id}
-                  onClick={() => onOpen(id)}
+                  onClick={onOpen}
                 >
                   <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
                   <span className={styles.outlineText}>
-                    <span className={styles.outlineTitle}>{data.title}</span>
-                    {data.problem || summary ? (
-                      <span className={styles.outlineSummary} data-problem={Boolean(data.problem)}>
-                        {data.problem ?? summary}
+                    <span className={styles.outlineTitle}>{title}</span>
+                    {data?.problem || summary ? (
+                      <span className={styles.outlineSummary} data-problem={Boolean(data?.problem)}>
+                        {data?.problem ?? summary}
                       </span>
                     ) : null}
                   </span>
                 </button>
-                {branches.length ? (
+                {caret ? (
                   <button
                     type='button'
                     className={styles.outlineCaret}
-                    aria-expanded={isOpen}
-                    aria-label={`${isOpen ? 'Hide' : 'Show'} what ${data.title} leads to`}
-                    onClick={() => {
-                      for (const row of branches) if (Boolean(row.open) === isOpen) row.onToggle?.()
-                    }}
+                    aria-expanded={caret.open}
+                    aria-label={`${caret.open ? 'Hide' : 'Show'} what ${title} leads to`}
+                    onClick={caret.onToggle}
                   >
                     <ChevronDown
                       size={18}
                       className={styles.chevron}
-                      data-open={isOpen || undefined}
+                      data-open={caret.open || undefined}
                       aria-hidden='true'
                     />
                   </button>

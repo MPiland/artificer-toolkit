@@ -3,19 +3,28 @@ import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/a
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { buildAuthoringCanvasGraph } from '../canvas/authoringCanvasGraph'
 import { getOpenKey } from '../canvas/authoringCanvasModel'
+import { listCanvasOutline } from '../canvas/listCanvasOutline'
 
 describe('which definitions the canvas starts open', () => {
   const featureAt = (name: string) =>
     `features[${adultBlackDragon.features.findIndex((feature) => feature.label === name)}]`
-  const ids = async (opened: readonly string[] = []) => {
+  const graphOf = async (expanded: ReadonlySet<string>) => {
     const values = structuredClone(adultBlackDragon) as unknown as Record<string, unknown>
     const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values })
-    return buildAuthoringCanvasGraph({
-      model,
-      values,
-      rootKindLabel: 'Creature',
-      expanded: new Set(opened.map(getOpenKey))
-    }).map((node) => node.id)
+    return buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Creature', expanded })
+  }
+  const ids = async (opened: readonly string[] = []) =>
+    (await graphOf(new Set(opened.map(getOpenKey)))).map((node) => node.id)
+  /** The phone's list under Features: each line's name, and whether it is a box that is shown. */
+  const underFeatures = async (opened: readonly string[]) => {
+    const expanded = new Set(opened.map(getOpenKey))
+    const outline = listCanvasOutline(await graphOf(expanded), expanded)
+    const from = outline.findIndex(({ node }) => node?.id === 'features')
+    const to = outline.findIndex(({ node }) => node?.id === 'proficiencies')
+    return outline.slice(from + 1, to).map(({ lead, node }) => ({
+      name: node?.title ?? lead?.row.label,
+      box: node?.id
+    }))
   }
 
   it('starts every definition of a list of several closed', async () => {
@@ -42,5 +51,26 @@ describe('which definitions the canvas starts open', () => {
       damage,
       `${damage}.bonuses[0]`
     ])
+  })
+
+  it('names the entries of a list on the phone only once the list is opened, each closed', async () => {
+    expect(await underFeatures([])).toEqual([])
+
+    // What opens the list opens no feature: each is a line in the state of its row on the canvas.
+    expect(await underFeatures(['features'])).toEqual(
+      adultBlackDragon.features.map((feature) => ({ name: feature.label, box: undefined }))
+    )
+  })
+
+  it('shows on the phone what the canvas shows under the one feature that is opened', async () => {
+    const claw = featureAt('Claw')
+    const chain = (await ids([claw])).filter((id) => id.startsWith(claw))
+
+    const lines = await underFeatures(['features', claw])
+
+    expect(lines.flatMap(({ box }) => box ?? [])).toEqual(chain)
+    expect(lines.filter(({ box }) => !box).map(({ name }) => name)).toEqual(
+      adultBlackDragon.features.flatMap(({ label }) => (label === 'Claw' ? [] : [label]))
+    )
   })
 })

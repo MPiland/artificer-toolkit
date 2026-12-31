@@ -38,7 +38,7 @@ import { withForm } from '../app-form/AppForm'
 import { useAuthoringSession } from '../layout/AuthoringFormContext'
 import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
 import { AuthoringCanvasOutline } from './AuthoringCanvasOutline'
-import { listCanvasOutline } from './listCanvasOutline'
+import { listCanvasOutline, listsCanvasEntries } from './listCanvasOutline'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
 import { moveAndRenumberCollectionRows } from '../rendering/collectionOrdering'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
@@ -521,16 +521,28 @@ const AuthoringCanvasTree = withForm({
       }
       setExpanded((current) => new Set([...current, ...keys]))
     }
-    const toggleRow = ({ fieldName, holds = [], open }: NonNullable<CanvasRow['toggle']>) => {
+    const flip = (
+      keys: Set<string>,
+      { fieldName, holds = [], open }: NonNullable<CanvasRow['toggle']>
+    ) => {
+      if (open) for (const held of [fieldName, ...holds]) keys.delete(getOpenKey(held))
+      else keys.delete(getShutKey(fieldName))
+      return keys.add(open ? getShutKey(fieldName) : getOpenKey(fieldName))
+    }
+    const toggleRow = (toggle: NonNullable<CanvasRow['toggle']>) => {
+      setExpanded((current) => flip(new Set(current), toggle))
+      // Brings the box that was just shown into view.
+      if (!toggle.open) setFocus({ nodeId: toggle.holds?.[0] ?? toggle.fieldName })
+    }
+    /** Names a list's entries in the outline, or takes them and what they show away again. */
+    const toggleEntries = (list: CanvasNode) =>
       setExpanded((current) => {
         const next = new Set(current)
-        if (open) for (const held of [fieldName, ...holds]) next.delete(getOpenKey(held))
-        else next.delete(getShutKey(fieldName))
-        return next.add(open ? getShutKey(fieldName) : getOpenKey(fieldName))
+        if (!listsCanvasEntries(list, current)) return next.add(getOpenKey(list.id))
+        next.delete(getOpenKey(list.id))
+        for (const { toggle } of list.rows) if (toggle?.open) flip(next, toggle)
+        return next
       })
-      // Brings the box that was just shown into view.
-      if (!open) setFocus({ nodeId: holds[0] ?? fieldName })
-    }
 
     const { validationIssues } = useAuthoringSession()
     // Publication refused the values: the first thing it named is brought into view.
@@ -907,24 +919,56 @@ const AuthoringCanvasTree = withForm({
               label={`${rootKindLabel} parts`}
               openId={selectedId}
               spot={outlineSpot}
-              onOpen={(id) => {
-                setTrail([])
-                setSelectedId(id)
-                setOutlineSpot(id)
-              }}
               onClose={() => {
                 setSelectedId(trail.at(-1))
                 setTrail(trail.slice(0, -1))
               }}
               onSheet={setSheet}
-              parts={listCanvasOutline(graph).map(({ depth, node }) => ({
-                id: node.id,
-                depth,
-                data: flowData.get(node.id)!,
-                summary: flowData
-                  .get(node.parentId ?? '')
-                  ?.rows.find((row) => row.id === node.parentRow)?.value
-              }))}
+              parts={listCanvasOutline(graph, expanded).map(({ depth, lead, node }) => {
+                const row =
+                  lead && flowData.get(lead.nodeId)?.rows.find(({ id }) => id === lead.row.id)
+                const toggle = lead?.row.toggle
+                const rowKey = lead ? `${lead.nodeId}>${lead.row.id}` : ''
+                const openSheet = (id: string) => {
+                  setTrail([])
+                  setSelectedId(id)
+                  setOutlineSpot(id)
+                }
+                // The caret is the round button of the row on the canvas, in the same state.
+                const caret = toggle && { open: toggle.open, onToggle: () => toggleRow(toggle) }
+                if (!node) {
+                  const [first, ...rest] = toggle?.holds ?? (toggle ? [toggle.fieldName] : [])
+                  return {
+                    key: rowKey,
+                    depth,
+                    title: lead?.row.label ?? '',
+                    summary: row?.value,
+                    caret,
+                    // A closed row that leads to one box opens it; another only shows its boxes.
+                    onOpen: () => {
+                      if (toggle) toggleRow(toggle)
+                      if (first !== undefined && !rest.length && !toggle?.open) openSheet(first)
+                    }
+                  }
+                }
+                return {
+                  key: toggle ? rowKey : node.id,
+                  id: node.id,
+                  depth,
+                  data: flowData.get(node.id)!,
+                  title: flowData.get(node.id)!.title,
+                  summary: row?.value,
+                  caret:
+                    caret ??
+                    (node.isList && node.rows.some((entry) => entry.toggle)
+                      ? {
+                          open: listsCanvasEntries(node, expanded),
+                          onToggle: () => toggleEntries(node)
+                        }
+                      : undefined),
+                  onOpen: () => openSheet(node.id)
+                }
+              })}
             />
           ) : (
             <div className={styles.canvas} onKeyDown={deselectOnEscape}>
