@@ -41,9 +41,7 @@ describe('Authoring canvas summaries', () => {
     const legendary = adultBlackDragon.features.findIndex((feature) =>
       feature.label.startsWith('Legendary Resistance')
     )
-    expect(await read('creatureFeature', `features[${acidBreath}]`, 'charges')).toBe(
-      '1 use, Manual reset'
-    )
+    expect(await read('creatureFeature', `features[${acidBreath}]`, 'charges')).toBe('1 use')
     expect(await read('creatureFeature', `features[${legendary}]`, 'charges')).toBe(
       '3 uses, Long Rest reset'
     )
@@ -62,6 +60,13 @@ describe('Authoring canvas summaries', () => {
       'Blindsight 60 ft',
       'Darkvision 120 ft',
       'Sense'
+    ])
+    const speeds = graph.find((node) => node.id === 'speeds')!
+    expect(speeds.rows.map((row) => row.label)).toEqual([
+      'Walking Speed 40 ft',
+      'Flying Speed 80 ft',
+      'Swimming Speed 40 ft',
+      'Speed'
     ])
   })
 })

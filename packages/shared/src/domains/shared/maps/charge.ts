@@ -5,6 +5,7 @@ import {
   CHARGE_RESET_OPTIONS,
   SCALING_OPTIONS,
   CHARGE_LIMIT_KIND,
+  CHARGE_RESET_KIND,
   SOURCE_CHARGE_LIMIT_OPTION
 } from '#core'
 import { buildNodeMap, type ConditionIfExpr } from '#utils'
@@ -315,5 +316,5 @@ export const CHARGE_NODE_MAP = charges.define(
         })
       )
   },
-  { summaryPattern: '{amount:use}, {resetKind} reset' }
+  { summaryPattern: `{amount:use}[, {resetKind!${CHARGE_RESET_KIND.MANUAL}} reset]` }
 )

@@ -164,7 +164,15 @@ export type NodeObjectAuthoringMeta = NodeAuthoringMeta & {
   emptyLabel?: string
   /**
    * How the group reads back as one line, naming its fields in braces, such as "{dice} x {count}".
-   * "{amount:use}" counts in a unit: "1 use", "3 uses". Used once every named field holds a value.
+   * "{amount:use}" counts in a unit: "1 use", "3 uses". Used once every named field holds a value;
+   * a part in square brackets is left out instead, also while a field in it holds the value named
+   * after "!": "[, {resetKind!MANUAL} reset]".
+   * "{min..max}" reads two bounds as one range and needs only one of them: "1 to 8", "5 or higher",
+   * "4 or lower", or "3" where they are equal. Lines separated by "|" are tried in turn and the first
+   * that fits is used. On a list's rows a line fits only when it names every value set on the row,
+   * apart from quiet fields, the field that turns the row into its opposite, and the field its title
+   * is read from, so a line never hides a value. A line that starts with the row's title is read
+   * without it beside that title.
    * Without one the group reads by its map's own pattern.
    */
   summaryPattern?: string

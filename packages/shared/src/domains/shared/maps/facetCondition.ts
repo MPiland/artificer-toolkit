@@ -121,7 +121,17 @@ export function createFacetConditionNodeMap(
     {
       collection: {
         rowSummary: 'facet-condition'
-      }
+      },
+      // "Barbarian level 1 to 8", "Strength 13 or higher", "Enemy Near Target within 5 ft".
+      summaryPattern: [
+        '{classIds} level {min..max}',
+        '{abilities} {min..max}',
+        '{predicateCode} {min..max}',
+        '{predicateCode} within {feet} ft',
+        '{predicateCode} {minFeet} ft or more',
+        '{predicateCode} up to {maxFeet} ft',
+        '{predicateCode} up to {maxSpeedFraction} of speed'
+      ].join('|')
     }
   )
 }

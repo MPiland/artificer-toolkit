@@ -83,10 +83,16 @@ export function summarizeRow(
   title: string,
   itemLabel: string
 ): string {
-  const entries = summarizeEntries(list.childMapId, value, fieldName, model)
-  const written = list.authoring.collection.summaryPattern
-  const read = written && fillSummaryPattern(written, entries)
-  if (read) return title.includes(read) ? '' : read
+  const { entries, turn, isNegated, read } = readRow(list, value, fieldName, model, title)
+  if (read) {
+    // Beside its title a line does not say the title again.
+    const rest = title.includes(read)
+      ? ''
+      : read.startsWith(title)
+        ? read.slice(title.length).trim()
+        : read
+    return isNegated && rest ? `not ${rest}` : rest
+  }
 
   const said = entries.filter(
     ({ node }) =>
@@ -98,13 +104,6 @@ export function summarizeRow(
   const picked = said.filter(({ node }) =>
     node.kind === 'INPUT' ? node.type === 'SELECT_MULTI' : node.groupKind === 'ARRAY'
   )
-  // A choice that can turn the entry into its opposite makes it a rule, read whole.
-  const turn = said.find(({ node }) => node.kind === 'INPUT' && node.authoring.negates)?.node
-  const isNegated =
-    turn?.kind === 'INPUT' &&
-    isRecord(value) &&
-    getAuthoringFieldValue(value, toAuthoringFieldName(undefined, turn.path)) ===
-      turn.authoring.negates
   const isUnnamed = title.startsWith(itemLabel)
   const text = (
     turn ? said.filter(({ node }) => node !== turn) : picked.length ? picked : isUnnamed ? said : []
@@ -119,6 +118,40 @@ export function summarizeRow(
     .slice(0, turn ? NAMED_IN_RULE : NAMED_IN_SUMMARY)
     .join(', ')
   return isNegated ? `not ${text}`.trim() : text
+}
+
+/**
+ * A list entry's values, whether it is turned into its opposite, and its line where the list's own
+ * pattern reads it whole.
+ */
+function readRow(
+  list: NodeRuntimeArrayGroupNodeDto,
+  value: unknown,
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto,
+  title: string
+) {
+  const entries = summarizeEntries(list.childMapId, value, fieldName, model)
+  // A choice that can turn the entry into its opposite makes it a rule, read whole.
+  const turn = entries.find(({ node }) => node.kind === 'INPUT' && node.authoring.negates)?.node
+  const isNegated =
+    turn?.kind === 'INPUT' &&
+    isRecord(value) &&
+    getAuthoringFieldValue(value, toAuthoringFieldName(undefined, turn.path)) ===
+      turn.authoring.negates
+  const written = list.authoring.collection.summaryPattern
+  // The entry already conveys what is quiet, what turns it, and what its title is read from.
+  const read = written
+    ? fillSummaryPattern(
+        written,
+        entries,
+        entries.filter(
+          ({ node, text }) =>
+            !(node.kind === 'INPUT' && node.authoring.quiet) && node !== turn && text !== title
+        )
+      )
+    : ''
+  return { entries, turn, isNegated, read }
 }
 
 /**
@@ -156,6 +189,7 @@ function summarizeList(
   model: NodeRuntimeResolveResponseDto
 ): string {
   if (!rows.length) return ''
+  if (node.authoring.headed) return summarizeHeaded(node, rows, fieldName, model)
 
   const names = rows.slice(0, NAMED_IN_SUMMARY).flatMap((row, index) => {
     // The row's own label, without the level a list row shows beside it.
@@ -171,6 +205,59 @@ function summarizeList(
   // A list short enough to name in full needs no count.
   if (names.length === rows.length && rows.length <= NAMED_IN_SUMMARY) return names.join(', ')
   return `${rows.length}: ${names.join(', ')}${rows.length > NAMED_IN_SUMMARY ? '...' : ''}`
+}
+
+/**
+ * A list whose entries are headings reads by the rows under them, each with its values, joined the
+ * way the list joins its entries: "Creature Type: Undead, Fiend or Size: Large".
+ */
+function summarizeHeaded(
+  node: NodeRuntimeArrayGroupNodeDto,
+  rows: readonly unknown[],
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto
+): string {
+  return rows
+    .map((row, index) => {
+      const at = `${fieldName}[${index}]`
+      const scope = getResolvedAuthoringScope(model, node.childMapId, at)
+      return getScopeNodes(scope)
+        .flatMap((held) => {
+          if (held.kind !== 'GROUP' || held.groupKind !== 'ARRAY' || !isRecord(row)) return []
+          const heldName = toAuthoringFieldName(at, held.path)
+          const value = getAuthoringFieldValue(row, toAuthoringFieldName(undefined, held.path))
+          const list = Array.isArray(value) ? value : []
+          if (held.authoring.headed) return summarizeHeaded(held, list, heldName, model)
+          const { itemLabel } = getCollectionPresentation(held)
+          return list
+            .map((entry, entryIndex) => {
+              const entryName = `${heldName}[${entryIndex}]`
+              const title =
+                getCollectionRowName(
+                  held,
+                  entry,
+                  getResolvedAuthoringScope(model, held.childMapId, entryName)
+                ) ?? ''
+              // A line its pattern reads whole stands without a heading.
+              const { isNegated, read } = readRow(held, entry, entryName, model, title)
+              if (read) return isNegated ? `not ${read}` : read
+              const said = summarizeRow(held, entry, entryName, model, title, itemLabel)
+              return [title, said].filter(Boolean).join(': ')
+            })
+            .filter(Boolean)
+            .join(joinWord(held))
+        })
+        .filter(Boolean)
+        .join(', ')
+    })
+    .filter(Boolean)
+    .join(joinWord(node))
+}
+
+/** The word a list puts between its entries: "or" where one is enough, "and" where all are needed. */
+function joinWord(node: NodeRuntimeArrayGroupNodeDto): string {
+  const { join } = node.authoring.collection
+  return join ? ` ${join.toLowerCase()} ` : ', '
 }
 
 const isSingleValue = (node: NodeRuntimeNodeDto) =>
@@ -195,21 +282,58 @@ export function summarizeFirstRow(
     : ''
 }
 
-/** A group's authored line, or nothing while a field it names is blank. */
+/**
+ * A group's authored line, or nothing while a field it names is blank. A part in square brackets is
+ * left out instead while a field it names is blank, or holds the value named after its "!".
+ * "{min..max}" reads two bounds as one range and needs only one of them. Lines separated by "|" are
+ * tried in turn. A line that does not name every one of `mustName` is passed over, so that it never
+ * hides a value.
+ */
 function fillSummaryPattern(
   pattern: string,
-  entries: readonly { node: NodeRuntimeNodeDto; text: string }[]
+  entries: readonly SummarizedEntry[],
+  mustName: readonly SummarizedEntry[] = []
 ) {
-  const texts = new Map(entries.map(({ node, text }) => [node.path.join('.'), text]))
-  let isWhole = true
-  const filled = pattern.replace(/\{([\w.]+)(?::(\w+))?\}/g, (_, path: string, unit?: string) => {
-    const text = texts.get(path)
-    isWhole &&= Boolean(text)
-    if (!text || !unit) return text ?? ''
-    return `${text} ${text === '1' ? unit : pluralizeLabel(unit)}`
-  })
-  return isWhole ? filled : ''
+  const held = new Map(entries.map((entry) => [entry.node.path.join('.'), entry]))
+  for (const line of pattern.split('|')) {
+    const named = new Set<SummarizedEntry | undefined>()
+    let isWhole = true
+    const filled = line.split(/(\[[^\]]*\])/).map((part) => {
+      const isOptional = part.startsWith('[')
+      let isPartWhole = true
+      const text = (isOptional ? part.slice(1, -1) : part).replace(
+        /\{([\w.]+?)(?:\.\.([\w.]+))?(?::(\w+))?(?:!(\w+))?\}/g,
+        (_, path: string, upper?: string, unit?: string, unsaid?: string) => {
+          const entry = held.get(path)
+          named.add(entry)
+          let said = entry && String(entry.value) !== unsaid ? entry.text : ''
+          if (upper) {
+            const most = held.get(upper)
+            named.add(most)
+            said = readRange(said, most?.text ?? '')
+          }
+          isPartWhole &&= Boolean(said)
+          if (!said || !unit) return said
+          return `${said} ${said === '1' ? unit : pluralizeLabel(unit)}`
+        }
+      )
+      if (isOptional) return isPartWhole ? text : ''
+      isWhole &&= isPartWhole
+      return text
+    })
+    if (isWhole && mustName.every((entry) => named.has(entry))) return filled.join('')
+  }
+  return ''
 }
+
+/** Two bounds as one range: "1 to 8", "5 or higher", "4 or lower", or "3" where they are equal. */
+function readRange(least: string, most: string) {
+  if (!least) return most && `${most} or lower`
+  if (!most) return `${least} or higher`
+  return least === most ? least : `${least} to ${most}`
+}
+
+type SummarizedEntry = { node: NodeRuntimeNodeDto; text: string; value: unknown }
 
 /** A record's filled values as text, in reading order. */
 function summarizeEntries(
@@ -217,7 +341,7 @@ function summarizeEntries(
   value: unknown,
   fieldName: string,
   model: NodeRuntimeResolveResponseDto
-): { node: NodeRuntimeNodeDto; text: string }[] {
+): SummarizedEntry[] {
   if (!isRecord(value)) return []
 
   const nodes = getScopeNodes(getResolvedAuthoringScope(model, mapId, fieldName))
@@ -239,9 +363,10 @@ function summarizeEntries(
   return ordered.flatMap((node, index) => {
     const next = ordered[index + 1]
     const previous = ordered[index - 1]
+    const held = getAuthoringFieldValue(value, toAuthoringFieldName(undefined, node.path))
     const text = summarizeAuthoringValue(
       node,
-      getAuthoringFieldValue(value, toAuthoringFieldName(undefined, node.path)),
+      held,
       toAuthoringFieldName(fieldName, node.path),
       model,
       next?.kind === 'INPUT' && next.type === 'SELECT_SINGLE'
@@ -250,6 +375,6 @@ function summarizeEntries(
           ? 'amount'
           : undefined
     )
-    return text ? [{ node, text }] : []
+    return text ? [{ node, text, value: held }] : []
   })
 }
