@@ -275,7 +275,8 @@ export const row = style({
 export const rowLabel = style({
   '@layer': {
     [app]: {
-      flexShrink: 0,
+      // Gives way only when the row's controls would not fit beside it.
+      minInlineSize: 0,
       maxInlineSize: '60%',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
@@ -892,12 +893,21 @@ export const sheetDone = style({
 globalStyle(`${sheet} input, ${sheet} [role="combobox"], ${sheetActions} button`, {
   '@layer': { [app]: { minBlockSize: '2.75rem' } }
 })
-globalStyle(`${sheet} ${rowCaret}, ${sheet} ${rowRemove}, ${sheet} ${addButton}`, {
+globalStyle(`${sheet} ${rowCaret}, ${sheet} ${rowRemove}`, {
   '@layer': { [app]: { minInlineSize: '2.75rem', minBlockSize: '2.75rem' } }
 })
-// No box stands to the right of a sheet, so the round buttons sit in their row and not on the border.
+// No box stands to the right of a sheet, so the round buttons sit in their row, in one column with
+// the carets, and not on the border. They keep their size on the canvas and take a finger around it.
 globalStyle(`${sheet} ${addButton}`, {
-  '@layer': { [app]: { inset: 'auto', transform: 'none' } }
+  '@layer': {
+    [app]: { inset: 'auto', flexShrink: 0, marginInline: '0.5rem', transform: 'none' }
+  }
+})
+globalStyle(`${sheet} ${addButton}:not(${rowJump})::after`, {
+  '@layer': { [app]: { content: '""', position: 'absolute', inset: '-0.5rem' } }
+})
+globalStyle(`${sheet} ${row}`, {
+  '@layer': { [app]: { minBlockSize: '2.75rem', paddingInlineEnd: foundationVars.space[2] } }
 })
 // The whole row opens what it leads to; its other controls stay in reach above that.
 globalStyle(`${sheet} ${rowJump}::before`, {
