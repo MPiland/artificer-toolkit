@@ -80,12 +80,27 @@ export function summarizeRow(
   const picked = said.filter(({ node }) =>
     node.kind === 'INPUT' ? node.type === 'SELECT_MULTI' : node.groupKind === 'ARRAY'
   )
+  // A choice that can turn the entry into its opposite makes it a rule, read whole.
+  const turn = said.find(({ node }) => node.kind === 'INPUT' && node.authoring.negates)?.node
+  const isNegated =
+    turn?.kind === 'INPUT' &&
+    isRecord(value) &&
+    getAuthoringFieldValue(value, toAuthoringFieldName(undefined, turn.path)) ===
+      turn.authoring.negates
   const isUnnamed = title.startsWith(itemLabel)
-  return (picked.length ? picked : isUnnamed ? said : [])
-    .map(({ text }) => text)
-    .filter((text) => !title.includes(text))
-    .slice(0, NAMED_IN_SUMMARY)
+  const text = (
+    turn ? said.filter(({ node }) => node !== turn) : picked.length ? picked : isUnnamed ? said : []
+  )
+    .filter((entry) => !title.includes(entry.text))
+    // Among a rule's values only a bare number needs its field to say what it is.
+    .map((entry) =>
+      turn && entry.node.kind === 'INPUT' && entry.node.type === 'NUMBER'
+        ? nameValue(title, entry.node, entry.text)
+        : entry.text
+    )
+    .slice(0, turn ? NAMED_IN_RULE : NAMED_IN_SUMMARY)
     .join(', ')
+  return isNegated ? `not ${text}`.trim() : text
 }
 
 /**
@@ -113,6 +128,7 @@ const readOwnLabel = (value: unknown) =>
   isRecord(value) && typeof value.label === 'string' ? value.label.trim() : ''
 
 const NAMED_IN_SUMMARY = 2
+const NAMED_IN_RULE = 3
 
 /** How many rows a list holds, and what the first of them call themselves. */
 function summarizeList(

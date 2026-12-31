@@ -24,6 +24,10 @@ export type AuthoringCanvasNodeData = {
     missing?: 'to-fill' | 'failed'
     control: ReactNode
     place?: CanvasRow['place']
+    /** Starts an entry drawn on this box: its name, the word joining it to the one before. */
+    heading?: { label: string; join?: string; onRemove?: () => void }
+    /** The entry's own fields, drawn in place of the line. */
+    fields?: ReactNode
     /** Set on an entry whose definition the row opens and closes. */
     open?: boolean
     onToggle?: () => void

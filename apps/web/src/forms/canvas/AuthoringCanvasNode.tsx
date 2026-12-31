@@ -71,7 +71,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
         const list = (
           <ul className={`${styles.ports} nopan`} data-missing={data.missingResult}>
             {segment.rows.map((row) => {
-              const line = (
+              const line = row.fields ?? (
                 <AuthoringCanvasRow
                   label={row.label}
                   help={row.description}
@@ -93,6 +93,26 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
                   className={styles.port}
                   data-row-fields={row.fieldNames.join(' ')}
                 >
+                  {row.heading ? (
+                    <div className={styles.entryHeading} data-join={row.heading.join}>
+                      {row.heading.join ? (
+                        <span className={styles.entryJoin}>{row.heading.join}</span>
+                      ) : null}
+                      <h3 className={styles.entryTitle}>{row.heading.label}</h3>
+                      {row.heading.onRemove ? (
+                        <ActionIcon
+                          type='button'
+                          variant='subtle'
+                          color='gray'
+                          className={styles.rowRemove}
+                          aria-label={`Remove ${row.heading.label}`}
+                          onClick={row.heading.onRemove}
+                        >
+                          <Trash2 size={16} aria-hidden='true' />
+                        </ActionIcon>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {segment.arranged && row.place ? (
                     <ManualCollectionOrderingRow
                       disabled={!data.onMoveRow}

@@ -125,6 +125,11 @@ export type NodeAuthoringMeta = {
   exposure?: AuthoringExposure
   /** Bookkeeping that says nothing of what its entry is, so a summary of the entry leaves it out. */
   quiet?: true
+  /**
+   * On a choice: the value that turns its entry into the opposite of what the rest of it says. A
+   * summary of the entry then says "not" and what the entry holds, in place of the choice.
+   */
+  negates?: string
 }
 
 /** Optional responsive visual intent for a group heading and its container. */
@@ -172,6 +177,11 @@ export type NodeArrayAuthoringMeta = NodeAuthoringMeta & {
   collection?: Partial<NodeCollectionAuthoringMeta>
   /** A tree client gives the list a node of its own, listing its entries, off one row. */
   ownNode?: true
+  /**
+   * A tree client draws each entry on the box that holds the list, under a heading of its own,
+   * never as a box: the entry's fields first, then its rows.
+   */
+  headed?: true
 }
 
 /**
@@ -229,6 +239,7 @@ export type NodeMapAuthoringMeta = {
 export type ResolvedInputAuthoringMeta = {
   exposure: AuthoringExposure
   quiet?: true
+  negates?: string
 }
 
 export type ResolvedObjectAuthoringMeta = {
@@ -249,6 +260,7 @@ export type ResolvedArrayAuthoringMeta = {
   collection: NodeCollectionAuthoringMeta
   part?: AuthoringPartMeta
   ownNode?: true
+  headed?: true
   apart?: true
 }
 
@@ -269,7 +281,8 @@ export function resolveInputAuthoringMeta(
 ): ResolvedInputAuthoringMeta {
   return {
     exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,
-    ...(authoring?.quiet ? { quiet: true as const } : {})
+    ...(authoring?.quiet ? { quiet: true as const } : {}),
+    ...(authoring?.negates === undefined ? {} : { negates: authoring.negates })
   }
 }
 
@@ -358,6 +371,7 @@ export function resolveArrayAuthoringMeta(
     exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,
     ...(authoring?.appearance === undefined ? {} : { appearance: authoring.appearance }),
     ...(authoring?.ownNode === undefined ? {} : { ownNode: authoring.ownNode }),
+    ...(authoring?.headed === undefined ? {} : { headed: authoring.headed }),
     collection: {
       actions,
       ordering: collection?.ordering ?? { mode: 'derived' },

@@ -5,6 +5,7 @@ import type {
   PredicateConditionAuthored
 } from '#authored'
 import {
+  AUTHORING_CONSTRAINT,
   AUTHORING_CONSTRAINT_OPTIONS,
   AUTHORING_MODE_KIND_OPTIONS,
   RELATION_CODES,
@@ -81,7 +82,7 @@ export function createFacetConditionNodeMap(
                 }
               ]
             },
-            { order: 1, requiredIf: true }
+            { order: 1, requiredIf: true, authoring: { quiet: true } }
           )
         )
         .set(
@@ -93,7 +94,7 @@ export function createFacetConditionNodeMap(
               kind: 'INLINE_OPTIONS',
               options: AUTHORING_CONSTRAINT_OPTIONS
             },
-            { order: 2, requiredIf: true }
+            { order: 2, requiredIf: true, authoring: { negates: AUTHORING_CONSTRAINT.EXCLUDE } }
           )
         )
         .set(
@@ -109,6 +110,7 @@ export function createFacetConditionNodeMap(
               order: 3,
               hiddenBehavior: 'CLEAR',
               requiredIf: true,
+              authoring: { quiet: true },
               showIf: logic.or([isExists, logic.and([isPredicate, predicateUsesSelection])])
             }
           )

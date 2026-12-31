@@ -860,7 +860,7 @@ describe('effect schema parsing', () => {
   })
 
   it('lets a save result path carry restrictions that check only the creature making the save', () => {
-    const effect = (pathCode: string, subject: string, condition: Record<string, unknown>) =>
+    const parse = (pathCode: string, subject: string, condition: Record<string, unknown>) =>
       effectDtoSchema.safeParse({
         id: '00000000-0000-4000-8000-0000000000f4',
         order: 1,
@@ -912,7 +912,8 @@ describe('effect schema parsing', () => {
             }
           )
         ]
-      }).success
+      })
+    const effect = (...given: Parameters<typeof parse>) => parse(...given).success
     const size = {
       constraint: 'INCLUDE',
       predicateCode: 'CREATURE_SIZE',
@@ -931,6 +932,19 @@ describe('effect schema parsing', () => {
     expect(effect('ON_SAVE_FAIL', 'CREATURE', wounded)).toBe(true)
     expect(effect('ON_SAVE_FAIL', 'EQUIPMENT', rollMode)).toBe(false)
     expect(effect('ON_USE', 'CREATURE', size)).toBe(false)
+
+    // Each one the save cannot check is named where it sits.
+    const canAct = { constraint: 'INCLUDE', predicateCode: 'CAN_ACT' }
+    const refused = (subject: string) =>
+      parse('ON_SAVE_FAIL', subject, subject === 'CREATURE' ? canAct : rollMode)
+        .error?.issues.filter((issue) => issue.message.includes('A save result can check only'))
+        .map((issue) => [issue.path.join('.'), issue.message.split('. ')[1]])
+    expect(refused('CREATURE')).toEqual([
+      ['paths.0.restrictions.groups.0.contexts.0.conditions.0', 'It cannot check Can Act.']
+    ])
+    expect(refused('EQUIPMENT')).toEqual([
+      ['paths.0.restrictions.groups.0.contexts.0', 'It cannot check Equipment.']
+    ])
   })
 
   it('lets only an ON_HIT or ON_CRIT path carry a once-per-turn usage limit', () => {

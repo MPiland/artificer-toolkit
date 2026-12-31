@@ -6,6 +6,8 @@ import type {
 } from '@artificer-toolkit/shared/authored'
 import { repeatedFixedPaths, resolvePathResults } from '@artificer-toolkit/shared/compilers'
 import {
+  NODE_SUBJECT_OPTIONS,
+  PREDICATE_OPTIONS,
   SAVE_TARGET_PREDICATE_CODES,
   WEAPON_ATTACK_TRIGGER_CODES
 } from '@artificer-toolkit/shared/core'
@@ -308,20 +310,44 @@ function checkPathRestrictions(
     effect.invocation.kind === 'ACTION' && effect.invocation.triggerCode === 'ACTIVATED'
   effect.paths.forEach((path, index) => {
     if (path.pathCode === 'ON_HIT' || path.pathCode === 'ON_CRIT') return
-    const checksOnlySaveTarget =
-      (path.pathCode === 'ON_SAVE_FAIL' || path.pathCode === 'ON_SAVE_SUCCESS') &&
-      path.restrictions?.groups.every((group) =>
-        group.contexts.every(
-          (facetContext) =>
-            facetContext.subject === 'CREATURE' &&
-            (facetContext.conditions ?? []).every(
-              (condition) =>
-                condition.kind === 'PREDICATE' &&
-                SAVE_TARGET_PREDICATE_CODES.includes(condition.predicateCode)
+    if (path.pathCode === 'ON_SAVE_FAIL' || path.pathCode === 'ON_SAVE_SUCCESS') {
+      // Each one the save cannot check is named where it sits, so an author can find it.
+      path.restrictions?.groups.forEach((group, groupIndex) =>
+        group.contexts.forEach((facetContext, contextIndex) => {
+          const at = [
+            'paths',
+            index,
+            'restrictions',
+            'groups',
+            groupIndex,
+            'contexts',
+            contextIndex
+          ]
+          const refuse = (issuePath: (string | number)[], label: string | undefined) =>
+            context.addIssue({
+              code: 'custom',
+              path: issuePath,
+              message: `A save result can check only its target's creature type, size or hit points. It cannot check ${label ?? 'this'}.`
+            })
+          if (facetContext.subject !== 'CREATURE') {
+            refuse(
+              at,
+              NODE_SUBJECT_OPTIONS.find((option) => option.code === facetContext.subject)?.label
             )
-        )
+            return
+          }
+          facetContext.conditions?.forEach((condition, conditionIndex) => {
+            if (condition.kind !== 'PREDICATE')
+              refuse([...at, 'conditions', conditionIndex], 'a relation')
+            else if (!SAVE_TARGET_PREDICATE_CODES.includes(condition.predicateCode))
+              refuse(
+                [...at, 'conditions', conditionIndex],
+                PREDICATE_OPTIONS.find((option) => option.code === condition.predicateCode)?.label
+              )
+          })
+        })
       )
-    if (path.restrictions && !(activated && path.pathCode === 'ON_USE') && !checksOnlySaveTarget)
+    } else if (path.restrictions && !(activated && path.pathCode === 'ON_USE'))
       context.addIssue({
         code: 'custom',
         path: ['paths', index, 'restrictions'],

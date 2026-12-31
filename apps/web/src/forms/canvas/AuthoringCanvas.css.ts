@@ -430,6 +430,47 @@ export const port = style({
   '@layer': { [app]: { position: 'relative' } }
 })
 
+/** The name of an entry drawn on the box that holds its list, over the entry's rows. */
+export const entryHeading = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      minBlockSize: '2.5rem',
+      paddingInlineStart: foundationVars.space[3],
+      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
+      background: foundationVars.color.authoring.canvas
+    }
+  }
+})
+
+/** The word between two entries: any one of them, or all of them. */
+export const entryJoin = style({
+  '@layer': {
+    [app]: {
+      flexBasis: '100%',
+      paddingBlockStart: foundationVars.space[2],
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      fontStyle: 'italic',
+      color: foundationVars.color.text.secondary
+    }
+  }
+})
+
+export const entryTitle = style({
+  '@layer': {
+    [app]: {
+      flex: 1,
+      minInlineSize: 0,
+      margin: 0,
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      fontWeight: foundationVars.fontWeight.bold
+    }
+  }
+})
+
 /** The dragged row is drawn outside the canvas, so its contents are scaled as the canvas is. */
 globalStyle(`${canvas} [data-dnd-dragging]:not([data-dnd-placeholder]) > *`, {
   zoom: 'var(--canvas-zoom)'

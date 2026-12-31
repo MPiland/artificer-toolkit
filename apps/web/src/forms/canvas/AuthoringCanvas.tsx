@@ -17,6 +17,7 @@ import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/ap
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { fetchNodeRuntimeResolve, getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
+import { useAuthoringSession } from '../layout/AuthoringFormContext'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
 import { moveAndRenumberCollectionRows } from '../rendering/collectionOrdering'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
@@ -24,7 +25,11 @@ import { ShortRows } from '../rendering/shortRows'
 import { StructuralChangeConfirmationModal } from '../rendering/StructuralChangeConfirmationModal'
 import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
 import { useStructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
-import { getAuthoringFieldValue, setAuthoringFieldValue } from '../utils/pathUtils'
+import {
+  getAuthoringFieldValue,
+  setAuthoringFieldValue,
+  toAuthoringFieldName
+} from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
 import {
   findMissingRequiredFields,
@@ -38,6 +43,7 @@ import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
 import {
   attachCanvasPart,
   findRepeatedRecord,
+  locateRefusedBox,
   isMergedPart,
   isSameOrInside,
   locateCanvasField,
@@ -401,6 +407,25 @@ export const AuthoringCanvas = withForm({
       if (!open) setFocus({ nodeId: holds[0] ?? fieldName })
     }
 
+    const { validationIssues } = useAuthoringSession()
+    // Publication refused the values: the first thing it named is brought into view.
+    useEffect(() => {
+      const [issue] = validationIssues
+      if (!issue) return
+      const whole = buildAuthoringCanvasGraph({
+        model,
+        openAll: true,
+        recordModels,
+        rootKindLabel,
+        values
+      })
+      const box = locateRefusedBox(whole, toAuthoringFieldName(undefined, issue.path))
+      if (!box) return
+      reveal(whole, [box.id])
+      setSelectedId(box.id)
+      setFocus({ nodeId: box.id })
+    }, [validationIssues])
+
     // Fields that are not on screen have no validators, so the node map itself says what is missing.
     const activate = async () => {
       setIsBusy(true)
@@ -472,6 +497,14 @@ export const AuthoringCanvas = withForm({
     }
     // Read from the live values, so the message leaves as soon as the two differ.
     const repeated = asksRepeated ? findRepeatedRecord(graph, values) : undefined
+    const refusals = new Map(
+      validationIssues
+        .flatMap((issue) => {
+          const box = locateRefusedBox(graph, toAuthoringFieldName(undefined, issue.path))
+          return box ? [[box.id, issue.message] as const] : []
+        })
+        .reverse()
+    )
     const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => {
       const nodeRemoval = node.removal
       // A box asks for its empty fields once the author has moved on past it, or tried to activate.
@@ -483,7 +516,32 @@ export const AuthoringCanvas = withForm({
       )
       const hasOpenField =
         node.isDetail ||
-        node.blocks.some((block) => block.fields.some((field) => expanded.has(field.fieldName)))
+        [...node.blocks, ...node.rows.flatMap((row) => row.blocks ?? [])].some((block) =>
+          block.fields.some((field) => expanded.has(field.fieldName))
+        )
+      const drawFields = (drawn: CanvasNode) => (
+        <MissingFieldMarking value={isAsking ? failedNames : null}>
+          <AuthoringCanvasFields
+            form={form}
+            expanded={expanded}
+            guard={guard}
+            missing={nodeMissing}
+            node={drawn}
+            onOpenShared={(recordId) => {
+              setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
+              setSelectedId(recordId)
+              setFocus({ nodeId: recordId })
+            }}
+            onSplit={(field) => void split(node, field)}
+            onRemove={({ fieldName, label }) =>
+              setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
+            }
+            onToggle={toggleExpanded}
+            onToggleField={toggleField}
+            systemId={systemId}
+          />
+        </MissingFieldMarking>
+      )
       const resultList = sharedResultList(node.rows)
       const rows = node.rows.map((row) => {
         const menuKey = `${node.id} ${row.id}`
@@ -498,6 +556,19 @@ export const AuthoringCanvas = withForm({
           connected: row.connected,
           unlisted: row.unlisted,
           place: row.place,
+          heading: row.heading && {
+            label: row.heading.label,
+            join: row.heading.join,
+            onRemove:
+              row.heading.removal &&
+              (() =>
+                setRemoval({
+                  title: row.heading!.label,
+                  target: row.heading!.removal!,
+                  nextSelectedId: node.id
+                }))
+          },
+          fields: row.blocks && drawFields({ ...node, blocks: row.blocks, rows: [] }),
           missing: markRow(
             nodeMissing,
             { toggle, fieldNames: row.fieldNames.filter((name) => name !== resultList) },
@@ -559,7 +630,7 @@ export const AuthoringCanvas = withForm({
           missingResult: resultList
             ? markRow(nodeMissing, { fieldNames: [resultList] }, failedNames)
             : undefined,
-          problem: repeated?.nodeId === node.id ? repeated.message : undefined,
+          problem: repeated?.nodeId === node.id ? repeated.message : refusals.get(node.id),
           isSelected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
           onSelect: () => setSelectedId(node.id),
           onRemove: nodeRemoval
@@ -571,29 +642,9 @@ export const AuthoringCanvas = withForm({
                 })
             : undefined,
           fields:
-            node.blocks.every((block) => !block.fields.length) && node.rows.length ? null : (
-              <MissingFieldMarking value={isAsking ? failedNames : null}>
-                <AuthoringCanvasFields
-                  form={form}
-                  expanded={expanded}
-                  guard={guard}
-                  missing={nodeMissing}
-                  node={node}
-                  onOpenShared={(recordId) => {
-                    setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
-                    setSelectedId(recordId)
-                    setFocus({ nodeId: recordId })
-                  }}
-                  onSplit={(field) => void split(node, field)}
-                  onRemove={({ fieldName, label }) =>
-                    setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
-                  }
-                  onToggle={toggleExpanded}
-                  onToggleField={toggleField}
-                  systemId={systemId}
-                />
-              </MissingFieldMarking>
-            )
+            node.blocks.every((block) => !block.fields.length) && node.rows.length
+              ? null
+              : drawFields(node)
         }
       }
     })
@@ -626,7 +677,9 @@ export const AuthoringCanvas = withForm({
                 ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
                 : repeated
                   ? `Not activated. ${repeated.message}`
-                  : ''}
+                  : validationIssues[0]
+                    ? `Not activated. ${validationIssues[0].message}`
+                    : ''}
             </VisuallyHidden>
             <Button
               type='button'

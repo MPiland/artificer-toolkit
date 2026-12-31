@@ -304,6 +304,74 @@ export function buildAuthoringCanvasGraph({
               ? setAuthoringFieldValue({}, toAuthoringFieldName(undefined, part.kindPath), chosen)
               : undefined
           })
+        } else if (node.groupKind === 'ARRAY' && node.authoring.headed) {
+          const { addAction, itemLabel, removeAction } = getCollectionPresentation(node)
+          const rows = Array.isArray(value) ? value : []
+          const join = node.authoring.collection.join?.toLowerCase()
+          rows.forEach((row, rowIndex) => {
+            const id = `${fieldName}[${rowIndex}]`
+            const held: Draft = { blocks: [], rows: [], kindUnlisted: false }
+            readPart(
+              held,
+              nodeId,
+              depth,
+              id,
+              node.childMapId,
+              childContext,
+              undefined,
+              undefined,
+              undefined,
+              source
+            )
+            const title = getCollectionRowLabel(
+              node,
+              row,
+              rowIndex,
+              getResolvedAuthoringScope(model, node.childMapId, id)
+            )
+            const removal = removeAction
+              ? { fieldName, rowIndex, orderPath: slot.orderPath }
+              : undefined
+            const own = held.blocks.filter((block) => block.fields.length)
+            const lines: Draft['rows'] = own.length
+              ? [
+                  {
+                    row: { id, label: title, fieldNames: [id], connected: false, blocks: own },
+                    children: []
+                  },
+                  ...held.rows
+                ]
+              : held.rows
+            // Entries it holds under headings of their own are named after this one too.
+            const inner = lines.filter((line) => 'row' in line && line.row.heading)
+            const first = lines.find((line) => 'row' in line)
+            draft.rows.push(
+              ...lines.map((line) => {
+                if (!('row' in line) || (line !== first && !line.row.heading)) return line
+                const said = line.row.heading
+                const heading = {
+                  label: said ? (rows.length > 1 ? `${title} · ${said.label}` : said.label) : title,
+                  join: line === first ? (rowIndex > 0 ? join : undefined) : said?.join,
+                  // The only entry inside goes with the one that holds it.
+                  removal: said && inner.length > 1 ? said.removal : (removal ?? said?.removal)
+                }
+                return { ...line, row: { ...line.row, heading } }
+              })
+            )
+          })
+          if (addAction) {
+            draft.rows.push({
+              row: {
+                id: fieldName,
+                label: itemLabel.charAt(0).toUpperCase() + itemLabel.slice(1),
+                description: node.description,
+                fieldNames: [fieldName],
+                connected: false,
+                slot: { ...slot, label: itemLabel }
+              },
+              children: []
+            })
+          }
         } else if (node.groupKind === 'ARRAY') {
           const { addAction, itemLabel, removeAction } = getCollectionPresentation(node)
           const rows = Array.isArray(value) ? value : []
@@ -1113,7 +1181,17 @@ export function buildAuthoringCanvasGraph({
     // What only adds a box comes after the rows that already lead to one; results keep their order.
     const adds = (row: CanvasRow) =>
       !row.toggle && !row.connected && !row.result && Boolean(row.slot ?? row.choice)
-    return { ...node, rows: [...rows.filter((row) => !adds(row)), ...rows.filter(adds)] }
+    // Entries drawn under headings keep their rows together, each with what adds to it.
+    const headed = rows.findIndex((row) => row.heading)
+    const own = headed < 0 ? rows : rows.slice(0, headed)
+    return {
+      ...node,
+      rows: [
+        ...own.filter((row) => !adds(row)),
+        ...own.filter(adds),
+        ...rows.slice(headed < 0 ? rows.length : headed)
+      ]
+    }
   })
   const hidden = new Set<string>()
   return folded.filter((node) => {

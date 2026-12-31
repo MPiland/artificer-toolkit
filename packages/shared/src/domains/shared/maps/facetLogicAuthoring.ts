@@ -5,6 +5,7 @@ import {
 
 export const LOGIC_OPTION_AUTHORING = {
   authoring: {
+    headed: true,
     collection: {
       actions: [
         {
@@ -38,11 +39,12 @@ export const LOGIC_OPTION_AUTHORING = {
 
 export const LOGIC_CONTEXT_AUTHORING = {
   authoring: {
+    headed: true,
     collection: {
       actions: [
         {
           type: 'collection.add',
-          label: 'Add condition',
+          label: 'Add subject',
           presentation: {
             default: actionAppearancePresets.text,
             compact: {
@@ -54,12 +56,12 @@ export const LOGIC_CONTEXT_AUTHORING = {
         },
         {
           type: 'collection.remove',
-          label: 'Remove condition',
+          label: 'Remove subject',
           presentation: actionPresentationPresets.text
         }
       ],
       ordering: { mode: 'derived' },
-      itemLabel: 'condition',
+      itemLabel: 'subject',
       emptyLabel: 'No conditions added yet.',
       showHeading: false,
       join: 'AND',
@@ -73,7 +75,18 @@ export const LOGIC_CONTEXT_AUTHORING = {
 export const LOGIC_CONDITION_AUTHORING = {
   authoring: {
     collection: {
-      actions: [],
+      actions: [
+        {
+          type: 'collection.add',
+          label: 'Add condition',
+          presentation: actionPresentationPresets.text
+        },
+        {
+          type: 'collection.remove',
+          label: 'Remove condition',
+          presentation: actionPresentationPresets.icon
+        }
+      ],
       ordering: { mode: 'derived' },
       itemLabel: 'condition',
       emptyLabel: 'This condition has not been configured yet.',

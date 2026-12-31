@@ -1222,11 +1222,12 @@ describe('authoring form platform', () => {
     )
 
     expect(screen.getByRole('button', { name: /^remove option$/i })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^remove condition$/i }))
+    expect(screen.getByRole('button', { name: /^remove condition$/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^remove subject$/i }))
 
-    const dialog = await screen.findByRole('dialog', { name: /remove this condition/i })
-    expect(within(dialog).getByText(/character condition/i)).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: /^remove condition$/i })).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: /remove this subject/i })
+    expect(within(dialog).getByText(/character/i)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /^remove subject$/i })).toBeInTheDocument()
   })
 
   it('renders feature grants inline with nested add grant actions', async () => {

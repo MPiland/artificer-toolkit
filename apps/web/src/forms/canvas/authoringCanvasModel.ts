@@ -85,6 +85,13 @@ export type CanvasRow = {
   /** A choice that opens its own node. */
   choice?: CanvasField
   /**
+   * Set on the first row of an entry drawn on the box that holds its list: what the entry is
+   * called, the word that joins it to the entry before, and how the entry is removed.
+   */
+  heading?: { label: string; join?: string; removal?: CanvasRemoval }
+  /** The fields of such an entry, drawn on the row in place of a name. */
+  blocks?: readonly CanvasBlock[]
+  /**
    * Present on a row that shows and hides the boxes it leads to. `holds` names those boxes when
    * the row is not itself the field they are read from.
    */
@@ -257,7 +264,7 @@ export function isSameOrInside(fieldName: string, container: string) {
 /** Which node holds a form field, and which of that node's fields or rows leads to it. */
 export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: string) {
   for (const node of nodes) {
-    const field = node.blocks
+    const field = [...node.blocks, ...node.rows.flatMap((row) => row.blocks ?? [])]
       .flatMap((block) => block.fields)
       .find((candidate) => isSameOrInside(fieldName, candidate.fieldName))
     if (field) return { node, field }
@@ -270,6 +277,23 @@ export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: strin
     .filter(({ row }) => holdsClosed(row, fieldName))
     .sort((first, second) => second.row.id.length - first.row.id.length)
   return closed[0]
+}
+
+/**
+ * The box that says what publication refused about a value no single field holds, such as one
+ * entry of a list. A refused field says so itself.
+ */
+export function locateRefusedBox(
+  nodes: readonly CanvasNode[],
+  fieldName: string
+): CanvasNode | undefined {
+  const field = locateCanvasField(nodes, fieldName)?.field
+  if (field?.fieldName === fieldName && field.node.kind === 'INPUT') return undefined
+  return (
+    nodes
+      .filter((node) => isSameOrInside(fieldName, node.id))
+      .sort((first, second) => second.id.length - first.id.length)[0] ?? nodes[0]
+  )
 }
 
 const holdsClosed = ({ toggle }: Pick<CanvasRow, 'toggle'>, fieldName: string) =>
