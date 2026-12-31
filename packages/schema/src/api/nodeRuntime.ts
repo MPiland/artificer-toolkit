@@ -107,6 +107,8 @@ export const nodeRuntimeOptionDtoSchema = lazySchema(() =>
   z.strictObject({
     value: z.string(),
     label: z.string(),
+    /** A shorter form of the label, such as "ft" for "Feet", for a summary to read a value by. */
+    short: z.optional(z.string()),
     description: z.optional(z.string()),
     disabled: z.optional(z.boolean()),
     group: z.optional(z.string()),
@@ -274,7 +276,8 @@ export const nodeRuntimeCollectionAuthoringDtoSchema = lazySchema(() =>
         'outcome',
         'speed'
       ])
-    )
+    ),
+    summaryPattern: z.optional(z.string().check(z.minLength(1)))
   })
 )
 
@@ -282,7 +285,8 @@ const nodeRuntimeInputAuthoringDtoSchema = lazySchema(() =>
   z.strictObject({
     exposure: z.enum(['author', 'system']),
     quiet: z.optional(z.literal(true)),
-    negates: z.optional(z.string())
+    negates: z.optional(z.string()),
+    short: z.optional(z.string())
   })
 )
 

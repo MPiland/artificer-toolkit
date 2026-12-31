@@ -46,6 +46,7 @@ export function streamToOptions(stream: RuntimeStream): NodeRuntimeOptionDto[] {
         return {
           value,
           label,
+          short: stringFromOptional(item, ['short']),
           description: stringFromOptional(item, ['description'])
         }
       }

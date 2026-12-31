@@ -407,14 +407,7 @@ export function buildAuthoringCanvasGraph({
               ? items.map((item, index) => {
                   const open = !apart || isOpen(item.id, rows.length === 1)
                   const said = apart
-                    ? summarizeRow(
-                        node.childMapId,
-                        rows[index],
-                        item.id,
-                        model,
-                        item.title,
-                        itemLabel
-                      )
+                    ? summarizeRow(node, rows[index], item.id, model, item.title, itemLabel)
                     : ''
                   // An entry with no name of its own is called by what is set in it.
                   const title = said && item.title.startsWith(itemLabel) ? said : item.title

@@ -17,25 +17,32 @@ import { getScopeNodes } from './authoringCanvasModel'
 /**
  * Reads a field's value back as short text, using the labels its resolved node map gives it. Prose is
  * never quoted, only said to be there, and a switch is not read back at all: its label is a
- * question, not a value. A group reads back what is set in it, such as "1 round".
+ * question, not a value. A group reads back what is set in it, such as "1 round". `beside` says
+ * what the value is read next to: a unit that follows it, or the amount it is the unit of.
  */
 export function summarizeAuthoringValue(
   node: NodeRuntimeNodeDto,
   value: unknown,
   fieldName: string,
   model: NodeRuntimeResolveResponseDto,
-  bare = false
+  beside?: 'unit' | 'amount'
 ): string {
   if (value === undefined || value === null || value === '') return ''
 
   if (node.kind === 'INPUT') {
     if ('options' in node) {
       const text = (Array.isArray(value) ? value : [value])
-        .map((entry) => node.options.find((option) => option.value === String(entry))?.label ?? '')
+        .map((entry) => {
+          const option = node.options.find((candidate) => candidate.value === String(entry))
+          // A unit reads short after its amount: "60 ft".
+          return (beside === 'amount' && option?.short) || option?.label || ''
+        })
         .filter(Boolean)
         .join(', ')
       // A numbered choice, such as a level, means nothing without its name, unless a unit follows.
-      return node.type === 'SELECT_NUMBER' && text && !bare ? `${node.label} ${text}` : text
+      return node.type === 'SELECT_NUMBER' && text && beside !== 'unit'
+        ? `${node.label} ${text}`
+        : text
     }
     if (node.type === 'TOGGLE') return ''
     if (node.type === 'RICH_TEXT') return richHtmlToPlainText(String(value)) ? 'Added' : ''
@@ -53,6 +60,11 @@ export function summarizeAuthoringValue(
   const written = node.authoring?.summaryPattern
   const read = written && fillSummaryPattern(written, entries)
   if (read) return read
+  // Values that each have a short name read by it: "STR 23, DEX 14".
+  const named = entries.map(({ node: entry, text }) =>
+    entry.kind === 'INPUT' && entry.authoring.short ? `${entry.authoring.short} ${text}` : ''
+  )
+  if (named.length && named.every(Boolean)) return named.join(', ')
   return entries.every((entry) => isSingleValue(entry.node))
     ? entries.map((entry) => entry.text).join(' ')
     : entries.map((entry) => nameValue(node.label, entry.node, entry.text)).join(', ')
@@ -60,17 +72,23 @@ export function summarizeAuthoringValue(
 
 /**
  * What tells one entry of a list from another with the same title: what was picked in it, or else,
- * under a title that only says what kind of entry it is, the first things set in it.
+ * under a title that only says what kind of entry it is, the first things set in it. A list whose
+ * rows have a line of their own reads by that.
  */
 export function summarizeRow(
-  mapId: string,
+  list: NodeRuntimeArrayGroupNodeDto,
   value: unknown,
   fieldName: string,
   model: NodeRuntimeResolveResponseDto,
   title: string,
   itemLabel: string
 ): string {
-  const said = summarizeEntries(mapId, value, fieldName, model).filter(
+  const entries = summarizeEntries(list.childMapId, value, fieldName, model)
+  const written = list.authoring.collection.summaryPattern
+  const read = written && fillSummaryPattern(written, entries)
+  if (read) return title.includes(read) ? '' : read
+
+  const said = entries.filter(
     ({ node }) =>
       !(
         node.kind === 'INPUT' &&
@@ -184,10 +202,11 @@ function fillSummaryPattern(
 ) {
   const texts = new Map(entries.map(({ node, text }) => [node.path.join('.'), text]))
   let isWhole = true
-  const filled = pattern.replace(/\{([\w.]+)\}/g, (_, path: string) => {
+  const filled = pattern.replace(/\{([\w.]+)(?::(\w+))?\}/g, (_, path: string, unit?: string) => {
     const text = texts.get(path)
     isWhole &&= Boolean(text)
-    return text ?? ''
+    if (!text || !unit) return text ?? ''
+    return `${text} ${text === '1' ? unit : pluralizeLabel(unit)}`
   })
   return isWhole ? filled : ''
 }
@@ -219,12 +238,17 @@ function summarizeEntries(
 
   return ordered.flatMap((node, index) => {
     const next = ordered[index + 1]
+    const previous = ordered[index - 1]
     const text = summarizeAuthoringValue(
       node,
       getAuthoringFieldValue(value, toAuthoringFieldName(undefined, node.path)),
       toAuthoringFieldName(fieldName, node.path),
       model,
       next?.kind === 'INPUT' && next.type === 'SELECT_SINGLE'
+        ? 'unit'
+        : previous?.kind === 'INPUT' && previous.type === 'NUMBER'
+          ? 'amount'
+          : undefined
     )
     return text ? [{ node, text }] : []
   })

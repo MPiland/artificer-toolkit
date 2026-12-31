@@ -204,7 +204,7 @@ describe('Authoring canvas graph', () => {
     }
 
     expect(summary(0, 'Casting Time')).toMatch(/^1 round$/i)
-    expect(summary(1, 'Range')).toMatch(/150 feet/i)
+    expect(summary(1, 'Range')).toBe('150 ft')
     // Prose is only said to be there.
     expect(summary(0, 'Description')).toBe('Added')
   })

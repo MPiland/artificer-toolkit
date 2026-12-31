@@ -258,7 +258,8 @@ export const AuthoringCanvasFields = withForm({
             field.fieldName,
             block.scope
           )
-          return text ? [nameValue(group.label, field.node, text)] : []
+          // The box is already called by its name.
+          return text && text !== node.title ? [nameValue(group.label, field.node, text)] : []
         })
         .join(', ')
 

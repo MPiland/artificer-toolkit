@@ -207,9 +207,15 @@ async function expandKeyedNodes(
   return {
     ...nodeMap,
     nodes: Object.fromEntries(
-      options.map(({ value, label }, index): [string, RuntimeNodeEntry] => [
+      options.map(({ value, label, short }, index): [string, RuntimeNodeEntry] => [
         value,
-        { ...entry, path: [value], label, order: (index + 1) * 10 }
+        {
+          ...entry,
+          path: [value],
+          label,
+          order: (index + 1) * 10,
+          ...(short && entry.kind === 'INPUT' ? { authoring: { short } } : {})
+        }
       ])
     )
   }
@@ -1099,12 +1105,14 @@ function toOptions(
   options: readonly {
     code: unknown
     label: string
+    short?: string | null
     description?: string | null
   }[]
 ): NodeRuntimeOptionDto[] {
   return options.map((option) => ({
     value: String(option.code),
     label: option.label,
+    ...(option.short ? { short: option.short } : {}),
     description: option.description ?? undefined
   }))
 }

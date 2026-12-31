@@ -204,8 +204,8 @@ export const pill = style({
 export const pillLabel = style({
   '@layer': {
     [app]: {
-      display: 'inline-flex',
-      alignItems: 'center',
+      // A block, so a name too long for the pill ends in an ellipsis instead of being cut.
+      display: 'block',
       minWidth: 0,
       lineHeight: '20px',
       overflow: 'hidden',

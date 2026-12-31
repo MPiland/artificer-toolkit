@@ -69,7 +69,7 @@ export const EFFECT_KIND_REGISTRY: Record<EffectKind, EffectKindOption> = {
   },
   [EFFECT_KIND.APPLY_GRANT]: {
     code: EFFECT_KIND.APPLY_GRANT,
-    label: 'Benefit or penalty',
+    label: 'Benefit or Penalty',
     description: 'This effect applies one or more typed grants for a duration or trigger.'
   },
   [EFFECT_KIND.FORCED_MOVEMENT]: {

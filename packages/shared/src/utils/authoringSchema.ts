@@ -130,6 +130,8 @@ export type NodeAuthoringMeta = {
    * summary of the entry then says "not" and what the entry holds, in place of the choice.
    */
   negates?: string
+  /** A shorter name for the field, such as "STR", which a summary calls it by. */
+  short?: string
 }
 
 /** Optional responsive visual intent for a group heading and its container. */
@@ -151,6 +153,8 @@ export type NodeCollectionAuthoringMeta = {
   rowLayout?: CollectionRowLayout
   rowExpansion?: CollectionRowExpansion
   rowSummary?: CollectionRowSummary
+  /** How one row reads back as one line; set by the resolver from the row map's own pattern. */
+  summaryPattern?: string
 }
 
 /** Authoring semantics that apply only to object groups. */
@@ -160,7 +164,8 @@ export type NodeObjectAuthoringMeta = NodeAuthoringMeta & {
   emptyLabel?: string
   /**
    * How the group reads back as one line, naming its fields in braces, such as "{dice} x {count}".
-   * Used once every named field holds a value.
+   * "{amount:use}" counts in a unit: "1 use", "3 uses". Used once every named field holds a value.
+   * Without one the group reads by its map's own pattern.
    */
   summaryPattern?: string
   /**
@@ -234,12 +239,15 @@ export type AuthoringPartMeta = {
 export type NodeMapAuthoringMeta = {
   collection?: Pick<NodeCollectionAuthoringMeta, 'keyLabelFrom' | 'rowSummary'>
   part?: AuthoringPartMeta
+  /** How one record of this map reads back as one line, wherever it is held; see `summaryPattern`. */
+  summaryPattern?: string
 }
 
 export type ResolvedInputAuthoringMeta = {
   exposure: AuthoringExposure
   quiet?: true
   negates?: string
+  short?: string
 }
 
 export type ResolvedObjectAuthoringMeta = {
@@ -282,7 +290,8 @@ export function resolveInputAuthoringMeta(
   return {
     exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,
     ...(authoring?.quiet ? { quiet: true as const } : {}),
-    ...(authoring?.negates === undefined ? {} : { negates: authoring.negates })
+    ...(authoring?.negates === undefined ? {} : { negates: authoring.negates }),
+    ...(authoring?.short === undefined ? {} : { short: authoring.short })
   }
 }
 
@@ -312,9 +321,9 @@ export function resolveObjectAuthoringMeta(
     actions,
     ...(authoring?.appearance === undefined ? {} : { appearance: authoring.appearance }),
     ...(authoring?.emptyLabel === undefined ? {} : { emptyLabel: authoring.emptyLabel }),
-    ...(authoring?.summaryPattern === undefined
+    ...((authoring?.summaryPattern ?? mapAuthoring?.summaryPattern) === undefined
       ? {}
-      : { summaryPattern: authoring.summaryPattern }),
+      : { summaryPattern: authoring?.summaryPattern ?? mapAuthoring?.summaryPattern }),
     ...(authoring?.inPlace === undefined ? {} : { inPlace: authoring.inPlace }),
     ...(mapAuthoring?.part === undefined ? {} : { part: mapAuthoring.part })
   }
@@ -386,7 +395,10 @@ export function resolveArrayAuthoringMeta(
         : { keyLabelFrom: collection?.keyLabelFrom ?? mapAuthoring?.collection?.keyLabelFrom }),
       ...((collection?.rowSummary ?? mapAuthoring?.collection?.rowSummary) === undefined
         ? {}
-        : { rowSummary: collection?.rowSummary ?? mapAuthoring?.collection?.rowSummary })
+        : { rowSummary: collection?.rowSummary ?? mapAuthoring?.collection?.rowSummary }),
+      ...(mapAuthoring?.summaryPattern === undefined
+        ? {}
+        : { summaryPattern: mapAuthoring.summaryPattern })
     },
     ...(mapAuthoring?.part === undefined ? {} : { part: mapAuthoring.part })
   }

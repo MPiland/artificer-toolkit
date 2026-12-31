@@ -307,37 +307,41 @@ export const CREATURE_QUALIFIED_DAMAGE_DEFENSE_NODE_MAP = qualifiedDamageDefense
 
 const senseNode = buildNodeMap<CreatureSenseAuthored>()
 
-export const CREATURE_SENSE_NODE_MAP = senseNode.define('creatureSense', ({ map, nodes, data }) => {
-  map
-    .set(
-      'senseDefinitionId',
-      nodes.selectSingle(
-        ['senseDefinitionId'],
-        'Sense',
-        {
-          kind: 'DATA',
-          relationship: data.table('senses', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        },
-        { order: 1, requiredIf: true }
+export const CREATURE_SENSE_NODE_MAP = senseNode.define(
+  'creatureSense',
+  ({ map, nodes, data }) => {
+    map
+      .set(
+        'senseDefinitionId',
+        nodes.selectSingle(
+          ['senseDefinitionId'],
+          'Sense',
+          {
+            kind: 'DATA',
+            relationship: data.table('senses', {
+              selectColumns: ['id', 'label', 'description']
+            })
+          },
+          { order: 1, requiredIf: true }
+        )
       )
-    )
-    .set(
-      'range',
-      nodes.groupObject(['range'], 'Range', () => SENSE_RANGE_NODE_MAP, {
-        presentation: 'inline',
-        order: 2,
-        requiredIf: true
-      })
-    )
-    .set('qualifier', nodes.text(['qualifier'], 'Note', { order: 3 }))
-})
+      .set(
+        'range',
+        nodes.groupObject(['range'], 'Range', () => SENSE_RANGE_NODE_MAP, {
+          presentation: 'inline',
+          order: 2,
+          requiredIf: true
+        })
+      )
+      .set('qualifier', nodes.text(['qualifier'], 'Note', { order: 3 }))
+  },
+  { summaryPattern: '{senseDefinitionId} {range}' }
+)
 
 const abilityScoresNode = buildNodeMap<Record<string, number>>()
 const ABILITY_SCORES_NODE_MAP = abilityScoresNode.defineKeyed('abilityScores', {
   rows: abilityScoresNode.data.table('abilities', {
-    selectColumns: ['id', 'label', 'description']
+    selectColumns: ['id', 'label', 'short', 'description']
   }),
   entry: { kind: 'INPUT', type: 'NUMBER' }
 })
@@ -351,7 +355,8 @@ export const CREATURE_HIT_DICE_NODE_MAP = diceExpressionNode.define(
       .set('count', nodes.number(['count'], 'Count', { requiredIf: true }))
       .set('die', nodes.number(['die'], 'Die', { requiredIf: true }))
       .set('modifier', nodes.number(['modifier'], 'Modifier', { requiredIf: true }))
-  }
+  },
+  { summaryPattern: '{count}d{die} + {modifier}' }
 )
 
 export const CREATURE_NODE_MAP = creatureNode.define(

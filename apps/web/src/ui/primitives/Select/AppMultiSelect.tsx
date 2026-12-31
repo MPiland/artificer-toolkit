@@ -28,6 +28,7 @@ const renderAppMultiSelectPill: NonNullable<AppMultiSelectProps['renderPill']> =
       }}
       disabled={disabled}
       onRemove={onRemove}
+      title={label || undefined}
       removeButtonProps={{ 'aria-label': label ? `Remove ${label}` : 'Remove selected option' }}
       withRemoveButton={Boolean(onRemove) && !disabled}
     >
