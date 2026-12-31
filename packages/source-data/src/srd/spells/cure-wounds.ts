@@ -1,6 +1,5 @@
 import {
   TARGET_DISPOSITION_KIND,
-  ACTIVATION_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
@@ -21,7 +20,7 @@ export const cureWounds: SpellAuthored = {
   label: 'Cure Wounds',
   description:
     '<p>A creature you touch regains a number of hit points equal to 1d8 + your spellcasting ability modifier. This spell has no effect on undead or constructs. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the healing increases by 1d8 for each slot level above 1st.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 1,
   classIds: [
     CLASS_IDS.BARD,
@@ -39,10 +38,6 @@ export const cureWounds: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.CURE_WOUNDS, 0x211, 1),
           rangeKind: RANGE_KIND.TOUCH

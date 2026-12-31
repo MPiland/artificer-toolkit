@@ -1,4 +1,8 @@
-import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import { namedFeaturesPublicationSchema } from '@artificer-toolkit/schema/features/feature'
+import {
+  EncounterDomainRejection,
+  rejectDomain
+} from '@artificer-toolkit/encounter-persistence/domainRejections'
 import type { AuthoredNodeRuntimeSourceFacts } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import {
   authoredPublicationNameErrorSchema,
@@ -25,7 +29,11 @@ import {
   readDraft,
   readPublishedDocument
 } from './documents'
-import { parsePublicationDocument } from './publicationDocument'
+import {
+  parsePublicationDocument,
+  refuseInvalidFields,
+  refusePublication
+} from './publicationDocument'
 import {
   assertClassRelationshipsIndexed,
   assertNoClassChildren,
@@ -37,7 +45,7 @@ import { replaceCurrentAuthoredVersion } from './authoredReplacement'
 import { promoteDraftImageSlot } from './imageSlots'
 import { unautomatedPublishedEffects } from './publicationEffectAutomation'
 import { equipmentOptionFacts } from '@artificer-toolkit/rules-runtime/character/equipmentOptionFacts'
-import { requireAuthoredAbilities } from '@artificer-toolkit/rules-runtime/systemAbilities'
+import { findAbilityScoreRefusal } from '@artificer-toolkit/rules-runtime/systemAbilities'
 import type { ResolvedEquipment } from '@artificer-toolkit/shared/subjects/compilers'
 import { requireDefaultUserContentSource } from './sources'
 import { isImportRowVisible } from '../imports/visibility'
@@ -157,23 +165,35 @@ export async function normalizePublicationDocument(
 ) {
   const { input, userId, draft, root } = state
   const saved = await readDraft(ctx, draft)
-  const authored = parsePublicationDocument(
-    input.subjectKind,
-    writeBlankMeanings(input.subjectKind.toLowerCase(), {
-      ...saved.payload,
-      ...(input.subjectKind === 'BACKGROUND' ? { kind: 'BACKGROUND' } : {}),
-      id: draft.subjectId,
-      label: draft.label,
-      systemId: draft.systemId,
-      userId,
-      status: 'ACTIVE'
-    })
+  const authored = refuseInvalidFields((context) =>
+    parsePublicationDocument(
+      input.subjectKind,
+      writeBlankMeanings(input.subjectKind.toLowerCase(), {
+        ...saved.payload,
+        ...(input.subjectKind === 'BACKGROUND' ? { kind: 'BACKGROUND' } : {}),
+        id: draft.subjectId,
+        label: draft.label,
+        systemId: draft.systemId,
+        userId,
+        status: 'ACTIVE'
+      }),
+      context
+    )
   )
-  requireAuthoredAbilities(authored)
+  const abilityRefusal = findAbilityScoreRefusal(authored)
+  if (abilityRefusal)
+    refusePublication([{ code: 'custom', message: abilityRefusal, path: ['abilityScores'] }])
   if (authored.subjectKind === 'CLASS' && authored.document.category === 'SUBCLASS')
     await requireClassParent(ctx, authored.document, userId)
-  if (authored.subjectKind === 'RACE' && authored.document.category === 'SUBRACE')
-    await requireRaceParent(ctx, authored.document, userId)
+  if (authored.subjectKind === 'RACE' && authored.document.category === 'SUBRACE') {
+    try {
+      await requireRaceParent(ctx, authored.document, userId)
+    } catch (error) {
+      if (error instanceof EncounterDomainRejection && error.data.reason === 'INVALID_INPUT')
+        refusePublication([{ code: 'custom', message: error.data.message, path: ['parentRaceId'] }])
+      throw error
+    }
+  }
   const reader = await createSystemSourceReader(
     ctx,
     draft.systemId,
@@ -188,7 +208,10 @@ export async function normalizePublicationDocument(
     systemId: draft.systemId,
     values: authored.document
   })
-  const subject = parsePublicationDocument(input.subjectKind, normalized.values)
+  const subject = refuseInvalidFields((context) =>
+    parsePublicationDocument(input.subjectKind, normalized.values, context)
+  )
+  refuseInvalidFields((context) => namedFeaturesPublicationSchema.parse(subject.document, context))
   if (subject.subjectKind === 'CLASS' && subject.document.category === 'SUBCLASS' && root)
     await assertNoClassChildren(ctx, root.systemId, root.id)
   if (subject.subjectKind === 'RACE' && subject.document.category === 'SUBRACE' && root)

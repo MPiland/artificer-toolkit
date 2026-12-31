@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_MODE_KIND,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
@@ -27,7 +26,7 @@ export const darkvision: SpellAuthored = {
   label: 'Darkvision',
   description:
     '<p>You touch a willing creature to grant it the ability to see in the dark. For the duration, that creature has darkvision out to a range of 60 feet.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 2,
   classIds: [CLASS_IDS.DRUID, CLASS_IDS.RANGER, CLASS_IDS.SORCERER, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC, SPELL_COMPONENT.MATERIAL],
@@ -40,10 +39,6 @@ export const darkvision: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.DARKVISION, 0x211, 1),
           rangeKind: RANGE_KIND.TOUCH

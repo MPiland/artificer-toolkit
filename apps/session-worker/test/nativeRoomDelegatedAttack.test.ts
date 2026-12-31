@@ -15,6 +15,7 @@ import { initiativePolicySnapshot } from '@artificer-toolkit/rules-runtime/testi
 import { applyCreatureAttackRolls } from '@artificer-toolkit/source-data/srd/creatures/attack-rolls.js'
 import { cat } from '@artificer-toolkit/source-data/srd/creatures/cat.js'
 import { CREATURE_IDS } from '@artificer-toolkit/source-data/srd/ids.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { bless } from '@artificer-toolkit/source-data/srd/spells/bless.js'
 import { findFamiliar } from '@artificer-toolkit/source-data/srd/spells/find-familiar.js'
 import { creatureTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
@@ -67,7 +68,7 @@ const pactFeature = (grants = PACT_OF_THE_CHAIN.grants): ClassFeature => ({
 })
 
 const summonForm = () => {
-  const outcome = findFamiliar.effects
+  const outcome = spellEffectsAsCast(findFamiliar)
     ?.flatMap((effect) => effect.paths)
     .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0]!.outcomes : []))
     .find((candidate) => candidate.effectKind === 'MANIFEST' && candidate.manifestKind === 'SUMMON')
@@ -83,7 +84,7 @@ const summonForm = () => {
  * Homebrew: Bless's attack bonus authored as a flat +2 where the spell rolls a d4, so no rolled die
  * could carry it. Its bonus to saving throws is left out: a flat one names an ability.
  */
-const warChantEffect = withGrantModifiers(bless.effects?.[0], {
+const warChantEffect = withGrantModifiers(spellEffectsAsCast(bless)[0], {
   modifierKind: 'BONUS',
   payload: { valueKind: 'FIXED', amount: 2 }
 })

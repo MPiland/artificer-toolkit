@@ -1,6 +1,5 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import {
-  ACTIVATION_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
   CASTING_TIME_UNIT_CODE,
@@ -26,7 +25,7 @@ export const coneOfCold: SpellAuthored = {
   label: 'Cone of Cold',
   description:
     '<p>A blast of cold air erupts from your hands. Each creature in a 60-foot cone must make a Constitution saving throw. A creature takes 8d8 cold damage on a failed save, or half as much damage on a successful one. A creature killed by this spell becomes a frozen statue until it thaws. At Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the damage increases by 1d8 for each slot level above 5th.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 5,
   classIds: [CLASS_IDS.SORCERER, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC, SPELL_COMPONENT.MATERIAL],
@@ -43,10 +42,6 @@ export const coneOfCold: SpellAuthored = {
           id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x214, 1),
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.CONE_OF_COLD, 0x211, 1),

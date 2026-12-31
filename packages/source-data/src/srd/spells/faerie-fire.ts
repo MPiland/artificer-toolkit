@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   AUTHORING_SELECTION_KIND,
   PATH_CODE,
@@ -31,7 +30,7 @@ export const faerieFire: SpellAuthored = {
   label: 'Faerie Fire',
   description:
     "<p>Each object in a 20-foot cube within range is outlined in blue, green, or violet light (your choice). Any creature in the area when the spell is cast is also outlined in light if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed dim light in a 10-foot radius. Any attack roll against an affected creature or object has advantage if the attacker can see it, and the affected creature or object can't benefit from being invisible.</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 1,
   classIds: [CLASS_IDS.BARD, CLASS_IDS.DRUID],
   components: [SPELL_COMPONENT.VERBAL],
@@ -48,10 +47,6 @@ export const faerieFire: SpellAuthored = {
           id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x215, 1),
           dcMethod: 'SOURCE_SAVE_DC',
           abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY
-        },
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
         },
         range: {
           id: spellChildId(SPELL_IDS.FAERIE_FIRE, 0x211, 1),

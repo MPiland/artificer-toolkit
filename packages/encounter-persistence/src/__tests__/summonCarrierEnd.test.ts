@@ -11,6 +11,7 @@ import {
   encounterStoredRunCommandSchema
 } from '@artificer-toolkit/schema/projections/encounterRunPersistence'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { haste } from '@artificer-toolkit/source-data/srd/spells/haste.js'
 import { insertRunActor, readRunActors, readRunState } from '../documents.js'
 import { createActiveRuleEffectStore } from '../effectStore.js'
@@ -73,7 +74,7 @@ async function conjuringRun() {
       tokenId: TOKEN_ID
     })
   )
-  const [effect] = haste.effects ?? []
+  const [effect] = spellEffectsAsCast(haste)
   const carrier = await createActiveRuleEffectStore(ctx).create({
     id: CARRIER_ID,
     owner: turnEffectOwner(caster, ENCOUNTER_ID),

@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { powerWordStun } from '@artificer-toolkit/source-data/srd/spells/power-word-stun.js'
 import {
   SRD_ABILITIES,
@@ -46,7 +47,7 @@ function thresholdSpell(
   attempts: RepeatSaveAttempts,
   escalation: RepeatSaveEscalation | undefined
 ): SpellAuthored {
-  const [effect] = powerWordStun.effects ?? []
+  const [effect] = spellEffectsAsCast(powerWordStun)
   const [path] = effect!.paths
   if (!path || path.selectionKind !== 'FIXED') throw new Error('Expected a result-block path.')
   const block = path.results[0]

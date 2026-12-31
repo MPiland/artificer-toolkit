@@ -35,7 +35,7 @@ export const spiritualWeapon: SpellAuthored = {
   label: 'Spiritual Weapon',
   description:
     "<p>You create a floating, spectral weapon within range that lasts for the duration or until you cast this spell again. When you cast the spell, you can make a melee spell attack against a creature within 5 feet of the weapon. On a hit, the target takes force damage equal to 1d8 + your spellcasting ability modifier. As a bonus action on your turn, you can move the weapon up to 20 feet and repeat the attack against a creature within 5 feet of it. The weapon can take whatever form you choose. Clerics of deities who are associated with a particular weapon (as St. Cuthbert is known for his mace and Thor for his hammer) make this spell's effect resemble that weapon. At Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, the damage increases by 1d8 for every two slot levels above 2nd.</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.BONUS_ACTION },
   level: 2,
   classIds: [CLASS_IDS.CLERIC],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -47,10 +47,6 @@ export const spiritualWeapon: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.SPIRITUAL_WEAPON, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

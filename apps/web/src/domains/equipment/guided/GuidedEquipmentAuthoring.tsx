@@ -63,6 +63,7 @@ export const GuidedEquipmentAuthoring = withForm({
 
     return (
       <GuidedAuthoringFrame
+        artwork={step === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={Boolean(
           label &&
           draft.rarityId &&
@@ -79,12 +80,9 @@ export const GuidedEquipmentAuthoring = withForm({
       >
         {step === 0 ? (
           <Stack gap='lg'>
-            <div className={styles.identityRow}>
-              <form.AppField name={guidedField('equipment', 'label')}>
-                {(field) => <field.TextField label='Item name' required />}
-              </form.AppField>
-              <AuthoringArtworkControl />
-            </div>
+            <form.AppField name={guidedField('equipment', 'label')}>
+              {(field) => <field.TextField label='Item name' required />}
+            </form.AppField>
             <form.AppField name={guidedField('equipment', 'description')}>
               {(field) => (
                 <field.RichTextField

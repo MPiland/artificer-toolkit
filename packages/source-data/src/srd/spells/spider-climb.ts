@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   GRANT_KIND,
   MODIFIER_KIND,
@@ -33,7 +32,7 @@ export const spiderClimb: SpellAuthored = {
   label: 'Spider Climb',
   description:
     '<p>Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and upside down along ceilings, while leaving its hands free. The target also gains a climbing speed equal to its walking speed.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 2,
   classIds: [CLASS_IDS.SORCERER, CLASS_IDS.WARLOCK, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC, SPELL_COMPONENT.MATERIAL],
@@ -47,10 +46,6 @@ export const spiderClimb: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.SPIDER_CLIMB, 0x211, 1),
           rangeKind: RANGE_KIND.TOUCH

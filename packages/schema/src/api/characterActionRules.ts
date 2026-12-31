@@ -21,6 +21,7 @@ import { facetDtoSchema } from '../shared/facet.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { spellSlotExchangeDtoSchema } from '../effects/spellSlotExchange.js'
 import { castModifierParameterDtoSchema } from '../effects/effect.js'
+import { castingTimeUnitDtoSchema } from '../subjects/castingTime.js'
 import { rolledDiePayloadDtoSchema } from '../grants/modifier.js'
 
 const stringSchema = lazySchema(() => z.string())
@@ -584,6 +585,12 @@ export const characterActionCandidatesSchema = lazySchema(() =>
         resourceUse: z.nullable(actionResourceUseSchema),
         /** The cast spell's own level (0 for a cantrip); absent for any other action. */
         spellLevel: z.optional(integerSchema.check(z.gte(0)).check(z.lte(9))),
+        /**
+         * The unit of the cast spell's casting time; absent for any other action. A spell that takes
+         * minutes or hours spends an action to begin, which its activation alone cannot tell apart
+         * from a casting time of one action (D243).
+         */
+        castingTimeUnit: z.optional(castingTimeUnitDtoSchema),
         /** The costs the caster may pay on this spell cast, each affordable now; the cast command names one. */
         castModifiers: z.optional(
           z

@@ -5,6 +5,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { ruleCheckRollId } from '@artificer-toolkit/rules-runtime/encounterRuleCheckRolls'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { sanctuary } from '@artificer-toolkit/source-data/srd/spells/sanctuary.js'
 import { scorchingRay } from '@artificer-toolkit/source-data/srd/spells/scorching-ray.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -40,7 +41,7 @@ const SAVE_FAILS = 1
 const HIT = 19
 
 const bite = biteWolf('ATTACK')
-const [warding] = sanctuary.effects ?? []
+const [warding] = spellEffectsAsCast(sanctuary)
 
 afterEach(() => {
   closeTrackedSockets()

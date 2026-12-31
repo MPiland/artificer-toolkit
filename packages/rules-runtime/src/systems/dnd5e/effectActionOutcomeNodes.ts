@@ -182,7 +182,7 @@ export function settledForcedMovementCollision(
  * One evidence node per die plus the running sums, and the output that holds the rolled subtotal.
  * With `enabled` the dice ask for no request (and settle at 1) unless that output is true. With
  * `rerollAtOrBelow` each die at or below that face is rolled once more and the new roll stands; the
- * original and the new roll both stay in the trace. With `facesFactKey` the dice are sized by that
+ * original and the new roll both stay in the trace, and a die that was not asked for is not rolled again. With `facesFactKey` the dice are sized by that
  * fact, so the graph's shape does not change with the size.
  */
 export function rolledDiceNodes(
@@ -227,7 +227,26 @@ export function rolledDiceNodes(
       ? []
       : diceNodes.flatMap((die, index): RuleGraphDefinition['nodes'] => {
           const lowNodeId = `${prefix}die-${index + 1}-low`
+          const askedNodeId = `${prefix}die-${index + 1}-asked`
+          const dieValue = { kind: 'NODE_OUTPUT' as const, nodeId: die.id, port: 'value' }
           return [
+            // A die that was not asked for settles at 1, which is no roll to make again.
+            ...(enabled
+              ? [
+                  {
+                    id: askedNodeId,
+                    operation: {
+                      key: selectNumberRuleOperation.key,
+                      contractVersion: selectNumberRuleOperation.contractVersion
+                    },
+                    inputs: {
+                      condition: enabled,
+                      whenTrue: dieValue,
+                      whenFalse: { kind: 'LITERAL' as const, value: rerollAtOrBelow + 1 }
+                    }
+                  }
+                ]
+              : []),
             {
               id: lowNodeId,
               operation: {
@@ -235,7 +254,9 @@ export function rolledDiceNodes(
                 contractVersion: atOrBelowThresholdRuleOperation.contractVersion
               },
               inputs: {
-                value: { kind: 'NODE_OUTPUT' as const, nodeId: die.id, port: 'value' },
+                value: enabled
+                  ? { kind: 'NODE_OUTPUT' as const, nodeId: askedNodeId, port: 'value' }
+                  : dieValue,
                 threshold: { kind: 'LITERAL' as const, value: rerollAtOrBelow }
               }
             },

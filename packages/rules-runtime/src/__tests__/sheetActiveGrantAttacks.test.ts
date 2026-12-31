@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { huntersMark } from '@artificer-toolkit/source-data/srd/spells/hunters-mark.js'
 import { shillelagh } from '@artificer-toolkit/source-data/srd/spells/shillelagh.js'
 
@@ -32,7 +33,7 @@ function shillelaghOnClub(): ActiveRuleEffectRecord {
   const planned = plannedGrantEffect({
     id: SHILLELAGH_ID,
     holderActorId: HOLDER_ID,
-    effect: shillelagh.effects?.[0],
+    effect: spellEffectsAsCast(shillelagh)[0],
     sourceLabel: shillelagh.label
   })
   return {
@@ -152,7 +153,7 @@ describe('Sheet attack rows under active grants (SPELLS-8.6)', () => {
       id: MARK_ID,
       holderActorId: MARKED_ID,
       sourceActorId: HOLDER_ID,
-      effect: huntersMark.effects?.[0],
+      effect: spellEffectsAsCast(huntersMark)[0],
       sourceLabel: huntersMark.label
     })
     const marking = await fighterWithClub([], [mark])

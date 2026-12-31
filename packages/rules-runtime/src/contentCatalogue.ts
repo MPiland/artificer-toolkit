@@ -137,7 +137,7 @@ export function buildContentCatalogueItems(
             magicSchoolId: root.magicSchoolId,
             magicSchoolLabel: root.magicSchoolLabel,
             castingTimeUnit: root.castingTime.unit,
-            castingTimeAmount: root.castingTime.amount
+            ...('amount' in root.castingTime ? { castingTimeAmount: root.castingTime.amount } : {})
           })
         }
         break

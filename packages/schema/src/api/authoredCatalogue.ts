@@ -1,7 +1,7 @@
 import { z, lazySchema } from '../zod.js'
 import { authoredSubjectKindSchema, projectionChecksumSchema } from '../projections/identity.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
-import { castingTimeDtoSchema } from '../subjects/castingTime.js'
+import { castingTimeDtoSchema, castingTimeUnitDtoSchema } from '../subjects/castingTime.js'
 import {
   authoredReferenceCollectionSchema,
   authoredRichTextSchema
@@ -143,8 +143,8 @@ export const authoredCatalogueItemSchema = lazySchema(() =>
     level: z.optional(z.number().check(z.int()).check(z.gte(0)).check(z.lte(9))),
     magicSchoolId: z.optional(z.string().check(z.minLength(1))),
     magicSchoolLabel: z.optional(z.string().check(z.minLength(1))),
-    castingTimeUnit: z.optional(castingTimeDtoSchema.shape.unit),
-    castingTimeAmount: z.optional(castingTimeDtoSchema.shape.amount),
+    castingTimeUnit: z.optional(castingTimeUnitDtoSchema),
+    castingTimeAmount: z.optional(z.number().check(z.int()).check(z.gte(1))),
     provenance: authoredContentProvenanceDtoSchema,
     permissions: authoredContentPermissionsDtoSchema
   })

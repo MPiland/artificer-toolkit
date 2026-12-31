@@ -1,4 +1,4 @@
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import type { EffectAuthored, PathLifecycleAuthored } from '@artificer-toolkit/shared/authored'
 import {
   SRD_BASIC_ACTION_DEFINITIONS,
@@ -116,12 +116,20 @@ export function antitoxinEffect(input: { id: string; holderActorId: string }) {
 
 /** The active effect the real compiler plans for the SRD Bless spell, held by a blessed creature. */
 export function blessEffect(input: { id: string; holderActorId: string }) {
-  return plannedGrantEffect({ ...input, effect: bless.effects?.[0], sourceLabel: bless.label })
+  return plannedGrantEffect({
+    ...input,
+    effect: spellEffectsAsCast(bless)[0],
+    sourceLabel: bless.label
+  })
 }
 
 /** The active effect the real compiler plans for a failed save against the SRD Bane spell. */
 export function baneEffect(input: { id: string; holderActorId: string }) {
-  return plannedGrantEffect({ ...input, effect: bane.effects?.[0], sourceLabel: bane.label })
+  return plannedGrantEffect({
+    ...input,
+    effect: spellEffectsAsCast(bane)[0],
+    sourceLabel: bane.label
+  })
 }
 
 /** The active effect the real compiler plans for the SRD Dodge action, held by the dodging actor. */
@@ -178,7 +186,7 @@ export function actionSurgeEffect(input: { id: string; holderActorId: string }) 
 export function darkvisionEffect(input: { id: string; holderActorId: string }) {
   return plannedGrantEffect({
     ...input,
-    effect: darkvision.effects?.[0],
+    effect: spellEffectsAsCast(darkvision)[0],
     sourceLabel: darkvision.label
   })
 }
@@ -192,7 +200,7 @@ export function aidEffect(input: { id: string; holderActorId: string }) {
 export function longstriderEffect(input: { id: string; holderActorId: string }) {
   return plannedGrantEffect({
     ...input,
-    effect: longstrider.effects?.[0],
+    effect: spellEffectsAsCast(longstrider)[0],
     sourceLabel: longstrider.label
   })
 }
@@ -208,7 +216,7 @@ export function speedFractionEffect(input: {
   fraction: { numerator: number; denominator: number }
   speedId?: string
 }) {
-  const effect = longstrider.effects?.[0]
+  const effect = spellEffectsAsCast(longstrider)[0]
   if (!effect) throw new Error('The SRD Longstrider has no effect.')
   return plannedGrantEffect({
     id: input.id,
@@ -254,7 +262,11 @@ export function speedFractionEffect(input: {
 
 /** The active effect the real compiler plans for the SRD Heroism (immunity to Frightened). */
 export function heroismEffect(input: { id: string; holderActorId: string }) {
-  return plannedGrantEffect({ ...input, effect: heroism.effects?.[0], sourceLabel: heroism.label })
+  return plannedGrantEffect({
+    ...input,
+    effect: spellEffectsAsCast(heroism)[0],
+    sourceLabel: heroism.label
+  })
 }
 
 /**
@@ -262,7 +274,7 @@ export function heroismEffect(input: { id: string; holderActorId: string }) {
  * "before the end of its next turn" anchor authored (the SRD record does not carry it yet).
  */
 export function viciousMockeryEffect(input: { id: string; holderActorId: string }) {
-  const effect = viciousMockery.effects?.[0]
+  const effect = spellEffectsAsCast(viciousMockery)[0]
   return plannedGrantEffect({
     ...input,
     effect:
@@ -288,7 +300,7 @@ function breathGrantEffect(input: {
     .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results : []))
     .flatMap((block) => block.outcomes)
     .flatMap((outcome) => (outcome.effectKind === 'APPLY_GRANT' ? [outcome.grants] : []))[0]
-  const mockery = viciousMockery.effects?.[0]
+  const mockery = spellEffectsAsCast(viciousMockery)[0]
   if (!grants || !mockery) throw new Error(`The ${input.sourceLabel} grants are not authored.`)
   return plannedGrantEffect({
     id: input.id,
@@ -336,7 +348,7 @@ export function copperSlowingEffect(input: { id: string; holderActorId: string }
 
 /** The SRD Protection from Energy with one energy chosen: its choice path made a fixed path. */
 export function protectionFromEnergyChoice(energyLabel: string): EffectAuthored {
-  const effect = protectionFromEnergy.effects?.[0]
+  const effect = spellEffectsAsCast(protectionFromEnergy)[0]
   const choice = effect?.paths[0]
   if (!effect || choice?.selectionKind !== 'CHOICE')
     throw new Error('Protection from Energy has no energy choice.')
@@ -379,7 +391,7 @@ export function shimmeringShieldEffect(input: { id: string; holderActorId: strin
 export function passWithoutTraceEffect(input: { id: string; holderActorId: string }) {
   return plannedGrantEffect({
     ...input,
-    effect: passWithoutTrace.effects?.[0],
+    effect: spellEffectsAsCast(passWithoutTrace)[0],
     sourceLabel: passWithoutTrace.label
   })
 }
@@ -397,7 +409,7 @@ export function sourceSightSaveEffect(input: { id: string; holderActorId: string
 export function protectionFromEvilAndGoodEffect(input: { id: string; holderActorId: string }) {
   return plannedGrantEffect({
     ...input,
-    effect: protectionFromEvilAndGood.effects?.[0],
+    effect: spellEffectsAsCast(protectionFromEvilAndGood)[0],
     sourceLabel: protectionFromEvilAndGood.label
   })
 }
@@ -406,7 +418,7 @@ export function protectionFromEvilAndGoodEffect(input: { id: string; holderActor
 export function holyAuraEffect(input: { id: string; holderActorId: string }) {
   return plannedGrantEffect({
     ...input,
-    effect: holyAura.effects?.[0],
+    effect: spellEffectsAsCast(holyAura)[0],
     sourceLabel: holyAura.label
   })
 }
@@ -415,7 +427,7 @@ export function holyAuraEffect(input: { id: string; holderActorId: string }) {
 export function dispelEvilAndGoodEffect(input: { id: string; holderActorId: string }) {
   return plannedGrantEffect({
     ...input,
-    effect: dispelEvilAndGood.effects?.[0],
+    effect: spellEffectsAsCast(dispelEvilAndGood)[0],
     sourceLabel: dispelEvilAndGood.label
   })
 }
@@ -424,7 +436,7 @@ export function dispelEvilAndGoodEffect(input: { id: string; holderActorId: stri
 export function stoneskinEffect(input: { id: string; holderActorId: string }) {
   return plannedGrantEffect({
     ...input,
-    effect: stoneskin.effects?.[0],
+    effect: spellEffectsAsCast(stoneskin)[0],
     sourceLabel: stoneskin.label
   })
 }

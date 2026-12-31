@@ -60,6 +60,7 @@ export const GuidedVehicleAuthoring = withForm({
 
     return (
       <GuidedAuthoringFrame
+        artwork={screen === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={canContinue}
         description={DESCRIPTIONS[screen]}
         domainLabel='Vehicle'
@@ -82,18 +83,15 @@ export const GuidedVehicleAuthoring = withForm({
                 common fields.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <form.AppField name={guidedField('vehicle', 'label')}>
-                {(field) => (
-                  <field.TextField
-                    label='Vehicle name'
-                    placeholder='A vehicle your table will remember'
-                    required
-                  />
-                )}
-              </form.AppField>
-              <AuthoringArtworkControl />
-            </div>
+            <form.AppField name={guidedField('vehicle', 'label')}>
+              {(field) => (
+                <field.TextField
+                  label='Vehicle name'
+                  placeholder='A vehicle your table will remember'
+                  required
+                />
+              )}
+            </form.AppField>
             <form.AppField name={guidedField('vehicle', 'description')}>
               {(field) => (
                 <field.RichTextField

@@ -17,6 +17,7 @@ import { encounterActionPendingContextDtoSchema } from '@artificer-toolkit/schem
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { monk } from '@artificer-toolkit/source-data/srd/classes/monk.js'
 import { rogue } from '@artificer-toolkit/source-data/srd/classes/rogue.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { shield } from '@artificer-toolkit/source-data/srd/spells/shield.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -726,7 +727,7 @@ const wardingFlash = (() => {
 
 /** A homebrew reaction to being attacked whose own outcome needs a roll: its caster regains 1d4. */
 const secondBreath = (() => {
-  const [reaction] = shield.effects!
+  const [reaction] = spellEffectsAsCast(shield)
   return {
     ...shield,
     id: testUuid(0x7d7),
@@ -864,7 +865,7 @@ const chargedWard = (() => {
     },
     availableAtLevel: 1,
     order: 1,
-    effects: shield.effects!.map((effect) => ({
+    effects: spellEffectsAsCast(shield).map((effect) => ({
       ...effect,
       invocation: { ...effect.invocation, resourceUse: { chargeId, cost: 1 } }
     }))
@@ -883,7 +884,7 @@ describe('room reaction paid from a pool', () => {
     })
 
   it('is offered when it spends nothing', async () => {
-    const room = await wardRoom({ ...chargedWard, effects: shield.effects })
+    const room = await wardRoom({ ...chargedWard, effects: spellEffectsAsCast(shield) })
     await strike(room, 0)
     await offeredReaction(room)
   })

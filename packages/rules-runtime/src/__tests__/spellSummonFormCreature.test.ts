@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { animateObjects } from '@artificer-toolkit/source-data/srd/spells/animate-objects.js'
 import { SRD_SYSTEM_ID, SRD_USER_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { snapshotStatBlock } from '../encounterProjection.js'
 import { summonFormActorCreature, summonFormCreature } from '../spellSummonFormCreature.js'
 import { SRD_VOCABULARY } from '../testing/dnd5eSrdEncounter.js'
 
-const forms = (animateObjects.effects ?? [])
+const forms = spellEffectsAsCast(animateObjects)
   .flatMap((effect) => effect.paths)
   .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
   .flatMap((outcome) =>

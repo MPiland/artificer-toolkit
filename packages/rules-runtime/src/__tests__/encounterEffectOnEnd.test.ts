@@ -1,4 +1,5 @@
 import { modifierRollInfluence } from '@artificer-toolkit/shared/core'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { haste } from '@artificer-toolkit/source-data/srd/spells/haste.js'
 import { describe, expect, it } from 'vitest'
 
@@ -26,7 +27,7 @@ function hasteRecord() {
     sourceActorId: CASTER_ID,
     holderActorId: HOLDER_ID,
     lifecycle: {},
-    effect: haste.effects?.[0],
+    effect: spellEffectsAsCast(haste)[0],
     rounds: 10
   })
   return {

@@ -12,7 +12,7 @@ import {
   ACTION_EFFECT_ID,
   characterActionDescriptor
 } from '../testing/characterActionDescriptor.js'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { POISONED_CONDITION_ID } from './encounterActiveEffectFixtures.js'
 import { antitoxinVial } from '@artificer-toolkit/source-data/srd/equipment/antitoxin-vial.js'
 import { healersKit } from '@artificer-toolkit/source-data/srd/equipment/healers-kit.js'
@@ -630,7 +630,7 @@ describe('native phased action execution', () => {
 
   describe('the SRD Power Word Kill (a hit-point gate and a kill outcome)', () => {
     const killAction = () => {
-      const [spellEffect] = powerWordKill.effects ?? []
+      const [spellEffect] = spellEffectsAsCast(powerWordKill)
       if (!spellEffect) throw new Error('The SRD Power Word Kill has no effect.')
       return descriptor(compileEffect({ ...spellEffect, id: EFFECT_ID }))
     }
@@ -661,7 +661,7 @@ describe('native phased action execution', () => {
   ])(
     'compiles the SRD %s to a depart proposal that applies without an amount',
     async (_name, spell) => {
-      const [spellEffect] = spell.effects ?? []
+      const [spellEffect] = spellEffectsAsCast(spell)
       if (!spellEffect) throw new Error('The SRD spell has no effect.')
       const action = descriptor(compileEffect({ ...spellEffect, id: EFFECT_ID }))
       expect(

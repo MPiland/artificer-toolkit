@@ -22,7 +22,7 @@ export const expeditiousRetreat: SpellAuthored = {
   label: 'Expeditious Retreat',
   description:
     '<p>This spell allows you to move at an incredible pace. When you cast this spell, and then as a bonus action on each of your turns until the spell ends, you can take the Dash action.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.BONUS_ACTION },
   level: 1,
   classIds: [CLASS_IDS.SORCERER, CLASS_IDS.WARLOCK, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -35,10 +35,6 @@ export const expeditiousRetreat: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.ACTIVATED,
-        activation: {
-          code: ACTIVATION_CODE.BONUS_ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.EXPEDITIOUS_RETREAT, 0x211, 1),
           rangeKind: RANGE_KIND.SELF

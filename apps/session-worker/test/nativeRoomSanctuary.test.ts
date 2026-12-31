@@ -4,6 +4,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { encounterAttackRetargetUseOptionId } from '@artificer-toolkit/schema/shared/ruleExecutionReactionChoice'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { sanctuary } from '@artificer-toolkit/source-data/srd/spells/sanctuary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -38,7 +39,7 @@ const SAVE_FAILS = 0
 const ATTACK_HITS = 19
 
 const attacker = biteWolf('ATTACK')
-const [warding] = sanctuary.effects ?? []
+const [warding] = spellEffectsAsCast(sanctuary)
 
 afterEach(() => {
   closeTrackedSockets()

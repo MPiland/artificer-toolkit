@@ -61,10 +61,7 @@ const spellResponse: NonNullable<SpellResponseDto> = {
     label: 'Sea Step',
     status: 'ACTIVE',
     description: '<p>Move like water.</p>',
-    castingTime: {
-      amount: 1,
-      unit: 'ROUND'
-    },
+    castingTime: { unit: 'ACTION' },
     components: ['VERBAL', 'SOMATIC', 'MATERIAL'],
     materialDescription: 'a drop of water',
     effects: [

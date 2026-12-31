@@ -1,6 +1,9 @@
 import type { NotificationData } from '@mantine/notifications'
 import type { AuthoredUnautomatedEffect } from '@artificer-toolkit/schema/api/authoredPublication'
-import type { AuthoredDraftDto } from '@artificer-toolkit/schema/api/content'
+import type {
+  AuthoredDraftDto,
+  AuthoredValidationIssueDto
+} from '@artificer-toolkit/schema/api/content'
 
 type AuthoringRouteParams = Record<string, string>
 
@@ -77,6 +80,8 @@ export type CreateActivateActionArgs<
   messages: Pick<AuthoringActionMessages, 'activateError' | 'activateSuccess'>
   navigate: AuthoringNavigate
   notifier: AuthoringNotifier
+  /** Receives the document fields the server refused to publish. */
+  onRefused?: (issues: readonly AuthoredValidationIssueDto[]) => void
   readOnly?: boolean
   router?: AuthoringRouter
   subjectId?: string

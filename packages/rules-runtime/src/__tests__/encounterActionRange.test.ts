@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DND5E_SYSTEM_ID } from '../systems/dnd5e/identity.js'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import type { CompiledActionTargetPolicy } from '@artificer-toolkit/schema/projections/characterMechanics'
 import type { SceneGrid } from '@artificer-toolkit/shared/vtt'
 import { glaive } from '@artificer-toolkit/source-data/srd/equipment/glaive.js'
@@ -70,7 +70,7 @@ function sheetRangeLabel(effect: AuthoredEffect | undefined): string | null {
 }
 
 const spellEffect = (label: string) =>
-  srdSpells.find((spell) => spell.label === label)?.effects?.[0]
+  spellEffectsAsCast(srdSpells.find((spell) => spell.label === label)!)[0]
 /** 100 px cells of 5 feet; a Medium token fills one cell and is anchored at its center. */
 const FEET_GRID: SceneGrid = {
   kind: 'SQUARE',

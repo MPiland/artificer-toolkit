@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { featureEffectDtoSchema } from '@artificer-toolkit/schema/effects/effect'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { creatureTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -22,8 +22,9 @@ const conditionId = (code: string) => {
 
 const srdSpell = (label: string) => {
   const spell = srdBaselineContent.subjects.spells.find((entry) => entry.label === label)
-  if (!spell?.effects?.[0]) throw new Error(`SRD spell ${label} is missing.`)
-  return spell.effects[0]
+  const [effect] = spell ? spellEffectsAsCast(spell) : []
+  if (!effect) throw new Error(`SRD spell ${label} is missing.`)
+  return effect
 }
 
 /** The execution plan the System compiles for a Character action over the authored Effect. */

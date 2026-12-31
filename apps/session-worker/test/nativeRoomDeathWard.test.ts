@@ -6,6 +6,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { deathWard } from '@artificer-toolkit/source-data/srd/spells/death-ward.js'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -29,7 +30,7 @@ const WARD_ID = testUuid(0x5730)
 const HITS = 17
 
 const attacker = biteWolf('ATTACK', { damage: 20 })
-const [deathWardEffect] = deathWard.effects ?? []
+const [deathWardEffect] = spellEffectsAsCast(deathWard)
 
 afterEach(() => {
   closeTrackedSockets()

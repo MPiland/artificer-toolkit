@@ -3,6 +3,7 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { divineFavor } from '@artificer-toolkit/source-data/srd/spells/divine-favor.js'
 import { huntersMark } from '@artificer-toolkit/source-data/srd/spells/hunters-mark.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -45,7 +46,7 @@ function markingRoom(marked: boolean, seed?: MovementRoomConfig['seed']) {
         sourceActorId: ACTOR_ID,
         holderActorId: WOLF_ID,
         lifecycle: {},
-        effect: huntersMark.effects![0]!,
+        effect: spellEffectsAsCast(huntersMark)[0]!,
         sourceLabel: huntersMark.label,
         maintainedEffectStateId: CONCENTRATION_STATE_ID
       })
@@ -105,7 +106,7 @@ describe("a die the Character adds to all its damage on the room's Sheet roll (S
           sourceActorId: ACTOR_ID,
           holderActorId: ACTOR_ID,
           lifecycle: {},
-          effect: divineFavor.effects![0]!,
+          effect: spellEffectsAsCast(divineFavor)[0]!,
           sourceLabel: divineFavor.label,
           rounds: 10,
           lifetimeScope: 'OWNER'

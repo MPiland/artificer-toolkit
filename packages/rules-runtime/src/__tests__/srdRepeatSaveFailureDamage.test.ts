@@ -30,10 +30,7 @@ function repeatSavePlan(label: string, castLevel?: number) {
   if (!effect) throw new Error(`${label} has no Effect.`)
   const action = {
     ...characterActionDescriptor(
-      compileSpellEffect(
-        { attributes: spell.attributes ?? [], effects: [effect] },
-        { ...effect, id: ACTION_EFFECT_ID }
-      ),
+      compileSpellEffect({ ...spell, effects: [effect] }, { ...effect, id: ACTION_EFFECT_ID }),
       castLevel ?? spell.level,
       20
     ),
@@ -53,7 +50,7 @@ function repeatSavePlan(label: string, castLevel?: number) {
 }
 
 /** The result block that holds the repeated save. */
-function repeatBlock(effect: EffectAuthored) {
+function repeatBlock(effect: Pick<EffectAuthored, 'paths'>) {
   const block = effect.paths
     .flatMap((path) => (path.selectionKind === 'FIXED' ? [path.results[0]] : []))
     .find(({ outcomes }) => outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE'))

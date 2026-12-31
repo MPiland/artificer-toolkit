@@ -1,4 +1,8 @@
 import type { SpellListResponseDto } from '@artificer-toolkit/schema/api/content'
+import {
+  formatCastingTime,
+  type CastingTimeUnitCode
+} from '@artificer-toolkit/shared/subjects/core'
 import type { AuthoredListFilter, AuthoredListItem } from '#components/AuthoredList'
 import { getSpellSchoolAccent } from './spellSchoolAccents'
 
@@ -12,7 +16,7 @@ interface SpellCatalogueItem {
   magicSchoolLabel?: string | null
   classIds?: string[] | null
   classLabels?: string[] | null
-  castingTimeUnit?: string | null
+  castingTimeUnit?: CastingTimeUnitCode | null
   castingTimeAmount?: number | null
   provenance: SpellListResponseDto['items'][number]['provenance']
   permissions: SpellListResponseDto['items'][number]['permissions']
@@ -25,12 +29,6 @@ interface SpellMetaGroup {
 
 function getMetaOptionLabel(entry: SpellMetaGroup) {
   return entry.label ?? String(entry.id)
-}
-
-function formatCastingTime(amount?: number, unit?: string) {
-  if (!amount || !unit) return undefined
-  const normalizedUnit = unit.toLowerCase().replaceAll('_', ' ')
-  return `${amount} ${normalizedUnit}`
 }
 
 export function mapSpellCatalogueItem(item: SpellCatalogueItem): AuthoredListItem {
@@ -50,10 +48,12 @@ export function mapSpellCatalogueItem(item: SpellCatalogueItem): AuthoredListIte
         item.level == null ? undefined : Number(item.level) === 0 ? 'Cantrip' : String(item.level),
       school,
       classes: classLabels,
-      castingTime: formatCastingTime(
-        item.castingTimeAmount ?? undefined,
-        item.castingTimeUnit ?? undefined
-      )
+      castingTime: item.castingTimeUnit
+        ? formatCastingTime({
+            unit: item.castingTimeUnit,
+            amount: item.castingTimeAmount ?? undefined
+          })
+        : undefined
     },
     filterValues: {
       level: item.level == null ? undefined : String(item.level),

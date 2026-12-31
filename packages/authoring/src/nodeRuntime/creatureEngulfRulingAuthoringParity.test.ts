@@ -8,6 +8,7 @@ import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { gelatinousCube } from '@artificer-toolkit/source-data/srd/creatures/gelatinous-cube.js'
 import { waterElemental } from '@artificer-toolkit/source-data/srd/creatures/water-elemental.js'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { fingerOfDeath } from '@artificer-toolkit/source-data/srd/spells/finger-of-death.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -100,7 +101,7 @@ describe('engulf riders as GM rulings (D187a), Whelm excepted (D202)', () => {
   )
 
   it('keeps the Finger of Death damage automated and the zombie as a ruling, exactly as authored', async () => {
-    const failKinds = (fingerOfDeath.effects ?? []).flatMap((effect) =>
+    const failKinds = spellEffectsAsCast(fingerOfDeath).flatMap((effect) =>
       effect.paths.flatMap((path) =>
         path.selectionKind === 'FIXED' && path.pathCode === 'ON_SAVE_FAIL'
           ? path.results.flatMap((block) => block.outcomes).map(({ effectKind }) => effectKind)
@@ -109,7 +110,10 @@ describe('engulf riders as GM rulings (D187a), Whelm excepted (D202)', () => {
     )
     expect(failKinds).toEqual(['DAMAGE', 'MANUAL_ADJUDICATION'])
     // Equipment authoring the spell's effects: the effect list every owner shares.
-    const authored = { ...structuredClone(caltropsBagOf20), effects: fingerOfDeath.effects }
+    const authored = {
+      ...structuredClone(caltropsBagOf20),
+      effects: spellEffectsAsCast(fingerOfDeath)
+    }
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',
       systemId: srdSystemRecord.id,

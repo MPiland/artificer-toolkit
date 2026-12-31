@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   CASTING_TIME_UNIT_CODE,
   PATH_CODE,
   PATH_GROUP_TYPE,
@@ -22,7 +21,7 @@ export const inflictWounds: SpellAuthored = {
   label: 'Inflict Wounds',
   description:
     '<p>Make a melee spell attack against a creature you can reach. On a hit, the target takes 3d10 necrotic damage. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d10 for each slot level above 1st.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 1,
   classIds: [CLASS_IDS.CLERIC],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],
@@ -34,10 +33,6 @@ export const inflictWounds: SpellAuthored = {
       invocation: {
         kind: 'ACTION' as const,
         triggerCode: TRIGGER.MELEE_SPELL_ATTACK,
-        activation: {
-          code: ACTIVATION_CODE.ACTION,
-          amount: 1
-        },
         range: {
           id: spellChildId(SPELL_IDS.INFLICT_WOUNDS, 0x211, 1),
           rangeKind: RANGE_KIND.TOUCH

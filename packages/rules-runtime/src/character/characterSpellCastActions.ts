@@ -67,8 +67,14 @@ export type CharacterSpellCastActions = {
   compiledActionEntryPoints: readonly CompiledActionEntryPoint[]
   /** The magic school of each spell the casts name, which a target's school immunity is checked against. */
   magicSchoolIdBySpellId: ReadonlyMap<string, string>
-  /** The components each cast names, shown on its choice and never enforced (D171). */
-  componentsLabelBySpellId: ReadonlyMap<string, string>
+  /**
+   * What a cast's choice shows of its spell: the components it names, never enforced (D171), and
+   * the casting time it states (D243).
+   */
+  shownBySpellId: ReadonlyMap<
+    string,
+    { componentsLabel: string | undefined; castingTime: CompiledSpell['castingTime'] }
+  >
   /** The spells the Character may cast only as a ritual, listed with why an Encounter refuses them (D171). */
   unavailable: readonly { id: string; label: string; reason: string }[]
 }
@@ -321,8 +327,11 @@ export function buildCharacterSpellCastActions(input: {
           const fitsSpell =
             !cost.parameters ||
             (castModifierRange(cost.parameters, group.invocation.range) !== null &&
-              castModifierActivation(cost.parameters, mechanicFacts.invocation.activation) !==
-                null &&
+              castModifierActivation(
+                cost.parameters,
+                mechanicFacts.invocation.activation,
+                spell.castingTime?.unit
+              ) !== null &&
               castModifierExtendsDuration(
                 cost.parameters,
                 group.entries.map((entry) =>
@@ -372,6 +381,7 @@ export function buildCharacterSpellCastActions(input: {
         equipment: null,
         resourceUse,
         spellLevel: cast.spellLevel,
+        ...(spell.castingTime && { castingTimeUnit: spell.castingTime.unit }),
         ...(offeredModifiers.length > 0 && { castModifiers: offeredModifiers }),
         ...(damageRerolls.length > 0 && { damageRerolls }),
         ...(spareCap > 0 && { sparesCreatures: { max: spareCap } }),
@@ -467,11 +477,11 @@ export function compileCharacterSpellCasts(input: {
     magicSchoolIdBySpellId: new Map(
       [...(spellsById ?? [])].map(([spellId, spell]) => [spellId, spell.magicSchoolId])
     ),
-    componentsLabelBySpellId: new Map(
-      [...(spellsById ?? [])].flatMap(([spellId, spell]) => {
-        const label = spellComponentsLabel(spell)
-        return label ? [[spellId, label] as const] : []
-      })
+    shownBySpellId: new Map(
+      [...(spellsById ?? [])].map(([spellId, spell]) => [
+        spellId,
+        { componentsLabel: spellComponentsLabel(spell), castingTime: spell.castingTime }
+      ])
     ),
     unavailable: spellCast.unavailable
   }

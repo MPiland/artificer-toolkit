@@ -1,6 +1,5 @@
 import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import {
-  ACTIVATION_CODE,
   ACTION_ECONOMY_RULE_KIND,
   CASTING_TIME_UNIT_CODE,
   DURATION_KIND,
@@ -71,7 +70,7 @@ export const stinkingCloud: SpellAuthored = {
   label: 'Stinking Cloud',
   description:
     "<p>You create a 20-foot-radius sphere of yellow, nauseating gas centered on a point within range. The cloud spreads around corners, and its area is heavily obscured. The cloud lingers in the air for the duration. Each creature that is completely within the cloud at the start of its turn must make a Constitution saving throw against poison. On a failed save, the creature spends its action that turn retching and reeling. Creatures that don't need to breathe or are immune to poison automatically succeed on this saving throw. A moderate wind (at least 10 miles per hour) disperses the cloud after 4 rounds. A strong wind (at least 20 miles per hour) disperses it after 1 round.</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 3,
   classIds: [CLASS_IDS.BARD, CLASS_IDS.SORCERER, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC, SPELL_COMPONENT.MATERIAL],
@@ -85,7 +84,6 @@ export const stinkingCloud: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: {
           id: spellChildId(SPELL_IDS.STINKING_CLOUD, 0x211, 1),
           rangeKind: RANGE_KIND.DISTANCE,

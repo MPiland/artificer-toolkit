@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { guidingBolt } from '@artificer-toolkit/source-data/srd/spells/guiding-bolt.js'
 import { holdPerson } from '@artificer-toolkit/source-data/srd/spells/hold-person.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -24,8 +24,8 @@ const conditionDefinitionIds = srdSystemRecord.conditionTypes.map(({ id }) => id
 const conditionId = (code: string) =>
   srdSystemRecord.conditionTypes.find((entry) => entry.code === code)!.id
 
-const attack = guidingBolt.effects![0]!
-const save = holdPerson.effects![0]!
+const attack = spellEffectsAsCast(guidingBolt)[0]!
+const save = spellEffectsAsCast(holdPerson)[0]!
 
 const damage = (attack.paths[0] as FixedPath).results[0]!.outcomes[0]!
 const condition = (code: string, id: number) =>

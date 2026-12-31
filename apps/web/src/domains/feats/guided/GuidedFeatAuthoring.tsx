@@ -67,6 +67,7 @@ export const GuidedFeatAuthoring = withForm({
 
     return (
       <GuidedAuthoringFrame
+        artwork={screen === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={canContinue}
         description={DESCRIPTIONS[screen]}
         domainLabel='Feat'
@@ -89,18 +90,15 @@ export const GuidedFeatAuthoring = withForm({
                 edit the common fields.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <form.AppField name={guidedField('feat', 'label')}>
-                {(field) => (
-                  <field.TextField
-                    label='Feat name'
-                    placeholder='A feat your table will remember'
-                    required
-                  />
-                )}
-              </form.AppField>
-              <AuthoringArtworkControl />
-            </div>
+            <form.AppField name={guidedField('feat', 'label')}>
+              {(field) => (
+                <field.TextField
+                  label='Feat name'
+                  placeholder='A feat your table will remember'
+                  required
+                />
+              )}
+            </form.AppField>
             <form.AppField name={guidedField('feat', 'description')}>
               {(field) => (
                 <field.RichTextField

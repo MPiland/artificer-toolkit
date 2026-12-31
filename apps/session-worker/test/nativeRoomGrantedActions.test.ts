@@ -11,6 +11,7 @@ import {
   SRD_BASIC_ACTION_DEFINITIONS,
   SRD_BASIC_ACTION_IDS
 } from '@artificer-toolkit/source-data/srd/basicActions.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { expeditiousRetreat } from '@artificer-toolkit/source-data/srd/spells/expeditious-retreat.js'
 import { haste } from '@artificer-toolkit/source-data/srd/spells/haste.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -103,7 +104,7 @@ describe('room Haste’s additional action (SPELLS-4.T2lb)', () => {
         sourceActorId: WOLF_ID,
         holderActorId: ALLY_ID,
         lifecycle: {},
-        effect: haste.effects?.[0]
+        effect: spellEffectsAsCast(haste)[0]
       })
     })
     const [held] = (await readRoomHistory(room.room.base.stub)).activeEffects

@@ -19,6 +19,7 @@ import {
 } from './common.js'
 import { authoredRecordStatusSchema } from '../shared/enums.js'
 import { unknownObjectSchema } from '../shared/authoredLimits.js'
+import { castingTimeUnitDtoSchema } from '../subjects/castingTime.js'
 import { uuidSchema } from './campaignContractSchemas.js'
 import {
   authoredDraftStateDtoSchema,
@@ -135,6 +136,19 @@ export const authoredValidationIssueDtoSchema = lazySchema(() =>
   })
 )
 
+/** The most issues one refused publication reports; the author fixes these and activates again. */
+export const AUTHORED_PUBLICATION_ISSUE_LIMIT = 50
+
+/** Publication refused the draft. Each issue's path is the document field the author changes. */
+export const authoredPublicationRefusalSchema = lazySchema(() =>
+  z.strictObject({
+    code: z.literal('PUBLICATION_INVALID'),
+    issues: z
+      .array(authoredValidationIssueDtoSchema)
+      .check(z.minLength(1), z.maxLength(AUTHORED_PUBLICATION_ISSUE_LIMIT))
+  })
+)
+
 export const authoredDetailRequestDtoSchema = lazySchema(() =>
   z.object({
     id: z.string().check(z.minLength(1)),
@@ -198,7 +212,7 @@ export const spellListItemDtoSchema = lazySchema(() =>
     level: z.optional(z.number().check(z.int())),
     magicSchoolId: z.optional(z.nullable(z.string())),
     magicSchoolLabel: z.optional(z.nullable(z.string())),
-    castingTimeUnit: z.optional(z.string()),
+    castingTimeUnit: z.optional(castingTimeUnitDtoSchema),
     castingTimeAmount: z.optional(z.number().check(z.int()))
   })
 )

@@ -1,4 +1,6 @@
 import type { SystemResponseDto } from '@artificer-toolkit/schema/api/systems'
+import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
+import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 import { stripHtml } from '#components/AuthoredDetail/detailFormatters'
 import type { AuthoredFormPreviewContext } from '../factories/authoredFormFactories.types'
 import type {
@@ -309,7 +311,7 @@ function createDomainSections(
             'School',
             labelForVocabularyId(system, 'magicSchools', readString(values.magicSchoolId))
           ],
-          ['Casting', formatTimedUnit(readRecord(values.castingTime))],
+          ['Casting', formatDraftCastingTime(values.castingTime)],
           ['Components', readStrings(values.components).map(formatEnumLabel).join(', ')]
         ]),
         createDamageSection(values, system),
@@ -633,13 +635,10 @@ function formatMeasurement(record: RuntimeRecord | undefined): string | undefine
   return unit ? `${formatNumber(amount)} ${unit}` : formatNumber(amount)
 }
 
-function formatTimedUnit(record: RuntimeRecord | undefined): string | undefined {
-  const amount = readNumber(record?.amount)
-  const unitCode = readString(record?.unit)
-  const unit = formatEnumLabel(unitCode)?.toLowerCase()
-  if (amount === undefined || !unit) return undefined
-  if (amount === 1 && unitCode === 'ROUND') return '1 action'
-  return `${formatNumber(amount)} ${amount === 1 && unit.endsWith('s') ? unit.slice(0, -1) : unit}`
+/** A draft's casting time once it is complete: a unit alone, or minutes and hours with their number. */
+function formatDraftCastingTime(value: unknown): string | undefined {
+  const castingTime = castingTimeDtoSchema.safeParse(value)
+  return castingTime.success ? formatCastingTime(castingTime.data) : undefined
 }
 
 function formatHitPoints(values: RuntimeRecord): string | undefined {

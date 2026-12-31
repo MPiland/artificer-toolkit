@@ -4,6 +4,7 @@ import { useAuthoringActions, useAuthoringSession } from '../layout/AuthoringFor
 import * as styles from './guidedAuthoring.css'
 
 type GuidedAuthoringFrameProps = {
+  artwork?: ReactNode
   canContinue?: boolean
   children: ReactNode
   description: string
@@ -17,6 +18,7 @@ type GuidedAuthoringFrameProps = {
 }
 
 export function GuidedAuthoringFrame({
+  artwork,
   canContinue = true,
   children,
   description,
@@ -102,11 +104,12 @@ export function GuidedAuthoringFrame({
         </nav>
       ) : null}
 
-      <div>
+      <div className={styles.titleRow}>
         <h2 ref={headingRef} tabIndex={-1} className={styles.heading}>
           {title}
         </h2>
         <p className={styles.description}>{description}</p>
+        {artwork ? <div className={styles.titleArtwork}>{artwork}</div> : null}
       </div>
 
       <div key={`${stepIndex ?? 'start'}:${title}`} className={styles.screen}>

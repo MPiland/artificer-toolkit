@@ -19,7 +19,11 @@ const REACTION = { code: 'REACTION', amount: 1 }
 
 /** Casts in order within one turn, each settling the record the cast before it left. */
 function castInOrder(
-  casts: readonly { activation: { code: string; amount: number }; cantrip: boolean }[],
+  casts: readonly {
+    activation: { code: string; amount: number }
+    cantrip: boolean
+    castingTimeUnit?: 'MINUTE' | 'HOUR'
+  }[],
   turnSequence = 1
 ) {
   let actor = ACTOR
@@ -47,6 +51,24 @@ describe('the limit on spells cast in one turn (SPELLS-31.T5h-3)', () => {
     expect(outcomes[1]).toMatch(/only a cantrip/)
     expect(outcomes[2]).toBeNull()
   })
+
+  // A spell that takes minutes or hours is only begun with an action: it is not an action spell (D243).
+  it.each(['MINUTE', 'HOUR'] as const)(
+    'leaves a spell with a casting time in %ss outside the limit',
+    (castingTimeUnit) => {
+      const long = { activation: ACTION, cantrip: false, castingTimeUnit }
+      const bonus = { activation: BONUS_ACTION, cantrip: false }
+
+      expect(castInOrder([bonus, long]).outcomes).toEqual([null, null])
+      const begunFirst = castInOrder([long, bonus])
+      expect(begunFirst.outcomes).toEqual([null, null])
+      expect(encounterSpellCastingState(begunFirst.actor)).toMatchObject({
+        bonusActionSpell: true,
+        actionSpell: false
+      })
+      expect(castInOrder([long]).actor).toBe(ACTOR)
+    }
+  )
 
   it('refuses a bonus action spell after an action spell that is not a cantrip', () => {
     const { outcomes } = castInOrder([

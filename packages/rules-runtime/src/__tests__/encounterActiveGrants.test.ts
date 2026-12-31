@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { NO_DEATH_SAVES } from '@artificer-toolkit/schema/subjects/characterState'
 import { systemAuthoredDtoSchema } from '@artificer-toolkit/schema/vocabulary/system'
 import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { glibness } from '@artificer-toolkit/source-data/srd/spells/glibness.js'
 import { bestowCurse } from '@artificer-toolkit/source-data/srd/spells/bestow-curse.js'
 import { barkskin } from '@artificer-toolkit/source-data/srd/spells/barkskin.js'
@@ -262,7 +263,7 @@ describe('Creature holder of an active grant', () => {
     const bark = plannedGrantEffect({
       id: EFFECT_ID,
       holderActorId: HOLDER_ID,
-      effect: barkskin.effects?.[0],
+      effect: spellEffectsAsCast(barkskin)[0],
       sourceLabel: barkskin.label
     })
     const shield = shimmeringShieldEffect({ id: OTHER_EFFECT_ID, holderActorId: HOLDER_ID })
@@ -597,7 +598,7 @@ describe('Character holder of an active grant', () => {
     const bark = plannedGrantEffect({
       id: EFFECT_ID,
       holderActorId: HOLDER_ID,
-      effect: barkskin.effects?.[0],
+      effect: spellEffectsAsCast(barkskin)[0],
       sourceLabel: barkskin.label
     })
     const shield = shimmeringShieldEffect({ id: OTHER_EFFECT_ID, holderActorId: HOLDER_ID })
@@ -672,7 +673,7 @@ describe('Character holder of an active grant', () => {
     const curse = plannedGrantEffect({
       id: EFFECT_ID,
       holderActorId: HOLDER_ID,
-      effect: bestowCurse.effects?.[0],
+      effect: spellEffectsAsCast(bestowCurse)[0],
       sourceLabel: bestowCurse.label,
       choiceLabel: 'Attacks Against You',
       sourceActorId: OTHER_EFFECT_ID
@@ -793,7 +794,7 @@ describe('a held d20 floor on ability checks', () => {
     plannedGrantEffect({
       id,
       holderActorId: HOLDER_ID,
-      effect: withGrantModifiers(glibness.effects?.[0], { payload: { amount } }),
+      effect: withGrantModifiers(spellEffectsAsCast(glibness)[0], { payload: { amount } }),
       sourceLabel: glibness.label
     })
 

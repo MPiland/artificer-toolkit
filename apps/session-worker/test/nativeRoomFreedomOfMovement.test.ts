@@ -6,6 +6,7 @@ import {
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
 import { net } from '@artificer-toolkit/source-data/srd/equipment/net.js'
 import { guard } from '@artificer-toolkit/source-data/srd/creatures/guard.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { freedomOfMovement } from '@artificer-toolkit/source-data/srd/spells/freedom-of-movement.js'
 import { holdPerson } from '@artificer-toolkit/source-data/srd/spells/hold-person.js'
 import { conditionTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
@@ -62,7 +63,7 @@ const freedom = (warded: boolean, sourceActorId: string): Pick<ActionRoomConfig,
           sourceActorId,
           holderActorId: GUARD_ID,
           lifecycle: {},
-          effect: freedomOfMovement.effects?.[0],
+          effect: spellEffectsAsCast(freedomOfMovement)[0],
           sourceLabel: freedomOfMovement.label
         })
       }

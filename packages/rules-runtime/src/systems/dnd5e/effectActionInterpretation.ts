@@ -941,12 +941,15 @@ type VerifiedStep = readonly [
   { execute: (inputs: Readonly<Record<string, RuleValue>>) => Record<string, RuleValue> }
 ]
 
-const ROLL_TABLE_DICE_NODE = new RegExp(`^${ROLL_TABLE_DICE_NODE_PREFIX}(die|sum)-\\d+$`)
+/** A table's own dice; a hit's table names them under the number of its result (capture 1). */
+const ROLL_TABLE_DICE_NODE = new RegExp(
+  `^((?:outcome\\d+-)?${ROLL_TABLE_DICE_NODE_PREFIX})(?:die|sum)-\\d+$`
+)
 
 /**
- * What proves a roll table row gate: the table's dice, each settled by its own integer evidence,
- * their running sums and the gate, all to be re-executed. Null when a die or the gate's roll is not
- * the table's own.
+ * What proves a roll table row gate: the dice of the gate's own table, each settled by its own
+ * integer evidence, their running sums and the gate, all to be re-executed. Null when a die or the
+ * gate's roll is not that table's own.
  */
 function rollTableGateSteps(
   input: DirectInterpretationInput,
@@ -956,7 +959,16 @@ function rollTableGateSteps(
   const traceOf = (nodeId: string) =>
     input.execution.evidence.trace.find((entry) => entry.nodeId === nodeId)
   const steps: VerifiedStep[] = []
-  for (const node of graph.nodes.filter(({ id }) => ROLL_TABLE_DICE_NODE.test(id))) {
+  const roll = gateNode.inputs.roll
+  const table =
+    roll?.kind === 'LITERAL'
+      ? ROLL_TABLE_DICE_NODE_PREFIX
+      : roll?.kind === 'NODE_OUTPUT' && roll.port === 'value'
+        ? ROLL_TABLE_DICE_NODE.exec(roll.nodeId)?.[1]
+        : undefined
+  for (const node of graph.nodes.filter(
+    ({ id }) => table !== undefined && ROLL_TABLE_DICE_NODE.exec(id)?.[1] === table
+  )) {
     const trace = traceOf(node.id)
     if (!trace) return null
     if (
@@ -977,15 +989,10 @@ function rollTableGateSteps(
     )
       return null
   }
-  const roll = gateNode.inputs.roll
   const gateTrace = traceOf(gateNode.id)
   // A repeat table's TEST rolled its faces, and its OUTCOME gates read each one as a literal.
   const rolledByTable =
-    roll?.kind === 'LITERAL'
-      ? typeof roll.value === 'number'
-      : roll?.kind === 'NODE_OUTPUT' &&
-        roll.port === 'value' &&
-        ROLL_TABLE_DICE_NODE.test(roll.nodeId)
+    roll?.kind === 'LITERAL' ? typeof roll.value === 'number' : table !== undefined
   if (
     !gateTrace ||
     gateNode.operation.contractVersion !== dnd5eRollTableRowGateOperation.contractVersion ||

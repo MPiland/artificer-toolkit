@@ -26,8 +26,12 @@ type MoveStep = { command: MoveHeldEffectInputDto; result: EncounterCommandResul
 
 /** Everything the player does in their own browser; the creatures' turns, damage and the undo stand in through the owner's API. */
 export type EncounterHeldEffectBrowserControls = {
-  /** Casts Hunter's Mark on the first creature and closes the Actions drawer. */
-  castHuntersMark: () => Promise<CastStep>
+  /**
+   * Casts the named spell on the named creature from the Actions drawer and closes it. Before the
+   * cast is committed the drawer says how long a minute or hour cast takes (`castingTimeNotice`),
+   * and says nothing of the kind for a shorter one (D243).
+   */
+  cast: (spell: RegExp, targetLabel: string, castingTimeNotice?: string) => Promise<CastStep>
   /** Ends the player's own turn from the turn-order drawer. */
   endTurn: () => Promise<void>
   /** The Actions drawer lists the move offer for the downed holder. */
@@ -46,8 +50,10 @@ export type EncounterHeldEffectBrowserRunner = (
 /**
  * A Character marks a creature with Hunter's Mark. When that creature is at 0 hit points, the Character's
  * next turn offers to move the mark: the player picks the new holder on the map and the effect moves. The
- * GM's exact undo puts it back, and the offer returns. The creatures' turns, the damage and the undo go
- * through the owner's API as stand-ins: the proof is the player's own surface.
+ * GM's exact undo puts it back, and the offer returns. The Character then casts Regenerate, a 1-minute
+ * spell: the drawer says how long it takes before the cast is committed, and the cast lands (RULES-8.4).
+ * The creatures' turns, the damage and the undo go through the owner's API as stand-ins: the proof is the
+ * player's own surface.
  */
 export async function verifyEncounterHeldEffect({
   owner,
@@ -132,7 +138,7 @@ export async function verifyEncounterHeldEffect({
       assert.deepEqual(await readOffers(), [], 'No move is offered before the cast.')
 
       // 1. The Character marks the first creature; the mark is held, but the creature is up.
-      const cast = await controls.castHuntersMark()
+      const cast = await controls.cast(/^Hunter.s Mark/, marked.label)
       assert.equal(cast.command.actorId, hero.id)
       const castTarget = cast.command.target
       if (castTarget?.kind !== 'ACTOR') throw new Error('The cast must target the marked creature.')
@@ -179,6 +185,15 @@ export async function verifyEncounterHeldEffect({
       assert.equal(restored?.kind, 'MOVE_HELD_EFFECT')
       assert.equal(restored?.holderActorId, marked.id)
       await controls.assertOfferRow({ holderLabel: marked.label })
+
+      // 6. A 1-minute spell is told so in the drawer and still cast, with no second confirmation (RULES-8.4).
+      const long = await controls.cast(/^Regenerate/, hero.label, 'Takes 1 minute to cast.')
+      assert.equal(long.command.actorId, hero.id)
+      assert.equal(
+        (await settle(long.result, 20)).occurrence?.status,
+        'COMPLETE',
+        'The 1-minute cast lands.'
+      )
     }
   )
   console.log('Native held effect move journey passed.')

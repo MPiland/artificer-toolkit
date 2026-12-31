@@ -135,11 +135,9 @@ function dnd5eRecurringPlan(action: Dnd5eCompiledEffectActionSource): LifetimePl
       ? (dnd5eRepeatSave({
           abilityDefinitionId: action.savingThrowAbilityDefinitionId,
           savingThrow: invocation.savingThrow,
+          actionEffect: action.compiledEffect,
           requestNodeId: 'd20'
-        }) ??
-        unsupported(
-          'D&D recurring saving throws require one pinned ability definition and a fixed or caster save DC.'
-        ))
+        }) ?? unsupported('D&D recurring saving throws require one pinned ability definition.'))
       : null
   if (!repeatSave && (invocation.triggerCode !== 'ACTIVATED' || entry.pathCode !== 'ON_USE'))
     return null

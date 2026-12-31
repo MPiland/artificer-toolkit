@@ -1,4 +1,5 @@
 import { makeFunctionReference } from 'convex/server'
+import { ConvexError } from 'convex/values'
 import { describe, expect, it, vi } from 'vitest'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
 import {
@@ -8,9 +9,10 @@ import {
 import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import type {
-  AuthoredDetailReadInput,
-  AuthoredDetailReadResult
+import {
+  authoredPublicationRefusalSchema,
+  type AuthoredDetailReadInput,
+  type AuthoredDetailReadResult
 } from '@artificer-toolkit/schema/api/content'
 import {
   authoredPublishDraftInputSchema,
@@ -174,6 +176,61 @@ describe('native Background publication', () => {
       ).toBeNull()
     }
   )
+
+  it('refuses an invalid draft with each document field the author must change', async () => {
+    const { first } = await fixture()
+    const copy = await copyDraft(first.caller)
+    const [feature] = backgroundAuthoredDtoSchema.parse(copy.payload).features ?? []
+    // More messages than one capped rejection message could carry.
+    const rows = Array.from({ length: 6 }, (_, index) => index)
+    const draft = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'BACKGROUND',
+      subjectId: copy.subjectId,
+      systemId: copy.systemId,
+      label: copy.label,
+      payload: {
+        ...copy.payload,
+        features: rows.map(() => ({ ...feature, id: crypto.randomUUID(), description: 42 }))
+      }
+    })
+
+    const refusal: unknown = await first.caller
+      .mutation(publish, publicationInput(draft))
+      .catch((error: unknown) => error)
+
+    expect(refusal).toBeInstanceOf(ConvexError)
+    const { data } = refusal as { data: unknown }
+    expect(authoredPublicationRefusalSchema.parse(data).issues).toEqual(
+      rows.map((index) => ({
+        code: 'invalid_type',
+        message: "This value isn't valid here.",
+        path: ['features', index, 'description']
+      }))
+    )
+  })
+
+  it('refuses to publish a feature without a name, but still saves and reads the draft', async () => {
+    const { first } = await fixture()
+    const copy = await copyDraft(first.caller)
+    const { features = [] } = backgroundAuthoredDtoSchema.parse(copy.payload)
+    const [feature] = features
+    const draft = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'BACKGROUND',
+      subjectId: copy.subjectId,
+      systemId: copy.systemId,
+      label: copy.label,
+      payload: {
+        ...copy.payload,
+        features: [feature, { ...feature, id: crypto.randomUUID(), label: '  ' }]
+      }
+    })
+
+    await expect(first.caller.mutation(publish, publicationInput(draft))).rejects.toMatchObject({
+      data: {
+        issues: [{ path: ['features', 1, 'label'], message: 'Feature 2 needs a name.' }]
+      }
+    })
+  })
 
   it('restricts CLI source cleanup to empty development fixture sources', async () => {
     const { t, first } = await fixture()

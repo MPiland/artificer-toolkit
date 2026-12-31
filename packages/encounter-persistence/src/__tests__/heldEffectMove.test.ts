@@ -1,4 +1,6 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
+import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { onEndGrantEffectId } from '@artificer-toolkit/rules-runtime/encounterEffectOnEnd'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
 import { DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/concentrationIdentity'
@@ -34,9 +36,7 @@ const owners = {
 }
 
 /** A Run whose concentrating source marked `FROM_ID` with `spell`'s effect for ten rounds. */
-async function markedRun(spell: {
-  effects?: Parameters<typeof plannedModifierGrant>[0]['effect'][]
-}) {
+async function markedRun(spell: Pick<SpellAuthored, 'castingTime' | 'effects'>) {
   const memory = createMemoryEncounterStore()
   memory.load(
     'encounterRuns',
@@ -76,7 +76,7 @@ async function markedRun(spell: {
     sourceActorId: SOURCE_ID,
     holderActorId: FROM_ID,
     lifecycle: {},
-    effect: spell.effects?.[0],
+    effect: spellEffectsAsCast(spell)[0],
     rounds: 10
   })
   const before = await store.create({

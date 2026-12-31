@@ -6,6 +6,7 @@ import {
 } from '#components/AuthoredDetail'
 import type { SpellDetailReferenceData } from '#app/data/spells/referenceData'
 import type { SpellAuthoredDto } from '@artificer-toolkit/schema/subjects/spell'
+import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 
 type SpellEffect = NonNullable<SpellAuthoredDto['effects']>[number]
 type SpellPath = SpellEffect['paths'][number]
@@ -96,14 +97,12 @@ function formatSpellLevel(level: number): string {
   return `${formatNumber(level)}${suffix}`
 }
 
-function formatSpellCastingTime(spell: SpellAuthoredDto): string {
-  const amount = spell.castingTime.amount
-  const unit =
-    spell.castingTime.unit === 'ROUND' && amount === 1
-      ? 'Action'
-      : formatEnumLabel(spell.castingTime.unit)
-
-  return `${formatNumber(amount)} ${amount === 1 ? unit : pluralizeUnit(unit)}`
+/** The casting time as the spell's line prints it, a reaction with the condition it answers. */
+function formatSpellCastingTime({ castingTime }: SpellAuthoredDto): string {
+  const printed = formatCastingTime(castingTime)
+  return 'reactionText' in castingTime && castingTime.reactionText
+    ? `${printed}, ${castingTime.reactionText}`
+    : printed
 }
 
 function formatSpellRange(spell: SpellAuthoredDto): string {
@@ -337,10 +336,6 @@ function formatMeasurementUnit(unit: string, amount: number): string {
   const label = formatEnumLabel(unit).toLowerCase()
 
   return amount === 1 && label.endsWith('s') ? label.slice(0, -1) : label
-}
-
-function pluralizeUnit(unit: string): string {
-  return unit.endsWith('s') ? unit : `${unit}s`
 }
 
 function lowercaseFirst(value: string): string {

@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import {
   characterActor,
   srdCreatureActor
@@ -43,7 +44,7 @@ async function playerCarrying(spell: typeof guidance | typeof glibness) {
           sourceActorId: ACTOR_ID,
           holderActorId: ACTOR_ID,
           lifecycle: {},
-          effect: spell.effects![0]!,
+          effect: spellEffectsAsCast(spell)[0]!,
           sourceLabel: spell.label,
           rounds: 10,
           lifetimeScope: 'OWNER'

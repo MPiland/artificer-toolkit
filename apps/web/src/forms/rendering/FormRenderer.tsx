@@ -311,7 +311,7 @@ export function FormRenderer<TValues extends object>({
           <>
             {resolutionAlert}
             <AuthoringValidationAlert
-              target={updateAuthoringState ? activeTarget : undefined}
+              listsAllIssues={updateAuthoringState}
               validationTargets={validationTargets}
             />
             {canvasContent}
@@ -422,6 +422,7 @@ export function FormRenderer<TValues extends object>({
         <AuthoringRendererScopeProvider value={rendererScope}>
           <AuthoringRendererInteractionsProvider value={rendererInteractions}>
             <AuthoringValidationAlert
+              listsUnownedIssues={updateAuthoringState}
               target={renderedValidationTarget}
               validationTargets={validationTargets}
             />

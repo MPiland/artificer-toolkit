@@ -1,5 +1,6 @@
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { SceneGrid } from '@artificer-toolkit/shared/vtt'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { wardingBond } from '@artificer-toolkit/source-data/srd/spells/warding-bond.js'
 import { describe, expect, it } from 'vitest'
 
@@ -114,7 +115,7 @@ describe('a relationship ends on its own when its hold breaks (D152)', () => {
       plannedGrantEffect({
         id,
         holderActorId: HELD,
-        effect: wardingBond.effects?.[0],
+        effect: spellEffectsAsCast(wardingBond)[0],
         sourceLabel: wardingBond.label,
         sourceActorId: GRAPPLER
       })
@@ -156,7 +157,7 @@ describe('a relationship ends on its own when its hold breaks (D152)', () => {
     const bond = plannedGrantEffect({
       id: 'bond',
       holderActorId: HELD,
-      effect: wardingBond.effects?.[0],
+      effect: spellEffectsAsCast(wardingBond)[0],
       sourceLabel: wardingBond.label,
       sourceActorId: GRAPPLER
     })
@@ -218,7 +219,7 @@ describe('a hold and a bond end through the event table (QUALITY-14.1)', () => {
     const bond = plannedGrantEffect({
       id: 'bond',
       holderActorId: HELD,
-      effect: wardingBond.effects?.[0],
+      effect: spellEffectsAsCast(wardingBond)[0],
       sourceLabel: wardingBond.label,
       sourceActorId: GRAPPLER
     })

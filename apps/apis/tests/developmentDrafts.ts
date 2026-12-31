@@ -3019,6 +3019,7 @@ try {
       await import('@artificer-toolkit/source-data/srd/spells/hunters-mark.js')
     const { shieldOfFaith } =
       await import('@artificer-toolkit/source-data/srd/spells/shield-of-faith.js')
+    const { regenerate } = await import('@artificer-toolkit/source-data/srd/spells/regenerate.js')
     const spellCharacter = playerBrowser
       ? await createDevelopmentSpellCharacter(
           player.client,
@@ -3038,8 +3039,11 @@ try {
           ? await createDevelopmentSpellCharacter(
               player.client,
               characterId,
-              [huntersMark],
-              [{ spellLevel: 1, slotCount: 1 }]
+              [huntersMark, regenerate],
+              [
+                { spellLevel: 1, slotCount: 1 },
+                { spellLevel: 7, slotCount: 1 }
+              ]
             )
           : concentrationSheetBrowser
             ? await createDevelopmentSpellCharacter(

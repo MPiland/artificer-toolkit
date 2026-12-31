@@ -1,4 +1,5 @@
 import type { AuthoredCatalogueItem } from '@artificer-toolkit/schema/api/authoredCatalogue'
+import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 
 export type GuidedCopySource = {
   category?: string
@@ -19,14 +20,9 @@ export function toGuidedCopySources(items: readonly AuthoredCatalogueItem[]): Gu
       label: item.label,
       category: item.category ?? undefined,
       level: item.level ?? undefined,
-      castingTime:
-        item.castingTimeAmount && item.castingTimeUnit
-          ? `${item.castingTimeAmount} ${formatCastingTimeUnit(item.castingTimeUnit)}`
-          : undefined,
+      castingTime: item.castingTimeUnit
+        ? formatCastingTime({ unit: item.castingTimeUnit, amount: item.castingTimeAmount })
+        : undefined,
       source: item.provenance.kind === 'MASTER' ? 'SRD' : 'Homebrew'
     }))
-}
-
-function formatCastingTimeUnit(unit: string): string {
-  return unit.toLowerCase().replaceAll('_', ' ')
 }

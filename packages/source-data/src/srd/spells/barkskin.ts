@@ -1,5 +1,4 @@
 import {
-  ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
   CASTING_TIME_UNIT_CODE,
   DURATION_KIND,
@@ -28,7 +27,7 @@ export const barkskin: SpellAuthored = {
   label: 'Barkskin',
   description:
     "<p>You touch a willing creature. Until the spell ends, the target's skin has a rough, bark-like appearance, and the target's AC can't be less than 16, regardless of what kind of armor it is wearing.</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 2,
   classIds: [CLASS_IDS.DRUID, CLASS_IDS.RANGER],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC, SPELL_COMPONENT.MATERIAL],
@@ -42,7 +41,6 @@ export const barkskin: SpellAuthored = {
       invocation: {
         kind: 'ACTION',
         triggerCode: TRIGGER.ACTIVATED,
-        activation: { code: ACTIVATION_CODE.ACTION, amount: 1 },
         range: { id: spellChildId(SPELL_IDS.BARKSKIN, 0x211, 1), rangeKind: RANGE_KIND.TOUCH },
         targeting: {
           selectionKind: TARGET_SELECTION_KIND.SINGLE_TARGET,

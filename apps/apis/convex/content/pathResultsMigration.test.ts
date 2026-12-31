@@ -1,4 +1,4 @@
-import { makeFunctionReference } from 'convex/server'
+import { defineSchema, makeFunctionReference } from 'convex/server'
 import type { ValidatorJSON } from 'convex/values'
 import { describe, expect, it } from 'vitest'
 import { authoredCatalogueMetadataSchema } from '@artificer-toolkit/schema/api/authoredCatalogue'
@@ -27,6 +27,7 @@ import { heatMetal } from '@artificer-toolkit/source-data/srd/spells/heat-metal.
 import { prismaticSpray } from '@artificer-toolkit/source-data/srd/spells/prismatic-spray.js'
 import {
   convertedCounts,
+  formerCastingTimeShape,
   formerPathShape,
   pathResultsMigrationPage,
   publishedRootAndVersion,
@@ -71,7 +72,7 @@ const STALE_CHECKSUM = 'f'.repeat(64)
  * A homebrew copy of Heat Metal (its repeat offers embed the authored Effect in its compilation),
  * published and then being edited, an unpublished copy of Prismatic Spray, and both SRD Spells.
  */
-async function fixture() {
+async function fixture(tableSchema = schema) {
   const base = await publicationFixture(
     import.meta.glob('/apps/apis/convex/**/*.*s'),
     import.meta.glob('../betterAuth/**/*.*s'),
@@ -82,7 +83,8 @@ async function fixture() {
       ...[bard, druid, sorcerer, wizard].map((record) => [
         importedSubject({ subjectKind: 'CLASS', ...record, document: record })
       ])
-    ]
+    ],
+    tableSchema
   )
   const { caller } = base.first
   const copy = await caller.mutation(api.content.drafts.duplicate, {
@@ -522,5 +524,200 @@ describe('repeated paths in stored homebrew (RULES-4b)', () => {
         authoredPublishDraftInputSchema.parse({ ...draft, expectedDraftUpdatedAt: saved.updatedAt })
       )
     ).rejects.toThrow('Outcome path 2 repeats outcome path 1')
+  })
+})
+
+describe('casting times stored in rounds (RULES-8)', () => {
+  it('states a homebrew spell and its draft once, reports each, and leaves SRD documents to the seed', async () => {
+    // The committed schema rejects a root's catalogue facts in rounds, so they are stored with
+    // validation off, as the transitional deploy runs the migration.
+    const base = await fixture(defineSchema(schema.tables, { schemaValidation: false }))
+    const { t, first, homebrewId, unfinishedId, edit } = base
+    const read = () =>
+      t.run(async (ctx) => ({
+        homebrew: await readPublishedState(ctx, homebrewId),
+        srd: await readPublishedState(ctx, prismaticSpray.id),
+        edit: await readDraftState(ctx, homebrewId),
+        unfinished: await readDraftState(ctx, unfinishedId)
+      }))
+    const before = await read()
+    const classRows = await readSpellClassRows(t, homebrewId)
+    await t.run(async (ctx) => {
+      const formerChecksum = await storeFormerPublished(ctx, homebrewId, formerCastingTimeShape)
+      await storeFormerPublished(ctx, prismaticSpray.id, formerCastingTimeShape)
+      await storeFormerDraft(
+        ctx,
+        homebrewId,
+        { basePublishedChecksum: formerChecksum },
+        formerCastingTimeShape
+      )
+      await storeFormerDraft(ctx, unfinishedId, {}, formerCastingTimeShape)
+      // The facts and the selector rows derived from a root held its casting time in rounds too.
+      for (const id of [homebrewId, prismaticSpray.id]) {
+        const { root } = await publishedRootAndVersion(ctx, id)
+        await ctx.db.patch(root._id, {
+          catalogue: formerCastingTimeShape(
+            jsonValueSchema.parse(root.catalogue)
+          ) as unknown as typeof root.catalogue
+        })
+      }
+    })
+    const former = await read()
+    expect(former.homebrew.root.catalogue?.spell?.castingTime).toEqual({ unit: 'ROUND', amount: 1 })
+    await expect(
+      first.caller.query(details, { subjectKind: 'SPELL', id: homebrewId })
+    ).resolves.toMatchObject({ item: null })
+
+    const dryRun = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(dryRun.written).toBe(false)
+    expect(dryRun.refusals).toEqual([])
+    expect(convertedCounts(dryRun)).toEqual({
+      authoredDrafts: 2,
+      authoredRoots: 2,
+      authoredVersions: 1
+    })
+    const restated = { rounds: 1, castingTime: '1 action', reason: 'CASTING_EFFECT' }
+    expect(dryRun.castingTimeCount).toBe(3)
+    expect(dryRun.castingTimes).toEqual([
+      { ...restated, table: 'authoredDrafts', id: expect.any(String), label: 'Hotter Metal' },
+      {
+        ...restated,
+        table: 'authoredDrafts',
+        id: expect.any(String),
+        label: 'Prismatic Spray Copy'
+      },
+      { ...restated, table: 'authoredVersions', id: homebrewId, label: 'Heat Metal Copy' }
+    ])
+    expect(await read()).toEqual(former)
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(report).toEqual({ ...dryRun, written: true })
+    const after = await read()
+    // The version, its compilation and every row bound to its checksum are what publication wrote.
+    expect(after.homebrew).toEqual(before.homebrew)
+    expect(await readSpellClassRows(t, homebrewId)).toEqual(classRows)
+    expect(after.edit).toEqual(before.edit)
+    expect(after.unfinished).toEqual(before.unfinished)
+    // The seed replaces an SRD document, and reads the stored facts of the root it replaces.
+    expect(after.srd).toEqual({
+      ...former.srd,
+      root: {
+        ...former.srd.root,
+        catalogue: { ...former.srd.root.catalogue, spell: before.srd.root.catalogue?.spell }
+      }
+    })
+    await expect(
+      first.caller.query(details, { subjectKind: 'SPELL', id: homebrewId })
+    ).resolves.toMatchObject({ item: { id: homebrewId } })
+
+    const again = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(convertedCounts(again)).toEqual({})
+    expect(again.castingTimes).toEqual([])
+    await first.caller.mutation(
+      publish,
+      authoredPublishDraftInputSchema.parse({
+        subjectKind: 'SPELL',
+        subjectId: homebrewId,
+        expectedDraftUpdatedAt: edit.updatedAt
+      })
+    )
+  })
+})
+
+describe('an activation a casting effect states (D243)', () => {
+  const isRecord = (value: JsonValue | undefined): value is { [key: string]: JsonValue } =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+  it('keeps and reports one that differs from the casting time, in a draft it leaves as it is', async () => {
+    const { t, homebrewId } = await fixture()
+    let effect = 0
+    await t.run((ctx) =>
+      storeFormerDraft(
+        ctx,
+        homebrewId,
+        {
+          unfinish: (payload) => {
+            if (!isRecord(payload) || !Array.isArray(payload.effects)) return payload
+            const effects = payload.effects
+            const index = effects.findIndex(
+              (entry) =>
+                isRecord(entry) && isRecord(entry.invocation) && !entry.invocation.activation
+            )
+            const casting = effects[index]
+            const invocation = isRecord(casting) ? casting.invocation : undefined
+            if (!isRecord(casting) || !isRecord(invocation)) return payload
+            effect = index + 1
+            return {
+              ...payload,
+              effects: effects.map((entry) =>
+                entry === casting
+                  ? {
+                      ...casting,
+                      invocation: {
+                        ...invocation,
+                        activation: { code: 'BONUS_ACTION', amount: 1 }
+                      }
+                    }
+                  : entry
+              )
+            }
+          }
+        },
+        (payload) => payload
+      )
+    )
+    const stored = await t.run((ctx) => readDraftState(ctx, homebrewId))
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(effect).toBeGreaterThan(0)
+    expect(report.refusals).toEqual([])
+    expect(report.keptActivationCount).toBe(1)
+    expect(report.keptActivations).toEqual([
+      {
+        table: 'authoredDrafts',
+        id: expect.any(String),
+        label: 'Hotter Metal',
+        effect,
+        activation: 'BONUS_ACTION',
+        castingTime: '1 action'
+      }
+    ])
+    expect(convertedCounts(report)).toEqual({})
+    expect(await t.run((ctx) => readDraftState(ctx, homebrewId))).toEqual(stored)
+  })
+
+  it('says why it refuses a root whose current version states no casting time', async () => {
+    const { t, homebrewId } = await fixture(
+      defineSchema(schema.tables, { schemaValidation: false })
+    )
+    await t.run(async (ctx) => {
+      const { root, version } = await publishedRootAndVersion(ctx, homebrewId)
+      const document = await readStoredAuthoredVersionDocument(ctx, version)
+      if (!isRecord(document)) throw new Error('Missing document fixture.')
+      await replaceAuthoredVersionDocument(
+        ctx,
+        version,
+        canonicalizeRuleDocument(
+          Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'castingTime'))
+        )
+      )
+      await ctx.db.patch(root._id, {
+        catalogue: formerCastingTimeShape(
+          jsonValueSchema.parse(root.catalogue)
+        ) as unknown as typeof root.catalogue
+      })
+    })
+
+    const report = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(report.refusals).toContainEqual({
+      table: 'authoredRoots',
+      id: homebrewId,
+      reason: "The spell's current version states no casting time for its catalogue facts."
+    })
   })
 })

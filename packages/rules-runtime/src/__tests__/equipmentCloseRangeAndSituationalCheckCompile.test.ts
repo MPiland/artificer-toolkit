@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import { crowbar } from '@artificer-toolkit/source-data/srd/equipment/crowbar.js'
 import { lance } from '@artificer-toolkit/source-data/srd/equipment/lance.js'
@@ -60,7 +60,9 @@ describe('an attack’s close range (D217)', () => {
   })
 
   it('refuses a close range on a save, which has no attack roll to give disadvantage to', () => {
-    const sacredFlame = srdSpells.find(({ label }) => label === 'Sacred Flame')?.effects?.[0]
+    const [sacredFlame] = spellEffectsAsCast(
+      srdSpells.find(({ label }) => label === 'Sacred Flame')!
+    )
     if (sacredFlame?.invocation.range.rangeKind !== 'DISTANCE')
       throw new Error('Sacred Flame must author a distance range.')
     expect(planOf(sacredFlame)?.kind).toBe('TEST_OUTCOME')

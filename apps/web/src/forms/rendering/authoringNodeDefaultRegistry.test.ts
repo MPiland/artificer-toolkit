@@ -8,6 +8,8 @@ describe('getAuthoringDefaultKind', () => {
     ['creatureFeature', 'feature'],
     ['creatureOption', 'option'],
     ['featureEffect', 'effect'],
+    ['spellEffect', 'effect'],
+    ['spellInvocation', 'invocation'],
     ['featureOptionActionReference', 'featureOptionActionReference'],
     ['featureRollDefinition', 'featureRollDefinition'],
     ['featureRollExpression', 'diceExpression'],

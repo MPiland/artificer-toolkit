@@ -24,7 +24,7 @@ const part = (label: string) =>
         magicSchoolId: id(5),
         magicSchoolLabel: 'Evocation',
         classIds: [id(2)],
-        castingTime: { unit: 'ROUND', amount: 1 }
+        castingTime: { unit: 'ACTION' }
       }
     ]
   )

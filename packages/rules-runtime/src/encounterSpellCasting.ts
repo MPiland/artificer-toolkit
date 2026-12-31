@@ -8,6 +8,7 @@ import {
   type EncounterRunState
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import type { CastingTimeUnitCode } from '@artificer-toolkit/shared/core'
 import {
   encounterSpellCastingState,
   withEncounterSpellCastingState
@@ -22,6 +23,7 @@ export function evaluateEncounterSpellCasting(input: {
   actor: EncounterRunActorState
   state: Pick<EncounterRunState, 'gameSystemId' | 'turnSequence'>
   activation: { code: string; amount: number }
+  castingTimeUnit?: CastingTimeUnitCode
   cantrip: boolean
 }): { refusal: string | null; transition: EncounterSpellCastingTransitionDto | null } {
   const limit = actionEconomyCapabilityRegistry.require(input.state.gameSystemId).spellCastingLimit
@@ -34,6 +36,7 @@ export function evaluateEncounterSpellCasting(input: {
   const { refusal, marks } = limit({
     activationKind: input.activation.code,
     activationAmount: input.activation.amount,
+    castingTimeUnit: input.castingTimeUnit,
     cantrip: input.cantrip,
     held
   })

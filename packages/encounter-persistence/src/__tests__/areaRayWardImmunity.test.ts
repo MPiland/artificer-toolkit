@@ -11,6 +11,7 @@ import {
   withGateSuccessImmunity
 } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { sanctuary } from '@artificer-toolkit/source-data/srd/spells/sanctuary.js'
 import { describe, expect, it } from 'vitest'
 
@@ -32,7 +33,7 @@ const OTHER_WARD_ID = testUuid(0xa07)
 const REFUSAL = 'Live Session ray ward immunity mismatch.'
 
 const caster = characterActor({ id: CASTER_ACTOR_ID, characterId: CASTER_ID })
-const [srdWarding] = sanctuary.effects ?? []
+const [srdWarding] = spellEffectsAsCast(sanctuary)
 
 /** The ward `holderActorId` stores: the authored `effect` as the real planner records it. */
 function ward(id: string, holderActorId: string, effect: typeof srdWarding) {

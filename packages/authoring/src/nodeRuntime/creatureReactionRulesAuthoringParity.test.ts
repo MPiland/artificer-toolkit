@@ -7,6 +7,7 @@ import { srdCreatures } from '@artificer-toolkit/source-data/srd/creatures/index
 import { hydra } from '@artificer-toolkit/source-data/srd/creatures/hydra.js'
 import { marilith } from '@artificer-toolkit/source-data/srd/creatures/marilith.js'
 import { stoneGolem } from '@artificer-toolkit/source-data/srd/creatures/stone-golem.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { slow } from '@artificer-toolkit/source-data/srd/spells/slow.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -50,7 +51,7 @@ function featureResultBlocks(creature: CreatureAuthored, label: string) {
 describe('Creature reaction rules and Wing Attack (D187a)', () => {
   it('authors Stone Golem Slow with the Slow spell’s limits and repeat save', async () => {
     const [block] = featureResultBlocks(stoneGolem, 'Slow (Recharge 5-6)')
-    const [spellBlock] = resultBlocks(slow.effects)
+    const [spellBlock] = resultBlocks(spellEffectsAsCast(slow))
     const domains = (resultBlock: typeof block) =>
       resultBlock?.outcomes.flatMap((outcome) =>
         outcome.effectKind === 'APPLY_GRANT'

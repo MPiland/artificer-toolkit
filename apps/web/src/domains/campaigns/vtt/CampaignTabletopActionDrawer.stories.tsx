@@ -354,6 +354,33 @@ export const ResolveTargetedAction: Story = {
   }
 }
 
+/** A cast of minutes or hours says how long it takes before it is committed (D243). */
+export const LongCastingTime: Story = {
+  args: {
+    ...ResolveTargetedAction.args,
+    actions: validatedActions([
+      {
+        ...actions[0]!,
+        id: 'spell-prayer:cast',
+        label: 'Prayer of Healing (2nd level)',
+        sourceLabel: 'Spell',
+        rangeLabel: '30 ft',
+        attackBonus: undefined,
+        componentsLabel: 'V',
+        castingTime: { unit: 'MINUTE', amount: 10 }
+      }
+    ])
+  },
+  play: async ({ canvasElement }) => {
+    const { page, drawer } = await openActions(canvasElement)
+
+    await userEvent.click(drawer.getByRole('combobox', { name: 'Action' }))
+    await userEvent.click(await page.findByRole('option', { name: /Prayer of Healing/ }))
+    await expect(drawer.getByText('Takes 10 minutes to cast.')).toBeVisible()
+    await expect(drawer.getByRole('button', { name: 'Resolve action' })).toBeVisible()
+  }
+}
+
 export const ResolveDisarm: Story = {
   args: {
     actions,

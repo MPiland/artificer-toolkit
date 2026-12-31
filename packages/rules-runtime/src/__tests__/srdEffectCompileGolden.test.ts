@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   equipmentEffectDtoSchema,
-  featureEffectDtoSchema
+  featureEffectDtoSchema,
+  spellEffectDtoSchema
 } from '@artificer-toolkit/schema/effects/effect'
-import { compileSpellEffect } from '@artificer-toolkit/shared/compilers'
+import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
+import type { CastingTimeAuthored, EffectAuthored } from '@artificer-toolkit/shared/authored'
+import { compileEffect, compileSpellEffect } from '@artificer-toolkit/shared/compilers'
 import { SPELL_ATTRIBUTE, type SpellAttribute } from '@artificer-toolkit/shared/core'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { compileSpell } from '@artificer-toolkit/shared/subjects/compilers'
@@ -64,7 +67,10 @@ function parseEffect(node: Record<string, unknown>) {
   const feature = featureEffectDtoSchema.safeParse(node)
   if (feature.success) return feature.data
   const equipment = equipmentEffectDtoSchema.safeParse(node)
-  return equipment.success ? equipment.data : null
+  if (equipment.success) return equipment.data
+  // A spell's casting effect states no activation (D243), which only the spell's schema accepts.
+  const spell = spellEffectDtoSchema.safeParse(node)
+  return spell.success ? spell.data : null
 }
 
 type Found = {
@@ -75,6 +81,8 @@ type Found = {
   spellLevel: number | undefined
   /** The owning spell's own attributes, which the compiler reads for each of its Effects. */
   attributes: SpellAttribute[]
+  /** The owning spell's casting time, which its casting effects take their activation from. */
+  castingTime: CastingTimeAuthored | undefined
 }
 
 const isSpellAttribute = (value: unknown): value is SpellAttribute =>
@@ -101,7 +109,8 @@ function collectEffects(node: unknown, owner: Omit<Found, 'effect' | 'siblings'>
     attributes:
       typeof node.level === 'number' && Array.isArray(node.attributes)
         ? node.attributes.filter(isSpellAttribute)
-        : owner.attributes
+        : owner.attributes,
+    castingTime: castingTimeDtoSchema.safeParse(node.castingTime).data ?? owner.castingTime
   }
   for (const value of Object.values(node)) collectEffects(value, next, found)
 }
@@ -225,19 +234,16 @@ function outcomeOf(compile: () => Compiled): Outcome {
  * checksum does not depend on the Effect's own id.
  */
 function characterAction(
-  { effect, siblings, attributes }: Pick<Found, 'effect' | 'siblings' | 'attributes'>,
+  { effect, siblings, attributes, castingTime }: Omit<Found, 'label' | 'spellLevel'>,
   spellCastLevel: number | undefined,
   characterLevel: number
 ) {
+  const action = { ...effect, id: ACTION_EFFECT_ID }
   return {
     ...characterActionDescriptor(
-      compileSpellEffect(
-        { attributes, effects: siblings },
-        {
-          ...effect,
-          id: ACTION_EFFECT_ID
-        }
-      ),
+      castingTime
+        ? compileSpellEffect({ attributes, castingTime, effects: siblings }, action)
+        : compileEffect(action as EffectAuthored, siblings as EffectAuthored[]),
       spellCastLevel,
       characterLevel
     ),
@@ -246,7 +252,7 @@ function characterAction(
 }
 
 function characterOutcome(
-  found: Pick<Found, 'effect' | 'siblings' | 'attributes'>,
+  found: Omit<Found, 'label' | 'spellLevel'>,
   spellCastLevel: number | undefined,
   characterLevel: number
 ) {
@@ -320,7 +326,11 @@ function creatureLines(creatureIndex: number): Line[] {
     spells: new Map()
   })
   const found: Found[] = []
-  collectEffects(creature, { label: creature.label, spellLevel: undefined, attributes: [] }, found)
+  collectEffects(
+    creature,
+    { label: creature.label, spellLevel: undefined, attributes: [], castingTime: undefined },
+    found
+  )
   return found.map(({ effect, label }) => {
     const capability = discovery.available.find((candidate) => candidate.effectId === effect.id)
     // A pick (D148) runs the option its user names, so its plans are pinned per option, as they
@@ -348,7 +358,11 @@ function goldenLines(): Line[] {
     ...creatures.flatMap((_creature, index) => creatureLines(index)),
     ...Object.entries(characterSubjects).flatMap(([subject, records]) => {
       const found: Found[] = []
-      collectEffects(records, { label: '', spellLevel: undefined, attributes: [] }, found)
+      collectEffects(
+        records,
+        { label: '', spellLevel: undefined, attributes: [], castingTime: undefined },
+        found
+      )
       return found.flatMap((entry) => characterLines(entry, `CHARACTER:${subject}`))
     })
   ]
@@ -416,7 +430,11 @@ describe('SRD effect compile golden', () => {
   // runs on after the Concentration ends (RULES-6.1), so none of the SRD's may be left without it.
   it('holds every lasting effect of an SRD Concentration spell to its Concentration', () => {
     const found: Found[] = []
-    collectEffects(characterSubjects, { label: '', spellLevel: undefined, attributes: [] }, found)
+    collectEffects(
+      characterSubjects,
+      { label: '', spellLevel: undefined, attributes: [], castingTime: undefined },
+      found
+    )
     const concentration = found.filter(
       ({ attributes, effect }) =>
         attributes.includes(SPELL_ATTRIBUTE.CONCENTRATION) && isActivatedEffect(effect)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { arcaneHand } from '@artificer-toolkit/source-data/srd/spells/arcane-hand.js'
 import { beaconOfHope } from '@artificer-toolkit/source-data/srd/spells/beacon-of-hope.js'
 import { blur } from '@artificer-toolkit/source-data/srd/spells/blur.js'
@@ -72,7 +73,7 @@ describe('spells authored from core options through the effect node map (SPELLS-
     // SPELLS-4.T2n3: a carrier whose repeat spends its counted uses.
     ['Goodberry', goodberry]
   ])('keeps the SRD %s effect exactly as authored', async (_name, spell) => {
-    const authored = { ...structuredClone(caltropsBagOf20), effects: spell.effects }
+    const authored = { ...structuredClone(caltropsBagOf20), effects: spellEffectsAsCast(spell) }
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',
       systemId: srdSystemRecord.id,
@@ -83,7 +84,7 @@ describe('spells authored from core options through the effect node map (SPELLS-
   })
 
   it('authors a homebrew healing-maximizing grant with a different save ability', async () => {
-    const effects = structuredClone(beaconOfHope.effects)
+    const effects = structuredClone(spellEffectsAsCast(beaconOfHope))
     const [path] = effects![0]!.paths as unknown as [
       { results: [{ outcomes: [{ grants: { modifiers: { domain: { ability?: string } }[] } }] }] }
     ]

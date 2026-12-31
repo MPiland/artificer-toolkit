@@ -1,3 +1,4 @@
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
@@ -60,7 +61,7 @@ describe('a spell whose core-option outcome keeps a GM ruling beside it (SPELLS-
     ['Contingency', contingency]
   ])('keeps the SRD %s effect exactly as authored', async (_name, spell) => {
     // Equipment authoring the spell's effects: the effect list every owner shares.
-    const authored = { ...structuredClone(caltropsBagOf20), effects: spell.effects }
+    const authored = { ...structuredClone(caltropsBagOf20), effects: spellEffectsAsCast(spell) }
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',
       systemId: srdSystemRecord.id,

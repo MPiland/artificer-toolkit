@@ -6,6 +6,7 @@ import { ranger } from '@artificer-toolkit/source-data/srd/classes/ranger.js'
 import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
 import { longstrider } from '@artificer-toolkit/source-data/srd/spells/longstrider.js'
 import { AUTHORED_LENGTH_AMOUNT_MAX } from '@artificer-toolkit/schema/shared/authoredLimits'
+import { authoredPublicationRefusalSchema } from '@artificer-toolkit/schema/api/content'
 import {
   authoredPublishDraftInputSchema,
   type AuthoredPublicationResult,
@@ -88,25 +89,33 @@ describe('native Spell publication of speed modifier lengths (RELIABILITY-5.1)',
         )
       )
 
-    // The refusal is a JSON dump of every modifier-grant union branch, so each case asserts the
-    // exact issue message of the length field it breaks, escaped as it appears in that dump.
-    const issue = (message: string) => JSON.stringify(message).slice(1, -1)
-    const unitRefusal = issue('Invalid option: expected one of "INCHES"|"FEET"|"YARDS"|"MILES"')
-    for (const { payload, message } of [
-      { payload: { amount: 30 }, message: unitRefusal },
-      { payload: { amount: 30, unit: 'FURLONGS' }, message: unitRefusal },
-      { payload: { amount: 30, unit: 'feet' }, message: unitRefusal },
+    // Each case is refused at the one length field it breaks, in the author's wording.
+    const invalid = "This value isn't valid here."
+    for (const { payload, field, message } of [
+      { payload: { amount: 30 }, field: 'unit', message: 'This field is required.' },
+      { payload: { amount: 30, unit: 'FURLONGS' }, field: 'unit', message: invalid },
+      { payload: { amount: 30, unit: 'feet' }, field: 'unit', message: invalid },
       {
         payload: { amount: AUTHORED_LENGTH_AMOUNT_MAX + 1, unit: 'FEET' },
-        message: issue(`Too big: expected number to be <=${AUTHORED_LENGTH_AMOUNT_MAX}`)
+        field: 'amount',
+        message: invalid
       },
+      { payload: { amount: -5, unit: 'FEET' }, field: 'amount', message: invalid },
       {
-        payload: { amount: -5, unit: 'FEET' },
-        message: issue('Too small: expected number to be >=0')
-      },
-      { payload: { valueKind: 'FIXED', amount: 10 }, message: unitRefusal }
-    ])
-      await expect.soft(saveAndPublish(payload), JSON.stringify(payload)).rejects.toThrow(message)
+        payload: { valueKind: 'FIXED', amount: 10 },
+        field: 'unit',
+        message: 'This field is required.'
+      }
+    ]) {
+      const refusal: unknown = await saveAndPublish(payload).catch((error: unknown) => error)
+      const { issues } = authoredPublicationRefusalSchema.parse((refusal as { data: unknown }).data)
+
+      expect
+        .soft(issues, JSON.stringify(payload))
+        .toContainEqual(
+          expect.objectContaining({ message, path: expect.arrayContaining(['payload', field]) })
+        )
+    }
 
     await saveAndPublish({ amount: 30, unit: 'FEET' })
     const detail = await first.caller.query(api.content.exports.get, {

@@ -119,11 +119,31 @@ export const srOnly = style({
   }
 })
 
+/** The step's title and description, with the draft's image on the title's line. */
+export const titleRow = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'center',
+      columnGap: foundationVars.space[4],
+      display: 'grid',
+      gridTemplateAreas: '"title artwork" "description artwork"',
+      gridTemplateColumns: 'minmax(0, 1fr) auto',
+      '@media': {
+        '(max-width: 760px)': {
+          gridTemplateAreas: '"title artwork" "description description"'
+        }
+      }
+    }
+  }
+})
+
+export const titleArtwork = style({ '@layer': { [app]: { gridArea: 'artwork' } } })
 export const heading = style({
   '@layer': {
     [app]: {
       color: foundationVars.color.text.primary,
       fontSize: 'clamp(1.9rem, 4vw, 2.25rem)',
+      gridArea: 'title',
       letterSpacing: '-0.025em',
       lineHeight: 1.1,
       margin: 0,
@@ -137,6 +157,7 @@ export const description = style({
     [app]: {
       color: foundationVars.color.text.secondary,
       fontSize: '1rem',
+      gridArea: 'description',
       lineHeight: 1.5,
       margin: '8px 0 0',
       maxInlineSize: '68ch'
@@ -367,31 +388,23 @@ export const featureFooter = style({
   }
 })
 
-export const identityRow = style({
-  '@layer': {
-    [app]: {
-      alignItems: 'end',
-      display: 'grid',
-      gap: foundationVars.space[4],
-      gridTemplateColumns: 'minmax(0, 1fr) auto',
-      '@media': { '(max-width: 760px)': { gridTemplateColumns: '1fr' } }
-    }
-  }
-})
-
+/** The first-step fields: three columns, so a follow-up field can join its row. */
 export const identityFields = style({
   '@layer': {
     [app]: {
       display: 'grid',
       gap: foundationVars.space[4],
-      gridTemplateColumns: 'minmax(0, 2fr) minmax(8rem, 0.75fr)',
+      gridTemplateColumns: 'minmax(0, 1.5fr) repeat(2, minmax(8rem, 0.75fr))',
       '@media': { '(max-width: 760px)': { gridTemplateColumns: '1fr' } }
     }
   }
 })
-
 export const full = style({ '@layer': { [app]: { gridColumn: '1 / -1' } } })
 
+/** Fills two of the three identity columns; narrow screens stack. */
+export const identityWide = style({
+  '@layer': { [app]: { '@media': { '(min-width: 761px)': { gridColumn: 'span 2' } } } }
+})
 export const navigation = style({
   '@layer': {
     [app]: {

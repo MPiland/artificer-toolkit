@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import {
   ACTIVATION_CODE,
@@ -17,6 +17,7 @@ import { hunterConclave } from '@artificer-toolkit/source-data/srd/classes/hunte
 import { protectionReactionEffect } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
 import { counterspell } from '@artificer-toolkit/source-data/srd/spells/counterspell.js'
 import { fireBolt } from '@artificer-toolkit/source-data/srd/spells/fire-bolt.js'
+import { hellishRebuke } from '@artificer-toolkit/source-data/srd/spells/hellish-rebuke.js'
 import { shield } from '@artificer-toolkit/source-data/srd/spells/shield.js'
 import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -51,7 +52,7 @@ function operationKeys(value: unknown): string[] {
 }
 
 function shieldEffect(): EffectAuthored {
-  const effect = shield.effects?.[0]
+  const effect = spellEffectsAsCast(shield)[0]
   if (!effect) throw new Error('Shield has no authored effect.')
   return { ...effect, id: ACTION_EFFECT_ID }
 }
@@ -89,7 +90,7 @@ describe('a reaction authored with the ATTACKED_SELF trigger compiles through th
 
 describe('a reaction authored with the DAMAGE_TAKEN trigger compiles through the dnd5e adapter', () => {
   function absorbElementsEffect(): EffectAuthored {
-    const effect = absorbElementsSpell(['FIRE', 'COLD']).effects?.[0]
+    const [effect] = spellEffectsAsCast(absorbElementsSpell(['FIRE', 'COLD']))
     if (!effect) throw new Error('The fixture has no authored effect.')
     return { ...effect, id: ACTION_EFFECT_ID }
   }
@@ -281,7 +282,7 @@ describe('a reaction authored with the ATTACK_RESOLVED_ON_SELF trigger (D217)', 
   // A reaction attack that carries its own outcomes: the real SRD Fire Bolt, made as a reaction to
   // an attack resolved on its user.
   function reactionAttack(reactionTrigger: Record<string, unknown>): EffectAuthored {
-    const effect = fireBolt.effects?.[0]
+    const effect = spellEffectsAsCast(fireBolt)[0]
     if (!effect) throw new Error('Fire Bolt has no authored effect.')
     return {
       ...effect,
@@ -348,7 +349,7 @@ describe('a reaction authored with the ATTACK_RESOLVED_ON_SELF trigger (D217)', 
 
 describe('a reaction authored with the SPELL_CAST trigger compiles through the dnd5e adapter', () => {
   function counterspellEffect(): EffectAuthored {
-    const effect = counterspell.effects?.[0]
+    const effect = spellEffectsAsCast(counterspell)[0]
     if (!effect) throw new Error('Counterspell has no authored effect.')
     return { ...effect, id: ACTION_EFFECT_ID }
   }
@@ -377,5 +378,32 @@ describe('a reaction authored with the SPELL_CAST trigger compiles through the d
         invocation: { ...effect.invocation, reactionTrigger: { kind: 'ATTACKED_SELF' } }
       } as EffectAuthored)
     ).toThrow(CharacterRuleActionUnsupportedCompilationError)
+  })
+})
+
+describe('a reaction authored with the DAMAGED_BY_CREATURE trigger (RULES-8)', () => {
+  function hellishRebukeEffect(): EffectAuthored {
+    const effect = spellEffectsAsCast(hellishRebuke)[0]
+    if (!effect) throw new Error('Hellish Rebuke has no authored effect.')
+    return { ...effect, id: ACTION_EFFECT_ID }
+  }
+
+  it('carries the real SRD Hellish Rebuke trigger onto its compiled invocation', () => {
+    expect(compileEffect(hellishRebukeEffect()).invocation).toMatchObject({
+      activation: { code: 'REACTION', amount: 1 },
+      reactionTrigger: { kind: 'DAMAGED_BY_CREATURE', requiresSight: true, damagerWithinFeet: 60 }
+    })
+  })
+
+  it('compiles the real SRD Hellish Rebuke to a save and its outcomes', () => {
+    const action = characterActionDescriptor(compileEffect(hellishRebukeEffect()), undefined, 1)
+    const plan = dnd5eCharacterRuleActionSystemAdapter.compileExecutionPlan?.({
+      action,
+      compilerSource: buildCompiledActionCompilerSource(action)
+    })
+    if (plan?.kind !== 'TEST_OUTCOME') throw new Error('Hellish Rebuke is not a test action.')
+    expect(plan.outcomes.map(({ pathCode }) => pathCode)).toEqual(
+      expect.arrayContaining(['ON_SAVE_FAIL', 'ON_SAVE_SUCCESS'])
+    )
   })
 })

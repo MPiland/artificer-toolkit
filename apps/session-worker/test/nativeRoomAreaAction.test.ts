@@ -12,6 +12,7 @@ import {
   SRD_ACTION_ALLOWANCE_DEFINITION_ID,
   SRD_BONUS_ACTION_ALLOWANCE_DEFINITION_ID
 } from '@artificer-toolkit/source-data/srd/ruleState.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { acidSplash } from '@artificer-toolkit/source-data/srd/spells/acid-splash.js'
 import {
   SRD_ABILITY_DEFINITION_IDS,
@@ -1302,7 +1303,7 @@ describe('room area action that leaves a condition behind (SPELLS-19.1)', () => 
 function frighteningSplash(): SpellAuthored {
   return {
     ...acidSplash,
-    effects: acidSplash.effects?.map((effect) => ({
+    effects: spellEffectsAsCast(acidSplash).map((effect) => ({
       ...effect,
       paths: effect.paths.map((path) =>
         path.selectionKind !== 'FIXED' ? path : { ...path, results: [frightenedResultBlock()] }

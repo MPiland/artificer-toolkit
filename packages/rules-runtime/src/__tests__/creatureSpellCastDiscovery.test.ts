@@ -44,6 +44,29 @@ describe('Creature spell cast discovery (SPELLS-33.T3c2a1)', () => {
     ).toEqual([4])
   })
 
+  it('states on each cast the casting time of its Spell, and on no other action (D243)', () => {
+    const fireball = [...SPELLS.values()].find((spell) => spell.label === 'Fireball')!
+    const capabilities = discoverEncounterFeatureActionCapabilities({
+      actor: srdCreatureActor({ id: testUuid(0xe2), creature: MAGE }),
+      conditionDefinitionIds: srdSystemRecord.conditionTypes.map((condition) => condition.id),
+      abilityDefinitions: SRD_ABILITIES.map(({ id, code }) => ({ id, code })),
+      spells: new Map(SPELLS).set(fireball.id, {
+        ...fireball,
+        castingTime: { unit: 'MINUTE', amount: 10 }
+      })
+    })
+    const castingTimesOf = (label: string) =>
+      capabilities
+        .filter((capability) => capability.label.startsWith(label))
+        .map((capability) => capability.castingTime)
+    expect(castingTimesOf('Fireball')).toEqual(
+      [3, 4, 5].map(() => ({ unit: 'MINUTE', amount: 10 }))
+    )
+    expect(castingTimesOf('Fire Bolt')).toEqual([{ unit: 'ACTION' }])
+    expect(castingTimesOf('Dagger').length).toBeGreaterThan(0)
+    expect(castingTimesOf('Dagger').every((castingTime) => castingTime === undefined)).toBe(true)
+  })
+
   it('offers no spell cast without the loaded spells', () => {
     expect(
       discoverEncounterFeatureActionCapabilities({

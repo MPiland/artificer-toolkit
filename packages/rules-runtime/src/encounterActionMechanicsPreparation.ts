@@ -469,17 +469,22 @@ export async function prepareEncounterActionSource<
   if (!range)
     throw new EncounterValidationError('The selected cast modifier does not fit this spell.')
   // The cast spends the activation the paid modifier gives it, so the economy below reads it.
-  const invocation =
-    source.kind === 'CHARACTER_ACTION' ? source.candidate.mechanicFacts.invocation : null
+  const cast = source.kind === 'CHARACTER_ACTION' ? source.candidate : null
   const activation =
-    castModifier?.parameters && invocation
-      ? castModifierActivation(castModifier.parameters, invocation.activation)
+    castModifier?.parameters && cast
+      ? castModifierActivation(
+          castModifier.parameters,
+          cast.mechanicFacts.invocation.activation,
+          cast.castingTimeUnit
+        )
       : undefined
   if (activation === null)
     throw new EncounterValidationError('The selected cast modifier does not fit this spell.')
   return {
     source:
-      activation && source.kind === 'CHARACTER_ACTION' && activation !== invocation?.activation
+      activation &&
+      source.kind === 'CHARACTER_ACTION' &&
+      activation !== cast?.mechanicFacts.invocation.activation
         ? {
             ...source,
             candidate: {

@@ -1,5 +1,6 @@
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { NO_DEATH_SAVES } from '@artificer-toolkit/schema/subjects/characterState'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { mirrorImage } from '@artificer-toolkit/source-data/srd/spells/mirror-image.js'
 import { describe, expect, it } from 'vitest'
 
@@ -17,7 +18,7 @@ import { plannedModifierGrant } from '../testing/modifierGrantFixture.js'
 
 const HOLDER_ID = testUuid(0xe002)
 const DAMAGE_TYPE_ID = testUuid(0xe003)
-const [mirrorImageEffect] = mirrorImage.effects ?? []
+const [mirrorImageEffect] = spellEffectsAsCast(mirrorImage)
 
 /**
  * An authored fixture effect: Mirror Image's grant with its modifier swapped for a damage

@@ -2,7 +2,8 @@ import type {
   EffectAuthored,
   EffectInvocationAuthored,
   EquipmentEffectAuthored,
-  FeatureEffectAuthored
+  FeatureEffectAuthored,
+  SpellEffectAuthored
 } from '@artificer-toolkit/shared/authored'
 import { repeatedFixedPaths, resolvePathResults } from '@artificer-toolkit/shared/compilers'
 import {
@@ -140,7 +141,17 @@ const nonSavingThrowTriggerDtoSchema = lazySchema(() =>
   ])
 )
 
-export const invocationDtoSchema: z.ZodMiniType<EffectInvocationAuthored> = lazySchema(() =>
+/**
+ * The invocation union over the schemas of an action's `activation`: one for an action that names
+ * no reaction trigger and one for an action that does.
+ */
+const createInvocationDtoSchema = <
+  TActivation extends z.ZodMiniType,
+  TReactionActivation extends z.ZodMiniType
+>(
+  activation: TActivation,
+  reactionActivation: TReactionActivation
+) =>
   z.union([
     z.object({
       kind: z.literal(invocationKindSchema._zod.def.entries.PASSIVE),
@@ -205,36 +216,46 @@ export const invocationDtoSchema: z.ZodMiniType<EffectInvocationAuthored> = lazy
       ...actionInvocationShape(),
       triggerCode: z.literal(triggerCodeSchema._zod.def.entries.SAVING_THROW),
       savingThrow: savingThrowDtoSchema,
-      activation: activationDtoSchema,
+      activation,
       reactionTrigger: z.optional(z.never())
     }),
     z.object({
       ...actionInvocationShape(),
       triggerCode: z.literal(triggerCodeSchema._zod.def.entries.SAVING_THROW),
       savingThrow: savingThrowDtoSchema,
-      activation: reactionActivationDtoSchema,
+      activation: reactionActivation,
       reactionTrigger: reactionTriggerBindingDtoSchema
     }),
     z.object({
       ...actionInvocationShape(),
       triggerCode: z.literal(triggerCodeSchema._zod.def.entries.CHECK),
       check: checkDtoSchema,
-      activation: activationDtoSchema,
+      activation,
       reactionTrigger: z.optional(z.never())
     }),
     z.object({
       ...actionInvocationShape(),
       triggerCode: nonSavingThrowTriggerDtoSchema,
-      activation: activationDtoSchema,
+      activation,
       reactionTrigger: z.optional(z.never())
     }),
     z.object({
       ...actionInvocationShape(),
       triggerCode: nonSavingThrowTriggerDtoSchema,
-      activation: reactionActivationDtoSchema,
+      activation: reactionActivation,
       reactionTrigger: reactionTriggerBindingDtoSchema
     })
   ])
+export const invocationDtoSchema: z.ZodMiniType<EffectInvocationAuthored> = lazySchema(() =>
+  createInvocationDtoSchema(activationDtoSchema, reactionActivationDtoSchema)
+)
+
+/** A spell Effect's invocation: an action may leave `activation` blank to inherit it (D243). */
+const spellInvocationDtoSchema: z.ZodMiniType<SpellEffectAuthored['invocation']> = lazySchema(() =>
+  createInvocationDtoSchema(
+    z.optional(activationDtoSchema),
+    z.optional(reactionActivationDtoSchema)
+  )
 )
 
 const createEffectDtoSchema = <TPathSchema extends z.ZodMiniType>(pathSchema: TPathSchema) =>
@@ -265,7 +286,7 @@ function countWeaponDamageTypeChoices(value: unknown): number {
  * is no weapon to take the type from.
  */
 function checkWeaponDamageTypeChoices(
-  effect: Pick<EffectAuthored, 'invocation' | 'paths'>,
+  effect: Pick<SpellEffectAuthored, 'invocation' | 'paths'>,
   context: z.core.$RefinementCtx
 ) {
   const riderChoices =
@@ -303,7 +324,7 @@ function checkWeaponDamageTypeChoices(
  * save knows of the attack's circumstances (RULES-7).
  */
 function checkPathRestrictions(
-  effect: Pick<EffectAuthored, 'invocation' | 'paths'>,
+  effect: Pick<SpellEffectAuthored, 'invocation' | 'paths'>,
   context: z.core.$RefinementCtx
 ) {
   const activated =
@@ -371,7 +392,7 @@ function checkPathRestrictions(
  * follows damage dealt by the same result.
  */
 function checkResolvedResults(
-  effect: Pick<EffectAuthored, 'invocation' | 'paths'>,
+  effect: Pick<SpellEffectAuthored, 'invocation' | 'paths'>,
   context: z.core.$RefinementCtx
 ) {
   effect.paths.forEach((path, index) => {
@@ -501,13 +522,27 @@ function checkRollTableCoverage(
   })
 }
 
-export const effectDtoSchema = lazySchema(() =>
-  (createEffectDtoSchema(pathDtoSchema) as z.ZodMiniType<EffectAuthored>).check(
+/** The checks every Effect with the shared result paths passes, whoever states its activation. */
+const checkedEffectDtoSchema = <TEffect extends Pick<SpellEffectAuthored, 'invocation' | 'paths'>>(
+  schema: z.ZodMiniType<TEffect>
+) =>
+  schema.check(
     z.superRefine(checkWeaponDamageTypeChoices),
     z.superRefine(checkPathRestrictions),
     z.superRefine(checkResolvedResults),
     z.superRefine(checkRepeatedPaths),
     z.superRefine(checkRollTableCoverage)
+  )
+
+export const effectDtoSchema = lazySchema(() =>
+  checkedEffectDtoSchema(createEffectDtoSchema(pathDtoSchema) as z.ZodMiniType<EffectAuthored>)
+)
+
+export const spellEffectDtoSchema = lazySchema(() =>
+  checkedEffectDtoSchema(
+    z.extend(createEffectDtoSchema(pathDtoSchema), {
+      invocation: spellInvocationDtoSchema
+    }) as z.ZodMiniType<SpellEffectAuthored>
   )
 )
 

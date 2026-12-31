@@ -9,6 +9,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/encounterAreaPending'
 import { withGateSuccessImmunity } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import { encounterAttackRetargetUseOptionId } from '@artificer-toolkit/schema/shared/ruleExecutionReactionChoice'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { sanctuary } from '@artificer-toolkit/source-data/srd/spells/sanctuary.js'
 import { scorchingRay } from '@artificer-toolkit/source-data/srd/spells/scorching-ray.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -47,7 +48,7 @@ const SAVE_PASSES = 20
 const SAVE_FAILS = 1
 const HIT = 19
 
-const [srdWarding] = sanctuary.effects ?? []
+const [srdWarding] = spellEffectsAsCast(sanctuary)
 
 afterEach(() => {
   closeTrackedSockets()

@@ -126,10 +126,7 @@ describe('authored Effect automation verdict', () => {
         (candidate.effects ?? []).length === 1 &&
         judge('SPELL', candidate).unautomatedEffects.length === 0 &&
         candidate.effects![0]!.invocation.kind !== 'PASSIVE' &&
-        !(
-          'activation' in candidate.effects![0]!.invocation &&
-          candidate.effects![0]!.invocation.activation.code === 'REACTION'
-        )
+        candidate.castingTime.unit !== 'REACTION'
     )!
     const [effect] = spell.effects!
     const second = copyWithOwnIds(effect) as typeof effect

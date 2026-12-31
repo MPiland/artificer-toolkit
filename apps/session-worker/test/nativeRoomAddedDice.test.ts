@@ -2,6 +2,7 @@ import {
   creatureFeature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { bane } from '@artificer-toolkit/source-data/srd/spells/bane.js'
 import { bless } from '@artificer-toolkit/source-data/srd/spells/bless.js'
 import { resistance } from '@artificer-toolkit/source-data/srd/spells/resistance.js'
@@ -33,7 +34,7 @@ async function addedDieSaveRoom(
   spell: SpellAuthored,
   rolls: readonly number[] = [],
   resultPath?: 'ON_SAVE_FAIL',
-  effect: EffectAuthored | undefined = spell.effects?.[0]
+  effect: EffectAuthored | undefined = spellEffectsAsCast(spell)[0]
 ) {
   const biter = biteWolf('SAVE')
   const biterActor = srdCreatureActor({ id: BITER_ID, creature: biter })
@@ -118,7 +119,7 @@ describe('a rolled-die grant on an Encounter saving throw (SPELLS-4.T2c1, D156)'
 describe('a Resistance die is spent by the holder’s saving throw (SPELLS-4.T2c2b, D156)', () => {
   /** The real Resistance effect, its die limited to one ability when given. */
   function resistanceFor(ability?: 'STRENGTH') {
-    const effect = structuredClone(resistance.effects![0]!)
+    const effect = structuredClone(spellEffectsAsCast(resistance)[0]!)
     for (const path of effect.paths)
       if (path.selectionKind === 'FIXED')
         for (const outcome of path.results[0]!.outcomes)

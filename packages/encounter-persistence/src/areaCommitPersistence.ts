@@ -99,6 +99,7 @@ import { idleTurnMarkChanges } from './idleTurnMark.js'
 import { spendTurnUses } from './turnMovement.js'
 import { storedInitiativeReceipt } from './initiativeReceipt.js'
 import { createPlacedSpatialEffect } from './placedSpatialEffects.js'
+import { queueCommittedReactionOffers } from './reactionOffer.js'
 import { createActiveRuleEffectStore, readActiveEffectsByActorId } from './effectStore.js'
 import { createdWardImmunities, requireRayWardImmunities } from './areaRayWardImmunity.js'
 import type { EncounterMechanicsBatchResult } from './mechanicsBatchPersistence.js'
@@ -722,6 +723,15 @@ export async function persistEncounterAreaCommit(
     version: occurrenceVersion,
     resume: pendingOccurrence ? { occurrence: pendingOccurrence } : null,
     occurredAt: input.occurredAt
+  })
+  await queueCommittedReactionOffers(ctx, {
+    state: nextState,
+    offers: input.reactionOffers,
+    commandId: command.commandId,
+    occurrenceId: areaOccurrenceId,
+    sourceActorId: source.id,
+    actorIds: state.actorIds,
+    now: input.occurredAt
   })
   if (rootMaintenance && maintenance && input.maintainedState)
     await applyMaintenanceReplacement(ctx, {

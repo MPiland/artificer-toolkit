@@ -49,7 +49,7 @@ export async function spellDisplay(
     magicSchoolId: spell.magicSchoolId,
     magicSchoolLabel: school.label,
     castingTimeUnit: spell.castingTime.unit,
-    castingTimeAmount: spell.castingTime.amount
+    ...('amount' in spell.castingTime ? { castingTimeAmount: spell.castingTime.amount } : {})
   }
 }
 

@@ -294,6 +294,7 @@ export async function readEncounterActionChoices(
       label: action.label,
       ...encounterActionChoiceRange(targetPolicy),
       ...(attackMechanic ? { attackBonus: attackMechanic.attackBonus } : {}),
+      ...(action.castingTime ? { castingTime: action.castingTime } : {}),
       grip: action.grip
         ? {
             value: action.grip,
@@ -421,10 +422,10 @@ export async function readEncounterActionChoices(
           candidate.mechanicFacts.invocation.activation
             ? activationCodeSchema.parse(candidate.mechanicFacts.invocation.activation.code)
             : undefined
-        const componentsLabel =
-          candidate?.mechanicsOwner.kind === 'SPELL'
-            ? spellCast.componentsLabelBySpellId.get(candidate.mechanicsOwner.id)
-            : undefined
+        const { componentsLabel, castingTime } =
+          (candidate?.mechanicsOwner.kind === 'SPELL'
+            ? spellCast.shownBySpellId.get(candidate.mechanicsOwner.id)
+            : undefined) ?? {}
         return {
           id: action.id,
           // A cast is titled with its level; every other action with the Sheet's own label.
@@ -435,6 +436,7 @@ export async function readEncounterActionChoices(
           ...encounterActionChoiceRange(targetPolicy, action.mechanic?.rangeLabel),
           ...(itemOrCastActivation ? { actionCost: itemOrCastActivation } : {}),
           ...(componentsLabel ? { componentsLabel } : {}),
+          ...(castingTime ? { castingTime } : {}),
           ...(action.mechanic?.attackBonus === undefined
             ? {}
             : { attackBonus: action.mechanic.attackBonus }),

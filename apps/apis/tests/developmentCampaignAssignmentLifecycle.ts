@@ -524,6 +524,24 @@ export async function verifyCampaignAssignmentLifecycle(
   assert.equal(initial.replacementActive.status, 'ACTIVE')
   assert.equal(initial.replacementSheet.ok, true)
 
+  const proofErrors: unknown[] = []
+  const cleanUp = async () => {
+    await restoreOriginal(originalIntent)
+    const shares = await collectPages((cursor) =>
+      owner.query(api.campaigns.contentShares.list, {
+        campaignId,
+        paginationOpts: pagination(cursor)
+      })
+    )
+    for (const share of shares) {
+      if (
+        (share.subjectKind === 'BACKGROUND' && share.subjectId === sharedBackgroundId) ||
+        (share.subjectKind === 'EQUIPMENT' && share.subjectId === sharedEquipmentId)
+      )
+        await unshare(share.subjectKind, share.subjectId)
+    }
+  }
+
   try {
     await refuse(
       'anonymous assignment',
@@ -1112,20 +1130,20 @@ export async function verifyCampaignAssignmentLifecycle(
       sharedEquipmentId: sharedEquipment.subjectId,
       overflowPurseAmounts
     }
+  } catch (error) {
+    proofErrors.push(error)
+    throw error
   } finally {
-    await restoreOriginal(originalIntent)
-    const shares = await collectPages((cursor) =>
-      owner.query(api.campaigns.contentShares.list, {
-        campaignId,
-        paginationOpts: pagination(cursor)
-      })
-    )
-    for (const share of shares) {
-      if (
-        (share.subjectKind === 'BACKGROUND' && share.subjectId === sharedBackgroundId) ||
-        (share.subjectKind === 'EQUIPMENT' && share.subjectId === sharedEquipmentId)
+    // The clean-up starts from the state the proof left, so a failed proof can make it fail too.
+    await cleanUp().catch((cleanupError: unknown) => {
+      if (!proofErrors.length) throw cleanupError
+      const messages = [...proofErrors, cleanupError].map((error) =>
+        error instanceof Error ? error.message : String(error)
       )
-        await unshare(share.subjectKind, share.subjectId)
-    }
+      throw new AggregateError(
+        [...proofErrors, cleanupError],
+        `Assignment lifecycle failed: ${messages[0]}\nIts clean-up then failed too: ${messages[1]}`
+      )
+    })
   }
 }

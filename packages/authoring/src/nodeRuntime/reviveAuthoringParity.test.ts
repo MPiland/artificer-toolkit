@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { reviveDtoSchema } from '@artificer-toolkit/schema/effects/revive'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { raiseDead } from '@artificer-toolkit/source-data/srd/spells/raise-dead.js'
 import { resurrection } from '@artificer-toolkit/source-data/srd/spells/resurrection.js'
 import { revivify } from '@artificer-toolkit/source-data/srd/spells/revivify.js'
@@ -18,7 +19,7 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 type Container = { paths: { results: { outcomes: Record<string, unknown>[] }[] }[] }
 
 function withRevive(revive: Record<string, unknown>) {
-  const effects = structuredClone(revivify.effects) as unknown as Container[]
+  const effects = structuredClone(spellEffectsAsCast(revivify)) as unknown as Container[]
   Object.assign(effects[0]!.paths[0]!.results[0]!.outcomes[0]!, revive)
   return { ...structuredClone(caltropsBagOf20), effects }
 }
@@ -49,7 +50,7 @@ describe('a homebrew REVIVE outcome through the effect node map (SPELLS-4.T2g1, 
   ])('keeps the authored %s effects exactly as authored', async (_label, spell) => {
     const authored = {
       ...structuredClone(caltropsBagOf20),
-      effects: structuredClone(spell.effects)
+      effects: structuredClone(spellEffectsAsCast(spell))
     }
     const result = await normalize(authored as ReturnType<typeof withRevive>)
     expect(result.clearedPaths).toEqual([])

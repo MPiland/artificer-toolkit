@@ -28,7 +28,7 @@ export function createEmptySpell({ systemId }: { systemId: string }): SpellFormV
 export function normalizeSpellForSubmit(
   spell: SpellFormValues | SpellAuthoredDto
 ): SpellFormValues {
-  const amount = spell.castingTime?.amount
+  const { castingTime } = spell
 
   return {
     ...spell,
@@ -36,10 +36,16 @@ export function normalizeSpellForSubmit(
     description: spell.description ?? '',
     magicSchoolId: spell.magicSchoolId,
     systemId: spell.systemId,
-    castingTime: spell.castingTime && {
-      ...spell.castingTime,
-      amount: amount || amount === 0 ? Number(amount) : undefined
-    },
+    castingTime:
+      castingTime && 'amount' in castingTime
+        ? {
+            ...castingTime,
+            amount:
+              castingTime.amount || castingTime.amount === 0
+                ? Number(castingTime.amount)
+                : undefined
+          }
+        : castingTime,
     classIds: spell.classIds ?? [],
     attributes: spell.attributes ?? [],
     components: spell.components ?? [],

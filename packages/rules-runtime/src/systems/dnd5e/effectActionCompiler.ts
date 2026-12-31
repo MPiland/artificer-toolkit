@@ -42,6 +42,7 @@ import {
   directGates,
   gateFacts,
   gateNodeInputs,
+  reducedToZeroDamageNodeId,
   refuseDirectGates,
   refuseUnboundGate,
   testPathGates
@@ -205,7 +206,6 @@ import {
 } from './effectActionBandConditions.js'
 import {
   conditionDurationTurns,
-  dnd5eRepeatSave,
   followUpCheckEscape,
   planTickAnchor
 } from './effectActionFollowUp.js'
@@ -291,13 +291,20 @@ import {
   directRepeatSaveEntries,
   repeatSaveFailureDamage
 } from './effectActionNestedSave.js'
-import { repeatSaveEffectPlan } from './effectActionRepeatSavePlan.js'
+import {
+  repeatingImmediateFollowUpSavePlan,
+  repeatSaveEffectPlan
+} from './effectActionRepeatSavePlan.js'
 import { hitPointTierActions } from './effectActionNarrowing.js'
 import { DND5E_TRIGGERING_EVENT_OUTCOMES, offList } from './effectActionTriggeringEventOutcomes.js'
 import {
   admitRollTablePaths,
   directRollTableGraph,
+  hitConditionFactCount,
+  hitRollTableGraph,
+  isRollTableEntry,
   isRowPlanId,
+  ROLL_TABLE_HIT_PATHS,
   rollTableOutcomeTemplate,
   rollTableTemplateChecksum,
   rollTableRowActions,
@@ -636,88 +643,6 @@ export function relationshipPlan(action: Dnd5eCompiledEffectActionSource):
     ? relationshipRecurrenceGraph({ action, relationship, recurrence, plan })
     : relationshipStateGraph({ action, relationshipId: relationship.id })
   return { ...plan, frozenGraph }
-}
-
-/**
- * The repeat is a separate, target-turn graph rather than a second evidence
- * stage in the originating action. Keep the admitted source shape narrow
- * until another authored lifecycle demonstrates a different one.
- */
-function repeatingImmediateFollowUpSavePlan(
-  action: Dnd5eCompiledEffectActionSource
-): Omit<CharacterRuleActionActiveEffectPlan, 'frozenGraph'> | null {
-  const resolved = immediateFollowUpSaveEntries(action.compiledEffect.entries)
-  const saveEntry = resolved?.saveEntry
-  if (!saveEntry || saveEntry.outcome.effectKind !== 'FOLLOW_UP_SAVE') return null
-  const save = saveEntry.outcome
-  // An escalating save repeats through its nested follow-up (one turn, whatever the condition's
-  // duration); a plain one repeats itself until it succeeds.
-  const escalating = escalatingImmediateSave(save)
-  if (
-    escalating &&
-    !(action.conditionDefinitionIds ?? []).includes(escalating.escalation.conditionId)
-  )
-    return null
-  const repeat = escalating?.repeat ?? save
-  if (
-    save.timing !== 'IMMEDIATE' ||
-    save.onSuccess.kind !== 'END' ||
-    save.onFailure.kind !== 'OUTCOMES' ||
-    (!escalating &&
-      (save.repeatTiming !== 'TARGET_TURN_END' ||
-        save.attempts.kind !== 'ONCE' ||
-        save.attempts.repeatOnFailure !== true ||
-        (save.onDurationComplete !== undefined && save.onDurationComplete.kind !== 'END') ||
-        // A gate left uncompiled would let the target repeat a save the author forbade.
-        save.repeatAttemptGate))
-  ) {
-    return null
-  }
-  const conditions = save.onFailure.outcomes.filter(
-    (outcome): outcome is Extract<typeof outcome, { effectKind: 'CONDITION' }> =>
-      outcome.effectKind === 'CONDITION'
-  )
-  const condition = conditions[0]
-  if (
-    conditions.length !== 1 ||
-    !condition ||
-    !UUID.test(condition.conditionId) ||
-    !(action.conditionDefinitionIds ?? []).includes(condition.conditionId) ||
-    !UUID.test(saveEntry.resultBlockId)
-  ) {
-    return null
-  }
-  const repeatSave = dnd5eRepeatSave({
-    abilityDefinitionId: repeat.savingThrow.abilityDefinitionId,
-    savingThrow: repeat.savingThrow,
-    requestNodeId: 'repeat-save-d20',
-    heldConditionIds: [condition.conditionId],
-    escalationConditionId: escalating?.escalation.conditionId
-  })
-  if (!repeatSave) return null
-  const duration = immediateFollowUpSaveDuration(action)
-  if (escalating && duration) return null
-  const initialRemaining = escalating ? 1 : duration ? conditionDurationTurns(duration) : null
-  if (duration && initialRemaining === null) return null
-  return {
-    authoredEffectId: action.effectId,
-    compiledEntryId: saveEntry.resultBlockId,
-    frozenGraphNodeId: 'repeat-save-test',
-    capabilityContractVersion: DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
-    recurrenceStage: 'END_OF_TURN',
-    initialRemaining,
-    conditionContributions: [
-      {
-        conditionId: condition.conditionId,
-        recordsSource: condition.recordsSource,
-        fleesSource: condition.fleesSource
-      }
-    ],
-    ...repeatSave,
-    perceptionContributions: [],
-    maintenance: maintenancePlan(action, saveEntry),
-    marginRiders: []
-  }
 }
 
 /**
@@ -1648,6 +1573,8 @@ function supported(
 function supportedTestPhaseKind(action: Dnd5eCompiledEffectActionSource): TestKind {
   const kind = rolledTest(action) ?? unsupported('D&D action has no supported test phase.')
   const allowedPaths: readonly string[] = DND5E_TEST_RESULT_PATHS[kind]
+  const tablePaths = kind === 'SAVE' ? allowedPaths : kind === 'ATTACK' ? ROLL_TABLE_HIT_PATHS : []
+  admitRollTablePaths(action, tablePaths, lastingRowPlan)
   if (isExactImmediateFollowUpSaveAction(action)) {
     // A band the registry cannot compose is refused here, before the hit is ever rolled.
     immediateFollowUpSaveGraphDefinition(action)
@@ -1666,18 +1593,13 @@ function supportedTestPhaseKind(action: Dnd5eCompiledEffectActionSource): TestKi
   )
     unsupported('D&D test action has an unsupported bounded shape.')
   const paths = new Set<string>()
-  const tablePaths = admitRollTablePaths(
-    action,
-    kind === 'SAVE' ? allowedPaths : [],
-    lastingRowPlan
-  )
   const conditionCounts = new Map<string, number>()
   const outcomeEntries = dnd5eTestOutcomeEntries(action.compiledEffect.entries, {
     test: kind,
     // A SEQUENCE result block applies each of its outcomes in order; OUTCOME
     // specializes every outcome as its own group, exactly like separate paths.
     carriers: { sequence: true, choice: false, lifetime: testOutcomeLifetimeHeld(action) },
-    planned: (entry) => tablePaths.has(entry.pathCode) || isActiveEffectPlanOutcome(entry, action)
+    planned: (entry) => isRollTableEntry(entry) || isActiveEffectPlanOutcome(entry, action)
   })
   for (const entry of outcomeEntries) {
     paths.add(entry.pathCode)
@@ -1711,7 +1633,7 @@ function supportedTestPhaseKind(action: Dnd5eCompiledEffectActionSource): TestKi
   }
   for (const pathCode of paths) {
     for (const entries of authoredOutcomeGroups(action, pathCode as SpecializedPath))
-      validateDiceOutcomeGroup(entries)
+      if (!entries.some(isRollTableEntry)) validateDiceOutcomeGroup(entries)
   }
   return kind
 }
@@ -1837,34 +1759,14 @@ function exactDiceConfiguration(
   return resolved
 }
 
-/**
- * The node of the damage proposal a `REDUCED_TO_ZERO_BY` outcome follows. That damage outcome is
- * owed earlier in the same path, so its proposal is committed (and applied) before this one.
- */
-function reducedToZeroDamageNodeId(
-  groups: readonly (readonly CompiledEffectGroup['entries'][number][])[],
-  groupIndex: number,
-  damageOutcomeId: string,
-  outcome: SpecializedOutcome
-): string {
-  const damageIndex = groups.findIndex(([candidate]) => candidate?.entryId === damageOutcomeId)
-  const damageEntry = groups[damageIndex]?.[0]
-  if (!damageEntry || damageIndex > groupIndex || !('outcome' in damageEntry))
-    unsupported('D&D reduced-to-0 gate needs its damage outcome owed earlier in the path.')
-  const damageKind = specializedTestOutcome(damageEntry, null).kind
-  if (damageKind !== 'DAMAGE' && damageKind !== 'DICE_DAMAGE' && damageKind !== 'RESOLVED_DAMAGE')
-    unsupported('D&D reduced-to-0 gate must name a damage outcome.')
-  if (outcome.kind !== 'KILL' && outcome.kind !== 'CONDITION_APPLY' && outcome.kind !== 'HEAL')
-    unsupported('D&D reduced-to-0 gate belongs to a kill, condition or heal outcome.')
-  return `outcome${damageIndex + 1}-proposal-${damageEntry.pathCode.toLowerCase()}`
-}
-
 function authoredOutcomeGroups(
   action: Dnd5eCompiledEffectActionSource,
   pathCode: SpecializedPath
 ): readonly (readonly CompiledEffectGroup['entries'][number][])[] {
   const entries = action.compiledEffect.entries.filter(
-    (entry) => entry.pathCode === pathCode && !isActiveEffectPlanOutcome(entry, action)
+    (entry) =>
+      entry.pathCode === pathCode &&
+      (isRollTableEntry(entry) || !isActiveEffectPlanOutcome(entry, action))
   )
   if (entries.length === 0) return []
   if (entries.some((entry) => !('outcome' in entry)))
@@ -1875,7 +1777,10 @@ function authoredOutcomeGroups(
       unsupported('D&D selected outcome path must retain an exact authored result block.')
     if (typeof entry.entryId !== 'string' || entry.entryId.length === 0)
       unsupported('D&D selected outcome path must retain an exact authored outcome identity.')
-    const groupKey = `${entry.resultBlockId}\u0000${entry.entryId}`
+    // A hit's roll table is one result of the hit, whichever row lands.
+    const groupKey = isRollTableEntry(entry)
+      ? entry.pathGroupId
+      : `${entry.resultBlockId}\u0000${entry.entryId}`
     const group = groups.get(groupKey)
     if (group) group.push(entry)
     else groups.set(groupKey, [entry])
@@ -1985,10 +1890,21 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
         ...nodePrefix
       })
     })
+    // The hit's roll tables are results of their own, between its damage and the save it calls.
+    const tables = selectedOutcomeGroups(input.action, input.selectedPath).filter(
+      (rows) => rows[0] !== undefined && isRollTableEntry(rows[0]) && rows.every(owed)
+    )
     const definition = mergedOutcomeGraphDefinition({
       action: input.action,
       definitions: [
         ...primaryDefinitions,
+        ...tables.map((rows, index) =>
+          hitRollTableGraph(input.action, rows, {
+            nodePrefix: `outcome${primaryDefinitions.length + index + 1}-`,
+            diceChanges: (row) => hitDamageDiceChanges(input.selectedPath, row, input.facts),
+            conditionsBefore: hitConditionFactCount(tables.slice(0, index), rows[0]!.pathCode)
+          })
+        ),
         ...(saveOwed ? [immediateFollowUpSaveGraphDefinition(input.action)] : [])
       ]
     })
@@ -2023,6 +1939,12 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
   const definitions = groups.map((entries, groupIndex): RuleGraphDefinition => {
     const entry = entries[0]
     if (!entry) unsupported('D&D selected outcome path is unavailable.')
+    if (isRollTableEntry(entry))
+      return hitRollTableGraph(input.action, entries, {
+        nodePrefix: `outcome${groupIndex + 1}-`,
+        diceChanges: (row) => hitDamageDiceChanges(input.selectedPath, row, input.facts),
+        conditionsBefore: hitConditionFactCount(groups.slice(0, groupIndex), entry.pathCode)
+      })
     const outcome = testPathOutcome(entry, input.action, input.facts)
     const gate = 'gate' in entry ? entry.gate : undefined
     // An outcome that binds no gate (dice, a hit-point maximum reduction) refuses one rather than skip it.
@@ -2085,14 +2007,7 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
               : {}),
             ...(reducedToZeroByNodeId ? { reducedToZeroByNodeId } : {}),
             challengeRatingCap: challengeRatingGateCap(gate, input.facts),
-            conditionOrdinal: groups
-              .slice(0, groupIndex + 1)
-              .filter(
-                ([candidate]) =>
-                  candidate?.pathCode === entry.pathCode &&
-                  'outcome' in candidate &&
-                  candidate.outcome.effectKind === 'CONDITION'
-              ).length
+            conditionOrdinal: hitConditionFactCount(groups.slice(0, groupIndex + 1), entry.pathCode)
           })
         : unsupported('D&D fixed outcome path must compile to one direct result.')
   })
@@ -2548,7 +2463,9 @@ function testOutcomeTemplateIdentities(action: Dnd5eCompiledEffectActionSource) 
     // Validate every reachable outcome at source compilation time. The
     // specialized graph itself is intentionally deferred until locked
     // runtime scaling facts are available.
-    if (!followUpSave) for (const entry of groups.flat()) testPathOutcome(entry, action)
+    if (!followUpSave)
+      for (const entry of groups.flat())
+        if (!isRollTableEntry(entry)) testPathOutcome(entry, action)
     const authored = followUpSave ? action.compiledEffect.entries : groups
     outcomes.push({
       pathCode,

@@ -107,7 +107,7 @@ describe('facet filters read from stored source facts', () => {
 
   it.each([
     ['SPELLCASTING_ABILITY', ofClass, 'predicateAbilities', [ABILITY_CODE.INTELLIGENCE]],
-    ['SAVE_ABILITY_PROFICIENCY', ofClass, 'predicateAbilities', [ABILITY_CODE.WISDOM]],
+    ['SAVE_ABILITY_PROFICIENCY', ofClass, 'predicateSingleAbility', [ABILITY_CODE.WISDOM]],
     ['CHARGE_RESET_KIND', ofResource, 'predicateChargeResetKind', ['LONG_REST']],
     ['CHARGE_LIMIT_KIND', ofResource, 'predicateChargeLimitKind', ['FIXED_AMOUNT']],
     ['CHARGE_RESET_KIND', ofFeature, 'predicateChargeResetKind', ['DAWN']],

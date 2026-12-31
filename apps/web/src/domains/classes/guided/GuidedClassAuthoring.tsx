@@ -124,6 +124,7 @@ export const GuidedClassAuthoring = withForm({
 
     return (
       <GuidedAuthoringFrame
+        artwork={step === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={canContinue}
         description={description}
         domainLabel='Class'
@@ -142,12 +143,9 @@ export const GuidedClassAuthoring = withForm({
                 Advanced to change its structure.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <form.AppField name={guidedField('class', 'label')}>
-                {(field) => <field.TextField label='Class name' required />}
-              </form.AppField>
-              <AuthoringArtworkControl />
-            </div>
+            <form.AppField name={guidedField('class', 'label')}>
+              {(field) => <field.TextField label='Class name' required />}
+            </form.AppField>
             <div className={styles.fields}>
               <form.AppField name={guidedField('class', 'category')}>
                 {(field) => (

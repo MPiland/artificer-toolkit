@@ -3,7 +3,9 @@ import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
-import { repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
+import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
+import type { CastingTimeAuthored } from '@artificer-toolkit/shared/authored'
+import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 
 /** The key each entry-list selection kind used before every kind kept its entries in `results`. */
 const FORMER_ENTRY_LIST: Record<string, string> = {
@@ -105,6 +107,176 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
     : result
 }
 
+/** The casting time a spell states for the activation its casting effect was stored with. */
+const CASTING_TIME_UNIT_BY_ACTIVATION: Record<string, string> = {
+  ACTION: 'ACTION',
+  BONUS_ACTION: 'BONUS_ACTION',
+  REACTION: 'REACTION'
+}
+
+/** The `effectId` of every repeat offer held anywhere under `value`: Effects that are not cast. */
+function offeredEffectIds(value: JsonValue): JsonValue[] {
+  if (Array.isArray(value)) return value.flatMap(offeredEffectIds)
+  if (!isRecord(value)) return []
+  const nested = Object.values(value).flatMap(offeredEffectIds)
+  return value.kind === 'REPEAT_SOURCE_PATH' && value.effectId !== undefined
+    ? [value.effectId, ...nested]
+    : nested
+}
+
+/**
+ * What a casting time stored in rounds becomes (ADR 0044): the activation of the spell's casting
+ * effect, which is its first activated Effect that no repeat offer names. A spell with none, or
+ * whose casting effect is Free, is cast as an action. More than one round becomes 1 minute.
+ */
+function statedCastingTime(holder: { [key: string]: JsonValue }):
+  | {
+      label: string
+      rounds: number
+      castingTime: { [key: string]: JsonValue }
+      reason: 'CASTING_EFFECT' | 'FREE_CASTING_EFFECT' | 'NO_CASTING_EFFECT' | 'SEVERAL_ROUNDS'
+    }
+  | undefined {
+  const stored = holder.castingTime
+  if (!isRecord(stored) || stored.unit !== 'ROUND') return undefined
+  const rounds = typeof stored.amount === 'number' ? stored.amount : 1
+  const subject = { label: typeof holder.label === 'string' ? holder.label : '', rounds }
+  if (rounds > 1)
+    return {
+      ...subject,
+      castingTime: { unit: 'MINUTE', amount: 1 },
+      reason: 'SEVERAL_ROUNDS'
+    }
+  const effects = Array.isArray(holder.effects) ? holder.effects.filter(isRecord) : []
+  const offered = new Set(offeredEffectIds(effects))
+  const activation = effects
+    .filter((effect) => !offered.has(effect.id ?? null))
+    .map(({ invocation }) =>
+      isRecord(invocation) && isRecord(invocation.activation)
+        ? invocation.activation.code
+        : undefined
+    )
+    .find((code) => typeof code === 'string')
+  const unit = typeof activation === 'string' && CASTING_TIME_UNIT_BY_ACTIVATION[activation]
+  return {
+    ...subject,
+    castingTime: { unit: unit || 'ACTION' },
+    reason:
+      activation === undefined
+        ? 'NO_CASTING_EFFECT'
+        : unit
+          ? 'CASTING_EFFECT'
+          : 'FREE_CASTING_EFFECT'
+  }
+}
+
+/** `value` with every casting time stored in rounds stated as `statedCastingTime` gives it. */
+function withStatedCastingTimes(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withStatedCastingTimes)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withStatedCastingTimes(child)])
+  )
+  const stated = statedCastingTime(result)
+  return stated ? { ...result, castingTime: stated.castingTime } : result
+}
+
+/**
+ * Every casting time `convertPathResults` restates in `value`, for the migration's report: the
+ * spell's label, the rounds it was stored with, what it states now and why. `FREE_CASTING_EFFECT`
+ * is a spell cast as an action whose casting effect keeps its Free activation.
+ */
+export function restatedCastingTimes(
+  value: JsonValue
+): NonNullable<ReturnType<typeof statedCastingTime>>[] {
+  if (Array.isArray(value)) return value.flatMap(restatedCastingTimes)
+  if (!isRecord(value)) return []
+  const stated = statedCastingTime(value)
+  return [...(stated ? [stated] : []), ...Object.values(value).flatMap(restatedCastingTimes)]
+}
+
+/**
+ * The activation each casting effect of a spell document states, beside the one its casting time
+ * gives it (D243). A casting effect is an activated Effect that no other Effect's repeat offer
+ * names. A record that is no spell, or whose casting time a draft has not finished, has none.
+ */
+function statedCastingActivations(holder: { [key: string]: JsonValue }) {
+  const castingTime = castingTimeDtoSchema.safeParse(holder.castingTime)
+  if (!castingTime.success || !Array.isArray(holder.effects)) return []
+  const inherited = castingActivation(castingTime.data)
+  const effects = holder.effects
+  return effects.flatMap((effect, index) => {
+    if (!isRecord(effect) || !isRecord(effect.invocation)) return []
+    const stated = effect.invocation.activation
+    const offered = effects.some(
+      (other) => other !== effect && offeredEffectIds(other).includes(effect.id ?? null)
+    )
+    if (!isRecord(stated) || offered) return []
+    return [
+      {
+        index,
+        code: stated.code ?? null,
+        castingTime: castingTime.data,
+        restated: stated.code === inherited.code && (stated.amount ?? 1) === 1
+      }
+    ]
+  })
+}
+
+/**
+ * `value` with every casting effect that restated its spell's casting time left to inherit it
+ * (D243). One that states another activation keeps it: `keptCastingActivations` reports it.
+ */
+function withInheritedActivations(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withInheritedActivations)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withInheritedActivations(child)])
+  )
+  const restated = new Set(
+    statedCastingActivations(result).flatMap(({ index, restated }) => (restated ? [index] : []))
+  )
+  if (restated.size === 0 || !Array.isArray(result.effects)) return result
+  return {
+    ...result,
+    effects: result.effects.map((effect, index) => {
+      if (!restated.has(index) || !isRecord(effect) || !isRecord(effect.invocation)) return effect
+      return {
+        ...effect,
+        invocation: Object.fromEntries(
+          Object.entries(effect.invocation).filter(([key]) => key !== 'activation')
+        )
+      }
+    })
+  }
+}
+
+/**
+ * Every casting effect in the converted `value` that still states an activation, for the
+ * migration's report: one that differs from its spell's casting time. The spell stays readable and
+ * usable, and its author is asked to settle it when the spell is next published.
+ */
+export function keptCastingActivations(
+  value: JsonValue
+): { label: string; effect: number; activation: string; castingTime: CastingTimeAuthored }[] {
+  if (Array.isArray(value)) return value.flatMap(keptCastingActivations)
+  if (!isRecord(value)) return []
+  return [
+    ...statedCastingActivations(value).map(({ index, code, castingTime }) => ({
+      label: typeof value.label === 'string' ? value.label : '',
+      effect: index + 1,
+      activation: String(code),
+      castingTime
+    })),
+    ...Object.values(value).flatMap(keptCastingActivations)
+  ]
+}
+
+/** The shape every store's paths and casting times take, authored or compiled. */
+function convertedShape(value: JsonValue): JsonValue {
+  return withStatedCastingTimes(mergeRepeatedPaths(converted(value, false)))
+}
+
 /**
  * Rewrites every authored effect path in a stored JSON value to the `results` shape (ADR 0043):
  * a path's `resultBlock` becomes `results: [block]`, a CHOICE path's `options` and a ROLL_TABLE or
@@ -116,6 +288,12 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
  * offer that named a removed path names the kept one. A draft path with no id, selection kind or
  * results is not compared, so its effect is left as it is.
  *
+ * Last, a casting time stored in rounds is stated as the book prints it (ADR 0044, see
+ * `statedCastingTime`): the record that holds it, a spell document or its compiled projection, also
+ * holds the Effects that decide it. In what an author wrote, a document or a draft, a casting effect
+ * that restated the casting time is then left to inherit it (`withInheritedActivations`); a
+ * compiled projection keeps the activation each Effect runs with.
+ *
  * It is the one conversion for every store. A path is recognised by its own keys wherever it sits,
  * so the value may be a document, a draft with unfinished paths, an Effect inside a repeat offer or
  * a snapshot holding any of them. A value already converted comes back equal, so a second
@@ -123,7 +301,7 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
  * author wrote is dropped. Deleted with the migration once staging has migrated.
  */
 export function convertPathResults(value: JsonValue): JsonValue {
-  return mergeRepeatedPaths(converted(value, false))
+  return withInheritedActivations(convertedShape(value))
 }
 
 /** `value` with every stored compilation inside it holding its converted projection and checksum. */
@@ -136,7 +314,7 @@ function withConvertedProjections(value: JsonValue): JsonValue {
   if (typeof result.projectionJson !== 'string' || typeof result.projectionChecksum !== 'string')
     return result
   const stored: JsonValue = JSON.parse(result.projectionJson)
-  const projection = convertPathResults(stored)
+  const projection = convertedShape(stored)
   if (JSON.stringify(projection) === JSON.stringify(stored)) return result
   const projectionJson = canonicalizeRuleDocument(projection)
   return {
@@ -147,10 +325,10 @@ function withConvertedProjections(value: JsonValue): JsonValue {
 }
 
 /**
- * `convertPathResults` for a stored row. A stored compilation keeps its projection as JSON text
- * under a checksum, and a repeat offer in it embeds the authored Effect, so that text is converted
- * and its checksum follows. The compilation's `authoredChecksum` is its owner's to move.
+ * The conversion for a stored row of compiled rules. A stored compilation keeps its projection as
+ * JSON text under a checksum, and a repeat offer in it embeds the authored Effect, so that text is
+ * converted and its checksum follows. The compilation's `authoredChecksum` is its owner's to move.
  */
 export function convertStoredPathResults(value: JsonValue): JsonValue {
-  return convertPathResults(withConvertedProjections(value))
+  return convertedShape(withConvertedProjections(value))
 }

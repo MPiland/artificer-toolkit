@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { useSelector } from '@tanstack/react-form'
 import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import type { SystemResponseDto } from '@artificer-toolkit/schema/api/systems'
+import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
 import { parseStandaloneDiceConfiguration } from '@artificer-toolkit/shared/rolls'
+import {
+  CASTING_TIME_UNIT_OPTIONS,
+  CASTING_TIME_UNIT_REGISTRY
+} from '@artificer-toolkit/shared/subjects/core'
 import { withForm } from '#forms/app-form/AppForm'
 import {} from '#forms/layout/AuthoringFormContext'
 import { useAuthoringFormStatus } from '#forms/layout/useAuthoringFormStatus'
@@ -10,7 +15,7 @@ import { GuidedAuthoringFrame } from '#forms/guided/GuidedAuthoringFrame'
 import { AuthoringArtworkControl } from '#forms/AuthoringArtworkControl'
 import type { GuidedAuthoringStateHandler } from '#forms/guided/guidedAuthoring.types'
 import {
-  createGuidedBaseEffect,
+  createGuidedCastingEffect,
   mapGuidedSpellEffect
 } from '#forms/guided/guidedSimpleEffect.mapping'
 import {
@@ -19,7 +24,7 @@ import {
   type GuidedSpellDraft,
   type GuidedSpellIntent
 } from '#forms/guided/guidedSimpleEffect.types'
-import { rehydrateGuidedSpell } from '#forms/guided/guidedSimpleEffect.rehydrate'
+import { rehydrateGuidedCastingEffect } from '#forms/guided/guidedSimpleEffect.rehydrate'
 import * as styles from '#forms/guided/guidedAuthoring.css'
 import {
   EMPTY_GUIDED_FORM_VALUES,
@@ -54,7 +59,7 @@ export const GuidedSpellAuthoring = withForm({
     const effects = values.effects
     const label = values.label?.trim() ?? ''
     const magicSchoolId = values.magicSchoolId ?? ''
-    const rehydrated = rehydrateGuidedSpell(effects, fallbackEffectIds)
+    const rehydrated = rehydrateGuidedCastingEffect(effects, fallbackEffectIds)
     const baseEffect = rehydrated?.effect ?? null
     const canonicalDraft = rehydrated?.draft ?? null
     const [localDraft, setLocalDraft] = useState<GuidedSpellDraft | null>(null)
@@ -65,7 +70,13 @@ export const GuidedSpellAuthoring = withForm({
     const hasEffects = Boolean(effects?.length)
     const [hadEffects, setHadEffects] = useState(hasEffects)
     const { canFinalize } = useAuthoringFormStatus()
-    const canContinueBasics = Boolean(label && magicSchoolId && values.level !== undefined)
+    const castingTimeUnit = values.castingTime?.unit
+    const canContinueBasics = Boolean(
+      label &&
+      magicSchoolId &&
+      values.level !== undefined &&
+      castingTimeDtoSchema.safeParse(values.castingTime).success
+    )
 
     useEffect(() => {
       onStateChange({ isReview: screen === 3, showPreview: isExistingDraft || screen >= 2 })
@@ -87,11 +98,7 @@ export const GuidedSpellAuthoring = withForm({
         conditionTypeId: system.defaults?.conditionTypeId ?? system.conditionTypes[0]?.id
       })
       const nextEffectIds = createGuidedEffectIds()
-      const nextEffect = mapGuidedSpellEffect(nextDraft, createGuidedBaseEffect(), nextEffectIds)
-      // Guided never asks for a casting time: choosing a simple outcome states an ordinary cast.
-      if (!values.castingTime) {
-        form.setFieldValue(guidedField('spell', 'castingTime'), { amount: 1, unit: 'ROUND' })
-      }
+      const nextEffect = mapGuidedSpellEffect(nextDraft, createGuidedCastingEffect(), nextEffectIds)
       form.setFieldValue(guidedField('spell', 'effects'), [nextEffect])
       setLocalDraft(nextDraft)
       setPendingIntent(null)
@@ -123,6 +130,20 @@ export const GuidedSpellAuthoring = withForm({
       ])
     }
 
+    // A casting time states only what its unit prints, so a change of unit drops the rest.
+    const keepStatedCastingTime = ({ value: unit }: { value: unknown }) => {
+      const stated = castingTimeDtoSchema.safeParse(
+        form.getFieldValue(guidedField('spell', 'castingTime'))
+      )
+      form.setFieldValue(
+        guidedField('spell', 'castingTime'),
+        stated.success ? stated.data : { unit }
+      )
+    }
+
+    const countedUnit =
+      castingTimeUnit === 'MINUTE' || castingTimeUnit === 'HOUR' ? castingTimeUnit : undefined
+
     const next = () => {
       if (screen === 0 && !canContinueBasics) return
       if (screen === 1 && !draft) return
@@ -137,6 +158,7 @@ export const GuidedSpellAuthoring = withForm({
     }
     return (
       <GuidedAuthoringFrame
+        artwork={screen === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={
           (screen !== 0 || canContinueBasics) &&
           (screen !== 1 || Boolean(draft)) &&
@@ -160,8 +182,8 @@ export const GuidedSpellAuthoring = withForm({
                 switch to Advanced to edit those mechanics.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <div className={styles.identityFields}>
+            <div className={styles.identityFields}>
+              <div className={styles.identityWide}>
                 <form.AppField name={guidedField('spell', 'label')}>
                   {(field) => (
                     <field.TextField
@@ -171,11 +193,13 @@ export const GuidedSpellAuthoring = withForm({
                     />
                   )}
                 </form.AppField>
-                <form.AppField name={guidedField('spell', 'level')}>
-                  {(field) => (
-                    <field.NumberSelectField data={SPELL_LEVEL_OPTIONS} label='Level' required />
-                  )}
-                </form.AppField>
+              </div>
+              <form.AppField name={guidedField('spell', 'level')}>
+                {(field) => (
+                  <field.NumberSelectField data={SPELL_LEVEL_OPTIONS} label='Level' required />
+                )}
+              </form.AppField>
+              <div className={countedUnit ? undefined : styles.identityWide}>
                 <form.AppField name={guidedField('spell', 'magicSchoolId')}>
                   {(field) => (
                     <field.SelectField
@@ -186,7 +210,42 @@ export const GuidedSpellAuthoring = withForm({
                   )}
                 </form.AppField>
               </div>
-              <AuthoringArtworkControl />
+              <form.AppField
+                name={guidedField('spell', 'castingTime', 'unit')}
+                listeners={{ onChange: keepStatedCastingTime }}
+              >
+                {(field) => (
+                  <field.SelectField
+                    label='Casting time'
+                    data={CASTING_TIME_UNIT_SELECT_OPTIONS}
+                    required
+                  />
+                )}
+              </form.AppField>
+              {countedUnit ? (
+                <form.AppField name={guidedField('spell', 'castingTime', 'amount')}>
+                  {(field) => (
+                    <field.NumberField
+                      label={`How many ${CASTING_TIME_UNIT_REGISTRY[countedUnit].noun}s`}
+                      minimum={1}
+                      required
+                    />
+                  )}
+                </form.AppField>
+              ) : null}
+              {castingTimeUnit === 'REACTION' ? (
+                <div className={styles.full}>
+                  <form.AppField name={guidedField('spell', 'castingTime', 'reactionText')}>
+                    {(field) => (
+                      <field.TextField
+                        label='When it can be cast'
+                        description='What the caster reacts to, shown to players.'
+                        placeholder='which you take when you are hit by an attack'
+                      />
+                    )}
+                  </form.AppField>
+                </div>
+              ) : null}
             </div>
             <form.AppField name={guidedField('spell', 'description')}>
               {(field) => (
@@ -259,6 +318,11 @@ const SCREEN_DESCRIPTIONS = [
   'Answer a few focused questions. Advanced mode remains available for anything unusual.',
   'Take a quick look, then use the action bar to save or activate the spell.'
 ] as const
+
+const CASTING_TIME_UNIT_SELECT_OPTIONS = CASTING_TIME_UNIT_OPTIONS.map(({ code, label }) => ({
+  value: code,
+  label
+}))
 
 const SPELL_LEVEL_OPTIONS = [
   { value: '0', label: 'Cantrip' },
