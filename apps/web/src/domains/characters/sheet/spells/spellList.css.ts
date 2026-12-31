@@ -317,11 +317,8 @@ export const spellPrimaryEffect = style({
 export const spellActivationFact = style({
   '@layer': {
     [app]: {
-      '@media': {
-        '(max-width: 360px)': {
-          display: 'none'
-        }
-      }
+      lineHeight: 1.25,
+      whiteSpace: 'normal'
     }
   }
 })

@@ -18,6 +18,10 @@ import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
 import { magicMissile } from '@artificer-toolkit/source-data/srd/spells/magic-missile.js'
 import { shield } from '@artificer-toolkit/source-data/srd/spells/shield.js'
 import { detectMagic } from '@artificer-toolkit/source-data/srd/spells/detect-magic.js'
+import { comprehendLanguages } from '@artificer-toolkit/source-data/srd/spells/comprehend-languages.js'
+import { healingWord } from '@artificer-toolkit/source-data/srd/spells/healing-word.js'
+import { identify } from '@artificer-toolkit/source-data/srd/spells/identify.js'
+import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { shieldOfFaith } from '@artificer-toolkit/source-data/srd/spells/shield-of-faith.js'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { api } from '../_generated/api'
@@ -250,6 +254,62 @@ describe('native Character Sheet spell selection', () => {
     expect(readCharacterRecord((await readState()).character!).state.classes![0]!.spells).toEqual({
       learned: []
     })
+  })
+
+  it('shows how long each spell takes to cast, whether or not it has effects', async () => {
+    const { owner, baseClass, character, t } = await fixture(false)
+    const slowSpell: SpellAuthored = {
+      ...identify,
+      castingTime: { unit: 'MINUTE', amount: 10 },
+      effects: []
+    }
+    const quickSpell: SpellAuthored = { ...comprehendLanguages, effects: [] }
+    await importSeededSubjects(t, {
+      contentSourceId: SRD_CONTENT_SOURCE.id,
+      subjects: [slowSpell, quickSpell, healingWord].map((spell) =>
+        importedSubject({
+          subjectKind: 'SPELL',
+          ...spell,
+          document: { ...spell, classIds: [baseClass.id] }
+        })
+      )
+    })
+    let expectedVersion = 1
+    const shownWhenPrepared = async (spellIds: string[]) => {
+      await owner.caller.mutation(execute, {
+        id: character.id,
+        command: {
+          type: 'SET_PREPARED_SPELLS',
+          commandId: crypto.randomUUID(),
+          expectedVersion: expectedVersion++,
+          classId: baseClass.id,
+          spellIds
+        }
+      })
+      const sheet = (await owner.caller.query(getSheet, { id: character.id }))!
+      const rows = sheet.spells.activeGroups.flatMap((group) => group.entries)
+      return await Promise.all(
+        spellIds.map(async (spellId) => {
+          const row = rows.find((entry) => entry.spellId === spellId)!
+          const panel = await owner.caller.query(getPanel, { id: character.id, target: row.target })
+          if (panel.kind !== 'SPELL') throw new Error('Expected a spell inspector.')
+          return {
+            row: row.activationLabel,
+            filter: row.activationType,
+            panel: panel.facts.find((fact) => fact.label === 'Casting time')?.value
+          }
+        })
+      )
+    }
+
+    expect(await shownWhenPrepared([slowSpell.id, quickSpell.id])).toEqual([
+      { row: '10 minutes', filter: undefined, panel: '10 minutes' },
+      { row: '1 action', filter: 'ACTION', panel: '1 action' }
+    ])
+    expect(await shownWhenPrepared([shield.id, healingWord.id])).toEqual([
+      { row: '1 reaction', filter: 'REACTION', panel: '1 reaction' },
+      { row: '1 bonus action', filter: 'BONUS_ACTION', panel: '1 bonus action' }
+    ])
   })
 
   it('does not confuse a full-list preparation source with a known-spell source', async () => {
