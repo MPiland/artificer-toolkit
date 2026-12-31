@@ -1,6 +1,9 @@
 import { DND5E_ACTIVE_EFFECT_SAVE_ABILITY_DEFINITION_FACT_KEY } from '@artificer-toolkit/schema/systems/dnd5e/schemaExtension'
 import { MAX_ACTIVE_EFFECT_TURNS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
+import type { SavingThrowDcBonusAuthored } from '@artificer-toolkit/shared/authored'
+import { equalCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { CompiledDuration, CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
+import { actionSettledSavingThrow } from '../../actionSettledSavingThrow.js'
 import type { CharacterRuleActionActiveEffectPlan } from '../../characterRuleActionSystemAdapter.js'
 import {
   DND5E_ACTIVE_EFFECT_REPEAT_SAVE_ATTEMPT_GATE_FACT_KEY,
@@ -90,12 +93,18 @@ export function amountTurns(
  * action's own recurring save, a failed save's or a cast's follow-up, or a hit's nested save): the
  * ability, the pinned DC, the request node, and the held and escalating conditions plus the
  * perception rules the repeat honours. An exact fixed DC is stored in the plan, while the caster's
- * save DC is only known once the action is cast and is stored then, under the same fact. Null for
- * a save with no UUID ability or another way of setting its DC.
+ * save DC is only known once the action is cast and is stored then, under the same fact. So is a
+ * derived DC (8 + bonuses), when it is the DC of the save `actionEffect` settles: the repeat reads
+ * the DC that use settled and never works it out again. Null for a save with no UUID ability, a
+ * derived DC the action does not settle, or another way of setting its DC.
  */
 export function dnd5eRepeatSave(input: {
   abilityDefinitionId: string | null | undefined
-  savingThrow: { dcMethod: string; baseDc?: number } | undefined
+  savingThrow:
+    | { dcMethod: string; baseDc?: number; bonuses?: readonly SavingThrowDcBonusAuthored[] }
+    | undefined
+  /** The action's compiled Effect, for the save whose DC its use settles. */
+  actionEffect?: CompiledEffectGroup
   requestNodeId: string
   heldConditionIds?: readonly string[]
   escalationConditionId?: string
@@ -110,13 +119,26 @@ export function dnd5eRepeatSave(input: {
   const { abilityDefinitionId, savingThrow, heldConditionIds = [] } = input
   const { repeatRollInfluence, repeatAttemptGate, escalationConditionId, triggersOnly } = input
   const { escalationHeld, durationCompleteConditionId } = input
-  const casterDc = savingThrow?.dcMethod === 'SOURCE_SAVE_DC'
+  const settled = input.actionEffect && actionSettledSavingThrow(input.actionEffect)
+  // The ability saved with may differ from the settled save's; the DC is what must be the same.
+  const dcFormula = (save: {
+    baseDc?: number
+    bonuses?: readonly SavingThrowDcBonusAuthored[]
+  }) => ({
+    baseDc: save.baseDc,
+    bonuses: (save.bonuses ?? []).map(({ id: _id, ...bonus }) => bonus)
+  })
+  const settledDc =
+    savingThrow?.dcMethod === 'SOURCE_SAVE_DC' ||
+    (savingThrow?.dcMethod === 'DERIVED_DC' &&
+      settled?.dcMethod === 'DERIVED_DC' &&
+      equalCanonicalJson(dcFormula(savingThrow), dcFormula(settled)))
   const baseDc = savingThrow?.baseDc
   const fixedDc =
     savingThrow?.dcMethod === 'FIXED_DC' &&
     typeof baseDc === 'number' &&
     Number.isSafeInteger(baseDc)
-  if ((!casterDc && !fixedDc) || !abilityDefinitionId || !UUID.test(abilityDefinitionId))
+  if ((!settledDc && !fixedDc) || !abilityDefinitionId || !UUID.test(abilityDefinitionId))
     return null
   return {
     adapterFacts: {
@@ -145,7 +167,7 @@ export function dnd5eRepeatSave(input: {
           repeatAttemptGate.when.requirement
       })
     },
-    castSaveDcFactKey: casterDc ? DND5E_SAVE_DC_FACT_KEY : null
+    castSaveDcFactKey: settledDc ? DND5E_SAVE_DC_FACT_KEY : null
   }
 }
 

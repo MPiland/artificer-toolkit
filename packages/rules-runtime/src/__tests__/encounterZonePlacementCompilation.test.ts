@@ -461,6 +461,48 @@ describe('a zone authored with another save DC and a circle shape', () => {
   })
 })
 
+describe('a zone whose entry save is against a derived DC, 8 + bonuses (RULES-7)', () => {
+  const authored = variantEquipment(({ invocation }) => {
+    invocation.savingThrow = {
+      id: invocation.savingThrow.id,
+      abilityDefinitionId: invocation.savingThrow.abilityDefinitionId,
+      dcMethod: 'DERIVED_DC',
+      baseDc: 8,
+      bonuses: [{ id: extraId(50), bonusKind: 'PROFICIENCY_BONUS' }]
+    }
+  })
+  const place = (saveDc: number | null) =>
+    planEncounterPlacedZone({
+      zone: zonePlacementOf(authored),
+      id: ZONE_ID,
+      maintainedEffectStateId: null,
+      encounterId: ENCOUNTER_ID,
+      occurrenceId: OCCURRENCE_ID,
+      rootCommandId: SPREAD_COMMAND_ID,
+      sourceActorId: SOURCE_ID,
+      point: { x: 250, y: 350 },
+      area: { kind: 'RADIUS', radius: 200 },
+      sourceToken: null,
+      saveDc
+    })
+
+  it('passes the equipment publication contract', () => {
+    expect(equipmentAuthoredDtoSchema.safeParse(authored).success).toBe(true)
+  })
+
+  it('holds no DC of its own: the DC its user’s action settles is frozen when it is placed', () => {
+    const { entry } = zonePlacementOf(authored)
+    expect(entry.castSaveDcFactKey).toBe(DND5E_SAVE_DC_FACT_KEY)
+    expect(entry.adapterFacts).not.toHaveProperty(DND5E_SAVE_DC_FACT_KEY)
+    // 8 + the level 1 Fighter's proficiency bonus of 2, as the action that places it resolved.
+    expect(JSON.stringify(place(10).definition)).toContain(`"${DND5E_SAVE_DC_FACT_KEY}":10`)
+  })
+
+  it('is not placed by a user whose action settled no DC', () => {
+    expect(() => place(null)).toThrow('A zone that uses its user’s save DC needs it resolved.')
+  })
+})
+
 describe('a zone whose failed entry save deals dice damage (D133)', () => {
   const authored = variantEquipment(diceDamage('2d6'))
 
@@ -1244,19 +1286,6 @@ describe('a zone the System cannot honor in full stays manual', () => {
       'a fully-within rule on a zone that a mover enters',
       ({ component }) => {
         component.requiresFullyWithin = true
-      }
-    ],
-
-    [
-      'a save DC that is not fixed',
-      ({ invocation }) => {
-        invocation.savingThrow = {
-          id: invocation.savingThrow.id,
-          abilityDefinitionId: invocation.savingThrow.abilityDefinitionId,
-          dcMethod: 'DERIVED_DC',
-          baseDc: 13,
-          bonuses: []
-        }
       }
     ],
     [

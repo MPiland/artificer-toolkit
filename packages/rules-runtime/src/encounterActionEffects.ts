@@ -187,7 +187,7 @@ export function prepareNativeIncomingDamageGrantTriggers(input: {
  * table's roll, an output of the settled execution, picks it. Read before the execution settles
  * (`outputs` omitted), the roll is not known and every row plan is a candidate. A table that rolls
  * itself again lands in more than one row, so a target can hold the plans of every row it landed in
- * (`rollTableLanded`).
+ * (`rollTableLanded`). An execution that rolled no table (a miss) lands in no row.
  */
 export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActionMovementFacts>(
   prepared: PreparedMechanics<TCharacterFacts>,
@@ -205,7 +205,10 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
     ? null
     : typeof outputs.rollTableLanded === 'string'
       ? outputs.rollTableLanded.split(',').map(Number)
-      : [outputs.rollTableRoll]
+      : // A hit's table is one result among the hit's, its roll under that result's number.
+        Object.entries(outputs).flatMap(([name, value]) =>
+          /^(outcome\d+_)?rollTableRoll$/.test(name) ? [value] : []
+        )
   const tiers =
     prepared.source.kind === 'CHARACTER_ACTION'
       ? (prepared.source.entry.compilation.hitPointTiers ?? [])

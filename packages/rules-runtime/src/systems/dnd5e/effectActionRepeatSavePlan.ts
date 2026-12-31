@@ -8,11 +8,14 @@ import {
   UUID,
   type Dnd5eCompiledEffectActionSource
 } from './effectActionContracts.js'
-import { dnd5eRepeatSave } from './effectActionFollowUp.js'
+import { conditionDurationTurns, dnd5eRepeatSave } from './effectActionFollowUp.js'
 import { maintenancePlan } from './effectActionLifetime.js'
 import { modifierGrantEntryPlan } from './effectActionModifierGrants.js'
 import {
   directRepeatSaveEntries,
+  escalatingImmediateSave,
+  immediateFollowUpSaveDuration,
+  immediateFollowUpSaveEntries,
   repeatCadenceSupported,
   repeatSaveEscalations,
   repeatSaveFailureDamageRows,
@@ -99,6 +102,7 @@ export function repeatSaveEffectPlan(
   const repeatSave = dnd5eRepeatSave({
     abilityDefinitionId: save.savingThrow.abilityDefinitionId,
     savingThrow: save.savingThrow,
+    actionEffect: action.compiledEffect,
     requestNodeId: 'repeat-save-d20',
     heldConditionIds,
     escalationConditionId: (escalation ?? heldEscalation)?.conditionId,
@@ -188,6 +192,89 @@ export function repeatSaveEffectPlan(
     castSaveDcFactKey: triggerCode === 'ACTIVATED' ? null : repeatSave.castSaveDcFactKey,
     perceptionContributions: [],
     maintenance: maintenancePlan(action, leadEntry),
+    marginRiders: []
+  }
+}
+
+/**
+ * The repeat is a separate, target-turn graph rather than a second evidence
+ * stage in the originating action. Keep the admitted source shape narrow
+ * until another authored lifecycle demonstrates a different one.
+ */
+export function repeatingImmediateFollowUpSavePlan(
+  action: Dnd5eCompiledEffectActionSource
+): Omit<CharacterRuleActionActiveEffectPlan, 'frozenGraph'> | null {
+  const resolved = immediateFollowUpSaveEntries(action.compiledEffect.entries)
+  const saveEntry = resolved?.saveEntry
+  if (!saveEntry || saveEntry.outcome.effectKind !== 'FOLLOW_UP_SAVE') return null
+  const save = saveEntry.outcome
+  // An escalating save repeats through its nested follow-up (one turn, whatever the condition's
+  // duration); a plain one repeats itself until it succeeds.
+  const escalating = escalatingImmediateSave(save)
+  if (
+    escalating &&
+    !(action.conditionDefinitionIds ?? []).includes(escalating.escalation.conditionId)
+  )
+    return null
+  const repeat = escalating?.repeat ?? save
+  if (
+    save.timing !== 'IMMEDIATE' ||
+    save.onSuccess.kind !== 'END' ||
+    save.onFailure.kind !== 'OUTCOMES' ||
+    (!escalating &&
+      (save.repeatTiming !== 'TARGET_TURN_END' ||
+        save.attempts.kind !== 'ONCE' ||
+        save.attempts.repeatOnFailure !== true ||
+        (save.onDurationComplete !== undefined && save.onDurationComplete.kind !== 'END') ||
+        // A gate left uncompiled would let the target repeat a save the author forbade.
+        save.repeatAttemptGate))
+  ) {
+    return null
+  }
+  const conditions = save.onFailure.outcomes.filter(
+    (outcome): outcome is Extract<typeof outcome, { effectKind: 'CONDITION' }> =>
+      outcome.effectKind === 'CONDITION'
+  )
+  const condition = conditions[0]
+  if (
+    conditions.length !== 1 ||
+    !condition ||
+    !UUID.test(condition.conditionId) ||
+    !(action.conditionDefinitionIds ?? []).includes(condition.conditionId) ||
+    !UUID.test(saveEntry.resultBlockId)
+  ) {
+    return null
+  }
+  const repeatSave = dnd5eRepeatSave({
+    abilityDefinitionId: repeat.savingThrow.abilityDefinitionId,
+    savingThrow: repeat.savingThrow,
+    actionEffect: action.compiledEffect,
+    requestNodeId: 'repeat-save-d20',
+    heldConditionIds: [condition.conditionId],
+    escalationConditionId: escalating?.escalation.conditionId
+  })
+  if (!repeatSave) return null
+  const duration = immediateFollowUpSaveDuration(action)
+  if (escalating && duration) return null
+  const initialRemaining = escalating ? 1 : duration ? conditionDurationTurns(duration) : null
+  if (duration && initialRemaining === null) return null
+  return {
+    authoredEffectId: action.effectId,
+    compiledEntryId: saveEntry.resultBlockId,
+    frozenGraphNodeId: 'repeat-save-test',
+    capabilityContractVersion: DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
+    recurrenceStage: 'END_OF_TURN',
+    initialRemaining,
+    conditionContributions: [
+      {
+        conditionId: condition.conditionId,
+        recordsSource: condition.recordsSource,
+        fleesSource: condition.fleesSource
+      }
+    ],
+    ...repeatSave,
+    perceptionContributions: [],
+    maintenance: maintenancePlan(action, saveEntry),
     marginRiders: []
   }
 }

@@ -27,11 +27,16 @@ export type OnHitRider = {
 function isOnHitOutcome(
   entry: CompiledEffectGroup['entries'][number]
 ): entry is CompiledEffectEntry {
-  return 'outcome' in entry && entry.pathCode === 'ON_HIT' && entry.resolutionKind === 'DIRECT'
+  return 'outcome' in entry && entry.pathCode === 'ON_HIT'
 }
 
+/** The hit's own damage: a roll table's row is damage only when its face lands. */
 function isOnHitDamage(entry: CompiledEffectGroup['entries'][number]): entry is DamageEntry {
-  return isOnHitOutcome(entry) && entry.outcome.effectKind === 'DAMAGE'
+  return (
+    isOnHitOutcome(entry) &&
+    entry.resolutionKind === 'DIRECT' &&
+    entry.outcome.effectKind === 'DAMAGE'
+  )
 }
 
 /** Names a rider whose owner carries no label, so the player can still read the offer. */
@@ -102,7 +107,7 @@ export function collectOnHitRiders(
 /**
  * Merges the riders whose trigger the attack shares into its own `ON_HIT` outcomes, so one hit
  * resolves one outcome (an optional rider's entries are marked, and resolve only when chosen): resistance, critical doubling and the dice rows treat a rider exactly as
- * the weapon's own damage. A rider that names the triggering weapon's damage type takes the type
+ * the weapon's own damage. A rider's roll table rides as one table beside them. A rider that names the triggering weapon's damage type takes the type
  * of the attack's first `ON_HIT` damage. An attack with no `ON_HIT` damage takes no rider.
  *
  * A rider scoped to one Feature rides only that Feature's attacks, and joins the result block of the
@@ -151,7 +156,10 @@ export function mergeOnHitRiders<TEffect extends CompiledEffectGroup>(
     matching.some(
       (rider) =>
         rider.ridesFeatureId !== undefined ||
-        rider.entries.some((entry) => entry.outcome.effectKind === 'FOLLOW_UP_SAVE')
+        rider.entries.some(
+          (entry) =>
+            entry.resolutionKind === 'DIRECT' && entry.outcome.effectKind === 'FOLLOW_UP_SAVE'
+        )
     )
   // A Feature acquired from two sources collects twice; its rider still applies once.
   const merged = [
@@ -162,7 +170,8 @@ export function mergeOnHitRiders<TEffect extends CompiledEffectGroup>(
     ).values()
   ].map(({ rider, entry }): CompiledEffectEntry => ({
     ...entry,
-    pathGroupId: weaponDamage.pathGroupId,
+    // A rider's roll table stays one table of its own beside the hit's results.
+    ...(entry.resolutionKind === 'DIRECT' && { pathGroupId: weaponDamage.pathGroupId }),
     pathOrder: weaponDamage.pathOrder,
     entryOrder: lastEntryOrder + entry.entryOrder,
     outcome: withWeaponDamageType(entry.outcome, weaponDamageTypeId),
@@ -176,7 +185,7 @@ export function mergeOnHitRiders<TEffect extends CompiledEffectGroup>(
           }
         }
       : {}),
-    ...(joinsHit
+    ...(joinsHit && entry.resolutionKind === 'DIRECT'
       ? { resultBlockId: weaponDamage.resultBlockId, groupKind: 'SEQUENTIAL' as const }
       : {})
   }))

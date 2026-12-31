@@ -1,7 +1,6 @@
 import type { CharacterRulePolicyInput } from '@artificer-toolkit/schema/api/characterRules'
 import type { CharacterActionRuleEntryPoint } from '@artificer-toolkit/schema/api/characterActionRules'
 import type { CharacterGrantFoldInput } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
-import { equalCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { sha256Hex } from '@artificer-toolkit/shared/sha256'
 import {
   compileEffect,
@@ -29,6 +28,7 @@ import {
   initiativeRestoreSources,
   type InitiativeRestoreSource
 } from './characterInitiativeRestores.js'
+import { actionSettledSavingThrow } from '../actionSettledSavingThrow.js'
 import type { HeldGrantedAction } from '../encounterGrantedActions.js'
 import { placedSpaceEntries } from '../placedSpaceEntries.js'
 import { compiledStandingGrantedActions, standingEffectReturnsOn } from '../standingEffects.js'
@@ -151,55 +151,9 @@ function nullableLabel(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value : null
 }
 
-/**
- * The saving throw the entering behavior of a placed or source zone authors. The action's facts carry
- * it so its DC resolves like any save's; the web bundle reads these facts, so this stays out of the
- * Encounter zone modules.
- */
-function zoneEntrySavingThrow(effect: CompiledEffectGroup) {
-  // A GM ruling beside the zone (D187a) resolves nothing, so it does not count as another entry.
-  const entries = effect.entries.filter(
-    (entry) => !('outcome' in entry && entry.outcome.effectKind === 'MANUAL_ADJUDICATION')
-  )
-  // A cast-time pick between zones (D140) has one entry per option; the action resolves one save,
-  // so every option must author the same one.
-  const picks = entries.length > 1 && entries.every((entry) => entry.groupKind === 'CHOICE')
-  if (entries.length !== 1 && !picks) return undefined
-  const saves = entries.map((entry) => {
-    const outcome = 'outcome' in entry ? entry.outcome : null
-    if (
-      outcome?.effectKind !== 'MANIFEST' ||
-      outcome.manifestKind !== 'ZONE' ||
-      (outcome.attachmentKind !== 'PLACED_SPACE' && outcome.attachmentKind !== 'SOURCE')
-    )
-      return undefined
-    const invocation = outcome.components?.[0]?.behaviors?.[0]?.invocation
-    return invocation && 'savingThrow' in invocation ? invocation.savingThrow : undefined
-  })
-  // Each option authors its own save identity; the save itself is what must agree.
-  const [first] = saves
-  return first &&
-    saves.every((save) => save && equalCanonicalJson({ ...save, id: null }, { ...first, id: null }))
-    ? first
-    : undefined
-}
-
-/**
- * The save an action with no save of its own repeats on the target's later turns (Power Word Stun):
- * its DC is the action's to resolve, as a zone's is, so the repeat can be pinned at cast.
- */
-function followUpSaveSavingThrow(effect: CompiledEffectGroup) {
-  for (const entry of effect.entries)
-    if ('outcome' in entry && entry.outcome.effectKind === 'FOLLOW_UP_SAVE')
-      return entry.outcome.savingThrow
-  return undefined
-}
-
 function normalizeInvocation(
   invocation: CompiledEffectGroup['invocation'],
-  zoneSavingThrow:
-    | ReturnType<typeof zoneEntrySavingThrow>
-    | ReturnType<typeof followUpSaveSavingThrow>
+  authoredSave: ReturnType<typeof actionSettledSavingThrow>
 ): ActionMechanicFacts['invocation'] {
   const activation =
     'activation' in invocation
@@ -222,9 +176,6 @@ function normalizeInvocation(
           longAmount: null,
           unit: null
         }
-  // A zone's save is made later by whoever enters it; its DC is the action's to resolve.
-  const authoredSave =
-    invocation.triggerCode === 'SAVING_THROW' ? invocation.savingThrow : zoneSavingThrow
   const savingThrow = authoredSave
     ? {
         dcMethod: authoredSave.dcMethod,
@@ -484,10 +435,7 @@ export function normalizeCharacterActionMechanicFacts(
   }
 
   return {
-    invocation: normalizeInvocation(
-      effect.invocation,
-      zoneEntrySavingThrow(effect) ?? followUpSaveSavingThrow(effect)
-    ),
+    invocation: normalizeInvocation(effect.invocation, actionSettledSavingThrow(effect)),
     outcomes
   }
 }
