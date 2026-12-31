@@ -229,7 +229,8 @@ describe('a creature Feature that turns a failed save into a success (RULES-9.T3
     ).discover()
 
   it('offers the choice for the modifier a homebrew Feature grants with its own uses', async () => {
-    if (!charges) throw new Error('SRD Legendary Resistance must author uses.')
+    if (charges?.limitKind !== 'FIXED_AMOUNT')
+      throw new Error('SRD Legendary Resistance must author a fixed number of uses.')
     expect(
       await offered(
         homebrew({ grants, charges: { ...charges, id: `${HOMEBREW_ID}-uses`, amount: 2 } })
