@@ -53,6 +53,19 @@ describe('which definitions the canvas starts open', () => {
     ])
   })
 
+  it('lets an entry be removed from its row, on a list box and on the box of a feature', async () => {
+    const claw = featureAt('Claw')
+    const graph = await graphOf(new Set([getOpenKey(claw)]))
+    const removalOf = (boxId: string, rowId: string) =>
+      graph.find((node) => node.id === boxId)?.rows.find((row) => row.id === rowId)?.removal
+
+    expect(removalOf('features', claw)).toMatchObject({ fieldName: 'features' })
+    expect(removalOf(claw, `${claw}.effects[0]`)).toMatchObject({
+      fieldName: `${claw}.effects`,
+      rowIndex: 0
+    })
+  })
+
   it('names the entries of a list on the phone only once the list is opened, each closed', async () => {
     expect(await underFeatures([])).toEqual([])
 

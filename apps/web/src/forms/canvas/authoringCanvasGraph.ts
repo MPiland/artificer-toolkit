@@ -421,7 +421,7 @@ export function buildAuthoringCanvasGraph({
                       fieldNames: [item.id],
                       connected: open,
                       toggle: apart ? { fieldName: item.id, open } : undefined,
-                      removal: apart ? item.removal : undefined,
+                      removal: item.removal,
                       place: arranged && {
                         list: fieldName,
                         itemId: getCollectionItemIdentity(rows[index], index, arranged),

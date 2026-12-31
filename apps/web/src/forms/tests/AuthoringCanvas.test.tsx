@@ -858,7 +858,8 @@ describe('Authoring canvas', () => {
     expect(rowOf(castingTime)).toHaveAttribute('data-missing', 'to-fill')
 
     for (const trigger of ['Saving Throw', 'Melee Spell Attack']) {
-      await user.click(screen.getByRole('button', { name: `Remove ${trigger}` }))
+      // Its row and its box each have the bin.
+      await user.click(screen.getAllByRole('button', { name: `Remove ${trigger}` })[0]!)
       await user.click(
         within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
       )
