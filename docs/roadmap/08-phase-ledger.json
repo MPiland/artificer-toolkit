@@ -6816,8 +6816,14 @@
             {
               "id": "RULES-9.4",
               "text": "A creature has one damage defenses list: resistance, immunity or vulnerability, the damage types, and optionally the attacks it does not apply to, with the same choices as the damage defense modifier.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/creatureDamageDefenseAuthoring.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterDamageDefenses.test.ts",
+                "apps/web/src/components/AuthoredDetail/AuthoredDomainDetailPages.test.tsx",
+                "apps/apis/convex/content/pathResultsConversion.test.ts",
+                "Merged m975 (97b94225e)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
               ]
@@ -6898,7 +6904,7 @@
             },
             {
               "id": "RULES-9.T5",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.4"],
               "wsjf": {
                 "bv": 5,
