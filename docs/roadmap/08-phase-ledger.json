@@ -6868,7 +6868,7 @@
             },
             {
               "id": "RULES-9.T2",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.2"],
               "wsjf": {
                 "bv": 8,
@@ -6949,6 +6949,18 @@
                 "size": 3
               },
               "text": "Remaining rule selects: list basic actions by name, derive movement reaction eligibility, hide the optional-rule field from authors, replace the save modifier rule with a restriction, remove the capabilities select; delete the reusable-definition source."
+            },
+            {
+              "id": "RULES-9.T9",
+              "status": "TODO",
+              "closes": ["RULES-9.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "The recharge roll and start-of-turn resets also restore a Character's uses at the start of its turn in an Encounter, so homebrew that picks them works."
             }
           ]
         }
