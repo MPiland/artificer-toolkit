@@ -1008,7 +1008,6 @@ describe('a follow-up save on its own hit path (RULES-7)', () => {
           }
     )
   })
-  const unrestricted = ({ restrictions: _restrictions, ...path }: HitPath): HitPath => path
   /** The path with every check of its restrictions excluded instead of included. */
   const excluding = (path: HitPath): HitPath => ({
     ...path,
@@ -1071,8 +1070,9 @@ describe('a follow-up save on its own hit path (RULES-7)', () => {
 
   it('keeps the save when a restriction withholds the damage, and the reverse', async () => {
     const restrictedDamage = withShieldBashPaths(([damage, save]) => [
+      // The damage takes the Medium-or-smaller check and the save its opposite.
       { ...damage, restrictions: save.restrictions },
-      unrestricted(save)
+      excluding(save)
     ])
     const large = await bash(restrictedDamage, [0])
     expect(large.damage).toEqual([])
