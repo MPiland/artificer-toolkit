@@ -620,6 +620,11 @@ describe('Authoring canvas', () => {
 
     cleanup()
     const reopened = await renderCanvas(added as unknown as FormValues)
+    // A row that leads to several definitions starts closed.
+    expect(conditions()).toHaveLength(0)
+    await reopened.user.click(
+      await screen.findByRole('button', { name: 'Show On Save Failure' }, { timeout: 20_000 })
+    )
     await waitFor(() => expect(conditions()).toHaveLength(2), { timeout: 20_000 })
     const rounds = within(conditions()[1]!)
     const ending = await rounds.findByRole('button', { name: 'Duration and ending' })

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
+import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
+import { buildAuthoringCanvasGraph } from '../canvas/authoringCanvasGraph'
+import { getOpenKey } from '../canvas/authoringCanvasModel'
+
+describe('which definitions the canvas starts open', () => {
+  const featureAt = (name: string) =>
+    `features[${adultBlackDragon.features.findIndex((feature) => feature.label === name)}]`
+  const ids = async (opened: readonly string[] = []) => {
+    const values = structuredClone(adultBlackDragon) as unknown as Record<string, unknown>
+    const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values })
+    return buildAuthoringCanvasGraph({
+      model,
+      values,
+      rootKindLabel: 'Creature',
+      expanded: new Set(opened.map(getOpenKey))
+    }).map((node) => node.id)
+  }
+
+  it('starts every definition of a list of several closed', async () => {
+    expect(await ids()).toEqual(['root', 'speeds', 'senses', 'features', 'proficiencies'])
+  })
+
+  it('opens the only definition a row leads to, and stops at a row that leads to several', async () => {
+    const bite = featureAt('Bite')
+
+    // Bite has one effect, whose hit deals two kinds of damage.
+    expect((await ids([bite])).filter((id) => id.startsWith(bite))).toEqual([
+      bite,
+      `${bite}.effects[0]`
+    ])
+  })
+
+  it('follows a path for as long as each row on it leads to one definition', async () => {
+    const claw = featureAt('Claw')
+    const damage = `${claw}.effects[0].paths[0].results[0].outcomes[0]`
+
+    expect((await ids([claw])).filter((id) => id.startsWith(claw))).toEqual([
+      claw,
+      `${claw}.effects[0]`,
+      damage,
+      `${damage}.bonuses[0]`
+    ])
+  })
+})

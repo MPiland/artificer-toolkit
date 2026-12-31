@@ -1181,7 +1181,8 @@ export function buildAuthoringCanvasGraph({
       if (!led.length || led.every((next) => next.isList)) return row
       const fieldName = `${node.id}>${row.id}`
       const holds = led.map((next) => next.id)
-      const open = isOpen(fieldName, true) || holds.some((held) => expanded.has(getOpenKey(held)))
+      const open =
+        isOpen(fieldName, led.length === 1) || holds.some((held) => expanded.has(getOpenKey(held)))
       if (!open) shut.add(fieldName)
       return { ...row, connected: open, toggle: { fieldName, open, holds } }
     })

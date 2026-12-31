@@ -18,7 +18,8 @@ type Values = Record<string, unknown>
 
 async function graphOf(values: Values) {
   const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values })
-  return buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Spell' })
+  // Every definition, also those a row of several keeps closed until it is opened.
+  return buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Spell', openAll: true })
 }
 
 /** Every effect of a root result list, by field name; deeper ones are edited inside those. */

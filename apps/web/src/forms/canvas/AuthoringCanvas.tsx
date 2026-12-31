@@ -357,18 +357,20 @@ export const AuthoringCanvas = withForm({
         setIsBusy(false)
       }
     }
+    /** Opens a part just added. What was open stays open: an only entry is no longer the only one. */
+    const opened = (id: string) => {
+      const open = graph
+        .flatMap((node) => node.rows)
+        .flatMap((entry) => (entry.toggle?.open ? [entry.toggle.fieldName] : []))
+      setExpanded((keys) => new Set([...keys, ...[...open, id].map(getOpenKey)]))
+      return id
+    }
     /** Adds a new part of `kind`, or `pasted` in its place. */
     const add = (row: CanvasRow, slot: CanvasSlot, kind?: string, pasted?: unknown) =>
       change('The part was not added', async () => {
         const { result } = row
         if (!result) {
-          const id = attachCanvasPart(canvasForm, slot, pasted ?? (await build(slot, kind)))
-          // What was open stays open: an only entry is no longer the only one.
-          const open = graph
-            .flatMap((node) => node.rows)
-            .flatMap((entry) => (entry.toggle?.open ? [entry.toggle.fieldName] : []))
-          setExpanded((keys) => new Set([...keys, ...[...open, id].map(getOpenKey)]))
-          return id
+          return opened(attachCanvasPart(canvasForm, slot, pasted ?? (await build(slot, kind))))
         }
 
         let list = result.join(kind)
@@ -389,7 +391,7 @@ export const AuthoringCanvas = withForm({
             ?.result?.join(kind)
         }
         if (!list) throw new Error('No record accepts the new effect.')
-        return attachCanvasPart(canvasForm, list, pasted ?? (await build(list, kind)))
+        return opened(attachCanvasPart(canvasForm, list, pasted ?? (await build(list, kind))))
       })
     const copy = (node: CanvasNode) => {
       setCopied({
@@ -408,19 +410,14 @@ export const AuthoringCanvas = withForm({
       change('The copy was not added', async () => {
         const { index, slot } = node.entry!
         const value = getAuthoringFieldValue(form.state.values, node.id)
-        const id = attachCanvasPart(
-          canvasForm,
-          slot,
-          cloneAuthoringGroupValue(value, index + 2),
-          index + 1
+        return opened(
+          attachCanvasPart(canvasForm, slot, cloneAuthoringGroupValue(value, index + 2), index + 1)
         )
-        setExpanded((keys) => new Set([...keys, getOpenKey(id)]))
-        return id
       })
     const addShaped = ({ result }: CanvasRow, shape: Record<string, string>) =>
       change('The part was not added', async () => {
         const { records, code } = result!
-        return attachCanvasPart(canvasForm, records, await build(records, code, shape))
+        return opened(attachCanvasPart(canvasForm, records, await build(records, code, shape)))
       })
     // A new effect leaves the record it shares, so that the setting does not reach the others.
     const split = (node: CanvasNode, field: CanvasField) =>
