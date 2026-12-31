@@ -23,7 +23,7 @@ const CHARACTER_ACTOR_ID = testUuid(0x8c0)
 const CHARACTER_ID = testUuid(0x8c1)
 const BEAST_IDS = [0x8c2, 0x8c3].map(testUuid)
 const RANGE_UNCHECKED: EncounterRuleWarningCodeDto[] = ['TARGET_RANGE_UNCHECKED']
-const FORMS = (spellEffectsAsCast(giantInsect)).flatMap((effect) =>
+const FORMS = spellEffectsAsCast(giantInsect).flatMap((effect) =>
   effect.paths.flatMap((path) =>
     path.selectionKind === 'FIXED'
       ? path.results[0]!.outcomes.flatMap((outcome) =>

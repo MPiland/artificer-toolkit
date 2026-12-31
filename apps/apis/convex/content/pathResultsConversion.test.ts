@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
-import { compileEffect } from '@artificer-toolkit/shared/compilers'
+import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
@@ -16,6 +16,7 @@ import repeatedPathShapes from '../../tests/fixtures/repeatedPathShapes.json'
 import {
   convertPathResults,
   convertStoredPathResults,
+  keptCastingActivations,
   restatedCastingTimes
 } from './pathResultsConversion'
 
@@ -40,6 +41,13 @@ const REPEATED = [
 const corpus = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
 
 type AuthoredEffect = { id: string; paths: { id: string }[] }
+
+/** Every SRD spell Effect with the activation it runs with, as a stored Effect stated it (D243). */
+const asCast = new Map(
+  srdBaselineContent.subjects.spells
+    .flatMap(spellEffectsAsCast)
+    .map((effect) => [effect.id, jsonValueSchema.parse(JSON.parse(JSON.stringify(effect)))])
+)
 
 /** Every authored effect held anywhere under `value`. */
 function effectsIn(value: JsonValue): AuthoredEffect[] {
@@ -86,7 +94,8 @@ describe('the repeated path merge', () => {
     const former = repeated(id)
     const merged = convertPathResults(former as unknown as JsonValue)
 
-    expect(merged).toEqual(effectsIn(corpus).find((effect) => effect.id === id))
+    // A stored Effect states its activation; the SRD record leaves a spell's to its casting time.
+    expect(merged).toEqual(asCast.get(id) ?? effectsIn(corpus).find((effect) => effect.id === id))
     expect(former.paths.length - (merged as unknown as AuthoredEffect).paths.length).toBe(removed)
     expect(convertPathResults(merged)).toEqual(merged)
   })
@@ -229,6 +238,8 @@ describe('the stored path conversion', () => {
 
   it('changes nothing in the current SRD corpus', () => {
     expect(convertStoredPathResults(corpus)).toEqual(corpus)
+    // No SRD spell restates its casting time on a casting effect (D243).
+    expect(convertPathResults(corpus)).toEqual(corpus)
   })
 
   it('converts the Effect a stored compilation embeds, and moves that projection checksum', () => {
@@ -276,10 +287,25 @@ describe('casting times stored in rounds (RULES-8)', () => {
       : { kind: 'PASSIVE' },
     paths: []
   })
+  /** A casting effect that leaves its activation to the spell's casting time (D243). */
+  const casting = (id: string): { [key: string]: JsonValue } => ({
+    id,
+    invocation: { kind: 'ACTION' },
+    paths: []
+  })
   const spell = (castingTime: JsonValue, effects: JsonValue[]): JsonValue => ({
     label: 'Homebrew',
     castingTime,
     effects
+  })
+  const offering = (effectId: string): { [key: string]: JsonValue } => ({
+    ...effect('cast', 'ACTION'),
+    paths: [
+      {
+        id: 'p',
+        results: [{ lifecycle: { effectOffers: [{ kind: 'REPEAT_SOURCE_PATH', effectId }] } }]
+      }
+    ]
   })
 
   it('gives every SRD spell stored in rounds the casting time its record states', () => {
@@ -309,9 +335,12 @@ describe('casting times stored in rounds (RULES-8)', () => {
   ])('states one round as its casting effect: %s', (_label, activation, unit, reason) => {
     const stored = spell(ONE_ROUND, [effect('passive'), effect('cast', activation)])
 
-    // The Effect keeps the activation it states.
+    // The Effect inherits the casting time it gave the spell; a Free one keeps what it states.
     expect(convertPathResults(stored)).toEqual(
-      spell({ unit }, [effect('passive'), effect('cast', activation)])
+      spell({ unit }, [
+        effect('passive'),
+        activation === unit ? casting('cast') : effect('cast', activation)
+      ])
     )
     expect(restatedCastingTimes(stored)).toEqual([
       { label: 'Homebrew', rounds: 1, castingTime: { unit }, reason }
@@ -320,20 +349,10 @@ describe('casting times stored in rounds (RULES-8)', () => {
 
   it('does not read the activation of an Effect that a repeat offer names', () => {
     const offered = effect('offered', 'BONUS_ACTION')
-    const cast = {
-      ...effect('cast', 'ACTION'),
-      paths: [
-        {
-          id: 'p',
-          results: [
-            { lifecycle: { effectOffers: [{ kind: 'REPEAT_SOURCE_PATH', effectId: 'offered' }] } }
-          ]
-        }
-      ]
-    }
+    const cast = offering('offered')
 
     expect(convertPathResults(spell(ONE_ROUND, [offered, cast]))).toEqual(
-      spell({ unit: 'ACTION' }, [offered, cast])
+      spell({ unit: 'ACTION' }, [offered, { ...cast, invocation: { kind: 'ACTION' } }])
     )
   })
 
@@ -350,6 +369,10 @@ describe('casting times stored in rounds (RULES-8)', () => {
     expect(convertPathResults(stored)).toEqual(
       spell({ unit: 'MINUTE', amount: 1 }, [effect('cast', 'BONUS_ACTION')])
     )
+    // One minute is begun with an action, so the bonus action the Effect states is kept and reported.
+    expect(keptCastingActivations(convertPathResults(stored))).toMatchObject([
+      { label: 'Homebrew', effect: 1, activation: 'BONUS_ACTION' }
+    ])
     expect(restatedCastingTimes(stored)).toEqual([
       {
         label: 'Homebrew',
@@ -366,9 +389,80 @@ describe('casting times stored in rounds (RULES-8)', () => {
     [{ unit: 'REACTION', reactionText: 'which you take when you are hit' }],
     [{}]
   ])('keeps %j, and reports nothing', (castingTime) => {
-    const stored = spell(castingTime, [effect('cast', 'ACTION')])
+    const stored = spell(castingTime, [casting('cast')])
 
     expect(convertPathResults(stored)).toEqual(stored)
     expect(restatedCastingTimes(stored)).toEqual([])
+  })
+
+  describe('an activation a casting effect restates (D243)', () => {
+    it.each([
+      ['an action', { unit: 'ACTION' }, 'ACTION'],
+      ['a bonus action', { unit: 'BONUS_ACTION' }, 'BONUS_ACTION'],
+      ['a reaction', { unit: 'REACTION', reactionText: 'when hit' }, 'REACTION'],
+      ['the action that begins 10 minutes', { unit: 'MINUTE', amount: 10 }, 'ACTION'],
+      ['the action that begins 1 hour', { unit: 'HOUR', amount: 1 }, 'ACTION']
+    ])('leaves %s to the casting time, once', (_label, castingTime, activation) => {
+      const converted = convertPathResults(
+        spell(castingTime, [effect('passive'), effect('cast', activation)])
+      )
+
+      expect(converted).toEqual(spell(castingTime, [effect('passive'), casting('cast')]))
+      expect(keptCastingActivations(converted)).toEqual([])
+      expect(convertPathResults(converted)).toEqual(converted)
+    })
+
+    it('keeps the activation of an Effect that a repeat offer names', () => {
+      const stored = spell({ unit: 'ACTION' }, [effect('offered', 'ACTION'), offering('offered')])
+
+      expect(convertPathResults(stored)).toEqual(
+        spell({ unit: 'ACTION' }, [
+          effect('offered', 'ACTION'),
+          { ...offering('offered'), invocation: { kind: 'ACTION' } }
+        ])
+      )
+      expect(keptCastingActivations(convertPathResults(stored))).toEqual([])
+    })
+
+    it.each([
+      ['another activation', { code: 'BONUS_ACTION', amount: 1 }],
+      ['more than one of it', { code: 'ACTION', amount: 2 }]
+    ])('keeps a casting effect that states %s, and reports it', (_label, activation) => {
+      const stored = spell({ unit: 'MINUTE', amount: 10 }, [
+        casting('first'),
+        { ...casting('second'), invocation: { kind: 'ACTION', activation } }
+      ])
+
+      expect(convertPathResults(stored)).toEqual(stored)
+      expect(keptCastingActivations(convertPathResults(stored))).toEqual([
+        {
+          label: 'Homebrew',
+          effect: 2,
+          activation: activation.code,
+          castingTime: { unit: 'MINUTE', amount: 10 }
+        }
+      ])
+    })
+
+    it('leaves a draft alone until it states a casting time', () => {
+      const draft = spell({ unit: 'MINUTE' }, [effect('cast', 'ACTION')])
+
+      expect(convertPathResults(draft)).toEqual(draft)
+      expect(keptCastingActivations(draft)).toEqual([])
+    })
+
+    it('keeps the activation each Effect runs with in a compiled projection', () => {
+      const projection = spell({ unit: 'ACTION' }, [effect('cast', 'ACTION')])
+      const projectionJson = canonicalizeRuleDocument(projection)
+      const stored = {
+        compilation: {
+          projectionJson,
+          projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
+        }
+      }
+
+      expect(convertStoredPathResults(stored)).toEqual(stored)
+      expect(convertStoredPathResults(projection)).toEqual(projection)
+    })
   })
 })

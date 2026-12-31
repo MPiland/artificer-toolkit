@@ -7,6 +7,7 @@ import {
   type AuthoredPublicationResult
 } from '@artificer-toolkit/schema/api/authoredPublication'
 import { creaturePublicationDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
+import { spellPublicationDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import { authoredSourceFacts } from '@artificer-toolkit/authoring/nodeRuntime/authoredSourceFacts'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { mutation } from '../lib/mutations'
@@ -33,6 +34,14 @@ const mutationPublishDraftInputSchema = z.extend(authoredPublishDraftInputSchema
   subjectKind: z.enum(['BACKGROUND', 'CREATURE', 'EQUIPMENT', 'FEAT', 'RACE', 'SPELL', 'VEHICLE'])
 })
 
+/** The document as its publication schema admits it; a refused document rejects the publish. */
+function publishable<TDocument>(schema: z.ZodMiniType<TDocument>, document: unknown): TDocument {
+  const parsed = schema.safeParse(document)
+  if (!parsed.success)
+    rejectDomain('INVALID_INPUT', parsed.error.issues.map((issue) => issue.message).join(' '))
+  return parsed.data
+}
+
 export const publishDraft = mutation({
   args: () => zodToConvexFields(mutationPublishDraftInputSchema.shape),
   returns: () => zodToConvex(authoredPublicationResultSchema),
@@ -45,17 +54,13 @@ export const publishDraft = mutation({
       await assertRaceRelationshipsIndexed(ctx, state.draft.systemId)
     const subject = await normalizePublicationDocument(ctx, state)
     if (subject.subjectKind === 'CREATURE') {
-      const publishable = creaturePublicationDtoSchema.safeParse(subject.document)
-      if (!publishable.success)
-        rejectDomain(
-          'INVALID_INPUT',
-          publishable.error.issues.map((issue) => issue.message).join(' ')
-        )
-      await assertCreatureSensesDefined(ctx, publishable.data, state.userId)
-      await assertCreatureLoadoutHands(ctx, publishable.data, state.userId)
-      const armorClass = await readCreatureArmorClass(ctx, publishable.data, state.userId)
+      const creature = publishable(creaturePublicationDtoSchema, subject.document)
+      await assertCreatureSensesDefined(ctx, creature, state.userId)
+      await assertCreatureLoadoutHands(ctx, creature, state.userId)
+      const armorClass = await readCreatureArmorClass(ctx, creature, state.userId)
       if (armorClass && !armorClass.ok) rejectDomain('INVALID_INPUT', armorClass.reason)
     }
+    if (subject.subjectKind === 'SPELL') publishable(spellPublicationDtoSchema, subject.document)
     if (subject.subjectKind === 'RACE' && subject.document.category === 'SUBRACE') {
       const { systemId, parentRaceId } = subject.document
       const siblings = await ctx.db

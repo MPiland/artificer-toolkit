@@ -4407,6 +4407,39 @@ describe('a cost the caster may pay on a spell cast (SPELLS-31.T5g)', () => {
     })
   })
 
+  describe('changing what the cast costs on the turn (D243)', () => {
+    const quickened = {
+      ...modifier,
+      cost: {
+        ...modifier.cost,
+        parameters: [{ parameter: 'ACTIVATION' as const, activation: 'BONUS_ACTION' as const }]
+      }
+    }
+    const offeredFor = (spellAuthored: SpellAuthored) => {
+      const documents = new Map([...authoredById, [spellAuthored.id, spellAuthored]])
+      const spellCast = candidate(spellAuthored, spellAuthored.level)
+      const [offer] = build([spellCast], {
+        castModifiers: [quickened],
+        spellsById: compiledById(documents),
+        policyOutput: { ...policyFor([spellCast], documents), resources: [pool(0)] }
+      }).candidates
+      return offer
+    }
+
+    it('offers it on a spell with a casting time of one action', () => {
+      const offer = offeredFor(FIREBALL)
+      expect(offer?.castingTimeUnit).toBe('ACTION')
+      expect(offer?.castModifiers?.[0]?.parameters).toEqual(quickened.cost.parameters)
+    })
+
+    it('does not offer it on a spell that takes a minute, which an action only begins', () => {
+      const offer = offeredFor({ ...FIREBALL, castingTime: { unit: 'MINUTE', amount: 1 } })
+      expect(offer?.castingTimeUnit).toBe('MINUTE')
+      expect(offer?.mechanicFacts.invocation.activation).toEqual({ code: 'ACTION', amount: 1 })
+      expect(offer?.castModifiers).toBeUndefined()
+    })
+  })
+
   describe('lengthening the spell (SPELLS-31.T5h-2)', () => {
     const extended = {
       ...modifier,

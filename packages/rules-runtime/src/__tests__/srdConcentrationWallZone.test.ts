@@ -19,10 +19,7 @@ function zonePlacementOf(label: string) {
   const placement = compileActionPlacement(
     dnd5eCharacterRuleActionSystemAdapter,
     characterActionDescriptor(
-      compileSpellEffect(
-        spell,
-        { ...effect, id: ACTION_EFFECT_ID }
-      ),
+      compileSpellEffect(spell, { ...effect, id: ACTION_EFFECT_ID }),
       SPELL_CAST_LEVEL,
       20
     )

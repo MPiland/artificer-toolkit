@@ -15,7 +15,7 @@ import { GuidedAuthoringFrame } from '#forms/guided/GuidedAuthoringFrame'
 import { AuthoringArtworkControl } from '#forms/AuthoringArtworkControl'
 import type { GuidedAuthoringStateHandler } from '#forms/guided/guidedAuthoring.types'
 import {
-  createGuidedBaseEffect,
+  createGuidedCastingEffect,
   mapGuidedSpellEffect
 } from '#forms/guided/guidedSimpleEffect.mapping'
 import {
@@ -24,7 +24,7 @@ import {
   type GuidedSpellDraft,
   type GuidedSpellIntent
 } from '#forms/guided/guidedSimpleEffect.types'
-import { rehydrateGuidedSpell } from '#forms/guided/guidedSimpleEffect.rehydrate'
+import { rehydrateGuidedCastingEffect } from '#forms/guided/guidedSimpleEffect.rehydrate'
 import * as styles from '#forms/guided/guidedAuthoring.css'
 import {
   EMPTY_GUIDED_FORM_VALUES,
@@ -59,7 +59,7 @@ export const GuidedSpellAuthoring = withForm({
     const effects = values.effects
     const label = values.label?.trim() ?? ''
     const magicSchoolId = values.magicSchoolId ?? ''
-    const rehydrated = rehydrateGuidedSpell(effects, fallbackEffectIds)
+    const rehydrated = rehydrateGuidedCastingEffect(effects, fallbackEffectIds)
     const baseEffect = rehydrated?.effect ?? null
     const canonicalDraft = rehydrated?.draft ?? null
     const [localDraft, setLocalDraft] = useState<GuidedSpellDraft | null>(null)
@@ -98,7 +98,7 @@ export const GuidedSpellAuthoring = withForm({
         conditionTypeId: system.defaults?.conditionTypeId ?? system.conditionTypes[0]?.id
       })
       const nextEffectIds = createGuidedEffectIds()
-      const nextEffect = mapGuidedSpellEffect(nextDraft, createGuidedBaseEffect(), nextEffectIds)
+      const nextEffect = mapGuidedSpellEffect(nextDraft, createGuidedCastingEffect(), nextEffectIds)
       form.setFieldValue(guidedField('spell', 'effects'), [nextEffect])
       setLocalDraft(nextDraft)
       setPendingIntent(null)
@@ -128,6 +128,17 @@ export const GuidedSpellAuthoring = withForm({
       form.setFieldValue(guidedField('spell', 'effects'), [
         mapGuidedSpellEffect(nextDraft, baseEffect, effectIds)
       ])
+    }
+
+    // A casting time states only what its unit prints, so a change of unit drops the rest.
+    const keepStatedCastingTime = ({ value: unit }: { value: unknown }) => {
+      const stated = castingTimeDtoSchema.safeParse(
+        form.getFieldValue(guidedField('spell', 'castingTime'))
+      )
+      form.setFieldValue(
+        guidedField('spell', 'castingTime'),
+        stated.success ? stated.data : { unit }
+      )
     }
 
     const next = () => {
@@ -192,7 +203,10 @@ export const GuidedSpellAuthoring = withForm({
                     />
                   )}
                 </form.AppField>
-                <form.AppField name={guidedField('spell', 'castingTime', 'unit')}>
+                <form.AppField
+                  name={guidedField('spell', 'castingTime', 'unit')}
+                  listeners={{ onChange: keepStatedCastingTime }}
+                >
                   {(field) => (
                     <field.SelectField
                       label='Casting time'

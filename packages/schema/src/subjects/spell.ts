@@ -51,7 +51,7 @@ function checkCastingEffectActivations(
       context.addIssue({
         code: 'custom',
         path: ['effects', index, 'invocation', 'activation'],
-        message: `Effect ${index + 1} happens when the spell is cast, so it takes the spell's casting time (${formatCastingTime(spell.castingTime)}). Clear its "Action used". If the caster uses this effect on a later turn instead, name it as the "Effect Repeated" of an offer on the effect that starts the spell.`
+        message: `Effect ${index + 1} is cast with the spell, so it takes its casting time (${formatCastingTime(spell.castingTime)}). Clear its "Action used", or offer it from the effect that starts the spell if it is used on a later turn.`
       })
   })
 }

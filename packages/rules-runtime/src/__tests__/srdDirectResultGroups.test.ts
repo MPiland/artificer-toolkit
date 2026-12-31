@@ -23,10 +23,7 @@ function castOf(spellLabel: string) {
   const effects = spell.effects ?? []
   const effect = effects.find(isActivatedEffect)
   if (!effect) throw new Error(`${spellLabel} has no activated effect.`)
-  const compiled = compileSpellEffect(
-    { ...spell, effects },
-    { ...effect, id: ACTION_EFFECT_ID }
-  )
+  const compiled = compileSpellEffect({ ...spell, effects }, { ...effect, id: ACTION_EFFECT_ID })
   const action = {
     ...characterActionDescriptor(compiled, spell.level, 20),
     conditionDefinitionIds: srdSystemRecord.conditionTypes.map(({ id }) => id)

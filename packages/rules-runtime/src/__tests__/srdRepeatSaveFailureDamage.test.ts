@@ -30,10 +30,7 @@ function repeatSavePlan(label: string, castLevel?: number) {
   if (!effect) throw new Error(`${label} has no Effect.`)
   const action = {
     ...characterActionDescriptor(
-      compileSpellEffect(
-        { ...spell, effects: [effect] },
-        { ...effect, id: ACTION_EFFECT_ID }
-      ),
+      compileSpellEffect({ ...spell, effects: [effect] }, { ...effect, id: ACTION_EFFECT_ID }),
       castLevel ?? spell.level,
       20
     ),

@@ -1841,7 +1841,11 @@ describe('discoverEncounterEventHooks for a saving throw (D156)', () => {
   it('keeps a saving-throw die through an ability check, and a check die through a save', () => {
     const saveDie = heldDie(0xc375)
     const checkDie = grantRecord(
-      storedGrant({ lifecycle: {}, currentActorId: null, effect: onlyEffect(spellEffectsAsCast(guidance)) }),
+      storedGrant({
+        lifecycle: {},
+        currentActorId: null,
+        effect: onlyEffect(spellEffectsAsCast(guidance))
+      }),
       { id: 0xc376, holderId: TARGET_ID }
     )
     expect(

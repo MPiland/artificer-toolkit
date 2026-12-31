@@ -473,7 +473,11 @@ export async function prepareEncounterActionSource<
     source.kind === 'CHARACTER_ACTION' ? source.candidate.mechanicFacts.invocation : null
   const activation =
     castModifier?.parameters && invocation
-      ? castModifierActivation(castModifier.parameters, invocation.activation)
+      ? castModifierActivation(
+          castModifier.parameters,
+          invocation.activation,
+          source.candidate.castingTimeUnit
+        )
       : undefined
   if (activation === null)
     throw new EncounterValidationError('The selected cast modifier does not fit this spell.')

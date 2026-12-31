@@ -8,6 +8,7 @@ import type {
 } from '#authored'
 import {
   ACTIVATION_CODE,
+  isLongCastingTime,
   SPELL_ATTRIBUTE,
   type SpellComponent,
   type SpellAttribute
@@ -31,8 +32,8 @@ export type CompiledSpell = {
  * The activation a casting effect takes from the spell's casting time (D243). A spell that takes
  * minutes or hours is begun with an action.
  */
-function castingActivation({ unit }: CastingTimeAuthored): ActivationAuthored {
-  return { code: unit === 'MINUTE' || unit === 'HOUR' ? ACTIVATION_CODE.ACTION : unit, amount: 1 }
+export function castingActivation({ unit }: CastingTimeAuthored): ActivationAuthored {
+  return { code: isLongCastingTime(unit) ? ACTIVATION_CODE.ACTION : unit, amount: 1 }
 }
 
 /** A spell's Effect as it runs: a casting effect holds the activation the casting time gives it. */

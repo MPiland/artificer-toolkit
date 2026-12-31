@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs'
 
+import {
+  spellAuthoredDtoSchema,
+  spellPublicationDtoSchema
+} from '@artificer-toolkit/schema/subjects/spell'
 import { ACTIVATION_CODE, CASTING_TIME_UNIT_CODE, RANGE_KIND } from '@artificer-toolkit/shared'
 import { compileSpell } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
@@ -105,6 +109,83 @@ describe('SRD spell casting times', () => {
       if (invocation.kind !== 'ACTION') continue
       expect(invocation.activation === undefined, `effect ${id}`).toBe(castingEffectIds.has(id))
     }
+  })
+
+  describe('an activation a casting effect states (D243)', () => {
+    const named = (label: string) => {
+      const spell = srdSpells.find((candidate) => candidate.label === label)
+      if (!spell?.effects?.[0]) throw new Error(`SRD spell ${label} has no effect.`)
+      return spell
+    }
+    /** The spell with its first Effect stating this activation. */
+    const stating = (label: string, code: 'ACTION' | 'BONUS_ACTION') => {
+      const spell = named(label)
+      const [casting, ...later] = spell.effects ?? []
+      return {
+        ...spell,
+        effects: [
+          { ...casting, invocation: { ...casting?.invocation, activation: { code, amount: 1 } } },
+          ...later
+        ]
+      }
+    }
+    const issues = (result: ReturnType<typeof spellPublicationDtoSchema.safeParse>) =>
+      result.success ? [] : result.error.issues.map(({ path, message }) => ({ path, message }))
+
+    it('is refused at publication when it differs from the casting time, in words that say what to do', () => {
+      expect(
+        issues(spellPublicationDtoSchema.safeParse(stating('Healing Word', 'ACTION')))
+      ).toEqual([
+        {
+          path: ['effects', 0, 'invocation', 'activation'],
+          message:
+            'Effect 1 is cast with the spell, so it takes its casting time (1 bonus action). Clear its "Action used", or offer it from the effect that starts the spell if it is used on a later turn.'
+        }
+      ])
+    })
+
+    it('stays readable in a stored spell when it differs', () => {
+      expect(spellAuthoredDtoSchema.safeParse(stating('Healing Word', 'ACTION')).success).toBe(true)
+    })
+
+    it('is published when it repeats the casting time', () => {
+      expect(
+        spellPublicationDtoSchema.safeParse(stating('Healing Word', 'BONUS_ACTION')).success
+      ).toBe(true)
+    })
+
+    it('is refused on a spell that takes minutes when it is not the action that begins the casting', () => {
+      const result = spellPublicationDtoSchema.safeParse(stating('Alarm', 'BONUS_ACTION'))
+      expect(issues(result).map(({ path }) => path)).toEqual([
+        ['effects', 0, 'invocation', 'activation']
+      ])
+      expect(spellPublicationDtoSchema.safeParse(stating('Alarm', 'ACTION')).success).toBe(true)
+    })
+
+    it('is published on an effect an offer names, which the caster uses on a later turn', () => {
+      const spiritualWeapon = named('Spiritual Weapon')
+      expect(spiritualWeapon.castingTime).toEqual({ unit: 'BONUS_ACTION' })
+      expect(
+        spiritualWeapon.effects?.map(({ invocation }) =>
+          invocation.kind === 'ACTION' ? invocation.activation : undefined
+        )
+      ).toEqual([undefined, { code: 'BONUS_ACTION', amount: 1 }])
+      expect(spellPublicationDtoSchema.safeParse(spiritualWeapon).success).toBe(true)
+    })
+
+    it('is required of a reaction-trigger effect unless the spell is cast as a reaction', () => {
+      const shield = named('Shield')
+      expect(spellAuthoredDtoSchema.safeParse(shield).success).toBe(true)
+      const result = spellAuthoredDtoSchema.safeParse({
+        ...shield,
+        castingTime: { unit: 'ACTION' }
+      })
+      expect(issues(result)[0]).toEqual({
+        path: ['effects', 0, 'invocation', 'reactionTrigger'],
+        message:
+          "Effect 1 answers a reaction trigger, so the spell is cast as a reaction. Set the spell's casting time to Reaction, or remove the effect's reaction trigger."
+      })
+    })
   })
 
   it('reads the printed Range of the spells cast on their caster', () => {

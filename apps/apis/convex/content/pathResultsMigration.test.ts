@@ -626,3 +626,97 @@ describe('casting times stored in rounds (RULES-8)', () => {
     )
   })
 })
+
+describe('an activation a casting effect states (D243)', () => {
+  const isRecord = (value: JsonValue | undefined): value is { [key: string]: JsonValue } =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+  it('keeps and reports one that differs from the casting time, in a draft it leaves as it is', async () => {
+    const { t, homebrewId } = await fixture()
+    let effect = 0
+    await t.run((ctx) =>
+      storeFormerDraft(
+        ctx,
+        homebrewId,
+        {
+          unfinish: (payload) => {
+            if (!isRecord(payload) || !Array.isArray(payload.effects)) return payload
+            const effects = payload.effects
+            const index = effects.findIndex(
+              (entry) =>
+                isRecord(entry) && isRecord(entry.invocation) && !entry.invocation.activation
+            )
+            const casting = effects[index]
+            if (!isRecord(casting) || !isRecord(casting.invocation)) return payload
+            effect = index + 1
+            return {
+              ...payload,
+              effects: effects.map((entry) =>
+                entry === casting
+                  ? {
+                      ...casting,
+                      invocation: {
+                        ...casting.invocation,
+                        activation: { code: 'BONUS_ACTION', amount: 1 }
+                      }
+                    }
+                  : entry
+              )
+            }
+          }
+        },
+        (payload) => payload
+      )
+    )
+    const stored = await t.run((ctx) => readDraftState(ctx, homebrewId))
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(effect).toBeGreaterThan(0)
+    expect(report.refusals).toEqual([])
+    expect(report.keptActivationCount).toBe(1)
+    expect(report.keptActivations).toEqual([
+      {
+        table: 'authoredDrafts',
+        id: expect.any(String),
+        label: 'Hotter Metal',
+        effect,
+        activation: 'BONUS_ACTION',
+        castingTime: '1 action'
+      }
+    ])
+    expect(convertedCounts(report)).toEqual({})
+    expect(await t.run((ctx) => readDraftState(ctx, homebrewId))).toEqual(stored)
+  })
+
+  it('says why it refuses a root whose current version states no casting time', async () => {
+    const { t, homebrewId } = await fixture(
+      defineSchema(schema.tables, { schemaValidation: false })
+    )
+    await t.run(async (ctx) => {
+      const { root, version } = await publishedRootAndVersion(ctx, homebrewId)
+      const document = await readStoredAuthoredVersionDocument(ctx, version)
+      if (!isRecord(document)) throw new Error('Missing document fixture.')
+      await replaceAuthoredVersionDocument(
+        ctx,
+        version,
+        canonicalizeRuleDocument(
+          Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'castingTime'))
+        )
+      )
+      await ctx.db.patch(root._id, {
+        catalogue: formerCastingTimeShape(
+          jsonValueSchema.parse(root.catalogue)
+        ) as unknown as typeof root.catalogue
+      })
+    })
+
+    const report = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(report.refusals).toContainEqual({
+      table: 'authoredRoots',
+      id: homebrewId,
+      reason: "The spell's current version states no casting time for its catalogue facts."
+    })
+  })
+})

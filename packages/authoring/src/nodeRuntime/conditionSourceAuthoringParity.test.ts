@@ -62,9 +62,9 @@ function normalize(mapId: 'equipment' | 'creature', values: unknown) {
 
 describe('a condition that records its source through the effect node map (SPELLS-29, ADR 0038)', () => {
   it('keeps the SRD Fear effect, whose Frightened records its caster, exactly as authored', async () => {
-    expect(outcomesOf(spellEffectsAsCast(fear), 'CONDITION').map((outcome) => outcome.recordsSource)).toEqual([
-      true
-    ])
+    expect(
+      outcomesOf(spellEffectsAsCast(fear), 'CONDITION').map((outcome) => outcome.recordsSource)
+    ).toEqual([true])
     const authored = equipmentWith(spellEffectsAsCast(fear))
     const result = await normalize('equipment', authored)
     expect(result.clearedPaths).toEqual([])
@@ -123,9 +123,9 @@ describe('a repeat save attempted only by what the target perceives (SPELLS-29.T
 
 describe('a condition whose holder flees its source through the effect node map (SPELLS-29.T2)', () => {
   it('keeps SRD Fear, whose Frightened flees its caster, exactly as authored', async () => {
-    expect(outcomesOf(spellEffectsAsCast(fear), 'CONDITION').map((outcome) => outcome.fleesSource)).toEqual([
-      true
-    ])
+    expect(
+      outcomesOf(spellEffectsAsCast(fear), 'CONDITION').map((outcome) => outcome.fleesSource)
+    ).toEqual([true])
     const authored = equipmentWith(spellEffectsAsCast(fear))
     const result = await normalize('equipment', authored)
     expect(result.clearedPaths).toEqual([])

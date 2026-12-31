@@ -326,7 +326,11 @@ function creatureLines(creatureIndex: number): Line[] {
     spells: new Map()
   })
   const found: Found[] = []
-  collectEffects(creature, { label: creature.label, spellLevel: undefined, attributes: [], castingTime: undefined }, found)
+  collectEffects(
+    creature,
+    { label: creature.label, spellLevel: undefined, attributes: [], castingTime: undefined },
+    found
+  )
   return found.map(({ effect, label }) => {
     const capability = discovery.available.find((candidate) => candidate.effectId === effect.id)
     // A pick (D148) runs the option its user names, so its plans are pinned per option, as they
@@ -354,7 +358,11 @@ function goldenLines(): Line[] {
     ...creatures.flatMap((_creature, index) => creatureLines(index)),
     ...Object.entries(characterSubjects).flatMap(([subject, records]) => {
       const found: Found[] = []
-      collectEffects(records, { label: '', spellLevel: undefined, attributes: [], castingTime: undefined }, found)
+      collectEffects(
+        records,
+        { label: '', spellLevel: undefined, attributes: [], castingTime: undefined },
+        found
+      )
       return found.flatMap((entry) => characterLines(entry, `CHARACTER:${subject}`))
     })
   ]
@@ -422,7 +430,11 @@ describe('SRD effect compile golden', () => {
   // runs on after the Concentration ends (RULES-6.1), so none of the SRD's may be left without it.
   it('holds every lasting effect of an SRD Concentration spell to its Concentration', () => {
     const found: Found[] = []
-    collectEffects(characterSubjects, { label: '', spellLevel: undefined, attributes: [], castingTime: undefined }, found)
+    collectEffects(
+      characterSubjects,
+      { label: '', spellLevel: undefined, attributes: [], castingTime: undefined },
+      found
+    )
     const concentration = found.filter(
       ({ attributes, effect }) =>
         attributes.includes(SPELL_ATTRIBUTE.CONCENTRATION) && isActivatedEffect(effect)

@@ -1,4 +1,5 @@
 import type { ActionEconomyCapabilityAdapter } from '../../actionEconomyCapabilityRegistry.js'
+import { isLongCastingTime } from '@artificer-toolkit/shared/core'
 import { dnd5eAttackKind } from './attackKind.js'
 import {
   DND5E_ACTION_ALLOWANCE_DEFINITION_ID,
@@ -58,8 +59,9 @@ export const dnd5eActionEconomyCapabilityAdapter: ActionEconomyCapabilityAdapter
    * action spell may not follow a spell other than a cantrip cast with an action. Reaction spells and
    * longer casting times are outside the limit.
    */
-  spellCastingLimit({ activationKind, activationAmount, cantrip, held }) {
-    if (activationAmount !== 1) return { refusal: null, marks: null }
+  spellCastingLimit({ activationKind, activationAmount, castingTimeUnit, cantrip, held }) {
+    if (activationAmount !== 1 || (castingTimeUnit && isLongCastingTime(castingTimeUnit)))
+      return { refusal: null, marks: null }
     if (activationKind === 'BONUS_ACTION')
       return held.actionSpell || held.bonusActionSpell
         ? {

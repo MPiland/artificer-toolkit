@@ -116,12 +116,20 @@ export function antitoxinEffect(input: { id: string; holderActorId: string }) {
 
 /** The active effect the real compiler plans for the SRD Bless spell, held by a blessed creature. */
 export function blessEffect(input: { id: string; holderActorId: string }) {
-  return plannedGrantEffect({ ...input, effect: spellEffectsAsCast(bless)[0], sourceLabel: bless.label })
+  return plannedGrantEffect({
+    ...input,
+    effect: spellEffectsAsCast(bless)[0],
+    sourceLabel: bless.label
+  })
 }
 
 /** The active effect the real compiler plans for a failed save against the SRD Bane spell. */
 export function baneEffect(input: { id: string; holderActorId: string }) {
-  return plannedGrantEffect({ ...input, effect: spellEffectsAsCast(bane)[0], sourceLabel: bane.label })
+  return plannedGrantEffect({
+    ...input,
+    effect: spellEffectsAsCast(bane)[0],
+    sourceLabel: bane.label
+  })
 }
 
 /** The active effect the real compiler plans for the SRD Dodge action, held by the dodging actor. */
@@ -254,7 +262,11 @@ export function speedFractionEffect(input: {
 
 /** The active effect the real compiler plans for the SRD Heroism (immunity to Frightened). */
 export function heroismEffect(input: { id: string; holderActorId: string }) {
-  return plannedGrantEffect({ ...input, effect: spellEffectsAsCast(heroism)[0], sourceLabel: heroism.label })
+  return plannedGrantEffect({
+    ...input,
+    effect: spellEffectsAsCast(heroism)[0],
+    sourceLabel: heroism.label
+  })
 }
 
 /**

@@ -494,6 +494,45 @@ describe('non-character authored domain layout coverage', () => {
     expect(screen.getByRole('button', { name: /^activate$/i })).toBeInTheDocument()
   })
 
+  it('saves only what the chosen casting time states after the unit changes (D243)', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const chooseCastingTime = async (unit: string) => {
+      await user.click(screen.getByRole('combobox', { name: 'Casting time' }))
+      await user.click(await screen.findByRole('option', { name: unit }))
+    }
+    const savedCastingTime = async (saves: number) => {
+      await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+      await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalledTimes(saves))
+      const input: { payload: { castingTime: unknown } } =
+        convexMocks.mutation.mock.calls[saves - 1]?.[1]
+      return input.payload.castingTime
+    }
+
+    render(<TestRouterProvider>{renderCreateLayout('spell')}</TestRouterProvider>)
+
+    await user.click(await screen.findByRole('button', { name: /Start from scratch/i }))
+    await user.type(await screen.findByRole('textbox', { name: 'Spell name' }), 'Ember Thread')
+    await chooseSpellSchool(user)
+    await chooseSpellLevel(user)
+
+    await chooseCastingTime('Minutes')
+    await user.type(screen.getByRole('textbox', { name: 'How many minutes' }), '10')
+    await chooseCastingTime('Reaction')
+    expect(await savedCastingTime(1)).toEqual({ unit: 'REACTION' })
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'When it can be cast' }),
+      'which you take when you are hit'
+    )
+    await chooseCastingTime('Hours')
+    await user.type(screen.getByRole('textbox', { name: 'How many hours' }), '8')
+    expect(await savedCastingTime(2)).toEqual({ unit: 'HOUR', amount: 8 })
+
+    await chooseCastingTime('Action')
+    expect(await savedCastingTime(3)).toEqual({ unit: 'ACTION' })
+  }, 20_000)
+
   it('shows Guided while the Advanced form model is still resolving', async () => {
     let releaseModel: () => void = () => undefined
     const pendingModel = new Promise<void>((resolve) => {

@@ -28,10 +28,7 @@ function compiledZone(spell: SpellAuthored) {
   if (!effect) throw new Error(`${spell.label} authors no Effect.`)
   const action = {
     ...characterActionDescriptor(
-      compileSpellEffect(
-        { ...spell, effects: [effect, ...others] },
-        effect
-      ),
+      compileSpellEffect({ ...spell, effects: [effect, ...others] }, effect),
       spell.level
     ),
     conditionDefinitionIds: srdSystemRecord.conditionTypes.map(({ id }) => id)

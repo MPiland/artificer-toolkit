@@ -21,7 +21,7 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
 describe('Irresistible Dance holder-action save as a GM ruling (D187a)', () => {
   it('authors the grants beside the ruling on the one cast outcome path', () => {
-    const outcomes = (spellEffectsAsCast(irresistibleDance)).flatMap((effect) =>
+    const outcomes = spellEffectsAsCast(irresistibleDance).flatMap((effect) =>
       effect.paths.flatMap((path) =>
         path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
       )
@@ -33,7 +33,10 @@ describe('Irresistible Dance holder-action save as a GM ruling (D187a)', () => {
   })
 
   it('keeps the effects exactly as authored through the equipment node map', async () => {
-    const authored = { ...structuredClone(caltropsBagOf20), effects: spellEffectsAsCast(irresistibleDance) }
+    const authored = {
+      ...structuredClone(caltropsBagOf20),
+      effects: spellEffectsAsCast(irresistibleDance)
+    }
     const result = await normalizeNodeRuntimeValues(reader, {
       mapId: 'equipment',
       systemId: srdSystemRecord.id,

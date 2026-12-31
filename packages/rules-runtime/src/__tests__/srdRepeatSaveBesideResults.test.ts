@@ -156,10 +156,7 @@ function spellCast(label: string) {
   if (!effect) throw new Error(`${label} has no Effect.`)
   const action = {
     ...characterActionDescriptor(
-      compileSpellEffect(
-        { ...spell, effects: [effect] },
-        { ...effect, id: ACTION_EFFECT_ID }
-      ),
+      compileSpellEffect({ ...spell, effects: [effect] }, { ...effect, id: ACTION_EFFECT_ID }),
       spell.level,
       20
     ),

@@ -1,5 +1,7 @@
 import { makeFunctionReference } from 'convex/server'
 import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
+import { castingActivation } from '@artificer-toolkit/shared/compilers'
 import type { MutationCtx, QueryCtx } from '../../convex/_generated/server'
 
 const FORMER_LIST_KEY: Record<string, string> = {
@@ -85,8 +87,9 @@ function formerResultLists(value: JsonValue): JsonValue {
 const STATED_IN_ROUNDS = new Set<JsonValue>(['ACTION', 'BONUS_ACTION', 'REACTION'])
 
 /**
- * A stored value with every casting time of an action, bonus action or reaction as it was stored
- * before a spell stated which (ADR 0044): one round. A test proves its fixture by converting it back.
+ * A stored value with every spell as it was stored before a spell stated its casting time once
+ * (ADR 0044): a casting time of an action, bonus action or reaction is one round, and every casting
+ * effect states the activation it now inherits. A test proves its fixture by converting it back.
  */
 export function formerCastingTimeShape(value: JsonValue): JsonValue {
   if (Array.isArray(value)) return value.map(formerCastingTimeShape)
@@ -94,10 +97,26 @@ export function formerCastingTimeShape(value: JsonValue): JsonValue {
   const record = Object.fromEntries(
     Object.entries(value).map(([key, child]) => [key, formerCastingTimeShape(child)])
   )
-  return isRecord(record.castingTime ?? null) &&
-    STATED_IN_ROUNDS.has((record.castingTime as JsonRecord).unit ?? null)
-    ? { ...record, castingTime: { unit: 'ROUND', amount: 1 } }
-    : record
+  const castingTime = castingTimeDtoSchema.safeParse(record.castingTime)
+  if (!castingTime.success) return record
+  const activation = { ...castingActivation(castingTime.data) }
+  return {
+    ...record,
+    ...(Array.isArray(record.effects) && {
+      effects: record.effects.map((effect) =>
+        isRecord(effect) &&
+        isRecord(effect.invocation) &&
+        typeof effect.invocation.kind === 'string' &&
+        effect.invocation.kind !== 'PASSIVE' &&
+        effect.invocation.activation === undefined
+          ? { ...effect, invocation: { ...effect.invocation, activation } }
+          : effect
+      )
+    }),
+    ...(STATED_IN_ROUNDS.has(castingTime.data.unit) && {
+      castingTime: { unit: 'ROUND', amount: 1 }
+    })
+  }
 }
 
 interface PathResultsPage {
@@ -113,6 +132,14 @@ interface PathResultsPage {
     castingTime: string
     reason: string
   }[]
+  keptActivations: {
+    table: string
+    id: string
+    label: string
+    effect: number
+    activation: string
+    castingTime: string
+  }[]
   cursor: string | null
 }
 
@@ -123,6 +150,8 @@ interface PathResultsReport {
   refusals: PathResultsPage['refusals']
   castingTimeCount: number
   castingTimes: PathResultsPage['castingTimes']
+  keptActivationCount: number
+  keptActivations: PathResultsPage['keptActivations']
 }
 
 export const runPathResultsMigration = makeFunctionReference<

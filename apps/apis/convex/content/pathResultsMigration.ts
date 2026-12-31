@@ -40,6 +40,7 @@ import {
   convertPathResults,
   convertStoredPathResults,
   isRecord,
+  keptCastingActivations,
   restatedCastingTimes
 } from './pathResultsConversion'
 import { parsePublicationDocument } from './publicationDocumentRead'
@@ -233,7 +234,7 @@ function convertedDefinition(documentJson: string) {
 function store<Name extends Table>(
   table: Name,
   pageSize: number,
-  /** `reportCastingTimes` takes the stored document of a row that is an author's own spell. */
+  /** `reportCastingTimes` takes the stored document or draft of a row an author wrote. */
   plan: (
     ctx: MutationCtx,
     row: Doc<Name>,
@@ -250,12 +251,13 @@ function store<Name extends Table>(
         unconverted: 0,
         refusals: [],
         castingTimes: [],
+        keptActivations: [],
         cursor: rows.isDone ? null : rows.continueCursor
       }
       for (const row of rows.page) {
         const id = 'id' in row && typeof row.id === 'string' ? row.id : row._id
         try {
-          const planned = await plan(ctx, row, (stored) =>
+          const planned = await plan(ctx, row, (stored) => {
             result.castingTimes.push(
               ...restatedCastingTimes(stored).map(({ label, rounds, castingTime, reason }) => ({
                 table,
@@ -266,7 +268,19 @@ function store<Name extends Table>(
                 reason
               }))
             )
-          )
+            result.keptActivations.push(
+              ...keptCastingActivations(convertPathResults(stored)).map(
+                ({ label, effect, activation, castingTime }) => ({
+                  table,
+                  id,
+                  label,
+                  effect,
+                  activation,
+                  castingTime: formatCastingTime(castingTime)
+                })
+              )
+            )
+          })
           if (planned === undefined) result.current += 1
           else if (planned === 'UNCONVERTED') result.unconverted += 1
           else {
@@ -476,9 +490,11 @@ const stores = [
     const version = await ctx.db.get(row.currentVersionId)
     if (!version) throw new Error('Stored authored root has no current version.')
     const document = convertPathResults(await readStoredAuthoredVersionDocument(ctx, version))
+    if (!isRecord(document) || !isRecord(document.castingTime))
+      throw new Error("The spell's current version states no casting time for its catalogue facts.")
     const restated = authoredCatalogueMetadataSchema.parse({
       ...catalogue,
-      spell: { ...catalogue.spell, castingTime: isRecord(document) && document.castingTime }
+      spell: { ...catalogue.spell, castingTime: document.castingTime }
     })
     return () => ctx.db.patch(row._id, { catalogue: restated })
   }),
@@ -556,12 +572,26 @@ const restatedCastingTime = v.object({
     v.literal('SEVERAL_ROUNDS')
   )
 })
+/**
+ * A casting effect that still states an activation, because it differs from the casting time of
+ * its spell (D243): the `effect`-th Effect of the spell `label`. The spell stays readable and
+ * usable, and publishing it again asks its author to settle the two.
+ */
+const keptActivation = v.object({
+  table: v.string(),
+  id: v.string(),
+  label: v.string(),
+  effect: v.number(),
+  activation: v.string(),
+  castingTime: v.string()
+})
 const pageResult = v.object({
   current: v.number(),
   converted: v.number(),
   unconverted: v.number(),
   refusals: v.array(refusal),
   castingTimes: v.array(restatedCastingTime),
+  keptActivations: v.array(keptActivation),
   cursor: v.union(v.string(), v.null())
 })
 const report = v.object({
@@ -580,7 +610,10 @@ const report = v.object({
   refusals: v.array(refusal),
   castingTimeCount: v.number(),
   /** The first restated casting times; `castingTimeCount` counts them all. */
-  castingTimes: v.array(restatedCastingTime)
+  castingTimes: v.array(restatedCastingTime),
+  keptActivationCount: v.number(),
+  /** The first kept activations; `keptActivationCount` counts them all. */
+  keptActivations: v.array(keptActivation)
 })
 
 const MAX_REPORTED_REFUSALS = 100
@@ -609,7 +642,9 @@ async function pass(ctx: ActionCtx, write: boolean) {
     refusalCount: 0,
     refusals: [],
     castingTimeCount: 0,
-    castingTimes: []
+    castingTimes: [],
+    keptActivationCount: 0,
+    keptActivations: []
   }
   for (const [index, { table }] of stores.entries()) {
     const count = { table, current: 0, converted: 0, unconverted: 0 }
@@ -630,6 +665,10 @@ async function pass(ctx: ActionCtx, write: boolean) {
       result.castingTimeCount += rows.castingTimes.length
       result.castingTimes.push(
         ...rows.castingTimes.slice(0, MAX_REPORTED_CASTING_TIMES - result.castingTimes.length)
+      )
+      result.keptActivationCount += rows.keptActivations.length
+      result.keptActivations.push(
+        ...rows.keptActivations.slice(0, MAX_REPORTED_CASTING_TIMES - result.keptActivations.length)
       )
       cursor = rows.cursor
     } while (cursor !== null)

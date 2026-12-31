@@ -82,6 +82,8 @@ const HOLD_PERSON_SCENARIO_LABEL = 'spell SRD Hold Person'
 const ABSORB_SCENARIO_LABEL = 'spell user-authored Absorb Elements'
 const COUNTERSPELL_SCENARIO_LABEL = 'spell user-authored Counterspell'
 
+// A reaction spell's Effects inherit its casting time (D243), so a scenario takes both from it.
+const absorbElements = absorbElementsSpell(['FIRE', 'COLD'])
 const scenarios = createBranchScenarios()
 // One case per resolved context: rendering a whole scenario in a single test made the
 // heaviest ones (equipment: 23 contexts) run ~10s alone and time out under CPU load.
@@ -579,7 +581,8 @@ describe('user-authored Absorb Elements reaction authoring parity (ADR 0038)', (
 
 describe('user-authored Counterspell reaction authoring parity (ADR 0038)', () => {
   it('authors the reaction shapes this parity gate is meant to prove', () => {
-    const authored = JSON.stringify(counterspell.effects)
+    // The reaction is the spell's casting time, which its Effect inherits (D243).
+    const authored = JSON.stringify([counterspell.castingTime, counterspell.effects])
     for (const shape of [
       'SPELL_CAST',
       'higherLevelCheck',
@@ -954,7 +957,8 @@ function createBranchScenarios(): BranchScenario[] {
         ...fireball,
         id: 'story-absorb-elements',
         label: 'Test Absorb Elements',
-        effects: absorbElementsSpell(['FIRE', 'COLD']).effects
+        castingTime: absorbElements.castingTime,
+        effects: absorbElements.effects
       }
     },
     {
@@ -964,6 +968,7 @@ function createBranchScenarios(): BranchScenario[] {
         ...fireball,
         id: 'story-counterspell',
         label: 'Test Counterspell',
+        castingTime: counterspell.castingTime,
         effects: counterspell.effects
       }
     },

@@ -321,8 +321,11 @@ export function buildCharacterSpellCastActions(input: {
           const fitsSpell =
             !cost.parameters ||
             (castModifierRange(cost.parameters, group.invocation.range) !== null &&
-              castModifierActivation(cost.parameters, mechanicFacts.invocation.activation) !==
-                null &&
+              castModifierActivation(
+                cost.parameters,
+                mechanicFacts.invocation.activation,
+                spell.castingTime?.unit
+              ) !== null &&
               castModifierExtendsDuration(
                 cost.parameters,
                 group.entries.map((entry) =>
@@ -372,6 +375,7 @@ export function buildCharacterSpellCastActions(input: {
         equipment: null,
         resourceUse,
         spellLevel: cast.spellLevel,
+        ...(spell.castingTime && { castingTimeUnit: spell.castingTime.unit }),
         ...(offeredModifiers.length > 0 && { castModifiers: offeredModifiers }),
         ...(damageRerolls.length > 0 && { damageRerolls }),
         ...(spareCap > 0 && { sparesCreatures: { max: spareCap } }),

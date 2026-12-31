@@ -192,19 +192,30 @@ describe('casting an action spell as a bonus action (SPELLS-31.T5h-3)', () => {
   })
 
   it('changes the activation of a one-action cast only', () => {
-    expect(castModifierActivation(bonusAction, action)).toEqual({
+    expect(castModifierActivation(bonusAction, action, 'ACTION')).toEqual({
       code: 'BONUS_ACTION',
       amount: 1
     })
-    expect(castModifierActivation(bonusAction, { code: 'BONUS_ACTION', amount: 1 })).toBeNull()
-    expect(castModifierActivation(bonusAction, { code: 'ACTION', amount: 2 })).toBeNull()
-    expect(castModifierActivation(bonusAction, { code: 'MINUTE', amount: 1 })).toBeNull()
-    expect(castModifierActivation(bonusAction, null)).toBeNull()
-    expect(castModifierActivation([], { code: 'MINUTE', amount: 1 })).toEqual({
+    expect(
+      castModifierActivation(bonusAction, { code: 'BONUS_ACTION', amount: 1 }, 'BONUS_ACTION')
+    ).toBeNull()
+    expect(castModifierActivation(bonusAction, { code: 'ACTION', amount: 2 }, 'ACTION')).toBeNull()
+    expect(castModifierActivation(bonusAction, { code: 'MINUTE', amount: 1 }, undefined)).toBeNull()
+    expect(castModifierActivation(bonusAction, null, 'ACTION')).toBeNull()
+    expect(castModifierActivation([], { code: 'MINUTE', amount: 1 }, undefined)).toEqual({
       code: 'MINUTE',
       amount: 1
     })
   })
+
+  // A spell that takes minutes or hours is begun with an action, and has no casting time of one action (D243).
+  it.each(['MINUTE', 'HOUR'] as const)(
+    'does not change the action that begins a casting time in %ss',
+    (castingTimeUnit) => {
+      expect(castModifierActivation(bonusAction, action, castingTimeUnit)).toBeNull()
+      expect(castModifierActivation([], action, castingTimeUnit)).toEqual(action)
+    }
+  )
 
   it('leaves the range of a cast alone', () => {
     const range = { id: 'range', rangeKind: 'DISTANCE', amount: 60, unit: 'FEET' } as const

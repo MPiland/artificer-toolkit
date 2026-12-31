@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   createGuidedBaseEffect,
+  createGuidedCastingEffect,
   mapGuidedSpellEffect
 } from '#forms/guided/guidedSimpleEffect.mapping'
 import {
   createGuidedSpellDraft,
   type GuidedEffectIds
 } from '#forms/guided/guidedSimpleEffect.types'
-import { rehydrateGuidedSpell } from '#forms/guided/guidedSimpleEffect.rehydrate'
+import {
+  rehydrateGuidedCastingEffect,
+  rehydrateGuidedSpell
+} from '#forms/guided/guidedSimpleEffect.rehydrate'
 
 const ids: GuidedEffectIds = {
   outcomeId: 'outcome-1',
@@ -65,6 +69,23 @@ describe('guided spell effect mapping', () => {
       dispositionKind: 'ANY',
       maxTargets: 1
     })
+  })
+
+  it("leaves a spell's effect to the casting time, and keeps one action on an effect that states it", () => {
+    const draft = createGuidedSpellDraft('DAMAGE', { damageTypeId: 'fire' })
+
+    const casting = mapGuidedSpellEffect(draft, createGuidedCastingEffect(), ids)
+    const action = mapGuidedSpellEffect(draft, createGuidedBaseEffect(), ids)
+
+    expect(casting.invocation).not.toHaveProperty('activation')
+    expect(action.invocation).toHaveProperty('activation', { code: 'ACTION', amount: 1 })
+    expect(rehydrateGuidedCastingEffect([casting], ids)?.draft).toEqual(draft)
+    expect(
+      mapGuidedSpellEffect(draft, rehydrateGuidedCastingEffect([casting], ids)!.effect, ids)
+    ).toEqual(casting)
+    // Outside a spell an effect must say what it costs, so a blank one is not Guided's to edit.
+    expect(rehydrateGuidedSpell([casting], ids)).toBeNull()
+    expect(rehydrateGuidedSpell([action], ids)?.draft).toEqual(draft)
   })
 
   it('removes condition duration when changing to a different outcome', () => {

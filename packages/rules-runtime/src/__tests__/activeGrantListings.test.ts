@@ -515,8 +515,8 @@ describe('polarity of real SRD grants (D110)', () => {
   })
 
   it('reads a grant that mixes Fly with Ray of Frost as neutral', () => {
-    const frost = spellEffectsAsCast(rayOfFrost)[0]?.paths
-      .flatMap((path) =>
+    const frost = spellEffectsAsCast(rayOfFrost)[0]
+      ?.paths.flatMap((path) =>
         path.selectionKind === 'FIXED' ? path.results.flatMap((block) => block.outcomes) : []
       )
       .flatMap((outcome) =>

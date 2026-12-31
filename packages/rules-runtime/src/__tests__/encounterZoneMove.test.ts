@@ -18,14 +18,7 @@ function zonePlacementOf(spell: Pick<SpellAuthored, 'label' | 'attributes' | 'ef
   if (!effect) throw new Error(`${spell.label} authors no Effect.`)
   const placement = compileActionPlacement(
     dnd5eCharacterRuleActionSystemAdapter,
-    characterActionDescriptor(
-      compileSpellEffect(
-        spell,
-        { ...effect, id: ACTION_EFFECT_ID }
-      ),
-      2,
-      20
-    )
+    characterActionDescriptor(compileSpellEffect(spell, { ...effect, id: ACTION_EFFECT_ID }), 2, 20)
   )
   if (placement?.kind !== 'ZONE' || 'options' in placement.zonePlacement)
     throw new Error(`${spell.label} places no single zone.`)

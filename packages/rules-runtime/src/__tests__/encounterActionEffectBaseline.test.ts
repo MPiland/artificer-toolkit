@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { ServerCompletedRuleExecutionDto } from '@artificer-toolkit/schema/shared/rulesExecution'
-import { compileEffect, compileSpellEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
+import {
+  compileEffect,
+  compileSpellEffect,
+  spellEffectsAsCast
+} from '@artificer-toolkit/shared/compilers'
 import { crocodile } from '@artificer-toolkit/source-data/srd/creatures/crocodile.js'
 import { callLightning } from '@artificer-toolkit/source-data/srd/spells/call-lightning.js'
 import { giantInsect } from '@artificer-toolkit/source-data/srd/spells/giant-insect.js'

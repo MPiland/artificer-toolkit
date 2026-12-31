@@ -1210,7 +1210,9 @@ the conversion are deleted once staging has migrated; the ADR holds the deploy o
 
 The same run states a spell casting time stored in rounds as the book prints it (RULES-8, [ADR 0044](../adr/0044-spell-casting-time-stated-once.md)): the
 unit of its casting effect, an action when nothing is cast, 1 minute for more than one round. The report lists each
-restated spell. The runner also rewrites `authoredRoots.catalogue.spell.castingTime` from the converted current
+restated spell. In an author's documents and drafts, a casting effect that restated the casting time then loses its
+activation and inherits it; one that states another keeps it and is listed in the report's `keptActivations`.
+Compiled projections and Run snapshots keep the activation each effect runs with. The runner also rewrites `authoredRoots.catalogue.spell.castingTime` from the converted current
 version, for canonical roots too. Removing `ROUND` narrows `authoredRoots.catalogue` and
 `authoredSpellClasses.entry`, so the deploy that carries it is a two-deploy narrowing migration.
 

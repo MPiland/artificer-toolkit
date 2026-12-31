@@ -6,7 +6,7 @@ import { snapshotStatBlock } from '../encounterProjection.js'
 import { summonFormActorCreature, summonFormCreature } from '../spellSummonFormCreature.js'
 import { SRD_VOCABULARY } from '../testing/dnd5eSrdEncounter.js'
 
-const forms = (spellEffectsAsCast(animateObjects))
+const forms = spellEffectsAsCast(animateObjects)
   .flatMap((effect) => effect.paths)
   .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
   .flatMap((outcome) =>

@@ -78,10 +78,12 @@ function held(effect: EffectAuthored | undefined, index: number, sourceLabel: st
     sourceLabel
   })
 }
-const wardingBondHeld = (index = 0) => held(spellEffectsAsCast(wardingBond)[0], index, wardingBond.label)
+const wardingBondHeld = (index = 0) =>
+  held(spellEffectsAsCast(wardingBond)[0], index, wardingBond.label)
 const slowHeld = () => held(spellEffectsAsCast(slow)[0], 2, slow.label)
 /** Homebrew: Bless authored as a flat +2 to attack rolls where the spell rolls a d4. */
-const warChant = () => held(withGrantModifiers(spellEffectsAsCast(bless)[0], FLAT_TWO), 3, 'War Chant')
+const warChant = () =>
+  held(withGrantModifiers(spellEffectsAsCast(bless)[0], FLAT_TWO), 3, 'War Chant')
 /** Homebrew: Warding Bond authored at +2, its copies adding when the author says so. */
 const twinWard = (index: number, stacking?: 'ADDITIVE') =>
   held(
@@ -93,9 +95,11 @@ const twinWard = (index: number, stacking?: 'ADDITIVE') =>
     'Twin Ward'
   )
 /** Homebrew: Divine Favor authored as a flat +2 damage where the spell rolls a d4. */
-const keenEdge = () => held(withGrantModifiers(spellEffectsAsCast(divineFavor)[0], FLAT_TWO), 5, 'Keen Edge')
+const keenEdge = () =>
+  held(withGrantModifiers(spellEffectsAsCast(divineFavor)[0], FLAT_TWO), 5, 'Keen Edge')
 /** Homebrew: Guidance authored as a flat +2 where the cantrip rolls a d4 (any ability check). */
-const steadyHand = () => held(withGrantModifiers(spellEffectsAsCast(guidance)[0], FLAT_TWO), 6, 'Steady Hand')
+const steadyHand = () =>
+  held(withGrantModifiers(spellEffectsAsCast(guidance)[0], FLAT_TWO), 6, 'Steady Hand')
 
 const npc = creatureActor({
   id: HOLDER_ID,
