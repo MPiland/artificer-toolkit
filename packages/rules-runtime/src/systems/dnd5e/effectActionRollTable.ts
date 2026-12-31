@@ -345,23 +345,26 @@ function hitRollTables(action: Dnd5eCompiledEffectActionSource) {
 }
 
 /**
- * Refuses the hit tables the hit cannot settle beside them: a follow-up save the hit calls at once
- * would drop the table from the hit's one outcome, and the weapon's modifier, the riders and the
- * added dice all join the hit's own damage, which the Sheet reads as the first damage of the hit.
+ * Refuses the hit tables the hit cannot settle beside them: one plan holds what the hit leaves, so a
+ * row that lasts cannot share the hit with a follow-up save, and the weapon's modifier, the riders
+ * and the added dice all join the hit's own damage, which the Sheet reads as the first damage of
+ * the hit.
  */
 function admitHitRollTables(action: Dnd5eCompiledEffectActionSource): void {
   const { entries } = action.compiledEffect
-  if (hitRollTables(action).length === 0) return
+  const tables = hitRollTables(action)
+  if (tables.length === 0) return
   const hit = entries.filter(
     (entry): entry is Extract<Entry, { outcome: unknown }> =>
       ROLL_TABLE_HIT_PATHS.includes(entry.pathCode) && 'outcome' in entry
   )
   if (
+    tables.some(({ table }) => table.rows.some(({ lasts }) => lasts)) &&
     hit.some(
       (entry) => entry.resolutionKind === 'DIRECT' && entry.outcome.effectKind === 'FOLLOW_UP_SAVE'
     )
   )
-    unsupported('D&D roll table on a hit cannot share the hit with a follow-up save.')
+    unsupported('D&D roll table row that lasts cannot share the hit with a follow-up save.')
   const before = (left: Entry, right: Entry) =>
     left.pathOrder - right.pathOrder || left.entryOrder - right.entryOrder
   const [first] = hit
@@ -403,7 +406,6 @@ function rollTableOf(
       entry.gate ||
       entry.hitPointTier ||
       entry.failureMarginRider ||
-      entry.optionalRider ||
       entry.rangeOverride ||
       entry.targetingOverride
     )

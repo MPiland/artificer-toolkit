@@ -1290,10 +1290,14 @@ die is rolled once and never doubled; the landed row's dice are the attack's dam
 and take the attack's damage-die reroll, and an `ON_CRIT` table rolls only on a critical hit. The roll reaches the
 player's dice and the shown result the way a save's table does (`rollTableRoll` outputs). A passive Feature's table
 rides a hit like its other riders, keyed by its entry, so a Feature acquired twice rolls it once
-(`mergeOnHitRiders`). A lasting row is held by its own plan on the landed face. `admitHitRollTables` refuses, each
-with its own message: a row that rolls the table again, a table beside an immediate follow-up save, a second lasting
-table, a table mixed with direct outcomes on its path, and a table with no direct hit damage before it (an attack
-whose whole damage is rolled on a table).
+(`mergeOnHitRiders`). An optional rider's table is rolled, and its lasting row held, only on the hit its attacker
+chose it for (`entryOwed`). A hit that also calls an immediate follow-up save, its own or a rider's, rolls its tables
+after its damage and before that save (`immediateFollowUpSaveEntries` sets the tables aside; the save stays the hit's
+last outcome). A lasting row is held by its own plan on the landed face. `admitHitRollTables` refuses, each
+with its own message: a row that rolls the table again, a lasting row beside an immediate follow-up save (one plan
+holds what a hit leaves), a second lasting table, a table mixed with direct outcomes on its path, and a table with
+no direct hit damage before it (an attack whose whole damage is rolled on a table). A Creature's authored attack
+compiles and settles its table through the same path.
 
 A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
 rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks
