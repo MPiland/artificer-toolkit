@@ -24,16 +24,15 @@ export function AuthoringCanvasBranchToggle({
       onClick={onToggle}
     >
       <svg viewBox='0 0 24 24' width={16} height={16} aria-hidden='true'>
-        <rect x='2.5' y='3.5' width='8' height='8' rx='2' fill='currentColor' />
+        <rect x='2' y='2' width='6.5' height='6.5' rx='1.5' fill='currentColor' />
         <path
-          d='M6.5 11v3.5a2.5 2.5 0 0 0 2.5 2.5h4'
+          d='M5.25 8v10.75H15'
           fill='none'
           stroke='currentColor'
-          strokeWidth='2'
-          strokeLinecap='round'
-          strokeLinejoin='round'
+          strokeWidth='2.5'
+          strokeLinejoin='miter'
         />
-        <rect x='13.5' y='13' width='8' height='8' rx='2' fill='currentColor' />
+        <rect x='15.5' y='15.5' width='6.5' height='6.5' rx='1.5' fill='currentColor' />
       </svg>
     </button>
   )

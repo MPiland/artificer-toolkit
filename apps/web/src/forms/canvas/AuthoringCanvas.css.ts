@@ -384,6 +384,8 @@ export const branchButton = style([
   {
     '@layer': {
       [app]: {
+        // The ring is heavy enough to read as hollow when the whole canvas is in view.
+        borderWidth: 2,
         borderColor: foundationVars.color.accent.tertiarySolid,
         color: foundationVars.color.accent.tertiarySolid,
         selectors: {
@@ -499,13 +501,17 @@ globalStyle(`${canvas} ${manualOrderingRow}`, {
     }
   }
 })
-// The handle takes the row's leading room, and the line above belongs to the two of them.
+// The handle takes the row's leading room, and the line above belongs to the two of them, so with it
+// they stand as tall as a row without a handle.
+const underOrderingLine = 'calc(2.5rem - 1px)'
 globalStyle(`${canvas} ${manualOrderingRow} ${row}`, {
-  '@layer': { [app]: { paddingInlineStart: 0, borderBlockStart: 0 } }
+  '@layer': {
+    [app]: { minBlockSize: underOrderingLine, paddingInlineStart: 0, borderBlockStart: 0 }
+  }
 })
 
 globalStyle(`${canvas} ${manualOrderingHandle}`, {
-  '@layer': { [app]: { inlineSize: '1.75rem' } }
+  '@layer': { [app]: { inlineSize: '1.75rem', minBlockSize: underOrderingLine } }
 })
 
 // Every open list is set as closely as an arranged one. A list without handles keeps their room, so
