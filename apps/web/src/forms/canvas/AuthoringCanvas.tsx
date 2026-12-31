@@ -53,7 +53,9 @@ import { AuthoringCanvasFields } from './AuthoringCanvasFields'
 import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
 import {
   attachCanvasPart,
+  CanvasListFullError,
   findRepeatedRecord,
+  getFullListReason,
   locateRefusedBox,
   isMergedPart,
   isSameOrInside,
@@ -321,8 +323,14 @@ export const AuthoringCanvas = withForm({
         const id = await history.group(apply)
         setSelectedId(id)
         setFocus({ nodeId: id })
-      } catch {
-        reportFailure(failure)
+      } catch (error) {
+        if (error instanceof CanvasListFullError) {
+          notifications.show({
+            color: 'yellow',
+            title: 'Nothing was added',
+            message: error.message
+          })
+        } else reportFailure(failure)
       } finally {
         setIsBusy(false)
       }
@@ -649,6 +657,10 @@ export const AuthoringCanvas = withForm({
             ) : slot ? (
               <AuthoringCanvasAddMenu
                 disabled={isBusy || guard.blocked}
+                // A result's effects go to whichever record takes their kind, known once picked.
+                fullReason={
+                  row.result ? undefined : getFullListReason(form.state.values, slot.fieldName)
+                }
                 label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
                 onAdd={(chosen, kind) => void add(row, chosen, kind)}
                 paste={

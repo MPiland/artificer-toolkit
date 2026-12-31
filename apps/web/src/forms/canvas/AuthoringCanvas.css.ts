@@ -377,11 +377,11 @@ export const addButton = style({
       cursor: 'pointer',
       selectors: {
         ...focusRing,
-        '&:hover, &[aria-expanded="true"]': {
+        '&:hover:not([aria-disabled="true"]), &[aria-expanded="true"]': {
           backgroundColor: foundationVars.color.accent.solid,
           color: foundationVars.color.accent.contrast
         },
-        '&:disabled': { cursor: 'default', opacity: 0.5 }
+        '&:disabled, &[aria-disabled="true"]': { cursor: 'default', opacity: 0.5 }
       }
     }
   }

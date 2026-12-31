@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import { Combobox, Loader, useCombobox } from '@mantine/core'
+import { Combobox, Loader, Tooltip, useCombobox, VisuallyHidden } from '@mantine/core'
 import { ClipboardPaste, Plus } from 'lucide-react'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
@@ -13,6 +13,8 @@ import * as styles from './AuthoringCanvas.css'
 
 type AuthoringCanvasAddMenuProps = {
   disabled: boolean
+  /** Why nothing more can be added here; the + then only says so. */
+  fullReason?: string
   /** Names what the button does, such as "Add to On Hit". */
   label: string
   onAdd: (slot: CanvasSlot, kind?: string) => void
@@ -30,6 +32,7 @@ type AuthoringCanvasAddMenuProps = {
 /** The + on a row: a searchable list of only what the node map lets the row hold. */
 export function AuthoringCanvasAddMenu({
   disabled,
+  fullReason,
   label,
   onAdd,
   onOpenedChange,
@@ -49,6 +52,18 @@ export function AuthoringCanvasAddMenu({
     'data-add-menu': true,
     disabled
   } as const
+  const reasonId = useId()
+  // Still focusable, so that the reason can be read and heard.
+  if (fullReason) {
+    return (
+      <Tooltip label={fullReason} multiline w={240}>
+        <button {...plus} disabled={false} aria-disabled='true' aria-describedby={reasonId}>
+          <Plus size={16} aria-hidden='true' />
+          <VisuallyHidden id={reasonId}>{fullReason}</VisuallyHidden>
+        </button>
+      </Tooltip>
+    )
+  }
   // An entry with no kinds leaves nothing to choose, so the + adds it.
   const [only, ...others] = slots
   if (!shapes && !paste && only && !others.length && only.group.authoring.apart) {

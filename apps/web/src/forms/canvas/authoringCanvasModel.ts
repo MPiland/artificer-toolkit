@@ -1,4 +1,5 @@
 import { repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
+import { AUTHORED_LIMITS } from '@artificer-toolkit/shared/utils/authoringLimits'
 import type {
   NodeRuntimeArrayGroupNodeDto,
   NodeRuntimeNodeDto,
@@ -354,9 +355,21 @@ export function markRow(
   return names.some((name) => failedNames.has(name)) ? 'failed' : 'to-fill'
 }
 
+/** Why a list takes no more entries: it holds as many as publication accepts in one list. */
+export function getFullListReason(values: Record<string, unknown>, fieldName: string) {
+  const rows = getAuthoringFieldValue(values, fieldName)
+  const most = AUTHORED_LIMITS.nestedCollectionItems
+  return Array.isArray(rows) && rows.length >= most
+    ? `This list holds ${most} entries, the most it can. Remove one to add another.`
+    : undefined
+}
+
+/** Thrown in place of adding to a full list; its message is the reason to show the author. */
+export class CanvasListFullError extends Error {}
+
 /**
  * Adds an already built part to the form, returning the id of its node. A list takes it at
- * `index`, or at its end.
+ * `index`, or at its end, and refuses it once full.
  */
 export function attachCanvasPart(
   form: CanvasForm,
@@ -370,6 +383,8 @@ export function attachCanvasPart(
     return fieldName
   }
 
+  const full = getFullListReason(form.state.values, fieldName)
+  if (full) throw new CanvasListFullError(full)
   const rows = getAuthoringFieldValue(form.state.values, fieldName)
   const count = Array.isArray(rows) ? rows.length : 0
   if (soleChoice) {
