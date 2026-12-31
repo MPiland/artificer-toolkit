@@ -15,7 +15,7 @@ import { prepareEncounterEscapeCheck } from '../encounterEscapeCheck.js'
 import { buildMovementTarget, type CharacterMovementFacts } from '../encounterMovementTargets.js'
 import { savingThrowCapabilityRegistry } from '../platformPolicyModules.js'
 import {
-  dnd5eAttackTargetFacts,
+  dnd5eTestTargetFacts,
   dnd5eEffectScalingFacts
 } from '../systems/dnd5e/effectActionScalingFacts.js'
 import { prepareFixtureSheet, readyFighterFixture } from '../testing/characterContextFixtures.js'
@@ -158,7 +158,7 @@ describe('a Character target of an attack', () => {
     const { sheet } = await fighterInForm(true, false)
     expect(
       dnd5eEffectScalingFacts({
-        facts: dnd5eAttackTargetFacts(sheet.targetDerivedFacts, 1, 1),
+        facts: dnd5eTestTargetFacts(sheet.targetDerivedFacts, 1, 1),
         testOutputs: undefined,
         testRollMode: 'NORMAL'
       }).targetSize

@@ -73,3 +73,50 @@ describe('a light-shedding zone its source moves (QUALITY-15.T3x3)', () => {
     )
   })
 })
+
+describe('a zone whose saving throw limits a result to some targets (RULES-7)', () => {
+  const WOUNDED_ONLY = {
+    id: 'limit',
+    groups: [
+      {
+        id: 'limit-group',
+        order: 1,
+        contexts: [
+          {
+            id: 'limit-context',
+            order: 1,
+            subject: 'CREATURE',
+            conditions: [
+              {
+                id: 'limit-condition',
+                order: 1,
+                kind: 'PREDICATE',
+                predicateCode: 'TARGET_BELOW_MAXIMUM_HIT_POINTS',
+                constraint: 'INCLUDE'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+
+  /** `value` with the limit on every failed-save path it authors, however deep (a zone's behavior). */
+  function limitFailedSaves(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(limitFailedSaves)
+    if (typeof value !== 'object' || value === null) return value
+    const limited = Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [key, limitFailedSaves(child)])
+    )
+    return 'pathCode' in limited && limited.pathCode === 'ON_SAVE_FAIL'
+      ? { ...limited, restrictions: WOUNDED_ONLY }
+      : limited
+  }
+
+  it('refuses the limit, since a zone’s saves do not read the creature that makes them', () => {
+    const limited = limitFailedSaves(moonbeam) as typeof moonbeam
+    expect(() => zonePlacementOf(limited)).toThrow(
+      'A zone’s saving throw cannot limit a result to some targets.'
+    )
+  })
+})

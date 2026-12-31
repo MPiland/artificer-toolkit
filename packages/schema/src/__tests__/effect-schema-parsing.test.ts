@@ -859,6 +859,80 @@ describe('effect schema parsing', () => {
     expect(effect('ON_MISS')).toBe(false)
   })
 
+  it('lets a save result path carry restrictions that check only the creature making the save', () => {
+    const effect = (pathCode: string, subject: string, condition: Record<string, unknown>) =>
+      effectDtoSchema.safeParse({
+        id: '00000000-0000-4000-8000-0000000000f4',
+        order: 1,
+        invocation: {
+          triggerCode: 'SAVING_THROW',
+          savingThrow: {
+            id: 'target-save',
+            dcMethod: 'FIXED_DC',
+            abilityDefinitionId: '00000000-0000-0000-0011-000200000000',
+            baseDc: 15
+          },
+          activation: { code: 'ACTION', amount: 1 },
+          range: { id: 'target-range', rangeKind: 'SELF' }
+        },
+        paths: [
+          fixedPath(
+            'target-path',
+            1,
+            pathCode,
+            singleResultBlock('target-result', {
+              id: 'target-damage',
+              effectKind: 'DAMAGE',
+              damageTypeId: 'fire',
+              valueKind: 'DICE',
+              scalingKind: 'NONE',
+              diceConfig: '1d6'
+            }),
+            {
+              restrictions: {
+                id: 'target-gate',
+                groups: [
+                  {
+                    id: 'target-group',
+                    order: 0,
+                    contexts: [
+                      {
+                        id: 'target-context',
+                        order: 0,
+                        subject,
+                        authoringModeKind: 'ALL',
+                        conditions: [
+                          { id: 'target-condition', order: 0, kind: 'PREDICATE', ...condition }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          )
+        ]
+      }).success
+    const size = {
+      constraint: 'INCLUDE',
+      predicateCode: 'CREATURE_SIZE',
+      authoringModeKind: 'SELECTED',
+      sizes: ['MEDIUM']
+    }
+    const wounded = { constraint: 'INCLUDE', predicateCode: 'TARGET_BELOW_MAXIMUM_HIT_POINTS' }
+    const rollMode = {
+      constraint: 'INCLUDE',
+      predicateCode: 'ATTACK_ROLL_MODE',
+      rollMode: 'ADVANTAGE'
+    }
+
+    expect(effect('ON_SAVE_FAIL', 'CREATURE', size)).toBe(true)
+    expect(effect('ON_SAVE_SUCCESS', 'CREATURE', size)).toBe(true)
+    expect(effect('ON_SAVE_FAIL', 'CREATURE', wounded)).toBe(true)
+    expect(effect('ON_SAVE_FAIL', 'EQUIPMENT', rollMode)).toBe(false)
+    expect(effect('ON_USE', 'CREATURE', size)).toBe(false)
+  })
+
   it('lets only an ON_HIT or ON_CRIT path carry a once-per-turn usage limit', () => {
     const effect = (pathCode: string, usage: string) =>
       effectDtoSchema.safeParse({

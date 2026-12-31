@@ -84,8 +84,8 @@ function rolledTableFaces(outputs: Readonly<Record<string, RuleValue>> | undefin
   return Object.keys(faces).length > 0 ? faces : undefined
 }
 
-/** The attack TEST's facts about its target: its creature type, its size, and whether it is wounded. */
-export function dnd5eAttackTargetFacts(
+/** An attack or save TEST's facts about its target: its creature type, its size, and whether it is wounded. */
+export function dnd5eTestTargetFacts(
   targetDerivedFacts: Readonly<Record<string, unknown>>,
   currentHitPoints: number,
   maximumHitPoints: number
