@@ -203,7 +203,7 @@ describe('native Background publication', () => {
     expect(authoredPublicationRefusalSchema.parse(data).issues).toEqual(
       rows.map((index) => ({
         code: 'invalid_type',
-        message: 'Invalid input: expected string, received number',
+        message: "This value isn't valid here.",
         path: ['features', index, 'description']
       }))
     )

@@ -56,3 +56,28 @@ it('refuses a Class at the field its own category got wrong', () => {
     )
   }
 })
+
+it('tells the author a value is missing or wrong without the schema wording', () => {
+  const source = srdClasses.find((item) => item.features?.length)!
+  const input = { ...source, features: [{ ...source.features![0], label: null, description: 42 }] }
+
+  expect(() =>
+    refuseInvalidFields((context) => parsePublicationDocument('CLASS', input, context))
+  ).toThrow(
+    expect.objectContaining({
+      data: {
+        code: 'PUBLICATION_INVALID',
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            path: ['features', 0, 'label'],
+            message: 'This field is required.'
+          }),
+          expect.objectContaining({
+            path: ['features', 0, 'description'],
+            message: "This value isn't valid here."
+          })
+        ])
+      }
+    })
+  )
+})

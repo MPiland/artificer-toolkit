@@ -51,7 +51,7 @@ export const publishDraft = action({
     const payload = jsonValueSchema.parse(JSON.parse(prepared.documentJson))
     if (!payload || typeof payload !== 'object' || Array.isArray(payload))
       throw new Error('Stored Class draft is invalid.')
-    const authored = refuseInvalidFields(() =>
+    const authored = refuseInvalidFields((context) =>
       parsePublicationDocument(
         'CLASS',
         writeBlankMeanings('class', {
@@ -62,7 +62,8 @@ export const publishDraft = action({
           systemId: prepared.systemId,
           userId: prepared.userId,
           status: 'ACTIVE'
-        })
+        }),
+        context
       )
     )
     const draftChecksum = checksumRuleDocument(authored.document)
@@ -129,8 +130,12 @@ export const publishDraft = action({
           path: ['parentClassId']
         }
       ])
-    const subject = refuseInvalidFields(() => parsePublicationDocument('CLASS', normalized.values))
-    refuseInvalidFields(() => namedFeaturesPublicationSchema.parse(subject.document))
+    const subject = refuseInvalidFields((context) =>
+      parsePublicationDocument('CLASS', normalized.values, context)
+    )
+    refuseInvalidFields((context) =>
+      namedFeaturesPublicationSchema.parse(subject.document, context)
+    )
     const checksum = checksumRuleDocument(subject.document)
     const sourceChecksums = nodeRuntimeSourceChecksumsSchema.parse(
       await Promise.all(

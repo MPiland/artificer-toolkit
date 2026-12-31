@@ -72,9 +72,13 @@ export function createSystemCoreCodeRegistry(adapters: readonly SystemCoreCodeAd
     },
     requireAbility(gameSystemId: string, code: string) {
       if (!registry.require(gameSystemId).abilities.includes(code))
-        throw new Error(`The Game System does not define the ability "${code}".`)
+        throw new Error(unlistedAbilityMessage(code))
     }
   }
+}
+
+export function unlistedAbilityMessage(code: string) {
+  return `The Game System does not define the ability "${code}".`
 }
 
 export type SystemCoreCodeRegistry = ReturnType<typeof createSystemCoreCodeRegistry>

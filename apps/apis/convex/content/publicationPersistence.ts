@@ -45,7 +45,7 @@ import { replaceCurrentAuthoredVersion } from './authoredReplacement'
 import { promoteDraftImageSlot } from './imageSlots'
 import { unautomatedPublishedEffects } from './publicationEffectAutomation'
 import { equipmentOptionFacts } from '@artificer-toolkit/rules-runtime/character/equipmentOptionFacts'
-import { requireAuthoredAbilities } from '@artificer-toolkit/rules-runtime/systemAbilities'
+import { findAbilityScoreRefusal } from '@artificer-toolkit/rules-runtime/systemAbilities'
 import type { ResolvedEquipment } from '@artificer-toolkit/shared/subjects/compilers'
 import { requireDefaultUserContentSource } from './sources'
 import { isImportRowVisible } from '../imports/visibility'
@@ -165,7 +165,7 @@ export async function normalizePublicationDocument(
 ) {
   const { input, userId, draft, root } = state
   const saved = await readDraft(ctx, draft)
-  const authored = refuseInvalidFields(() =>
+  const authored = refuseInvalidFields((context) =>
     parsePublicationDocument(
       input.subjectKind,
       writeBlankMeanings(input.subjectKind.toLowerCase(), {
@@ -176,15 +176,13 @@ export async function normalizePublicationDocument(
         systemId: draft.systemId,
         userId,
         status: 'ACTIVE'
-      })
+      }),
+      context
     )
   )
-  try {
-    requireAuthoredAbilities(authored)
-  } catch (error) {
-    if (!(error instanceof Error)) throw error
-    refusePublication([{ code: 'custom', message: error.message, path: ['abilityScores'] }])
-  }
+  const abilityRefusal = findAbilityScoreRefusal(authored)
+  if (abilityRefusal)
+    refusePublication([{ code: 'custom', message: abilityRefusal, path: ['abilityScores'] }])
   if (authored.subjectKind === 'CLASS' && authored.document.category === 'SUBCLASS')
     await requireClassParent(ctx, authored.document, userId)
   if (authored.subjectKind === 'RACE' && authored.document.category === 'SUBRACE') {
@@ -210,10 +208,10 @@ export async function normalizePublicationDocument(
     systemId: draft.systemId,
     values: authored.document
   })
-  const subject = refuseInvalidFields(() =>
-    parsePublicationDocument(input.subjectKind, normalized.values)
+  const subject = refuseInvalidFields((context) =>
+    parsePublicationDocument(input.subjectKind, normalized.values, context)
   )
-  refuseInvalidFields(() => namedFeaturesPublicationSchema.parse(subject.document))
+  refuseInvalidFields((context) => namedFeaturesPublicationSchema.parse(subject.document, context))
   if (subject.subjectKind === 'CLASS' && subject.document.category === 'SUBCLASS' && root)
     await assertNoClassChildren(ctx, root.systemId, root.id)
   if (subject.subjectKind === 'RACE' && subject.document.category === 'SUBRACE' && root)

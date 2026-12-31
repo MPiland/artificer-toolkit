@@ -58,10 +58,24 @@ export function refusePublication(issues: core.$ZodIssue[]): never {
   )
 }
 
-/** Runs a publish parse of the author's draft, so an invalid draft is refused field by field. */
-export function refuseInvalidFields<TDocument>(parse: () => TDocument): TDocument {
+/**
+ * The schema calls this only for an issue no rule worded itself, whose default text is written
+ * for programmers. A rule's own message always wins over it.
+ */
+const authorWording: core.ParseContext<core.$ZodIssue> = {
+  error: (issue) =>
+    issue.input == null ? 'This field is required.' : "This value isn't valid here."
+}
+
+/**
+ * Runs a publish parse of the author's draft, so an invalid draft is refused field by field. The
+ * parse passes `context` to its schema, which words the issues for the author.
+ */
+export function refuseInvalidFields<TDocument>(
+  parse: (context: core.ParseContext<core.$ZodIssue>) => TDocument
+): TDocument {
   try {
-    return parse()
+    return parse(authorWording)
   } catch (error) {
     if (error instanceof core.$ZodError) refusePublication(error.issues)
     throw error

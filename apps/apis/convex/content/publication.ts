@@ -12,7 +12,7 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { mutation } from '../lib/mutations'
 import { assertCreatureLoadoutHands, readCreatureArmorClass } from './creatureLoadoutHands'
 import { assertCreatureSensesDefined } from './creatureSensePublication'
-import { compilePublicationDocument, refusePublication } from './publicationDocument'
+import { compilePublicationDocument, refuseInvalidFields } from './publicationDocument'
 import {
   assertEquipmentRelationshipsIndexed,
   compileCurrentEquipment,
@@ -45,11 +45,12 @@ export const publishDraft = mutation({
       await assertRaceRelationshipsIndexed(ctx, state.draft.systemId)
     const subject = await normalizePublicationDocument(ctx, state)
     if (subject.subjectKind === 'CREATURE') {
-      const publishable = creaturePublicationDtoSchema.safeParse(subject.document)
-      if (!publishable.success) refusePublication(publishable.error.issues)
-      await assertCreatureSensesDefined(ctx, publishable.data, state.userId)
-      await assertCreatureLoadoutHands(ctx, publishable.data, state.userId)
-      const armorClass = await readCreatureArmorClass(ctx, publishable.data, state.userId)
+      const publishable = refuseInvalidFields((context) =>
+        creaturePublicationDtoSchema.parse(subject.document, context)
+      )
+      await assertCreatureSensesDefined(ctx, publishable, state.userId)
+      await assertCreatureLoadoutHands(ctx, publishable, state.userId)
+      const armorClass = await readCreatureArmorClass(ctx, publishable, state.userId)
       if (armorClass && !armorClass.ok) rejectDomain('INVALID_INPUT', armorClass.reason)
     }
     if (subject.subjectKind === 'RACE' && subject.document.category === 'SUBRACE') {

@@ -178,6 +178,11 @@ async function copyDraft(
   })
 }
 
+/** A refusal of the value at one field of the draft. */
+function invalidAt(path: (string | number)[]) {
+  return { data: { issues: [{ path, message: "This value isn't valid here." }] } }
+}
+
 describe('native Creature publication', () => {
   it('refuses to publish a Creature attack that does not define exactly one ATTACK roll', async () => {
     const { first } = await fixture()
@@ -310,7 +315,7 @@ describe('native Creature publication', () => {
         issues: [
           {
             path: ['senses', 0, 'senseDefinitionId'],
-            message: 'Invalid input: expected string, received undefined'
+            message: 'This field is required.'
           }
         ]
       }
@@ -332,7 +337,7 @@ describe('native Creature publication', () => {
       saveAndPublish([
         sense(SRD_DARKVISION_SENSE_ID, { id: '', rangeKind: 'DISTANCE', amount: 60, unit: 'FEET' })
       ])
-    ).rejects.toThrow('Too small: expected string to have >=1 characters')
+    ).rejects.toMatchObject(invalidAt(['senses', 0, 'range', 'id']))
     await expect(
       saveAndPublish([
         sense(SRD_DARKVISION_SENSE_ID, {
@@ -342,7 +347,7 @@ describe('native Creature publication', () => {
           unit: 'FEET'
         })
       ])
-    ).rejects.toThrow(`Too big: expected number to be <=${AUTHORED_LENGTH_AMOUNT_MAX}`)
+    ).rejects.toMatchObject(invalidAt(['senses', 0, 'range', 'amount']))
 
     const published = await saveAndPublish([sense(SRD_DARKVISION_SENSE_ID)])
     const detail = await first.caller.query(details, {
@@ -386,7 +391,7 @@ describe('native Creature publication', () => {
         issues: [
           {
             path: ['speeds', 0, 'speedId'],
-            message: 'Invalid input: expected string, received undefined'
+            message: 'This field is required.'
           }
         ]
       }
@@ -402,7 +407,7 @@ describe('native Creature publication', () => {
       saveAndPublish([
         { speedId: walk.speedId, amount: AUTHORED_LENGTH_AMOUNT_MAX + 1, unit: 'FEET' }
       ])
-    ).rejects.toThrow(`Too big: expected number to be <=${AUTHORED_LENGTH_AMOUNT_MAX}`)
+    ).rejects.toMatchObject(invalidAt(['speeds', 0, 'amount']))
 
     const published = await saveAndPublish([{ ...walk, amount: 40, unit: 'YARDS' }])
     const detail = await first.caller.query(details, {
