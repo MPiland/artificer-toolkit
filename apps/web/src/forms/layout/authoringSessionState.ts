@@ -118,6 +118,8 @@ export function applyDomainRegistration(
     mode: nextMode,
     ...domainRegistration,
     authoredSession,
+    // A re-registration of the same subject keeps what the server refused.
+    validationIssues: subjectChanged ? [] : current.validationIssues,
     visitedStepIds: subjectChanged ? new Set() : current.visitedStepIds
   }
 }

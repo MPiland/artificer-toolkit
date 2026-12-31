@@ -26,3 +26,26 @@ export const featureDtoSchema = lazySchema(() =>
 )
 
 export type FeatureDto = z.infer<typeof featureDtoSchema>
+
+/**
+ * What publication asks of a document's Features. Publication only: stored documents are read with
+ * the authored schema, which accepts a blank name.
+ */
+export const namedFeaturesPublicationSchema = lazySchema(() =>
+  z.looseObject({
+    features: z.optional(
+      z.array(z.looseObject({ label: z.string() })).check(
+        z.superRefine((features, context) => {
+          features.forEach(({ label }, index) => {
+            if (!label.trim())
+              context.addIssue({
+                code: 'custom',
+                path: [index, 'label'],
+                message: `Feature ${index + 1} needs a name.`
+              })
+          })
+        })
+      )
+    )
+  })
+)

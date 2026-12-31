@@ -721,9 +721,16 @@ describe('native Class publication', () => {
         label: subclass.label,
         payload: { ...subclass.payload, parentClassId }
       })
-      await expect(first.caller.action(publish, publicationInput(invalid))).rejects.toThrow(
-        'A readable base class in the same System is required.'
-      )
+      await expect(first.caller.action(publish, publicationInput(invalid))).rejects.toMatchObject({
+        data: {
+          issues: [
+            {
+              path: ['parentClassId'],
+              message: 'A readable base class in the same System is required.'
+            }
+          ]
+        }
+      })
       expect(
         await t.run((ctx) =>
           ctx.db
@@ -840,6 +847,23 @@ describe('native Class publication', () => {
       label: base.label
     })
   }, 30_000)
+
+  it('refuses to publish a Class feature without a name', async () => {
+    const { first } = await fixture()
+    const copy = await copyDraft(first.caller, fighter.id)
+    const [feature, ...rest] = classAuthoredDtoSchema.parse(copy.payload).features ?? []
+    const draft = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'CLASS',
+      subjectId: copy.subjectId,
+      systemId: copy.systemId,
+      label: copy.label,
+      payload: { ...copy.payload, features: [{ ...feature, label: '' }, ...rest] }
+    })
+
+    await expect(first.caller.action(publish, publicationInput(draft))).rejects.toMatchObject({
+      data: { issues: [{ path: ['features', 0, 'label'], message: 'Feature 1 needs a name.' }] }
+    })
+  })
 
   it('scopes normalized subclass names to their published parent class', async () => {
     const { first } = await fixture()
