@@ -872,3 +872,6 @@ globalStyle(`${sheet} ${rowCaret}, ${sheet} ${rowRemove}, ${sheet} ${addButton}`
 globalStyle(`${sheet} ${addButton}`, {
   '@layer': { [app]: { position: 'static', transform: 'none' } }
 })
+
+// The header's buttons stay whole on a narrow screen; the title gives way.
+globalStyle(`${bar} button`, { '@layer': { [app]: { flexShrink: 0 } } })
