@@ -518,6 +518,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
         'damageDefenses',
         groupArray(['damageDefenses'], 'Damage Defenses', () => DAMAGE_DEFENSE_NODE_MAP, {
           ...DAMAGE_DEFENSES_GROUP,
+          authoring: { ...DAMAGE_DEFENSES_GROUP.authoring, ownNode: true },
           section: CREATURE_SECTIONS.defenses,
           order: 10
         })

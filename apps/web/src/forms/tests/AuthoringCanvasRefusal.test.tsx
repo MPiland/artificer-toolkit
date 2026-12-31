@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AuthoredDraftResult } from '@artificer-toolkit/schema/api/authoredDrafts'
 import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
+import { media } from '#app/css/foundations.css'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
 import '#test/canvasMeasurements'
 import { TestRouterProvider } from '#test/TestRouterProvider'
@@ -68,33 +69,29 @@ describe('a refused publication on the canvas, its issues supplied by the test',
 })
 
 describe('a publication the server refuses, activated from the canvas', () => {
-  it('selects and explains the box the refusal names', async () => {
-    const refused = {
-      code: 'custom',
-      message: 'This damage type cannot be published.',
-      path: ['effects', 0, 'paths', 0, 'results', 0, 'outcomes', 0, 'damageTypeId']
-    }
-    const draft: AuthoredDraftResult = {
-      subjectKind: 'SPELL',
-      subjectId: '00000000-0000-4000-8000-0000000000c1',
-      systemId: fireball.systemId,
-      publicId: 'public-id',
-      userId: 'owner',
-      label: fireball.label,
-      status: 'DRAFT',
-      draftState: 'DRAFT_ONLY',
-      baseActiveUpdatedAt: null,
-      updatedAt: '2026-09-04T12:00:00.001Z',
-      payload: fireball
-    }
-    // The draft saves; publishing it is refused.
+  const refused = {
+    code: 'custom',
+    message: 'This damage type cannot be published.',
+    path: ['effects', 0, 'paths', 0, 'results', 0, 'outcomes', 0, 'damageTypeId']
+  }
+  const draft: AuthoredDraftResult = {
+    subjectKind: 'SPELL',
+    subjectId: '00000000-0000-4000-8000-0000000000c1',
+    systemId: fireball.systemId,
+    publicId: 'public-id',
+    userId: 'owner',
+    label: fireball.label,
+    status: 'DRAFT',
+    draftState: 'DRAFT_ONLY',
+    baseActiveUpdatedAt: null,
+    updatedAt: '2026-09-04T12:00:00.001Z',
+    payload: fireball
+  }
+  /** Fireball as a new spell, whose draft saves and whose publication the server then refuses. */
+  const renderRefusedFireball = () => {
     network.mutation
       .mockResolvedValueOnce(draft)
       .mockRejectedValueOnce(new ConvexError({ code: 'PUBLICATION_INVALID', issues: [refused] }))
-    const box = () =>
-      document.querySelector<HTMLElement>(
-        '[data-canvas-node="effects[0].paths[0].results[0].outcomes[0]"]'
-      )
     render(
       <TestRouterProvider>
         <AuthoringCanvasHarness
@@ -107,6 +104,14 @@ describe('a publication the server refuses, activated from the canvas', () => {
         />
       </TestRouterProvider>
     )
+  }
+
+  it('selects and explains the box the refusal names', async () => {
+    const box = () =>
+      document.querySelector<HTMLElement>(
+        '[data-canvas-node="effects[0].paths[0].results[0].outcomes[0]"]'
+      )
+    renderRefusedFireball()
     await screen.findByRole('group', { name: fireball.label }, { timeout: 30_000 })
     expect(box()).not.toHaveAttribute('data-selected')
     expect(screen.queryByText(`Not activated. ${refused.message}`)).toBeNull()
@@ -123,5 +128,31 @@ describe('a publication the server refuses, activated from the canvas', () => {
     expect(box()).toHaveTextContent(refused.message)
     expect(screen.getByText(`Not activated. ${refused.message}`)).toHaveRole('status')
     expect(document.querySelectorAll('[data-canvas-node][data-selected]')).toHaveLength(1)
+  }, 120_000)
+
+  it('opens the sheet of the refused part on a phone, at the field the refusal names', async () => {
+    // The platform is a phone: the screen answers the app's own phone query.
+    const matchMedia = window.matchMedia
+    const phone = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...matchMedia(query),
+      matches: query === media.mobile
+    }))
+    try {
+      renderRefusedFireball()
+      await screen.findByRole('list', { name: 'Spell parts' }, { timeout: 30_000 })
+      expect(screen.queryByRole('dialog')).toBeNull()
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Activate' }))
+
+      const sheet = await screen.findByRole('dialog', { name: 'Damage' }, { timeout: 30_000 })
+      expect(network.mutation).toHaveBeenCalledTimes(2)
+      const damageType = within(sheet).getByRole('combobox', { name: /^damage type/i })
+      await waitFor(() => expect(damageType).toHaveFocus())
+      expect(damageType).toBeInvalid()
+      expect(sheet).toHaveTextContent(refused.message)
+      expect(screen.getByText(`Not activated. ${refused.message}`)).toHaveRole('status')
+    } finally {
+      phone.mockRestore()
+    }
   }, 120_000)
 })

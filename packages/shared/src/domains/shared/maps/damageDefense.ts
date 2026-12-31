@@ -52,7 +52,8 @@ export const DAMAGE_DEFENSE_NODE_MAP = damageDefense.define(
           }
         )
       )
-  }
+  },
+  { summaryPattern: '{kind} {damageTypeIds}[ except {bypassedBy}]' }
 )
 
 /** The one Damage Defenses list. Its rows stay open, so an author reads every defense at once. */
