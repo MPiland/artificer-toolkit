@@ -48,8 +48,10 @@ async function openFireball() {
   return { user, save, more, resolveInOrder }
 }
 
-const outcomes = (record: typeof fireball, path: number) =>
-  record.effects![0]!.paths![path]!.results![0]!.outcomes as unknown as Outcome[]
+const outcomes = (record: typeof fireball, path: number): Outcome[] => {
+  const result = record.effects![0]!.paths![path]!.results![0]!
+  return 'outcomes' in result ? result.outcomes : []
+}
 
 /** Every id in a value, and the value without them. */
 function splitIds(value: unknown) {
