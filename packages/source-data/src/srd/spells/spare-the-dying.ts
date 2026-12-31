@@ -20,7 +20,7 @@ export const spareTheDying: SpellAuthored = {
   label: 'Spare the Dying',
   description:
     '<p>You touch a living creature that has 0 hit points. The creature becomes stable. This spell has no effect on undead or constructs.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 0,
   classIds: [CLASS_IDS.CLERIC],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],

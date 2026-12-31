@@ -20,29 +20,38 @@ const srdCastingTimeLines = lines.flatMap((line, index) => {
   return [{ name: lines[index - 2] ?? '', text: match[1] ?? '', range }]
 })
 
-/** Actions, bonus actions and reactions are authored as one round; longer times keep their unit. */
+/**
+ * The casting time as the line prints it: a number of minutes or hours, a reaction with the words
+ * that say when it can be taken, a bonus action, or an action. A line offering an action or a
+ * longer casting ("1 action or 8 hours") is an action.
+ */
 const expectedCastingTime = (text: string) => {
   const timed = /^(\d+) (minute|hour)s?\b/.exec(text)
-  return timed
-    ? {
-        unit: timed[2] === 'hour' ? CASTING_TIME_UNIT_CODE.HOUR : CASTING_TIME_UNIT_CODE.MINUTE,
-        amount: Number(timed[1])
-      }
-    : { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 }
+  if (timed)
+    return {
+      unit: timed[2] === 'hour' ? CASTING_TIME_UNIT_CODE.HOUR : CASTING_TIME_UNIT_CODE.MINUTE,
+      amount: Number(timed[1])
+    }
+  const reaction = /^1 reaction(?:, (.+))?$/.exec(text)
+  if (reaction)
+    return {
+      unit: CASTING_TIME_UNIT_CODE.REACTION,
+      ...(reaction[1] ? { reactionText: reaction[1] } : {})
+    }
+  return {
+    unit: /^1 bonus action$/.test(text)
+      ? CASTING_TIME_UNIT_CODE.BONUS_ACTION
+      : CASTING_TIME_UNIT_CODE.ACTION
+  }
 }
 
-/** What casting costs on the turn: a bonus action or a reaction when the line says so, else an action. */
-const expectedActivation = (text: string) =>
-  /\bbonus action\b/.test(text)
-    ? ACTIVATION_CODE.BONUS_ACTION
-    : /\breaction\b/.test(text)
-      ? ACTIVATION_CODE.REACTION
-      : ACTIVATION_CODE.ACTION
-
-/** Spells whose casting effect cannot yet cost what the SRD prints, each with its reason. */
-const ACTIVATION_EXCEPTIONS: Record<string, string> = {
-  'Hellish Rebuke':
-    'Prints a reaction to being damaged by a creature seen within 60 feet. No reaction trigger answers damage from any source: DAMAGE_TAKEN names damage types and answers only an attack hit, and ATTACK_RESOLVED_ON_SELF answers only attacks.'
+/** What casting costs on the turn: the stated action, bonus action or reaction; a longer casting is an action. */
+const ACTIVATION_BY_CASTING_TIME_UNIT = {
+  [CASTING_TIME_UNIT_CODE.ACTION]: ACTIVATION_CODE.ACTION,
+  [CASTING_TIME_UNIT_CODE.BONUS_ACTION]: ACTIVATION_CODE.BONUS_ACTION,
+  [CASTING_TIME_UNIT_CODE.REACTION]: ACTIVATION_CODE.REACTION,
+  [CASTING_TIME_UNIT_CODE.MINUTE]: ACTIVATION_CODE.ACTION,
+  [CASTING_TIME_UNIT_CODE.HOUR]: ACTIVATION_CODE.ACTION
 }
 
 /** Spells printed with a Range of Self whose caster-only casting effect keeps a distance, each with its reason. */
@@ -78,15 +87,13 @@ describe('SRD spell casting times', () => {
   })
 
   // Only the casting effect: a later effect (the attack a conjured blade makes) costs its own action.
-  it.each(srdCastingTimeLines.filter(({ name }) => !(name in ACTIVATION_EXCEPTIONS)))(
-    '$name costs what the SRD line "$text" says to cast',
-    ({ name, text }) => {
-      const [casting] =
-        srdSpells.find((candidate) => normalize(candidate.label) === normalize(name))?.effects ?? []
-      if (casting?.invocation.kind !== 'ACTION') return
-      expect(casting.invocation.activation?.code).toBe(expectedActivation(text))
-    }
-  )
+  it.each(srdSpells)('$label costs its stated casting time to cast', (spell) => {
+    const [casting] = spell.effects ?? []
+    if (casting?.invocation.kind !== 'ACTION') return
+    expect(casting.invocation.activation?.code).toBe(
+      ACTIVATION_BY_CASTING_TIME_UNIT[spell.castingTime.unit]
+    )
+  })
 
   it('reads the printed Range of the spells cast on their caster', () => {
     expect(srdSelfRangeLines.length).toBeGreaterThan(50)
@@ -107,13 +114,5 @@ describe('SRD spell casting times', () => {
     expect(srdSelfRangeLines.map((entry) => entry.name)).toContain(name)
     expect(casterOnlyRange(name)).not.toBe(RANGE_KIND.SELF)
     expect(casterOnlyRange(name)).toBeDefined()
-  })
-
-  it.each(Object.keys(ACTIVATION_EXCEPTIONS))('%s is still an exception', (name) => {
-    const line = srdCastingTimeLines.find((entry) => entry.name === name)
-    const [casting] = srdSpells.find((spell) => spell.label === name)?.effects ?? []
-    if (!line || casting?.invocation.kind !== 'ACTION')
-      throw new Error(`${name} has no casting action.`)
-    expect(casting.invocation.activation?.code).not.toBe(expectedActivation(line.text))
   })
 })

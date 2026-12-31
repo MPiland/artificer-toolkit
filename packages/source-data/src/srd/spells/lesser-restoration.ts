@@ -20,7 +20,7 @@ export const lesserRestoration: SpellAuthored = {
   label: 'Lesser Restoration',
   description:
     '<p>You touch a creature and can end either one disease or one condition afflicting it. The condition can be blinded, deafened, paralyzed, or poisoned.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 2,
   classIds: [
     CLASS_IDS.BARD,

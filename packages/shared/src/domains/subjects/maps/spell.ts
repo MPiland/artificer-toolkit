@@ -18,25 +18,48 @@ const SPELL_LEVEL_OPTIONS = [
   }))
 ]
 
-// Casting Time Node Map - Fixed with proper DSL
 const castingTimeNode = buildNodeMap<CastingTimeAuthored>()
-export const CASTING_TIME_NODE_MAP = castingTimeNode.define('castingTime', ({ map, nodes }) => {
-  const { selectSingle, number } = nodes
-  map
-    .set(
-      'unit',
-      selectSingle(
-        ['unit'],
-        'Unit',
-        {
-          kind: 'INLINE_OPTIONS',
-          options: CASTING_TIME_UNIT_OPTIONS
-        },
-        { requiredIf: true }
+export const CASTING_TIME_NODE_MAP = castingTimeNode.define(
+  'castingTime',
+  ({ map, nodes, cond, logic }) => {
+    map.clearWhenHidden(['amount', 'reactionText'])
+    const { selectSingle, number, text } = nodes
+    const local = cond.local()
+    const isTimed = logic.or([local.field(['unit']).eq('MINUTE'), local.field(['unit']).eq('HOUR')])
+    map
+      .set(
+        'unit',
+        selectSingle(
+          ['unit'],
+          'Casting time',
+          {
+            kind: 'INLINE_OPTIONS',
+            options: CASTING_TIME_UNIT_OPTIONS
+          },
+          { order: 1, requiredIf: true }
+        )
       )
-    )
-    .set('amount', number(['amount'], 'Amount', { requiredIf: true }))
-})
+      .set(
+        'amount',
+        number(['amount'], 'How many', {
+          description: 'The number of minutes or hours the spell takes to cast.',
+          constraints: { minimum: 1 },
+          order: 2,
+          requiredIf: isTimed,
+          showIf: isTimed
+        })
+      )
+      .set(
+        'reactionText',
+        text(['reactionText'], 'When it can be cast', {
+          description:
+            'What the caster reacts to, as the spell prints it: "which you take when you are hit by an attack". Shown to players. It does not decide when the spell is offered.',
+          order: 3,
+          showIf: local.field(['unit']).eq('REACTION')
+        })
+      )
+  }
+)
 
 // Spell Node Map - Complete map with ALL SpellAuthored properties
 const spellNode = buildNodeMap<SpellAuthored>()

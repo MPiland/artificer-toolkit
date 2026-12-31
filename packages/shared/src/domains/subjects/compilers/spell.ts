@@ -1,16 +1,6 @@
-import type { SpellAuthored } from '#authored'
-import {
-  SPELL_ATTRIBUTE,
-  type CastingTimeUnitCode,
-  type SpellComponent,
-  type SpellAttribute
-} from '#core'
+import type { CastingTimeAuthored, SpellAuthored } from '#authored'
+import { SPELL_ATTRIBUTE, type SpellComponent, type SpellAttribute } from '#core'
 import { compileEffect, type CompiledEffectGroup } from '#compilers'
-
-export type CompiledCastingTime = {
-  unit: CastingTimeUnitCode
-  amount: number
-}
 
 export type CompiledSpell = {
   id: string
@@ -22,7 +12,7 @@ export type CompiledSpell = {
   classIds: string[]
   magicSchoolId: string
   effects?: CompiledEffectGroup[]
-  castingTime?: CompiledCastingTime
+  castingTime?: CastingTimeAuthored
 }
 
 /** One Effect of a spell as the spell compiles it: a Concentration spell's Effect requires it. */

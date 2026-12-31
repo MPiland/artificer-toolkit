@@ -23,7 +23,7 @@ export const purifyFoodAndDrink: SpellAuthored = {
   label: 'Purify Food and Drink',
   description:
     '<p>All nonmagical food and drink within a 5-foot-radius sphere centered on a point of your choice within range is purified and rendered free of poison and disease.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 1,
   classIds: [CLASS_IDS.CLERIC, CLASS_IDS.DRUID, CLASS_IDS.PALADIN],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],

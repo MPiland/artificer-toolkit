@@ -106,7 +106,11 @@ export const shield: SpellAuthored = {
   label: 'Shield',
   description:
     '<p>An invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: {
+    unit: CASTING_TIME_UNIT_CODE.REACTION,
+    reactionText:
+      'which you take when you are hit by an attack or targeted by the magic missile spell'
+  },
   level: 1,
   classIds: [CLASS_IDS.SORCERER, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],

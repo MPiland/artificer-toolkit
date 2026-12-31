@@ -42,6 +42,11 @@ export const CreateEmpty: Story = {
     await userEvent.click(
       await getStoryDocument(canvasElement).findByRole('option', { name: 'Cantrip' })
     )
+    await expect(canvas.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Casting time' }))
+    await userEvent.click(
+      await getStoryDocument(canvasElement).findByRole('option', { name: 'Action' })
+    )
     await userEvent.click(canvas.getByRole('button', { name: 'Next' }))
     await waitFor(() =>
       expect(canvas.getByRole('heading', { name: 'What does the spell do?' })).toBeVisible()

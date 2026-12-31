@@ -813,10 +813,7 @@ export const seedFireballSpell = {
   label: 'Fireball',
   description:
     '<p>A bright streak flashes from your pointing finger to a point you choose within range and then blossoms with a low roar into an explosion of flame.</p>',
-  castingTime: {
-    unit: 'ROUND',
-    amount: 1
-  },
+  castingTime: { unit: 'ACTION' },
   level: 3,
   classIds: ['00000000-0000-0000-0010-000a00000000', '00000000-0000-0000-0010-000c00000000'],
   components: ['VERBAL', 'SOMATIC', 'MATERIAL'],

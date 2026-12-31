@@ -31,7 +31,7 @@ export const antilifeShell: SpellAuthored = {
   label: 'Antilife Shell',
   description:
     '<p>A shimmering barrier extends out from you in a 10-foot radius and moves with you, remaining centered on you and hedging out creatures other than undead and constructs. The barrier lasts for the duration. The barrier prevents an affected creature from passing or reaching through. An affected creature can cast spells or make attacks with ranged or reach weapons through the barrier.</p><p>If you move so that an affected creature is forced to pass through the barrier, the spell ends.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 5,
   classIds: [CLASS_IDS.DRUID],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.SOMATIC],

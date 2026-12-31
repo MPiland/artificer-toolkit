@@ -20,7 +20,6 @@ const response: SpellListResponseDto = {
       classIds: ['class-wizard'],
       classLabels: ['Wizard'],
       castingTimeUnit: 'ACTION',
-      castingTimeAmount: 1,
       provenance: { kind: 'MASTER', ownerUserId: null },
       permissions: { canView: true, canEdit: false, canCopy: true, canDelete: false }
     },
@@ -38,8 +37,8 @@ const response: SpellListResponseDto = {
       magicSchoolLabel: 'Evocation',
       classIds: ['class-wizard'],
       classLabels: ['Wizard'],
-      castingTimeUnit: 'ACTION',
-      castingTimeAmount: 1,
+      castingTimeUnit: 'MINUTE',
+      castingTimeAmount: 10,
       provenance: { kind: 'OWNED', ownerUserId: 'user-1' },
       permissions: { canView: true, canEdit: true, canCopy: true, canDelete: true }
     }
@@ -64,7 +63,8 @@ describe('spell list mapper', () => {
       attributes: {
         level: '1',
         school: 'Evocation',
-        classes: ['Wizard']
+        classes: ['Wizard'],
+        castingTime: '1 action'
       },
       sortValues: {
         school: 'Evocation'
@@ -79,6 +79,7 @@ describe('spell list mapper', () => {
     expect(items[1]).toMatchObject({
       name: 'Ember Lace',
       sourceKind: 'owned',
+      attributes: { castingTime: '10 minutes' },
       permissions: {
         canEdit: true,
         canDelete: true

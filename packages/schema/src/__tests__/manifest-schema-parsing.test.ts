@@ -83,10 +83,7 @@ describe('manifest schema parsing', () => {
       id: 'arcane-sword',
       label: 'Arcane Sword',
       description: 'You create a sword-shaped plane of force.',
-      castingTime: {
-        unit: 'ROUND',
-        amount: 1
-      },
+      castingTime: { unit: 'ACTION' },
       level: 7,
       classIds: ['wizard'],
       magicSchoolId: 'evocation',
@@ -242,10 +239,7 @@ describe('manifest schema parsing', () => {
         id: 'bad-nested-manifest',
         label: 'Bad Nested Manifest',
         description: 'A recursive manifest payload.',
-        castingTime: {
-          unit: 'ROUND',
-          amount: 1
-        },
+        castingTime: { unit: 'ACTION' },
         level: 4,
         classIds: ['wizard'],
         magicSchoolId: 'conjuration',

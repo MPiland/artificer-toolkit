@@ -1208,6 +1208,12 @@ the seed, so the migration runs before the seed. `pathResultColumns` classifies 
 free JSON, and `pathResultsMigration.test.ts` fails when the schema gains one that is not listed. The module and
 the conversion are deleted once staging has migrated; the ADR holds the deploy order and the rollback rule.
 
+The same run states a spell casting time stored in rounds as the book prints it (RULES-8, [ADR 0044](../adr/0044-spell-casting-time-stated-once.md)): the
+unit of its casting effect, an action when nothing is cast, 1 minute for more than one round. The report lists each
+restated spell. The runner also rewrites `authoredRoots.catalogue.spell.castingTime` from the converted current
+version, for canonical roots too. Removing `ROUND` narrows `authoredRoots.catalogue` and
+`authoredSpellClasses.entry`, so the deploy that carries it is a two-deploy narrowing migration.
+
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;
 a missing or stale projection is rejected; there is no payload fallback. Spell selector facts live in

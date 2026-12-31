@@ -323,9 +323,9 @@ describe('native Spell publication', () => {
       level: fireball.level,
       magicSchoolId: fireball.magicSchoolId,
       magicSchoolLabel: 'Evocation',
-      castingTimeUnit: fireball.castingTime.unit,
-      castingTimeAmount: fireball.castingTime.amount
+      castingTimeUnit: 'ACTION'
     })
+    expect(items.find((item) => item.id === fireball.id)).not.toHaveProperty('castingTimeAmount')
     expect(items.map((item) => item.id)).toEqual(
       expect.arrayContaining([fireball.id, prismaticWall.id, draft.subjectId])
     )

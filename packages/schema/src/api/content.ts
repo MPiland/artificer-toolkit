@@ -19,6 +19,7 @@ import {
 } from './common.js'
 import { authoredRecordStatusSchema } from '../shared/enums.js'
 import { unknownObjectSchema } from '../shared/authoredLimits.js'
+import { castingTimeUnitDtoSchema } from '../subjects/castingTime.js'
 import { uuidSchema } from './campaignContractSchemas.js'
 import {
   authoredDraftStateDtoSchema,
@@ -198,7 +199,7 @@ export const spellListItemDtoSchema = lazySchema(() =>
     level: z.optional(z.number().check(z.int())),
     magicSchoolId: z.optional(z.nullable(z.string())),
     magicSchoolLabel: z.optional(z.nullable(z.string())),
-    castingTimeUnit: z.optional(z.string()),
+    castingTimeUnit: z.optional(castingTimeUnitDtoSchema),
     castingTimeAmount: z.optional(z.number().check(z.int()))
   })
 )

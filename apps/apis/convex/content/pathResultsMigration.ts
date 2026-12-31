@@ -11,7 +11,9 @@ import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { activeRuleEffectLifecycleDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { reusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/reusableDefinitions'
+import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 import {
   canonicalizeRuleDocument,
   checksumRuleDocument
@@ -34,13 +36,20 @@ import {
   replaceAuthoredVersionCompilation,
   replaceAuthoredVersionDocument
 } from './documents'
-import { convertPathResults, convertStoredPathResults, isRecord } from './pathResultsConversion'
+import {
+  convertPathResults,
+  convertStoredPathResults,
+  isRecord,
+  restatedCastingTimes
+} from './pathResultsConversion'
 import { parsePublicationDocument } from './publicationDocumentRead'
 import { readStoredSourceFacts, writeSourceFacts } from './sourceFacts'
 
 /**
  * RULES-4a and 4b (ADR 0043): rewrites every stored effect path to the `results` shape, and merges
- * repeated FIXED paths into one, with the one conversion in `pathResultsConversion`. `run` first reads every store and writes nothing; it then
+ * repeated FIXED paths into one, with the one conversion in `pathResultsConversion`. The same
+ * conversion states a spell's casting time as the book prints it (RULES-8, ADR 0044), and the report
+ * lists each spell it restated. `run` first reads every store and writes nothing; it then
  * writes only when that pass refused no row. Each row is either already in the new shape, converted
  * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
  * and reason. A second run converts nothing, and a run that stopped part-way is resumed by running
@@ -224,7 +233,12 @@ function convertedDefinition(documentJson: string) {
 function store<Name extends Table>(
   table: Name,
   pageSize: number,
-  plan: (ctx: MutationCtx, row: Doc<Name>) => Plan | Promise<Plan>
+  /** `reportCastingTimes` takes the stored document of a row that is an author's own spell. */
+  plan: (
+    ctx: MutationCtx,
+    row: Doc<Name>,
+    reportCastingTimes: (stored: JsonValue) => void
+  ) => Plan | Promise<Plan>
 ) {
   return {
     table,
@@ -235,12 +249,24 @@ function store<Name extends Table>(
         converted: 0,
         unconverted: 0,
         refusals: [],
+        castingTimes: [],
         cursor: rows.isDone ? null : rows.continueCursor
       }
       for (const row of rows.page) {
         const id = 'id' in row && typeof row.id === 'string' ? row.id : row._id
         try {
-          const planned = await plan(ctx, row)
+          const planned = await plan(ctx, row, (stored) =>
+            result.castingTimes.push(
+              ...restatedCastingTimes(stored).map(({ label, rounds, castingTime, reason }) => ({
+                table,
+                id,
+                label,
+                rounds,
+                castingTime: formatCastingTime(castingTimeDtoSchema.parse(castingTime)),
+                reason
+              }))
+            )
+          )
           if (planned === undefined) result.current += 1
           else if (planned === 'UNCONVERTED') result.unconverted += 1
           else {
@@ -261,8 +287,9 @@ function store<Name extends Table>(
 // Pins are matched to the version they were taken from, so every store that holds one comes before
 // `authoredVersions`. A store whose rows can approach the document size limit reads one at a time.
 const stores = [
-  store('authoredDrafts', 1, async (ctx, row) => {
+  store('authoredDrafts', 1, async (ctx, row, reportCastingTimes) => {
     const stored: JsonValue = JSON.parse(await readDraftPayloadJson(ctx, row))
+    reportCastingTimes(stored)
     // No schema: a working draft may hold unfinished paths, and they are kept as they are.
     const payload = convertPathResults(stored)
     const root = await ctx.db
@@ -439,7 +466,23 @@ const stores = [
     counted(row.definitionJson, row.lifecycle.carriedCreatureForm?.snapshotJson)
   ),
   store('encounterMaintainedEffectStates', 1, (_ctx, row) => counted(row.descriptorJson)),
-  store('authoredVersions', 1, async (ctx, row) => {
+  // A root's catalogue facts hold its spell's casting time without the Effects that decide it, so
+  // they take it from the converted document. Canonical roots too: the seed reads the stored facts
+  // of the root it replaces. The version's own conversion then rewrites the rows bound to it.
+  store('authoredRoots', 1, async (ctx, row) => {
+    const { catalogue } = row
+    if (!catalogue?.spell || castingTimeDtoSchema.safeParse(catalogue.spell.castingTime).success)
+      return undefined
+    const version = await ctx.db.get(row.currentVersionId)
+    if (!version) throw new Error('Stored authored root has no current version.')
+    const document = convertPathResults(await readStoredAuthoredVersionDocument(ctx, version))
+    const castingTime = castingTimeDtoSchema.parse(isRecord(document) && document.castingTime)
+    return () =>
+      ctx.db.patch(row._id, {
+        catalogue: { ...catalogue, spell: { ...catalogue.spell, castingTime } }
+      })
+  }),
+  store('authoredVersions', 1, async (ctx, row, reportCastingTimes) => {
     const root = await ctx.db
       .query('authoredRoots')
       .withIndex('by_publicId', (query) => query.eq('id', row.id))
@@ -447,6 +490,7 @@ const stores = [
     if (!root) throw new Error('Stored authored version has no root.')
     if (root.ownerUserId === undefined) return undefined
     const stored = await readStoredAuthoredVersionDocument(ctx, row)
+    reportCastingTimes(stored)
     const document = convertPathResults(stored)
     const documentJson = canonicalizeRuleDocument(document)
     const checksum = checksumRuleDocument(document)
@@ -493,11 +537,31 @@ const stores = [
 ]
 
 const refusal = v.object({ table: v.string(), id: v.string(), reason: v.string() })
+/**
+ * A spell whose casting time was stored in rounds: what it states now, and why. `CASTING_EFFECT` is
+ * the activation its casting effect had, `NO_CASTING_EFFECT` an action because nothing is cast,
+ * `FREE_CASTING_EFFECT` an action whose casting effect keeps its Free activation, and
+ * `SEVERAL_ROUNDS` 1 minute.
+ */
+const restatedCastingTime = v.object({
+  table: v.string(),
+  id: v.string(),
+  label: v.string(),
+  rounds: v.number(),
+  castingTime: v.string(),
+  reason: v.union(
+    v.literal('CASTING_EFFECT'),
+    v.literal('NO_CASTING_EFFECT'),
+    v.literal('FREE_CASTING_EFFECT'),
+    v.literal('SEVERAL_ROUNDS')
+  )
+})
 const pageResult = v.object({
   current: v.number(),
   converted: v.number(),
   unconverted: v.number(),
   refusals: v.array(refusal),
+  castingTimes: v.array(restatedCastingTime),
   cursor: v.union(v.string(), v.null())
 })
 const report = v.object({
@@ -513,10 +577,14 @@ const report = v.object({
   ),
   refusalCount: v.number(),
   /** The first refusals; `refusalCount` counts them all. */
-  refusals: v.array(refusal)
+  refusals: v.array(refusal),
+  castingTimeCount: v.number(),
+  /** The first restated casting times; `castingTimeCount` counts them all. */
+  castingTimes: v.array(restatedCastingTime)
 })
 
 const MAX_REPORTED_REFUSALS = 100
+const MAX_REPORTED_CASTING_TIMES = 1000
 
 /** One page of one store: plans each row, and writes its conversion when `write` is set. */
 export const page = internalMutation({
@@ -539,7 +607,9 @@ async function pass(ctx: ActionCtx, write: boolean) {
   const result: Omit<Infer<typeof report>, 'written'> = {
     stores: [],
     refusalCount: 0,
-    refusals: []
+    refusals: [],
+    castingTimeCount: 0,
+    castingTimes: []
   }
   for (const [index, { table }] of stores.entries()) {
     const count = { table, current: 0, converted: 0, unconverted: 0 }
@@ -556,6 +626,10 @@ async function pass(ctx: ActionCtx, write: boolean) {
       result.refusalCount += rows.refusals.length
       result.refusals.push(
         ...rows.refusals.slice(0, MAX_REPORTED_REFUSALS - result.refusals.length)
+      )
+      result.castingTimeCount += rows.castingTimes.length
+      result.castingTimes.push(
+        ...rows.castingTimes.slice(0, MAX_REPORTED_CASTING_TIMES - result.castingTimes.length)
       )
       cursor = rows.cursor
     } while (cursor !== null)

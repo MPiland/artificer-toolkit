@@ -456,6 +456,9 @@ describe('non-character authored domain layout coverage', () => {
     await chooseSpellSchool(user)
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await chooseSpellLevel(user)
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Casting time' })).toHaveValue('')
+    await chooseSpellCastingTime(user)
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
     expect(screen.getByRole('heading', { level: 1, name: 'Ember Thread' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -582,6 +585,7 @@ describe('non-character authored domain layout coverage', () => {
     await user.type(screen.getByRole('textbox', { name: 'Spell name' }), 'Ember Thread')
     await chooseSpellSchool(user)
     await chooseSpellLevel(user)
+    await chooseSpellCastingTime(user)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: /Damage/ }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -606,6 +610,7 @@ describe('non-character authored domain layout coverage', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Spell name' }), 'Ember Thread')
     await chooseSpellSchool(user)
     await chooseSpellLevel(user)
+    await chooseSpellCastingTime(user)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: /Damage/ }))
     await user.click(screen.getByRole('button', { name: 'Test reset form' }))
@@ -930,6 +935,11 @@ describe('non-character authored domain layout coverage', () => {
 async function chooseSpellLevel(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('combobox', { name: 'Level' }))
   await user.click(await screen.findByRole('option', { name: 'Cantrip' }))
+}
+
+async function chooseSpellCastingTime(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('combobox', { name: 'Casting time' }))
+  await user.click(await screen.findByRole('option', { name: 'Action' }))
 }
 
 async function chooseSpellSchool(user: ReturnType<typeof userEvent.setup>) {

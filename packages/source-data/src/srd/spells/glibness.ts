@@ -32,7 +32,7 @@ export const glibness: SpellAuthored = {
   label: 'Glibness',
   description:
     '<p>Until the spell ends, when you make a Charisma check, you can replace the number you roll with a 15. Additionally, no matter what you say, magic that would determine if you are telling the truth indicates that you are being truthful.</p>',
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: { unit: CASTING_TIME_UNIT_CODE.ACTION },
   level: 8,
   classIds: [CLASS_IDS.BARD, CLASS_IDS.WARLOCK],
   components: [SPELL_COMPONENT.VERBAL],

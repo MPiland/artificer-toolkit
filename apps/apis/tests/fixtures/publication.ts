@@ -229,9 +229,11 @@ export async function makePublishedRootOwned(
 export async function publicationFixture(
   modules: Record<string, () => Promise<unknown>>,
   authModules: Record<string, () => Promise<unknown>>,
-  subjectBatches: SourceImportSubjectDto[][]
+  subjectBatches: SourceImportSubjectDto[][],
+  /** A test of a narrowing migration stores rows the committed schema rejects. */
+  tableSchema = schema
 ) {
-  const t = convexTest(schema, modules)
+  const t = convexTest(tableSchema, modules)
   t.registerComponent('betterAuth', authSchema, authModules)
   registerRateLimiter(t)
   await t.mutation(internal.content.import.bootstrap, {

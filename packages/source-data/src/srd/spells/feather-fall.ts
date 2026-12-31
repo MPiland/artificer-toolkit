@@ -21,7 +21,10 @@ export const featherFall: SpellAuthored = {
   label: 'Feather Fall',
   description:
     "<p>Choose up to five falling creatures within range. A falling creature's rate of descent slows to 60 feet per round until the spell ends. If the creature lands before the spell ends, it takes no falling damage and can land on its feet, and the spell ends for that creature.</p>",
-  castingTime: { unit: CASTING_TIME_UNIT_CODE.ROUND, amount: 1 },
+  castingTime: {
+    unit: CASTING_TIME_UNIT_CODE.REACTION,
+    reactionText: 'which you take when you or a creature within 60 feet of you falls'
+  },
   level: 1,
   classIds: [CLASS_IDS.BARD, CLASS_IDS.SORCERER, CLASS_IDS.WIZARD],
   components: [SPELL_COMPONENT.VERBAL, SPELL_COMPONENT.MATERIAL],

@@ -5,6 +5,7 @@ import { LoadingState } from '#app/ui/primitives/LoadingState'
 import { useQuery } from '@tanstack/react-query'
 import { CatchBoundary } from '@tanstack/react-router'
 import { Copy, Sparkles } from 'lucide-react'
+import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 import { useContentCatalogue } from '#app/data/contentSnapshots/useContentCatalogue'
 import { getSpell } from '#app/data/spells/queries'
 import { useAuthoringActions } from '../layout/AuthoringFormContext'
@@ -270,11 +271,10 @@ function GuidedSpellCopySourceMetadata({ sourceId }: { sourceId: string }) {
   }
 
   const level = spell.level === 0 ? 'Cantrip' : `Level ${spell.level}`
-  const castingTime = `${spell.castingTime.amount} ${spell.castingTime.unit.toLowerCase()}`
 
   return (
     <Text size='sm' c='dimmed'>
-      {level} · {castingTime}
+      {level} · {formatCastingTime(spell.castingTime)}
     </Text>
   )
 }

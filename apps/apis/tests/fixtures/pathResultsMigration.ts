@@ -82,11 +82,37 @@ function formerResultLists(value: JsonValue): JsonValue {
   )
 }
 
+const STATED_IN_ROUNDS = new Set<JsonValue>(['ACTION', 'BONUS_ACTION', 'REACTION'])
+
+/**
+ * A stored value with every casting time of an action, bonus action or reaction as it was stored
+ * before a spell stated which (ADR 0044): one round. A test proves its fixture by converting it back.
+ */
+export function formerCastingTimeShape(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(formerCastingTimeShape)
+  if (!isRecord(value)) return value
+  const record = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, formerCastingTimeShape(child)])
+  )
+  return isRecord(record.castingTime ?? null) &&
+    STATED_IN_ROUNDS.has((record.castingTime as JsonRecord).unit ?? null)
+    ? { ...record, castingTime: { unit: 'ROUND', amount: 1 } }
+    : record
+}
+
 interface PathResultsPage {
   current: number
   converted: number
   unconverted: number
   refusals: { table: string; id: string; reason: string }[]
+  castingTimes: {
+    table: string
+    id: string
+    label: string
+    rounds: number
+    castingTime: string
+    reason: string
+  }[]
   cursor: string | null
 }
 
@@ -95,6 +121,8 @@ interface PathResultsReport {
   stores: { table: string; current: number; converted: number; unconverted: number }[]
   refusalCount: number
   refusals: PathResultsPage['refusals']
+  castingTimeCount: number
+  castingTimes: PathResultsPage['castingTimes']
 }
 
 export const runPathResultsMigration = makeFunctionReference<

@@ -105,6 +105,87 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
     : result
 }
 
+/** The casting time a spell states for the activation its casting effect was stored with. */
+const CASTING_TIME_UNIT_BY_ACTIVATION: Record<string, string> = {
+  ACTION: 'ACTION',
+  BONUS_ACTION: 'BONUS_ACTION',
+  REACTION: 'REACTION'
+}
+
+/** The `effectId` of every repeat offer held anywhere under `value`: Effects that are not cast. */
+function offeredEffectIds(value: JsonValue): JsonValue[] {
+  if (Array.isArray(value)) return value.flatMap(offeredEffectIds)
+  if (!isRecord(value)) return []
+  const nested = Object.values(value).flatMap(offeredEffectIds)
+  return value.kind === 'REPEAT_SOURCE_PATH' && value.effectId !== undefined
+    ? [value.effectId, ...nested]
+    : nested
+}
+
+/**
+ * What a casting time stored in rounds becomes (ADR 0044): the activation of the spell's casting
+ * effect, which is its first activated Effect that no repeat offer names. A spell with none, or
+ * whose casting effect is Free, is cast as an action. More than one round becomes 1 minute.
+ */
+function statedCastingTime(holder: { [key: string]: JsonValue }) {
+  const stored = holder.castingTime
+  if (!isRecord(stored) || stored.unit !== 'ROUND') return undefined
+  const rounds = typeof stored.amount === 'number' ? stored.amount : 1
+  const subject = { label: typeof holder.label === 'string' ? holder.label : '', rounds }
+  if (rounds > 1)
+    return {
+      ...subject,
+      castingTime: { unit: 'MINUTE', amount: 1 },
+      reason: 'SEVERAL_ROUNDS' as const
+    }
+  const effects = Array.isArray(holder.effects) ? holder.effects.filter(isRecord) : []
+  const offered = new Set(offeredEffectIds(effects))
+  const activation = effects
+    .filter((effect) => !offered.has(effect.id ?? null))
+    .map(({ invocation }) =>
+      isRecord(invocation) && isRecord(invocation.activation)
+        ? invocation.activation.code
+        : undefined
+    )
+    .find((code) => typeof code === 'string')
+  const unit = typeof activation === 'string' && CASTING_TIME_UNIT_BY_ACTIVATION[activation]
+  return {
+    ...subject,
+    castingTime: { unit: unit || 'ACTION' },
+    reason:
+      activation === undefined
+        ? ('NO_CASTING_EFFECT' as const)
+        : unit
+          ? ('CASTING_EFFECT' as const)
+          : ('FREE_CASTING_EFFECT' as const)
+  }
+}
+
+/** `value` with every casting time stored in rounds stated as `statedCastingTime` gives it. */
+function withStatedCastingTimes(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withStatedCastingTimes)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withStatedCastingTimes(child)])
+  )
+  const stated = statedCastingTime(result)
+  return stated ? { ...result, castingTime: stated.castingTime } : result
+}
+
+/**
+ * Every casting time `convertPathResults` restates in `value`, for the migration's report: the
+ * spell's label, the rounds it was stored with, what it states now and why. `FREE_CASTING_EFFECT`
+ * is a spell cast as an action whose casting effect keeps its Free activation.
+ */
+export function restatedCastingTimes(
+  value: JsonValue
+): NonNullable<ReturnType<typeof statedCastingTime>>[] {
+  if (Array.isArray(value)) return value.flatMap(restatedCastingTimes)
+  if (!isRecord(value)) return []
+  const stated = statedCastingTime(value)
+  return [...(stated ? [stated] : []), ...Object.values(value).flatMap(restatedCastingTimes)]
+}
+
 /**
  * Rewrites every authored effect path in a stored JSON value to the `results` shape (ADR 0043):
  * a path's `resultBlock` becomes `results: [block]`, a CHOICE path's `options` and a ROLL_TABLE or
@@ -116,6 +197,10 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
  * offer that named a removed path names the kept one. A draft path with no id, selection kind or
  * results is not compared, so its effect is left as it is.
  *
+ * Last, a casting time stored in rounds is stated as the book prints it (ADR 0044, see
+ * `statedCastingTime`): the record that holds it, a spell document or its compiled projection, also
+ * holds the Effects that decide it.
+ *
  * It is the one conversion for every store. A path is recognised by its own keys wherever it sits,
  * so the value may be a document, a draft with unfinished paths, an Effect inside a repeat offer or
  * a snapshot holding any of them. A value already converted comes back equal, so a second
@@ -123,7 +208,7 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
  * author wrote is dropped. Deleted with the migration once staging has migrated.
  */
 export function convertPathResults(value: JsonValue): JsonValue {
-  return mergeRepeatedPaths(converted(value, false))
+  return withStatedCastingTimes(mergeRepeatedPaths(converted(value, false)))
 }
 
 /** `value` with every stored compilation inside it holding its converted projection and checksum. */

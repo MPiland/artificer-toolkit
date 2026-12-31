@@ -9,10 +9,7 @@ export const spellFixture: SpellAuthoredDto = {
   level: 2,
   classIds: ['wizard', 'sorcerer'],
   magicSchoolId: 'evocation',
-  castingTime: {
-    amount: 1,
-    unit: 'ROUND'
-  },
+  castingTime: { unit: 'ACTION' },
   attributes: ['CONCENTRATION'],
   components: ['VERBAL', 'SOMATIC', 'MATERIAL'],
   materialDescription: 'A red silk thread.',

@@ -7,6 +7,7 @@ import {
   systemAuthoredDtoSchema,
   systemListResponseDtoSchema
 } from '../index.js'
+import { castingTimeDtoSchema } from '../subjects/castingTime.js'
 import { creatureAuthoredDtoSchema } from '../subjects/creature.js'
 import { equipmentAuthoredDtoSchema } from '../subjects/equipment.js'
 import { featAuthoredDtoSchema } from '../subjects/feat.js'
@@ -53,10 +54,7 @@ describe('subject schema parsing', () => {
       id: 'burning-hands',
       label: 'Burning Hands',
       description: 'Each creature in a 15-foot cone must make a Dexterity saving throw.',
-      castingTime: {
-        unit: 'ROUND',
-        amount: 1
-      },
+      castingTime: { unit: 'ACTION' },
       level: 1,
       classIds: ['wizard', 'sorcerer'],
       magicSchoolId: 'evocation',
@@ -139,6 +137,32 @@ describe('subject schema parsing', () => {
     expect(parsed.effects?.[0]?.paths?.[0]?.results?.[0]?.outcomes?.[0]).toMatchObject({
       scalingKind: 'PER_LEVEL',
       scalingSource: 'SPELL_CAST_LEVEL'
+    })
+  })
+
+  it.each([
+    [{ unit: 'ACTION' }],
+    [{ unit: 'BONUS_ACTION' }],
+    [{ unit: 'REACTION' }],
+    [{ unit: 'REACTION', reactionText: 'which you take when you are hit by an attack' }],
+    [{ unit: 'MINUTE', amount: 10 }],
+    [{ unit: 'HOUR', amount: 8 }]
+  ])('parses the casting time %j as a spell states it', (castingTime) => {
+    expect(castingTimeDtoSchema.parse(castingTime)).toEqual(castingTime)
+  })
+
+  it.each([
+    ['a round, which named no action type', { unit: 'ROUND', amount: 1 }],
+    ['minutes with no number', { unit: 'MINUTE' }],
+    ['less than one hour', { unit: 'HOUR', amount: 0 }],
+    ['no unit', { amount: 1 }]
+  ])('refuses a casting time of %s', (_label, castingTime) => {
+    expect(castingTimeDtoSchema.safeParse(castingTime).success).toBe(false)
+  })
+
+  it('states no amount for an action, bonus action or reaction', () => {
+    expect(castingTimeDtoSchema.parse({ unit: 'BONUS_ACTION', amount: 3 })).toEqual({
+      unit: 'BONUS_ACTION'
     })
   })
 
@@ -791,10 +815,7 @@ describe('subject schema parsing', () => {
         id: 'magic-missile',
         label: 'Magic Missile',
         description: 'Force darts.',
-        castingTime: {
-          unit: 'ROUND',
-          amount: 1
-        },
+        castingTime: { unit: 'ACTION' },
         level: 1,
         classIds: ['wizard'],
         magicSchoolId: 'evocation',

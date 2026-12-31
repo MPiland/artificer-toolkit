@@ -7,6 +7,7 @@ import {
 } from '@artificer-toolkit/schema/api/characterSheetPanel'
 import {
   FEATURE_ATTRIBUTE,
+  formatCastingTime,
   roundLengthForDisplay,
   type CharacterCalculation,
   type CharacterMechanicSourceRef
@@ -794,11 +795,6 @@ function formatSpellLevel(level: number): string {
   return level === 0 ? 'Cantrip' : `Level ${level}`
 }
 
-function formatSpellCastingTime(spell: SheetSpell): string | undefined {
-  if (!spell.castingTime) return undefined
-  return `${spell.castingTime.amount} ${formatCode(spell.castingTime.unit).toLowerCase()}`
-}
-
 function applySpellDamageBonus(expression: string, bonus: number): string {
   if (bonus === 0) return expression
   return `${expression} ${bonus > 0 ? '+' : '-'} ${Math.abs(bonus)}`
@@ -1230,8 +1226,8 @@ function buildSpellPanel(
       label: 'Level',
       value: `${formatSpellLevel(spell.level)}${spell.school ? ` ${formatCode(spell.school).toLowerCase()}` : ''}`
     },
-    ...(formatSpellCastingTime(spell)
-      ? [{ label: 'Casting time', value: formatSpellCastingTime(spell)! }]
+    ...(spell.castingTime
+      ? [{ label: 'Casting time', value: formatCastingTime(spell.castingTime) }]
       : []),
     ...((spell.mechanics ?? []).find((mechanic) => mechanic.rangeLabel)?.rangeLabel
       ? [

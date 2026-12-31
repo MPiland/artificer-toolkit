@@ -11,8 +11,13 @@ import {
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 
 import formerPathShapes from '../../tests/fixtures/formerPathShapes.json'
+import { formerCastingTimeShape } from '../../tests/fixtures/pathResultsMigration'
 import repeatedPathShapes from '../../tests/fixtures/repeatedPathShapes.json'
-import { convertPathResults, convertStoredPathResults } from './pathResultsConversion'
+import {
+  convertPathResults,
+  convertStoredPathResults,
+  restatedCastingTimes
+} from './pathResultsConversion'
 
 // Four SRD spells as they were stored before ADR 0043, one per selection kind plus the repeat
 // offers of Heat Metal: Prismatic Spray (ROLL_TABLE), Divine Word (HIT_POINT_TIERS), Bestow Curse
@@ -259,5 +264,111 @@ describe('the stored path conversion', () => {
         options: [{ id: 'o', resultBlock: { id: 'c' } }]
       })
     ).toThrow('holds `results` twice')
+  })
+})
+
+describe('casting times stored in rounds (RULES-8)', () => {
+  const ONE_ROUND = { unit: 'ROUND', amount: 1 }
+  const effect = (id: string, activation?: string) => ({
+    id,
+    invocation: activation
+      ? { kind: 'ACTION', activation: { code: activation, amount: 1 } }
+      : { kind: 'PASSIVE' },
+    paths: []
+  })
+  const spell = (castingTime: JsonValue, effects: JsonValue[]): JsonValue => ({
+    label: 'Homebrew',
+    castingTime,
+    effects
+  })
+
+  it('gives every SRD spell stored in rounds the casting time its record states', () => {
+    // A reaction's printed text is new with the stated casting time: nothing stored held it.
+    const spells = jsonValueSchema.parse(
+      JSON.parse(
+        JSON.stringify(
+          srdBaselineContent.subjects.spells.map((record) =>
+            'reactionText' in record.castingTime
+              ? { ...record, castingTime: { unit: record.castingTime.unit } }
+              : record
+          )
+        )
+      )
+    )
+    const stored = formerCastingTimeShape(spells)
+
+    expect(restatedCastingTimes(stored).length).toBeGreaterThan(250)
+    expect(convertPathResults(stored)).toEqual(spells)
+  })
+
+  it.each([
+    ['an action', 'ACTION', 'ACTION', 'CASTING_EFFECT'],
+    ['a bonus action', 'BONUS_ACTION', 'BONUS_ACTION', 'CASTING_EFFECT'],
+    ['a reaction', 'REACTION', 'REACTION', 'CASTING_EFFECT'],
+    ['Free, which is cast as an action', 'FREE', 'ACTION', 'FREE_CASTING_EFFECT']
+  ])('states one round as its casting effect: %s', (_label, activation, unit, reason) => {
+    const stored = spell(ONE_ROUND, [effect('passive'), effect('cast', activation)])
+
+    // The Effect keeps the activation it states.
+    expect(convertPathResults(stored)).toEqual(
+      spell({ unit }, [effect('passive'), effect('cast', activation)])
+    )
+    expect(restatedCastingTimes(stored)).toEqual([
+      { label: 'Homebrew', rounds: 1, castingTime: { unit }, reason }
+    ])
+  })
+
+  it('does not read the activation of an Effect that a repeat offer names', () => {
+    const offered = effect('offered', 'BONUS_ACTION')
+    const cast = {
+      ...effect('cast', 'ACTION'),
+      paths: [
+        {
+          id: 'p',
+          results: [
+            { lifecycle: { effectOffers: [{ kind: 'REPEAT_SOURCE_PATH', effectId: 'offered' }] } }
+          ]
+        }
+      ]
+    }
+
+    expect(convertPathResults(spell(ONE_ROUND, [offered, cast]))).toEqual(
+      spell({ unit: 'ACTION' }, [offered, cast])
+    )
+  })
+
+  it('states a spell with no activated Effect as an action', () => {
+    const stored = spell(ONE_ROUND, [])
+
+    expect(convertPathResults(stored)).toEqual(spell({ unit: 'ACTION' }, []))
+    expect(restatedCastingTimes(stored)).toMatchObject([{ reason: 'NO_CASTING_EFFECT' }])
+  })
+
+  it('states more than one round as 1 minute', () => {
+    const stored = spell({ unit: 'ROUND', amount: 3 }, [effect('cast', 'BONUS_ACTION')])
+
+    expect(convertPathResults(stored)).toEqual(
+      spell({ unit: 'MINUTE', amount: 1 }, [effect('cast', 'BONUS_ACTION')])
+    )
+    expect(restatedCastingTimes(stored)).toEqual([
+      {
+        label: 'Homebrew',
+        rounds: 3,
+        castingTime: { unit: 'MINUTE', amount: 1 },
+        reason: 'SEVERAL_ROUNDS'
+      }
+    ])
+  })
+
+  it.each([
+    [{ unit: 'MINUTE', amount: 10 }],
+    [{ unit: 'HOUR', amount: 1 }],
+    [{ unit: 'REACTION', reactionText: 'which you take when you are hit' }],
+    [{}]
+  ])('keeps %j, and reports nothing', (castingTime) => {
+    const stored = spell(castingTime, [effect('cast', 'ACTION')])
+
+    expect(convertPathResults(stored)).toEqual(stored)
+    expect(restatedCastingTimes(stored)).toEqual([])
   })
 })
