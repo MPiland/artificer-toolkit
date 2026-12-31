@@ -78,6 +78,28 @@ function kernelContinuation(snapshot: ServerKernelRuleExecutionPendingSnapshotDt
   return continuation
 }
 
+/** The candidates a sealed or waiting Recharge was offered for, in order, and their checksum. */
+function offeredSelection(
+  plan: CompletedTurnRechargePlanDto | undefined,
+  pending: ServerRuleExecutionPendingSnapshotDto | undefined
+): { selectionChecksum: string; candidates: readonly TurnRechargeCandidate[] } | null {
+  if (plan)
+    return {
+      selectionChecksum: plan.selectionChecksum,
+      candidates: plan.executions.map(({ candidate }) => candidate)
+    }
+  if (!pending) return null
+  const { context } = requireRechargePending(pending)
+  return {
+    selectionChecksum: context.selectionChecksum,
+    candidates: [
+      ...context.completedExecutions.map(({ candidate }) => candidate),
+      context.currentCandidate,
+      ...context.remainingCandidates
+    ]
+  }
+}
+
 function requirePendingSelection(input: {
   pending: ServerRuleExecutionPendingSnapshotDto
   occurrenceId: string
@@ -220,26 +242,34 @@ export async function prepareEncounterTurnRecharge(input: {
     facts
   )
   const definitions = input.definitions
-  const candidates = await discoverEncounterRechargeCandidates({
-    actorId: currentActorId,
-    encounterActors: actors,
-    actorRules,
-    characterPools: await enteringCharacterPools({
-      actorId: currentActorId,
-      actors,
-      gameSystemId: input.state.gameSystemId,
-      readCharacterPools: input.readCharacterPools
-    }),
-    definitions
-  })
-  if (candidates.length === 0) {
+  // A Character's uses are held on its Sheet, which may change while its roll waits. The rolls it
+  // was offered stand, and the commit restores from each pool's current value.
+  const offered =
+    actors.find(({ id }) => id === currentActorId)?.kind === 'CHARACTER'
+      ? offeredSelection(completedPlan, input.pending)
+      : null
+  const candidates = offered
+    ? []
+    : await discoverEncounterRechargeCandidates({
+        actorId: currentActorId,
+        encounterActors: actors,
+        actorRules,
+        characterPools: await enteringCharacterPools({
+          actorId: currentActorId,
+          actors,
+          gameSystemId: input.state.gameSystemId,
+          readCharacterPools: input.readCharacterPools
+        }),
+        definitions
+      })
+  const selection = offered?.selectionChecksum ?? selectionChecksum(candidates)
+  const serializedCandidates = offered?.candidates ?? candidates.map(serializeCandidate)
+  if (serializedCandidates.length === 0) {
     if (input.pending || completedPlan)
       throw new Error('Recharge evidence has no current candidate.')
     return { kind: 'COMPLETE', plan: null, actors }
   }
 
-  const selection = selectionChecksum(candidates)
-  const serializedCandidates = candidates.map(serializeCandidate)
   const runtime = await input.createRuntime()
   if (completedPlan) {
     if (

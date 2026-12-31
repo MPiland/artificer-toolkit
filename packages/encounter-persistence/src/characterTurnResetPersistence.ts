@@ -24,7 +24,12 @@ export type EncounterTurnResetCharacterRules = {
  * start of its turn, and those whose recharge roll succeeded. The pools are held on the Character,
  * so they are written as one Character mechanics batch under a command id fixed by the occurrence
  * (a replayed commit never restores twice), after every stage that plans against the Character's
- * stream version. A pool that moved since the turn was planned is stale.
+ * stream version.
+ *
+ * The Character's Sheet may have changed since the turn was planned, so each pool is restored from
+ * its current value: one already full needs nothing, and one spent further is refilled all the same.
+ * A pool that is gone, or whose charge, reset or roll no longer matches what was planned, is left
+ * as it is, and the next turn plans against what it says then. So does a Character who has left.
  */
 export async function persistEncounterCharacterTurnResets(
   ctx: EncounterCharacterWriteTransaction,
@@ -70,36 +75,40 @@ export async function persistEncounterCharacterTurnResets(
   const actor = input.actors.find(({ id }) => id === enteringId)
   if (
     actor?.kind !== 'CHARACTER' ||
-    actor.frozenState ||
     planned.some((entry) => entry.actorId !== actor.id) ||
     new Set(planned.map((entry) => entry.poolId)).size !== planned.length
   )
     throw new Error('Live Session Character turn reset owner is stale.')
+  if (actor.frozenState) return
   const rules = await callbacks.readCharacterRules(input.campaign, actor.sourceId)
   const row = await ctx.ports.readCharacterRow(actor.sourceId)
-  if (!rules || !row) throw new Error('Live Session Character turn reset owner is stale.')
-  const restores = planned.map((entry): CharacterResourceRestore => {
+  if (!rules || !row) return
+  const restores = planned.flatMap((entry): CharacterResourceRestore[] => {
     const pool = rules.output.resources.find(({ poolId }) => poolId === entry.poolId)
     if (
       !pool ||
       pool.maximum === null ||
       pool.remaining === null ||
+      pool.rawUsed === 0 ||
+      pool.remaining >= pool.maximum ||
       pool.chargeId !== entry.chargeId ||
       pool.resetKind !== entry.resetKind ||
-      pool.rechargeMinimumRoll !== entry.minimumRoll ||
-      pool.rawUsed !== entry.beforeUsed
+      pool.rechargeMinimumRoll !== entry.minimumRoll
     )
-      throw new Error('Live Session Character turn reset pool is stale.')
-    return {
-      poolId: pool.poolId,
-      chargeId: pool.chargeId,
-      owner: resourceOwner(pool),
-      beforeUsed: pool.rawUsed,
-      afterUsed: 0,
-      beforeRemaining: pool.remaining,
-      afterRemaining: pool.maximum
-    }
+      return []
+    return [
+      {
+        poolId: pool.poolId,
+        chargeId: pool.chargeId,
+        owner: resourceOwner(pool),
+        beforeUsed: pool.rawUsed,
+        afterUsed: 0,
+        beforeRemaining: pool.remaining,
+        afterRemaining: pool.maximum
+      }
+    ]
   })
+  if (restores.length === 0) return
   await callbacks.applyMechanics({
     encounterId: state.id,
     targetActorId: actor.id,

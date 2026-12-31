@@ -1003,8 +1003,14 @@ names a Character pool (`poolId`, `chargeId`) where a Creature's names its Featu
 through the same code (`discoverEncounterRechargeCandidates`, `stageTurnStartChargeResets`), over every pool of
 the Character's rule evaluation (features, options, feats, items, companion features and spell uses), and the
 turn commit writes the restored uses to the Character's own usage (`persistEncounterCharacterTurnResets`, an
-`applyMechanics` batch of `characterResourceRestores` checked against the live pools). The Character's player
-rolls under their own auto-roll setting and the GM may answer. Outside an Encounter, and in a manual one, the
+`applyMechanics` batch of `characterResourceRestores`). The Character's player
+rolls under their own auto-roll setting and the GM may answer; the roll's card is named after the pool as the
+Sheet lists it (the candidate's `label`, read through the Worker's pool reader). A Character's uses are held on
+its Sheet, which can change while the turn start waits on a roll, so the turn never fails on that: a resumed turn
+keeps the rolls it offered and the resets it staged for a Character instead of discovering them again, and the
+commit restores each pool from its current value (a pool already full is left alone; one spent further is
+refilled). A pool that is gone, or whose charge, reset kind or roll no longer matches the plan, is not written,
+and the next turn plans against the pool as it then is. Outside an Encounter, and in a manual one, the
 uses are restored by hand on the Sheet; no rest restores them. A printed
 N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's
 Creature long rest restores it; the GM restores anything else by hand. A Creature's X/day innate spell pool is a

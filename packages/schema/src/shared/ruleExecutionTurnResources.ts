@@ -5,7 +5,12 @@ import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 
 import { characterDeathSavesDtoSchema } from '../subjects/characterState.js'
 import { MAX_ACTION_CREATED_EFFECTS } from './activeRuleEffectLifecycle.js'
-import { AUTHORED_LIMITS, MAX_ENCOUNTER_ACTORS, authoredShortTextSchema } from './authoredLimits.js'
+import {
+  AUTHORED_LIMITS,
+  MAX_ENCOUNTER_ACTORS,
+  authoredPlainTextSchema,
+  authoredShortTextSchema
+} from './authoredLimits.js'
 import { deathSavesAfterRoll, isCharacterDead } from './characterDeathSaves.js'
 import { characterResourcePoolIdentitySchema } from './characterResourceIdentity.js'
 import { chargeRechargeMinimumRollSchema } from './charge.js'
@@ -137,7 +142,9 @@ export const turnRechargeCandidateDtoSchema = lazySchema(() =>
     }),
     z.extend(turnRechargeCandidateCommonSchema, {
       poolId: characterResourcePoolIdentitySchema,
-      chargeId: identifierSchema
+      chargeId: identifierSchema,
+      /** The pool's name on the Character's Sheet when the roll was offered, which its card shows. */
+      label: authoredPlainTextSchema
     })
   ])
 )

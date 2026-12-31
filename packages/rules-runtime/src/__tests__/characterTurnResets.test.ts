@@ -2,11 +2,13 @@ import type { AutomationModeDto } from '@artificer-toolkit/schema/api/campaignSe
 import type { CharacterRestPreviewRequestDto } from '@artificer-toolkit/schema/api/characterSheetCommands'
 import { turnCoordinatorRootDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import { toCharacterResourceOwnerKey } from '@artificer-toolkit/shared/character'
+import { hellishRebuke } from '@artificer-toolkit/source-data/srd/spells/hellish-rebuke.js'
 import { describe, expect, it, vi } from 'vitest'
 
 import { prepareEncounterTurnRecharge } from '../encounterTurnRecharge.js'
 import { refreshIncomingTurnActors } from '../encounterTurnLegendaryAction.js'
 import {
+  fixtureSheetPools,
   prepareFixtureSheet,
   previewFixtureRest,
   readyFighterFixture
@@ -30,25 +32,39 @@ const ACTOR_ID = '00000000-0000-4000-8000-00000000b001'
 const WOLF_ID = '00000000-0000-4000-8000-00000000b002'
 const OCCURRENCE_ID = '00000000-0000-4000-8000-00000000b003'
 const wolf = srdByLabel(SRD.creatures, 'Wolf')
+const ankheg = srdByLabel(SRD.creatures, 'Ankheg')
 
 type TurnReset = NonNullable<Parameters<typeof readyFighterFixture>[0]>['resourceReset']
 
-/** The fixture Fighter, whose class pool of two uses comes back under `reset`, with `used` spent. */
-async function fighter(reset: TurnReset, used: number) {
-  const fixture = readyFighterFixture({ resourceReset: reset })
+type Fixture = Pick<Parameters<typeof prepareFixtureSheet>[0], 'character' | 'documents'>
+
+/**
+ * The fixture Fighter, whose class pool of two uses comes back under `reset`, with `used` spent.
+ * Passing an earlier `fixture` reads the same Character again, as after a change on its Sheet, and
+ * `ownerKind` picks another of its pools than the first.
+ */
+async function fighter(
+  reset: TurnReset,
+  used: number,
+  fixture: Fixture = readyFighterFixture({ resourceReset: reset }),
+  ownerKind?: 'COMPANION_FEATURE' | 'SPELL_SOURCE'
+) {
   const { documents } = fixture
   const fresh = await prepareFixtureSheet({ character: fixture.character, documents })
-  const [resource] = fresh.sheet.resources.items
-  if (!resource) throw new Error('The Fighter must show its class pool.')
+  const resource = fresh.sheet.resources.items.find(
+    ({ owner }) => !ownerKind || owner.kind === ownerKind
+  )
+  if (!resource) throw new Error('The Fighter must show the pool.')
   const prepared = await prepareFixtureSheet({
     character: fixture.character,
     documents,
     resourceUsage: used > 0 ? [{ owner: toCharacterResourceOwnerKey(resource.owner), used }] : []
   })
-  const [pool] = prepared.ruleEvaluation.output.resources
-  const [shown] = prepared.sheet.resources.items
-  if (!pool || !shown) throw new Error('The Fighter must hold its class pool.')
+  const pool = prepared.ruleEvaluation.output.resources.find(({ poolId }) => poolId === resource.id)
+  const shown = prepared.sheet.resources.items.find(({ id }) => id === resource.id)
+  if (!pool || !shown) throw new Error('The Fighter must hold the pool.')
   return {
+    fixture,
     prepared,
     pool,
     shown,
@@ -92,7 +108,7 @@ async function recharge(
     actors,
     autoRoll: input.autoRoll,
     definitions: srdDefinitions,
-    readCharacterPools: async () => subject.prepared.ruleEvaluation.output.resources,
+    readCharacterPools: async () => fixtureSheetPools(subject.prepared),
     createRuntime: async () => createSrdRulesRuntime(),
     rollD6: input.rollD6,
     ...(input.pending ? { pending: input.pending } : {}),
@@ -102,7 +118,12 @@ async function recharge(
 
 async function refresh(
   subject: Awaited<ReturnType<typeof fighter>>,
-  input: { automationMode?: AutomationModeDto; currentActorId?: string } = {}
+  input: {
+    automationMode?: AutomationModeDto
+    currentActorId?: string
+    /** The turn root an earlier refresh left, when the turn resumes. */
+    staged?: ReturnType<typeof root>
+  } = {}
 ) {
   const actors = [subject.actor, srdCreatureActor({ id: WOLF_ID, creature: wolf })]
   return refreshIncomingTurnActors({
@@ -111,10 +132,10 @@ async function refresh(
       currentActorId: WOLF_ID,
       ...(input.automationMode ? { automationMode: input.automationMode } : {})
     }),
-    root: root(input.currentActorId ?? ACTOR_ID),
+    root: input.staged ?? root(input.currentActorId ?? ACTOR_ID),
     actors,
     definitions: srdDefinitions,
-    readCharacterPools: async () => subject.prepared.ruleEvaluation.output.resources
+    readCharacterPools: async () => fixtureSheetPools(subject.prepared)
   })
 }
 
@@ -154,6 +175,7 @@ describe('a Character’s uses that recharge on a roll', () => {
             actorId: ACTOR_ID,
             poolId: subject.pool.poolId,
             chargeId: subject.pool.chargeId,
+            label: 'Short Resource',
             beforeUsed: 2,
             maximum: 2,
             policy: { minimumRoll: 5 }
@@ -189,6 +211,41 @@ describe('a Character’s uses that recharge on a roll', () => {
     expect(settled.plan.executions).toMatchObject([{ recharged: true, afterUsed: 0, rawDie: 5 }])
   })
 
+  it('names each roll after the pool it is for', async () => {
+    const fixture = readyFighterFixture({ resourceReset: reset, resourceLabel: 'Stone Skin' })
+    const result = await recharge(await fighter(reset, 1, fixture), {
+      autoRoll: true,
+      rollD6: () => 1
+    })
+    if (result.kind !== 'COMPLETE' || !result.plan) throw new Error('Expected a completed plan.')
+    expect(result.plan.executions[0]?.candidate).toMatchObject({ label: 'Stone Skin' })
+  })
+
+  it.each([
+    ['restored it by hand', 0],
+    ['spent more of it', 2]
+  ] as const)(
+    'settles the roll it asked for after the player %s on the Sheet',
+    async (_change, usedNow) => {
+      const asked = await fighter(reset, 1)
+      const pending = await recharge(asked, { autoRoll: false, rollD6: () => 1 })
+      if (pending.kind !== 'PENDING') throw new Error('A prompting roller must be asked.')
+      const changed = await fighter(reset, usedNow, asked.fixture)
+      const settled = await recharge(changed, {
+        autoRoll: false,
+        rollD6: () => 1,
+        pending: pending.snapshot,
+        rawDie: 6
+      })
+      if (settled.kind !== 'COMPLETE' || !settled.plan)
+        throw new Error('The answered roll must complete the plan.')
+      // The plan is the one the roll was offered for; the commit restores from the current value.
+      expect(settled.plan.executions).toMatchObject([
+        { candidate: { poolId: asked.pool.poolId, beforeUsed: 1 }, recharged: true, rawDie: 6 }
+      ])
+    }
+  )
+
   it('rolls nothing for an unspent pool, at another actor’s turn, or in a Manual Encounter', async () => {
     const spent = await fighter(reset, 1)
     for (const [subject, input] of [
@@ -222,6 +279,15 @@ describe('a Character’s uses that come back at the start of its turn', () => {
     ])
   })
 
+  it('keeps the staged reset when the Sheet changes before the turn resumes', async () => {
+    const spent = await fighter(reset, 2)
+    const { root: staged } = await refresh(spent)
+    for (const usedNow of [0, 1]) {
+      const resumed = await refresh(await fighter(reset, usedNow, spent.fixture), { staged })
+      expect(resumed.root.stagedTurnStartChargeResets).toEqual(staged.stagedTurnStartChargeResets)
+    }
+  })
+
   it('stages nothing for an unspent pool, at another actor’s turn, or in a Manual Encounter', async () => {
     const spent = await fighter(reset, 1)
     for (const [subject, input] of [
@@ -239,6 +305,115 @@ describe('a Character’s uses that come back at the start of its turn', () => {
     const result = await recharge(await fighter(reset, 1), { autoRoll: true, rollD6 })
     expect(result).toMatchObject({ kind: 'COMPLETE', plan: null })
     expect(rollD6).not.toHaveBeenCalled()
+  })
+})
+
+describe('turn resets on a Character’s companion and spell pools', () => {
+  it('rolls for a companion’s recharging feature at the start of the Character’s turn', async () => {
+    const base = readyFighterFixture()
+    const subject = await fighter(
+      undefined,
+      1,
+      {
+        documents: { ...base.documents, CREATURE: [ankheg] },
+        character: {
+          ...base.character,
+          state: {
+            ...base.character.state,
+            creatures: [
+              {
+                id: '00000000-0000-4000-8000-00000000b020',
+                creatureId: ankheg.id,
+                relationshipKind: 'COMPANION',
+                originKind: 'WORLD',
+                isActive: true,
+                currentHitPoints: 39,
+                hitDice: [{ die: 10, total: 6, used: 0 }]
+              }
+            ]
+          }
+        }
+      },
+      'COMPANION_FEATURE'
+    )
+    expect(subject.pool).toMatchObject({
+      ownerKind: 'COMPANION_FEATURE',
+      resetKind: 'RECHARGE_ROLL',
+      rechargeMinimumRoll: 6
+    })
+    const result = await recharge(subject, { autoRoll: true, rollD6: () => 6 })
+    if (result.kind !== 'COMPLETE' || !result.plan) throw new Error('Expected a completed plan.')
+    expect(result.plan.executions).toMatchObject([
+      {
+        candidate: { poolId: subject.pool.poolId, label: subject.shown.label, beforeUsed: 1 },
+        recharged: true,
+        afterUsed: 0
+      }
+    ])
+  })
+
+  it('stages a spell’s limited use that comes back at the start of the Character’s turn', async () => {
+    const base = readyFighterFixture()
+    const [race] = base.documents.RACE
+    const subject = await fighter(
+      undefined,
+      1,
+      {
+        character: base.character,
+        documents: {
+          ...base.documents,
+          SPELL: [hellishRebuke],
+          RACE: [
+            {
+              ...race,
+              features: [
+                {
+                  id: '00000000-0000-4000-8000-00000000b021',
+                  label: 'Rebuke',
+                  description: 'Casts hellish rebuke once each turn.',
+                  availableAtLevel: 1,
+                  order: 0,
+                  grants: {
+                    spells: [
+                      {
+                        id: '00000000-0000-4000-8000-00000000b022',
+                        grantKind: 'SPELL_GRANT',
+                        selectionKind: 'GRANTED',
+                        scalingKind: 'NONE',
+                        authoringModeKind: 'SELECTED',
+                        spellIds: [hellishRebuke.id],
+                        attributes: ['LIMITED_USE'],
+                        castingAbility: 'CHARISMA',
+                        charges: {
+                          id: '00000000-0000-4000-8000-00000000b023',
+                          limitKind: 'FIXED_AMOUNT',
+                          scalingKind: 'NONE',
+                          resetKind: 'TURN_START',
+                          amount: 1
+                        },
+                        order: 0
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      'SPELL_SOURCE'
+    )
+    const { root: staged } = await refresh(subject)
+    expect(staged.stagedTurnStartChargeResets).toEqual([
+      {
+        ordinal: 0,
+        actorId: ACTOR_ID,
+        poolId: subject.pool.poolId,
+        chargeId: '00000000-0000-4000-8000-00000000b023',
+        beforeUsed: 1,
+        afterUsed: 0
+      }
+    ])
   })
 })
 

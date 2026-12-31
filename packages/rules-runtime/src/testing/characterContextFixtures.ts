@@ -46,6 +46,7 @@ import { prepareCharacterSheetFromContext } from '../character/sheetPreparation.
 import { projectCharacterSheetBundle } from '../character/sheetProjection.js'
 import { buildCharacterRestPreview } from '../character/sheetRest.js'
 import { buildContentSnapshotKind } from '../contentSnapshots.js'
+import type { EncounterCharacterSheetPools } from '../encounterCharacterTurnPools.js'
 import { storedCompilationOf } from './storedCompilations.js'
 
 export const system = systemAuthoredDtoSchema.parse(srdSystemRecord)
@@ -318,6 +319,17 @@ export async function prepareFixtureSheet(input: {
     concentrationEffects: input.concentrationEffects ?? null
   })
   return { ...prepared, sheet, ruleProjection, sheetState }
+}
+
+/** A prepared fixture Sheet's pools and their names, as an Encounter turn reads them. */
+export function fixtureSheetPools(
+  prepared: Awaited<ReturnType<typeof prepareFixtureSheet>>
+): EncounterCharacterSheetPools {
+  const names = new Map(prepared.sheet.resources.items.map((item) => [item.id, item.label]))
+  return {
+    resources: prepared.ruleEvaluation.output.resources,
+    label: (poolId) => names.get(poolId)
+  }
 }
 
 /** The inputs the rest functions take, from a Sheet prepared by `prepareFixtureSheet`. */

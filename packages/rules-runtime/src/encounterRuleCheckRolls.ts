@@ -283,14 +283,14 @@ export function deathSaveRollRecord(input: {
 }
 
 /**
- * The roll-log record of one Recharge d6 an entering actor rolled at its turn start. The caller
- * scopes `occurrenceId` per roll so one turn's several Recharge cards keep distinct ids. A
- * Character's pool carries no label of its own, so its card names only the roll.
+ * The roll-log record of one Recharge d6 an entering actor rolled at its turn start, named by the
+ * Feature or Character pool it is for. The caller scopes `occurrenceId` per roll so one turn's
+ * several Recharge cards keep distinct ids.
  */
 export function rechargeRollRecord(input: {
   occurrenceId: string
   rawDie: number
-  featureLabel?: string
+  featureLabel: string
   rollerLabel: string
   ruleset: RollRecordDto['ruleset']
   createdAt: string
@@ -303,10 +303,7 @@ export function rechargeRollRecord(input: {
     ...evaluated,
     characterId: null,
     characterLabel: input.rollerLabel,
-    source: {
-      kind: 'RECHARGE',
-      label: input.featureLabel ? `${input.featureLabel} recharge`.slice(0, 80) : 'Recharge'
-    },
+    source: { kind: 'RECHARGE', label: `${input.featureLabel} recharge`.slice(0, 80) },
     ruleset: input.ruleset,
     createdAt: input.createdAt
   })

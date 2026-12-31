@@ -3,6 +3,7 @@ import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runt
 import { refreshIncomingTurnActors } from '@artificer-toolkit/rules-runtime/encounterTurnLegendaryAction'
 import { prepareEncounterTurnRecharge } from '@artificer-toolkit/rules-runtime/encounterTurnRecharge'
 import {
+  fixtureSheetPools,
   prepareFixtureSheet,
   readyFighterFixture
 } from '@artificer-toolkit/rules-runtime/testing/characterContextFixtures'
@@ -37,19 +38,26 @@ const OCCURRED_AT = '2026-12-31T00:00:00.000Z'
 
 type TurnReset = NonNullable<Parameters<typeof readyFighterFixture>[0]>['resourceReset']
 
-/** The fixture Fighter's pools, its class pool of two uses resetting under `reset` with `used` spent. */
+/**
+ * The fixture Fighter's pools, its class pool of two uses resetting under `reset` with `used`
+ * spent, and the same Character's pools with another number spent, as after a change on its Sheet.
+ */
 async function fighterPools(reset: TurnReset, used: number) {
   const fixture = readyFighterFixture({ resourceReset: reset })
   const { documents } = fixture
   const fresh = await prepareFixtureSheet({ character: fixture.character, documents })
   const [resource] = fresh.sheet.resources.items
   if (!resource) throw new Error('The Fighter must show its class pool.')
-  const prepared = await prepareFixtureSheet({
-    character: fixture.character,
-    documents,
-    resourceUsage: [{ owner: toCharacterResourceOwnerKey(resource.owner), used }]
-  })
-  return { characterId: fixture.character.id, resources: prepared.ruleEvaluation.output.resources }
+  const withUsed = async (spent: number) =>
+    fixtureSheetPools(
+      await prepareFixtureSheet({
+        character: fixture.character,
+        documents,
+        resourceUsage:
+          spent > 0 ? [{ owner: toCharacterResourceOwnerKey(resource.owner), used: spent }] : []
+      })
+    )
+  return { characterId: fixture.character.id, pools: await withUsed(used), withUsed }
 }
 
 /** The turn root as the real start-of-turn stages leave it for the entering Character. */
@@ -57,7 +65,7 @@ async function plannedTurn(reset: TurnReset, rawDie: number) {
   const planned = await fighterPools(reset, 2)
   const actors = [characterActor({ id: ACTOR_ID, characterId: planned.characterId })]
   const state = srdEncounterState({ actors, currentActorId: ACTOR_ID })
-  const readCharacterPools = async () => planned.resources
+  const readCharacterPools = async () => planned.pools
   const refreshed = await refreshIncomingTurnActors({
     state,
     root: turnCoordinatorRootDtoSchema.parse({
@@ -94,7 +102,7 @@ async function plannedTurn(reset: TurnReset, rawDie: number) {
 
 function commit(
   turn: Awaited<ReturnType<typeof plannedTurn>>,
-  live: Awaited<ReturnType<typeof fighterPools>>['resources'] = turn.resources
+  live: Awaited<ReturnType<typeof fighterPools>>['pools']['resources'] = turn.pools.resources
 ) {
   const batches: Omit<EncounterMechanicsBatchInput, 'expectedCharacterStreamVersion'>[] = []
   const play = {
@@ -153,7 +161,7 @@ describe('persistEncounterCharacterTurnResets', () => {
     'restores %s, one batch under a replay-stable command id',
     async (_label, reset, die) => {
       const turn = await plannedTurn(reset, die)
-      const [pool] = turn.resources
+      const [pool] = turn.pools.resources
       if (!pool) throw new Error('The Fighter must hold its class pool.')
       const run = commit(turn)
       await run.settle()
@@ -192,11 +200,45 @@ describe('persistEncounterCharacterTurnResets', () => {
     expect(run.batches).toEqual([])
   })
 
-  it('refuses a plan the Character’s pool has moved past', async () => {
+  const resets = [
+    ['comes back at the start of the turn', { resetKind: 'TURN_START' }],
+    ['recharged on its roll', { resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: 5 }]
+  ] as const
+
+  it.each(resets)(
+    'restores from the current value a pool that %s and was partly restored by hand since',
+    async (_label, reset) => {
+      const turn = await plannedTurn(reset, 6)
+      const run = commit(turn, (await turn.withUsed(1)).resources)
+      await run.settle()
+      expect(run.batches).toMatchObject([
+        {
+          characterResourceRestores: [
+            { beforeUsed: 1, afterUsed: 0, beforeRemaining: 1, afterRemaining: 2 }
+          ]
+        }
+      ])
+    }
+  )
+
+  it.each(resets)(
+    'writes nothing for a pool that %s and is already full on the Sheet',
+    async (_label, reset) => {
+      const turn = await plannedTurn(reset, 6)
+      const run = commit(turn, (await turn.withUsed(0)).resources)
+      await run.settle()
+      expect(run.batches).toEqual([])
+    }
+  )
+
+  it('leaves a pool whose reset was changed since the turn was planned for the next turn', async () => {
     const turn = await plannedTurn({ resetKind: 'TURN_START' }, 1)
-    const moved = turn.resources.map((pool) => ({ ...pool, rawUsed: 1 }))
-    await expect(commit(turn, moved).settle()).rejects.toThrow(
-      'Live Session Character turn reset pool is stale.'
-    )
+    const reauthored = turn.pools.resources.map((pool) => ({
+      ...pool,
+      resetKind: 'LONG_REST' as const
+    }))
+    const run = commit(turn, reauthored)
+    await run.settle()
+    expect(run.batches).toEqual([])
   })
 })

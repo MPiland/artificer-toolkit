@@ -212,7 +212,7 @@ describe.each([
       actorId: ACTOR_ID,
       encounterActors: actors,
       actorRules: srdActorRules(actors),
-      characterPools: { gameSystemId: SRD_SYSTEM_ID, resources },
+      characterPools: { gameSystemId: SRD_SYSTEM_ID, resources, label: () => 'Homebrew uses' },
       definitions: srdDefinitions
     })
     if (!candidate) throw new Error('The spent homebrew uses must be offered a recharge roll.')
@@ -237,7 +237,7 @@ describe.each([
   it('refills the spent uses at the start of the Character’s turn', async () => {
     const { resources, pool } = pools(await source({ resetKind: 'TURN_START' }), 1)
     expect(pool).toMatchObject({ resetKind: 'TURN_START', rawUsed: 1 })
-    const characterPools = { gameSystemId: SRD_SYSTEM_ID, resources }
+    const characterPools = { gameSystemId: SRD_SYSTEM_ID, resources, label: () => 'Homebrew uses' }
     expect(
       stageTurnStartChargeResets({
         actorId: ACTOR_ID,

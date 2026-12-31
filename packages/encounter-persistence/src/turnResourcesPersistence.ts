@@ -607,13 +607,15 @@ export async function persistEncounterTurnResources(
     })
     for (const execution of recharge.executions) {
       const candidate = execution.candidate
-      // A Character's pool is checked where it is written (persistEncounterCharacterTurnResets).
+      // A Character's pool is read where it is written (persistEncounterCharacterTurnResets).
       const feature =
         'poolId' in candidate
           ? null
           : snapshotFeatureDefinitions(actor).find((entry) => entry.id === candidate.featureId)
       const charge = feature?.charges
+      const cardLabel = 'poolId' in candidate ? candidate.label : feature?.label
       if (
+        !cardLabel ||
         actor.kind !== ('poolId' in candidate ? 'CHARACTER' : 'CREATURE') ||
         execution.beforeUsed !== candidate.beforeUsed ||
         execution.afterUsed !== (execution.recharged ? 0 : candidate.beforeUsed) ||
@@ -652,7 +654,7 @@ export async function persistEncounterTurnResources(
       const roll = rechargeRollRecord({
         occurrenceId: `${occurrenceId}:recharge:${execution.ordinal}`,
         rawDie: execution.rawDie,
-        ...(feature ? { featureLabel: feature.label } : {}),
+        featureLabel: cardLabel,
         rollerLabel: actor.label,
         ruleset: { systemId: system.id, code: system.rulesetCode, version: system.rulesetVersion },
         createdAt: occurredAt

@@ -40,7 +40,11 @@ export type EncounterRechargeCandidate = {
   }
   beforeUsed: number
   maximum: number
-} & ({ featureId: string; featureVersionChecksum: string } | { poolId: string; chargeId: string })
+} & (
+  | { featureId: string; featureVersionChecksum: string }
+  /** `label` is the pool's name on the Character's Sheet when the roll was offered. */
+  | { poolId: string; chargeId: string; label: string }
+)
 
 /** A System's recharge roll: its one d6 graph, which reads the charge's lowest restoring roll. */
 export interface RechargeRollAdapter {
@@ -137,7 +141,7 @@ export async function discoverEncounterRechargeCandidates(input: {
   const candidates: EncounterRechargeCandidate[] = []
   if (actor.kind === 'CHARACTER') {
     if (!input.characterPools) return []
-    const { gameSystemId, resources } = input.characterPools
+    const { gameSystemId, resources, label: sheetLabel } = input.characterPools
     for (const pool of [...resources].sort((left, right) =>
       left.poolId.localeCompare(right.poolId)
     )) {
@@ -149,10 +153,14 @@ export async function discoverEncounterRechargeCandidates(input: {
         pool.rawUsed < 1
       )
         continue
+      // A pool the Sheet does not list cannot be spent there, so it has no roll to offer.
+      const label = sheetLabel(pool.poolId)
+      if (!label) continue
       candidates.push({
         actorId: actor.id,
         poolId: pool.poolId,
         chargeId: pool.chargeId,
+        label,
         policy: await rechargePolicy({
           definitions,
           gameSystemId,
