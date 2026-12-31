@@ -6798,8 +6798,13 @@
             {
               "id": "RULES-9.2",
               "text": "A feature placed in the Legendary Action section is offered at the end of another creature's turn and spends the legendary action uses, which refill at the start of the creature's own turn; nothing else has to be picked.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/encounterLegendaryAction.test.ts",
+                "apps/apis/convex/encounters/turnLegendaryAction.test.ts",
+                "apps/session-worker/test/nativeRoomLegendary.test.ts",
+                "Merged m976 (2c825dafa)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
               ]
@@ -6856,7 +6861,7 @@
           "tasks": [
             {
               "id": "RULES-9.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.1"],
               "wsjf": {
                 "bv": 8,
@@ -6868,7 +6873,7 @@
             },
             {
               "id": "RULES-9.T2",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.2"],
               "wsjf": {
                 "bv": 8,
@@ -6952,7 +6957,7 @@
             },
             {
               "id": "RULES-9.T9",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.1"],
               "wsjf": {
                 "bv": 5,
