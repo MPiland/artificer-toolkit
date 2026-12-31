@@ -16,13 +16,10 @@ import type {
 } from '#authored'
 import { MANIFEST_PROPERTY_OPTIONS, MANIFEST_SUPPRESSION_IMMUNITY_OPTIONS } from '#authored'
 import {
-  PATH_ORIGIN_KIND_OPTIONS,
   PATH_RESULT_KIND_OPTIONS,
-  PATH_SELECTION_KIND_OPTIONS,
   PATH_USAGE_OPTIONS,
   PATH_CODE_OPTIONS,
   PATH_CODES_BY_TRIGGER,
-  PATH_GROUP_TYPE_OPTIONS,
   PATH_ROLL_TABLE_KIND_OPTIONS,
   DAMAGE_VALUE_OPTIONS,
   EFFECT_KIND,
@@ -69,6 +66,7 @@ import {
   SCALAR_REDUCTION_AMOUNT_NODE_MAP,
   TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
 } from './outcomeValueMaps.js'
+import { PATH_START_NODE_MAP } from './pathStartFields.js'
 import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
 import { ENDS_EARLY, PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
 import { MODIFIER_GRANT_NODE_MAP } from '../../grants/maps/modifier.js'
@@ -442,6 +440,7 @@ function registerOutcomeFields(
         () => FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP,
         {
           presentation: 'summary',
+          requiredIf: local.field(['timing']).eq('ON_TRIGGERS_ONLY'),
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -963,6 +962,10 @@ function registerOutcomeFields(
         // ON_TRIGGERS_ONLY is the last option and is never a repeat timing.
         { kind: 'INLINE_OPTIONS', options: FOLLOW_UP_SAVE_TIMING_OPTIONS.slice(0, -1) },
         {
+          requiredIf: and([
+            local.field(['timing']).eq('IMMEDIATE'),
+            local.field(['attempts', 'repeatOnFailure']).eq(true)
+          ]),
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -2020,27 +2023,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
           requiredIf: true
         })
       )
-      .set(
-        'groupType',
-        selectSingle(['groupType'], 'Outcome Group', inlineOptions(PATH_GROUP_TYPE_OPTIONS), {
-          requiredIf: true
-        })
-      )
-      .set(
-        'selectionKind',
-        selectSingle(
-          ['selectionKind'],
-          'Selection Model',
-          inlineOptions(PATH_SELECTION_KIND_OPTIONS),
-          {
-            requiredIf: true
-          }
-        )
-      )
-      .set(
-        'originKind',
-        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
-      )
+      .merge(PATH_START_NODE_MAP.nodes)
       .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, PATH_RESTRICTIONS_GROUP)
@@ -2144,27 +2127,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
           requiredIf: true
         })
       )
-      .set(
-        'groupType',
-        selectSingle(['groupType'], 'Outcome Group', inlineOptions(PATH_GROUP_TYPE_OPTIONS), {
-          requiredIf: true
-        })
-      )
-      .set(
-        'selectionKind',
-        selectSingle(
-          ['selectionKind'],
-          'Selection Model',
-          inlineOptions(PATH_SELECTION_KIND_OPTIONS),
-          {
-            requiredIf: true
-          }
-        )
-      )
-      .set(
-        'originKind',
-        selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
-      )
+      .merge(PATH_START_NODE_MAP.nodes)
       .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, PATH_RESTRICTIONS_GROUP)

@@ -785,6 +785,9 @@ export type ModifierDelegatedAttackAuthored = {
   effectIds: string[]
 }
 
+/** The end event of an idle turn: the one an END_EVENT_EXEMPTION is checked against. */
+export const IDLE_TURN_END_CODE = 'ON_IDLE_TURN'
+
 /**
  * The holder's own active effects with these authored ids do not end on these lifecycle events
  * (Persistent Rage: Rage no longer ends on `ON_IDLE_TURN`). Their other end conditions still apply.

@@ -5,6 +5,7 @@ import type {
   FeatureEffectAuthored
 } from '@artificer-toolkit/shared/authored'
 import { repeatedFixedPaths, resolvePathResults } from '@artificer-toolkit/shared/compilers'
+import { WEAPON_ATTACK_TRIGGER_CODES } from '@artificer-toolkit/shared/core'
 import { parseRollExpression } from '@artificer-toolkit/shared/rolls'
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
 
@@ -467,10 +468,7 @@ export const effectDtoSchema = lazySchema(() =>
 )
 
 // Literal codes, checked against the trigger enum, so module load does not build the enum schema.
-const weaponAttackTriggerCodes: readonly string[] = [
-  'MELEE_WEAPON_ATTACK',
-  'RANGED_WEAPON_ATTACK'
-] satisfies z.infer<typeof triggerCodeSchema>[]
+const weaponAttackTriggerCodes: readonly string[] = WEAPON_ATTACK_TRIGGER_CODES
 
 /** Triggers resolved by an attack roll, so the Feature or option invoking one defines its ATTACK roll. */
 export const ATTACK_TRIGGER_CODES: ReadonlySet<string> = new Set([

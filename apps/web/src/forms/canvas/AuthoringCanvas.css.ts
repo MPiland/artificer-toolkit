@@ -208,6 +208,18 @@ export const nodeStatus = style({
   }
 })
 
+export const nodeProblem = style({
+  '@layer': {
+    [app]: {
+      margin: 0,
+      padding: `${foundationVars.space[2]} ${foundationVars.space[3]}`,
+      borderBlockStart: `1px solid ${foundationVars.color.status.danger}`,
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      color: foundationVars.color.status.danger
+    }
+  }
+})
+
 export const block = style({
   '@layer': {
     [app]: {

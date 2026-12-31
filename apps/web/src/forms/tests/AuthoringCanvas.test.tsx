@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { parsePublicationDocument } from '@artificer-toolkit/rules-runtime/authoredPublicationRead'
 import { repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
+import { writeBlankMeanings } from '@artificer-toolkit/authoring/nodeRuntime'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
@@ -446,6 +448,84 @@ describe('Authoring canvas', () => {
     )
   }, 120_000)
 
+  it('leads to the box where two paths ended up the same', async () => {
+    const { user, save } = await renderCanvas()
+    const addCondition = async () => {
+      await user.click(
+        await screen.findByRole('button', { name: 'Add to On Save Failure' }, { timeout: 20_000 })
+      )
+      const [condition] = await screen.findAllByRole(
+        'option',
+        { name: /^condition/i },
+        { timeout: 20_000 }
+      )
+      await user.click(condition!)
+    }
+    const conditions = () =>
+      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+    const sharedTitle = () =>
+      screen.getByRole('group', { name: /^Shared settings: /i }).getAttribute('aria-label')!
+    const chooseCondition = async (index: number, option: RegExp) => {
+      await user.click(
+        await within(conditions()[index]!).findByRole(
+          'combobox',
+          { name: /^condition/i },
+          { timeout: 20_000 }
+        )
+      )
+      await user.click(await screen.findByRole('option', { name: option }, { timeout: 20_000 }))
+    }
+
+    await addCondition()
+    await waitFor(() => expect(conditions()).toHaveLength(1))
+    await addCondition()
+    await waitFor(() => expect(conditions()).toHaveLength(2))
+    expect(sharedTitle().match(/Condition/g)).toHaveLength(2)
+    // Each is named by what was chosen for it, and by its kind until then.
+    await chooseCondition(0, /^prone/i)
+    await waitFor(() =>
+      expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Condition, under On Save Failure')
+    )
+
+    await chooseCondition(1, /^poisoned/i)
+
+    const added = within(conditions()[1]!)
+    await user.click(added.getByRole('button', { name: /^result settings/i }))
+    const settings = within(added.getByRole('group', { name: 'Result settings' }))
+    await user.click(settings.getByRole('button', { name: /^range override/i }))
+
+    await within(conditions()[1]!).findByRole(
+      'button',
+      { name: /^remove range override/i },
+      { timeout: 20_000 }
+    )
+    // Taking the setting away again leaves two paths that nothing tells apart.
+    await user.click(
+      within(conditions()[1]!).getByRole('button', { name: /^remove range override/i })
+    )
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    await select(user, /^Shared settings: /, /^outcome type/i, /^Resolve In Order/)
+    await user.click(screen.getByRole('button', { name: 'Activate' }))
+    const problem =
+      /^This happens at the same time as .+, with the same settings\. Change its settings, or remove it and add it again from the \+ on On Save Failure\.$/
+    await waitFor(() => expect(within(conditions()[1]!).getByText(problem)).toBeInTheDocument(), {
+      timeout: 20_000
+    })
+
+    // Doing what it says joins the two.
+    await user.click(within(conditions()[1]!).getByRole('button', { name: /^remove condition/i }))
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(conditions()).toHaveLength(1))
+    await addCondition()
+    await waitFor(() => expect(conditions()).toHaveLength(2))
+    await chooseCondition(1, /^poisoned/i)
+    const { paths } = (await save()).effects![0]!
+    expect(repeatedFixedPaths(paths!)).toEqual([])
+    expect(paths!.filter((path) => 'pathCode' in path && path.pathCode === 'ON_SAVE_FAIL')).toEqual(
+      [expect.objectContaining({ results: expect.any(Array) })]
+    )
+  }, 120_000)
+
   it('adds, edits and reopens two result blocks with their own durations on one path', async () => {
     const first = await renderCanvas()
     const conditions = () =>
@@ -797,8 +877,10 @@ describe('Authoring canvas', () => {
       { timeout: 20_000 }
     )
     await pressSave()
-    // Publication accepts an effect with no results, so its box asks for none.
-    expect(within(save).queryByText(/at least one result/i)).not.toBeInTheDocument()
+    // Publication refuses an effect with no results, so its box asks for one.
+    await waitFor(() =>
+      expect(within(save).getByText('At least one result is required.')).toBeInTheDocument()
+    )
 
     await user.click(screen.getByRole('button', { name: 'Add to On Save Failure' }))
     fireEvent.click(await screen.findByRole('option', { name: /^Damage/ }, { timeout: 20_000 }))
@@ -852,13 +934,13 @@ describe('Authoring canvas', () => {
     const { user } = await renderCanvas()
     const spell = node('Fireball')
     const casting = await spell.findByRole('button', {
-      name: /^casting ?3 set/i
+      name: /^school and components ?3 set/i
     })
 
     // What is stored is said on the closed row, so nothing set is out of sight.
     expect(casting).toHaveAttribute('aria-expanded', 'false')
     // Three fields are set, more than the row reads out.
-    expect(casting.textContent).toBe('Casting3 set')
+    expect(casting.textContent).toBe('School and components3 set')
     expect(spell.queryByRole('combobox', { name: /^magic school/i })).not.toBeInTheDocument()
     // A section with one optional field leaves it on the box, and no box hides anything else.
     expect(spell.getByRole('button', { name: /^description/i })).toBeInTheDocument()
@@ -1208,5 +1290,13 @@ describe('Authoring canvas', () => {
       expect(kept).not.toContain(`"${key}"`)
     }
     expect(activated).not.toHaveProperty('effects.0.paths.0.results.0.outcomes.0.levels.0')
+    // Nothing on the canvas asks for the path's group, and publication accepts the spell.
+    expect(activated.effects![0]!.paths![0]).toMatchObject({ groupType: 'SINGLE' })
+    // As publication reads it: blank meanings written in, and the owner added.
+    const published = writeBlankMeanings('spell', {
+      ...JSON.parse(JSON.stringify(authoredFormFactories.spell.normalizeForSubmit(activated))),
+      userId: 'author'
+    })
+    expect(() => parsePublicationDocument('SPELL', published)).not.toThrow()
   }, 180_000)
 })

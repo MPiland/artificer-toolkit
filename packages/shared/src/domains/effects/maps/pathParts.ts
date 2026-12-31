@@ -34,7 +34,6 @@ export const PATH_PART: AuthoringPartMeta = {
   display: 'row',
   applies: { list: 'results' },
   kindPath: ['pathCode'],
-  quietFields: ['groupType', 'originKind'],
   usualValues: { selectionKind: 'FIXED' }
 }
 export const RESULT_BLOCK_PART: AuthoringPartMeta = {

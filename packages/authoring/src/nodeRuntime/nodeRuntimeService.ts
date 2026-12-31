@@ -363,8 +363,15 @@ async function normalizeEdit(
   const valueAt = (values: unknown, path: RuntimePath) =>
     JSON.stringify(getValueAtPath(values, path))
   const stale = new Set(before.clearedPaths.map((path) => JSON.stringify(path)))
+  // A hidden empty list holds nothing worth keeping, and a strict publish schema refuses it.
+  const isEmptyList = (path: RuntimePath) => {
+    const held = getValueAtPath(request.values, path)
+    return Array.isArray(held) && held.length === 0
+  }
   const isNew = (path: RuntimePath) =>
-    !stale.has(JSON.stringify(path)) || valueAt(before.values, path) !== valueAt(after.values, path)
+    !stale.has(JSON.stringify(path)) ||
+    valueAt(before.values, path) !== valueAt(after.values, path) ||
+    isEmptyList(path)
   const clearedPaths = after.clearedPaths.filter(isNew)
 
   const values = clearedPaths.reduce<Record<string, unknown>>(

@@ -62,6 +62,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
           </ActionIcon>
         ) : null}
       </div>
+      {data.problem ? <p className={styles.nodeProblem}>{data.problem}</p> : null}
       <div className={`${styles.nodeBody} nopan`}>{data.fields}</div>
       {segmentRows(rows).map((segment, segmentIndex, segments) => {
         const list = (

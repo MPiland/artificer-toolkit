@@ -37,6 +37,7 @@ import { AuthoringCanvasFields } from './AuthoringCanvasFields'
 import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
 import {
   attachCanvasPart,
+  findRepeatedRecord,
   isSameOrInside,
   locateCanvasField,
   markRow,
@@ -110,6 +111,7 @@ export const AuthoringCanvas = withForm({
     const [removal, setRemoval] = useState<PendingRemoval>()
     const [isBusy, setIsBusy] = useState(false)
     const [failedNames, setFailedNames] = useRowStableKeys(values, readValues)
+    const [asksRepeated, setAsksRepeated] = useState(false)
     const handledFocus = useRef(focus)
     const hasFitted = useRef(false)
     const anchor = useRef<{ id: string; position: CanvasPosition }>(undefined)
@@ -302,9 +304,17 @@ export const AuthoringCanvas = withForm({
         const held = getAuthoringFieldValue(form.state.values, list)
         const effects: unknown[] = Array.isArray(held) ? held : []
         const relative = (fieldName: string) => fieldName.slice(recordId.length + 1)
-        let record = setAuthoringFieldValue(await build(records, code), relative(list), [
-          effects[index]
-        ])
+        // The effect keeps what its record already says; only the new setting tells the two apart.
+        const source = getAuthoringFieldValue(form.state.values, recordId)
+        const own = ['id', 'order', relative(list).split(/[.[]/)[0]]
+        const kept = Object.entries(isRecord(source) ? source : {}).filter(
+          ([key]) => !own.includes(key)
+        )
+        let record = setAuthoringFieldValue(
+          { ...(await build(records, code)), ...Object.fromEntries(kept) },
+          relative(list),
+          [effects[index]]
+        )
         if (soleChoice) {
           record = setAuthoringFieldValue(record, relative(soleChoice.fieldName), soleChoice.value)
         }
@@ -338,17 +348,23 @@ export const AuthoringCanvas = withForm({
         const stillMissing = listMissing(currentModel, current)
         const [first] = stillMissing
         setFailedNames(() => stillMissing.map((entry) => entry.fieldName))
-        if (!first) {
-          await form.handleSubmit()
-          return
-        }
-
         const currentGraph = buildAuthoringCanvasGraph({
           model: currentModel,
           recordModels,
           rootKindLabel,
           values: current
         })
+        if (!first) {
+          const refused = findRepeatedRecord(currentGraph, current)
+          setAsksRepeated(Boolean(refused))
+          if (!refused) {
+            await form.handleSubmit()
+            return
+          }
+          setSelectedId(refused.nodeId)
+          setFocus({ nodeId: refused.nodeId })
+          return
+        }
         // Open every grouped field that hides something still empty.
         const hiding = listMissing(currentModel, current).flatMap((entry) => {
           const place = locateCanvasField(currentGraph, entry.fieldName)
@@ -383,6 +399,8 @@ export const AuthoringCanvas = withForm({
       const row = parent.rows.find((candidate) => candidate.id === node.parentRow)
       return row?.result?.code === undefined ? parent.title : row.label
     }
+    // Read from the live values, so the message leaves as soon as the two differ.
+    const repeated = asksRepeated ? findRepeatedRecord(graph, values) : undefined
     const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => {
       const nodeRemoval = node.removal
       // A box asks for its empty fields once the author has moved on past it, or tried to activate.
@@ -461,6 +479,7 @@ export const AuthoringCanvas = withForm({
           rows,
           onMoveRow: guard.blocked ? undefined : moveRow,
           missingResult: resultList ? markRow(nodeMissing, [resultList], failedNames) : undefined,
+          problem: repeated?.nodeId === node.id ? repeated.message : undefined,
           isSelected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
           onSelect: () => setSelectedId(node.id),
           onRemove: nodeRemoval
@@ -523,7 +542,9 @@ export const AuthoringCanvas = withForm({
             <VisuallyHidden role='status'>
               {missing[0] && failedNames.has(missing[0].fieldName)
                 ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
-                : ''}
+                : repeated
+                  ? `Not activated. ${repeated.message}`
+                  : ''}
             </VisuallyHidden>
             <Button
               type='button'

@@ -61,22 +61,8 @@ const STARTS_AS_EMPTY_TEXT = new Set([
   'spell.description',
   'spell.magicSchoolId'
 ])
-/**
- * Publication needs these of some objects only, and the node maps cannot say which. A grip belongs
- * to a weapon attack, whose trigger sits in the effect's invocation, out of a condition's reach.
- * Outcome paths are one node shared by every effect: an equipment effect needs them, while a Feature
- * effect that casts a granted spell or attacks with each wielded weapon has none. A path needs its
- * restrictions only where they are all that tells it from another path. A follow-up save's repeat
- * timing and triggers are needed for some timings, and the editor keeps them in an optional section.
- */
-const NEEDED_BY_SOME_ONLY = new Set([
-  'effect.paths',
-  'effectPath.restrictions',
-  'equipmentEffect.grip',
-  'equipmentEffect.paths',
-  'outcome.repeatTiming',
-  'outcome.repeatTriggers'
-])
+/** A path needs its restrictions only where they are all that tells it from another path. */
+const NEEDED_BY_SOME_ONLY = new Set(['effectPath.restrictions'])
 const STAMPED_ON_EVERY_OBJECT = new Set(['id', 'order'])
 
 const subjects = {
@@ -226,7 +212,8 @@ describe('required marks in the node maps', () => {
               seenFields.add(shape)
               if (valueAt(record, path.slice(0, -1)) === undefined) continue
 
-              if (valueAt(record, path) === undefined) continue
+              // A stored null is already blank: the form writes it for a field left empty.
+              if ((valueAt(record, path) ?? null) === null) continue
               const kind = subjectKind as SubjectKind
               if (refusedWhenBlank(kind, record, path)) unmarked.add(field)
             }

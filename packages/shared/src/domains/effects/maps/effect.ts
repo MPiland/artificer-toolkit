@@ -1,15 +1,19 @@
-import type { EffectAuthored } from '#authored'
+import type { EffectAuthored, FeatureEffectAuthored } from '#authored'
 import { TRIGGER } from '#core'
 import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { INVOCATION_NODE_MAP } from './invocation.js'
 import { PATH_NODE_MAP } from './path.js'
 
-export const effect = buildNodeMap<EffectAuthored>()
+// A Feature effect may also name the action it takes, which decides whether it needs paths.
+export const effect = buildNodeMap<
+  EffectAuthored & Pick<FeatureEffectAuthored, 'grantedSpellCast' | 'weaponAttack'>
+>()
 
 export const EFFECT_NODE_MAP = effect.define(
   'effect',
-  ({ map, nodes }) => {
+  ({ map, nodes, cond, logic }) => {
     const { text, number, groupObject, groupArray } = nodes
+    const local = cond.local()
     map
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', SYSTEM_FIELD_AUTHORING))
@@ -23,7 +27,12 @@ export const EFFECT_NODE_MAP = effect.define(
       .set(
         'paths',
         groupArray(['paths'], 'Outcome Paths', () => PATH_NODE_MAP, {
-          presentation: 'branch'
+          presentation: 'branch',
+          // An action that casts a granted spell, or attacks with the wielded weapons, needs none.
+          requiredIf: logic.and([
+            logic.not(local.holds(['grantedSpellCast'])),
+            logic.not(local.holds(['weaponAttack']))
+          ])
         })
       )
   },

@@ -5,7 +5,7 @@ import type { SpellAuthored, CastingTimeAuthored } from '#authored'
 
 const SPELL_SECTIONS = {
   basics: { id: 'basics', label: 'Basics', order: 10 },
-  casting: { id: 'casting', label: 'Casting', order: 20 },
+  casting: { id: 'casting', label: 'School and components', order: 20 },
   relationships: { id: 'relationships', label: 'Relationships', order: 30 },
   effects: { id: 'effects', label: 'Effects', order: 40 }
 } as const

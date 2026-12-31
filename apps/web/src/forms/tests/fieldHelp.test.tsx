@@ -95,7 +95,7 @@ describe('field help in the advanced form', () => {
       await screen.findByText('The lowest spell slot that can cast it. Cantrips use none.')
     ).toBeInTheDocument()
 
-    await user.click(within(rail).getAllByText('Casting').at(-1)!)
+    await user.click(within(rail).getAllByText('School and components').at(-1)!)
     await user.click(
       await screen.findByRole('button', { name: 'About Casting Time' }, { timeout: 10000 })
     )

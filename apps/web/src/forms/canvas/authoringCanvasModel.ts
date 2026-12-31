@@ -1,3 +1,4 @@
+import { repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 import type {
   NodeRuntimeArrayGroupNodeDto,
   NodeRuntimeNodeDto,
@@ -254,6 +255,40 @@ export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: strin
 /** The list every result row of a node draws from, which any one result satisfies. */
 export function sharedResultList(rows: readonly CanvasRow[]): string | undefined {
   return rows.find((row) => row.result?.code !== undefined)?.result?.records.fieldName
+}
+
+/**
+ * The first box holding a record that repeats another of its list, which publication refuses
+ * (ADR 0043), worded for a canvas where records are not numbered.
+ */
+export function findRepeatedRecord(nodes: readonly CanvasNode[], values: Record<string, unknown>) {
+  for (const holder of nodes) {
+    const list = sharedResultList(holder.rows)
+    const records = list === undefined ? undefined : getAuthoringFieldValue(values, list)
+    if (!Array.isArray(records)) continue
+    const [group] = repeatedFixedPaths(
+      records.map((record) => {
+        const fields = isRecord(record) ? record : {}
+        return { ...fields, id: String(fields.id), selectionKind: String(fields.selectionKind) }
+      })
+    )
+    if (!group) continue
+    const [first, repeat] = group.map((index) =>
+      nodes.find((node) => isSameOrInside(node.id, `${list}[${index}]`))
+    )
+    if (!first || !repeat) continue
+    // Shared settings can stand between the box and the row that adds to its case.
+    let top: CanvasNode | undefined = repeat
+    while (top && top.parentId !== holder.id) top = nodes.find((node) => node.id === top!.parentId)
+    const row = holder.rows.find((candidate) => candidate.id === top?.parentRow)
+    if (!row) continue
+    const other = first.title === repeat.title ? `the other ${first.title} box` : first.title
+    return {
+      nodeId: repeat.id,
+      message: `This happens at the same time as ${other}, with the same settings. Change its settings, or remove it and add it again from the + on ${row.label}.`
+    }
+  }
+  return undefined
 }
 
 /** How a row is marked while what it requires has not been added. */

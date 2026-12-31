@@ -29,6 +29,8 @@ export type AuthoringCanvasNodeData = {
   onMoveRow?: (place: NonNullable<CanvasRow['place']>, toIndex: number) => void
   /** Set while the result rows still have nothing between them, which any one of them fills. */
   missingResult?: 'to-fill' | 'failed'
+  /** Why publication would refuse this box as it stands; set once activation was tried. */
+  problem?: string
   fields: ReactNode
   /** Present when the part can be removed. */
   onRemove?: () => void

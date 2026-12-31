@@ -21,6 +21,12 @@ export const TRIGGER = {
 
 export type Trigger = keyof typeof TRIGGER
 
+/** The attacks made with a weapon: the ones an equipment effect names a grip for. */
+export const WEAPON_ATTACK_TRIGGER_CODES = [
+  TRIGGER.MELEE_WEAPON_ATTACK,
+  TRIGGER.RANGED_WEAPON_ATTACK
+] as const satisfies readonly Trigger[]
+
 export type TriggerOption = CoreMeta<Trigger>
 
 export const TRIGGER_REGISTRY: Record<Trigger, TriggerOption> = {

@@ -32,8 +32,6 @@ const OUTCOME_SECTION_NODES = {
     'turnsHostileOnRelease',
     'followUpSaveRepeatRollInfluence',
     'followUpSaveRepeatAttemptGate',
-    'followUpSaveRepeatTriggers',
-    'repeatTiming',
     'repeatable'
   ],
   special: [

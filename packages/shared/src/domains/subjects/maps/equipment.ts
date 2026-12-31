@@ -5,7 +5,8 @@ import {
   EQUIPMENT_GRIP_OPTIONS,
   EQUIPMENT_PROPERTY_REGISTRY,
   MEASUREMENT_UNIT_OPTIONS,
-  PROPERTIES_BY_CATEGORY
+  PROPERTIES_BY_CATEGORY,
+  WEAPON_ATTACK_TRIGGER_CODES
 } from '#core'
 import {
   CHARGE_NODE_MAP,
@@ -136,22 +137,32 @@ const equipmentEffect = buildNodeMap<EquipmentEffectAuthored>()
 
 /**
  * The shared effect editor plus the grip a weapon attack is made with and the requirements that
- * gate when the effect is offered (an off-hand attack after another Light weapon's attack). Node
- * conditions cannot read the child invocation scope (`invocation.triggerCode`), so the grip stays
- * visible and the Equipment schema enforces it on save: required exactly for non-passive weapon
- * attack effects, null otherwise.
+ * gate when the effect is offered (an off-hand attack after another Light weapon's attack). The
+ * grip is required of a non-passive weapon attack; the Equipment schema refuses one elsewhere.
  */
 const EQUIPMENT_EFFECT_NODE_MAP = equipmentEffect.define(
   'equipmentEffect',
-  ({ map, nodes }) => {
+  ({ map, nodes, cond, logic }) => {
+    const local = cond.local()
+    const weaponAttack = logic.and([
+      logic.not(local.field(['invocation', 'kind']).eq('PASSIVE')),
+      logic.or(
+        WEAPON_ATTACK_TRIGGER_CODES.map((code) =>
+          local.field(['invocation', 'triggerCode']).eq(code)
+        )
+      )
+    ])
+
     map
       .merge(EFFECT_NODE_MAP.nodes as NodeMap<EquipmentEffectAuthored>['nodes'])
       .set(
         'grip',
-        nodes.selectSingle(['grip'], 'Weapon attack grip', {
-          kind: 'INLINE_OPTIONS',
-          options: EQUIPMENT_GRIP_OPTIONS
-        })
+        nodes.selectSingle(
+          ['grip'],
+          'Weapon attack grip',
+          { kind: 'INLINE_OPTIONS', options: EQUIPMENT_GRIP_OPTIONS },
+          { requiredIf: weaponAttack }
+        )
       )
       .set(
         'requirements',
