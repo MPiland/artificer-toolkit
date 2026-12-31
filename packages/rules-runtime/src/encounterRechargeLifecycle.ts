@@ -97,7 +97,12 @@ async function resolveCandidate(input: {
   resource: NonNullable<ReturnType<typeof findEncounterFeatureResource>>
 }): Promise<EncounterRechargeCandidate | null> {
   const charge = input.feature.charges
-  if (charge?.resetKind !== 'RECHARGE_ROLL' || charge.rechargeMinimumRoll === undefined) return null
+  if (
+    !charge ||
+    !('resetKind' in charge) ||
+    charge.resetKind !== 'RECHARGE_ROLL' ||
+    charge.rechargeMinimumRoll === undefined
+  ) return null
   if (
     input.resource.maximum === null ||
     input.resource.remaining === null ||

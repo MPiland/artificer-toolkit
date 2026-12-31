@@ -36,7 +36,7 @@ export function stageTurnStartChargeResets<TActor extends EncounterProjectionAct
     left.id.localeCompare(right.id)
   )) {
     const charge = feature.charges
-    if (charge?.resetKind !== 'TURN_START') continue
+    if (!charge || !('resetKind' in charge) || charge.resetKind !== 'TURN_START') continue
     const resource = findEncounterFeatureResource(input.actorRules, owner.id, feature.id)
     if (
       !resource ||
@@ -83,7 +83,9 @@ export function applyStagedTurnStartChargeResets<
     return expected.reduce((actor, reset) => {
       const charge = features.find((feature) => feature.id === reset.ownerFeatureId)?.charges
       if (
-        charge?.resetKind !== 'TURN_START' ||
+        !charge ||
+        !('resetKind' in charge) ||
+        charge.resetKind !== 'TURN_START' ||
         charge.id !== reset.chargeId ||
         featureChargeUsed(actor, reset.ownerFeatureId) !== reset.beforeUsed
       )
