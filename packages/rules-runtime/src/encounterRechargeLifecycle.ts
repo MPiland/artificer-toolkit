@@ -102,7 +102,8 @@ async function resolveCandidate(input: {
     !('resetKind' in charge) ||
     charge.resetKind !== 'RECHARGE_ROLL' ||
     charge.rechargeMinimumRoll === undefined
-  ) return null
+  )
+    return null
   if (
     input.resource.maximum === null ||
     input.resource.remaining === null ||

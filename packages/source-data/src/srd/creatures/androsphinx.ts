@@ -516,7 +516,6 @@ export const androsphinx: CreatureAuthored = {
             'The sphinx casts a spell from its list of prepared spells, using a spell slot as normal.'
         })
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],

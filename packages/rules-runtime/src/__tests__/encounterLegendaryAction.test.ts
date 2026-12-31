@@ -372,6 +372,20 @@ describe('Legendary Action choices offered at the end of a turn', () => {
     }
   })
 
+  it('opens the window for a pool in the Legendary Actions section alone, naming no rule record (D245)', async () => {
+    const { ruleDefinitionIds: _named, ...inSection } = legendaryActions
+    const pool = (actions: typeof srdLegendaryActions) =>
+      offered({
+        actors: [dragon({ creature: legendaryDragonWith(actions) }), wolfActor],
+        outgoingActorId: WOLF_ID
+      })
+
+    expect(inSection.section).toBe('LEGENDARY_ACTION')
+    expect((await pool(inSection)).map(({ ownerActorId }) => ownerActorId)).toEqual([DRAGON_ID])
+    // The same pool and options listed under Actions are not Legendary Actions.
+    expect(await pool({ ...inSection, section: 'ACTION' })).toEqual([])
+  })
+
   it('drops options that cost more than the pool has left', async () => {
     expect(
       await offered({ actors: [dragon({ used: 2 }), wolfActor], outgoingActorId: WOLF_ID })

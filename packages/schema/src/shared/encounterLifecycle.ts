@@ -31,8 +31,6 @@ const legendaryActionDocumentDtoSchema = lazySchema(() =>
       eligibleOutput: ruleGraphPortNameDtoSchema
     }),
     windowStage: z.literal('END_OF_OTHER_ACTOR_TURN'),
-    refreshStage: z.literal('START_OF_TURN'),
-    resourceRecovery: z.literal('FULL'),
     maximumActionsPerWindow: z.literal(1)
   })
 )

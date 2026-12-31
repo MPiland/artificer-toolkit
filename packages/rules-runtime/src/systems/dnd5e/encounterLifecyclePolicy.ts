@@ -128,6 +128,7 @@ function requireDnd5eActorActionAvailability(facts: LegendaryActionEligibilityFa
 export const dnd5eLegendaryActionEligibilityAdapter: LegendaryActionEligibilityAdapter = {
   gameSystemId: DND5E_SYSTEM_ID,
   lifecycleDefinitionFamilyKey: DND5E_ENCOUNTER_LIFECYCLE_DEFINITION_FAMILY_KEY,
+  legendaryActionLifecycleDefinitionId: DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
   requiredCapabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID],
   async evaluate(input) {
     if (
@@ -219,8 +220,6 @@ export function createDnd5eLegendaryActionLifecycleDefinition() {
     gameSystemId: DND5E_SYSTEM_ID,
     eligibilityGraph: { ...exactGraphPin(graph), eligibleOutput: 'eligible' },
     windowStage: 'END_OF_OTHER_ACTOR_TURN',
-    refreshStage: 'START_OF_TURN',
-    resourceRecovery: 'FULL',
     maximumActionsPerWindow: 1
   })
 }

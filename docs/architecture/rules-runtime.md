@@ -4229,7 +4229,10 @@ for a nested save, the selected path for a direct one), and interpretation reduc
 damage the target took. SRD Succubus/Incubus Draining Kiss authors it on both save paths.
 
 **Legendary and Recharge.** Legendary policy lives in `dnd5e-encounter-lifecycle` documents; usage state stays
-with Feature-owned charge identities. A recharge roll and a start-of-turn reset are charge reset kinds, not rule
+with Feature-owned charge identities. A Feature in the `LEGENDARY_ACTION` section is a legendary action pool:
+the section alone switches the window on, under the one lifecycle its System's eligibility adapter names
+(`legendaryActionLifecycleDefinitionId`), and the pool refills through its charge reset, not through the
+lifecycle. A recharge roll and a start-of-turn reset are charge reset kinds, not rule
 records (RULES-9, D245): no Feature names a rule to get them. Recharge runs for the incoming actor in the shared
 turn occurrence. `encounterRechargeLifecycle` offers a roll for each spent Feature charge of the entering
 Creature whose reset is `RECHARGE_ROLL`, and runs the System's one recharge graph

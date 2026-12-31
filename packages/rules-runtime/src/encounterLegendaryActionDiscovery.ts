@@ -37,9 +37,7 @@ export interface EncounterLegendaryActionCandidate extends LegendaryActionEligib
   poolBefore: number
   poolRemaining: number
   lifecycle: LegendaryActionEligibilitySource['lifecycle'] & {
-    resourceRecovery: 'FULL'
     windowStage: 'END_OF_OTHER_ACTOR_TURN'
-    refreshStage: 'START_OF_TURN'
     maximumActionsPerWindow: 1
   }
   eligibilityEvidence: Awaited<
@@ -66,59 +64,57 @@ function requireCreatureSnapshot(actor: EncounterLegendaryActionActor): {
   return { systemId: actor.systemId, features }
 }
 
+/**
+ * The lifecycle a Feature in the Legendary Actions section runs under: the section alone switches
+ * the window on (D245), under the one lifecycle its System publishes. Null for any other Feature,
+ * and in a System without Legendary Action policy.
+ */
 async function resolveLifecycle(input: {
   definitions: CurrentReusableDefinitionSource
   feature: FeatureDto
   gameSystemId: string
 }): Promise<EncounterLegendaryActionCandidate['lifecycle'] | null> {
-  // A System without Legendary Action policy has no lifecycle definitions to match.
-  const lifecycleFamilyKey = legendaryActionEligibilityCapabilityRegistry.find(
-    input.gameSystemId
-  )?.lifecycleDefinitionFamilyKey
-  const matching: EncounterLegendaryActionCandidate['lifecycle'][] = []
-  for (const definitionId of input.feature.ruleDefinitionIds ?? []) {
-    const current = await input.definitions.requireCurrent(definitionId)
-    requireCurrentIntegrity(current)
-    if (current.id !== definitionId || current.gameSystemId !== input.gameSystemId)
-      throw new EncounterConflictError(
-        'Legendary Action lifecycle definition System identity is stale.'
-      )
-    if (current.definitionFamilyKey !== lifecycleFamilyKey) continue
-    const lifecycle = dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.safeParse(
-      current.document
+  const adapter = legendaryActionEligibilityCapabilityRegistry.find(input.gameSystemId)
+  if (!adapter || input.feature.section !== 'LEGENDARY_ACTION') return null
+  const current = await input.definitions.requireCurrent(
+    adapter.legendaryActionLifecycleDefinitionId
+  )
+  requireCurrentIntegrity(current)
+  const lifecycle = dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.safeParse(
+    current.document
+  )
+  if (
+    current.id !== adapter.legendaryActionLifecycleDefinitionId ||
+    current.gameSystemId !== input.gameSystemId ||
+    current.definitionFamilyKey !== adapter.lifecycleDefinitionFamilyKey ||
+    !lifecycle.success ||
+    lifecycle.data.kind !== 'LEGENDARY_ACTION'
+  )
+    throw new EncounterConflictError(
+      'Legendary Action lifecycle definition System identity is stale.'
     )
-    if (!lifecycle.success || lifecycle.data.kind !== 'LEGENDARY_ACTION') continue
-    const graph = await input.definitions.requireCurrent(
-      lifecycle.data.eligibilityGraph.definitionId
-    )
-    requireCurrentIntegrity(graph)
-    if (
-      graph.id !== lifecycle.data.eligibilityGraph.definitionId ||
-      graph.gameSystemId !== input.gameSystemId ||
-      graph.definitionFamilyKey !== 'rules-runtime-graph' ||
-      graph.version !== lifecycle.data.eligibilityGraph.definitionVersion ||
-      graph.checksum !== lifecycle.data.eligibilityGraph.definitionChecksum ||
-      !ruleGraphDefinitionDtoSchema.safeParse(graph.document).success
-    )
-      throw new EncounterConflictError('Legendary Action eligibility graph pin is stale.')
-    matching.push({
-      definitionId: current.id,
-      definitionVersion: current.version,
-      definitionChecksum: current.checksum,
-      eligibilityGraphDefinitionId: graph.id,
-      eligibilityGraphDefinitionVersion: graph.version,
-      eligibilityGraphDefinitionChecksum: graph.checksum,
-      eligibleOutput: lifecycle.data.eligibilityGraph.eligibleOutput,
-      resourceRecovery: lifecycle.data.resourceRecovery,
-      windowStage: lifecycle.data.windowStage,
-      refreshStage: lifecycle.data.refreshStage,
-      maximumActionsPerWindow: lifecycle.data.maximumActionsPerWindow
-    })
+  const graph = await input.definitions.requireCurrent(lifecycle.data.eligibilityGraph.definitionId)
+  requireCurrentIntegrity(graph)
+  if (
+    graph.id !== lifecycle.data.eligibilityGraph.definitionId ||
+    graph.gameSystemId !== input.gameSystemId ||
+    graph.definitionFamilyKey !== 'rules-runtime-graph' ||
+    graph.version !== lifecycle.data.eligibilityGraph.definitionVersion ||
+    graph.checksum !== lifecycle.data.eligibilityGraph.definitionChecksum ||
+    !ruleGraphDefinitionDtoSchema.safeParse(graph.document).success
+  )
+    throw new EncounterConflictError('Legendary Action eligibility graph pin is stale.')
+  return {
+    definitionId: current.id,
+    definitionVersion: current.version,
+    definitionChecksum: current.checksum,
+    eligibilityGraphDefinitionId: graph.id,
+    eligibilityGraphDefinitionVersion: graph.version,
+    eligibilityGraphDefinitionChecksum: graph.checksum,
+    eligibleOutput: lifecycle.data.eligibilityGraph.eligibleOutput,
+    windowStage: lifecycle.data.windowStage,
+    maximumActionsPerWindow: lifecycle.data.maximumActionsPerWindow
   }
-  if (matching.length === 0) return null
-  if (matching.length !== 1)
-    throw new EncounterValidationError('Feature has ambiguous Legendary Action lifecycle bindings.')
-  return matching[0]!
 }
 
 function capabilityCost(

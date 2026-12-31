@@ -74,10 +74,7 @@ export { SRD_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import { manualAdjudicationEffect } from '../srd-effect-builders.js'
 export { manualAdjudicationEffect }
 
-export {
-  DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
-  DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID
-} from '@artificer-toolkit/schema/shared/encounterLifecycle'
+export { DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 
 const SRD_RECHARGE_CHARGE_NAMESPACE = '2b7463a4-0980-4e55-8f3d-1b5704d06856'
 

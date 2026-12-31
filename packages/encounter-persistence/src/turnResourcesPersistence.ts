@@ -24,7 +24,10 @@ import {
   withFeatureChargeUsed
 } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { actionEconomyCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
-import { rechargeRollCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformEncounterPolicy'
+import {
+  legendaryActionEligibilityCapabilityRegistry,
+  rechargeRollCapabilityRegistry
+} from '@artificer-toolkit/rules-runtime/platformEncounterPolicy'
 import { applyStagedTurnStartChargeResets } from '@artificer-toolkit/rules-runtime/encounterTurnStartChargeReset'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
@@ -358,7 +361,9 @@ export async function persistEncounterTurnResources(
       resource.afterRemaining !== charge.amount - resource.afterUsed ||
       resource.cost !== option.featureCost ||
       resource.afterUsed > charge.amount ||
-      !feature.ruleDefinitionIds?.includes(option.lifecycle.definitionId)
+      feature.section !== 'LEGENDARY_ACTION' ||
+      legendaryActionEligibilityCapabilityRegistry.find(state.gameSystemId)
+        ?.legendaryActionLifecycleDefinitionId !== option.lifecycle.definitionId
     )
       throw new Error('Live Session Legendary Action resource is stale.')
     const lifecycle = await currentDefinition(option.lifecycle.definitionId)
@@ -601,6 +606,7 @@ export async function persistEncounterTurnResources(
       if (
         !feature ||
         !charge ||
+        !('resetKind' in charge) ||
         charge.resetKind !== 'RECHARGE_ROLL' ||
         charge.rechargeMinimumRoll !== candidate.policy.minimumRoll ||
         checksumRuleDocument(feature) !== candidate.featureVersionChecksum ||

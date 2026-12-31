@@ -469,6 +469,7 @@ describe('casting times stored in rounds (RULES-8)', () => {
 
 describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
   const RECHARGE_5 = '00000000-0000-4000-8000-0000000000e8'
+  const LEGENDARY_ACTIONS = '00000000-0000-4000-8000-0000000000e2'
   const charges = { id: 'c', limitKind: 'FIXED_AMOUNT', scalingKind: 'NONE', amount: 1 }
   const creatures = jsonValueSchema.parse(
     JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
@@ -479,7 +480,11 @@ describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
     ...creature,
     features: creature.features?.map((feature) => {
       if (feature.charges?.resetKind === 'TURN_START')
-        return { ...feature, charges: { ...feature.charges, resetKind: 'MANUAL' } }
+        return {
+          ...feature,
+          ruleDefinitionIds: [LEGENDARY_ACTIONS],
+          charges: { ...feature.charges, resetKind: 'MANUAL' }
+        }
       if (feature.charges?.resetKind !== 'RECHARGE_ROLL') return feature
       const { rechargeMinimumRoll, ...former } = feature.charges
       return {
@@ -549,11 +554,9 @@ describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
     ).toThrow('A recharge rule needs exactly one roll and uses of its own to restore.')
   })
 
-  it('leaves a legendary action pool that states another reset as stored', () => {
-    const kept = {
-      ruleDefinitionIds: ['00000000-0000-4000-8000-0000000000e2'],
-      charges: { ...charges, resetKind: 'LONG_REST' }
-    }
-    expect(convertPathResults(kept)).toEqual(kept)
+  it('keeps the reset a legendary action pool states when it is not the one its rule applied', () => {
+    const pool = { section: 'LEGENDARY_ACTION', charges: { ...charges, resetKind: 'LONG_REST' } }
+    expect(convertPathResults({ ...pool, ruleDefinitionIds: [LEGENDARY_ACTIONS] })).toEqual(pool)
+    expect(convertPathResults(pool)).toEqual(pool)
   })
 })

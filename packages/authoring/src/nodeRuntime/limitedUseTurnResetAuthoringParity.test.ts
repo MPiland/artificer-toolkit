@@ -5,15 +5,20 @@ import {
   executeEncounterRechargeCandidate
 } from '@artificer-toolkit/rules-runtime/encounterRechargeLifecycle'
 import { featureChargeUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
+import { discoverTurnLegendaryWindows } from '@artificer-toolkit/rules-runtime/encounterTurnLegendaryDiscovery'
 import { stageTurnStartChargeResets } from '@artificer-toolkit/rules-runtime/encounterTurnStartChargeReset'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
 import {
   createSrdRulesRuntime,
+  installedSrdCreature,
   srdActorRules,
   srdCreatureActor,
-  srdDefinitions
+  srdCreatureTarget,
+  srdDefinitions,
+  srdEncounterState
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
+import { systemAuthoredDtoSchema } from '@artificer-toolkit/schema/vocabulary/system'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
@@ -35,6 +40,7 @@ const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 const ACTOR_ID = '00000000-0000-4000-8000-00000000c001'
 const CHARGE_ID = '00000000-0000-4000-8000-00000000c002'
 const OCCURRENCE_ID = '00000000-0000-4000-8000-00000000c003'
+const OTHER_ACTOR_ID = '00000000-0000-4000-8000-00000000c004'
 
 function normalize(creature: CreatureAuthored) {
   return normalizeNodeRuntimeValues(reader, {
@@ -91,7 +97,7 @@ describe('turn resets authored on a Feature’s uses (RULES-9.T1, D245)', () => 
     const result = await normalize(creature)
     expect(result.clearedPaths).toEqual([])
     expect(getValueAtPath(result.values, ['features'])).toEqual(creature.features)
-    expect(JSON.stringify(creature.features)).not.toMatch(/0000000000e[68a]"/)
+    expect(JSON.stringify(creature.features)).not.toMatch(/0000000000e[268a]"/)
   })
 
   it.each([
@@ -159,6 +165,55 @@ describe('turn resets authored on a Feature’s uses (RULES-9.T1, D245)', () => 
         encounterActors: actors,
         actorRules: srdActorRules(actors),
         definitions: srdDefinitions
+      })
+    ).toEqual([])
+  })
+
+  it('opens a legendary action window for a pool authored in the Legendary Actions section (RULES-9.T2)', async () => {
+    // The pool as an author states it: a section, uses that reset at the start of the turn, options.
+    // As the installed System stores the stat block, so the Run can read its defenses.
+    const owner = await authored({
+      ...installedSrdCreature(adultBlackDragon),
+      label: 'Homebrew Wyrm'
+    })
+    const pool = owner.features?.find(({ section }) => section === 'LEGENDARY_ACTION')
+    if (!pool) throw new Error('The dragon must author a Legendary Actions pool.')
+    expect(pool).not.toHaveProperty('ruleDefinitionIds')
+    const windows = (creature: CreatureAuthored) => {
+      const actors = [
+        srdCreatureActor({ id: ACTOR_ID, creature }),
+        srdCreatureActor({ id: OTHER_ACTOR_ID, creature: installedSrdCreature(wolf) })
+      ]
+      return discoverTurnLegendaryWindows({
+        spells: new Map(),
+        state: srdEncounterState({ actors, currentActorId: OTHER_ACTOR_ID }),
+        tokenBoundActorIds: new Set(),
+        occurrenceId: OCCURRENCE_ID,
+        outgoingActorId: OTHER_ACTOR_ID,
+        actors,
+        deadCharacterIds: new Set(),
+        loadTargets: async (actorIds) =>
+          new Map(
+            actors
+              .filter((actor) => actorIds.includes(actor.id))
+              .map((actor) => [actor.id, srdCreatureTarget(actor)])
+          ),
+        loadSystem: async () => systemAuthoredDtoSchema.parse(srdSystemRecord),
+        definitions: srdDefinitions,
+        createRuntime: async () => createSrdRulesRuntime()
+      })
+    }
+
+    const [window] = await windows(owner)
+    expect(window?.choice.ownerActorId).toBe(ACTOR_ID)
+    expect(window?.choice.options.length).toBeGreaterThan(0)
+    // Listed under Actions, the same Feature opens no window.
+    expect(
+      await windows({
+        ...owner,
+        features: owner.features?.map((feature) =>
+          feature.id === pool.id ? { ...feature, section: 'ACTION' as const } : feature
+        )
       })
     ).toEqual([])
   })

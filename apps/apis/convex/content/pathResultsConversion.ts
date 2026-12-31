@@ -283,8 +283,9 @@ const RETIRED_RECHARGE_RULE_ROLLS: Record<string, number> = {
 /**
  * `value` with every Feature's turn reset stated on its own uses (D245). A Feature that named a
  * recharge rule record states a Recharge roll reset and the roll instead, and no longer names the
- * record; a legendary action pool states the Start of turn reset its rule record applied. A recharge
- * rule on a Feature with no uses of its own cannot be mapped and throws, so the migration reports it.
+ * record; a Feature that named the legendary action rule record no longer names it, since its section
+ * says so, and its pool states the Start of turn reset that record applied. A recharge rule on a
+ * Feature with no uses of its own cannot be mapped and throws, so the migration reports it.
  */
 function withChargeTurnResets(value: JsonValue): JsonValue {
   if (Array.isArray(value)) return value.map(withChargeTurnResets)
@@ -292,9 +293,16 @@ function withChargeTurnResets(value: JsonValue): JsonValue {
   const result = Object.fromEntries(
     Object.entries(value).map(([key, child]) => [key, withChargeTurnResets(child)])
   )
-  const ruleIds = result.ruleDefinitionIds
+  const { ruleDefinitionIds: ruleIds, ...rest } = result
   if (!Array.isArray(ruleIds)) return result
   const charges = isRecord(result.charges) ? result.charges : undefined
+  const kept = ruleIds.filter(
+    (id) =>
+      !(typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS) &&
+      id !== DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID
+  )
+  if (kept.length === ruleIds.length) return result
+  const named = kept.length > 0 ? { ruleDefinitionIds: kept } : {}
   const rolls = ruleIds.flatMap((id) =>
     typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS
       ? [RETIRED_RECHARGE_RULE_ROLLS[id]!]
@@ -303,20 +311,15 @@ function withChargeTurnResets(value: JsonValue): JsonValue {
   if (rolls.length > 0) {
     if (rolls.length > 1 || typeof charges?.resetKind !== 'string')
       throw new Error('A recharge rule needs exactly one roll and uses of its own to restore.')
-    const kept = ruleIds.filter(
-      (id) => !(typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS)
-    )
-    const { ruleDefinitionIds: _named, ...rest } = result
     return {
       ...rest,
-      ...(kept.length > 0 ? { ruleDefinitionIds: kept } : {}),
+      ...named,
       charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: rolls[0]! }
     }
   }
-  return ruleIds.includes(DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID) &&
-    charges?.resetKind === 'MANUAL'
-    ? { ...result, charges: { ...charges, resetKind: 'TURN_START' } }
-    : result
+  return charges?.resetKind === 'MANUAL'
+    ? { ...rest, ...named, charges: { ...charges, resetKind: 'TURN_START' } }
+    : { ...rest, ...named }
 }
 
 /** The shape every store's paths, casting times and turn resets take, authored or compiled. */

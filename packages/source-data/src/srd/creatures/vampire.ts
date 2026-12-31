@@ -600,7 +600,6 @@ export const vampire: CreatureAuthored = {
           actionReference: { featureId: S.featureId(277, 14), chargeCost: 2 }
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:

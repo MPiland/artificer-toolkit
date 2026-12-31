@@ -279,7 +279,7 @@ async function setup(
   if (!sourceFeature?.charges) throw new Error('Missing fixed-charge Feature fixture.')
   const legendaryFeature = {
     ...sourceFeature,
-    ruleDefinitionIds: fixedCharges ? [lifecycle.id] : [],
+    section: fixedCharges ? ('LEGENDARY_ACTION' as const) : sourceFeature.section,
     charges: fixedCharges
       ? { ...sourceFeature.charges, resetKind: 'TURN_START' as const, amount: 3 }
       : undefined,

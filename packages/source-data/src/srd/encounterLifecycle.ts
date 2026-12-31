@@ -118,8 +118,6 @@ const legendaryActionLifecycle = dnd5eEncounterLifecycleReusableDefinitionDocume
     eligibleOutput: 'eligible'
   },
   windowStage: 'END_OF_OTHER_ACTOR_TURN',
-  refreshStage: 'START_OF_TURN',
-  resourceRecovery: 'FULL',
   maximumActionsPerWindow: 1
 })
 
