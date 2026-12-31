@@ -13,7 +13,9 @@ import {
   CREATURE_RELATIONSHIP_KIND_REGISTRY,
   EQUIPMENT_PROPERTY_REGISTRY,
   FEATURE_ATTRIBUTE,
+  formatCastingTime,
   formatLengthMeasurement,
+  isLongCastingTime,
   MEASUREMENT_UNIT_REGISTRY,
   VEHICLE_CATEGORY_REGISTRY,
   type LengthUnitCode,
@@ -528,26 +530,10 @@ function buildActiveSpellGroups(params: {
         )
         const displayName = source.customName ?? spell.label
         const primaryEffect = getSpellPrimaryEffect(projectedMechanics, castLevel)
-        const activation = projectedMechanics
-          .map((mechanic) => mechanic.activation)
-          .find((candidate) => candidate?.kind.trim())
-        const activationType: 'ACTION' | 'BONUS_ACTION' | 'REACTION' | 'FREE' | undefined =
-          activation?.kind === 'ACTION'
-            ? 'ACTION'
-            : activation?.kind === 'BONUS_ACTION'
-              ? 'BONUS_ACTION'
-              : activation?.kind === 'REACTION'
-                ? 'REACTION'
-                : activation?.kind === 'FREE'
-                  ? 'FREE'
-                  : undefined
-        const activationKindLabel = activation ? formatCodeLabel(activation.kind) : undefined
-        const activationLabel =
-          activation && activationKindLabel
-            ? activation.amount === 1
-              ? activationKindLabel
-              : `${activation.amount} ${activationKindLabel.toLowerCase()}s`
-            : undefined
+        const castingTime = spell.castingTime
+        // Minutes and hours are no kind of turn action, so such a spell answers to none of the filters.
+        const activationType =
+          castingTime && !isLongCastingTime(castingTime.unit) ? castingTime.unit : undefined
         const rangeLabel = projectedMechanics
           .map((mechanic) => mechanic.rangeLabel?.trim())
           .find((candidate): candidate is string => Boolean(candidate))
@@ -579,7 +565,7 @@ function buildActiveSpellGroups(params: {
           sourceLabel: source.label,
           castLevel,
           ...(activationType ? { activationType } : {}),
-          ...(activationLabel ? { activationLabel } : {}),
+          ...(castingTime ? { activationLabel: formatCastingTime(castingTime) } : {}),
           ...(rangeLabel ? { rangeLabel } : {}),
           ...(hitOrDcLabel ? { hitOrDcLabel } : {}),
           ...(primaryEffect ? { primaryEffect } : {}),
