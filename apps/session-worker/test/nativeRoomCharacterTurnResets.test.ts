@@ -250,11 +250,11 @@ describe('a Character’s Sheet changed while its turn start waits on a roll (RU
       JSON.stringify({ type: 'SUBSCRIBE_CHARACTER_SHEET', characterId: CHARACTER_ID })
     )
     const featurePool = await vi.waitFor(() => {
-      const sheet = player.messages.findLast((message) => message.type === 'CHARACTER_SHEET')
-      const pool =
-        sheet?.type === 'CHARACTER_SHEET'
-          ? sheet.sheet.resources.items.find(({ label }) => label === stoneSkin.label)
-          : undefined
+      const pool = player.messages
+        .flatMap((message) =>
+          message.type === 'CHARACTER_SHEET' ? message.sheet.resources.items : []
+        )
+        .find(({ label }) => label === stoneSkin.label)
       if (!pool) throw new Error('The Sheet does not list the feature’s pool yet.')
       return pool
     })
