@@ -3549,10 +3549,10 @@ export declare const api: {
               attributes?: Array<
                 "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
               >;
-              castingTime?: {
-                amount: number;
-                unit: "ROUND" | "MINUTE" | "HOUR";
-              };
+              castingTime?:
+                | { unit: "ACTION" | "BONUS_ACTION" }
+                | { reactionText?: string; unit: "REACTION" }
+                | { amount: number; unit: "MINUTE" | "HOUR" };
               components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
               description?: string;
               id: string;
@@ -9407,7 +9407,8 @@ export declare const api: {
           page: Array<{
             activeUpdatedAt: string;
             castingTimeAmount?: number;
-            castingTimeUnit?: "ROUND" | "MINUTE" | "HOUR";
+            castingTimeUnit?:
+              "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
             category?: string;
             classIds?: Array<string>;
             classLabels?: Array<string>;
@@ -11055,7 +11056,8 @@ export declare const api: {
           page: Array<{
             activeUpdatedAt: string;
             castingTimeAmount?: number;
-            castingTimeUnit?: "ROUND" | "MINUTE" | "HOUR";
+            castingTimeUnit?:
+              "ACTION" | "BONUS_ACTION" | "REACTION" | "MINUTE" | "HOUR";
             category?: string;
             classIds?: Array<string>;
             classLabels?: Array<string>;
@@ -18604,10 +18606,10 @@ export declare const api: {
               attributes?: Array<
                 "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
               >;
-              castingTime?: {
-                amount: number;
-                unit: "ROUND" | "MINUTE" | "HOUR";
-              };
+              castingTime?:
+                | { unit: "ACTION" | "BONUS_ACTION" }
+                | { reactionText?: string; unit: "REACTION" }
+                | { amount: number; unit: "MINUTE" | "HOUR" };
               components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
               description?: string;
               id: string;
@@ -20929,10 +20931,10 @@ export declare const api: {
                   attributes?: Array<
                     "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
                   >;
-                  castingTime?: {
-                    amount: number;
-                    unit: "ROUND" | "MINUTE" | "HOUR";
-                  };
+                  castingTime?:
+                    | { unit: "ACTION" | "BONUS_ACTION" }
+                    | { reactionText?: string; unit: "REACTION" }
+                    | { amount: number; unit: "MINUTE" | "HOUR" };
                   components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
                   description?: string;
                   id: string;
@@ -21403,10 +21405,10 @@ export declare const api: {
                   attributes?: Array<
                     "CONCENTRATION" | "RITUAL" | "ADDS_TO_WEAPON_ATTACK"
                   >;
-                  castingTime?: {
-                    amount: number;
-                    unit: "ROUND" | "MINUTE" | "HOUR";
-                  };
+                  castingTime?:
+                    | { unit: "ACTION" | "BONUS_ACTION" }
+                    | { reactionText?: string; unit: "REACTION" }
+                    | { amount: number; unit: "MINUTE" | "HOUR" };
                   components?: Array<"VERBAL" | "SOMATIC" | "MATERIAL">;
                   description?: string;
                   id: string;
@@ -309626,6 +309628,18 @@ export declare const internal: {
         "internal",
         { cursor: string | null; store: number; write: boolean },
         {
+          castingTimes: Array<{
+            castingTime: string;
+            id: string;
+            label: string;
+            reason:
+              | "CASTING_EFFECT"
+              | "NO_CASTING_EFFECT"
+              | "FREE_CASTING_EFFECT"
+              | "SEVERAL_ROUNDS";
+            rounds: number;
+            table: string;
+          }>;
           converted: number;
           current: number;
           cursor: string | null;
@@ -309638,6 +309652,19 @@ export declare const internal: {
         "internal",
         { dryRun: boolean },
         {
+          castingTimeCount: number;
+          castingTimes: Array<{
+            castingTime: string;
+            id: string;
+            label: string;
+            reason:
+              | "CASTING_EFFECT"
+              | "NO_CASTING_EFFECT"
+              | "FREE_CASTING_EFFECT"
+              | "SEVERAL_ROUNDS";
+            rounds: number;
+            table: string;
+          }>;
           refusalCount: number;
           refusals: Array<{ id: string; reason: string; table: string }>;
           stores: Array<{
