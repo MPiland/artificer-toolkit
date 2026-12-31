@@ -19,14 +19,22 @@ export const isTextEntry = (element: unknown) =>
  * the same turn, everything written inside `group`, or a run of typing in one field.
  */
 export function useCanvasHistory(form: HistoryForm) {
-  const history = useRef({
-    past: [] as Values[],
-    future: [] as Values[],
+  const history = useRef<{
+    past: Values[]
+    future: Values[]
+    present: Values
+    isStepOpen: boolean
+    isSilent: boolean
+    groups: number
+    typedAt: string | undefined
+  }>({
+    past: [],
+    future: [],
     present: form.state.values,
     isStepOpen: false,
     isSilent: false,
     groups: 0,
-    typedAt: undefined as string | undefined
+    typedAt: undefined
   }).current
   const [sizes, setSizes] = useState({ past: 0, future: 0 })
   const report = () => setSizes({ past: history.past.length, future: history.future.length })
@@ -108,15 +116,21 @@ function findChange(
   path = ''
 ): string | typeof SEVERAL | undefined {
   if (before === after) return undefined
-  const isList = Array.isArray(before) && Array.isArray(after)
-  if (!isList && !(isRecord(before) && isRecord(after))) return path
-  if (isList && before.length !== after.length) return SEVERAL
+  let pairs: [key: string, before: unknown, after: unknown][]
+  if (Array.isArray(before) && Array.isArray(after)) {
+    if (before.length !== after.length) return SEVERAL
+    pairs = before.map((item, index) => [String(index), item, after[index]])
+  } else if (isRecord(before) && isRecord(after))
+    pairs = [...new Set([...Object.keys(before), ...Object.keys(after)])].map((key) => [
+      key,
+      before[key],
+      after[key]
+    ])
+  else return path
 
-  const held = before as Record<string, unknown>
-  const next = after as Record<string, unknown>
   let found: string | typeof SEVERAL | undefined
-  for (const key of new Set([...Object.keys(held), ...Object.keys(next)])) {
-    const change = findChange(held[key], next[key], path ? `${path}.${key}` : key)
+  for (const [key, held, next] of pairs) {
+    const change = findChange(held, next, path ? `${path}.${key}` : key)
     if (change === undefined) continue
     if (found !== undefined || change === SEVERAL) return SEVERAL
     found = change

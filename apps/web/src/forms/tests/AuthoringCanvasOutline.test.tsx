@@ -136,11 +136,8 @@ describe('the canvas on a phone', () => {
   })
 
   it('reaches an empty field in a closed branch on a failed Activate', async () => {
-    const fire = fireball.effects.flatMap(
-      (effect) => JSON.stringify(effect).match(/"damageTypeId":"[^"]+"/) ?? []
-    )[0]
     const unset: Record<string, unknown> = JSON.parse(
-      JSON.stringify(fireball).replace(fire!, '"damageTypeId":""')
+      JSON.stringify(fireball).replace(/"damageTypeId":"[^"]+"/, '"damageTypeId":""')
     )
     const { user, outline, titles } = await openOnPhone(unset)
     await user.click(
