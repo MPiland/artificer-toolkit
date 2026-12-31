@@ -8,15 +8,22 @@ import { summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
 import { getAuthoringFieldValue } from '../utils/pathUtils'
 
 describe('Authoring canvas summaries', () => {
-  const dragon = async () => {
-    const values = structuredClone(adultBlackDragon) as unknown as Record<string, unknown>
+  const dragon = async (change?: (creature: typeof adultBlackDragon) => void) => {
+    const creature = structuredClone(adultBlackDragon)
+    change?.(creature)
+    const values = creature as unknown as Record<string, unknown>
     const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values })
     return { model, values }
   }
 
   /** How the field `key` of the record at `at` reads back. */
-  const read = async (mapId: string, at: string, key: string) => {
-    const { model, values } = await dragon()
+  const read = async (
+    mapId: string,
+    at: string,
+    key: string,
+    change?: (creature: typeof adultBlackDragon) => void
+  ) => {
+    const { model, values } = await dragon(change)
     const scope = getResolvedAuthoringScope(model, mapId, at || undefined)
     const node = getScopeNodes(scope).find((candidate) => candidate.path.join('.') === key)!
     const fieldName = at ? `${at}.${key}` : key
@@ -45,6 +52,39 @@ describe('Authoring canvas summaries', () => {
     expect(await read('creatureFeature', `features[${legendary}]`, 'charges')).toBe(
       '3 uses, Long Rest reset'
     )
+  })
+
+  it("passes over a group's line that would leave a set value unsaid", async () => {
+    const legendary = adultBlackDragon.features.findIndex((feature) =>
+      feature.label.startsWith('Legendary Resistance')
+    )
+    const charges = `features[${legendary}]`
+    expect(
+      await read('creatureFeature', charges, 'charges', (creature) => {
+        Object.assign(creature.features[legendary]!.charges!, {
+          bonuses: [{ id: crypto.randomUUID(), order: 1, bonusKind: 'PROFICIENCY_BONUS' }]
+        })
+      })
+    ).toBe('Reset kind: Long Rest, Limit kind: Fixed amount, 1 bonus, No Scaling, Amount: 3')
+
+    const ranged = adultBlackDragon.features.findIndex((feature) =>
+      feature.effects?.some((effect) => effect.invocation && 'range' in effect.invocation)
+    )
+    const effect = adultBlackDragon.features[ranged]!.effects!.findIndex(
+      (candidate) => candidate.invocation && 'range' in candidate.invocation
+    )
+    const invocation = `features[${ranged}].effects[${effect}].invocation`
+    const withRange = (more: object) => (creature: typeof adultBlackDragon) => {
+      const held = creature.features[ranged]!.effects![effect]!.invocation
+      if (held && 'range' in held) Object.assign(held.range!, more)
+    }
+    expect(await read('invocation', invocation, 'range')).toBe('10 ft')
+    expect(await read('invocation', invocation, 'range', withRange({ longAmount: 30 }))).toBe(
+      '10/30 ft'
+    )
+    expect(
+      await read('invocation', invocation, 'range', withRange({ longAmount: 30, closeAmount: 5 }))
+    ).toBe('Distance 10 30 5 ft')
   })
 
   it('names a row by the line its map writes, with a unit short after its amount', async () => {

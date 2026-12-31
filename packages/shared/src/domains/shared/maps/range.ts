@@ -12,8 +12,11 @@ const RANGE_SCALING_NODE_MAP = createBreakpointScalingNodeMap(
   MEASUREMENT_NODE_MAP
 )
 
-/** A measured range reads as its length; any other kind has only its name to read. */
-const RANGE_SUMMARY = { summaryPattern: '{amount} {unit}' }
+/**
+ * A measured range reads as its length, with its long range after a stroke: "80/320 ft". Any other
+ * kind has only its name to read.
+ */
+const RANGE_SUMMARY = { summaryPattern: '[{rangeKind!DISTANCE} ]{amount}[/{longAmount}] {unit}' }
 
 /**
  * An attack or effect range also carries a long range, a close range and level scaling; a sense

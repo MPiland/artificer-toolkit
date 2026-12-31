@@ -58,7 +58,14 @@ export function summarizeAuthoringValue(
 
   const entries = summarizeEntries(node.childMapId, value, fieldName, model)
   const written = node.authoring?.summaryPattern
-  const read = written && fillSummaryPattern(written, entries)
+  // The line is passed over where it would leave a set value unsaid.
+  const read =
+    written &&
+    fillSummaryPattern(
+      written,
+      entries,
+      entries.filter(({ node: entry }) => !(entry.kind === 'INPUT' && entry.authoring.quiet))
+    )
   if (read) return read
   // Values that each have a short name read by it: "STR 23, DEX 14".
   const named = entries.map(({ node: entry, text }) =>
