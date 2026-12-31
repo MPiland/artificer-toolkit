@@ -65,7 +65,16 @@ describe('Authoring canvas summaries', () => {
           bonuses: [{ id: crypto.randomUUID(), order: 1, bonusKind: 'PROFICIENCY_BONUS' }]
         })
       })
-    ).toBe('Reset kind: Long Rest, Limit kind: Fixed amount, 1 bonus, No Scaling, Amount: 3')
+    ).toBe('3 uses + 1 bonus, Long Rest reset')
+    // Amounts by level are not in the line, so the line is passed over.
+    expect(
+      await read('creatureFeature', charges, 'charges', (creature) => {
+        Object.assign(creature.features[legendary]!.charges!, {
+          scalingKind: 'PER_LEVEL',
+          levels: [{ id: crypto.randomUUID(), level: 5, amount: 4 }]
+        })
+      })
+    ).toBe('Reset kind: Long Rest, Limit kind: Fixed amount, Scaling: Scales by Level, 1 level')
 
     const ranged = adultBlackDragon.features.findIndex((feature) =>
       feature.effects?.some((effect) => effect.invocation && 'range' in effect.invocation)
@@ -84,7 +93,16 @@ describe('Authoring canvas summaries', () => {
     )
     expect(
       await read('invocation', invocation, 'range', withRange({ longAmount: 30, closeAmount: 5 }))
-    ).toBe('Distance 10 30 5 ft')
+    ).toBe('10/30 ft, close 5 ft')
+    // Scaling is set and not in the line, so the line is passed over.
+    expect(
+      await read(
+        'invocation',
+        invocation,
+        'range',
+        withRange({ scaling: { scalingKind: 'BREAKPOINTS' } })
+      )
+    ).toBe('Range kind: Distance, Amount: 10, Unit: ft, Breakpoints')
   })
 
   it('names a row by the line its map writes, with a unit short after its amount', async () => {
