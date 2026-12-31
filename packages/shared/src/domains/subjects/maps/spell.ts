@@ -70,26 +70,38 @@ const spellInvocation = buildNodeMap<SpellEffectAuthored['invocation']>()
 const spellEffect = buildNodeMap<SpellEffectAuthored>()
 
 /** The shared invocation editor, whose "Action used" a spell's casting effect leaves blank (D243). */
-const SPELL_INVOCATION_NODE_MAP = spellInvocation.define('spellInvocation', ({ map }) => {
-  const { activation, ...rest } = INVOCATION_NODE_MAP.nodes as NodeMap<
+const SPELL_INVOCATION_NODE_MAP = spellInvocation.define('spellInvocation', ({ map, cond }) => {
+  const { activation, savingThrow, ...rest } = INVOCATION_NODE_MAP.nodes as NodeMap<
     SpellEffectAuthored['invocation']
   >['nodes']
-  if (!activation) throw new Error('The invocation map has no activation node.')
-  map.merge(rest).set('activation', {
-    ...activation,
-    requiredIf: undefined,
-    description:
-      "Leave blank when this happens as the spell is cast: it then takes the spell's casting time. Set it only for something the caster does on a later turn."
-  })
+  if (!activation || !savingThrow)
+    throw new Error('The invocation map has no activation or saving throw node.')
+  map
+    .merge(rest)
+    .set('activation', {
+      ...activation,
+      requiredIf: undefined,
+      description:
+        "Leave blank when this happens as the spell is cast: it then takes the spell's casting time. Set it only for something the caster does on a later turn."
+    })
+    .set('savingThrow', {
+      ...savingThrow,
+      requiredIf: cond.local().field(['triggerCode']).eq('SAVING_THROW')
+    })
 })
 
 const SPELL_EFFECT_NODE_MAP = spellEffect.define(
   'spellEffect',
   ({ map }) => {
-    const { invocation, ...rest } = EFFECT_NODE_MAP.nodes as NodeMap<SpellEffectAuthored>['nodes']
-    if (invocation?.kind !== 'GROUP' || invocation.groupKind !== 'OBJECT')
-      throw new Error('The effect map has no invocation group.')
-    map.merge(rest).set('invocation', { ...invocation, nodes: () => SPELL_INVOCATION_NODE_MAP })
+    const { invocation, paths, ...rest } =
+      EFFECT_NODE_MAP.nodes as NodeMap<SpellEffectAuthored>['nodes']
+    if (invocation?.kind !== 'GROUP' || invocation.groupKind !== 'OBJECT' || !paths)
+      throw new Error('The effect map has no invocation group or outcome paths.')
+    map
+      .merge(rest)
+      .set('invocation', { ...invocation, nodes: () => SPELL_INVOCATION_NODE_MAP })
+      // Every spell Effect has at least one outcome path.
+      .set('paths', { ...paths, requiredIf: true })
   },
   EFFECT_NODE_MAP.authoring
 )

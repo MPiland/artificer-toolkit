@@ -31,7 +31,7 @@ const POISONED = srdSystemRecord.conditionTypes.find(({ code }) => code === 'POI
 /** Lesser Restoration's END_EFFECTS followed by Longstrider's hour-long speed grant. */
 const restoreAndQuicken: SpellAuthored = (() => {
   const spell = structuredClone(lesserRestoration)
-  const effect = spellEffectsAsCast(spell)[0]
+  const effect = spell.effects?.[0]
   const path = effect?.paths?.[0]
   const grantPath = spellEffectsAsCast(longstrider)[0]?.paths?.[0]
   if (path?.selectionKind !== 'FIXED' || grantPath?.selectionKind !== 'FIXED')

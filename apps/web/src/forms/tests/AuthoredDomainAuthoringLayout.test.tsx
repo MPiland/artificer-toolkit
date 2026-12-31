@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { notifications } from '@mantine/notifications'
 import {
   nodeRuntimeNormalizeValuesRequestDtoSchema,
   nodeRuntimeResolveRequestDtoSchema
@@ -142,6 +143,11 @@ beforeEach(() => {
       isError: false,
       isPending: false
     }))
+})
+
+// The notification list is shared and shows a few at a time, so one test's saves must not queue ahead of the next test's.
+afterEach(() => {
+  notifications.clean()
 })
 
 describe('non-character authored domain layout coverage', () => {
