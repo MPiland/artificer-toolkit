@@ -481,7 +481,7 @@ describe('one damage defense list (D245)', () => {
   }))
   const typeId = (code: string) => damageTypes.find((type) => type.code === code)!.id
   const text = { damageTypes, systemId: srdSystemRecord.id }
-  const unlabelled = {
+  const unlabelled: Record<string, JsonValue> = {
     damageVulnerabilities: ['radiant while in shadow', 'COLD'],
     damageResistances: [typeId('FIRE'), 'Fire', ' acid '],
     damageImmunities: ['poison', 'nonmagical weapon damage'],

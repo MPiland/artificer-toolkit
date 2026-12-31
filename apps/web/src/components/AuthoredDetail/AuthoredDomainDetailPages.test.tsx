@@ -1,5 +1,6 @@
 import { werewolf } from '@artificer-toolkit/source-data/srd/creatures/werewolf.js'
 import { SRD_SYSTEM_ID, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { screen, within } from '@testing-library/react'
 import { beforeEach, vi } from 'vitest'
 import { getFunctionName } from 'convex/server'
@@ -714,7 +715,7 @@ describe('authored domain detail pages', () => {
         draft={null}
         response={{
           ...brassDragonResponse,
-          item: { ...brassDragonResponse.item, ...werewolf },
+          item: { ...brassDragonResponse.item, ...creatureAuthoredDtoSchema.parse(werewolf) },
           meta: {
             ...brassDragonResponse.meta,
             damageTypes: srdSystemRecord.damageTypes.map(({ id, label }) => ({ value: id, label }))

@@ -17,6 +17,8 @@ describe('authored preview factories', () => {
   it('previews a creature defense limited to some attacks', () => {
     const model = createAuthoredPreviewModel({
       domain: 'creature',
+      label: 'Werewolf',
+      statusLabel: 'Draft',
       system: srdSystemRecord,
       values: { ...werewolf }
     })

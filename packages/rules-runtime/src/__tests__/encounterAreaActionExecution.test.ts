@@ -16,6 +16,7 @@ import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 import { characterMechanicsApplicationDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { isDamageRollWindow } from '@artificer-toolkit/schema/shared/ruleExecutionDamageRollWindow'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
+import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { SpatialSceneToken } from '@artificer-toolkit/shared/vtt'
 
 import { DND5E_SAVE_DAMAGE_MULTIPLIER_FACT_KEYS } from '../systems/dnd5e/effectActionContracts.js'

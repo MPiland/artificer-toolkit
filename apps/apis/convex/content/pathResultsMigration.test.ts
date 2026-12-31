@@ -381,8 +381,14 @@ describe('the path-results migration', () => {
     // The first store is the drafts: a run that wrote them and then stopped.
     let cursor: string | null = null
     do {
-      cursor = (await t.mutation(pathResultsMigrationPage, { store: 0, cursor, write: true }))
-        .cursor
+      cursor = (
+        await t.mutation(pathResultsMigrationPage, {
+          store: 0,
+          cursor,
+          write: true,
+          damageTypes: []
+        })
+      ).cursor
     } while (cursor !== null)
     const stopped = await t.run(async (ctx) => ({
       document: (await readPublishedState(ctx, homebrewId)).document,

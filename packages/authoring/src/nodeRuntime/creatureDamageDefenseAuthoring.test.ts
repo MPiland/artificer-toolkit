@@ -21,6 +21,7 @@ import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
  */
 
 const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
+const ACTOR_ID = '7e57a000-0000-4000-8000-000000000901'
 const slashing = damageTypeId('SLASHING')
 const fire = damageTypeId('FIRE')
 const cold = damageTypeId('COLD')
@@ -51,7 +52,7 @@ function damageTaken(
   const [actor] = buildEncounterActorRuleFacts({
     actors: [
       {
-        id: creature.id,
+        id: ACTOR_ID,
         kind: 'CREATURE',
         systemId: srdSystemRecord.id,
         resources: {},
@@ -69,7 +70,7 @@ function damageTaken(
       attackDamageDefenses(
         protection.defenses,
         protection.qualifiedDefenses,
-        featureAttackTraits('MELEE_WEAPON', [...granted]),
+        featureAttackTraits('MELEE', [...granted]),
         null
       ),
       type

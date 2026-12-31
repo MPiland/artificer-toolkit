@@ -51,6 +51,7 @@ import {
 } from './pathResultsConversion'
 import { parsePublicationDocument } from './publicationDocumentRead'
 import { readStoredSourceFacts, writeSourceFacts } from './sourceFacts'
+import { readSystem } from './systemDocuments'
 
 /**
  * RULES-4a and 4b (ADR 0043): rewrites every stored effect path to the `results` shape, and merges
@@ -439,8 +440,8 @@ const stores = [
       await ctx.db.patch(row._id, { payloadId: written.payloadId, checksum: written.checksum })
     }
   }),
-  store('campaignPartyItems', 1, async (ctx, row) => {
-    const retainedRulesJson = await convertedRetainedRules(ctx, row.retainedRulesJson)
+  store('campaignPartyItems', 1, async (ctx, row, report) => {
+    const retainedRulesJson = await convertedRetainedRules(ctx, row.retainedRulesJson, report)
     return retainedRulesJson ? () => ctx.db.patch(row._id, { retainedRulesJson }) : undefined
   }),
   // A Character's effect outlives the Encounter that made it, so it is live data.
