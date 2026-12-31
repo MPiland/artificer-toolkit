@@ -741,3 +741,134 @@ globalStyle(`.${row} > [data-required-note], .${ports} > li > [data-required-not
     [app]: { insetBlockEnd: foundationVars.space[1], insetInlineEnd: '2.25rem' }
   }
 })
+
+export const outline = style({
+  '@layer': {
+    [app]: { flex: 1, minBlockSize: 0, overflowY: 'auto', padding: foundationVars.space[3] }
+  }
+})
+
+export const outlineList = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: foundationVars.space[2],
+      margin: 0,
+      padding: 0,
+      listStyle: 'none'
+    }
+  }
+})
+
+export const outlineRow = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: foundationVars.space[3],
+      inlineSize: '100%',
+      minBlockSize: '3.5rem',
+      padding: `${foundationVars.space[2]} ${foundationVars.space[3]}`,
+      border: `1px solid ${foundationVars.color.authoring.fieldBorder}`,
+      borderRadius: foundationVars.radius.lg,
+      color: 'inherit',
+      font: 'inherit',
+      textAlign: 'start',
+      backgroundColor: foundationVars.color.authoring.panel,
+      cursor: 'pointer',
+      selectors: { ...focusRing }
+    }
+  }
+})
+
+export const outlineText = style({
+  '@layer': {
+    [app]: { display: 'flex', flex: 1, flexDirection: 'column', minInlineSize: 0 }
+  }
+})
+
+export const outlineTitle = style({
+  '@layer': {
+    [app]: {
+      overflow: 'hidden',
+      fontSize: foundationVars.typography.body.fontSize,
+      fontWeight: 600,
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap'
+    }
+  }
+})
+
+export const outlineSummary = style({
+  '@layer': {
+    [app]: {
+      overflow: 'hidden',
+      color: foundationVars.color.text.secondary,
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      selectors: { '&[data-problem="true"]': { color: foundationVars.color.status.danger } }
+    }
+  }
+})
+
+export const outlineChevron = style({
+  '@layer': { [app]: { flexShrink: 0, color: foundationVars.color.text.muted } }
+})
+
+export const sheet = style({
+  '@layer': {
+    [app]: { display: 'flex', flexDirection: 'column', gap: foundationVars.space[3], padding: 0 }
+  }
+})
+
+export const sheetTitle = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      fontSize: foundationVars.typography.body.fontSize,
+      fontWeight: 600
+    }
+  }
+})
+
+export const sheetBody = style({
+  '@layer': { [app]: { paddingInline: foundationVars.space[2] } }
+})
+
+/** Stays in reach under a long part. */
+export const sheetActions = style({
+  '@layer': {
+    [app]: {
+      position: 'sticky',
+      // Above the rows' own buttons.
+      zIndex: 3,
+      insetBlockEnd: 0,
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: foundationVars.space[2],
+      padding: foundationVars.space[3],
+      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
+      backgroundColor: foundationVars.color.authoring.header
+    }
+  }
+})
+
+export const sheetDone = style({
+  '@layer': { [app]: { marginInlineStart: 'auto' } }
+})
+
+// A finger needs more room than a pointer: a sheet's controls are at least 44 px each way.
+globalStyle(`${sheet} input, ${sheet} [role="combobox"], ${sheetActions} button`, {
+  '@layer': { [app]: { minBlockSize: '2.75rem' } }
+})
+globalStyle(`${sheet} ${rowCaret}, ${sheet} ${rowRemove}, ${sheet} ${addButton}`, {
+  '@layer': { [app]: { minInlineSize: '2.75rem', minBlockSize: '2.75rem' } }
+})
+// No box stands to the right of a sheet, so the + sits in its row and not on the border.
+globalStyle(`${sheet} ${addButton}`, {
+  '@layer': { [app]: { position: 'static', transform: 'none' } }
+})

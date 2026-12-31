@@ -28,6 +28,9 @@ import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRun
 import { fetchNodeRuntimeResolve, getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
 import { useAuthoringSession } from '../layout/AuthoringFormContext'
+import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
+import { AuthoringCanvasOutline } from './AuthoringCanvasOutline'
+import { listCanvasOutline } from './listCanvasOutline'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
 import { moveAndRenumberCollectionRows } from '../rendering/collectionOrdering'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
@@ -121,8 +124,12 @@ export const AuthoringCanvas = withForm({
     const guard = useStructuralChangeGuard({ form, rootMapId: model.mapId, rootSystemId: systemId })
     const history = useCanvasHistory(form)
     const colorScheme = useComputedColorScheme('dark')
+    // A phone lists every part, so none is left closed with no row to open it from.
+    const { isMobile } = useBreakpoints()
     const containerRef = useRef<HTMLDivElement>(null)
     const [flow, setFlow] = useState<ReactFlowInstance<AuthoringCanvasFlowNode>>()
+    /** The open part's sheet on a phone, which is drawn outside the workspace. */
+    const [sheet, setSheet] = useState<HTMLElement | null>(null)
     const readValues = () => form.state.values
     const [expanded, setExpanded] = useRowStableKeys(values, readValues)
     const [selection, setSelection] = useRowStableKeys(values, readValues)
@@ -161,6 +168,7 @@ export const AuthoringCanvas = withForm({
         editedFieldNames,
         expanded,
         model,
+        openAll: isMobile,
         openedRecords,
         recordModels,
         rootKindLabel,
@@ -226,6 +234,19 @@ export const AuthoringCanvas = withForm({
         y: viewport.y + (y - selectedPosition.y) * viewport.zoom
       })
     }, [flow, selectedId, selectedPosition])
+
+    useEffect(() => {
+      if (!sheet || !focus || handledFocus.current === focus) return
+      // A sheet takes the focus itself when it opens, so only a field that was asked for is given it.
+      const element = findFocusElement(sheet, focus)
+      if (!element) return
+      handledFocus.current = focus
+      if (!focus.fieldName) return
+      // A sheet that is still opening gives its focus to the element marked so, once it is open.
+      element.dataset.autofocus = 'true'
+      element.focus()
+      canvasForm.validateField(focus.fieldName, 'blur')
+    }, [canvasForm, focus, sheet])
 
     useEffect(() => {
       if (!flow || !focus || handledFocus.current === focus) return
@@ -723,6 +744,7 @@ export const AuthoringCanvas = withForm({
         }
       }
     })
+    const flowData = new Map(flowNodes.map((node) => [node.id, node.data]))
     const flowEdges = graph.flatMap((node) =>
       node.parentId === undefined
         ? []
@@ -819,39 +841,57 @@ export const AuthoringCanvas = withForm({
               Activate
             </Button>
           </header>
-          <div className={styles.canvas} onKeyDown={deselectOnEscape}>
-            <ReactFlow
-              aria-label={`${rootKindLabel} parts`}
-              nodes={flowNodes}
-              edges={flowEdges}
-              nodeTypes={nodeTypes}
-              forceColorMode={colorScheme}
-              onInit={setFlow}
-              onNodesChange={measure}
-              minZoom={0.25}
-              maxZoom={1.5}
-              nodesDraggable={false}
-              nodesConnectable={false}
-              nodesFocusable={false}
-              edgesFocusable={false}
-              elementsSelectable={false}
-              deleteKeyCode={null}
-              onMoveStart={(event) => {
-                // Only the author's own panning; the view also moves when the tree is rearranged.
-                if (event) setMenuId(undefined)
-              }}
-              onPaneClick={() => {
-                setMenuId(undefined)
-                setSelectedId(undefined)
-              }}
-              // Also what gives the nodes pointer events.
-              onNodeClick={(_, node) => setSelectedId(node.id)}
-            >
-              <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
-              <Controls showInteractive={false} />
-              <AuthoringCanvasZoom />
-            </ReactFlow>
-          </div>
+          {isMobile ? (
+            <AuthoringCanvasOutline
+              label={`${rootKindLabel} parts`}
+              openId={selectedId}
+              onOpen={setSelectedId}
+              onClose={() => setSelectedId(undefined)}
+              onSheet={setSheet}
+              parts={listCanvasOutline(graph).map(({ depth, node }) => ({
+                id: node.id,
+                depth,
+                data: flowData.get(node.id)!,
+                summary: flowData
+                  .get(node.parentId ?? '')
+                  ?.rows.find((row) => row.id === node.parentRow)?.value
+              }))}
+            />
+          ) : (
+            <div className={styles.canvas} onKeyDown={deselectOnEscape}>
+              <ReactFlow
+                aria-label={`${rootKindLabel} parts`}
+                nodes={flowNodes}
+                edges={flowEdges}
+                nodeTypes={nodeTypes}
+                forceColorMode={colorScheme}
+                onInit={setFlow}
+                onNodesChange={measure}
+                minZoom={0.25}
+                maxZoom={1.5}
+                nodesDraggable={false}
+                nodesConnectable={false}
+                nodesFocusable={false}
+                edgesFocusable={false}
+                elementsSelectable={false}
+                deleteKeyCode={null}
+                onMoveStart={(event) => {
+                  // Only the author's own panning; the view also moves when the tree is rearranged.
+                  if (event) setMenuId(undefined)
+                }}
+                onPaneClick={() => {
+                  setMenuId(undefined)
+                  setSelectedId(undefined)
+                }}
+                // Also what gives the nodes pointer events.
+                onNodeClick={(_, node) => setSelectedId(node.id)}
+              >
+                <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
+                <Controls showInteractive={false} />
+                <AuthoringCanvasZoom />
+              </ReactFlow>
+            </div>
+          )}
           <Modal
             centered
             returnFocus={false}
