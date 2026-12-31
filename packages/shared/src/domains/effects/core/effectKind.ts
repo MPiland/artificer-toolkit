@@ -50,7 +50,8 @@ export const EFFECT_KIND_REGISTRY: Record<EffectKind, EffectKindOption> = {
   [EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION]: {
     code: EFFECT_KIND.HIT_POINT_MAXIMUM_REDUCTION,
     label: 'Hit Point Maximum Reduction',
-    description: 'Reduces a target’s hit point maximum by an already resolved damage outcome.'
+    description:
+      'Lowers the target’s hit point maximum by the damage it just took. Magic can restore it and, if you choose, so can a long rest.'
   },
   [EFFECT_KIND.SCALAR_REDUCTION]: {
     code: EFFECT_KIND.SCALAR_REDUCTION,
@@ -219,7 +220,7 @@ export const EFFECT_KIND_REGISTRY: Record<EffectKind, EffectKindOption> = {
   [EFFECT_KIND.MANUAL_ADJUDICATION]: {
     code: EFFECT_KIND.MANUAL_ADJUDICATION,
     label: 'Manual Adjudication',
-    description: 'This outcome is descriptive and must be resolved by a player or GM.'
+    description: 'The app shows this text but applies nothing. A player or the GM carries it out.'
   }
 } as const
 
