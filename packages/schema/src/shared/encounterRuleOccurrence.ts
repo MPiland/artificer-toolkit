@@ -651,7 +651,7 @@ export const pendingEncounterRuleOccurrenceSummaryDtoSchema = lazySchema(() =>
         occurrenceId: uuidSchema,
         occurrenceVersion: versionSchema,
         encounterVersion: versionSchema,
-        /** The recharging Creature; its controllers and the GM answer it. */
+        /** The recharging actor; its controllers and the GM answer it. */
         rollerActorId: uuidSchema,
         request: z.strictObject({
           requestId: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(256)),

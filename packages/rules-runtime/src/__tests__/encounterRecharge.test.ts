@@ -57,7 +57,8 @@ async function discover(actorId: string, actors: readonly EncounterRunActorState
     actorId,
     encounterActors: actors,
     actorRules: srdActorRules(actors),
-    definitions: srdDefinitions
+    definitions: srdDefinitions,
+    characterPools: null
   })
 }
 
@@ -283,6 +284,7 @@ describe('start-of-turn Recharge phase', () => {
       autoRoll: input.autoRoll,
       definitions: srdDefinitions,
       createRuntime: async () => createSrdRulesRuntime(),
+      readCharacterPools: async () => null,
       rollD6: input.rollD6,
       ...(input.pending ? { pending: input.pending } : {}),
       ...(input.rawDie === undefined ? {} : { rawDie: input.rawDie })

@@ -4,6 +4,7 @@ import type { TurnStartChargeResetDto } from '@artificer-toolkit/schema/shared/r
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
 import { findEncounterFeatureResource } from './encounterActorRuleOutput.js'
+import type { EncounterCharacterPools } from './encounterCharacterTurnPools.js'
 import {
   featureChargeUsed,
   snapshotFeatureDefinitions,
@@ -22,13 +23,36 @@ function actorCurrentnessChecksum(actor: EncounterProjectionActorInput): string 
   })
 }
 
-/** Stages a full restore of each spent Feature charge of the entering actor that resets at the start of its turn. */
+/**
+ * Stages a full restore of each spent charge of the entering actor that resets at the start of its
+ * turn: a Creature's Feature uses, which the staged actor carries, or a Character's pools, which the
+ * commit writes to the Character.
+ */
 export function stageTurnStartChargeResets<TActor extends EncounterProjectionActorInput>(input: {
   actorId: string
   actors: readonly TActor[]
   actorRules: EncounterActorRuleOutput
+  /** The entering actor's pools when it is a Character. */
+  characterPools: EncounterCharacterPools | null
 }): { resets: readonly TurnStartChargeResetDto[]; resetActor: TActor | null } {
   const owner = input.actors.find((actor) => actor.id === input.actorId)
+  if (owner?.kind === 'CHARACTER')
+    return {
+      resets: [...(input.characterPools?.resources ?? [])]
+        .filter(
+          (pool) => pool.resetKind === 'TURN_START' && pool.maximum !== null && pool.rawUsed > 0
+        )
+        .sort((left, right) => left.poolId.localeCompare(right.poolId))
+        .map((pool, ordinal): TurnStartChargeResetDto => ({
+          ordinal,
+          actorId: owner.id,
+          poolId: pool.poolId,
+          chargeId: pool.chargeId,
+          beforeUsed: pool.rawUsed,
+          afterUsed: 0
+        })),
+      resetActor: null
+    }
   if (!owner || owner.kind !== 'CREATURE') return { resets: [], resetActor: null }
   let reset = owner
   const resets: TurnStartChargeResetDto[] = []
@@ -60,12 +84,12 @@ export function stageTurnStartChargeResets<TActor extends EncounterProjectionAct
   return { resets, resetActor: resets.length > 0 ? reset : null }
 }
 
-/** Reapplies staged resets to the current actors, and refuses a plan the actor has moved past. */
+/** Reapplies staged Feature resets to the current actors, and refuses a plan the actor has moved past. */
 export function applyStagedTurnStartChargeResets<
   TActor extends EncounterProjectionActorInput
 >(input: {
   actors: readonly TActor[]
-  resets: readonly TurnStartChargeResetDto[]
+  resets: readonly Extract<TurnStartChargeResetDto, { ownerFeatureId: string }>[]
 }): readonly TActor[] {
   const actorIds = [...new Set(input.resets.map((reset) => reset.actorId))].sort()
   return actorIds.map((actorId) => {

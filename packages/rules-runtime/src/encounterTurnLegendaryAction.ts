@@ -2,6 +2,10 @@ import { decoyStrikeEffects, withDecoyStrikeApplied } from './encounterAttackDec
 import { v5 as uuidv5 } from 'uuid'
 import { createLinkedRiders, riderEffectKey } from './encounterActionEffectPlans.js'
 import { stageTurnStartChargeResets } from './encounterTurnStartChargeReset.js'
+import {
+  enteringCharacterPools,
+  type EncounterCharacterPoolReader
+} from './encounterCharacterTurnPools.js'
 import { stageEncounterActionEconomyRefreshes } from './encounterActionEconomy.js'
 import { buildEncounterActorRuleFacts } from './encounterActorRuleFacts.js'
 import { reconcileEncounterActorRuleOutput } from './encounterActorRuleOutput.js'
@@ -790,7 +794,7 @@ export async function prepareTurnLegendaryActions<
 }
 
 /**
- * Stages the incoming creature's start-of-turn charge resets and action-economy refreshes on the turn root,
+ * Stages the incoming actor's start-of-turn charge resets and action-economy refreshes on the turn root,
  * from the actors as the outgoing turn's windows left them. Read again from the same actors, it
  * stages the same refreshes; a different one is stale.
  */
@@ -799,6 +803,8 @@ export async function refreshIncomingTurnActors(input: {
   root: TurnCoordinatorRootDto
   actors: readonly EncounterRunActorState[]
   definitions: CurrentReusableDefinitionSource
+  /** The pools of a Character entering its turn, as its Sheet holds them. */
+  readCharacterPools: EncounterCharacterPoolReader
 }) {
   const { state } = input
   let root = input.root
@@ -813,7 +819,13 @@ export async function refreshIncomingTurnActors(input: {
     actorRules: reconcileEncounterActorRuleOutput(
       evaluateInstalledEncounterActors({ gameSystemId: state.gameSystemId, facts }),
       facts
-    )
+    ),
+    characterPools: await enteringCharacterPools({
+      actorId: currentActorId,
+      actors,
+      gameSystemId: state.gameSystemId,
+      readCharacterPools: input.readCharacterPools
+    })
   })
   if (
     root.stagedTurnStartChargeResets &&

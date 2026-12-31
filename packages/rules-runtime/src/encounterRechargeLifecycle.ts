@@ -11,6 +11,7 @@ import { serverUuidIdentityDtoSchema } from '@artificer-toolkit/schema/shared/se
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
+import type { EncounterCharacterPools } from './encounterCharacterTurnPools.js'
 import type { CurrentReusableDefinitionSource } from './ruleCapabilityStateService.js'
 import type { EncounterEvidenceMode } from './encounterEvidenceMode.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
@@ -22,10 +23,12 @@ type EncounterRechargeActor = Pick<EncounterRunActorState, 'id' | 'kind'> & {
   snapshot: unknown
 }
 
+/**
+ * The spent uses one recharge roll is made for: a Feature's, held on its Encounter actor, or one of
+ * a Character's pools, held on the Character.
+ */
 export type EncounterRechargeCandidate = {
   actorId: string
-  featureId: string
-  featureVersionChecksum: string
   policy: {
     gameSystemId: string
     graphDefinitionId: string
@@ -37,7 +40,7 @@ export type EncounterRechargeCandidate = {
   }
   beforeUsed: number
   maximum: number
-}
+} & ({ featureId: string; featureVersionChecksum: string } | { poolId: string; chargeId: string })
 
 /** A System's recharge roll: its one d6 graph, which reads the charge's lowest restoring roll. */
 export interface RechargeRollAdapter {
@@ -89,86 +92,109 @@ function requireCurrentIntegrity(current: ReusableDefinitionCurrentDto): void {
     throw new EncounterConflictError('Recharge graph definition checksum is invalid.')
 }
 
-async function resolveCandidate(input: {
+/** Pins the System's current recharge graph and the lowest restoring roll the charge states. */
+async function rechargePolicy(input: {
   definitions: CurrentReusableDefinitionSource
-  actor: EncounterRechargeActor
-  snapshotSystemId: string
-  feature: FeatureDto
-  resource: NonNullable<ReturnType<typeof findEncounterFeatureResource>>
-}): Promise<EncounterRechargeCandidate | null> {
-  const charge = input.feature.charges
-  if (
-    !charge ||
-    !('resetKind' in charge) ||
-    charge.resetKind !== 'RECHARGE_ROLL' ||
-    charge.rechargeMinimumRoll === undefined
-  )
-    return null
-  if (
-    input.resource.maximum === null ||
-    input.resource.remaining === null ||
-    input.resource.used < 1 ||
-    input.resource.used > input.resource.maximum
-  ) {
-    return null
-  }
-  const adapter = rechargeRollCapabilityRegistry.require(input.snapshotSystemId)
+  gameSystemId: string
+  minimumRoll: number
+}): Promise<EncounterRechargeCandidate['policy']> {
+  const adapter = rechargeRollCapabilityRegistry.require(input.gameSystemId)
   const graph = await input.definitions.requireCurrent(adapter.graphDefinitionId)
   requireCurrentIntegrity(graph)
   if (
     graph.id !== adapter.graphDefinitionId ||
-    graph.gameSystemId !== input.snapshotSystemId ||
+    graph.gameSystemId !== input.gameSystemId ||
     !ruleGraphDefinitionDtoSchema.safeParse(graph.document).success
   ) {
     throw new EncounterConflictError('Recharge graph definition is unavailable.')
   }
   return {
-    actorId: input.actor.id,
-    featureId: input.feature.id,
-    featureVersionChecksum: checksumRuleDocument(input.feature),
-    policy: {
-      gameSystemId: graph.gameSystemId,
-      graphDefinitionId: graph.id,
-      graphDefinitionVersion: graph.version,
-      graphDefinitionChecksum: graph.checksum,
-      rechargedOutput: adapter.rechargedOutput,
-      minimumRoll: charge.rechargeMinimumRoll
-    },
-    beforeUsed: input.resource.used,
-    maximum: input.resource.maximum
+    gameSystemId: graph.gameSystemId,
+    graphDefinitionId: graph.id,
+    graphDefinitionVersion: graph.version,
+    graphDefinitionChecksum: graph.checksum,
+    rechargedOutput: adapter.rechargedOutput,
+    minimumRoll: input.minimumRoll
   }
 }
 
-/** Selects the spent Features whose charge resets on a recharge roll. */
+/**
+ * Selects the entering actor's spent uses that reset on a recharge roll: a Creature's Features, or
+ * the pools of a Character, whichever of its sources they come from.
+ */
 export async function discoverEncounterRechargeCandidates(input: {
   /** Recharge is evaluated only for the actor entering START_OF_TURN. */
   actorId: string
   encounterActors: readonly EncounterRechargeActor[]
   actorRules: EncounterActorRuleOutput
+  /** The entering actor's pools when it is a Character. */
+  characterPools: EncounterCharacterPools | null
   definitions: CurrentReusableDefinitionSource
 }): Promise<readonly EncounterRechargeCandidate[]> {
+  const { definitions } = input
+  const actor = input.encounterActors.find((candidate) => candidate.id === input.actorId)
+  if (!actor) return []
   const candidates: EncounterRechargeCandidate[] = []
-  for (const actor of [...input.encounterActors].sort((left, right) =>
+  if (actor.kind === 'CHARACTER') {
+    if (!input.characterPools) return []
+    const { gameSystemId, resources } = input.characterPools
+    for (const pool of [...resources].sort((left, right) =>
+      left.poolId.localeCompare(right.poolId)
+    )) {
+      if (
+        pool.resetKind !== 'RECHARGE_ROLL' ||
+        pool.rechargeMinimumRoll === undefined ||
+        pool.maximum === null ||
+        pool.maximum < 1 ||
+        pool.rawUsed < 1
+      )
+        continue
+      candidates.push({
+        actorId: actor.id,
+        poolId: pool.poolId,
+        chargeId: pool.chargeId,
+        policy: await rechargePolicy({
+          definitions,
+          gameSystemId,
+          minimumRoll: pool.rechargeMinimumRoll
+        }),
+        beforeUsed: pool.rawUsed,
+        maximum: pool.maximum
+      })
+    }
+    return candidates
+  }
+  const snapshot = snapshotCreature(actor)
+  if (!snapshot) return []
+  for (const feature of [...snapshot.features].sort((left, right) =>
     left.id.localeCompare(right.id)
   )) {
-    if (actor.id !== input.actorId) continue
-    if (actor.kind !== 'CREATURE') continue
-    const snapshot = snapshotCreature(actor)
-    if (!snapshot) continue
-    for (const feature of [...snapshot.features].sort((left, right) =>
-      left.id.localeCompare(right.id)
-    )) {
-      const resource = findEncounterFeatureResource(input.actorRules, actor.id, feature.id)
-      if (!resource) continue
-      const candidate = await resolveCandidate({
-        definitions: input.definitions,
-        actor,
-        snapshotSystemId: snapshot.systemId,
-        feature,
-        resource
-      })
-      if (candidate) candidates.push(candidate)
-    }
+    const charge = feature.charges
+    const resource = findEncounterFeatureResource(input.actorRules, actor.id, feature.id)
+    if (
+      !resource ||
+      !charge ||
+      !('resetKind' in charge) ||
+      charge.resetKind !== 'RECHARGE_ROLL' ||
+      charge.rechargeMinimumRoll === undefined ||
+      resource.maximum === null ||
+      resource.remaining === null ||
+      resource.used < 1 ||
+      resource.used > resource.maximum
+    )
+      continue
+    candidates.push({
+      actorId: actor.id,
+      featureId: feature.id,
+      featureVersionChecksum: checksumRuleDocument(feature),
+      policy: await rechargePolicy({
+        definitions,
+        gameSystemId: snapshot.systemId,
+        minimumRoll: charge.rechargeMinimumRoll
+      }),
+      beforeUsed: resource.used,
+      maximum: resource.maximum
+    })
   }
   return candidates
 }
@@ -210,7 +236,7 @@ function requireD6Request(continuation: ServerRuleExecutionContinuationDto) {
   }
 }
 
-/** Executes the System's pinned recharge graph for one Feature. The Encounter turn coordinator owns persistence and CAS. */
+/** Executes the System's pinned recharge graph for one candidate. The Encounter turn coordinator owns persistence and CAS. */
 export async function executeEncounterRechargeCandidate(input: {
   candidate: EncounterRechargeCandidate
   occurrenceId: string

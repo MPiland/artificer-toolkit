@@ -6,6 +6,10 @@ import {
   type EncounterRechargeCandidate
 } from './encounterRechargeLifecycle.js'
 import { requireSnapshotIdentity, withFeatureChargeUsed } from './encounterActorState.js'
+import {
+  enteringCharacterPools,
+  type EncounterCharacterPoolReader
+} from './encounterCharacterTurnPools.js'
 import { buildEncounterActorRuleFacts } from './encounterActorRuleFacts.js'
 import { reconcileEncounterActorRuleOutput } from './encounterActorRuleOutput.js'
 import { evaluateInstalledEncounterActors } from './platformRulesRuntime.js'
@@ -151,18 +155,21 @@ function applyRechargePlan(
   if (!plan) return [...actors]
   let nextActors = [...actors]
   for (const execution of plan.executions) {
-    const actorIndex = nextActors.findIndex((actor) => actor.id === execution.candidate.actorId)
+    const { candidate } = execution
+    const actorIndex = nextActors.findIndex((actor) => actor.id === candidate.actorId)
     const actor = nextActors[actorIndex]
     if (
       actorIndex < 0 ||
       !actor ||
-      actor.kind !== 'CREATURE' ||
-      execution.beforeUsed !== execution.candidate.beforeUsed
+      actor.kind !== ('poolId' in candidate ? 'CHARACTER' : 'CREATURE') ||
+      execution.beforeUsed !== candidate.beforeUsed
     )
       throw new Error('Recharge actor state is stale.')
+    // A Character's pool is held on the Character, which the commit writes.
+    if ('poolId' in candidate) continue
     nextActors[actorIndex] = encounterRunActorStateSchema.parse({
       ...actor,
-      resources: withFeatureChargeUsed(actor, execution.candidate.featureId, execution.afterUsed)
+      resources: withFeatureChargeUsed(actor, candidate.featureId, execution.afterUsed)
     })
   }
   return nextActors
@@ -176,8 +183,10 @@ export async function prepareEncounterTurnRecharge(input: {
   actors: EncounterRunActorState[]
   pending?: ServerRuleExecutionPendingSnapshotDto
   rawDie?: number
-  /** The roller's auto-roll preference; the GM rolls Recharge for creatures. */
+  /** The roller's auto-roll preference: the GM's for a Creature, the player's for their Character. */
   autoRoll: boolean
+  /** The pools of a Character entering its turn, as its Sheet holds them. */
+  readCharacterPools: EncounterCharacterPoolReader
   definitions: { requireCurrent(definitionId: string): Promise<ReusableDefinitionCurrentDto> }
   createRuntime(): Promise<RulesRuntimeService>
   rollD6(): number
@@ -215,6 +224,12 @@ export async function prepareEncounterTurnRecharge(input: {
     actorId: currentActorId,
     encounterActors: actors,
     actorRules,
+    characterPools: await enteringCharacterPools({
+      actorId: currentActorId,
+      actors,
+      gameSystemId: input.state.gameSystemId,
+      readCharacterPools: input.readCharacterPools
+    }),
     definitions
   })
   if (candidates.length === 0) {

@@ -19,7 +19,7 @@ import {
   type SystemAuthoredDto
 } from '@artificer-toolkit/schema/vocabulary/system'
 import { createEmptyCharacterAuthored } from '@artificer-toolkit/shared/character'
-import type { CharacterResourceUsage } from '@artificer-toolkit/shared/core'
+import type { CharacterResourceUsage, ChargeResetKind } from '@artificer-toolkit/shared/core'
 import type {
   CharacterAuthored,
   EquipmentAuthored
@@ -145,11 +145,17 @@ const fighterClass = fighter
  * A ready level 1 Human Fighter with a Short Rest Resource, over the SRD documents the Builder
  * needs. Features and starting equipment are stripped, and so are proficiencies unless
  * `languageChoice` keeps the Acolyte's two chosen languages, which the Character must then select.
- * `resourceLabel` names the Short Rest Resource.
+ * `resourceLabel` names the class Resource, and `resourceReset` says how its two uses come back
+ * (a short rest unless told otherwise).
  */
 export function readyFighterFixture({
   languageChoice = false,
-  resourceLabel = 'Short Resource'
+  resourceLabel = 'Short Resource',
+  resourceReset = { resetKind: 'SHORT_REST' }
+}: {
+  languageChoice?: boolean
+  resourceLabel?: string
+  resourceReset?: { resetKind: ChargeResetKind; rechargeMinimumRoll?: number }
 } = {}) {
   const shortRestResource = {
     id: crypto.randomUUID(),
@@ -158,7 +164,7 @@ export function readyFighterFixture({
     availableAtLevel: 1,
     charges: {
       id: crypto.randomUUID(),
-      resetKind: 'SHORT_REST' as const,
+      ...resourceReset,
       limitKind: 'FIXED_AMOUNT' as const,
       scalingKind: 'NONE' as const,
       amount: 2

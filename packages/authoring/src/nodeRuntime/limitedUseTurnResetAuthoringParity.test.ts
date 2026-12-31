@@ -117,7 +117,8 @@ describe('turn resets authored on a Feature’s uses (RULES-9.T1, D245)', () => 
         actorId: ACTOR_ID,
         encounterActors: actors,
         actorRules: srdActorRules(actors),
-        definitions: srdDefinitions
+        definitions: srdDefinitions,
+        characterPools: null
       })
       if (!candidate) throw new Error('The spent homebrew use must be offered a recharge roll.')
       const restored = []
@@ -146,7 +147,8 @@ describe('turn resets authored on a Feature’s uses (RULES-9.T1, D245)', () => 
     const plan = stageTurnStartChargeResets({
       actorId: ACTOR_ID,
       actors,
-      actorRules: srdActorRules(actors)
+      actorRules: srdActorRules(actors),
+      characterPools: null
     })
     expect(plan.resets).toMatchObject([
       {
@@ -164,7 +166,8 @@ describe('turn resets authored on a Feature’s uses (RULES-9.T1, D245)', () => 
         actorId: ACTOR_ID,
         encounterActors: actors,
         actorRules: srdActorRules(actors),
-        definitions: srdDefinitions
+        definitions: srdDefinitions,
+        characterPools: null
       })
     ).toEqual([])
   })

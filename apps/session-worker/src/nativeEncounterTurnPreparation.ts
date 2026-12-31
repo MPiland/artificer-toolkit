@@ -96,6 +96,8 @@ export function createNativeLiveTurnStages(
     }
     return rules
   }
+  const readCharacterPools = async (actor: { id: string }) =>
+    (await loadTarget(actor.id))?.characterFacts?.ruleEvaluation.output.resources ?? null
   const stages: Parameters<typeof prepareEncounterTurn<CharacterFacts>>[1] = {
     effects: (stage) =>
       prepareEncounterTurnEffects<CharacterFacts>({
@@ -249,7 +251,8 @@ export function createNativeLiveTurnStages(
         random
       })
     },
-    refreshIncoming: (stage) => refreshIncomingTurnActors({ ...stage, definitions }),
+    refreshIncoming: (stage) =>
+      refreshIncomingTurnActors({ ...stage, definitions, readCharacterPools }),
     legendary: (stage) =>
       prepareTurnLegendaryActions<CharacterFacts>({
         ...stage,
@@ -389,6 +392,7 @@ export function createNativeLiveTurnStages(
       prepareEncounterTurnRecharge({
         ...stage,
         definitions,
+        readCharacterPools,
         createRuntime,
         rollD6: () => random(6) + 1
       }),

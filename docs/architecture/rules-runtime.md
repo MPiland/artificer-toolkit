@@ -998,7 +998,14 @@ it spends its cost. A Feature with charges and no action Effect and no options (
 is spent by its own mechanism or by the GM. What gives a use back is the charge's reset (D245): a Recharge Feature's
 charge resets on `RECHARGE_ROLL` and states `rechargeMinimumRoll` (2 to 6), so the turn-start d6 restores it on
 that roll or higher; a pool that resets on `TURN_START` (a legendary action pool) is restored in full when its
-owner's turn starts; a printed
+owner's turn starts. Both resets work the same way for a Character in an Encounter (RULES-9.T9): the candidate
+names a Character pool (`poolId`, `chargeId`) where a Creature's names its Feature, discovery and the roll run
+through the same code (`discoverEncounterRechargeCandidates`, `stageTurnStartChargeResets`), over every pool of
+the Character's rule evaluation (features, options, feats, items, companion features and spell uses), and the
+turn commit writes the restored uses to the Character's own usage (`persistEncounterCharacterTurnResets`, an
+`applyMechanics` batch of `characterResourceRestores` checked against the live pools). The Character's player
+rolls under their own auto-roll setting and the GM may answer. Outside an Encounter, and in a manual one, the
+uses are restored by hand on the Sheet; no rest restores them. A printed
 N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's
 Creature long rest restores it; the GM restores anything else by hand. A Creature's X/day innate spell pool is a
 spell-grant charge authored `DAILY`. No Campaign clock reaches a Creature, so `planCreatureRest` gives every

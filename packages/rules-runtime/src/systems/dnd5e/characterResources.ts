@@ -167,13 +167,16 @@ function calculateChargeMaximums(
 function resolvedReset(
   pool: CharacterRulePolicyInput['resourcePoolCandidates'][number],
   fold: Pick<CharacterGrantFoldOutput, 'modifiers'>
-): Pick<Resource, 'resetKind' | 'resetResolution'> {
-  if (pool.ownerKind !== 'AUTHORED_GRANT' && pool.ownerKind !== 'AUTHORED_SOURCE') {
-    return {
-      resetKind: pool.baseResetKind,
-      resetResolution: { baseResetKind: pool.baseResetKind, appliedGrantId: null, source: null }
-    }
+): Pick<Resource, 'resetKind' | 'rechargeMinimumRoll' | 'resetResolution'> {
+  // The roll belongs to the pool's own reset, so a replaced reset does not carry it.
+  const base = {
+    resetKind: pool.baseResetKind,
+    ...(pool.baseRechargeMinimumRoll === undefined
+      ? {}
+      : { rechargeMinimumRoll: pool.baseRechargeMinimumRoll }),
+    resetResolution: { baseResetKind: pool.baseResetKind, appliedGrantId: null, source: null }
   }
+  if (pool.ownerKind !== 'AUTHORED_GRANT' && pool.ownerKind !== 'AUTHORED_SOURCE') return base
   // A charge reset scoped to class resources replaces only theirs; the last applicable one wins.
   const replacement = fold.modifiers
     .flatMap(({ grantId, valueDomainCode, modifierKind, payload, scopeResourceIds, source }) =>
@@ -186,12 +189,7 @@ function resolvedReset(
         : []
     )
     .at(-1)
-  if (replacement === undefined) {
-    return {
-      resetKind: pool.baseResetKind,
-      resetResolution: { baseResetKind: pool.baseResetKind, appliedGrantId: null, source: null }
-    }
-  }
+  if (replacement === undefined) return base
   return {
     resetKind: replacement.resetKind,
     resetResolution: {
