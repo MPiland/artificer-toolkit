@@ -4,7 +4,7 @@ import { EFFECT_NODE_MAP } from '#maps'
 import type { SpellAuthored, CastingTimeAuthored } from '#authored'
 
 const SPELL_SECTIONS = {
-  basics: { id: 'basics', label: 'Basics', order: 10 },
+  basics: { id: 'basics', label: 'Basic Info', order: 10 },
   casting: { id: 'casting', label: 'School and components', order: 20 },
   relationships: { id: 'relationships', label: 'Relationships', order: 30 },
   effects: { id: 'effects', label: 'Effects', order: 40 }

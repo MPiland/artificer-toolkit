@@ -22,7 +22,7 @@ import {
   type CanvasFieldGroup
 } from './canvasFieldGroups'
 import { AuthoringCanvasRow } from './AuthoringCanvasRow'
-import { readGroupSummary, nameValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
+import { nameValue, summarizeAuthoringValue } from './summarizeAuthoringValue'
 import * as styles from './AuthoringCanvas.css'
 
 type FormValues = Record<string, unknown>
@@ -177,17 +177,62 @@ export const AuthoringCanvasFields = withForm({
 
     const groups = getFieldGroups(node)
     const grouped = new Set(groups.flatMap((group) => group.members.map(({ field }) => field)))
-    const blocks = node.blocks.map((block) => {
-      // The choice a detail opens for is a row on the box before it, and a field on the detail.
-      const fields = block.fields.filter(
-        (field) => (node.isDetail || !field.opensDetail) && !grouped.has(field)
+    const folds = new Map<string, CanvasBlock[]>()
+    for (const block of node.blocks) {
+      if (!block.fold) continue
+      folds.set(block.fold.field.fieldName, [
+        ...(folds.get(block.fold.field.fieldName) ?? []),
+        block
+      ])
+    }
+    const blocks = node.blocks
+      .filter((block) => !block.fold)
+      .map((block) => {
+        // The choice a detail opens for is a row on the box before it, and a field on the detail.
+        const fields = block.fields.filter(
+          (field) => (node.isDetail || !field.opensDetail) && !grouped.has(field)
+        )
+        return {
+          block,
+          singles: fields.filter((field) => !isOwnList(field.node)),
+          lists: fields.filter((field) => isOwnList(field.node))
+        }
+      })
+
+    // A group kept on this box: one row, its fields under it, its lists as rows of the box.
+    const drawFold = (held: CanvasBlock[]) => {
+      const { field, removable } = held[0]!.fold!
+      const { fieldName, node: fieldNode, value } = field
+      const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
+      const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
+      const isOpen = expanded.has(fieldName)
+
+      return (
+        <div key={fieldName} data-field-name={fieldName}>
+          <AuthoringCanvasRow
+            label={fieldNode.label}
+            help={fieldNode.description}
+            required={fieldNode.required}
+            summary={
+              summarizeAuthoringValue(fieldNode, value, fieldName, held[0]!.scope) || 'Nothing set'
+            }
+            missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
+            problem={hidden.some((entry) => entry.invalid) ? 'Check value' : undefined}
+            onRemove={removable ? () => onRemove({ fieldName, label: fieldNode.label }) : undefined}
+            fold={{ open: isOpen, onToggle: () => onToggleField(field) }}
+          />
+          {isOpen ? (
+            <div className={styles.openGroup}>
+              {held.map((block) => (
+                <Fragment key={block.fieldPathPrefix ?? ''}>
+                  {drawFields(block, fieldNode.label, block.fields)}
+                </Fragment>
+              ))}
+            </div>
+          ) : null}
+        </div>
       )
-      return {
-        block,
-        singles: fields.filter((field) => !isOwnList(field.node)),
-        lists: fields.filter((field) => isOwnList(field.node))
-      }
-    })
+    }
 
     const drawGroup = (group: CanvasFieldGroup) => {
       const key = getFieldGroupKey(node, group.id)
@@ -204,17 +249,18 @@ export const AuthoringCanvasFields = withForm({
       )
       const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
       // What the node map fills in by itself is not something the author set.
-      const summary = readGroupSummary(
-        group.members
-          .filter(({ field }) => field.hasContent && !field.isQuiet)
-          .map(({ block, field }) =>
-            nameValue(
-              group.label,
-              field.node,
-              summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
-            )
+      const summary = group.members
+        .filter(({ field }) => field.hasContent && !field.isQuiet)
+        .flatMap(({ block, field }) => {
+          const text = summarizeAuthoringValue(
+            field.node,
+            field.value,
+            field.fieldName,
+            block.scope
           )
-      )
+          return text ? [nameValue(group.label, field.node, text)] : []
+        })
+        .join(', ')
 
       return (
         <div key={key}>
@@ -299,6 +345,7 @@ export const AuthoringCanvasFields = withForm({
             {drawFields(block, 'Fields', singles)}
           </Fragment>
         ))}
+        {[...folds.values()].map(drawFold)}
         {groups.map(drawGroup)}
         {/* Last, so a long list does not push the box's single fields out of sight. */}
         {blocks.map(({ block, lists }) => (

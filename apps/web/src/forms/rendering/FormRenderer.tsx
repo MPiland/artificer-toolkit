@@ -450,7 +450,7 @@ export function FormRenderer<TValues extends object>({
                   resolvedMapId === session.mapId &&
                   resolvedFieldPathPrefix === undefined &&
                   session.authoredSession !== undefined &&
-                  isSameAuthoringLabel(section.label, 'Basics') &&
+                  section.id === 'basics' &&
                   section === renderedSections[0]
                 const sectionNodes =
                   isAdvancedBasics && session.authoredSession?.domain === 'spell'

@@ -18,7 +18,8 @@ import { authoredFormFactories } from '#forms/factories/authoredFormFactories'
 import { buildAuthoringCanvasGraph, CANVAS_ROOT_ID } from '../canvas/authoringCanvasGraph'
 import { layoutAuthoringCanvas } from '../canvas/authoringCanvasLayout'
 import { barbarian } from '@artificer-toolkit/source-data/srd/classes/barbarian.js'
-import { readGroupSummary, summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
+import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
+import { summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
 
 // The client is read when the hook runs; awaiting the harness inside the factory would deadlock,
 // because the harness imports `convex/react` itself.
@@ -97,7 +98,14 @@ describe('Authoring canvas graph', () => {
 
     expect(slots(CANVAS_ROOT_ID)).toEqual(['effects'])
     expect(slots('effects[0]')).toEqual([])
-    expect(slots(`${failedSaveId}.results[0].outcomes[0]`)).toEqual([])
+    // What a damage may hold in a box of its own is offered as a + row each.
+    expect(slots(`${failedSaveId}.results[0].outcomes[0]`)).toEqual([
+      'effects[0].paths[0].results[0].outcomes[0].bonuses',
+      'effects[0].paths[0].targetingOverride',
+      'effects[0].paths[0].restrictions',
+      'effects[0].paths[0].results[0].lifecycle',
+      'effects[0].paths[0].results[0].failureMarginRider'
+    ])
   })
 
   it('arranges the tree left to right without overlaps', async () => {
@@ -207,16 +215,45 @@ describe('Authoring canvas graph', () => {
       values: barbarian as unknown as FormValues,
       rootKindLabel: 'Class'
     })[0]!
+    // A list is a row of the root, and a field is read where it is drawn.
     const summary = (label: string) => {
+      const row = root.rows.find((entry) => entry.label === label)
+      if (row) return row.value
       const block = root.blocks.find((entry) => entry.fields.some((f) => f.node.label === label))!
       const field = block.fields.find((entry) => entry.node.label === label)!
       return summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
     }
     const [first, second] = barbarian.features!
 
-    expect(summary('Features')).toBe(
-      `${barbarian.features!.length}: ${first!.label}, ${second!.label}...`
-    )
+    // The row that leads to the list's own box only counts: the box names every entry.
+    expect(summary('Features')).toBe(String(barbarian.features!.length))
+    const features = barbarian.features!
+    expect(
+      summarizeAuthoringValue(
+        model.steps
+          .flatMap((step) => step.sections.flatMap((section) => section.nodes))
+          .find((node) => node.label === 'Features')!,
+        features,
+        'features',
+        model
+      )
+    ).toBe(`${features.length}: ${first!.label}, ${second!.label}...`)
+  })
+  it("draws a creature feature's effect with the fields and result rows every effect has", async () => {
+    const index = adultBlackDragon.features!.findIndex((feature) => feature.effects?.length)
+    const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values: adultBlackDragon })
+    const effect = buildAuthoringCanvasGraph({
+      model,
+      values: adultBlackDragon as unknown as FormValues,
+      rootKindLabel: 'Creature',
+      openAll: true
+    }).find((node) => node.id === `features[${index}].effects[0]`)!
+    const fields = effect.blocks.flatMap((block) => block.fields.map((field) => field.node.label))
+
+    // Its own special cases are added to the shared effect's fields, never drawn in their place.
+    expect(fields.slice(0, 2)).toEqual(['Kind', 'Trigger'])
+    expect(fields).toContain('Casts a spell')
+    expect(effect.rows.length).toBeGreaterThan(0)
   })
   it('reads a row of several fields back as values, counts and named numbers', async () => {
     const model = await resolveFixtureNodeRuntime({ mapId: 'class', values: barbarian })
@@ -225,7 +262,10 @@ describe('Authoring canvas graph', () => {
       values: barbarian as unknown as FormValues,
       rootKindLabel: 'Class'
     })[0]!
+    // A list is a row of the root, and a field is read where it is drawn.
     const summary = (label: string) => {
+      const row = root.rows.find((entry) => entry.label === label)
+      if (row) return row.value
       const block = root.blocks.find((entry) => entry.fields.some((f) => f.node.label === label))!
       const field = block.fields.find((entry) => entry.node.label === label)!
       return summarizeAuthoringValue(field.node, field.value, field.fieldName, block.scope)
@@ -263,6 +303,8 @@ describe('Authoring canvas', () => {
   }
 
   const node = (name: string) => within(screen.getByRole('group', { name }))
+  // A row's control sits at its right edge; what the row says and asks for is on the row.
+  const rowOf = (control: HTMLElement) => control.closest<HTMLElement>('[data-canvas-row]')!
 
   type User = ReturnType<typeof userEvent.setup>
   const findGroup = (name: RegExp | string) =>
@@ -301,6 +343,27 @@ describe('Authoring canvas', () => {
     await openRow(user, effect, /^range/i)
     await select(user, effect, /^range/i, /^Self/)
   }
+
+  it("draws every add control as the + of a shared row, Scaling's input rows aside", async () => {
+    await renderCanvas()
+    await screen.findAllByRole('group', { name: /^Scaling, detail of/ }, { timeout: 20_000 })
+    const adds = screen
+      .getAllByRole('button', { name: /^(add|choose)\b/i })
+      .filter((control) => control.closest('[data-canvas-node]'))
+
+    expect(adds.length).toBeGreaterThan(0)
+    for (const control of adds) {
+      const box = control.closest<HTMLElement>('[data-canvas-node]')!
+      // Scaling adds an input row in place, the one add control that is not a row's +.
+      if (/^Scaling, detail of/.test(box.getAttribute('aria-label') ?? '')) continue
+      expect(
+        control.closest('[data-canvas-row]'),
+        control.getAttribute('aria-label')!
+      ).not.toBeNull()
+      // Never a text button that adds: an add is the + on a row's border.
+      expect(control.textContent).toBe('')
+    }
+  }, 180_000)
 
   it('saves an edit made in a field on a node', async () => {
     const { user, save } = await renderCanvas()
@@ -412,7 +475,7 @@ describe('Authoring canvas', () => {
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))
     const settings = within(added.getByRole('group', { name: 'Result settings' }))
-    await user.click(settings.getByRole('button', { name: /^duration/i }))
+    await user.click(settings.getByRole('button', { name: 'Add Duration' }))
 
     await waitFor(() =>
       expect(sharedTitle()).toBe('Shared settings: Damage, Prone, under On Save Failure')
@@ -492,7 +555,7 @@ describe('Authoring canvas', () => {
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))
     const settings = within(added.getByRole('group', { name: 'Result settings' }))
-    await user.click(settings.getByRole('button', { name: /^range override/i }))
+    await user.click(settings.getByRole('button', { name: 'Add Range Override' }))
 
     await within(conditions()[1]!).findByRole(
       'button',
@@ -548,7 +611,7 @@ describe('Authoring canvas', () => {
       )
       await first.user.click(await screen.findByRole('option', { name }, { timeout: 20_000 }))
       await first.user.click(box().getByRole('button', { name: /^duration and ending/i }))
-      await first.user.click(box().getAllByRole('button', { name: /^duration ?add/i })[1]!)
+      await first.user.click(box().getAllByRole('button', { name: 'Duration' }).at(-1)!)
       await first.user.click(
         await box().findByRole('combobox', { name: /^duration kind/i }, { timeout: 20_000 })
       )
@@ -576,10 +639,15 @@ describe('Authoring canvas', () => {
     const reopened = await renderCanvas(added as unknown as FormValues)
     await waitFor(() => expect(conditions()).toHaveLength(2), { timeout: 20_000 })
     const rounds = within(conditions()[1]!)
-    await reopened.user.click(
-      await rounds.findByRole('button', { name: /^duration and ending ?1 round/i })
+    const ending = await rounds.findByRole('button', { name: 'Duration and ending' })
+    expect(rowOf(ending)).toHaveTextContent(/^Duration and ending.*1 round/i)
+    await reopened.user.click(ending)
+    // The result's own duration, among the rows of that name on the box.
+    const duration = (await rounds.findAllByRole('button', { name: 'Duration' })).find((control) =>
+      /^Duration.*1 round/i.test(rowOf(control).textContent ?? '')
     )
-    await reopened.user.click(await rounds.findByRole('button', { name: /^duration ?1 round/i }))
+    expect(duration).toBeDefined()
+    await reopened.user.click(duration!)
     const amount = await rounds.findByRole('textbox', { name: /^amount/i }, { timeout: 20_000 })
     await reopened.user.clear(amount)
     await reopened.user.type(amount, '3')
@@ -776,14 +844,14 @@ describe('Authoring canvas', () => {
     }
     const expectQuietSpell = () => {
       expect(level).not.toHaveAccessibleDescription('Required')
-      expect(castingTime).not.toHaveAttribute('data-missing')
+      expect(rowOf(castingTime)).not.toHaveAttribute('data-missing')
     }
 
     expectQuietSpell()
     await addEffect(/^Saving Throw/)
     await quietBox(saving)
     expect(level).toHaveAccessibleDescription('Required')
-    expect(castingTime).toHaveAttribute('data-missing', 'to-fill')
+    expect(rowOf(castingTime)).toHaveAttribute('data-missing', 'to-fill')
 
     // A second box after the spell does not make its other box ask.
     await addEffect(/^Melee Spell Attack/)
@@ -792,7 +860,7 @@ describe('Authoring canvas', () => {
 
     await select(user, spell, /^level/i, /^Cantrip/)
     expect(level).not.toHaveAccessibleDescription('Required')
-    expect(castingTime).toHaveAttribute('data-missing', 'to-fill')
+    expect(rowOf(castingTime)).toHaveAttribute('data-missing', 'to-fill')
 
     for (const trigger of ['Saving Throw', 'Melee Spell Attack']) {
       await user.click(screen.getByRole('button', { name: `Remove ${trigger}` }))
@@ -802,12 +870,12 @@ describe('Authoring canvas', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     }
     // Nothing follows the spell again, so it is quiet again.
-    await waitFor(() => expect(castingTime).not.toHaveAttribute('data-missing'))
+    await waitFor(() => expect(rowOf(castingTime)).not.toHaveAttribute('data-missing'))
 
     await addEffect(/^Saving Throw/)
     await quietBox(saving)
     await pressSave()
-    await waitFor(() => expect(castingTime).toHaveAttribute('data-missing', 'failed'))
+    await waitFor(() => expect(rowOf(castingTime)).toHaveAttribute('data-missing', 'failed'))
     const box = await findGroup(saving)
     await waitFor(() => expect(box.querySelector('[data-missing="failed"]')).not.toBeNull())
     expect(within(box).getByRole('combobox', { name: /^save dc/i })).toHaveAttribute(
@@ -838,8 +906,8 @@ describe('Authoring canvas', () => {
       await waitFor(() => expect(control).toHaveAccessibleDescription('Required'))
       expect(control).not.toHaveAttribute('aria-invalid', 'true')
     }
-    expect(row).toHaveAttribute('data-missing', 'to-fill')
-    expect(within(row).getByText('Required')).toBeInTheDocument()
+    expect(rowOf(row)).toHaveAttribute('data-missing', 'to-fill')
+    expect(within(rowOf(row)).getByText('Required')).toBeInTheDocument()
     expect(row).not.toHaveAttribute('aria-invalid')
     // Leaving a blank control is not a refusal, and a value clears the state at once.
     await user.type(textInput, 'a')
@@ -854,9 +922,9 @@ describe('Authoring canvas', () => {
     expect(textInput).toHaveAccessibleDescription('Name is required.')
     expect(dropdown).toHaveAttribute('aria-invalid', 'true')
     expect(dropdown).toHaveAccessibleDescription('Level is required.')
-    expect(row).toHaveAttribute('data-missing', 'failed')
+    expect(rowOf(row)).toHaveAttribute('data-missing', 'failed')
     expect(row).toHaveAttribute('aria-invalid', 'true')
-    expect(within(row).getByText('Casting Time is required.')).toBeInTheDocument()
+    expect(within(rowOf(row)).getByText('Casting Time is required.')).toBeInTheDocument()
     expect(node('Spell').queryByText('Required')).not.toBeInTheDocument()
   }, 180_000)
 
@@ -921,8 +989,9 @@ describe('Authoring canvas', () => {
     expect(
       await screen.findByText('How long the caster spends casting before the spell happens.')
     ).toBeInTheDocument()
-    // The row is still only offered: nothing was added by asking about it.
-    expect(row).toHaveTextContent('Add')
+    // The row is still closed and empty: nothing was added by asking about it.
+    expect(rowOf(row)).toHaveTextContent('Nothing set')
+    expect(row).toHaveAttribute('aria-expanded', 'false')
     expect(within(spell).queryByRole('combobox', { name: /^unit/i })).not.toBeInTheDocument()
 
     // A dropdown says it the same way, and a name that says enough has no icon.
@@ -933,14 +1002,13 @@ describe('Authoring canvas', () => {
   it('keeps optional fields in their section, closed, and shows what is set inside', async () => {
     const { user } = await renderCanvas()
     const spell = node('Fireball')
-    const casting = await spell.findByRole('button', {
-      name: /^school and components ?3 set/i
-    })
+    const casting = await spell.findByRole('button', { name: /^school and components$/i })
 
     // What is stored is said on the closed row, so nothing set is out of sight.
     expect(casting).toHaveAttribute('aria-expanded', 'false')
-    // Three fields are set, more than the row reads out.
-    expect(casting.textContent).toBe('School and components3 set')
+    // Every value set is read out, never a count of them.
+    expect(rowOf(casting)).toHaveTextContent(/^School and components.*Evocation/)
+    expect(rowOf(casting)).not.toHaveTextContent(/\d set/)
     expect(spell.queryByRole('combobox', { name: /^magic school/i })).not.toBeInTheDocument()
     // A section with one optional field leaves it on the box, and no box hides anything else.
     expect(spell.getByRole('button', { name: /^description/i })).toBeInTheDocument()
@@ -960,14 +1028,8 @@ describe('Authoring canvas', () => {
 
     const groups = await screen.findAllByRole('button', { name: /^special cases/i })
 
-    for (const group of groups) expect(group.textContent).toBe('Special casesNothing set')
+    for (const group of groups) expect(rowOf(group).textContent).toBe('Special casesNothing set')
   }, 180_000)
-
-  it('counts the set fields of a closed group past two', () => {
-    expect(readGroupSummary(['Evocation', 'Verbal', 'Somatic'])).toBe('3 set')
-    expect(readGroupSummary(['Evocation', 'Verbal'])).toBe('Evocation, Verbal')
-    expect(readGroupSummary([])).toBe('')
-  })
 
   it('marks a closed group that hides a missing value, and opens it when activation is refused', async () => {
     const blank = authoredFormFactories.vehicle.createEmptyValues({
@@ -993,12 +1055,12 @@ describe('Authoring canvas', () => {
     )
     // A box nothing follows asks for nothing until activation is tried.
     expect(group).toHaveAttribute('aria-expanded', 'false')
-    expect(group).not.toHaveAttribute('data-missing')
+    expect(rowOf(group)).not.toHaveAttribute('data-missing')
 
     await user.click(screen.getByRole('button', { name: 'Activate' }))
 
     await waitFor(() => expect(group).toHaveAttribute('aria-expanded', 'true'), { timeout: 10_000 })
-    expect(group).toHaveAttribute('data-missing', 'failed')
+    expect(rowOf(group)).toHaveAttribute('data-missing', 'failed')
     expect(within(vehicle).getByRole('button', { name: /^cost \b/i })).toBeInTheDocument()
     expect(saved).not.toHaveBeenCalled()
   }, 180_000)
@@ -1024,17 +1086,17 @@ describe('Authoring canvas', () => {
       { name: /^cost and weight/i },
       { timeout: 20_000 }
     )
-    expect(group).not.toHaveAttribute('data-missing')
+    expect(rowOf(group)).not.toHaveAttribute('data-missing')
 
     await user.click(screen.getByRole('button', { name: /^add effect/i }))
     fireEvent.click(await screen.findByRole('option', { name: /^Activated/ }, { timeout: 20_000 }))
 
     // Something follows the box now, so it asks, without opening what the author closed.
-    await waitFor(() => expect(group).toHaveAttribute('data-missing', 'to-fill'), {
+    await waitFor(() => expect(rowOf(group)).toHaveAttribute('data-missing', 'to-fill'), {
       timeout: 20_000
     })
     expect(group).toHaveAttribute('aria-expanded', 'false')
-    expect(within(group).getByText(/required/i)).toBeInTheDocument()
+    expect(within(rowOf(group)).getByText(/required/i)).toBeInTheDocument()
   }, 180_000)
 
   it('reads a stored "no growth" as blank and saves the record unchanged', async () => {
@@ -1185,7 +1247,7 @@ describe('Authoring canvas', () => {
         .at(-1)!
     )
 
-    await chooseScaling(damage, 'Per Level')
+    // Once chosen, the row shows its detail, and the choice is changed there.
     const perLevel = await group(/^Scaling, detail of Damage$/)
     const amounts = within(perLevel)
     const source = amounts.getByRole('combobox', { name: /^which level/i })

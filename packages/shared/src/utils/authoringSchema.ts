@@ -123,6 +123,8 @@ export type CollectionRowSummary = (typeof COLLECTION_ROW_SUMMARY)[number]
 /** Common authoring metadata accepted by every node kind. */
 export type NodeAuthoringMeta = {
   exposure?: AuthoringExposure
+  /** Bookkeeping that says nothing of what its entry is, so a summary of the entry leaves it out. */
+  quiet?: true
 }
 
 /** Optional responsive visual intent for a group heading and its container. */
@@ -226,6 +228,7 @@ export type NodeMapAuthoringMeta = {
 
 export type ResolvedInputAuthoringMeta = {
   exposure: AuthoringExposure
+  quiet?: true
 }
 
 export type ResolvedObjectAuthoringMeta = {
@@ -264,7 +267,10 @@ export const ARRANGED_COLLECTION_AUTHORING = {
 export function resolveInputAuthoringMeta(
   authoring: NodeAuthoringMeta | undefined
 ): ResolvedInputAuthoringMeta {
-  return { exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR }
+  return {
+    exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,
+    ...(authoring?.quiet ? { quiet: true as const } : {})
+  }
 }
 
 export function resolveObjectAuthoringMeta(

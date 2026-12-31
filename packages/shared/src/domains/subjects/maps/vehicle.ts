@@ -18,7 +18,7 @@ const VEHICLE_STEPS = {
 } as const
 
 const VEHICLE_SECTIONS = {
-  basics: { id: 'basics', label: 'Basics', order: 10, step: VEHICLE_STEPS.overview },
+  basics: { id: 'basics', label: 'Basic Info', order: 10, step: VEHICLE_STEPS.overview },
   stats: { id: 'stats', label: 'Stats', order: 10, step: VEHICLE_STEPS.stats },
   capacity: { id: 'capacity', label: 'Capacity', order: 10, step: VEHICLE_STEPS.capacity },
   economy: { id: 'economy', label: 'Cost and Properties', order: 10, step: VEHICLE_STEPS.economy },

@@ -252,14 +252,28 @@ export function buildAuthoringCanvasGraph({
       if (inPlace && node.kind === 'GROUP' && isRecord(value)) {
         // Its fields stay on this box behind one row; only the lists inside it are drawn apart.
         const held: Draft = { blocks: [], rows: [], kindUnlisted: false }
-        readPart(held, nodeId, depth, fieldName, node.childMapId, childContext, undefined, undefined)
-        const fold: CanvasField = {
+        readPart(
+          held,
+          nodeId,
+          depth,
           fieldName,
-          node,
-          value,
-          hasContent: hasContent(value),
-          isQuiet: false,
-          opensDetail: false
+          node.childMapId,
+          childContext,
+          undefined,
+          undefined,
+          undefined,
+          source
+        )
+        const fold = {
+          field: {
+            fieldName,
+            node,
+            value,
+            hasContent: hasContent(value),
+            isQuiet: false,
+            opensDetail: false
+          },
+          removable: canRemoveObjectGroup(node, prefix || undefined)
         }
         draft.blocks.push(...held.blocks.map((block) => ({ ...block, fold })))
         draft.rows.push(...held.rows)
@@ -324,20 +338,23 @@ export function buildAuthoringCanvasGraph({
             apart || arranged
               ? items.map((item, index) => {
                   const open = !apart || isOpen(item.id, rows.length === 1)
+                  const said = apart
+                    ? summarizeRow(
+                        node.childMapId,
+                        rows[index],
+                        item.id,
+                        model,
+                        item.title,
+                        itemLabel
+                      )
+                    : ''
+                  // An entry with no name of its own is called by what is set in it.
+                  const title = said && item.title.startsWith(itemLabel) ? said : item.title
                   return {
                     row: {
                       id: item.id,
-                      label: item.title,
-                      value: apart
-                        ? summarizeRow(
-                            node.childMapId,
-                            rows[index],
-                            item.id,
-                            model,
-                            item.title,
-                            itemLabel
-                          )
-                        : undefined,
+                      label: title,
+                      value: title === said ? undefined : said || undefined,
                       fieldNames: [item.id],
                       connected: open,
                       toggle: apart ? { fieldName: item.id, open } : undefined,
@@ -349,7 +366,7 @@ export function buildAuthoringCanvasGraph({
                         orderPath: arranged.orderPath
                       }
                     },
-                    children: open ? [{ ...item, parentRow: item.id }] : []
+                    children: open ? [{ ...item, title, parentRow: item.id }] : []
                   }
                 })
               : []
@@ -357,6 +374,7 @@ export function buildAuthoringCanvasGraph({
             row: {
               id: fieldName,
               label: itemLabel.charAt(0).toUpperCase() + itemLabel.slice(1),
+              description: node.description,
               fieldNames: [fieldName],
               connected: !entries.length && rows.length > 0,
               slot: addAction ? { ...slot, label: itemLabel } : undefined
@@ -373,6 +391,7 @@ export function buildAuthoringCanvasGraph({
               row: {
                 id: fieldName,
                 label: node.label,
+                description: node.description,
                 value: String(rows.length),
                 fieldNames: [fieldName],
                 connected: true
@@ -407,6 +426,7 @@ export function buildAuthoringCanvasGraph({
             row: {
               id: fieldName,
               label: node.label,
+              description: node.description,
               fieldNames: [fieldName],
               connected: open,
               value: apart

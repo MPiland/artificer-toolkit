@@ -105,10 +105,15 @@ describe('arranging a list on the canvas', () => {
         />
       </TestRouterProvider>
     )
-    const root = await screen.findByRole('group', { name: barbarian.label })
+    // The class's features are a list box of their own, a row each.
+    const root = await screen.findByRole(
+      'group',
+      { name: /^Features, detail of / },
+      { timeout: 20_000 }
+    )
     const rowOf = (label: string) =>
       within(root).getByRole('button', {
-        name: (name) => name.endsWith(`· ${label}`) && !/^(Reorder|Remove|Edit)/.test(name)
+        name: (name) => name.endsWith(`· ${label}`) && /^(Show|Hide) /.test(name)
       })
     const first = features[0]!
     const last = features.length - 1
@@ -117,6 +122,12 @@ describe('arranging a list on the canvas', () => {
     const drop = drops.get('list')!
     await userEvent.click(rowOf(first.label))
     expect(rowOf(first.label)).toHaveAttribute('aria-expanded', 'true')
+    // The handle only moves its row: a press on it shows and hides nothing.
+    const handles = within(root).getAllByRole('button', { name: /^Reorder / })
+    await userEvent.click(handles[0]!)
+    await userEvent.click(handles.at(-1)!)
+    expect(rowOf(first.label)).toHaveAttribute('aria-expanded', 'true')
+    expect(rowOf(features[last]!.label)).toHaveAttribute('aria-expanded', 'false')
 
     act(() =>
       drop({
@@ -194,10 +205,14 @@ describe('arranging a list on the canvas', () => {
       </TestRouterProvider>
     )
 
-    const root = await screen.findByRole('group', { name: barbarian.label })
-    // The list the box exists to hold is on it from the start, behind nothing.
+    // The list the class exists to hold is open from the start, in a box of its own.
+    const root = await screen.findByRole(
+      'group',
+      { name: /^Features, detail of / },
+      { timeout: 20_000 }
+    )
     await within(root).findByRole('button', { name: 'Add feature' })
-    expect(within(root).queryByRole('button', { name: /^Add Features/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Add Features/ })).not.toBeInTheDocument()
     const handles = () =>
       within(root)
         .getAllByRole('button', { name: /^Reorder / })

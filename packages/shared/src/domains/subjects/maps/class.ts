@@ -33,7 +33,7 @@ import type {
 } from '#authored'
 
 const CLASS_STEPS = {
-  basics: { id: 'basics', label: 'Basics', order: 10 },
+  basics: { id: 'basics', label: 'Basic Info', order: 10 },
   classDetails: { id: 'classDetails', label: 'Class Details', order: 20 },
   equipment: { id: 'equipment', label: 'Equipment', order: 30 },
   spellcasting: { id: 'spellcasting', label: 'Spellcasting', order: 40 },
@@ -41,7 +41,7 @@ const CLASS_STEPS = {
 } as const
 
 const CLASS_SECTIONS = {
-  basics: { id: 'basics', label: 'Basics', order: 10, step: CLASS_STEPS.basics },
+  basics: { id: 'basics', label: 'Basic Info', order: 10, step: CLASS_STEPS.basics },
   classDetails: {
     id: 'classDetails',
     label: 'Class Details',

@@ -61,7 +61,7 @@ export type CanvasBlock = {
   /** Present on a merged map the author may take away again. */
   removal?: { fieldName: string; label: string }
   /** The group these fields belong to, when the box keeps them behind that group's row. */
-  fold?: CanvasField
+  fold?: { field: CanvasField; removable: boolean }
 }
 
 /** A line on a node that other nodes connect to. */

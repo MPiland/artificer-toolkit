@@ -36,7 +36,7 @@ const feature = buildNodeMap<FeatureAuthored>()
 const FEATURE_STEPS = {
   basics: {
     id: 'basics',
-    label: 'Basics',
+    label: 'Basic Info',
     description: 'Define this feature and how often it can be used.',
     order: 10
   },
@@ -61,13 +61,25 @@ const FEATURE_STEPS = {
 } as const
 
 const FEATURE_BASICS_SECTIONS = {
-  basics: { id: 'basics', label: 'Feature Basics', order: 10, step: FEATURE_STEPS.basics }
+  basics: {
+    id: 'basics',
+    label: 'Basic Info',
+    description: 'The name, description and labels that identify this.',
+    order: 10,
+    step: FEATURE_STEPS.basics
+  }
 } as const
 
 const FEATURE_SECTIONS = {
   basics: FEATURE_BASICS_SECTIONS.basics,
   effects: { id: 'effects', label: 'Effects', order: 10, step: FEATURE_STEPS.effects },
-  usage: { id: 'usage', label: 'Usage', order: 20, step: FEATURE_STEPS.basics },
+  usage: {
+    id: 'usage',
+    label: 'Usage',
+    description: 'How often this can be used and what it costs.',
+    order: 20,
+    step: FEATURE_STEPS.basics
+  },
   restrictions: {
     id: 'restrictions',
     label: 'Restrictions',
@@ -142,12 +154,14 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
             kind: 'INLINE_OPTIONS',
             options: FEATURE_ATTRIBUTE_OPTIONS
           },
-          { section: FEATURE_SECTIONS.basics, order: 40 }
+          { section: FEATURE_SECTIONS.basics, order: 40, authoring: { quiet: true } }
         )
       )
       .set(
         'details',
         groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
+          description:
+            'Named blocks of extra text shown with this feature, such as a table or a sidebar.',
           presentation: 'inline',
           section: FEATURE_SECTIONS.basics,
           order: 50
@@ -177,6 +191,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       map.set(
         'attackSlots',
         groupObject(['attackSlots'], 'Attack Slots', () => ATTACK_SLOT_SET_NODE_MAP, {
+          description:
+            'Splits this action into separate attacks, each made with its own attack roll.',
           presentation: 'branch',
           section: FEATURE_SECTIONS.effects,
           order: 5,
@@ -195,6 +211,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       .set(
         'rollDefinitions',
         groupArray(['rollDefinitions'], 'Rolls', () => FEATURE_ROLL_DEFINITION_NODE_MAP, {
+          description:
+            'Rolls this feature makes, such as an attack roll, that its effects then read.',
           presentation: 'inline',
           section: FEATURE_SECTIONS.usage,
           order: 10
@@ -203,6 +221,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       .set(
         'charges',
         groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, {
+          description: 'How many times this can be used, and when the uses come back.',
           presentation: 'inline',
           section: FEATURE_SECTIONS.usage,
           order: 20,
@@ -230,6 +249,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
+          description:
+            'Conditions that must be true for this to apply, such as a creature type or a worn item.',
           presentation: 'inline',
           section: FEATURE_SECTIONS.restrictions,
           order: 30,
@@ -247,6 +268,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       .set(
         'grants',
         groupObject(['grants'], 'Grants', () => FEATURE_GRANTS_NODE_MAP, {
+          description:
+            'What the holder gains while they have this, such as proficiencies, senses or spells.',
           presentation: 'branch',
           section: FEATURE_SECTIONS.grants,
           order: 10
@@ -255,6 +278,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       .set(
         'optionChoices',
         groupArray(['optionChoices'], 'Option Choices', () => FEATURE_OPTION_CHOICE_NODE_MAP, {
+          description: 'A choice the holder makes from a list of options when they gain this.',
           presentation: 'branch',
           section: FEATURE_SECTIONS.options,
           order: 10

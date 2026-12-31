@@ -280,7 +280,8 @@ export const nodeRuntimeCollectionAuthoringDtoSchema = lazySchema(() =>
 
 const nodeRuntimeInputAuthoringDtoSchema = lazySchema(() =>
   z.strictObject({
-    exposure: z.enum(['author', 'system'])
+    exposure: z.enum(['author', 'system']),
+    quiet: z.optional(z.literal(true))
   })
 )
 

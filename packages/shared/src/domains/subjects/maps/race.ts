@@ -9,7 +9,7 @@ import type {
 } from '#authored'
 
 const RACE_SECTIONS = {
-  basics: { id: 'basics', label: 'Basics', order: 10 },
+  basics: { id: 'basics', label: 'Basic Info', order: 10 },
   ancestry: { id: 'ancestry', label: 'Ancestry', order: 20 },
   traits: { id: 'traits', label: 'Traits', order: 30 },
   features: { id: 'features', label: 'Features', order: 40 }
@@ -21,7 +21,7 @@ const RACE_ANCESTRY_SECTIONS = {
 } as const
 
 const RACE_ANCESTRY_OPTION_SECTIONS = {
-  basics: { id: 'ancestryOptionBasics', label: 'Basics', order: 10 },
+  basics: { id: 'ancestryOptionBasics', label: 'Basic Info', order: 10 },
   features: { id: 'ancestryOptionFeatures', label: 'Features', order: 20 }
 } as const
 

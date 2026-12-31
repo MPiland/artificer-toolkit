@@ -31,6 +31,17 @@ Character Builder is intentionally distinct from this Authoring Schema platform,
 - Treat Authoring Schema `authoring` metadata as content intent only. It may declare system-owned fields, labels, joins, add/remove capability, row expansion/layout, action presentation, and row-summary semantics. CSS classes, icons, responsive geometry, and concrete overlay behavior remain web-owned.
 - `ui/primitives` and `ui/overlays` remain the homes for primitive controls and overlay infrastructure.
 
+## Canvas rows
+
+Every row on every canvas box is drawn by `canvas/AuthoringCanvasRow.tsx`: label, help icon, summary, trash, then one control at the right. Only fields the author types or chooses in look like inputs.
+
+- Up/down caret: the row opens fields in place, on the same box. Opening an empty optional group and closing it untouched leaves no object behind.
+- Round branch button on the right border (`canvas/AuthoringCanvasBranchToggle.tsx`, the one home of its icon): the row leads to boxes to its right and shows or hides them. A row that leads to an always-open list box has no button.
+- Orange + on the right border: the row adds a box to the right. A filled row that takes more entries carries both, the + just inside the branch button. Scaling's full-width + that adds an input row in place is the only other add control.
+- An object group marked `authoring.inPlace` in its node map (Targeting) keeps its fields on the holding box behind one row; only the lists inside it get rows and boxes of their own.
+- Help text comes from node-map `description` on fields, groups and sections; the canvas writes none.
+- Summaries read back chosen values through one function (`canvas/summarizeAuthoringValue.ts`): switches are never read back, and an input marked `authoring.quiet` in its node map (a feature's Attributes) stays out of its entry's row summary.
+
 ## Canvas follow-ups
 
 - Collapse a branch at any node: a toggle on the node hides everything to its right and leaves that node visible.

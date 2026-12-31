@@ -35,7 +35,7 @@ import type {
 } from '#authored'
 
 export const CREATURE_SECTIONS = {
-  basics: { id: 'basics', label: 'Basics', order: 10 },
+  basics: { id: 'basics', label: 'Basic Info', order: 10 },
   stats: { id: 'stats', label: 'Stats', order: 20 },
   defenses: { id: 'defenses', label: 'Defenses', order: 30 },
   details: { id: 'details', label: 'Details', order: 40 },

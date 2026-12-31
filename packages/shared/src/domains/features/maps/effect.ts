@@ -4,8 +4,13 @@ import type {
   FeatureSpellCastAuthored,
   FeatureWeaponAttackAuthored
 } from '#authored'
-import { EQUIPMENT_GRIP_OPTIONS, EQUIPMENT_PROPERTY_OPTIONS } from '#core'
+import {
+  EQUIPMENT_GRIP_OPTIONS,
+  EQUIPMENT_PROPERTY_OPTIONS,
+  WEAPON_ATTACK_TRIGGER_CODES
+} from '#core'
 import { EFFECT_NODE_MAP } from '../../effects/maps/effect.js'
+import { EFFECT_FIELD_SECTIONS } from '../../effects/maps/effectFieldSections.js'
 import { buildNodeMap, type NodeMap } from '#utils'
 
 const spellCast = buildNodeMap<FeatureSpellCastAuthored>()
@@ -67,20 +72,43 @@ const featureEffect = buildNodeMap<FeatureEffectAuthored>()
  */
 export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
   'featureEffect',
-  ({ map, nodes }) => {
+  ({ map, nodes, cond, logic }) => {
+    const local = cond.local()
     map
+      .sectionRest(EFFECT_FIELD_SECTIONS.details)
+      .inSection(EFFECT_FIELD_SECTIONS.special, [
+        'grip',
+        'spellCast',
+        'grantedSpellCast',
+        'weaponAttack'
+      ])
       .merge(EFFECT_NODE_MAP.nodes as NodeMap<FeatureEffectAuthored>['nodes'])
       .set(
         'grip',
-        nodes.selectSingle(['grip'], 'Versatile grip', {
-          kind: 'INLINE_OPTIONS',
-          options: EQUIPMENT_GRIP_OPTIONS
-        })
+        nodes.selectSingle(
+          ['grip'],
+          'Versatile grip',
+          { kind: 'INLINE_OPTIONS', options: EQUIPMENT_GRIP_OPTIONS },
+          {
+            description:
+              'The hands this attack is made with, when a versatile weapon has one attack per grip.',
+            // The schema allows a grip on a weapon attack only.
+            showIf: logic.and([
+              logic.not(local.field(['invocation', 'kind']).eq('PASSIVE')),
+              logic.or(
+                WEAPON_ATTACK_TRIGGER_CODES.map((code) =>
+                  local.field(['invocation', 'triggerCode']).eq(code)
+                )
+              )
+            ])
+          }
+        )
       )
       .set(
         'spellCast',
         nodes.groupObject(['spellCast'], 'Casts a spell', () => SPELL_CAST_NODE_MAP, {
-          presentation: 'inline'
+          presentation: 'inline',
+          description: 'Set when using this casts a spell, so the level it is cast at is known.'
         })
       )
       .set(
@@ -89,7 +117,10 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
           ['grantedSpellCast'],
           'Casts a granted spell',
           () => GRANTED_SPELL_CAST_NODE_MAP,
-          { presentation: 'inline' }
+          {
+            presentation: 'inline',
+            description: 'Set when using this casts one of the spells its holder is granted.'
+          }
         )
       )
       .set(
@@ -98,7 +129,10 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
           ['weaponAttack'],
           'Attacks with each wielded weapon',
           () => WEAPON_ATTACK_NODE_MAP,
-          { presentation: 'inline' }
+          {
+            presentation: 'inline',
+            description: 'Set when using this makes one attack with each weapon being wielded.'
+          }
         )
       )
   },

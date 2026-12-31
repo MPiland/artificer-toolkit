@@ -13,7 +13,7 @@ import {
 } from '#utils'
 
 const BACKGROUND_SECTIONS = {
-  basics: { id: 'basics', label: 'Basics', order: 10 },
+  basics: { id: 'basics', label: 'Basic Info', order: 10 },
   details: { id: 'details', label: 'Details', order: 20 },
   grants: { id: 'grants', label: 'Grants', order: 30 },
   features: { id: 'features', label: 'Features', order: 40 },

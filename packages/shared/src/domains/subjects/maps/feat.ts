@@ -24,7 +24,7 @@ export const FEAT_GRANTS_NODE_MAP = FEATURE_GRANTS_NODE_MAP as NodeMap<
 >
 
 const FEAT_SECTIONS = {
-  basics: { id: 'basics', label: 'Basics', order: 10 },
+  basics: { id: 'basics', label: 'Basic Info', order: 10 },
   requirements: { id: 'requirements', label: 'Requirements', order: 20 },
   effects: { id: 'effects', label: 'Effects', order: 30 },
   grants: { id: 'grants', label: 'Grants', order: 40 },

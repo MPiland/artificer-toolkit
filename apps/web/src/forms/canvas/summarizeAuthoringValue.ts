@@ -16,14 +16,15 @@ import { getScopeNodes } from './authoringCanvasModel'
 
 /**
  * Reads a field's value back as short text, using the labels its resolved node map gives it. Prose is
- * never quoted, only said to be there. A group reads back what is set in it, such as "1 round", or a
- * count and a value for what is larger.
+ * never quoted, only said to be there, and a switch is not read back at all: its label is a
+ * question, not a value. A group reads back what is set in it, such as "1 round".
  */
 export function summarizeAuthoringValue(
   node: NodeRuntimeNodeDto,
   value: unknown,
   fieldName: string,
-  model: NodeRuntimeResolveResponseDto
+  model: NodeRuntimeResolveResponseDto,
+  bare = false
 ): string {
   if (value === undefined || value === null || value === '') return ''
 
@@ -33,10 +34,10 @@ export function summarizeAuthoringValue(
         .map((entry) => node.options.find((option) => option.value === String(entry))?.label ?? '')
         .filter(Boolean)
         .join(', ')
-      // A numbered choice, such as a level, means nothing without its name.
-      return node.type === 'SELECT_NUMBER' && text ? `${node.label} ${text}` : text
+      // A numbered choice, such as a level, means nothing without its name, unless a unit follows.
+      return node.type === 'SELECT_NUMBER' && text && !bare ? `${node.label} ${text}` : text
     }
-    if (node.type === 'TOGGLE') return value === true ? node.label : ''
+    if (node.type === 'TOGGLE') return ''
     if (node.type === 'RICH_TEXT') return richHtmlToPlainText(String(value)) ? 'Added' : ''
     return String(value)
   }
@@ -71,8 +72,10 @@ export function summarizeRow(
 ): string {
   const said = summarizeEntries(mapId, value, fieldName, model).filter(
     ({ node }) =>
-      !(node.kind === 'INPUT' && ['TEXT', 'RICH_TEXT', 'TOGGLE'].includes(node.type)) &&
-      !(node.kind === 'GROUP' && (node.authoring.apart || node.authoring.part))
+      !(
+        node.kind === 'INPUT' &&
+        (node.authoring.quiet || ['TEXT', 'RICH_TEXT', 'TOGGLE'].includes(node.type))
+      ) && !(node.kind === 'GROUP' && (node.authoring.apart || node.authoring.part))
   )
   const picked = said.filter(({ node }) =>
     node.kind === 'INPUT' ? node.type === 'SELECT_MULTI' : node.groupKind === 'ARRAY'
@@ -90,7 +93,6 @@ export function summarizeRow(
  * bare number does not, while typed text, a list and a group of values do.
  */
 export function nameValue(title: string, node: NodeRuntimeNodeDto, text: string): string {
-  if (!text) return node.label
   if (node.kind === 'GROUP' || node.type === 'TEXT') return text
   const name = node.label.toLocaleLowerCase()
   const isSaid = [title, text].some((said) => said.toLocaleLowerCase().includes(name))
@@ -111,11 +113,6 @@ const readOwnLabel = (value: unknown) =>
   isRecord(value) && typeof value.label === 'string' ? value.label.trim() : ''
 
 const NAMED_IN_SUMMARY = 2
-
-/** A closed group's set values: read out while there are few, counted past that. */
-export function readGroupSummary(values: readonly string[]): string {
-  return values.length > NAMED_IN_SUMMARY ? `${values.length} set` : values.join(', ')
-}
 
 /** How many rows a list holds, and what the first of them call themselves. */
 function summarizeList(
@@ -204,12 +201,14 @@ function summarizeEntries(
       ? [second, first]
       : filled
 
-  return ordered.flatMap((node) => {
+  return ordered.flatMap((node, index) => {
+    const next = ordered[index + 1]
     const text = summarizeAuthoringValue(
       node,
       getAuthoringFieldValue(value, toAuthoringFieldName(undefined, node.path)),
       toAuthoringFieldName(fieldName, node.path),
-      model
+      model,
+      next?.kind === 'INPUT' && next.type === 'SELECT_SINGLE'
     )
     return text ? [{ node, text }] : []
   })

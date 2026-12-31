@@ -44,7 +44,7 @@ const option = buildNodeMap<OptionAuthored>()
 const OPTION_STEPS = {
   basics: {
     id: 'basics',
-    label: 'Basics',
+    label: 'Basic Info',
     description: 'Define this option and how often it can be used.',
     order: 10
   },
@@ -63,9 +63,21 @@ const OPTION_STEPS = {
 } as const
 
 const OPTION_SECTIONS = {
-  basics: { id: 'basics', label: 'Option Basics', order: 10, step: OPTION_STEPS.basics },
+  basics: {
+    id: 'basics',
+    label: 'Basic Info',
+    description: 'The name, description and labels that identify this.',
+    order: 10,
+    step: OPTION_STEPS.basics
+  },
   effects: { id: 'effects', label: 'Effects', order: 10, step: OPTION_STEPS.effects },
-  usage: { id: 'usage', label: 'Usage', order: 20, step: OPTION_STEPS.basics },
+  usage: {
+    id: 'usage',
+    label: 'Usage',
+    description: 'How often this can be used and what it costs.',
+    order: 20,
+    step: OPTION_STEPS.basics
+  },
   restrictions: {
     id: 'restrictions',
     label: 'Restrictions',
@@ -100,12 +112,14 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
             kind: 'INLINE_OPTIONS',
             options: FEATURE_ATTRIBUTE_OPTIONS
           },
-          { section: OPTION_SECTIONS.basics, order: 30 }
+          { section: OPTION_SECTIONS.basics, order: 30, authoring: { quiet: true } }
         )
       )
       .set(
         'details',
         groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
+          description:
+            'Named blocks of extra text shown with this feature, such as a table or a sidebar.',
           presentation: 'inline',
           section: OPTION_SECTIONS.basics,
           order: 40
@@ -157,6 +171,8 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       .set(
         'rollDefinitions',
         groupArray(['rollDefinitions'], 'Rolls', () => FEATURE_ROLL_DEFINITION_NODE_MAP, {
+          description:
+            'Rolls this feature makes, such as an attack roll, that its effects then read.',
           presentation: 'inline',
           section: OPTION_SECTIONS.usage,
           order: 10
@@ -165,6 +181,7 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       .set(
         'charges',
         groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, {
+          description: 'How many times this can be used, and when the uses come back.',
           presentation: 'inline',
           section: OPTION_SECTIONS.usage,
           order: 20,
@@ -178,6 +195,8 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
+          description:
+            'Conditions that must be true for this to apply, such as a creature type or a worn item.',
           presentation: 'inline',
           section: OPTION_SECTIONS.restrictions,
           order: 30,
@@ -195,6 +214,8 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       .set(
         'grants',
         groupObject(['grants'], 'Grants', () => FEATURE_GRANTS_NODE_MAP, {
+          description:
+            'What the holder gains while they have this, such as proficiencies, senses or spells.',
           presentation: 'branch',
           section: OPTION_SECTIONS.grants,
           order: 10

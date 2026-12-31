@@ -197,7 +197,7 @@ export const EQUIPMENT_MODIFIER_NODE_MAP = MODIFIER_GRANT_NODE_MAP as NodeMap<
 const EQUIPMENT_SECTIONS = {
   basics: {
     id: 'basics',
-    label: 'Basics',
+    label: 'Basic Info',
     description: "Define the item's identity and core details.",
     order: 10
   },
