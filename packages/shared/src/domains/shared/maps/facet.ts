@@ -28,6 +28,7 @@ import {
   SELECTABLE_PREDICATE_CODES
 } from '#core'
 import { EFFECT_ID_NODE_MAP } from './effectId.js'
+import { createFacetAbilitySource } from './facetAbilities.js'
 import { createFacetAmountShowIf, LEVELLED_PROFICIENCY_CODES } from './facetAmounts.js'
 import { createFacetConditionNodeMap } from './facetCondition.js'
 import { createFacetExistsNodeMap, type FacetExistMin } from './facetExists.js'
@@ -254,148 +255,7 @@ function createFacetPredicateNodeMap(
     const attackActivation = predicateCode.eq('ATTACK_ACTIVATION')
     const attackRollMode = predicateCode.eq('ATTACK_ROLL_MODE')
 
-    // One option source for the list control and the single-code control.
-    const abilitySource = {
-      kind: 'DATA',
-      relationship: data.table('abilities', { selectColumns: CODE_COLUMNS }),
-      filter: {
-        kind: 'ALLOW',
-        by: condition((c) =>
-          c
-            .if(predicateCode.eq('SPELLCASTING_ABILITY'))
-            .then((o) =>
-              o.condition((c2) =>
-                c2
-                  .if(p.field(['subject']).eq('CLASS'))
-                  .then((o2) =>
-                    o2.mapValues('class_spellcasting', {
-                      whereColumn: 'class_id',
-                      valueColumn: 'ability_code',
-                      input: p.id(['classIds'])
-                    })
-                  )
-                  .elseIf(
-                    or([
-                      p.field(['subject']).eq('SUBCLASS'),
-                      p.field(['relationCode']).eq('SUBCLASS')
-                    ])
-                  )
-                  .then((o2) =>
-                    o2.mapValues('class_spellcasting', {
-                      whereColumn: 'class_id',
-                      valueColumn: 'ability_code',
-                      input: p.id(['subclassIds'])
-                    })
-                  )
-                  .end()
-              )
-            )
-            .elseIf(predicateCode.eq('SAVE_ABILITY_PROFICIENCY'))
-            .then((o) =>
-              o.condition((c2) =>
-                c2
-                  .if(p.field(['subject']).eq('CLASS'))
-                  .then((o2) =>
-                    o2.chain((s) =>
-                      s
-                        .input('class_proficiency_grants', {
-                          whereColumn: 'class_id',
-                          valueColumn: 'proficiency_grant_id',
-                          input: p.id(['classIds'])
-                        })
-                        .mapValues('proficiency_grant_save_abilities', {
-                          whereColumn: 'proficiency_grant_id',
-                          valueColumn: 'ability_code'
-                        })
-                        .end()
-                    )
-                  )
-                  .elseIf(
-                    or([
-                      p.field(['subject']).eq('SUBCLASS'),
-                      p.field(['relationCode']).eq('SUBCLASS')
-                    ])
-                  )
-                  .then((o2) =>
-                    o2.chain((s) =>
-                      s
-                        .input('class_proficiency_grants', {
-                          whereColumn: 'class_id',
-                          valueColumn: 'proficiency_grant_id',
-                          input: p.id(['subclassIds'])
-                        })
-                        .mapValues('proficiency_grant_save_abilities', {
-                          whereColumn: 'proficiency_grant_id',
-                          valueColumn: 'ability_code'
-                        })
-                        .end()
-                    )
-                  )
-                  .elseIf(p.field(['subject']).eq('FEAT'))
-                  .then((o2) =>
-                    o2.chain((s) =>
-                      s
-                        .input('feat_proficiency_grants', {
-                          whereColumn: 'feat_id',
-                          valueColumn: 'proficiency_grant_id',
-                          input: p.id(['featIds'])
-                        })
-                        .mapValues('proficiency_grant_save_abilities', {
-                          whereColumn: 'proficiency_grant_id',
-                          valueColumn: 'ability_code'
-                        })
-                        .end()
-                    )
-                  )
-                  .elseIf(
-                    or([
-                      p.field(['subject']).eq('FEATURE'),
-                      p.field(['relationCode']).eq('FEATURE')
-                    ])
-                  )
-                  .then((o2) =>
-                    o2.chain((s) =>
-                      s
-                        .input('feature_proficiency_grants', {
-                          whereColumn: 'feature_id',
-                          valueColumn: 'proficiency_grant_id',
-                          input: p.id(['featureIds'])
-                        })
-                        .mapValues('proficiency_grant_save_abilities', {
-                          whereColumn: 'proficiency_grant_id',
-                          valueColumn: 'ability_code'
-                        })
-                        .end()
-                    )
-                  )
-                  .elseIf(
-                    or([p.field(['subject']).eq('OPTION'), p.field(['relationCode']).eq('OPTION')])
-                  )
-                  .then((o2) =>
-                    o2.chain((s) =>
-                      s
-                        .input('option_proficiency_grants', {
-                          whereColumn: 'option_id',
-                          valueColumn: 'proficiency_grant_id',
-                          input: p.id(['optionIds'])
-                        })
-                        .mapValues('proficiency_grant_save_abilities', {
-                          whereColumn: 'proficiency_grant_id',
-                          valueColumn: 'ability_code'
-                        })
-                        .end()
-                    )
-                  )
-                  .elseIf(p.field(['subject']).eq('CHARACTER'))
-                  .then((o2) => o2.chain((s) => s.seed('abilities', { valueColumn: 'id' }).end()))
-                  .end()
-              )
-            )
-            .else((o) => o.chain((s) => s.seed('abilities', { valueColumn: 'id' }).end()))
-            .end()
-        )
-      }
-    } as const
+    const abilitySource = createFacetAbilitySource(data, logic, cond, owner, selection)
 
     const predicateOptions = NODE_SUBJECT_OPTIONS.map((s) => ({
       showIf: p.field(['subject']).eq(s.code),
