@@ -5,9 +5,9 @@ import {
   EQUIPMENT_GRIP_OPTIONS,
   EQUIPMENT_PROPERTY_REGISTRY,
   MEASUREMENT_UNIT_OPTIONS,
-  PROPERTIES_BY_CATEGORY,
-  WEAPON_ATTACK_TRIGGER_CODES
+  PROPERTIES_BY_CATEGORY
 } from '#core'
+import { isWeaponAttackEffect } from '../../effects/maps/weaponAttackEffect.js'
 import {
   CHARGE_NODE_MAP,
   EFFECT_NODE_MAP,
@@ -142,17 +142,7 @@ const equipmentEffect = buildNodeMap<EquipmentEffectAuthored>()
  */
 const EQUIPMENT_EFFECT_NODE_MAP = equipmentEffect.define(
   'equipmentEffect',
-  ({ map, nodes, cond, logic }) => {
-    const local = cond.local()
-    const weaponAttack = logic.and([
-      logic.not(local.field(['invocation', 'kind']).eq('PASSIVE')),
-      logic.or(
-        WEAPON_ATTACK_TRIGGER_CODES.map((code) =>
-          local.field(['invocation', 'triggerCode']).eq(code)
-        )
-      )
-    ])
-
+  ({ map, nodes, cond }) => {
     map
       .merge(EFFECT_NODE_MAP.nodes as NodeMap<EquipmentEffectAuthored>['nodes'])
       .set(
@@ -161,7 +151,12 @@ const EQUIPMENT_EFFECT_NODE_MAP = equipmentEffect.define(
           ['grip'],
           'Weapon attack grip',
           { kind: 'INLINE_OPTIONS', options: EQUIPMENT_GRIP_OPTIONS },
-          { requiredIf: weaponAttack }
+          {
+            requiredIf: isWeaponAttackEffect(
+              cond.local().field(['invocation', 'kind']),
+              cond.local().field(['invocation', 'triggerCode'])
+            )
+          }
         )
       )
       .set(

@@ -4,13 +4,10 @@ import type {
   FeatureSpellCastAuthored,
   FeatureWeaponAttackAuthored
 } from '#authored'
-import {
-  EQUIPMENT_GRIP_OPTIONS,
-  EQUIPMENT_PROPERTY_OPTIONS,
-  WEAPON_ATTACK_TRIGGER_CODES
-} from '#core'
+import { EQUIPMENT_GRIP_OPTIONS, EQUIPMENT_PROPERTY_OPTIONS } from '#core'
 import { EFFECT_NODE_MAP } from '../../effects/maps/effect.js'
 import { EFFECT_FIELD_SECTIONS } from '../../effects/maps/effectFieldSections.js'
+import { isWeaponAttackEffect } from '../../effects/maps/weaponAttackEffect.js'
 import { buildNodeMap, type NodeMap } from '#utils'
 
 const spellCast = buildNodeMap<FeatureSpellCastAuthored>()
@@ -72,8 +69,7 @@ const featureEffect = buildNodeMap<FeatureEffectAuthored>()
  */
 export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
   'featureEffect',
-  ({ map, nodes, cond, logic }) => {
-    const local = cond.local()
+  ({ map, nodes, cond }) => {
     map
       .sectionRest(EFFECT_FIELD_SECTIONS.details)
       .inSection(EFFECT_FIELD_SECTIONS.special, [
@@ -93,14 +89,10 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
             description:
               'The hands this attack is made with, when a versatile weapon has one attack per grip.',
             // The schema allows a grip on a weapon attack only.
-            showIf: logic.and([
-              logic.not(local.field(['invocation', 'kind']).eq('PASSIVE')),
-              logic.or(
-                WEAPON_ATTACK_TRIGGER_CODES.map((code) =>
-                  local.field(['invocation', 'triggerCode']).eq(code)
-                )
-              )
-            ])
+            showIf: isWeaponAttackEffect(
+              cond.local().field(['invocation', 'kind']),
+              cond.local().field(['invocation', 'triggerCode'])
+            )
           }
         )
       )
