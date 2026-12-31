@@ -83,6 +83,7 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
 /** How a map draws a lifecycle group. "Add Ends early when" does not read, so it says its own. */
 export const ENDS_EARLY = {
   presentation: 'inline',
+  description: 'What ends this before its duration runs out.',
   authoring: {
     actions: [
       {

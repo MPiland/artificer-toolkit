@@ -238,6 +238,11 @@ const APPLY_GRANTS_NODE_MAP: NodeMap<ApplyGrantsNode> = applyGrants.define(
 const { component: MANIFEST_COMPONENT_NODE_MAP, proximityRule: MANIFEST_PROXIMITY_RULE_NODE_MAP } =
   manifestComponentMaps(() => MANIFEST_BEHAVIOR_NODE_MAP)
 
+const FAILURE_MARGIN_RIDER = {
+  presentation: 'inline',
+  description: 'Adds conditions when the save fails by a set amount or more.'
+} as const
+
 const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRider.define(
   'followUpSaveFailureMarginRider',
   ({ map, nodes, data }) => {
@@ -455,7 +460,7 @@ function registerOutcomeFields(
         'Failure Margin Rider',
         () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
         {
-          presentation: 'inline',
+          ...FAILURE_MARGIN_RIDER,
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -505,6 +510,7 @@ function registerOutcomeFields(
     .set(
       'bonuses',
       groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAP, {
+        description: 'Adds to the amount, such as an ability modifier or the proficiency bonus.',
         presentation: 'inline',
         showIf: damageOrHeal
       })
@@ -706,6 +712,7 @@ function registerOutcomeFields(
           ]
         },
         {
+          description: 'The level the amount grows with.',
           requiredIf: true,
           showIf: and([
             damageOrHeal,
@@ -1630,7 +1637,7 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
           'Failure Margin Rider',
           () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
           {
-            presentation: 'inline',
+            ...FAILURE_MARGIN_RIDER,
             showIf: logic.or([failsOwnSave(cond, 1), cond.local().holds(['failureMarginRider'])])
           }
         )
@@ -1689,7 +1696,7 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
             ['failureMarginRider'],
             'Failure Margin Rider',
             () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-            { presentation: 'inline' }
+            FAILURE_MARGIN_RIDER
           )
         )
         .set(

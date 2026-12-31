@@ -191,8 +191,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       map.set(
         'attackSlots',
         groupObject(['attackSlots'], 'Attack Slots', () => ATTACK_SLOT_SET_NODE_MAP, {
-          description:
-            'Splits this action into separate attacks, each made with its own attack roll.',
+          description: 'Splits this action into separate attacks, each with its own attack roll.',
           presentation: 'branch',
           section: FEATURE_SECTIONS.effects,
           order: 5,
@@ -211,8 +210,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       .set(
         'rollDefinitions',
         groupArray(['rollDefinitions'], 'Rolls', () => FEATURE_ROLL_DEFINITION_NODE_MAP, {
-          description:
-            'Rolls this feature makes, such as an attack roll, that its effects then read.',
+          description: 'Dice this feature rolls for its effects to use.',
           presentation: 'inline',
           section: FEATURE_SECTIONS.usage,
           order: 10

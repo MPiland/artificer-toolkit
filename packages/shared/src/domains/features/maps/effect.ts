@@ -108,7 +108,8 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
         'spellCast',
         nodes.groupObject(['spellCast'], 'Casts a spell', () => SPELL_CAST_NODE_MAP, {
           presentation: 'inline',
-          description: 'Set when using this casts a spell, so the level it is cast at is known.'
+          description:
+            'Fill in when using this casts a spell. It sets the level the spell is cast at.'
         })
       )
       .set(
@@ -119,7 +120,7 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
           () => GRANTED_SPELL_CAST_NODE_MAP,
           {
             presentation: 'inline',
-            description: 'Set when using this casts one of the spells its holder is granted.'
+            description: 'Fill in when using this casts a spell the holder was granted.'
           }
         )
       )
@@ -131,7 +132,7 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
           () => WEAPON_ATTACK_NODE_MAP,
           {
             presentation: 'inline',
-            description: 'Set when using this makes one attack with each weapon being wielded.'
+            description: 'Fill in when using this makes one attack with each weapon held.'
           }
         )
       )

@@ -119,7 +119,7 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
         'details',
         groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
           description:
-            'Named blocks of extra text shown with this feature, such as a table or a sidebar.',
+            'Named blocks of extra text shown with this option, such as a table or a sidebar.',
           presentation: 'inline',
           section: OPTION_SECTIONS.basics,
           order: 40
@@ -171,8 +171,7 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       .set(
         'rollDefinitions',
         groupArray(['rollDefinitions'], 'Rolls', () => FEATURE_ROLL_DEFINITION_NODE_MAP, {
-          description:
-            'Rolls this feature makes, such as an attack roll, that its effects then read.',
+          description: 'Dice this option rolls for its effects to use.',
           presentation: 'inline',
           section: OPTION_SECTIONS.usage,
           order: 10
