@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent
+} from 'react'
 import { useStore } from '@tanstack/react-form'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import {
@@ -85,7 +93,7 @@ import {
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getGroupKeysHolding, getRevealKey } from './canvasFieldGroups'
-import { isTextEntry, useCanvasHistory } from './useCanvasHistory'
+import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHistory'
 import { useRowStableKeys } from './useRowStableKeys'
 import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
@@ -116,9 +124,47 @@ export const AuthoringCanvas = withForm({
   defaultValues: {} as FormValues,
   props: {} as AuthoringCanvasProps,
   render: function AuthoringCanvas({ form, model, rootKindLabel, systemId }) {
+    const current = useStore(form.store, (state) => state.values)
+    const currentMeta = useStore(form.store, (state) => state.fieldMeta)
+    const earlier = useDeferredValue(current)
+    const earlierMeta = useDeferredValue(currentMeta)
+    const earlierModel = useDeferredValue(model)
+    // A field shows what is typed or chosen in it by itself, so the tree is drawn again behind one
+    // changed value and a keystroke never waits for it. It keeps in step when entries come or go,
+    // which moves what its rows act on. Whatever acts on the values reads them from the form.
+    const isBehind = changesOneValue(earlier, current)
+    const values = isBehind ? earlier : current
+    const fieldMeta = isBehind ? earlierMeta : currentMeta
+
+    return (
+      <AuthoringCanvasDrawing
+        form={form}
+        model={isBehind ? earlierModel : model}
+        rootKindLabel={rootKindLabel}
+        systemId={systemId}
+        values={values}
+        fieldMeta={fieldMeta}
+      />
+    )
+  }
+})
+
+const AuthoringCanvasTree = withForm({
+  defaultValues: {} as FormValues,
+  props: {} as AuthoringCanvasProps & {
+    /** The values and field states the tree is drawn from, which may be a keystroke behind. */
+    values: FormValues
+    fieldMeta: Record<string, { isDirty: boolean } | undefined>
+  },
+  render: function AuthoringCanvasTree({
+    form,
+    model,
+    rootKindLabel,
+    systemId,
+    values,
+    fieldMeta
+  }) {
     const canvasForm: CanvasForm = form
-    const values = useStore(form.store, (state) => state.values)
-    const fieldMeta = useStore(form.store, (state) => state.fieldMeta)
     const convex = useConvex()
     const queryClient = useQueryClient()
     const guard = useStructuralChangeGuard({ form, rootMapId: model.mapId, rootSystemId: systemId })
@@ -955,6 +1001,9 @@ export const AuthoringCanvas = withForm({
     )
   }
 })
+
+/** Drawn again only when what it is drawn from changes, not with every keystroke above it. */
+const AuthoringCanvasDrawing = memo(AuthoringCanvasTree)
 
 function listMissing(
   model: NodeRuntimeResolveResponseDto,

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useStore } from '@tanstack/react-form'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getFunctionName } from 'convex/server'
@@ -41,6 +41,8 @@ export function createFixtureQueryClient() {
   return queryClient
 }
 
+const NO_ISSUES: readonly AuthoredValidationIssueDto[] = []
+
 /** Stands in for publication's refusal, which reaches the canvas through the session. */
 function RefusedSession({
   children,
@@ -50,11 +52,9 @@ function RefusedSession({
   issues: readonly AuthoredValidationIssueDto[]
 }) {
   const session = useAuthoringSession()
-  return (
-    <AuthoringSessionContext value={{ ...session, validationIssues: issues }}>
-      {children}
-    </AuthoringSessionContext>
-  )
+  // As steady as the session it stands in for, so that its readers are not drawn with every keystroke.
+  const refused = useMemo(() => ({ ...session, validationIssues: issues }), [session, issues])
+  return <AuthoringSessionContext value={refused}>{children}</AuthoringSessionContext>
 }
 
 /** The canvas over a real form, with its node map resolved by the real resolver. */
@@ -62,7 +62,7 @@ export function AuthoringCanvasHarness({
   initialValues,
   mapId = 'spell',
   onSave,
-  refusedWith = [],
+  refusedWith = NO_ISSUES,
   rootKindLabel = 'Spell'
 }: {
   initialValues: FormValues

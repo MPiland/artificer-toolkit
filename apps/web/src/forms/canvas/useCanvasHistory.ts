@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { isRecord } from '../utils/valueGuards'
 
 type Values = Record<string, unknown>
@@ -39,10 +39,12 @@ export function useCanvasHistory(form: HistoryForm) {
   // Booleans, so that a step added to steps already there draws nothing again.
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
-  const report = () => {
-    setCanUndo(history.past.length > 0)
-    setCanRedo(history.future.length > 0)
-  }
+  // Behind the typing that starts a step, like the rest of the canvas.
+  const report = () =>
+    startTransition(() => {
+      setCanUndo(history.past.length > 0)
+      setCanRedo(history.future.length > 0)
+    })
 
   useEffect(() => {
     history.present = form.state.values
@@ -115,6 +117,12 @@ export function useCanvasHistory(form: HistoryForm) {
 const SEVERAL = Symbol('several')
 
 /** Where two values differ: nowhere, at one path, or in several places. */
+/** Whether one value differs and every entry is where it was, as after typing or a choice. */
+export const changesOneValue = (before: Values, after: Values) => {
+  const change = findChange(before, after)
+  return change !== undefined && change !== SEVERAL
+}
+
 function findChange(
   before: unknown,
   after: unknown,

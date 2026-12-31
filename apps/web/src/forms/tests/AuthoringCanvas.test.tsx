@@ -534,15 +534,22 @@ describe('Authoring canvas', () => {
     )
 
     await chooseCondition(1, /^poisoned/i)
+    // The tree is drawn again behind the choice, so the box is read once it says so.
+    await waitFor(() =>
+      expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Poisoned, under On Save Failure')
+    )
 
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))
     const settings = within(added.getByRole('group', { name: 'Result settings' }))
     await user.click(settings.getByRole('button', { name: 'Add Range Override' }))
 
-    await within(conditions()[1]!).findByRole(
-      'button',
-      { name: /^remove range override/i },
+    // The condition is drawn as a new box once it has left the settings it shared.
+    await waitFor(
+      () =>
+        expect(
+          within(conditions()[1]!).getByRole('button', { name: /^remove range override/i })
+        ).toBeInTheDocument(),
       { timeout: 20_000 }
     )
     // Taking the setting away again leaves two paths that nothing tells apart.
