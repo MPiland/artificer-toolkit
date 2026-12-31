@@ -33,6 +33,7 @@ import {
   resolveLocalCollectionOptions,
   isRuntimeRecord,
   numberRepeatedLabels,
+  isDrawnApart,
   resolveArrayAuthoringMeta,
   resolveInputAuthoringMeta,
   resolveNodeMapSteps,
@@ -796,6 +797,8 @@ async function resolveNode(
 
   if (node.kind === 'GROUP') {
     const childMap = typeof node.nodes === 'function' ? node.nodes() : node.nodes
+    // A part already says how it is drawn.
+    const apart = !childMap.authoring?.part && isDrawnApart(node) ? { apart: true as const } : {}
 
     if (node.groupKind === 'OBJECT') {
       return {
@@ -804,7 +807,10 @@ async function resolveNode(
         groupKind: 'OBJECT',
         presentation: node.presentation,
         childMapId: childMap.mapId,
-        authoring: resolveObjectAuthoringMeta(node.label, node.authoring, childMap.authoring)
+        authoring: {
+          ...resolveObjectAuthoringMeta(node.label, node.authoring, childMap.authoring),
+          ...apart
+        }
       }
     }
 
@@ -814,12 +820,15 @@ async function resolveNode(
       groupKind: 'ARRAY',
       presentation: node.presentation as ArrayGroupPresentation,
       childMapId: childMap.mapId,
-      authoring: resolveArrayAuthoringMeta(
-        node.label,
-        node.presentation as ArrayGroupPresentation,
-        node.authoring as NodeArrayAuthoringMeta | undefined,
-        childMap.authoring
-      )
+      authoring: {
+        ...resolveArrayAuthoringMeta(
+          node.label,
+          node.presentation as ArrayGroupPresentation,
+          node.authoring as NodeArrayAuthoringMeta | undefined,
+          childMap.authoring
+        ),
+        ...apart
+      }
     }
   }
 

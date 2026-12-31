@@ -52,6 +52,7 @@ export const FEAT_NODE_MAP = featNode.define('feat', ({ map, nodes }) => {
       'details',
       groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
         presentation: 'inline',
+        authoring: { ownNode: true },
         section: FEAT_SECTIONS.basics,
         order: 30
       })
@@ -103,7 +104,7 @@ export const FEAT_NODE_MAP = featNode.define('feat', ({ map, nodes }) => {
         presentation: 'branch',
         section: FEAT_SECTIONS.features,
         order: 10,
-        authoring: ARRANGED_COLLECTION_AUTHORING
+        authoring: { ...ARRANGED_COLLECTION_AUTHORING, ownNode: true }
       })
     )
     .set('userId', text(['userId'], 'User ID'))

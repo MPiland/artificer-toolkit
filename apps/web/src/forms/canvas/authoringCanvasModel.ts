@@ -82,6 +82,10 @@ export type CanvasRow = {
   slot?: CanvasSlot
   /** A choice that opens its own node. */
   choice?: CanvasField
+  /** An entry whose definition is a node of its own, which the row opens and closes. */
+  toggle?: { fieldName: string; open: boolean }
+  /** Present on an entry's row, so it can be removed while closed. */
+  removal?: CanvasRemoval
   /** Present on a row of effects: one result, such as a failed save, or a list of blocks. */
   result?: {
     /** Which result the row is, where the holder keeps its records by result. */
@@ -124,6 +128,8 @@ export type CanvasNode = {
   description?: string
   /** Settings that describe the parent, not something that happens after it. */
   isDetail?: boolean
+  /** Only the rows of one list, so it has no fields to load. */
+  isList?: boolean
   /** Settings several effects of one result share. */
   isShared?: boolean
   /** The value of the part's kind field, such as a trigger or an outcome code. */
@@ -222,6 +228,10 @@ export function isNodePart(
   return display === 'node' || display === 'row'
 }
 
+// What is open is kept per node, so that any node can be closed the same way.
+export const getOpenKey = (nodeId: string) => `open:${nodeId}`
+export const getShutKey = (nodeId: string) => `shut:${nodeId}`
+
 /** An unset toggle reads as "not used", so it does not take room on the node. */
 export function hasContent(value: unknown): boolean {
   if (value === undefined || value === null || value === false) return false
@@ -249,8 +259,16 @@ export function locateCanvasField(nodes: readonly CanvasNode[], fieldName: strin
     const row = node.rows.find((candidate) => candidate.fieldNames.includes(fieldName))
     if (row) return { node, row }
   }
-  return undefined
+  // Inside a closed entry, its row is the nearest thing on screen.
+  const closed = nodes
+    .flatMap((node) => node.rows.map((row) => ({ node, row })))
+    .filter(({ row }) => holdsClosed(row, fieldName))
+    .sort((first, second) => second.row.id.length - first.row.id.length)
+  return closed[0]
 }
+
+const holdsClosed = (row: Pick<CanvasRow, 'toggle'>, fieldName: string) =>
+  row.toggle?.open === false && isSameOrInside(fieldName, row.toggle.fieldName)
 
 /** The list every result row of a node draws from, which any one result satisfies. */
 export function sharedResultList(rows: readonly CanvasRow[]): string | undefined {
@@ -294,10 +312,12 @@ export function findRepeatedRecord(nodes: readonly CanvasNode[], values: Record<
 /** How a row is marked while what it requires has not been added. */
 export function markRow(
   missing: readonly { fieldName: string }[],
-  fieldNames: readonly string[],
+  row: Pick<CanvasRow, 'fieldNames' | 'toggle'>,
   failedNames: ReadonlySet<string>
 ): 'failed' | 'to-fill' | undefined {
-  const names = missing.map((entry) => entry.fieldName).filter((name) => fieldNames.includes(name))
+  const names = missing
+    .map((entry) => entry.fieldName)
+    .filter((name) => row.fieldNames.includes(name) || holdsClosed(row, name))
   if (!names.length) return undefined
   return names.some((name) => failedNames.has(name)) ? 'failed' : 'to-fill'
 }

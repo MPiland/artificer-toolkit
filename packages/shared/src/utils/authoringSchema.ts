@@ -163,6 +163,8 @@ export type NodeArrayAuthoringMeta = NodeAuthoringMeta & {
   appearance?: AuthoringGroupAppearance
   /** Only what differs from the defaults for the list's presentation. */
   collection?: Partial<NodeCollectionAuthoringMeta>
+  /** A tree client gives the list a node of its own, listing its entries, off one row. */
+  ownNode?: true
 }
 
 /**
@@ -228,6 +230,8 @@ export type ResolvedObjectAuthoringMeta = {
   emptyLabel?: string
   summaryPattern?: string
   part?: AuthoringPartMeta
+  /** Set by the resolver from the node maps; see `isDrawnApart`. */
+  apart?: true
 }
 
 export type ResolvedArrayAuthoringMeta = {
@@ -235,6 +239,8 @@ export type ResolvedArrayAuthoringMeta = {
   appearance?: AuthoringGroupAppearance
   collection: NodeCollectionAuthoringMeta
   part?: AuthoringPartMeta
+  ownNode?: true
+  apart?: true
 }
 
 /** Explicit metadata for fields that are owned by persistence or the resolver. */
@@ -338,6 +344,7 @@ export function resolveArrayAuthoringMeta(
   return {
     exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,
     ...(authoring?.appearance === undefined ? {} : { appearance: authoring.appearance }),
+    ...(authoring?.ownNode === undefined ? {} : { ownNode: authoring.ownNode }),
     collection: {
       actions,
       ordering: collection?.ordering ?? { mode: 'derived' },

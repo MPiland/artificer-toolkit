@@ -391,6 +391,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
         'details',
         groupArray(['details'], 'Details', () => CREATURE_DETAIL_NODE_MAP, {
           presentation: 'inline',
+          authoring: { ownNode: true },
           section: CREATURE_SECTIONS.details,
           order: 10
         })
@@ -401,7 +402,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           presentation: 'branch',
           section: CREATURE_SECTIONS.features,
           order: 10,
-          authoring: ARRANGED_COLLECTION_AUTHORING
+          authoring: { ...ARRANGED_COLLECTION_AUTHORING, ownNode: true }
         })
       )
       .set(
@@ -412,6 +413,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           () => CREATURE_EQUIPMENT_LOADOUT_NODE_MAP,
           {
             presentation: 'table',
+            authoring: { ownNode: true },
             section: CREATURE_SECTIONS.equipment,
             order: 10
           }
@@ -421,6 +423,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
         'proficiencies',
         groupArray(['proficiencies'], 'Proficiencies', () => PROFICIENCY_NODE_MAP, {
           presentation: 'branch',
+          authoring: { ownNode: true },
           section: CREATURE_SECTIONS.proficiencies,
           order: 10
         })
@@ -533,6 +536,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
         'speeds',
         groupArray(['speeds'], 'Speeds', () => SPEED_NODE_MAP, {
           presentation: 'inline',
+          authoring: { ownNode: true },
           section: CREATURE_SECTIONS.stats,
           order: 60
         })
@@ -541,6 +545,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
         'senses',
         groupArray(['senses'], 'Senses', () => CREATURE_SENSE_NODE_MAP, {
           presentation: 'inline',
+          authoring: { ownNode: true, collection: { itemLabel: 'Sense' } },
           section: CREATURE_SECTIONS.stats,
           order: 70
         })
@@ -605,7 +610,12 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           ['qualifiedDamageDefenses'],
           'Qualified Damage Defenses',
           () => CREATURE_QUALIFIED_DAMAGE_DEFENSE_NODE_MAP,
-          { presentation: 'inline', section: CREATURE_SECTIONS.defenses, order: 35 }
+          {
+            presentation: 'inline',
+            authoring: { ownNode: true },
+            section: CREATURE_SECTIONS.defenses,
+            order: 35
+          }
         )
       )
       .set(

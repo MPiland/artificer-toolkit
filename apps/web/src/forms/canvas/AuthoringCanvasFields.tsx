@@ -3,7 +3,10 @@ import { Button } from '@mantine/core'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { withForm } from '../app-form/AppForm'
-import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
+import {
+  createDefaultAuthoringArrayItem,
+  createDefaultAuthoringObjectItem
+} from '../rendering/authoringNodeDefaults'
 import { canRemoveObjectGroup } from '../rendering/collectionPresentation'
 import { FormRenderer } from '../rendering/FormRenderer'
 import { LabelHelp } from '../rendering/LabelHelp'
@@ -12,6 +15,8 @@ import { RequiredNote } from '../rendering/RequiredNote'
 import type { StructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import type { MissingRequiredField } from '../validation/authoringProgress'
 import {
+  getOpenKey,
+  hasContent,
   isMergedPart,
   isSameOrInside,
   type CanvasBlock,
@@ -124,7 +129,11 @@ export const AuthoringCanvasFields = withForm({
             const isInvalid = hidden.some((entry) => entry.invalid)
             const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
             const isObject = fieldNode.kind === 'GROUP' && fieldNode.groupKind === 'OBJECT'
-            const isAbsentObject = isObject && (value === undefined || value === null)
+            // A group drawn apart leaves the box for a row of its own once it holds something.
+            const apart = fieldNode.kind === 'GROUP' && Boolean(fieldNode.authoring.apart)
+            const isAbsent = isObject
+              ? value === undefined || value === null
+              : apart && !hasContent(value)
 
             return (
               <div key={fieldName} data-field-name={fieldName}>
@@ -137,19 +146,23 @@ export const AuthoringCanvasFields = withForm({
                   <button
                     type='button'
                     className={styles.fieldRow}
-                    aria-expanded={isAbsentObject ? undefined : isOpen}
+                    aria-expanded={isAbsent ? undefined : isOpen}
                     data-missing={isMissing ? (isFailed ? 'failed' : 'to-fill') : undefined}
                     aria-invalid={isFailed || undefined}
-                    disabled={isAbsentObject && guard.blocked}
+                    disabled={isAbsent && guard.blocked}
                     onClick={() => {
-                      if (isAbsentObject) {
+                      if (isAbsent && fieldNode.kind === 'GROUP') {
                         canvasForm.setFieldValue(
                           fieldName,
-                          createDefaultAuthoringObjectItem(fieldNode)
+                          fieldNode.groupKind === 'ARRAY'
+                            ? [createDefaultAuthoringArrayItem(fieldNode, 0)]
+                            : createDefaultAuthoringObjectItem(fieldNode)
                         )
                       }
                       // A merged map's fields join the node, so there is nothing to open.
-                      if (!isMergedPart(fieldNode)) onToggle(fieldName)
+                      if (!isMergedPart(fieldNode)) {
+                        onToggle(apart ? getOpenKey(fieldName) : fieldName)
+                      }
                     }}
                   >
                     <span className={styles.fieldRowLabel}>
@@ -162,9 +175,9 @@ export const AuthoringCanvasFields = withForm({
                           ? 'Check value'
                           : null
                         : summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
-                          (isAbsentObject ? 'Add' : 'Not set')}
+                          (isAbsent ? 'Add' : 'Not set')}
                     </span>
-                    {isAbsentObject ? (
+                    {isAbsent ? (
                       <Plus size={16} aria-hidden='true' />
                     ) : (
                       <ChevronDown
@@ -179,7 +192,7 @@ export const AuthoringCanvasFields = withForm({
                     ) : null}
                   </button>
                 </LabelHelp>
-                {isOpen && !isAbsentObject ? (
+                {isOpen && !isAbsent ? (
                   <div className={styles.openField}>
                     {renderFields(block, fieldNode.label, [fieldNode])}
                     {isObject && canRemoveObjectGroup(fieldNode, block.fieldPathPrefix) ? (

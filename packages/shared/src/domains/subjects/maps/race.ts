@@ -150,6 +150,7 @@ export const RACE_NODE_MAP = raceNode.define('race', ({ map, nodes, cond, data }
       'details',
       groupArray(['details'], 'Details', () => RACE_DETAIL_NODE_MAP, {
         presentation: 'inline',
+        authoring: { ownNode: true },
         section: RACE_SECTIONS.traits,
         order: 10
       })
@@ -160,7 +161,7 @@ export const RACE_NODE_MAP = raceNode.define('race', ({ map, nodes, cond, data }
         presentation: 'branch',
         section: RACE_SECTIONS.features,
         order: 10,
-        authoring: ARRANGED_COLLECTION_AUTHORING
+        authoring: { ...ARRANGED_COLLECTION_AUTHORING, ownNode: true }
       })
     )
     .set('userId', text(['userId'], 'User ID'))
@@ -234,6 +235,7 @@ export const RACE_NODE_MAP = raceNode.define('race', ({ map, nodes, cond, data }
       'speeds',
       groupArray(['speeds'], 'Speeds', () => SPEED_NODE_MAP, {
         presentation: 'inline',
+        authoring: { ownNode: true },
         section: RACE_SECTIONS.traits,
         order: 30,
         showIf: isBaseRace,

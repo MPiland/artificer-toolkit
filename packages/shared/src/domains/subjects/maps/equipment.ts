@@ -348,6 +348,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
         'itemCapacity',
         groupArray(['itemCapacity'], 'Item Capacity', () => ITEM_CAPACITY_NODE_MAP, {
           presentation: 'inline',
+          authoring: { ownNode: true },
           section: EQUIPMENT_SECTIONS.properties,
           order: 35,
           showIf: showsBaseField(local.holds(['itemCapacity'])),
@@ -358,6 +359,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
         'modifiers',
         groupArray(['modifiers'], 'Modifiers', () => EQUIPMENT_MODIFIER_NODE_MAP, {
           presentation: 'focused',
+          authoring: { ownNode: true },
           section: EQUIPMENT_SECTIONS.grants,
           order: 10
         })
@@ -425,6 +427,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
         'contains',
         groupArray(['contains'], 'Contains', () => CONTAINS_NODE_MAP, {
           presentation: 'inline',
+          authoring: { ownNode: true },
           section: EQUIPMENT_SECTIONS.contents,
           order: 10,
           showIf: showsBaseField(local.holds(['contains'])),
@@ -437,7 +440,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
           presentation: 'branch',
           section: EQUIPMENT_SECTIONS.features,
           order: 10,
-          authoring: ARRANGED_COLLECTION_AUTHORING
+          authoring: { ...ARRANGED_COLLECTION_AUTHORING, ownNode: true }
         })
       )
       .set(

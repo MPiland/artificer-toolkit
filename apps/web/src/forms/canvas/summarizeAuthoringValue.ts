@@ -58,6 +58,34 @@ export function summarizeAuthoringValue(
 }
 
 /**
+ * What tells one entry of a list from another with the same title: what was picked in it, or else,
+ * under a title that only says what kind of entry it is, the first things set in it.
+ */
+export function summarizeRow(
+  mapId: string,
+  value: unknown,
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto,
+  title: string,
+  itemLabel: string
+): string {
+  const said = summarizeEntries(mapId, value, fieldName, model).filter(
+    ({ node }) =>
+      !(node.kind === 'INPUT' && ['TEXT', 'RICH_TEXT', 'TOGGLE'].includes(node.type)) &&
+      !(node.kind === 'GROUP' && (node.authoring.apart || node.authoring.part))
+  )
+  const picked = said.filter(({ node }) =>
+    node.kind === 'INPUT' ? node.type === 'SELECT_MULTI' : node.groupKind === 'ARRAY'
+  )
+  const isUnnamed = title.startsWith(itemLabel)
+  return (picked.length ? picked : isUnnamed ? said : [])
+    .map(({ text }) => text)
+    .filter((text) => !title.includes(text))
+    .slice(0, NAMED_IN_SUMMARY)
+    .join(', ')
+}
+
+/**
  * A value under a title, named by its field where the value does not say what it is: a choice or a
  * bare number does not, while typed text, a list and a group of values do.
  */

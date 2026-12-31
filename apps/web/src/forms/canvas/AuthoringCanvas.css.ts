@@ -459,12 +459,35 @@ globalStyle(`${canvas} ${manualOrderingRow} ${collectionItem}`, {
   '@layer': { [app]: { paddingInlineStart: 0 } }
 })
 
+/** An entry's row: the whole name opens it, so the target is the row and not only the chevron. */
+export const rowToggle = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flex: 1,
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      minInlineSize: 0,
+      minBlockSize: '2.5rem',
+      padding: 0,
+      border: 0,
+      background: 'none',
+      color: 'inherit',
+      font: 'inherit',
+      textAlign: 'start',
+      cursor: 'pointer',
+      selectors: focusRing
+    }
+  }
+})
 export const portLabel = style({
   '@layer': {
     [app]: {
       overflow: 'hidden',
       textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap'
+      whiteSpace: 'nowrap',
+      // An entry's name is what finds it, so its summary gives way first.
+      selectors: { [`${rowToggle} &`]: { flexShrink: 0, maxInlineSize: '75%' } }
     }
   }
 })

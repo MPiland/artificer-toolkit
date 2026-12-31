@@ -24,6 +24,10 @@ export type AuthoringCanvasNodeData = {
     missing?: 'to-fill' | 'failed'
     control: ReactNode
     place?: CanvasRow['place']
+    /** Set on an entry whose definition the row opens and closes. */
+    open?: boolean
+    onToggle?: () => void
+    onRemove?: () => void
   }[]
   /** Moves a row of an arranged list; absent while the form cannot be changed. */
   onMoveRow?: (place: NonNullable<CanvasRow['place']>, toIndex: number) => void

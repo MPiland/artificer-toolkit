@@ -329,7 +329,8 @@ const nodeRuntimeObjectAuthoringDtoSchema = lazySchema(() =>
     appearance: z.optional(nodeRuntimeGroupAppearanceDtoSchema),
     emptyLabel: z.optional(z.string().check(z.minLength(1))),
     summaryPattern: z.optional(z.string().check(z.minLength(1))),
-    part: z.optional(nodeRuntimePartAuthoringDtoSchema)
+    part: z.optional(nodeRuntimePartAuthoringDtoSchema),
+    apart: z.optional(z.literal(true))
   })
 )
 
@@ -338,7 +339,9 @@ export const nodeRuntimeAuthoringDtoSchema = lazySchema(() =>
     exposure: z.enum(['author', 'system']),
     appearance: z.optional(nodeRuntimeGroupAppearanceDtoSchema),
     collection: nodeRuntimeCollectionAuthoringDtoSchema,
-    part: z.optional(nodeRuntimePartAuthoringDtoSchema)
+    part: z.optional(nodeRuntimePartAuthoringDtoSchema),
+    ownNode: z.optional(z.literal(true)),
+    apart: z.optional(z.literal(true))
   })
 )
 

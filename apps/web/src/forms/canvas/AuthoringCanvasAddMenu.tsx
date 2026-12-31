@@ -40,6 +40,23 @@ export function AuthoringCanvasAddMenu({
   systemId
 }: AuthoringCanvasAddMenuProps) {
   const combobox = useCombobox({ opened, onOpenedChange })
+  const plus = {
+    type: 'button',
+    className: `${styles.addButton} nopan`,
+    'aria-label': label,
+    'data-quiet': quiet || undefined,
+    'data-add-menu': true,
+    disabled
+  } as const
+  // An entry with no kinds leaves nothing to choose, so the + adds it.
+  const [only, ...others] = slots
+  if (!shapes && only && !others.length && only.group.authoring.apart) {
+    return (
+      <button {...plus} onClick={() => onAdd(only)}>
+        <Plus size={16} aria-hidden='true' />
+      </button>
+    )
+  }
 
   return (
     <Combobox
@@ -62,14 +79,9 @@ export function AuthoringCanvasAddMenu({
     >
       <Combobox.Target withAriaAttributes={false}>
         <button
-          type='button'
-          className={`${styles.addButton} nopan`}
-          aria-label={label}
-          data-quiet={quiet || undefined}
+          {...plus}
           aria-haspopup='listbox'
           aria-expanded={opened}
-          data-add-menu
-          disabled={disabled}
           onClick={() => onOpenedChange(!opened)}
         >
           <Plus size={16} aria-hidden='true' />

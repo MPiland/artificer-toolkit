@@ -15,7 +15,9 @@ import {
 import { isRecord } from '../utils/valueGuards'
 import {
   findScopeNode,
+  getOpenKey,
   getScopeNodes,
+  getShutKey,
   hasContent,
   isBlockList,
   isMergedPart,
@@ -37,7 +39,8 @@ import {
   governedEffects,
   isShownSetting
 } from './authoringCanvasRecords'
-import { summarizeFirstRow } from './summarizeAuthoringValue'
+import { getFieldSection, isOwnList } from './canvasFieldGroups'
+import { summarizeAuthoringValue, summarizeFirstRow, summarizeRow } from './summarizeAuthoringValue'
 
 /** The node of the list of effects inside a record, through any lists of blocks on the way. */
 function findEffectList(
@@ -54,18 +57,43 @@ function findEffectList(
   return block && findEffectList(model, node.authoring.part!.applies!.list, block, name)
 }
 
+/** A node and all under it, so many columns further on. */
+function deepen(entry: Pending, columns: number): Pending {
+  return 'node' in entry
+    ? {
+        node: { ...entry.node, depth: entry.node.depth + columns },
+        children: entry.children.map((child) => deepen(child, columns))
+      }
+    : { ...entry, depth: entry.depth + columns }
+}
+
+/** A node and all under it, hung from a given row of another node, or the row it had. */
+function hangFrom(entry: Pending, at: { parentId: string; parentRow?: string; depth: number }) {
+  const moved = deepen(entry, at.depth - ('node' in entry ? entry.node.depth : entry.depth))
+  const place = {
+    parentId: at.parentId,
+    ...(at.parentRow !== undefined && { parentRow: at.parentRow })
+  }
+  return 'node' in moved ? { ...moved, node: { ...moved.node, ...place } } : { ...moved, ...place }
+}
+
 /** A settings node's child, one column further on. */
 function moveUnder(entry: Pending, parentId: string): Pending {
-  const deepen = (child: Pending): Pending =>
-    'node' in child
-      ? {
-          node: { ...child.node, depth: child.node.depth + 1 },
-          children: child.children.map(deepen)
-        }
-      : { ...child, depth: child.depth + 1 }
-  const place = { parentId, parentRow: SHARED_ROW_ID }
-  const moved = deepen(entry)
-  return 'node' in moved ? { ...moved, node: { ...moved.node, ...place } } : { ...moved, ...place }
+  const depth = ('node' in entry ? entry.node.depth : entry.depth) + 1
+  return hangFrom(entry, { parentId, parentRow: SHARED_ROW_ID, depth })
+}
+
+/** Rows read for one node and drawn on another, with what is open under them. */
+function moveRows(rows: readonly DraftRow[], nodeId: string, depth: number): DraftRow[] {
+  return rows.map(({ row, children }) => ({
+    row,
+    children: children.map((child) => hangFrom(child, { parentId: nodeId, depth: depth + 1 }))
+  }))
+}
+
+/** The rows a read found beside its list of results: settings of the record that have their own. */
+function settingRows({ rows }: Draft, listName: string): DraftRow[] {
+  return rows.flatMap((entry) => ('row' in entry && entry.row.id !== listName ? [entry] : []))
 }
 
 /** The same node, drawn: generic, so it stays the kind of node it was. */
@@ -101,6 +129,8 @@ type Visit = Pick<
   recordBlocks?: readonly CanvasBlock[]
   /** The node map no longer offers the result of that record here. */
   recordUnlisted?: boolean
+  /** Settings of that record that are rows. */
+  recordRows?: readonly DraftRow[]
 }
 /** A node already built, or one still to be read. */
 type Pending = Visit | { node: CanvasNode; children: readonly Pending[] }
@@ -120,6 +150,7 @@ type Attachment = { nodeId: string; rowId: string; depth: number }
 type BlockHolder = {
   name: string
   blocks: Draft['blocks']
+  rows: readonly DraftRow[]
   removal: CanvasRemoval
   /** The list the holder is one entry of, where an effect that leaves it goes. */
   records: CanvasSlot
@@ -140,7 +171,9 @@ type Placed = {
  */
 export function buildAuthoringCanvasGraph({
   editedFieldNames = new Set(),
+  expanded = new Set(),
   model,
+  openAll = false,
   openedRecords = new Set(),
   recordModels = new Map(),
   rootKindLabel,
@@ -149,6 +182,10 @@ export function buildAuthoringCanvasGraph({
 }: {
   /** Settings changed in this session, which stay where the author changed them. */
   editedFieldNames?: ReadonlySet<string>
+  /** What the author has opened or closed. */
+  expanded?: ReadonlySet<string>
+  /** Reads every definition, to find what is inside a closed one. */
+  openAll?: boolean
   model: NodeRuntimeResolveResponseDto
   /** Records whose shared settings the author asked to see. */
   openedRecords?: ReadonlySet<string>
@@ -160,6 +197,9 @@ export function buildAuthoringCanvasGraph({
   values: Record<string, unknown>
 }): CanvasNode[] {
   const nodes: CanvasNode[] = []
+  // The only entry of a list starts open; several start closed.
+  const isOpen = (id: string, isOnly: boolean) =>
+    openAll || expanded.has(getOpenKey(id)) || (isOnly && !expanded.has(getShutKey(id)))
 
   const readPart = (
     draft: Draft,
@@ -208,7 +248,17 @@ export function buildAuthoringCanvasGraph({
         if (value === alone.value && (!Array.isArray(rows) || rows.length <= 1)) continue
       }
 
-      if (isNodePart(node)) {
+      // An optional setting with a group of the node map's waits there until it holds something.
+      const waits =
+        node.kind === 'GROUP' &&
+        node.authoring.apart &&
+        !isNodePart(node) &&
+        !node.required &&
+        !isOwnList(node) &&
+        !hasContent(value) &&
+        getFieldSection(scope, node.id) !== undefined
+      if (node.kind === 'GROUP' && !waits && (node.authoring.apart || isNodePart(node))) {
+        const apart = Boolean(node.authoring.apart)
         const child = { parentId: nodeId, parentRow: fieldName, depth: depth + 1 }
         const slot: CanvasSlot = {
           fieldName,
@@ -225,7 +275,7 @@ export function buildAuthoringCanvasGraph({
                 }
               : undefined
         }
-        if (node.authoring.part.display === 'row' && node.groupKind === 'ARRAY') {
+        if (node.authoring.part?.display === 'row' && node.groupKind === 'ARRAY') {
           const holderKind = part?.kindPath && toAuthoringFieldName(prefix, part.kindPath)
           const chosen = holderKind ? getAuthoringFieldValue(values, holderKind) : undefined
           readResults(draft, nodeId, depth, {
@@ -238,11 +288,13 @@ export function buildAuthoringCanvasGraph({
           const { addAction, itemLabel, removeAction } = getCollectionPresentation(node)
           const rows = Array.isArray(value) ? value : []
           if (!addAction && !rows.length) continue
+          const ownNode = Boolean(node.authoring.ownNode)
           const items = rows.map((row, rowIndex) => {
             const id = `${fieldName}[${rowIndex}]`
             const restores = slot.soleChoice && rows.length === 2 ? slot.soleChoice : undefined
             return {
               ...child,
+              ...(ownNode && { parentId: fieldName, depth: depth + 2 }),
               id,
               mapId: node.childMapId,
               group: node,
@@ -261,49 +313,103 @@ export function buildAuthoringCanvasGraph({
           const { ordering } = node.authoring.collection
           // A list the author arranges has a row for each item, which is what gets dragged.
           const arranged = ordering.mode === 'manual' ? ordering : undefined
-          if (arranged) {
-            for (const [index, item] of items.entries()) {
-              draft.rows.push({
-                row: {
-                  id: item.id,
-                  label: item.title,
-                  fieldNames: [item.id],
-                  connected: true,
-                  place: {
-                    list: fieldName,
-                    itemId: getCollectionItemIdentity(rows[index], index, arranged),
-                    index,
-                    orderPath: arranged.orderPath
+          // Entries drawn apart, or arranged, have a row each.
+          const entries: DraftRow[] =
+            apart || arranged
+              ? items.map((item, index) => {
+                  const open = !apart || isOpen(item.id, rows.length === 1)
+                  return {
+                    row: {
+                      id: item.id,
+                      label: item.title,
+                      value: apart
+                        ? summarizeRow(
+                            node.childMapId,
+                            rows[index],
+                            item.id,
+                            model,
+                            item.title,
+                            itemLabel
+                          )
+                        : undefined,
+                      fieldNames: [item.id],
+                      connected: open,
+                      toggle: apart ? { fieldName: item.id, open } : undefined,
+                      removal: apart ? item.removal : undefined,
+                      place: arranged && {
+                        list: fieldName,
+                        itemId: getCollectionItemIdentity(rows[index], index, arranged),
+                        index,
+                        orderPath: arranged.orderPath
+                      }
+                    },
+                    children: open ? [{ ...item, parentRow: item.id }] : []
                   }
-                },
-                children: [item]
-              })
-            }
-          }
-          if (arranged && !addAction) continue
-          draft.rows.push({
+                })
+              : []
+          const adding: DraftRow = {
             row: {
               id: fieldName,
-              label: itemLabel,
+              label: itemLabel.charAt(0).toUpperCase() + itemLabel.slice(1),
               fieldNames: [fieldName],
-              connected: !arranged && rows.length > 0,
+              connected: !entries.length && rows.length > 0,
               slot: addAction ? { ...slot, label: itemLabel } : undefined
             },
-            children: arranged ? [] : items
-          })
+            children: apart || arranged ? [] : items
+          }
+          const listed = addAction || !entries.length ? [...entries, adding] : entries
+          if (!ownNode) draft.rows.push(...listed)
+          // Until it holds something, the list's own row adds to it.
+          else if (!rows.length) {
+            draft.rows.push({ ...adding, row: { ...adding.row, label: node.label } })
+          } else {
+            draft.rows.push({
+              row: {
+                id: fieldName,
+                label: node.label,
+                value: String(rows.length),
+                fieldNames: [fieldName],
+                connected: true
+              },
+              children: [
+                {
+                  node: {
+                    id: fieldName,
+                    parentId: nodeId,
+                    parentRow: fieldName,
+                    depth: depth + 1,
+                    title: node.label,
+                    description: node.description,
+                    isDetail: true,
+                    isList: true,
+                    kindUnlisted: false,
+                    blocks: [],
+                    rows: listed.map((entry) => entry.row)
+                  },
+                  children: listed.flatMap((entry) => entry.children)
+                }
+              ]
+            })
+          }
         } else {
           const present = isRecord(value)
           const addable = !present && Boolean(getObjectGroupPresentation(node).addAction)
-          if (!present && !addable) continue
+          // A group drawn apart is there to open even before anything is in it.
+          if (!present && !addable && !apart) continue
+          const open = apart ? !addable && isOpen(fieldName, false) : present
           draft.rows.push({
             row: {
               id: fieldName,
               label: node.label,
               fieldNames: [fieldName],
-              connected: present,
+              connected: open,
+              value: apart
+                ? summarizeAuthoringValue(node, value, fieldName, scope) || undefined
+                : undefined,
+              toggle: apart && !addable ? { fieldName, open } : undefined,
               slot: addable ? slot : undefined
             },
-            children: present
+            children: open
               ? [
                   {
                     ...child,
@@ -589,6 +695,8 @@ export function buildAuthoringCanvasGraph({
       .flatMap((entry) => ('row' in entry ? [entry] : []))
       .find((entry) => entry.row.id === listName)
     if (!list) return { children: [], fieldNames: [recordName], join: () => undefined }
+    const held = [...(outer?.rows ?? []), ...settingRows(draft, listName)]
+    const hasHeld = held.some(({ row }) => hasContent(getAuthoringFieldValue(values, row.id)))
     const effects = list.children.flatMap((child) => ('node' in child ? [] : [child]))
 
     const settings = draft.blocks.flatMap((block) => block.fields)
@@ -608,7 +716,9 @@ export function buildAuthoringCanvasGraph({
     const hasSharedNode =
       sharedShown.length > 0 ||
       shared.some((setting) => editedFieldNames.has(setting.fieldName)) ||
-      (openedRecords.has(recordName) && shared.length > 0)
+      (openedRecords.has(recordName) && shared.length > 0) ||
+      // A record's rows govern all of its effects, so several effects share them.
+      (effects.length !== 1 && hasHeld)
     const covered = new Set(
       (sharedShown.length ? sharedShown : shared).flatMap((setting) => covers.get(setting)!)
     )
@@ -634,6 +744,7 @@ export function buildAuthoringCanvasGraph({
         parentRow: underShared ? SHARED_ROW_ID : rowId,
         depth: depth + (underShared ? 2 : 1),
         recordBlocks: pick((setting) => isOwn(setting, index)),
+        recordRows: effects.length === 1 && !hasSharedNode ? held : undefined,
         recordUnlisted: draft.kindUnlisted,
         removal: takesRecord ? removal : effect.removal,
         // Without settings to offer, it is still the way to those of what holds its block.
@@ -682,19 +793,18 @@ export function buildAuthoringCanvasGraph({
             isShared: true,
             kindUnlisted: draft.kindUnlisted,
             blocks: pick((setting) => shared.includes(setting)),
-            rows: covered.size
-              ? [
-                  {
-                    id: SHARED_ROW_ID,
-                    label: 'Applies to',
-                    fieldNames: [],
-                    connected: true
-                  }
-                ]
-              : [],
+            rows: [
+              ...held.map(({ row }) => row),
+              ...(covered.size
+                ? [{ id: SHARED_ROW_ID, label: 'Applies to', fieldNames: [], connected: true }]
+                : [])
+            ],
             removal
           },
-          children: placed.filter((_, index) => covered.has(index))
+          children: [
+            ...moveRows(held, recordName, depth + 1).flatMap(({ children }) => children),
+            ...placed.filter((_, index) => covered.has(index))
+          ]
         }
       : undefined
     const direct = placed.filter((_, index) => !(hasSharedNode && covered.has(index)))
@@ -748,16 +858,28 @@ export function buildAuthoringCanvasGraph({
     const settings = outer.blocks.flatMap((block) => block.fields)
     const isShown =
       settings.some(isShownSetting) ||
+      outer.rows.some(({ row }) => hasContent(getAuthoringFieldValue(values, row.id))) ||
       settings.some((field) => editedFieldNames.has(field.fieldName)) ||
       openedRecords.has(outer.name)
     const [only] = children
     const isAlone = children.length === 1
     if (only && isAlone && 'node' in only) {
-      const node = { ...only.node, blocks: [...outer.blocks, ...only.node.blocks] }
-      return [{ node, children: only.children }]
+      const rows = moveRows(outer.rows, only.node.id, only.node.depth)
+      const node = {
+        ...only.node,
+        blocks: [...outer.blocks, ...only.node.blocks],
+        rows: [...rows.map(({ row }) => row), ...only.node.rows]
+      }
+      return [{ node, children: [...rows.flatMap((row) => row.children), ...only.children] }]
     }
     if (only && isAlone && !isShown && !('node' in only)) {
-      return [{ ...only, recordBlocks: [...outer.blocks, ...(only.recordBlocks ?? [])] }]
+      return [
+        {
+          ...only,
+          recordBlocks: [...outer.blocks, ...(only.recordBlocks ?? [])],
+          recordRows: [...outer.rows, ...(only.recordRows ?? [])]
+        }
+      ]
     }
     if (!isShown) return children
     return [
@@ -771,12 +893,18 @@ export function buildAuthoringCanvasGraph({
           isShared: true,
           kindUnlisted: outer.unlisted,
           blocks: outer.blocks,
-          rows: children.length
-            ? [{ id: SHARED_ROW_ID, label: 'Applies to', fieldNames: [], connected: true }]
-            : [],
+          rows: [
+            ...outer.rows.map(({ row }) => row),
+            ...(children.length
+              ? [{ id: SHARED_ROW_ID, label: 'Applies to', fieldNames: [], connected: true }]
+              : [])
+          ],
           removal: outer.removal
         },
-        children: children.map((child) => moveUnder(child, outer.name))
+        children: [
+          ...moveRows(outer.rows, outer.name, at.depth + 1).flatMap((row) => row.children),
+          ...children.map((child) => moveUnder(child, outer.name))
+        ]
       }
     ]
   }
@@ -878,6 +1006,7 @@ export function buildAuthoringCanvasGraph({
       {
         name: recordName,
         blocks: draft.blocks,
+        rows: settingRows(draft, listName),
         removal,
         records: slot,
         code,
@@ -892,7 +1021,15 @@ export function buildAuthoringCanvasGraph({
       entry.children.forEach(visit)
       return
     }
-    const { context, group, mapId, recordBlocks = [], recordUnlisted, ...identity } = entry
+    const {
+      context,
+      group,
+      mapId,
+      recordBlocks = [],
+      recordRows = [],
+      recordUnlisted,
+      ...identity
+    } = entry
     const part = group?.authoring.part
     const fieldPathPrefix = entry.id === CANVAS_ROOT_ID ? '' : entry.id
     const kindFieldName = part?.kindPath && toAuthoringFieldName(fieldPathPrefix, part.kindPath)
@@ -900,9 +1037,12 @@ export function buildAuthoringCanvasGraph({
     const draft: Draft = { blocks: [], rows: [], kindUnlisted: false }
 
     readPart(draft, entry.id, entry.depth, fieldPathPrefix, mapId, context, part, kindFieldName)
-    const rows = draft.rows.map((row) =>
-      'list' in row ? toEffectsRow(row.list, entry.id, entry.depth) : row
-    )
+    const rows = [
+      ...draft.rows.map((row) =>
+        'list' in row ? toEffectsRow(row.list, entry.id, entry.depth) : row
+      ),
+      ...moveRows(recordRows, entry.id, entry.depth)
+    ]
     nodes.push({
       ...identity,
       kind: typeof kind === 'string' ? kind : undefined,

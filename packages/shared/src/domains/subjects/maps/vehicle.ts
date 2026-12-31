@@ -171,13 +171,14 @@ export const VEHICLE_NODE_MAP = vehicleNode.define('vehicle', ({ map, nodes, dat
         presentation: 'branch',
         section: VEHICLE_SECTIONS.features,
         order: 10,
-        authoring: ARRANGED_COLLECTION_AUTHORING
+        authoring: { ...ARRANGED_COLLECTION_AUTHORING, ownNode: true }
       })
     )
     .set(
       'details',
       groupArray(['details'], 'Details', () => VEHICLE_DETAIL_NODE_MAP, {
         presentation: 'inline',
+        authoring: { ownNode: true },
         section: VEHICLE_SECTIONS.details,
         order: 10
       })

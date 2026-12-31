@@ -41,6 +41,8 @@ import {
   isSameOrInside,
   locateCanvasField,
   markRow,
+  getOpenKey,
+  getShutKey,
   sharedResultList,
   removeCanvasPart,
   type CanvasField,
@@ -81,6 +83,10 @@ type PendingRemoval = {
 }
 
 const nodeTypes = { authoring: AuthoringCanvasNode }
+
+/** A node that only lists its entries has no strip of settings over them. */
+const isListOnly = ({ blocks, kindUnlisted, rows, sharedRecord }: CanvasNode) =>
+  rows.length > 0 && !kindUnlisted && !sharedRecord && blocks.every((block) => !block.fields.length)
 
 /** Marks a record whose shared settings were asked for. */
 const SHARED = 'shared:'
@@ -126,6 +132,7 @@ export const AuthoringCanvas = withForm({
     const read = (recordModels?: ReadonlyMap<string, NodeRuntimeResolveResponseDto>) =>
       buildAuthoringCanvasGraph({
         editedFieldNames,
+        expanded,
         model,
         openedRecords,
         recordModels,
@@ -268,7 +275,15 @@ export const AuthoringCanvas = withForm({
     const add = (row: CanvasRow, slot: CanvasSlot, kind?: string) =>
       change('The part was not added', async () => {
         const { result } = row
-        if (!result) return attachCanvasPart(canvasForm, slot, await build(slot, kind))
+        if (!result) {
+          const id = attachCanvasPart(canvasForm, slot, await build(slot, kind))
+          // What was open stays open: an only entry is no longer the only one.
+          const open = graph
+            .flatMap((node) => node.rows)
+            .flatMap((entry) => (entry.toggle?.open ? [entry.toggle.fieldName] : []))
+          setExpanded((keys) => new Set([...keys, ...[...open, id].map(getOpenKey)]))
+          return id
+        }
 
         let list = result.join(kind)
         if (!list) {
@@ -278,6 +293,7 @@ export const AuthoringCanvas = withForm({
           attachCanvasPart(canvasForm, records, record)
           list = buildAuthoringCanvasGraph({
             model: await resolveCurrent(),
+            openAll: true,
             recordModels,
             rootKindLabel,
             values: form.state.values
@@ -339,6 +355,27 @@ export const AuthoringCanvas = withForm({
         values: toResolvedNodeValues(form.state.values)
       })
 
+    // Opens every closed definition on the way to a node.
+    const reveal = (all: readonly CanvasNode[], nodeIds: readonly string[]) => {
+      const keys: string[] = []
+      for (const nodeId of nodeIds) {
+        for (let id: string | undefined = nodeId; id !== undefined;) {
+          keys.push(getOpenKey(id))
+          id = all.find((node) => node.id === id)?.parentId
+        }
+      }
+      setExpanded((current) => new Set([...current, ...keys]))
+    }
+    const toggleRow = ({ fieldName, open }: NonNullable<CanvasRow['toggle']>) => {
+      setExpanded((current) => {
+        const next = new Set(current)
+        next.delete(open ? getOpenKey(fieldName) : getShutKey(fieldName))
+        return next.add(open ? getShutKey(fieldName) : getOpenKey(fieldName))
+      })
+      // Brings the definition that was just opened into view.
+      if (!open) setFocus({ nodeId: fieldName })
+    }
+
     // Fields that are not on screen have no validators, so the node map itself says what is missing.
     const activate = async () => {
       setIsBusy(true)
@@ -350,6 +387,7 @@ export const AuthoringCanvas = withForm({
         setFailedNames(() => stillMissing.map((entry) => entry.fieldName))
         const currentGraph = buildAuthoringCanvasGraph({
           model: currentModel,
+          openAll: true,
           recordModels,
           rootKindLabel,
           values: current
@@ -361,6 +399,7 @@ export const AuthoringCanvas = withForm({
             await form.handleSubmit()
             return
           }
+          reveal(currentGraph, [refused.nodeId])
           setSelectedId(refused.nodeId)
           setFocus({ nodeId: refused.nodeId })
           return
@@ -377,6 +416,12 @@ export const AuthoringCanvas = withForm({
           ]
         })
         setExpanded((keys) => new Set([...keys, ...hiding]))
+        reveal(
+          currentGraph,
+          stillMissing.flatMap(
+            (entry) => locateCanvasField(currentGraph, entry.fieldName)?.node.id ?? []
+          )
+        )
         const place = locateCanvasField(currentGraph, first.fieldName)
         if (!place) return
         const { node } = place
@@ -416,7 +461,8 @@ export const AuthoringCanvas = withForm({
       const resultList = sharedResultList(node.rows)
       const rows = node.rows.map((row) => {
         const menuKey = `${node.id} ${row.id}`
-        const { choice, slot } = row
+        const { choice, slot, toggle } = row
+        const rowRemoval = row.removal
         return {
           id: row.id,
           label: row.label,
@@ -428,9 +474,14 @@ export const AuthoringCanvas = withForm({
           place: row.place,
           missing: markRow(
             nodeMissing,
-            row.fieldNames.filter((name) => name !== resultList),
+            { toggle, fieldNames: row.fieldNames.filter((name) => name !== resultList) },
             failedNames
           ),
+          open: toggle?.open,
+          onToggle: toggle && (() => toggleRow(toggle)),
+          onRemove:
+            rowRemoval &&
+            (() => setRemoval({ title: row.label, target: rowRemoval, nextSelectedId: node.id })),
           control: choice ? (
             <AuthoringCanvasChoiceMenu
               disabled={guard.blocked}
@@ -478,7 +529,9 @@ export const AuthoringCanvas = withForm({
           isDetail: node.isDetail,
           rows,
           onMoveRow: guard.blocked ? undefined : moveRow,
-          missingResult: resultList ? markRow(nodeMissing, [resultList], failedNames) : undefined,
+          missingResult: resultList
+            ? markRow(nodeMissing, { fieldNames: [resultList] }, failedNames)
+            : undefined,
           problem: repeated?.nodeId === node.id ? repeated.message : undefined,
           isSelected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
           onSelect: () => setSelectedId(node.id),
@@ -490,28 +543,29 @@ export const AuthoringCanvas = withForm({
                   nextSelectedId: node.parentId
                 })
             : undefined,
-          fields: (
-            <MissingFieldMarking value={isAsking ? failedNames : null}>
-              <AuthoringCanvasFields
-                form={form}
-                expanded={expanded}
-                guard={guard}
-                missing={nodeMissing}
-                node={node}
-                onOpenShared={(recordId) => {
-                  setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
-                  setSelectedId(recordId)
-                  setFocus({ nodeId: recordId })
-                }}
-                onSplit={(field) => void split(node, field)}
-                onRemove={({ fieldName, label }) =>
-                  setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
-                }
-                onToggle={toggleExpanded}
-                systemId={systemId}
-              />
-            </MissingFieldMarking>
-          )
+          fields:
+            node.blocks.every((block) => !block.fields.length) && node.rows.length ? null : (
+              <MissingFieldMarking value={isAsking ? failedNames : null}>
+                <AuthoringCanvasFields
+                  form={form}
+                  expanded={expanded}
+                  guard={guard}
+                  missing={nodeMissing}
+                  node={node}
+                  onOpenShared={(recordId) => {
+                    setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
+                    setSelectedId(recordId)
+                    setFocus({ nodeId: recordId })
+                  }}
+                  onSplit={(field) => void split(node, field)}
+                  onRemove={({ fieldName, label }) =>
+                    setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
+                  }
+                  onToggle={toggleExpanded}
+                  systemId={systemId}
+                />
+              </MissingFieldMarking>
+            )
         }
       }
     })

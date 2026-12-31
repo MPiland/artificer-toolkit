@@ -15,11 +15,11 @@ export type CanvasFieldGroup = {
 }
 
 /** The node map's own section for a field, where it names one. */
-function getFieldSection(block: CanvasBlock, field: CanvasField) {
+export function getFieldSection(scope: CanvasBlock['scope'], nodeId: string) {
   // By id: a hidden node of the same map may store to the same path.
-  const section = block.scope.steps
+  const section = scope.steps
     .flatMap((step) => step.sections)
-    .find((candidate) => candidate.nodes.some((node) => node.id === field.node.id))
+    .find((candidate) => candidate.nodes.some((node) => node.id === nodeId))
   return section?.id === UNNAMED_SECTION_ID ? undefined : section
 }
 
@@ -40,7 +40,7 @@ function isSectionedOptional(node: CanvasNode, block: CanvasBlock, field: Canvas
     !field.opensDetail &&
     !isOwnList(field.node) &&
     !isMergedPart(field.node) &&
-    getFieldSection(block, field) !== undefined
+    getFieldSection(block.scope, field.node.id) !== undefined
   )
 }
 
@@ -56,7 +56,7 @@ export function getFieldGroups(node: CanvasNode): CanvasFieldGroup[] {
   for (const block of node.blocks) {
     for (const field of block.fields) {
       if (!isSectionedOptional(node, block, field)) continue
-      const { id, label, order } = getFieldSection(block, field)!
+      const { id, label, order } = getFieldSection(block.scope, field.node.id)!
       const section = sections.get(id) ?? { order, group: { id, label, members: [] } }
       section.group.members.push({ block, field })
       sections.set(id, section)

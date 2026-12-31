@@ -416,6 +416,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
       'details',
       groupArray(['details'], 'Details', () => CLASS_DETAIL_NODE_MAP, {
         presentation: 'inline',
+        authoring: { ownNode: true },
         section: CLASS_SECTIONS.classDetails,
         order: 10
       })
@@ -424,6 +425,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
       'proficiencies',
       groupArray(['proficiencies'], 'Proficiencies', () => PROFICIENCY_NODE_MAP, {
         presentation: 'branch',
+        authoring: { ownNode: true },
         section: CLASS_SECTIONS.classDetails,
         order: 20
       })
@@ -450,7 +452,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
         presentation: 'branch',
         section: CLASS_SECTIONS.advancement,
         order: 10,
-        authoring: ARRANGED_COLLECTION_AUTHORING
+        authoring: { ...ARRANGED_COLLECTION_AUTHORING, ownNode: true }
       })
     )
     .set('userId', text(['userId'], 'User ID'))

@@ -84,6 +84,7 @@ export const BACKGROUND_NODE_MAP: NodeMap<BackgroundAuthored> = background.defin
         'details',
         groupArray(['details'], 'Details', () => BACKGROUND_DETAIL_NODE_MAP, {
           presentation: 'inline',
+          authoring: { ownNode: true },
           section: BACKGROUND_SECTIONS.details,
           order: 10
         })
@@ -92,6 +93,7 @@ export const BACKGROUND_NODE_MAP: NodeMap<BackgroundAuthored> = background.defin
         'proficiencies',
         groupArray(['proficiencies'], 'Proficiencies', () => BACKGROUND_PROFICIENCY_NODE_MAP, {
           presentation: 'focused',
+          authoring: { ownNode: true },
           section: BACKGROUND_SECTIONS.grants,
           order: 10
         })
@@ -102,7 +104,7 @@ export const BACKGROUND_NODE_MAP: NodeMap<BackgroundAuthored> = background.defin
           presentation: 'branch',
           section: BACKGROUND_SECTIONS.features,
           order: 10,
-          authoring: ARRANGED_COLLECTION_AUTHORING
+          authoring: { ...ARRANGED_COLLECTION_AUTHORING, ownNode: true }
         })
       )
       .set(
