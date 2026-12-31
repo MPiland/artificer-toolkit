@@ -713,9 +713,14 @@ the child's commit and the resume is the GM's void.
 Post-commit reaction offer (D219; current: planned, queued and raised since QUALITY-8.T1c2b1, answered and
 run by the room since QUALITY-8.T1c2b2). A reaction that answers an attack's
 outcome is planned with the attack and raised after it has committed. The trigger is checked at plan time:
-the attack's planner (`planNativeResolvedAttackOffers`, Session Worker) asks the event table whether the
+the action's planner (`planNativeResolvedActionOffers`, Session Worker) asks the event table whether the
 resolved attack meets a reaction the attacked Character holds, and prepares each such reaction against the
-attacker; an attack made off a Scene plans none. The plan carries one offer per reactor
+attacker; an attack made off a Scene plans none. The same planner raises `HOLDER_DAMAGED_BY_CREATURE` when
+the settled action's damage reached its target (a `DAMAGE` receipt row that `damageRowHits`, so damage that
+temporary hit points absorbed counts), whether the action was an attack, a save or automatic damage
+(RULES-8). Current limit: only an action at one creature plans offers. Area commits (point areas, chosen
+lists, rays) carry no `reactionOffers` yet, so neither moment is raised for them; zone, turn-start and
+movement damage raise none either. The plan carries one offer per reactor
 (`reactionOffers` on the commit input), and the attack's own commit stores each as a rule occurrence in
 state `QUEUED` (`queueReactionOffer`, `reactionOffer.ts`): an `AGGREGATE_CHOICE` snapshot whose context kind
 is `ENCOUNTER_REACTION_OFFER`, naming the committed attack command and its occurrence, the reactor, the

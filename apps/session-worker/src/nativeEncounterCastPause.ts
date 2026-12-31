@@ -36,7 +36,7 @@ import {
   type NativeCastReactionAnswer,
   type NativeCastResponse
 } from './nativeEncounterCastReaction.js'
-import { planNativeResolvedAttackOffers } from './nativeEncounterResolvedReaction.js'
+import { planNativeResolvedActionOffers } from './nativeEncounterResolvedReaction.js'
 import type { prepareNativeLiveMovementTarget } from './nativeEncounterTargets.js'
 
 type Prepared = NativeEncounterActionMechanicsInput['prepared']
@@ -117,8 +117,9 @@ export function createNativeCastPause(input: {
   /** The creatures the cast names as its targets, when it names them (a chosen list); null otherwise. */
   chosenActorIds: readonly string[] | null
   /**
-   * The Scene's sight, which the reactions to an attack roll read: those to its aim at another
-   * creature (D217) and those to its hit or miss (D219); null when the action is never an attack.
+   * The Scene's sight, which the reactions to an attack roll read (those to its aim at another
+   * creature, D217, and those to its hit or miss, D219), as do those to the damage of an action at
+   * one creature; null for an area or a list, whose only window that reads it is a ray's.
    */
   aimedAttackPerception: LoadAttackPerception | null
   occurrenceId: string
@@ -320,20 +321,25 @@ export function createNativeCastPause(input: {
     )
   }
   /**
-   * The reaction offers the attack leaves for its commit to queue once it has hit or missed (D219).
-   * Range and sight are read from the Scene, so an attack made without one offers none.
+   * The reaction offers the settled action leaves for its commit to queue (D219): `hit` is its attack
+   * roll's outcome (null when it made none), `damaged` whether its damage reached its target. Range
+   * and sight are read from the Scene, so an action taken without one offers none.
    */
-  const planResolvedOffers = async (hit: boolean) => {
+  const planResolvedOffers = async (hit: boolean | null, damaged: boolean) => {
     const loadAttackPerception = input.aimedAttackPerception
     const attackerTarget = input.movementTargets.get(prepared.actor.id)
-    if (!input.readScene || !loadAttackPerception || !attackerTarget) return []
-    return planNativeResolvedAttackOffers({
+    if ((hit === null && !damaged) || !input.readScene || !loadAttackPerception || !attackerTarget)
+      return []
+    return planNativeResolvedActionOffers({
       state,
       attacker: prepared.actor,
       attackerTarget,
       attacked: prepared.target,
-      hit,
-      melee: isMeleeAttackSource(state.gameSystemId, prepared.source),
+      attack:
+        hit === null
+          ? null
+          : { hit, melee: isMeleeAttackSource(state.gameSystemId, prepared.source) },
+      damaged,
       parentCommandId: command.commandId,
       parentOccurrenceId: input.occurrenceId,
       loadScene: readScene,

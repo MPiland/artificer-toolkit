@@ -169,6 +169,7 @@ import { settledActionSaveWindow } from './nativeActionSaveWindow.js'
 import { targetSaveWindow } from '@artificer-toolkit/rules-runtime/encounterActionSaveWindow'
 import { windowSpentEffects } from '@artificer-toolkit/rules-runtime/encounterD20Window'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import { damageRowHits } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { serverKernelRuleExecutionPendingSnapshotDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 
 /** Computes the action in the DO; the room commits this plan in its own transaction. */
@@ -1467,10 +1468,15 @@ export async function planNativeLiveEncounterAction(
         : [],
     cleaving,
     spellCheck,
-    // What the attacked creature may react with now the attack has hit or missed (D219).
+    // What the target may react with now the action has hit, missed or damaged it (D219).
     reactionOffers:
-      storedExecution.status === 'COMPLETE' && hit !== null
-        ? await castPause.planResolvedOffers(hit)
+      storedExecution.status === 'COMPLETE'
+        ? await castPause.planResolvedOffers(
+            hit,
+            mechanics.mechanics.receiptApplications.some(
+              (application) => application.kind === 'DAMAGE' && damageRowHits(application)
+            )
+          )
         : [],
     spentUseGrants: uses.spentUseGrants,
     forcedMovements,

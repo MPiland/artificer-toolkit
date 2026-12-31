@@ -575,6 +575,7 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
         'requiresSight',
         toggle(['requiresSight'], 'Only against a creature you see', {
           order: 9,
+          description: 'The creature that makes the attack or deals the damage.',
           showIf: answersACreature,
           hiddenBehavior: 'CLEAR'
         })
@@ -630,8 +631,9 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
       )
       .set(
         'damagerWithinFeet',
-        number(['damagerWithinFeet'], 'Damaging creature within (ft) of you', {
+        number(['damagerWithinFeet'], 'Within this many feet of you', {
           order: 16,
+          description: 'Leave blank for any distance.',
           constraints: { minimum: 1 },
           showIf: isDamagedByCreature,
           hiddenBehavior: 'CLEAR'

@@ -231,6 +231,7 @@ describe('effect node maps', () => {
       'ATTACK_ON_OTHER',
       'ATTACK_RESOLVED_ON_SELF',
       'DAMAGE_TAKEN',
+      'DAMAGED_BY_CREATURE',
       'TARGETED_SELF'
     ])
     const sourceEffectIdsNode = reactionMap.nodes.sourceEffectIds

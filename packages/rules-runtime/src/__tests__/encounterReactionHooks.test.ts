@@ -499,3 +499,72 @@ describe('one discovery for effects and reactions', () => {
     expect(found.ended).toEqual([])
   })
 })
+
+/**
+ * RULES-8: a DAMAGED_BY_CREATURE reaction answers damage a creature dealt its holder, held to the
+ * sight and the distance its trigger authors.
+ */
+describe('damaged-by-a-creature reaction discovery (RULES-8)', () => {
+  const grid: SceneGrid = {
+    kind: 'SQUARE',
+    cellSize: 100,
+    diagonalPolicy: 'EQUAL',
+    distancePerCell: 5,
+    origin: { x: 0, y: 0 },
+    unit: 'FEET'
+  }
+  const token = (column: number) => ({
+    position: { x: column * 100 + 50, y: 50 },
+    width: 100,
+    height: 100,
+    rotationDegrees: 0
+  })
+  /** The holder stands in column 0; the creature that damaged it stands `damagerColumn` squares away. */
+  const damaged = (damagerSeen: boolean, damagerColumn: number | null) =>
+    ({
+      kind: 'HOLDER_DAMAGED_BY_CREATURE',
+      damagerSeen,
+      damagerScene:
+        damagerColumn === null
+          ? null
+          : { grid, sourceToken: token(0), targetToken: token(damagerColumn) }
+    }) as const
+  const offered = (trigger: Record<string, unknown>, event: EncounterEvent) => {
+    nextSequence = 0
+    return heldReactionsTo(
+      [
+        candidate('spell:rebuke', 'REACTION', { kind: 'DAMAGED_BY_CREATURE', ...trigger }, 'DAMAGE')
+      ],
+      event
+    ).map(({ trigger: met }) => met)
+  }
+
+  it('offers a reaction with no predicate against any damaging creature, seen or not, on the Scene or off it', () => {
+    expect(offered({}, damaged(false, null))).toEqual(['DAMAGED_BY_CREATURE'])
+    expect(offered({}, damaged(true, 30))).toEqual(['DAMAGED_BY_CREATURE'])
+  })
+
+  it('needs sight of the damaging creature only when the trigger asks for it', () => {
+    const sighted = { requiresSight: true }
+    expect(offered(sighted, damaged(true, 1))).toEqual(['DAMAGED_BY_CREATURE'])
+    expect(offered(sighted, damaged(false, 1))).toEqual([])
+  })
+
+  it('measures the damaging creature from the holder’s token against the authored feet', () => {
+    const within = { damagerWithinFeet: 60 }
+    expect(offered(within, damaged(true, 12))).toEqual(['DAMAGED_BY_CREATURE'])
+    expect(offered(within, damaged(true, 13))).toEqual([])
+    expect(offered(within, damaged(true, null))).toEqual([])
+  })
+
+  it('answers no other event, and no other trigger answers this one', () => {
+    expect(offered({}, { kind: 'ATTACK_ROLLED_BY_OTHER' })).toEqual([])
+    nextSequence = 0
+    expect(
+      heldReactionsTo(
+        [candidate('spell:shield', 'REACTION', { kind: 'ATTACKED_SELF' }, 'GRANT_MODIFIER')],
+        damaged(true, 1)
+      )
+    ).toEqual([])
+  })
+})
