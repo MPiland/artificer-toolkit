@@ -4,6 +4,7 @@ import {
 } from '@artificer-toolkit/design-system'
 
 export const LOGIC_OPTION_AUTHORING = {
+  description: 'Adds another way to qualify. Only one option has to be met.',
   authoring: {
     headed: true,
     collection: {
@@ -38,6 +39,8 @@ export const LOGIC_OPTION_AUTHORING = {
 } as const
 
 export const LOGIC_CONTEXT_AUTHORING = {
+  description:
+    'Also checks something other than the one above, such as the weapon as well as the character holding it.',
   authoring: {
     headed: true,
     collection: {
@@ -73,6 +76,7 @@ export const LOGIC_CONTEXT_AUTHORING = {
 } as const
 
 export const LOGIC_CONDITION_AUTHORING = {
+  description: 'Adds something else that must also be true.',
   authoring: {
     collection: {
       actions: [

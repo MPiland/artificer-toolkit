@@ -8,6 +8,8 @@ import type {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import {
   EFFECT_KIND_OPTIONS,
+  LENGTH_UNIT_OPTIONS,
+  MEASUREMENT_UNIT_CODE,
   MODIFIER_KIND_OPTIONS,
   MODIFIER_SCOPE_OPTIONS,
   NODE_SUBJECT_OPTIONS,
@@ -335,11 +337,13 @@ function getRowSummaryLabel(
     case 'speed': {
       const speedLabel = getResolvedOptionLabel(rowScope, 'speedId', readString(row.speedId))
       const amount = readNumber(row.amount)
-      const unit = formatEnumLabel(readString(row.unit))
+      // The unit reads short after its amount: "Walking Speed 40 ft".
+      const unitCode = readString(row.unit) ?? MEASUREMENT_UNIT_CODE.FEET
+      const unit = LENGTH_UNIT_OPTIONS.find((option) => option.code === unitCode)?.short
       const amountLabel =
-        amount === undefined ? undefined : `${formatNumber(amount)} ${unit ?? 'Feet'}`
+        amount === undefined ? undefined : [formatNumber(amount), unit].filter(Boolean).join(' ')
       return speedLabel && amountLabel
-        ? `${speedLabel} - ${amountLabel}`
+        ? `${speedLabel} ${amountLabel}`
         : (speedLabel ?? amountLabel)
     }
     case 'default':

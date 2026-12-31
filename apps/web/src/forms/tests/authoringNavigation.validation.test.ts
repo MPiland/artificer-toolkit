@@ -291,8 +291,8 @@ describe('authoring group row labels', () => {
     const node = createArrayNode('speed', 'Speeds', 'speed')
     const row = { speedId: 'speed-fly', amount: 30, unit: 'FEET' }
 
-    expect(getCollectionRowLabel(node, row, 0, speedScope)).toBe('Flying Speed - 30 Feet')
-    expect(getCollectionRowLabel(node, row, 0)).toBe('30 Feet')
+    expect(getCollectionRowLabel(node, row, 0, speedScope)).toBe('Flying Speed 30 ft')
+    expect(getCollectionRowLabel(node, row, 0)).toBe('30 ft')
   })
 
   it('prefers an explicit authored label and falls back to the singular collection label', () => {

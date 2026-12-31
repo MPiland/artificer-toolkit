@@ -22,7 +22,7 @@ export const EFFECT_FIELD_SECTIONS = {
   limits: {
     id: 'limits',
     label: 'Limits and requirements',
-    description: 'What must be true for this to apply, and how often it can.',
+    description: 'What must be true for this to apply, and how often it can apply.',
     order: 4,
     step
   }

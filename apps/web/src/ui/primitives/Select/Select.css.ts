@@ -191,7 +191,7 @@ export const pill = style({
       alignItems: 'center',
       flex: '0 1 auto',
       minHeight: '24px',
-      maxWidth: 'min(11rem, 45%)',
+      maxWidth: '100%',
       minWidth: 0,
       background: foundationVars.color.accent.soft,
       border: `1px solid ${foundationVars.color.accent.border}`,

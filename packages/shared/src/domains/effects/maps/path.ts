@@ -712,7 +712,7 @@ function registerOutcomeFields(
           ]
         },
         {
-          description: 'The level the amount grows with.',
+          description: 'The level that decides how much the amount goes up.',
           requiredIf: true,
           showIf: and([
             damageOrHeal,

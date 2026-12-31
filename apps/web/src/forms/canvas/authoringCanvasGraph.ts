@@ -549,6 +549,17 @@ export function buildAuthoringCanvasGraph({
         }
         // The part's title and slot already say its kind, so no box draws it while it has one.
         if (isKind && !part?.showsKind && !draft.kindUnlisted && hasContent(value)) continue
+        // Bookkeeping with one option left, already made, has nothing to ask or to say.
+        if (
+          node.kind === 'INPUT' &&
+          node.type === 'SELECT_SINGLE' &&
+          node.authoring.quiet &&
+          node.required &&
+          node.options.length === 1 &&
+          !node.options[0]!.disabled &&
+          node.options[0]!.value === value
+        )
+          continue
         fields.push({
           fieldName,
           node,
