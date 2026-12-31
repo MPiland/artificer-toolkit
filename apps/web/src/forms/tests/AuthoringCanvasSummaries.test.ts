@@ -69,4 +69,22 @@ describe('Authoring canvas summaries', () => {
       'Speed'
     ])
   })
+
+  it('never says beside a row what its title already says', async () => {
+    const { model, values } = await dragon()
+    const graph = buildAuthoringCanvasGraph({
+      model,
+      values,
+      rootKindLabel: 'Creature',
+      openAll: true
+    })
+    const proficiencies = graph.find((node) => node.id === 'proficiencies')!
+    expect(proficiencies.rows.map((row) => [row.label, row.value])).toEqual([
+      ['Skill proficiency', 'Perception'],
+      ['Dexterity & Constitution & Wisdom & Charisma saves', undefined],
+      ['Skill proficiency', 'Stealth'],
+      ['Language proficiency', 'Common, Draconic'],
+      ['Proficiency', undefined]
+    ])
+  })
 })

@@ -108,7 +108,7 @@ export function summarizeRow(
   const text = (
     turn ? said.filter(({ node }) => node !== turn) : picked.length ? picked : isUnnamed ? said : []
   )
-    .filter((entry) => !title.includes(entry.text))
+    .filter((entry) => !isSaidBy(title, entry))
     // Among a rule's values only a bare number needs its field to say what it is.
     .map((entry) =>
       turn && entry.node.kind === 'INPUT' && entry.node.type === 'NUMBER'
@@ -118,6 +118,16 @@ export function summarizeRow(
     .slice(0, turn ? NAMED_IN_RULE : NAMED_IN_SUMMARY)
     .join(', ')
   return isNegated ? `not ${text}`.trim() : text
+}
+
+/** Whether a title already says a value: as it reads, or each thing picked in it one by one. */
+function isSaidBy(title: string, { node, text, value }: SummarizedEntry) {
+  if (title.includes(text)) return true
+  if (!Array.isArray(value) || !('options' in node)) return false
+  return value.every((picked) => {
+    const label = node.options.find((option) => option.value === String(picked))?.label
+    return label !== undefined && title.includes(label)
+  })
 }
 
 /**
