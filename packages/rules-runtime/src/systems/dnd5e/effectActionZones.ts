@@ -567,6 +567,7 @@ function zoneComponentPlan(
     dnd5eRepeatSave({
       abilityDefinitionId: savingThrow.abilityDefinitionId,
       savingThrow,
+      actionEffect: action.compiledEffect,
       requestNodeId: 'd20'
     })
   if (requiredSight?.length && invocation.triggerCode !== 'SAVING_THROW')

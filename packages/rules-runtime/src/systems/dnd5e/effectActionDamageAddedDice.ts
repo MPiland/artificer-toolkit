@@ -132,8 +132,13 @@ export function withDamageAddedDice(input: {
     input.selectedPath === 'ON_HIT' || input.selectedPath === 'ON_CRIT'
       ? input.incomingReductions
       : []
+  // A roll table's rows are no damage to join: the dice join the result's own first damage.
   const primaryIndex = input.groups.findIndex(
-    ([entry]) => entry !== undefined && 'outcome' in entry && entry.outcome.effectKind === 'DAMAGE'
+    ([entry]) =>
+      entry !== undefined &&
+      entry.resolutionKind === 'DIRECT' &&
+      'outcome' in entry &&
+      entry.outcome.effectKind === 'DAMAGE'
   )
   const primaryEntry = input.groups[primaryIndex]?.[0]
   const primary = input.definitions[primaryIndex]

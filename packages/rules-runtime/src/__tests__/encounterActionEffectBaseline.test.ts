@@ -591,6 +591,18 @@ describe('a held creature’s relationship recurrence (SPELLS-33.T6n1)', () => {
         }
       })
     ).toThrow('D&D relationship recurrence saves against one fixed DC.')
+    // Nor a derived one (8 + bonuses): the hold settles no saving throw whose DC it could freeze.
+    expect(() =>
+      recurrencePlan({
+        savingThrow: {
+          id: fixedSave.id,
+          dcMethod: 'DERIVED_DC',
+          abilityDefinitionId: CONSTITUTION,
+          baseDc: 8,
+          bonuses: []
+        }
+      })
+    ).toThrow('D&D relationship recurrence saves against one fixed DC.')
   })
 })
 

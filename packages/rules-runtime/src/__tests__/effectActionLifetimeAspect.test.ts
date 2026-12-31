@@ -1,3 +1,4 @@
+import { DND5E_ACTIVE_EFFECT_SAVE_ABILITY_DEFINITION_FACT_KEY } from '@artificer-toolkit/schema/systems/dnd5e/schemaExtension'
 import { describe, expect, it } from 'vitest'
 
 import { compileEffect } from '@artificer-toolkit/shared/compilers'
@@ -24,6 +25,8 @@ import {
   dnd5eCharacterRuleActionSystemAdapter,
   relationshipPlan
 } from '../systems/dnd5e/effectActionCompiler.js'
+import { DND5E_SAVE_DC_FACT_KEY } from '../systems/dnd5e/effectActionContracts.js'
+import { repeatSaveEffectPlan } from '../systems/dnd5e/effectActionRepeatSavePlan.js'
 import {
   dnd5eLifetime,
   holdsEntryLifetime,
@@ -351,5 +354,95 @@ describe('the compiler holds lifetimes by the aspect (QUALITY-15.T1c admissions)
         action: held({ ...TEN_ROUNDS, ...EACH_TURN_END })
       })
     ).toThrow(ONE_RESULT)
+  })
+})
+
+describe('a save repeated against a derived DC, 8 + bonuses (RULES-7)', () => {
+  const { compile, activeEffectPlans } = dnd5eCharacterRuleActionSystemAdapter
+  /** "DC 8 + your proficiency bonus + your Constitution modifier", or with `more`, 2 higher. */
+  const derivedSave = (seed: number, ability: 'DEXTERITY' | 'WISDOM', more = false) => ({
+    id: testUuid(seed),
+    dcMethod: 'DERIVED_DC',
+    abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS[ability],
+    baseDc: 8,
+    bonuses: [
+      { id: testUuid(seed + 1), bonusKind: 'PROFICIENCY_BONUS' },
+      {
+        id: testUuid(seed + 2),
+        bonusKind: 'ABILITY_MODIFIER',
+        abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.CONSTITUTION
+      },
+      ...(more ? [{ id: testUuid(seed + 3), bonusKind: 'STATIC_BONUS', amount: 2 }] : [])
+    ]
+  })
+  const DERIVED_SAVING_THROW = {
+    triggerCode: TRIGGER.SAVING_THROW,
+    savingThrow: derivedSave(0x1c40, 'DEXTERITY')
+  }
+  const plansOf = (action: ReturnType<typeof pinned>) =>
+    activeEffectPlans?.({ action, published: compile({ action }) }) ?? []
+  /** The DC is the use's to settle: the plan names the fact and holds no DC of its own. */
+  const FROZEN_AT_USE = { castSaveDcFactKey: DND5E_SAVE_DC_FACT_KEY }
+
+  it('holds the action’s own recurring save for the DC its use settles', () => {
+    const [plan, ...others] = plansOf(
+      pinned(
+        compileEffect(
+          authoredAction(DERIVED_SAVING_THROW, PATH_CODE.ON_SAVE_FAIL, THREE_FIRE, {
+            ...TEN_ROUNDS,
+            ...EACH_TURN_END
+          })
+        )
+      )
+    )
+    expect(others).toEqual([])
+    expect(plan).toMatchObject({ ...FROZEN_AT_USE, frozenGraphNodeId: 'proposal-on_save_fail' })
+    expect(plan?.adapterFacts).not.toHaveProperty(DND5E_SAVE_DC_FACT_KEY)
+  })
+
+  /** A failed save paralyses for a minute; the target saves again at the end of each of its turns. */
+  const held = (repeat: ReturnType<typeof derivedSave>) =>
+    pinned(
+      compileEffect(
+        authoredAction(DERIVED_SAVING_THROW, PATH_CODE.ON_SAVE_FAIL, THREE_FIRE, {
+          resultKind: 'SEQUENCE',
+          duration: { id: testUuid(0x1c50), durationKind: 'MINUTE', amount: 1 },
+          outcomes: [
+            {
+              id: testUuid(0x1c51),
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: srdCondition('Paralyzed')
+            },
+            {
+              id: testUuid(0x1c52),
+              effectKind: EFFECT_KIND.FOLLOW_UP_SAVE,
+              timing: 'TARGET_TURN_END',
+              savingThrow: repeat,
+              attempts: { kind: 'ONCE', repeatOnFailure: true },
+              onSuccess: { kind: 'END' },
+              onFailure: { kind: 'CONTINUE' }
+            }
+          ]
+        })
+      )
+    )
+
+  it('holds a failed save’s repeat for that DC, whichever ability the repeat is made with', () => {
+    for (const ability of ['DEXTERITY', 'WISDOM'] as const) {
+      const [plan, ...others] = plansOf(held(derivedSave(0x1c60, ability)))
+      expect(others).toEqual([])
+      expect(plan).toMatchObject({ ...FROZEN_AT_USE, frozenGraphNodeId: 'repeat-save-test' })
+      expect(plan?.adapterFacts).toMatchObject({
+        [DND5E_ACTIVE_EFFECT_SAVE_ABILITY_DEFINITION_FACT_KEY]: SRD_ABILITY_DEFINITION_IDS[ability]
+      })
+      expect(plan?.adapterFacts).not.toHaveProperty(DND5E_SAVE_DC_FACT_KEY)
+    }
+  })
+
+  it('holds no repeat against a derived DC the action’s use does not settle', () => {
+    const settled = held(derivedSave(0x1c60, 'DEXTERITY'))
+    expect(repeatSaveEffectPlan(settled, settled.compiledEffect.entries)).not.toBeNull()
+    const higher = held(derivedSave(0x1c60, 'DEXTERITY', true))
+    expect(repeatSaveEffectPlan(higher, higher.compiledEffect.entries)).toBeNull()
   })
 })

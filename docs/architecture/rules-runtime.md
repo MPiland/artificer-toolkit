@@ -1267,9 +1267,33 @@ save needs the save DC of its source, which has none."); no DC is ever defaulted
 with the cast level (`PER_LEVEL` dice): the level rows of one outcome share its entry, the cast's row is rolled
 (doubled on a critical hit), and the action's roll bound counts the largest row, so it holds at the highest slot. A
 failed save that repeats at the end of the target's turns freezes the DC of the hit's save, not the Armor Class the
-attack was rolled against (`nestedD20` in `prepareEncounterActionEffectPlans`); a repeating save against a derived DC
-is refused, as it is for every recurring save (`dnd5eRepeatSave`). A hit that also leaves a lasting effect of its own
+attack was rolled against (`nestedD20` in `prepareEncounterActionEffectPlans`). A hit that also leaves a lasting effect of its own
 beside the save is refused ([Deferred edge cases](../roadmap/future-enhancements.md#deferred-edge-cases-watch-for-in-real-use)).
+
+**A repeated save against a derived DC (current, RULES-7).** `dnd5eRepeatSave` (`effectActionFollowUp.ts`) is the one
+rule for a save an effect repeats. It holds a fixed DC in the plan, and for `SOURCE_SAVE_DC` or a derived DC
+(8 + bonuses) names `castSaveDcFactKey`, so the DC the action's use settled is frozen into the effect when it starts
+and is never worked out again or defaulted. A derived repeat is admitted only when its formula (`baseDc` and bonuses;
+the ability saved with may differ) is that of the save the action settles (`actionSettledSavingThrow`: the action's
+own saving throw, else its zone's entry save, else the save its hit calls), because that is the only derived DC a use
+resolves. It covers an action's own recurring save, a failed save's repeat, a hit's nested save and a placed zone's
+entry save. Still refused, each with its own message: a repeat whose derived formula differs from the settled save's
+(no repeat plan, so the action is not automated), a relationship's recurrence ("D&D relationship recurrence saves
+against one fixed DC.": a hold settles no saving throw), and a zone no Character action places with a settled DC, that
+is a Creature's or an encounter Feature's action, a passive zone ("A zone that uses its user’s save DC needs it
+resolved.") and an environmental zone, since only a Character's action resolves a derived DC
+(`resolveSavingThrowDc`).
+
+**A roll table on a hit (current, RULES-7).** A roll table authored on an attack's `ON_HIT` or `ON_CRIT` path is one
+more outcome group of the hit's merged OUTCOME graph (`hitRollTableGraph` in `effectActionRollTable.ts`). The table
+die is rolled once and never doubled; the landed row's dice are the attack's damage, so they double on a critical hit
+and take the attack's damage-die reroll, and an `ON_CRIT` table rolls only on a critical hit. The roll reaches the
+player's dice and the shown result the way a save's table does (`rollTableRoll` outputs). A passive Feature's table
+rides a hit like its other riders, keyed by its entry, so a Feature acquired twice rolls it once
+(`mergeOnHitRiders`). A lasting row is held by its own plan on the landed face. `admitHitRollTables` refuses, each
+with its own message: a row that rolls the table again, a table beside an immediate follow-up save, a second lasting
+table, a table mixed with direct outcomes on its path, and a table with no direct hit damage before it (an attack
+whose whole damage is rolled on a table).
 
 A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
 rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks

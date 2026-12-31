@@ -64,9 +64,22 @@ export type RollTable = Readonly<{
   repeat?: Readonly<{ min: number; max: number; count: number; rerollValues: readonly number[] }>
 }>
 
-function isRollTableEntry(entry: Entry): boolean {
+export function isRollTableEntry(entry: Entry): boolean {
   return entry.resolutionKind === 'ROLL_TABLE' || entry.resolutionKind === 'ROLL_TABLE_REPEAT'
 }
+
+/** An attack's result paths that can hold a table beside the hit's other results. */
+export const ROLL_TABLE_HIT_PATHS: readonly string[] = ['ON_HIT', 'ON_CRIT']
+
+/** What a hit's table takes from the hit's OUTCOME it is one result of. */
+type HitRollTableGraph = Readonly<{
+  /** The table's nodes are named under the number of its result, as every result of the hit is. */
+  nodePrefix: string
+  /** A critical hit's doubling and the attack's damage die reroll, for a row's damage dice. */
+  diceChanges: (entry: RowEntry) => { critical?: { extraDice: number }; rerollAtOrBelow?: number }
+  /** The condition immunity facts the path's earlier results took. */
+  conditionsBefore: number
+}>
 
 function tablePathCodes(action: Dnd5eCompiledEffectActionSource): string[] {
   return [
@@ -107,26 +120,66 @@ function rowLasts(entry: RowEntry): boolean {
 }
 
 /**
- * The result paths an action resolves through a table, each refused unless it is one of the
- * saving throw's `savePaths` (or a test-less action's own path, see `directRollTableGraph`): an
- * attack's critical hit would fold its hit table into the critical result. Every table is compiled here, so a table path holds only its rows. A row that lasts is
- * refused unless the timed plan `rowPlan` makes of the row's action holds that row.
+ * Admits the tables an action resolves results through. A table that is a whole result path is
+ * refused unless the path is one of `resultPaths`: a saving throw's (or a test-less action's own,
+ * see `directRollTableGraph`), and such a path holds only its rows. An attack's hit and critical
+ * hit hold their tables beside their other results (see `hitRollTables`). Every table is compiled
+ * here. A row that lasts is refused unless the timed plan `rowPlan` makes of the row's action holds
+ * that row.
  */
 export function admitRollTablePaths(
   action: Dnd5eCompiledEffectActionSource,
-  savePaths: readonly string[],
+  resultPaths: readonly string[],
   rowPlan: (rowAction: Dnd5eCompiledEffectActionSource) => { compiledEntryId: string } | null
-): ReadonlySet<string> {
-  const paths = new Set(tablePathCodes(action))
-  for (const pathCode of paths) {
-    if (!savePaths.includes(pathCode))
-      unsupported('D&D roll table must resolve a saving throw result path.')
+): void {
+  for (const pathCode of tablePathCodes(action)) {
+    if (!resultPaths.includes(pathCode))
+      unsupported('D&D roll table must resolve a saving throw result or an attack’s hit.')
     rollTablePath(action, pathCode)
   }
+  admitHitRollTables(action)
   for (const { rowId, lasts, rowAction } of rollTableRowActions(action) ?? [])
     if (lasts && !isRowPlanId(rowPlan(rowAction)?.compiledEntryId, rowAction, rowId))
       unsupported('D&D roll table row lasts beyond its outcome phase without a timed plan.')
-  return paths
+}
+
+/**
+ * One of a hit's tables as a result of the hit's OUTCOME: the table die, rolled once and never
+ * doubled, then the landed row's outcomes. `rows` are the table's entries the outcome selected.
+ */
+export function hitRollTableGraph(
+  action: Dnd5eCompiledEffectActionSource,
+  rows: readonly Entry[],
+  hit: HitRollTableGraph
+): RuleGraphDefinition {
+  const found = hitRollTables(action).find(({ groupId }) => groupId === rows[0]?.pathGroupId)
+  if (!found) unsupported('D&D roll table on a hit is unavailable.')
+  return rollTableGraphDefinition(action, found.table, undefined, hit)
+}
+
+/**
+ * The condition immunity facts the results `groups` of one hit take on `pathCode`: one for each
+ * direct condition, and one for each distinct condition of a table.
+ */
+export function hitConditionFactCount(
+  groups: readonly (readonly Entry[])[],
+  pathCode: string
+): number {
+  return groups
+    .filter(([first]) => first?.pathCode === pathCode)
+    .reduce((count, entries) => {
+      const conditions = entries.flatMap((entry) =>
+        'outcome' in entry && entry.outcome.effectKind === 'CONDITION'
+          ? [entry.outcome.conditionId]
+          : []
+      )
+      return (
+        count +
+        (entries[0]?.resolutionKind === 'ROLL_TABLE'
+          ? new Set(conditions).size
+          : Math.min(conditions.length, 1))
+      )
+    }, 0)
 }
 
 /**
@@ -157,7 +210,10 @@ export function directRollTableGraph(
  * action with two tables is refused, since one roll output picks the row.
  */
 export function rollTableRowActions(action: Dnd5eCompiledEffectActionSource) {
-  const tables = tablePathCodes(action).flatMap((pathCode) => rollTablePath(action, pathCode) ?? [])
+  const tables = [
+    ...tablePathCodes(action).flatMap((pathCode) => rollTablePath(action, pathCode) ?? []),
+    ...hitRollTables(action).map(({ table }) => table)
+  ]
   const lasting = tables.filter(({ rows }) => rows.some(({ lasts }) => lasts))
   if (lasting.length === 0) return null
   const [table, ...others] = lasting
@@ -260,16 +316,73 @@ export function rollTablePath(
   action: Dnd5eCompiledEffectActionSource,
   pathCode: string
 ): RollTable | null {
+  // A hit's tables sit beside its other results, one group each (see `hitRollTables`).
+  if (ROLL_TABLE_HIT_PATHS.includes(pathCode)) return null
   const entries = action.compiledEffect.entries.filter((entry) => entry.pathCode === pathCode)
   if (!entries.some(isRollTableEntry)) return null
+  if (!entries.every(isRollTableEntry))
+    unsupported('D&D roll table path must not mix direct outcomes with its rows.')
+  return rollTableOf(action, pathCode, entries)
+}
+
+/**
+ * The tables an attack's hit rolls, one per authored table path, a rider's among them: each is
+ * one more result of the hit, rolled once in the hit's OUTCOME beside its damage. A hit's table
+ * cannot send its die back to itself, since a hit has no TEST of its own to roll that in.
+ */
+function hitRollTables(action: Dnd5eCompiledEffectActionSource) {
+  const groups = new Map<string, Entry[]>()
+  for (const entry of action.compiledEffect.entries) {
+    if (!ROLL_TABLE_HIT_PATHS.includes(entry.pathCode) || !isRollTableEntry(entry)) continue
+    if (entry.resolutionKind === 'ROLL_TABLE_REPEAT')
+      unsupported('D&D roll table on a hit cannot roll itself again.')
+    groups.set(entry.pathGroupId, [...(groups.get(entry.pathGroupId) ?? []), entry])
+  }
+  return [...groups].map(([groupId, entries]) => ({
+    groupId,
+    table: rollTableOf(action, entries[0]?.pathCode ?? 'ON_HIT', entries)
+  }))
+}
+
+/**
+ * Refuses the hit tables the hit cannot settle beside them: a follow-up save the hit calls at once
+ * would drop the table from the hit's one outcome, and the weapon's modifier, the riders and the
+ * added dice all join the hit's own damage, which the Sheet reads as the first damage of the hit.
+ */
+function admitHitRollTables(action: Dnd5eCompiledEffectActionSource): void {
+  const { entries } = action.compiledEffect
+  if (hitRollTables(action).length === 0) return
+  const hit = entries.filter(
+    (entry): entry is Extract<Entry, { outcome: unknown }> =>
+      ROLL_TABLE_HIT_PATHS.includes(entry.pathCode) && 'outcome' in entry
+  )
+  if (
+    hit.some(
+      (entry) => entry.resolutionKind === 'DIRECT' && entry.outcome.effectKind === 'FOLLOW_UP_SAVE'
+    )
+  )
+    unsupported('D&D roll table on a hit cannot share the hit with a follow-up save.')
+  const before = (left: Entry, right: Entry) =>
+    left.pathOrder - right.pathOrder || left.entryOrder - right.entryOrder
+  const [first] = hit
+    .filter(({ pathCode, outcome }) => pathCode === 'ON_HIT' && outcome.effectKind === 'DAMAGE')
+    .sort(before)
+  if (!first || first.resolutionKind !== 'DIRECT')
+    unsupported('D&D roll table on a hit needs the hit’s own damage before it.')
+}
+
+/** The table its row and repeat `entries` make on `pathCode`, refused when it cannot be settled. */
+function rollTableOf(
+  action: Dnd5eCompiledEffectActionSource,
+  pathCode: string,
+  entries: readonly Entry[]
+): RollTable {
   const rowEntries = entries.filter(
     (entry): entry is RowEntry => entry.resolutionKind === 'ROLL_TABLE'
   )
   const repeatEntries = entries.filter(
     (entry): entry is RepeatEntry => entry.resolutionKind === 'ROLL_TABLE_REPEAT'
   )
-  if (rowEntries.length + repeatEntries.length !== entries.length)
-    unsupported('D&D roll table path must not mix direct outcomes with its rows.')
   if (repeatEntries.length > 1) unsupported('D&D roll table has more than one repeat row.')
   const [first] = [...rowEntries, ...repeatEntries]
   if (
@@ -397,10 +510,18 @@ function rollTableDie(die: string): BoundedDiceTerm {
 function rollTableGraphDefinition(
   action: Dnd5eCompiledEffectActionSource,
   table: RollTable,
-  rolled?: readonly number[]
+  rolled?: readonly number[],
+  hit?: HitRollTableGraph
 ): RuleGraphDefinition {
   const { repeat } = table
-  const roll = rolledDiceNodes(table.term, ROLL_TABLE_DICE_NODE_PREFIX)
+  const prefix = `${hit?.nodePrefix ?? ''}${ROLL_TABLE_DICE_NODE_PREFIX}`
+  const roll = rolledDiceNodes(table.term, prefix)
+  const diceOf = (entry: RowEntry, dice: string) =>
+    rowOutcome(() => boundedDiceTerm(dice, hit?.diceChanges(entry).critical))
+  const rerollOf = (entry: RowEntry | undefined) => {
+    const rerollAtOrBelow = entry && hit?.diceChanges(entry).rerollAtOrBelow
+    return rerollAtOrBelow === undefined ? {} : { rerollAtOrBelow }
+  }
   const [firstFace, ...rerolls] = rolled ?? []
   if (repeat && firstFace === undefined) unsupported('D&D roll table repeat has no rolled faces.')
   // The rows that apply: all of them, each behind a gate on the table's die; or a repeat table's
@@ -411,11 +532,11 @@ function rollTableGraphDefinition(
           ? rerolls.slice(0, repeat.count)
           : [firstFace]
         ).map((face, ray) => ({
-          gateId: `roll-table-ray-${ray + 1}`,
+          gateId: `${prefix}ray-${ray + 1}`,
           rowIndex: table.rows.findIndex((row) => face >= row.min && face <= row.max),
           face
         }))
-      : table.rows.map((_, rowIndex) => ({ gateId: `roll-table-row-${rowIndex + 1}`, rowIndex }))
+      : table.rows.map((_, rowIndex) => ({ gateId: `${prefix}row-${rowIndex + 1}`, rowIndex }))
   if (gated.some(({ rowIndex }) => rowIndex < 0))
     unsupported('D&D roll table repeat rolled a face no row owns.')
   // An immunity fact names one condition, so rows that apply the same condition share its fact.
@@ -438,17 +559,19 @@ function rollTableGraphDefinition(
   )
   // Adjacent rows that roll the same dice for the same multiplier share one set of dice, enabled
   // across all their faces, so a table of alike damage rows stays within the graph's node bound.
-  const sharedDice = (repeat ? [] : sharedDiceRuns(graphedEntries)).map((run, index) => {
-    const prefix = `roll-table-shared-${index + 1}-`
+  const sharedDice = (repeat ? [] : sharedDiceRuns(graphedEntries, diceOf)).map((run, index) => {
+    const runPrefix = `${prefix}shared-${index + 1}-`
     const gate = rowGate(
-      `${prefix}gate`,
+      `${runPrefix}gate`,
       table.rows[run.rowIndexes[0] ?? 0]?.min ?? 0,
       table.rows[run.rowIndexes[run.rowIndexes.length - 1] ?? 0]?.max ?? 0
     )
-    const rolled = rolledDiceNodes(run.term, prefix, {
-      enabled: { kind: 'NODE_OUTPUT', nodeId: gate.id, port: 'authorized' }
+    const [first] = run.at
+    const rolled = rolledDiceNodes(run.term, runPrefix, {
+      enabled: { kind: 'NODE_OUTPUT', nodeId: gate.id, port: 'authorized' },
+      ...rerollOf(first && graphedEntries[first.row]?.[first.entry])
     })
-    const multiplied = multipliedDamage(`${prefix}multiplied`, rolled.subtotal, run.multiplier)
+    const multiplied = multipliedDamage(`${runPrefix}multiplied`, rolled.subtotal, run.multiplier)
     return {
       at: run.at,
       amount: multiplied.amount,
@@ -469,7 +592,7 @@ function rollTableGraphDefinition(
       const id = `${gateId}-${index + 1}`
       const { outcome } = entry
       if (outcome.effectKind === 'DAMAGE' && outcome.valueKind === 'DICE') {
-        const dice = rowOutcome(() => boundedDiceTerm(outcome.dice))
+        const dice = diceOf(entry, outcome.dice)
         if (outcome.scalingKind !== 'NONE' || outcome.bonuses?.length || dice.modifier !== 0)
           unsupported('D&D roll table row outcome is not supported: damage must be one plain roll.')
         rowDice += dice.term.count
@@ -477,7 +600,7 @@ function rollTableGraphDefinition(
         const shared = sharedAt(rowIndex, index)
         const damage = shared
           ? { amount: shared.amount, nodes: [] }
-          : rowDamageDice(id, gateId, dice.term, multiplier)
+          : rowDamageDice(id, gateId, dice.term, multiplier, rerollOf(entry))
         const node = pathGatedProposalNode({
           id,
           pathCode: table.pathCode,
@@ -502,8 +625,10 @@ function rollTableGraphDefinition(
         unsupported('D&D roll table condition is not in the pinned System vocabulary.')
       const conditionKey =
         bounded.kind === 'CONDITION_APPLY'
-          ? (conditionImmuneFactKey(table.pathCode, conditionOrdinal(bounded.conditionId)) ??
-            unsupported('D&D roll table applies too many distinct conditions.'))
+          ? (conditionImmuneFactKey(
+              table.pathCode,
+              (hit?.conditionsBefore ?? 0) + conditionOrdinal(bounded.conditionId)
+            ) ?? unsupported('D&D roll table applies too many distinct conditions.'))
           : undefined
       const node = rowOutcome(() =>
         pathGatedProposalNode({
@@ -538,10 +663,13 @@ function rollTableGraphDefinition(
       ...rows.flatMap(({ gate, outcomes }) => [gate, ...outcomes.flatMap(({ nodes }) => nodes)])
     ],
     outputs: {
-      rollTableRoll:
-        repeat && firstFace !== undefined
-          ? { kind: 'LITERAL' as const, value: firstFace }
-          : roll.subtotal,
+      // A hit's table is one result of several: only the one whose rows last publishes its roll.
+      ...((!hit || table.rows.some(({ lasts }) => lasts)) && {
+        rollTableRoll:
+          repeat && firstFace !== undefined
+            ? { kind: 'LITERAL' as const, value: firstFace }
+            : roll.subtotal
+      }),
       // A repeat table lands in every row its rolls reached; each row's plan is held beside the others.
       ...(repeat && {
         rollTableLanded: {
@@ -687,9 +815,16 @@ export function withRollTableTestGraph(
 }
 
 /** A damage outcome's own dice, asked for only when its row's gate authorizes them. */
-function rowDamageDice(id: string, gateId: string, term: BoundedDiceTerm, multiplier: number) {
+function rowDamageDice(
+  id: string,
+  gateId: string,
+  term: BoundedDiceTerm,
+  multiplier: number,
+  reroll: { rerollAtOrBelow?: number }
+) {
   const rolled = rolledDiceNodes(term, `${id}-`, {
-    enabled: { kind: 'NODE_OUTPUT', nodeId: gateId, port: 'authorized' }
+    enabled: { kind: 'NODE_OUTPUT', nodeId: gateId, port: 'authorized' },
+    ...reroll
   })
   const multiplied = multipliedDamage(`${id}-multiplied`, rolled.subtotal, multiplier)
   return { amount: multiplied.amount, nodes: [...rolled.nodes, ...multiplied.nodes] }
@@ -699,7 +834,10 @@ function rowDamageDice(id: string, gateId: string, term: BoundedDiceTerm, multip
  * The runs of adjacent rows whose same-position damage outcomes roll the same dice for the same
  * multiplier, each run longer than one row: those rows roll the dice once between them.
  */
-function sharedDiceRuns(graphedEntries: readonly (readonly RowEntry[])[]) {
+function sharedDiceRuns(
+  graphedEntries: readonly (readonly RowEntry[])[],
+  diceOf: (entry: RowEntry, dice: string) => { term: BoundedDiceTerm }
+) {
   type Run = {
     term: BoundedDiceTerm
     multiplier: number
@@ -716,7 +854,7 @@ function sharedDiceRuns(graphedEntries: readonly (readonly RowEntry[])[]) {
       const key = `${entryIndex}|${outcome.dice}|${multiplier}`
       let run = open.get(key)
       if (!run || run.lastRow !== rowIndex - 1) {
-        const { term } = rowOutcome(() => boundedDiceTerm(outcome.dice))
+        const { term } = diceOf(entry, outcome.dice)
         run = { term, multiplier, rowIndexes: [], at: [], lastRow: rowIndex }
         open.set(key, run)
         runs.push(run)

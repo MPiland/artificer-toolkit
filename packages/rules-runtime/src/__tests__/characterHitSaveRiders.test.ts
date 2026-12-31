@@ -61,7 +61,7 @@ type Strike = ReturnType<typeof smiterWeaponAttack>
  * "The target must succeed on a Strength saving throw (DC 8 + your proficiency bonus + your Strength
  * modifier) or be knocked prone": DC 14 for the level 5 Fighter with Strength 16.
  */
-const proneSave = (seed: number) => ({
+const proneSave = (seed: number, repeats = false) => ({
   ...conditionSave({
     id: testUuid(seed),
     savingThrowId: testUuid(seed + 1),
@@ -69,7 +69,7 @@ const proneSave = (seed: number) => ({
     dc: 8,
     conditionOutcomeId: testUuid(seed + 2),
     conditionId: PRONE,
-    repeatsAtTurnEnd: false
+    repeatsAtTurnEnd: repeats
   }),
   savingThrow: {
     id: testUuid(seed + 1),
@@ -607,42 +607,51 @@ describe('a hit’s save against the attacker’s spell save DC (RULES-7)', () =
     expect(execution.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_SUCCESS', defenseOrDc: 14 })
     expect(JSON.stringify(execution.applications)).not.toContain(PRONE)
   })
-  it('repeats a failed save at the end of the target’s turns against the DC frozen at the hit', async () => {
-    const mace = trippingMace(spellDcSave(0xe160, true))
-    const attack = smiterWeaponAttack(mace.label, ONE_HANDED, wielder('Cleric', mace))
-    const settled = await settle(attack, [HIT, 12])
-    // The hit rolled against Armor Class 11; its save, and every repeat of it, against DC 14.
-    expect(settled.d20).toMatchObject({ defenseOrDc: 11 })
-    expect(settled.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL', defenseOrDc: 14 })
-    const { recurringEffect } = prepareEncounterActionEffectPlans({
-      encounterId: testUuid(0xe190),
-      occurrenceId: SMITE_OCCURRENCE_ID,
-      commandId: testUuid(0xe191),
-      sourceActorId: testUuid(0xe192),
-      sourceLabel: mace.label,
-      sourceHidden: false,
-      currentActorId: null,
-      target: {
-        actorId: SMITE_TARGET_ID,
-        conditionIds: [],
-        effectiveSize: 'MEDIUM',
-        lifetimeScope: 'ENCOUNTER',
-        activeEffects: []
-      },
-      activeEffectsByActorId: new Map(),
-      activeEffectPlan: solePlan(attack.entry.compilation.activeEffectPlans),
-      published: settled.published,
-      execution: settled.execution,
-      d20: settled.d20,
-      nestedD20: settled.nestedD20,
-      applications: settled.applications
-    })
-    expect(recurringEffect?.definition.recurrence).toMatchObject({
-      recurrenceStage: 'END_OF_TURN',
-      anchor: 'HOLDER'
-    })
-    expect(recurringEffect?.definition.adapterFacts).toMatchObject({ [DND5E_SAVE_DC_FACT_KEY]: 14 })
-  })
+  it.each([
+    ['its source’s spell save DC', 'Cleric', spellDcSave(0xe160, true)],
+    // DC 8 + proficiency 3 + Strength 3, worked out once: the repeats never work it out again.
+    ['a derived DC', 'Fighter', proneSave(0xe1c0, true)]
+  ] as const)(
+    'repeats a failed save at the end of the target’s turns against the DC frozen at the hit: %s',
+    async (_name, classLabel, save) => {
+      const mace = trippingMace(save)
+      const attack = smiterWeaponAttack(mace.label, ONE_HANDED, wielder(classLabel, mace))
+      const settled = await settle(attack, [HIT, 12])
+      // The hit rolled against Armor Class 11; its save, and every repeat of it, against DC 14.
+      expect(settled.d20).toMatchObject({ defenseOrDc: 11 })
+      expect(settled.nestedD20).toMatchObject({ resultPath: 'ON_SAVE_FAIL', defenseOrDc: 14 })
+      const { recurringEffect } = prepareEncounterActionEffectPlans({
+        encounterId: testUuid(0xe190),
+        occurrenceId: SMITE_OCCURRENCE_ID,
+        commandId: testUuid(0xe191),
+        sourceActorId: testUuid(0xe192),
+        sourceLabel: mace.label,
+        sourceHidden: false,
+        currentActorId: null,
+        target: {
+          actorId: SMITE_TARGET_ID,
+          conditionIds: [],
+          effectiveSize: 'MEDIUM',
+          lifetimeScope: 'ENCOUNTER',
+          activeEffects: []
+        },
+        activeEffectsByActorId: new Map(),
+        activeEffectPlan: solePlan(attack.entry.compilation.activeEffectPlans),
+        published: settled.published,
+        execution: settled.execution,
+        d20: settled.d20,
+        nestedD20: settled.nestedD20,
+        applications: settled.applications
+      })
+      expect(recurringEffect?.definition.recurrence).toMatchObject({
+        recurrenceStage: 'END_OF_TURN',
+        anchor: 'HOLDER'
+      })
+      expect(recurringEffect?.definition.adapterFacts).toMatchObject({
+        [DND5E_SAVE_DC_FACT_KEY]: 14
+      })
+    }
+  )
 })
 
 describe('a Character’s save spell whose failed result names its targets (RULES-7)', () => {
