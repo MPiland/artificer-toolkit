@@ -137,7 +137,7 @@ export function formatCastingTime(castingTime: {
  * Whether casting takes minutes or hours. The caster begins such a spell with an action, so it has
  * no casting time of one action for the rules that ask (D243).
  */
-export function isLongCastingTime(unit: CastingTimeUnitCode): boolean {
+export function isLongCastingTime(unit: CastingTimeUnitCode): unit is 'MINUTE' | 'HOUR' {
   return unit === CASTING_TIME_UNIT_CODE.MINUTE || unit === CASTING_TIME_UNIT_CODE.HOUR
 }
 
