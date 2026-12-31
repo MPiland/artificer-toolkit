@@ -80,8 +80,8 @@ function kernelContinuation(snapshot: ServerKernelRuleExecutionPendingSnapshotDt
 
 /** The candidates a sealed or waiting Recharge was offered for, in order, and their checksum. */
 function offeredSelection(
-  plan: CompletedTurnRechargePlanDto | undefined,
-  pending: ServerRuleExecutionPendingSnapshotDto | undefined
+  plan: CompletedTurnRechargePlanDto | null | undefined,
+  pending: ServerRuleExecutionPendingSnapshotDto | null | undefined
 ): { selectionChecksum: string; candidates: readonly TurnRechargeCandidate[] } | null {
   if (plan)
     return {
