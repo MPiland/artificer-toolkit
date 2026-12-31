@@ -396,7 +396,7 @@ export function primaryOutcomeRows(
  */
 export function nestedSaveDc(
   threshold: RuleGraphDefinition['nodes'][number]['inputs'][string] | undefined,
-  sourceDc: number | null | undefined
+  sourceDc: unknown
 ): number {
   const dc =
     threshold?.kind === 'FACT'
@@ -715,7 +715,7 @@ export function immediateFollowUpSaveGraphDefinition(
       ...(roll?.nodes ?? []),
       ...gateNodes,
       ...bandOutcomeNodes.flatMap(({ nodes }) => nodes),
-      ...(rider
+      ...(rider && fixedDc !== null
         ? [
             {
               id: NESTED_SAVE_MARGIN_NODE_ID,
@@ -723,7 +723,7 @@ export function immediateFollowUpSaveGraphDefinition(
               inputs: {
                 value: { kind: 'NODE_OUTPUT' as const, nodeId: 'nested-save-test', port: 'total' },
                 // A total at or above this does not fail by the rider's margin.
-                threshold: { kind: 'LITERAL' as const, value: dc - rider.failedBy + 1 }
+                threshold: { kind: 'LITERAL' as const, value: fixedDc - rider.failedBy + 1 }
               }
             },
             ...rider.outcomes.map((outcome, index) => ({
