@@ -56,7 +56,8 @@ export const EFFECT_KIND_REGISTRY: Record<EffectKind, EffectKindOption> = {
   [EFFECT_KIND.SCALAR_REDUCTION]: {
     code: EFFECT_KIND.SCALAR_REDUCTION,
     label: 'Scalar Reduction',
-    description: 'Reduces one UUID-backed scalar by a bounded amount.'
+    description:
+      'Rolls dice and lowers one of the target’s scores, such as Strength. Repeated hits add up, and the target dies if it reaches 0. A rest restores it; you choose short, long or both.'
   },
   [EFFECT_KIND.CONDITION]: {
     code: EFFECT_KIND.CONDITION,
