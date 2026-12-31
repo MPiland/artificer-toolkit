@@ -25,6 +25,7 @@ import {
   unsupported
 } from './effectActionContracts.js'
 import { scalingLevel, type Dnd5eEffectScalingFacts } from './effectActionScalingFacts.js'
+import { specializedTestOutcome, type SpecializedOutcome } from './effectActionTestOutcomes.js'
 
 /** The authored gate fields of a direct entry: a hit-point gate and the damage types that suppress it. */
 export type Dnd5eAuthoredGates = {
@@ -431,4 +432,26 @@ export function challengeRatingGateOwed(
     gate?.kind !== 'TARGET_CHALLENGE_RATING_AT_MOST' ||
     challengeRatingGateCap(gate, facts) !== undefined
   )
+}
+
+/**
+ * The node of the damage proposal a `REDUCED_TO_ZERO_BY` outcome follows. That damage outcome is
+ * owed earlier in the same path, so its proposal is committed (and applied) before this one.
+ */
+export function reducedToZeroDamageNodeId(
+  groups: readonly (readonly CompiledEffectGroup['entries'][number][])[],
+  groupIndex: number,
+  damageOutcomeId: string,
+  outcome: SpecializedOutcome
+): string {
+  const damageIndex = groups.findIndex(([candidate]) => candidate?.entryId === damageOutcomeId)
+  const damageEntry = groups[damageIndex]?.[0]
+  if (!damageEntry || damageIndex > groupIndex || !('outcome' in damageEntry))
+    unsupported('D&D reduced-to-0 gate needs its damage outcome owed earlier in the path.')
+  const damageKind = specializedTestOutcome(damageEntry, null).kind
+  if (damageKind !== 'DAMAGE' && damageKind !== 'DICE_DAMAGE' && damageKind !== 'RESOLVED_DAMAGE')
+    unsupported('D&D reduced-to-0 gate must name a damage outcome.')
+  if (outcome.kind !== 'KILL' && outcome.kind !== 'CONDITION_APPLY' && outcome.kind !== 'HEAL')
+    unsupported('D&D reduced-to-0 gate belongs to a kill, condition or heal outcome.')
+  return `outcome${damageIndex + 1}-proposal-${damageEntry.pathCode.toLowerCase()}`
 }

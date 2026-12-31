@@ -44,6 +44,7 @@ import {
   dnd5eTestMarginConditionProposalOperation
 } from './effectActionOperationRegistry.js'
 import { isTallyCount } from './effectActionRepeatSaveEvidence.js'
+import { isRollTableEntry } from './effectActionRollTable.js'
 import { timedBandConditions } from './effectActionBandConditions.js'
 import { gateNodeInputs } from './effectActionGates.js'
 import { boundedDiceTerm, parseBoundedDiceConfiguration } from './effectActionScalingFacts.js'
@@ -320,11 +321,13 @@ export function escalatingImmediateSave(save: FollowUpSaveOutcome): {
 }
 
 export function immediateFollowUpSaveEntries(
-  entries: readonly CompiledEffectGroup['entries'][number][]
+  authored: readonly CompiledEffectGroup['entries'][number][]
 ): {
   primaryEntries: readonly ImmediatePrimaryEntry[]
   saveEntry: ImmediateSaveEntry
 } | null {
+  // A hit's roll table is a result of its own beside these: it is neither a primary nor the save.
+  const entries = authored.filter((entry) => !isRollTableEntry(entry))
   // A save that is the sole outcome of its own result block (a hit with no damage before its save,
   // as Spit Poison; a save on its own, perhaps restricted, ON_HIT path) is called after the
   // Effect's other hit outcomes, wherever its path is authored. Otherwise it ends its block.
