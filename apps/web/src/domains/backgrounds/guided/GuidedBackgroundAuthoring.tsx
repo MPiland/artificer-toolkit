@@ -78,6 +78,7 @@ export const GuidedBackgroundAuthoring = withForm({
 
     return (
       <GuidedAuthoringFrame
+        artwork={screen === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={canContinue}
         description={DESCRIPTIONS[screen]}
         domainLabel='Background'
@@ -96,18 +97,15 @@ export const GuidedBackgroundAuthoring = withForm({
                 intact while you edit the common description and features.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <form.AppField name={guidedField('background', 'label')}>
-                {(field) => (
-                  <field.TextField
-                    label='Background name'
-                    placeholder='A background your table will remember'
-                    required
-                  />
-                )}
-              </form.AppField>
-              <AuthoringArtworkControl />
-            </div>
+            <form.AppField name={guidedField('background', 'label')}>
+              {(field) => (
+                <field.TextField
+                  label='Background name'
+                  placeholder='A background your table will remember'
+                  required
+                />
+              )}
+            </form.AppField>
             <form.AppField name={guidedField('background', 'description')}>
               {(field) => (
                 <field.RichTextField

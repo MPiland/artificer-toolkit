@@ -49,6 +49,7 @@ export const GuidedCreatureAuthoring = withForm({
 
     return (
       <GuidedAuthoringFrame
+        artwork={step === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={Boolean(label)}
         description={DESCRIPTIONS[step]}
         domainLabel='Creature'
@@ -67,12 +68,9 @@ export const GuidedCreatureAuthoring = withForm({
                 structural profile.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <form.AppField name={guidedField('creature', 'label')}>
-                {(field) => <field.TextField label='Creature name' required />}
-              </form.AppField>
-              <AuthoringArtworkControl />
-            </div>
+            <form.AppField name={guidedField('creature', 'label')}>
+              {(field) => <field.TextField label='Creature name' required />}
+            </form.AppField>
             <div className={styles.fields}>
               <form.AppField name={guidedField('creature', 'category')}>
                 {(field) => (

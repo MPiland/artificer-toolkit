@@ -52,6 +52,7 @@ export const GuidedRaceAuthoring = withForm({
 
     return (
       <GuidedAuthoringFrame
+        artwork={step === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={Boolean(
           label && (step !== 0 || category !== RACE_CATEGORY_CODE.SUBRACE || parentRaceId)
         )}
@@ -72,12 +73,9 @@ export const GuidedRaceAuthoring = withForm({
                 Switch to Advanced to change its structure.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <form.AppField name={guidedField('race', 'label')}>
-                {(field) => <field.TextField label='Race name' required />}
-              </form.AppField>
-              <AuthoringArtworkControl />
-            </div>
+            <form.AppField name={guidedField('race', 'label')}>
+              {(field) => <field.TextField label='Race name' required />}
+            </form.AppField>
             <div className={styles.fields}>
               <form.AppField name={guidedField('race', 'category')}>
                 {(field) => (

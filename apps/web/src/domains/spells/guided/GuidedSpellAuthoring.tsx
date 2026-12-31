@@ -141,6 +141,9 @@ export const GuidedSpellAuthoring = withForm({
       )
     }
 
+    const countedUnit =
+      castingTimeUnit === 'MINUTE' || castingTimeUnit === 'HOUR' ? castingTimeUnit : undefined
+
     const next = () => {
       if (screen === 0 && !canContinueBasics) return
       if (screen === 1 && !draft) return
@@ -155,6 +158,7 @@ export const GuidedSpellAuthoring = withForm({
     }
     return (
       <GuidedAuthoringFrame
+        artwork={screen === 0 ? <AuthoringArtworkControl /> : undefined}
         canContinue={
           (screen !== 0 || canContinueBasics) &&
           (screen !== 1 || Boolean(draft)) &&
@@ -178,8 +182,8 @@ export const GuidedSpellAuthoring = withForm({
                 switch to Advanced to edit those mechanics.
               </Alert>
             ) : null}
-            <div className={styles.identityRow}>
-              <div className={styles.identityFields}>
+            <div className={styles.identityFields}>
+              <div className={styles.identityWide}>
                 <form.AppField name={guidedField('spell', 'label')}>
                   {(field) => (
                     <field.TextField
@@ -189,11 +193,13 @@ export const GuidedSpellAuthoring = withForm({
                     />
                   )}
                 </form.AppField>
-                <form.AppField name={guidedField('spell', 'level')}>
-                  {(field) => (
-                    <field.NumberSelectField data={SPELL_LEVEL_OPTIONS} label='Level' required />
-                  )}
-                </form.AppField>
+              </div>
+              <form.AppField name={guidedField('spell', 'level')}>
+                {(field) => (
+                  <field.NumberSelectField data={SPELL_LEVEL_OPTIONS} label='Level' required />
+                )}
+              </form.AppField>
+              <div className={countedUnit ? undefined : styles.identityWide}>
                 <form.AppField name={guidedField('spell', 'magicSchoolId')}>
                   {(field) => (
                     <field.SelectField
@@ -203,46 +209,43 @@ export const GuidedSpellAuthoring = withForm({
                     />
                   )}
                 </form.AppField>
-                <form.AppField
-                  name={guidedField('spell', 'castingTime', 'unit')}
-                  listeners={{ onChange: keepStatedCastingTime }}
-                >
+              </div>
+              <form.AppField
+                name={guidedField('spell', 'castingTime', 'unit')}
+                listeners={{ onChange: keepStatedCastingTime }}
+              >
+                {(field) => (
+                  <field.SelectField
+                    label='Casting time'
+                    data={CASTING_TIME_UNIT_SELECT_OPTIONS}
+                    required
+                  />
+                )}
+              </form.AppField>
+              {countedUnit ? (
+                <form.AppField name={guidedField('spell', 'castingTime', 'amount')}>
                   {(field) => (
-                    <field.SelectField
-                      label='Casting time'
-                      data={CASTING_TIME_UNIT_SELECT_OPTIONS}
+                    <field.NumberField
+                      label={`How many ${CASTING_TIME_UNIT_REGISTRY[countedUnit].noun}s`}
+                      minimum={1}
                       required
                     />
                   )}
                 </form.AppField>
-                {castingTimeUnit === 'MINUTE' || castingTimeUnit === 'HOUR' ? (
-                  <div className={styles.identitySecondColumn}>
-                    <form.AppField name={guidedField('spell', 'castingTime', 'amount')}>
-                      {(field) => (
-                        <field.NumberField
-                          label={`How many ${CASTING_TIME_UNIT_REGISTRY[castingTimeUnit].noun}s`}
-                          minimum={1}
-                          required
-                        />
-                      )}
-                    </form.AppField>
-                  </div>
-                ) : null}
-                {castingTimeUnit === 'REACTION' ? (
-                  <div className={styles.full}>
-                    <form.AppField name={guidedField('spell', 'castingTime', 'reactionText')}>
-                      {(field) => (
-                        <field.TextField
-                          label='When it can be cast'
-                          description='What the caster reacts to, shown to players.'
-                          placeholder='which you take when you are hit by an attack'
-                        />
-                      )}
-                    </form.AppField>
-                  </div>
-                ) : null}
-              </div>
-              <AuthoringArtworkControl />
+              ) : null}
+              {castingTimeUnit === 'REACTION' ? (
+                <div className={styles.full}>
+                  <form.AppField name={guidedField('spell', 'castingTime', 'reactionText')}>
+                    {(field) => (
+                      <field.TextField
+                        label='When it can be cast'
+                        description='What the caster reacts to, shown to players.'
+                        placeholder='which you take when you are hit by an attack'
+                      />
+                    )}
+                  </form.AppField>
+                </div>
+              ) : null}
             </div>
             <form.AppField name={guidedField('spell', 'description')}>
               {(field) => (
