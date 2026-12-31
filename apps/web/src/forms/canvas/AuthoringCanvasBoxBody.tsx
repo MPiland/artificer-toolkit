@@ -38,6 +38,7 @@ export function AuthoringCanvasBoxBody({
                   missing={row.missing}
                   removeLabel={[row.label, row.value].filter(Boolean).join(', ')}
                   onRemove={row.onRemove}
+                  jump={inFlow ? undefined : row.onJump}
                   branch={
                     inFlow && row.onToggle
                       ? { open: Boolean(row.open), onToggle: row.onToggle }

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import { Combobox, Loader, Tooltip, useCombobox, VisuallyHidden } from '@mantine/core'
+import { Combobox, Drawer, Loader, Tooltip, useCombobox, VisuallyHidden } from '@mantine/core'
 import { ClipboardPaste, Plus } from 'lucide-react'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
@@ -25,6 +25,8 @@ type AuthoringCanvasAddMenuProps = {
   /** The copied entry, given when these slots read entries by its node map. */
   paste?: { title: string; kind?: string }
   shapes?: CanvasShapes
+  /** Given on a phone, where the list opens as a sheet from the bottom under this title. */
+  sheetTitle?: string
   slots: readonly CanvasSlot[]
   systemId: string
 }
@@ -41,6 +43,7 @@ export function AuthoringCanvasAddMenu({
   opened,
   paste,
   shapes,
+  sheetTitle,
   slots,
   systemId
 }: AuthoringCanvasAddMenuProps) {
@@ -74,6 +77,53 @@ export function AuthoringCanvasAddMenu({
     )
   }
 
+  const submit = (value: string) => {
+    const picked: unknown = JSON.parse(value)
+    if (!isRecord(picked)) return
+    const { fieldName, shape } = picked
+    const kind = typeof picked.kind === 'string' ? picked.kind : undefined
+    const slot = slots.find((candidate) => candidate.fieldName === fieldName)
+    onOpenedChange(false)
+    if (slot && picked.paste === true) onPaste(slot)
+    else if (slot) onAdd(slot, kind)
+    if (shapes && typeof shape === 'string') onShape?.({ [shapes.path]: shape })
+  }
+  const options = opened ? (
+    <AddMenuOptions label={label} paste={paste} shapes={shapes} slots={slots} systemId={systemId} />
+  ) : null
+
+  if (sheetTitle !== undefined) {
+    return (
+      <>
+        <button
+          {...plus}
+          aria-haspopup='dialog'
+          aria-expanded={opened}
+          onClick={() => onOpenedChange(true)}
+        >
+          <Plus size={16} aria-hidden='true' />
+        </button>
+        <Drawer
+          position='bottom'
+          size='min(85dvh, 44rem)'
+          opened={opened}
+          onClose={() => onOpenedChange(false)}
+          closeButtonProps={{ 'aria-label': 'Close', size: 44 }}
+          classNames={{ body: styles.addSheet }}
+          title={sheetTitle}
+        >
+          <Combobox
+            store={combobox}
+            classNames={{ option: selectStyles.option }}
+            onOptionSubmit={submit}
+          >
+            {options}
+          </Combobox>
+        </Drawer>
+      </>
+    )
+  }
+
   return (
     <Combobox
       store={combobox}
@@ -82,17 +132,7 @@ export function AuthoringCanvasAddMenu({
       offset={12}
       withinPortal
       classNames={{ dropdown: selectStyles.dropdown, option: selectStyles.option }}
-      onOptionSubmit={(value) => {
-        const picked: unknown = JSON.parse(value)
-        if (!isRecord(picked)) return
-        const { fieldName, shape } = picked
-        const kind = typeof picked.kind === 'string' ? picked.kind : undefined
-        const slot = slots.find((candidate) => candidate.fieldName === fieldName)
-        onOpenedChange(false)
-        if (slot && picked.paste === true) onPaste(slot)
-        else if (slot) onAdd(slot, kind)
-        if (shapes && typeof shape === 'string') onShape?.({ [shapes.path]: shape })
-      }}
+      onOptionSubmit={submit}
     >
       <Combobox.Target withAriaAttributes={false}>
         <button
@@ -104,17 +144,7 @@ export function AuthoringCanvasAddMenu({
           <Plus size={16} aria-hidden='true' />
         </button>
       </Combobox.Target>
-      <Combobox.Dropdown>
-        {opened ? (
-          <AddMenuOptions
-            label={label}
-            paste={paste}
-            shapes={shapes}
-            slots={slots}
-            systemId={systemId}
-          />
-        ) : null}
-      </Combobox.Dropdown>
+      <Combobox.Dropdown>{options}</Combobox.Dropdown>
     </Combobox>
   )
 }

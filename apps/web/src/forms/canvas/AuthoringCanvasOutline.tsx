@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { Button, Drawer } from '@mantine/core'
-import { ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import type { AuthoringCanvasNodeData } from './authoringCanvasNode.types'
 import { AuthoringCanvasBoxBody } from './AuthoringCanvasBoxBody'
@@ -27,7 +28,8 @@ export function AuthoringCanvasOutline({
   onOpen,
   onSheet,
   openId,
-  parts
+  parts,
+  spot
 }: {
   label: string
   onClose: () => void
@@ -36,39 +38,70 @@ export function AuthoringCanvasOutline({
   onSheet: (sheet: HTMLElement | null) => void
   openId: string | undefined
   parts: readonly OutlinePart[]
+  /** The part the list stands at once no sheet is open. */
+  spot: string | undefined
 }) {
   const open = parts.find((part) => part.id === openId)
   const iconOf = ({ isRoot, kind }: AuthoringCanvasNodeData) =>
     isRoot ? ROOT_PART_ICON : getCanvasPartIcon(kind)
   const OpenIcon = open && iconOf(open.data)
+  const list = useRef<HTMLUListElement>(null)
+  // A closed sheet leaves the reader at the part they were last sent to.
+  useEffect(() => {
+    if (openId === undefined && spot !== undefined)
+      list.current?.querySelector<HTMLElement>(`[data-outline-part="${CSS.escape(spot)}"]`)?.focus()
+  }, [openId, spot])
 
   return (
     <div className={styles.outline}>
-      <ul className={styles.outlineList} aria-label={label}>
+      <ul ref={list} className={styles.outlineList} aria-label={label}>
         {parts.map(({ data, depth, id, summary }) => {
           const { Icon, tone } = iconOf(data)
+          // One caret shows and hides everything the part's rows lead to.
+          const branches = data.rows.filter((row) => row.onToggle)
+          const isOpen = branches.some((row) => row.open)
           return (
             <li
               key={id}
               style={{ paddingInlineStart: `${Math.min(depth, MOST_INDENTS) * 0.875}rem` }}
             >
-              <button
-                type='button'
-                className={styles.outlineRow}
-                aria-haspopup='dialog'
-                onClick={() => onOpen(id)}
-              >
-                <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
-                <span className={styles.outlineText}>
-                  <span className={styles.outlineTitle}>{data.title}</span>
-                  {data.problem || summary ? (
-                    <span className={styles.outlineSummary} data-problem={Boolean(data.problem)}>
-                      {data.problem ?? summary}
-                    </span>
-                  ) : null}
-                </span>
-                <ChevronRight size={18} className={styles.outlineChevron} aria-hidden='true' />
-              </button>
+              <div className={styles.outlineRow}>
+                <button
+                  type='button'
+                  className={styles.outlinePart}
+                  aria-haspopup='dialog'
+                  data-outline-part={id}
+                  onClick={() => onOpen(id)}
+                >
+                  <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
+                  <span className={styles.outlineText}>
+                    <span className={styles.outlineTitle}>{data.title}</span>
+                    {data.problem || summary ? (
+                      <span className={styles.outlineSummary} data-problem={Boolean(data.problem)}>
+                        {data.problem ?? summary}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+                {branches.length ? (
+                  <button
+                    type='button'
+                    className={styles.outlineCaret}
+                    aria-expanded={isOpen}
+                    aria-label={`${isOpen ? 'Hide' : 'Show'} what ${data.title} leads to`}
+                    onClick={() => {
+                      for (const row of branches) if (Boolean(row.open) === isOpen) row.onToggle?.()
+                    }}
+                  >
+                    <ChevronDown
+                      size={18}
+                      className={styles.chevron}
+                      data-open={isOpen || undefined}
+                      aria-hidden='true'
+                    />
+                  </button>
+                ) : null}
+              </div>
             </li>
           )
         })}
@@ -77,6 +110,7 @@ export function AuthoringCanvasOutline({
         position='bottom'
         size='min(85dvh, 44rem)'
         opened={open !== undefined}
+        returnFocus={false}
         onClose={onClose}
         closeButtonProps={{ 'aria-label': 'Close', size: 44 }}
         classNames={{ body: styles.sheet }}

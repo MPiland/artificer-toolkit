@@ -31,6 +31,8 @@ export type AuthoringCanvasNodeData = {
     /** Set on an entry whose definition the row opens and closes. */
     open?: boolean
     onToggle?: () => void
+    /** Opens what the row leads to on a phone, where no boxes are drawn beside it. */
+    onJump?: () => void
     onRemove?: () => void
   }[]
   /** Moves a row of an arranged list; absent while the form cannot be changed. */

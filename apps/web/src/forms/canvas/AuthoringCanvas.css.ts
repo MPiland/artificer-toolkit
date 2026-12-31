@@ -765,22 +765,50 @@ export const outlineRow = style({
   '@layer': {
     [app]: {
       display: 'flex',
+      alignItems: 'stretch',
+      border: `1px solid ${foundationVars.color.authoring.fieldBorder}`,
+      borderRadius: foundationVars.radius.lg,
+      backgroundColor: foundationVars.color.authoring.panel
+    }
+  }
+})
+
+export const outlinePart = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flex: 1,
       alignItems: 'center',
       gap: foundationVars.space[3],
-      inlineSize: '100%',
+      minInlineSize: 0,
       minBlockSize: '3.5rem',
       padding: `${foundationVars.space[2]} ${foundationVars.space[3]}`,
-      border: `1px solid ${foundationVars.color.authoring.fieldBorder}`,
+      border: 0,
       borderRadius: foundationVars.radius.lg,
       color: 'inherit',
       font: 'inherit',
       textAlign: 'start',
-      backgroundColor: foundationVars.color.authoring.panel,
+      background: 'transparent',
       cursor: 'pointer',
       selectors: { ...focusRing }
     }
   }
 })
+
+export const outlineCaret = style([
+  rowCaret,
+  {
+    '@layer': {
+      [app]: {
+        inlineSize: '3rem',
+        blockSize: 'auto',
+        minBlockSize: '2.75rem',
+        borderInlineStart: `1px solid ${foundationVars.color.authoring.border}`,
+        borderRadius: 0
+      }
+    }
+  }
+])
 
 export const outlineText = style({
   '@layer': {
@@ -813,9 +841,8 @@ export const outlineSummary = style({
   }
 })
 
-export const outlineChevron = style({
-  '@layer': { [app]: { flexShrink: 0, color: foundationVars.color.text.muted } }
-})
+/** Marks the button of a sheet's row that opens what the row leads to. */
+export const rowJump = style({})
 
 export const sheet = style({
   '@layer': {
@@ -868,9 +895,27 @@ globalStyle(`${sheet} input, ${sheet} [role="combobox"], ${sheetActions} button`
 globalStyle(`${sheet} ${rowCaret}, ${sheet} ${rowRemove}, ${sheet} ${addButton}`, {
   '@layer': { [app]: { minInlineSize: '2.75rem', minBlockSize: '2.75rem' } }
 })
-// No box stands to the right of a sheet, so the + sits in its row and not on the border.
+// No box stands to the right of a sheet, so the round buttons sit in their row and not on the border.
 globalStyle(`${sheet} ${addButton}`, {
-  '@layer': { [app]: { position: 'static', transform: 'none' } }
+  '@layer': { [app]: { inset: 'auto', transform: 'none' } }
+})
+// The whole row opens what it leads to; its other controls stay in reach above that.
+globalStyle(`${sheet} ${rowJump}::before`, {
+  '@layer': { [app]: { content: '""', position: 'absolute', inset: 0 } }
+})
+globalStyle(`${sheet} ${rowJump}`, { '@layer': { [app]: { position: 'static' } } })
+globalStyle(`${sheet} ${row} button:not(${rowJump})`, {
+  '@layer': { [app]: { position: 'relative', zIndex: 1 } }
+})
+
+export const addSheet = style({ '@layer': { [app]: { paddingBlockStart: 0 } } })
+// The sheet scrolls as a whole, and its search field spans it.
+globalStyle(`${addSheet} ${menuOptions}`, { '@layer': { [app]: { maxBlockSize: 'none' } } })
+globalStyle(`${addSheet} .mantine-Combobox-search`, {
+  '@layer': { [app]: { inlineSize: '100%' } }
+})
+globalStyle(`${addSheet} [role="option"], ${addSheet} input`, {
+  '@layer': { [app]: { minBlockSize: '2.75rem' } }
 })
 
 // The header's buttons stay whole on a narrow screen; the title gives way.

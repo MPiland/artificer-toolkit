@@ -3,6 +3,7 @@ import { ActionIcon } from '@mantine/core'
 import { ChevronDown, Trash2 } from 'lucide-react'
 import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import { RequiredNote } from '../rendering/RequiredNote'
+import { AuthoringCanvasBranchIcon } from './AuthoringCanvasBranchIcon'
 import { AuthoringCanvasBranchToggle } from './AuthoringCanvasBranchToggle'
 import * as styles from './AuthoringCanvas.css'
 
@@ -24,6 +25,8 @@ type AuthoringCanvasRowProps = {
   fold?: { open: boolean; onToggle: () => void }
   /** Shows and hides the boxes the row leads to. */
   branch?: { open: boolean; onToggle: () => void }
+  /** Opens what the row leads to, where no boxes are drawn beside it. The whole row takes the tap. */
+  jump?: () => void
   /** The + that adds a box to the right. */
   add?: ReactNode
 }
@@ -39,6 +42,7 @@ export function AuthoringCanvasRow({
   children,
   fold,
   help,
+  jump,
   label,
   missing,
   onRemove,
@@ -95,6 +99,17 @@ export function AuthoringCanvasRow({
       ) : null}
       {add}
       {branch ? <AuthoringCanvasBranchToggle label={label} {...branch} /> : null}
+      {jump ? (
+        <button
+          type='button'
+          className={`${styles.branchButton} ${styles.rowJump}`}
+          aria-haspopup='dialog'
+          aria-label={`Open ${label}`}
+          onClick={jump}
+        >
+          <AuthoringCanvasBranchIcon />
+        </button>
+      ) : null}
     </div>
   )
 }

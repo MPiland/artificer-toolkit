@@ -36,6 +36,7 @@ async function openOnPhone(initialValues: Record<string, unknown>) {
   const titles = () =>
     within(outline)
       .getAllByRole('button')
+      .filter((row) => row.hasAttribute('aria-haspopup'))
       .map((row) => row.textContent)
   return { user: userEvent.setup(), outline, titles }
 }
@@ -115,5 +116,111 @@ describe('the canvas on a phone', () => {
     const name = within(sheet).getByRole('textbox', { name: /^name/i })
     await waitFor(() => expect(name).toHaveFocus())
     expect(name).toBeInvalid()
+  })
+
+  it('hides and shows what a part leads to from the caret on its row, apart from its sheet', async () => {
+    const { user, outline, titles } = await openOnPhone({ ...fireball })
+    await waitFor(() => expect(titles()).toHaveLength(6), { timeout: 20_000 })
+
+    await user.click(
+      within(outline).getByRole('button', { name: 'Hide what Saving Throw leads to' })
+    )
+
+    await waitFor(() => expect(titles()).toEqual(['Fireball', 'Saving Throw']))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const caret = within(outline).getByRole('button', { name: 'Show what Saving Throw leads to' })
+    expect(caret).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(caret)
+    await waitFor(() => expect(titles()).toHaveLength(6))
+  })
+
+  it('reaches an empty field in a closed branch on a failed Activate', async () => {
+    const fire = fireball.effects.flatMap(
+      (effect) => JSON.stringify(effect).match(/"damageTypeId":"[^"]+"/) ?? []
+    )[0]
+    const unset: Record<string, unknown> = JSON.parse(
+      JSON.stringify(fireball).replace(fire!, '"damageTypeId":""')
+    )
+    const { user, outline, titles } = await openOnPhone(unset)
+    await user.click(
+      await within(outline).findByRole(
+        'button',
+        { name: 'Hide what Saving Throw leads to' },
+        { timeout: 20_000 }
+      )
+    )
+    await waitFor(() => expect(titles()).toHaveLength(2))
+
+    await user.click(screen.getByRole('button', { name: 'Activate' }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Damage' }, { timeout: 20_000 })
+    const type = within(sheet).getByRole('combobox', { name: /^damage type/i })
+    await waitFor(() => expect(type).toHaveFocus())
+    expect(type).toBeInvalid()
+  })
+
+  it('opens what a row leads to from the row, and comes back to the sheet it left', async () => {
+    const { user, outline } = await openOnPhone({ ...fireball })
+    await user.click(
+      await within(outline).findByRole('button', { name: 'Fireball' }, { timeout: 20_000 })
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Fireball' })
+
+    await user.click(within(sheet).getByRole('button', { name: 'Open Saving Throw' }))
+    const child = await screen.findByRole('dialog', { name: 'Saving Throw' })
+
+    await user.click(within(child).getByRole('button', { name: 'Close' }))
+    expect(await screen.findByRole('dialog', { name: 'Fireball' })).toBeVisible()
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('opens the list of parts to add as a sheet under the name of the row', async () => {
+    const { user, outline } = await openOnPhone({ ...fireball })
+    await user.click(
+      await within(outline).findByRole('button', { name: 'Fireball' }, { timeout: 20_000 })
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Fireball' })
+
+    await user.click(within(sheet).getByRole('button', { name: 'Add effect' }))
+
+    const add = await screen.findByRole('dialog', { name: 'Add to Effect' })
+    expect(within(add).getByRole('textbox', { name: /^Search parts/ })).toBeVisible()
+    await user.click(await within(add).findByRole('option', { name: /^Ranged Spell Attack/ }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Ranged Spell Attack' }, { timeout: 20_000 })
+    ).toBeVisible()
+  })
+
+  it('shows the parts in the list when a row leads to several, at the first of them', async () => {
+    const { user, outline, titles } = await openOnPhone({ ...fireball })
+    const [damage] = await within(outline).findAllByRole(
+      'button',
+      { name: 'Damage' },
+      { timeout: 20_000 }
+    )
+    await user.click(damage!)
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Damage' })).getByRole('button', {
+        name: 'Duplicate'
+      })
+    )
+    await waitFor(() => expect(titles().filter((title) => title === 'Damage')).toHaveLength(3), {
+      timeout: 20_000
+    })
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Done' }))
+    await user.click(within(outline).getByRole('button', { name: 'Saving Throw' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Saving Throw' })
+
+    // The two that are alike now share one part, whose row leads to both.
+    await user.click(within(sheet).getAllByRole('button', { name: /^Open / })[0]!)
+    const shared = await screen.findByRole('dialog', { name: /^Shared settings/ })
+    await user.click(within(shared).getByRole('button', { name: 'Open Applies to' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() =>
+      expect(within(outline).getAllByRole('button', { name: 'Damage' })[0]).toHaveFocus()
+    )
   })
 })

@@ -124,12 +124,14 @@ export const AuthoringCanvas = withForm({
     const guard = useStructuralChangeGuard({ form, rootMapId: model.mapId, rootSystemId: systemId })
     const history = useCanvasHistory(form)
     const colorScheme = useComputedColorScheme('dark')
-    // A phone lists every part, so none is left closed with no row to open it from.
     const { isMobile } = useBreakpoints()
     const containerRef = useRef<HTMLDivElement>(null)
     const [flow, setFlow] = useState<ReactFlowInstance<AuthoringCanvasFlowNode>>()
     /** The open part's sheet on a phone, which is drawn outside the workspace. */
     const [sheet, setSheet] = useState<HTMLElement | null>(null)
+    /** The sheets a phone's reader came through, to go back to as each one closes. */
+    const [trail, setTrail] = useState<readonly string[]>([])
+    const [outlineSpot, setOutlineSpot] = useState<string>()
     const readValues = () => form.state.values
     const [expanded, setExpanded] = useRowStableKeys(values, readValues)
     const [selection, setSelection] = useRowStableKeys(values, readValues)
@@ -168,7 +170,6 @@ export const AuthoringCanvas = withForm({
         editedFieldNames,
         expanded,
         model,
-        openAll: isMobile,
         openedRecords,
         recordModels,
         rootKindLabel,
@@ -628,6 +629,9 @@ export const AuthoringCanvas = withForm({
         const menuKey = `${node.id} ${row.id}`
         const { choice, slot, toggle } = row
         const rowRemoval = row.removal
+        const leadsTo = graph.flatMap((child) =>
+          child.parentId === node.id && child.parentRow === row.id ? [child.id] : []
+        )
         return {
           id: row.id,
           label: row.label,
@@ -657,6 +661,19 @@ export const AuthoringCanvas = withForm({
           ),
           open: toggle?.open,
           onToggle: toggle && (() => toggleRow(toggle)),
+          onJump:
+            isMobile && (toggle || leadsTo.length)
+              ? () => {
+                  // A closed row is opened on the way, and shows its box first.
+                  const shown = toggle && !toggle.open
+                  if (shown) toggleRow(toggle)
+                  const [first, ...rest] = shown ? [toggle.holds?.[0] ?? toggle.fieldName] : leadsTo
+                  // Several parts are shown where they stand in the list, to pick from.
+                  setTrail(rest.length ? [] : [...trail, node.id])
+                  setSelectedId(rest.length ? undefined : first)
+                  setOutlineSpot(first)
+                }
+              : undefined,
           onRemove:
             rowRemoval &&
             (() => setRemoval({ title: row.label, target: rowRemoval, nextSelectedId: node.id })),
@@ -696,6 +713,7 @@ export const AuthoringCanvas = withForm({
                 onShape={(shape) => void addShaped(row, shape)}
                 opened={menuId === menuKey}
                 shapes={row.result?.shapes}
+                sheetTitle={isMobile ? `Add to ${row.label}` : undefined}
                 slots={[slot]}
                 systemId={systemId}
               />
@@ -845,8 +863,16 @@ export const AuthoringCanvas = withForm({
             <AuthoringCanvasOutline
               label={`${rootKindLabel} parts`}
               openId={selectedId}
-              onOpen={setSelectedId}
-              onClose={() => setSelectedId(undefined)}
+              spot={outlineSpot}
+              onOpen={(id) => {
+                setTrail([])
+                setSelectedId(id)
+                setOutlineSpot(id)
+              }}
+              onClose={() => {
+                setSelectedId(trail.at(-1))
+                setTrail(trail.slice(0, -1))
+              }}
               onSheet={setSheet}
               parts={listCanvasOutline(graph).map(({ depth, node }) => ({
                 id: node.id,
