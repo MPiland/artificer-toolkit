@@ -21,9 +21,7 @@ export const steamMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 21,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])],
   hitDice: {
     count: 6,
     die: 6,
@@ -31,7 +29,6 @@ export const steamMephit: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [S.grantedLanguageProficiency(262, 1, 'AQUAN', 'IGNAN')],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,

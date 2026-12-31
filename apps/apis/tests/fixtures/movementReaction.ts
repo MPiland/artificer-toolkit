@@ -253,7 +253,7 @@ const legendaryTargetCreature = creatureAuthoredDtoSchema.parse({
 /**
  * An Assisted Run on the reactor's turn: reactors FRIENDLY and a HOSTILE mover. A CHOICE reactor
  * answers a move with the SRD opportunity attack, which requires sight; `perceptionRequirement`
- * sets only a test-authored reaction's. `qualifiedDamageDefenses` are the Creature mover's.
+ * sets only a test-authored reaction's. `damageDefenses` are the Creature mover's.
  */
 export async function setupCreatureReactionRun(
   perceptionRequirement: 'SEE' | null = null,
@@ -264,7 +264,7 @@ export async function setupCreatureReactionRun(
   legendarySaveTarget: boolean | { outcomeDice: true; stopOnFailedSave?: boolean } = false,
   authored: {
     maintainedRecurring?: boolean
-    qualifiedDamageDefenses?: NonNullable<CreatureAuthored['qualifiedDamageDefenses']>
+    damageDefenses?: CreatureAuthored['damageDefenses']
   } = {}
 ) {
   const stopOnFailedSave =
@@ -312,11 +312,11 @@ export async function setupCreatureReactionRun(
   const moverCreature = legendarySaveTarget
     ? legendaryTargetCreature
     : withAttackRoll
-      ? authored.qualifiedDamageDefenses
+      ? authored.damageDefenses
         ? creatureAuthoredDtoSchema.parse({
             ...plainWolf,
             id: crypto.randomUUID(),
-            qualifiedDamageDefenses: authored.qualifiedDamageDefenses
+            damageDefenses: authored.damageDefenses
           })
         : plainWolf
       : null

@@ -21,10 +21,7 @@ export const hydra: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 172,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 15,

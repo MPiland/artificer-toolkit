@@ -119,6 +119,33 @@ export function formerCastingTimeShape(value: JsonValue): JsonValue {
   }
 }
 
+/**
+ * `value` with each stat block's damage defenses in the four lists it had before D245: plain ones by
+ * kind, and those limited to some attacks in `qualifiedDamageDefenses`.
+ */
+export function formerDamageDefenseShape(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(formerDamageDefenseShape)
+  if (!isRecord(value)) return value
+  const { damageDefenses, ...rest } = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, formerDamageDefenseShape(child)])
+  )
+  if (!Array.isArray(damageDefenses)) return rest
+  const isLimited = (defense: JsonValue) => isRecord(defense) && defense.bypassedBy !== undefined
+  const plain = (kind: string) =>
+    damageDefenses.flatMap((defense) =>
+      isRecord(defense) && defense.kind === kind && !isLimited(defense)
+        ? (defense.damageTypeIds as string[])
+        : []
+    )
+  return {
+    ...rest,
+    damageVulnerabilities: plain('VULNERABILITY'),
+    damageResistances: plain('RESISTANCE'),
+    damageImmunities: plain('IMMUNITY'),
+    qualifiedDamageDefenses: damageDefenses.filter(isLimited)
+  }
+}
+
 interface PathResultsPage {
   current: number
   converted: number
@@ -140,6 +167,7 @@ interface PathResultsPage {
     activation: string
     castingTime: string
   }[]
+  unmappedDefenses: { table: string; id: string; label: string; kind: string; text: string }[]
   cursor: string | null
 }
 
@@ -152,6 +180,8 @@ interface PathResultsReport {
   castingTimes: PathResultsPage['castingTimes']
   keptActivationCount: number
   keptActivations: PathResultsPage['keptActivations']
+  unmappedDefenseCount: number
+  unmappedDefenses: PathResultsPage['unmappedDefenses']
 }
 
 export const runPathResultsMigration = makeFunctionReference<
@@ -162,7 +192,12 @@ export const runPathResultsMigration = makeFunctionReference<
 
 export const pathResultsMigrationPage = makeFunctionReference<
   'mutation',
-  { store: number; cursor: string | null; write: boolean },
+  {
+    store: number
+    cursor: string | null
+    write: boolean
+    damageTypes: { systemId: string; id: string; code: string; label: string }[]
+  },
   PathResultsPage
 >('content/pathResultsMigration:page')
 

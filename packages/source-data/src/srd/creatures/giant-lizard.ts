@@ -21,10 +21,7 @@ export const giantLizard: CreatureAuthored = {
   hitPoints: 19,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 3,

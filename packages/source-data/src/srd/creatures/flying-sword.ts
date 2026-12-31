@@ -21,9 +21,7 @@ export const flyingSword: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 17,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
   hitDice: {
     count: 5,
     die: 6,
@@ -31,7 +29,6 @@ export const flyingSword: CreatureAuthored = {
   },
   speeds: [...S.walk(0), ...S.fly(50)],
   proficiencies: [S.grantedSaveProficiency(105, 1, 'DEXTERITY')],
-  damageImmunities: ['poison', 'psychic'],
   conditionImmunities: [
     'blinded',
     'charmed',

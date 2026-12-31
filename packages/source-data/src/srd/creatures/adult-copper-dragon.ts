@@ -21,9 +21,7 @@ export const adultCopperDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 184,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
   conditionImmunities: [],
   hitDice: {
     count: 16,
@@ -37,7 +35,6 @@ export const adultCopperDragon: CreatureAuthored = {
     S.grantedSkillProficiency(7, 2, 'DECEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(7, 3, 'COMMON', 'DRACONIC')
   ],
-  damageImmunities: ['acid'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_14,

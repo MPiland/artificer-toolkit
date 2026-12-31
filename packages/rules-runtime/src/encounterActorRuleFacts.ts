@@ -1,14 +1,13 @@
 import {
-  encounterActorQualifiedDefenseSchema,
   encounterCreatureRuleFactsSnapshotSchema,
   encounterActorRuleInputSchema,
   type EncounterActorRuleInput
 } from '@artificer-toolkit/schema/api/encounterActorRules'
 import { serverUuidIdentityDtoSchema } from '@artificer-toolkit/schema/shared/serverUuidIdentity'
-import { creatureQualifiedDamageDefenseDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
+import { damageDefenseDtoSchema } from '@artificer-toolkit/schema/shared/damageDefense'
+import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
 
-type QualifiedDefense = ReturnType<typeof encounterActorQualifiedDefenseSchema.parse>
-
+import type { QualifiedDamageDefense } from './attackProfileCapability.js'
 import { featureChargeUsed, snapshotFeatureDefinitions } from './encounterActorState.js'
 
 type EncounterActorRuleFactActor = {
@@ -73,26 +72,32 @@ function normalizedIdentityList(value: unknown): string[] | null {
   return [...ids].sort()
 }
 
-/** Typed "from nonmagical attacks" defenses; malformed data leaves protection unnormalized. */
-function qualifiedDefenseList(value: unknown): QualifiedDefense[] | null {
-  if (value === undefined) return []
+/**
+ * The stat block's damage defenses, one per damage type: those that always apply, and those only an
+ * attack without a bypassing trait meets ("from nonmagical attacks"). Malformed data gives null,
+ * which leaves protection unnormalized.
+ */
+function damageDefenseFacts(value: unknown) {
   if (!Array.isArray(value)) return null
-  const parsed = value.map((entry) => creatureQualifiedDamageDefenseDtoSchema.safeParse(entry))
-  if (parsed.some((entry) => !entry.success)) return null
-  return parsed
-    .flatMap((entry) => (entry.success ? [entry.data] : []))
-    .flatMap((defense) =>
-      defense.damageTypeIds.map((damageTypeId) => ({
-        kind: defense.kind,
-        damageTypeId,
-        bypassedBy: [...new Set(defense.bypassedBy)].sort()
-      }))
-    )
-    .sort((left, right) =>
-      left.damageTypeId === right.damageTypeId
-        ? left.kind.localeCompare(right.kind)
-        : left.damageTypeId.localeCompare(right.damageTypeId)
-    )
+  const defenses = new Map<string, { kind: DamageDefenseKind; damageTypeId: string }>()
+  const qualifiedDefenses: QualifiedDamageDefense[] = []
+  for (const entry of value) {
+    const parsed = damageDefenseDtoSchema.safeParse(entry)
+    if (!parsed.success) return null
+    const { kind, damageTypeIds, bypassedBy } = parsed.data
+    for (const damageTypeId of damageTypeIds)
+      if (kind !== 'VULNERABILITY' && bypassedBy?.length)
+        qualifiedDefenses.push({ kind, damageTypeId, bypassedBy: [...new Set(bypassedBy)].sort() })
+      else defenses.set(`${damageTypeId}:${kind}`, { kind, damageTypeId })
+  }
+  const byDamageType = (
+    left: { kind: string; damageTypeId: string },
+    right: { kind: string; damageTypeId: string }
+  ) => left.damageTypeId.localeCompare(right.damageTypeId) || left.kind.localeCompare(right.kind)
+  return {
+    defenses: [...defenses.values()].sort(byDamageType),
+    qualifiedDefenses: qualifiedDefenses.sort(byDamageType)
+  }
 }
 
 function snapshotTargetProtection(actor: EncounterActorRuleFactActor) {
@@ -109,34 +114,14 @@ function snapshotTargetProtection(actor: EncounterActorRuleFactActor) {
   const snapshot = isRecord(actor.snapshot) ? actor.snapshot : null
   const payload = isRecord(snapshot?.payload) ? snapshot.payload : null
   if (!payload) return { status: 'NOT_NORMALIZED' as const }
-  const vulnerabilities = normalizedIdentityList(payload.damageVulnerabilities)
-  const resistances = normalizedIdentityList(payload.damageResistances)
-  const immunities = normalizedIdentityList(payload.damageImmunities)
+  const damageDefenses = damageDefenseFacts(payload.damageDefenses)
   const conditionImmunityIds = normalizedIdentityList(payload.conditionImmunities)
-  const qualifiedDefenses = qualifiedDefenseList(payload.qualifiedDamageDefenses)
-  if (
-    vulnerabilities === null ||
-    resistances === null ||
-    immunities === null ||
-    conditionImmunityIds === null ||
-    qualifiedDefenses === null
-  ) {
+  if (damageDefenses === null || conditionImmunityIds === null)
     return { status: 'NOT_NORMALIZED' as const }
-  }
-  const defenses = [
-    ...vulnerabilities.map((damageTypeId) => ({ kind: 'VULNERABILITY' as const, damageTypeId })),
-    ...resistances.map((damageTypeId) => ({ kind: 'RESISTANCE' as const, damageTypeId })),
-    ...immunities.map((damageTypeId) => ({ kind: 'IMMUNITY' as const, damageTypeId }))
-  ].sort((left, right) =>
-    left.damageTypeId === right.damageTypeId
-      ? left.kind.localeCompare(right.kind)
-      : left.damageTypeId.localeCompare(right.damageTypeId)
-  )
   // A stat block carries no spell school immunities; its features grant them (folded elsewhere).
   return {
     status: 'NORMALIZED' as const,
-    defenses,
-    qualifiedDefenses,
+    ...damageDefenses,
     conditionImmunityIds,
     spellSchoolImmunityIds: []
   }

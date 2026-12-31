@@ -23,10 +23,7 @@ export const harpy: CreatureAuthored = {
   hitPoints: 38,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 7,

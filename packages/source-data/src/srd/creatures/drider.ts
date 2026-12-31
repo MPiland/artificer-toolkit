@@ -22,10 +22,7 @@ export const drider: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 123,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 13,

@@ -9,10 +9,8 @@ import {
 } from './campaignSettings.js'
 import { manifestLightDtoSchema } from '../effects/manifest.js'
 import { featureReferenceDtoSchema } from '../features/reference.js'
-import {
-  creatureQualifiedDamageDefenseDtoSchema,
-  creatureSenseDtoSchema
-} from '../subjects/creature.js'
+import { creatureSenseDtoSchema } from '../subjects/creature.js'
+import { damageDefenseDtoSchema } from '../shared/damageDefense.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { equipmentGripSchema } from '../shared/enums.js'
 import { speedDtoSchema } from '../shared/speed.js'
@@ -315,11 +313,7 @@ export const encounterGmActorDtoSchema = lazySchema(() =>
         abilityScores: z.nullable(z.record(z.string(), z.number())),
         speeds: z.array(speedDtoSchema),
         senses: z.array(creatureSenseDtoSchema),
-        damageVulnerabilities: z.array(z.string()),
-        damageResistances: z.array(z.string()),
-        damageImmunities: z.array(z.string()),
-        /** "From nonmagical attacks" defenses, kept apart from the unconditional ones. */
-        qualifiedDamageDefenses: z.array(creatureQualifiedDamageDefenseDtoSchema),
+        damageDefenses: z.array(damageDefenseDtoSchema),
         conditionImmunities: z.array(z.string())
       })
     ),

@@ -24,9 +24,9 @@ export const werewolf: CreatureAuthored = {
   hitPoints: 58,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 9,
@@ -37,9 +37,6 @@ export const werewolf: CreatureAuthored = {
   proficiencies: [
     S.grantedSkillExpertise(291, 3, 'PERCEPTION'),
     S.grantedSkillProficiency(291, 1, 'STEALTH')
-  ],
-  damageImmunities: [
-    'bludgeoning, piercing, and slashing from nonmagical attacks not made with silvered weapons'
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_3,

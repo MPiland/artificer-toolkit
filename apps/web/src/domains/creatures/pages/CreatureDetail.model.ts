@@ -9,6 +9,7 @@ import {
 } from '#components/AuthoredDetail'
 import type { AuthoredContentReferenceData } from '#app/data/contentReferences'
 import { abilityScoreCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
+import { printDamageDefenses, type DamageDefenseKind } from '@artificer-toolkit/shared/core'
 import type { CreatureAuthoredDto } from '@artificer-toolkit/schema/subjects/creature'
 
 type CreatureFeature = NonNullable<CreatureAuthoredDto['features']>[number]
@@ -25,6 +26,10 @@ export function buildCreatureDetailModel(
   const legendaryActionFeature = creature.features.find(isLegendaryActionFeature)
   const featureBuckets = getCreatureFeatureBuckets(creature.features, legendaryActionFeature)
   const { abilityModifier } = abilityScoreCapabilityRegistry.require(creature.systemId)
+  const damageDefenses = (kind: DamageDefenseKind) =>
+    printDamageDefenses(creature.damageDefenses, kind, (id) =>
+      formatReferenceLabel(id, 'Damage type', references.damageTypes)
+    )
 
   return {
     actionItems: featureBuckets.actions,
@@ -33,29 +38,17 @@ export function buildCreatureDetailModel(
       {
         id: 'damage-vulnerabilities',
         title: 'Damage Vulnerabilities',
-        description: formatReferenceLabelList(
-          creature.damageVulnerabilities,
-          'damage type',
-          references.damageTypes
-        )
+        description: damageDefenses('VULNERABILITY')
       },
       {
         id: 'damage-resistances',
         title: 'Damage Resistances',
-        description: formatReferenceLabelList(
-          creature.damageResistances,
-          'damage type',
-          references.damageTypes
-        )
+        description: damageDefenses('RESISTANCE')
       },
       {
         id: 'damage-immunities',
         title: 'Damage Immunities',
-        description: formatReferenceLabelList(
-          creature.damageImmunities,
-          'damage type',
-          references.damageTypes
-        )
+        description: damageDefenses('IMMUNITY')
       },
       {
         id: 'condition-immunities',
@@ -66,7 +59,7 @@ export function buildCreatureDetailModel(
           references.conditionTypes
         )
       }
-    ].filter((item) => item.description !== 'None'),
+    ].filter((item) => item.description && item.description !== 'None'),
     description: creature.description,
     facts: getCreatureFacts(creature, references, armorClass),
     lairActionItems: featureBuckets.lairActions,

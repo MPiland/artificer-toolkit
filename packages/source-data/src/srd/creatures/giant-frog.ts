@@ -22,10 +22,7 @@ export const giantFrog: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 18,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 4,

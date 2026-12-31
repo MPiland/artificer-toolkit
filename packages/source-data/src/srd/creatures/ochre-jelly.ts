@@ -22,16 +22,16 @@ export const ochreJelly: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['ACID']),
+    S.damageDefense('IMMUNITY', ['LIGHTNING', 'SLASHING'])
+  ],
   hitDice: {
     count: 6,
     die: 10,
     modifier: 12
   },
   speeds: [...S.walk(10), ...S.climb(10)],
-  damageResistances: ['acid'],
-  damageImmunities: ['lightning', 'slashing'],
   conditionImmunities: ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'prone'],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,

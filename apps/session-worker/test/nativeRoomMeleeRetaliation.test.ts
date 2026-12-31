@@ -391,7 +391,7 @@ describe('a warm Fire Shield answers an opportunity attack’s melee hit (SPELLS
 const fireImmuneWolf: CreatureAuthored = {
   ...plainWolf,
   id: testUuid(0x2257),
-  damageImmunities: srdByLabel(SRD.creatures, 'Ancient Red Dragon').damageImmunities
+  damageDefenses: srdByLabel(SRD.creatures, 'Ancient Red Dragon').damageDefenses
 }
 const OGRE_ID = testUuid(0x2258)
 const ogre = srdByLabel(SRD.creatures, 'Ogre')

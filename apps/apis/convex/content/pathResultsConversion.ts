@@ -3,9 +3,11 @@ import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
+import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
 import type { CastingTimeAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
+import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
 
 /** The key each entry-list selection kind used before every kind kept its entries in `results`. */
 const FORMER_ENTRY_LIST: Record<string, string> = {
@@ -272,9 +274,118 @@ export function keptCastingActivations(
   ]
 }
 
-/** The shape every store's paths and casting times take, authored or compiled. */
-function convertedShape(value: JsonValue): JsonValue {
-  return withStatedCastingTimes(mergeRepeatedPaths(converted(value, false)))
+/** A System's damage type, which a damage defense stored as text is matched to. */
+export type StoredDamageType = { systemId: string; id: string; code: string; label: string }
+
+/** What reads damage defenses stored as text: every damage type, and the System of the value. */
+export type DamageTypeText = { damageTypes: readonly StoredDamageType[]; systemId?: string }
+
+/** The kind each former plain list held. A stat block prints them in this order. */
+const FORMER_DAMAGE_DEFENSE_LISTS: readonly [string, DamageDefenseKind][] = [
+  ['damageVulnerabilities', 'VULNERABILITY'],
+  ['damageResistances', 'RESISTANCE'],
+  ['damageImmunities', 'IMMUNITY']
+]
+const FORMER_LIMITED_DAMAGE_DEFENSES = 'qualifiedDamageDefenses'
+const FORMER_DAMAGE_DEFENSE_KEYS = new Set([
+  ...FORMER_DAMAGE_DEFENSE_LISTS.map(([key]) => key),
+  FORMER_LIMITED_DAMAGE_DEFENSES
+])
+
+/** The text context of what `record` holds: a record with a System names it for its contents. */
+const textWithin = (record: { [key: string]: JsonValue }, text: DamageTypeText): DamageTypeText =>
+  typeof record.systemId === 'string' ? { ...text, systemId: record.systemId } : text
+
+/** The damage type a stored entry names: its id, or the code or label of one its System has. */
+function damageTypeIdOf(entry: JsonValue, { damageTypes, systemId }: DamageTypeText) {
+  if (typeof entry !== 'string') return undefined
+  if (postgresUuidSchema.safeParse(entry).success) return entry
+  const name = entry.trim().toLowerCase()
+  return damageTypes.find(
+    (type) =>
+      type.systemId === systemId &&
+      (type.code.toLowerCase() === name || type.label.toLowerCase() === name)
+  )?.id
+}
+
+/**
+ * The one damage defense list of a stat block stored with four (D245), and the entries that name no
+ * damage type, or undefined for a record that holds none of the four.
+ */
+function listedDamageDefenses(record: { [key: string]: JsonValue }, text: DamageTypeText) {
+  if (!Object.keys(record).some((key) => FORMER_DAMAGE_DEFENSE_KEYS.has(key))) return undefined
+  const stored = record[FORMER_LIMITED_DAMAGE_DEFENSES]
+  const limited = Array.isArray(stored) ? stored : []
+  const isKind = (entry: JsonValue, kind: DamageDefenseKind) =>
+    isRecord(entry) && entry.kind === kind
+  const defenses: JsonValue[] = []
+  const unmapped: { kind: DamageDefenseKind; text: string }[] = []
+  for (const [key, kind] of FORMER_DAMAGE_DEFENSE_LISTS) {
+    const plain = record[key]
+    const damageTypeIds = new Set<string>()
+    for (const entry of Array.isArray(plain) ? plain : []) {
+      const id = damageTypeIdOf(entry, text)
+      if (id) damageTypeIds.add(id)
+      else unmapped.push({ kind, text: typeof entry === 'string' ? entry : JSON.stringify(entry) })
+    }
+    if (damageTypeIds.size > 0) defenses.push({ kind, damageTypeIds: [...damageTypeIds] })
+    defenses.push(...limited.filter((entry) => isKind(entry, kind)))
+  }
+  // An unfinished draft can hold a limited defense whose kind is not chosen yet.
+  defenses.push(
+    ...limited.filter(
+      (entry) => !FORMER_DAMAGE_DEFENSE_LISTS.some(([, kind]) => isKind(entry, kind))
+    )
+  )
+  return { defenses, unmapped }
+}
+
+/** `value` with every stat block's damage defenses in its one list. */
+function withOneDamageDefenseList(value: JsonValue, text: DamageTypeText): JsonValue {
+  if (Array.isArray(value)) return value.map((item) => withOneDamageDefenseList(item, text))
+  if (!isRecord(value)) return value
+  const within = textWithin(value, text)
+  const listed = listedDamageDefenses(value, within)
+  return {
+    ...Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => !FORMER_DAMAGE_DEFENSE_KEYS.has(key))
+        .map(([key, child]) => [key, withOneDamageDefenseList(child, within)])
+    ),
+    ...(listed ? { damageDefenses: listed.defenses } : {})
+  }
+}
+
+/**
+ * Every damage defense in the stored `value` whose text names no damage type of its System, for the
+ * migration's report. The conversion leaves it out: the runtime applied none of its stat block's
+ * defenses while it held text, and only its author can say what it meant.
+ */
+export function unmappedDamageDefenses(
+  value: JsonValue,
+  text: DamageTypeText,
+  label = ''
+): { label: string; kind: DamageDefenseKind; text: string }[] {
+  if (Array.isArray(value))
+    return value.flatMap((item) => unmappedDamageDefenses(item, text, label))
+  if (!isRecord(value)) return []
+  const within = textWithin(value, text)
+  const holder = typeof value.label === 'string' ? value.label : label
+  return [
+    ...(listedDamageDefenses(value, within)?.unmapped ?? []).map((entry) => ({
+      label: holder,
+      ...entry
+    })),
+    ...Object.values(value).flatMap((child) => unmappedDamageDefenses(child, within, holder))
+  ]
+}
+
+/** The shape every store's paths, casting times and damage defenses take, authored or compiled. */
+function convertedShape(value: JsonValue, text: DamageTypeText): JsonValue {
+  return withOneDamageDefenseList(
+    withStatedCastingTimes(mergeRepeatedPaths(converted(value, false))),
+    text
+  )
 }
 
 /**
@@ -288,11 +399,15 @@ function convertedShape(value: JsonValue): JsonValue {
  * offer that named a removed path names the kept one. A draft path with no id, selection kind or
  * results is not compared, so its effect is left as it is.
  *
- * Last, a casting time stored in rounds is stated as the book prints it (ADR 0044, see
+ * A casting time stored in rounds is stated as the book prints it (ADR 0044, see
  * `statedCastingTime`): the record that holds it, a spell document or its compiled projection, also
  * holds the Effects that decide it. In what an author wrote, a document or a draft, a casting effect
  * that restated the casting time is then left to inherit it (`withInheritedActivations`); a
  * compiled projection keeps the activation each Effect runs with.
+ *
+ * Last, a stat block's four damage defense lists become its one `damageDefenses` (D245). Text that
+ * names a damage type of the record's System becomes that id; `unmappedDamageDefenses` reports the
+ * rest. `text` holds the damage types, and the System of a value that does not name its own.
  *
  * It is the one conversion for every store. A path is recognised by its own keys wherever it sits,
  * so the value may be a document, a draft with unfinished paths, an Effect inside a repeat offer or
@@ -300,21 +415,25 @@ function convertedShape(value: JsonValue): JsonValue {
  * run changes nothing. A path that holds the entries of two selection kinds throws, so nothing an
  * author wrote is dropped. Deleted with the migration once staging has migrated.
  */
-export function convertPathResults(value: JsonValue): JsonValue {
-  return withInheritedActivations(convertedShape(value))
+export function convertPathResults(
+  value: JsonValue,
+  text: DamageTypeText = { damageTypes: [] }
+): JsonValue {
+  return withInheritedActivations(convertedShape(value, text))
 }
 
 /** `value` with every stored compilation inside it holding its converted projection and checksum. */
-function withConvertedProjections(value: JsonValue): JsonValue {
-  if (Array.isArray(value)) return value.map(withConvertedProjections)
+function withConvertedProjections(value: JsonValue, text: DamageTypeText): JsonValue {
+  if (Array.isArray(value)) return value.map((item) => withConvertedProjections(item, text))
   if (!isRecord(value)) return value
+  const within = textWithin(value, text)
   const result = Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, withConvertedProjections(child)])
+    Object.entries(value).map(([key, child]) => [key, withConvertedProjections(child, within)])
   )
   if (typeof result.projectionJson !== 'string' || typeof result.projectionChecksum !== 'string')
     return result
   const stored: JsonValue = JSON.parse(result.projectionJson)
-  const projection = convertedShape(stored)
+  const projection = convertedShape(stored, within)
   if (JSON.stringify(projection) === JSON.stringify(stored)) return result
   const projectionJson = canonicalizeRuleDocument(projection)
   return {
@@ -329,6 +448,9 @@ function withConvertedProjections(value: JsonValue): JsonValue {
  * JSON text under a checksum, and a repeat offer in it embeds the authored Effect, so that text is
  * converted and its checksum follows. The compilation's `authoredChecksum` is its owner's to move.
  */
-export function convertStoredPathResults(value: JsonValue): JsonValue {
-  return convertedShape(withConvertedProjections(value))
+export function convertStoredPathResults(
+  value: JsonValue,
+  text: DamageTypeText = { damageTypes: [] }
+): JsonValue {
+  return convertedShape(withConvertedProjections(value, text), text)
 }

@@ -21,8 +21,10 @@ export const shamblingMound: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 136,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD', 'FIRE']),
+    S.damageDefense('IMMUNITY', ['LIGHTNING'])
+  ],
   hitDice: {
     count: 16,
     die: 10,
@@ -32,8 +34,6 @@ export const shamblingMound: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(251, 1, 'STEALTH')],
   conditionImmunities: ['blinded', 'deafened', 'exhaustion'],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
-  damageResistances: ['cold', 'fire'],
-  damageImmunities: ['lightning'],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
   xp: 1800,

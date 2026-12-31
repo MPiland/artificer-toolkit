@@ -161,10 +161,7 @@ export function summonFormCreature(input: {
     ...(statBlock.passivePerception === undefined
       ? {}
       : { passivePerception: evaluate(statBlock.passivePerception, 'passive perception') }),
-    damageVulnerabilities: [],
-    damageResistances: [],
-    damageImmunities: [],
-    qualifiedDamageDefenses: [],
+    damageDefenses: statBlock.damageDefenses ?? [],
     conditionImmunities: []
   }
 }

@@ -23,16 +23,13 @@ export const homunculus: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 2,
     die: 4,
     modifier: 0
   },
   speeds: [...S.walk(20), ...S.fly(40)],
-  damageImmunities: ['poison'],
   conditionImmunities: ['charmed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,

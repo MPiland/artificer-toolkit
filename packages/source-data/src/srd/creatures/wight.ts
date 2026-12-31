@@ -22,8 +22,11 @@ export const wight: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 45,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['NECROTIC']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 6,
     die: 8,
@@ -31,11 +34,6 @@ export const wight: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(9377, 1, 'PERCEPTION', 'STEALTH')],
-  damageResistances: [
-    'necrotic',
-    "bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
-  ],
-  damageImmunities: ['poison'],
   conditionImmunities: ['exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 13,

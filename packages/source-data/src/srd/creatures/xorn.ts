@@ -20,9 +20,9 @@ export const xorn: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 73,
   details: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 7,
@@ -35,7 +35,6 @@ export const xorn: CreatureAuthored = {
     S.grantedSkillProficiency(300, 1, 'STEALTH'),
     S.grantedLanguageProficiency(300, 2, 'TERRAN')
   ],
-  damageResistances: ["piercing and slashing from nonmagical attacks that aren't adamantine"],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,

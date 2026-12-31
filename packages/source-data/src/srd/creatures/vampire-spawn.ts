@@ -21,9 +21,10 @@ export const vampireSpawn: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 82,
   details: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['NECROTIC']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 11,
@@ -35,7 +36,6 @@ export const vampireSpawn: CreatureAuthored = {
     S.grantedSaveProficiency(1668, 2, 'DEXTERITY', 'WISDOM'),
     S.grantedSkillProficiency(1668, 1, 'PERCEPTION', 'STEALTH')
   ],
-  damageResistances: ['necrotic', 'bludgeoning, piercing, and slashing from nonmagical attacks'],
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_5,

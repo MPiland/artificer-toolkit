@@ -21,9 +21,7 @@ export const ghoul: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 5,
     die: 8,
@@ -31,7 +29,6 @@ export const ghoul: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(112, 1, 'COMMON')],
-  damageImmunities: ['poison'],
   conditionImmunities: ['charmed', 'exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,

@@ -26,9 +26,9 @@ export const wereboar: CreatureAuthored = {
   hitPoints: 78,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 12,
@@ -39,9 +39,6 @@ export const wereboar: CreatureAuthored = {
   proficiencies: [
     S.grantedLanguageProficiency(288, 2, 'COMMON'),
     S.grantedSkillProficiency(288, 1, 'PERCEPTION')
-  ],
-  damageImmunities: [
-    'bludgeoning, piercing, and slashing from nonmagical attacks not made with silvered weapons'
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_4,

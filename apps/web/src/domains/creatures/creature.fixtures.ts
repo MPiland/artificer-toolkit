@@ -10,7 +10,6 @@ import { createRuntimeSelectNode as selectNode } from '../authoredRouteRuntime.f
 export const ownedMonsterFixture: CreatureAuthoredDto = {
   id: 'owned-owlbear',
   label: 'Moonlit Owlbear',
-  qualifiedDamageDefenses: [],
   description: 'A territorial owlbear with pale feathers and a thunderous warning cry.',
   quote: 'The trees go quiet before it charges.',
   status: 'ACTIVE',
@@ -42,9 +41,7 @@ export const ownedMonsterFixture: CreatureAuthoredDto = {
   passivePerception: 13,
   challengeRatingId: 'cr-3',
   xp: 700,
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
+  damageDefenses: [],
   conditionImmunities: [],
   details: [],
   features: [
@@ -396,36 +393,6 @@ export const creatureRuntimeFixture: NodeRuntimeResolveResponseDto = {
                 { value: 'cr-3', label: '3' }
               ],
               false
-            ),
-            selectNode(
-              'damageVulnerabilities',
-              ['damageVulnerabilities'],
-              'Damage Vulnerabilities',
-              [
-                { value: 'fire', label: 'Fire' },
-                { value: 'cold', label: 'Cold' }
-              ],
-              false,
-              'SELECT_MULTI'
-            ),
-            selectNode(
-              'damageResistances',
-              ['damageResistances'],
-              'Damage Resistances',
-              [
-                { value: 'fire', label: 'Fire' },
-                { value: 'cold', label: 'Cold' }
-              ],
-              false,
-              'SELECT_MULTI'
-            ),
-            selectNode(
-              'damageImmunities',
-              ['damageImmunities'],
-              'Damage Immunities',
-              [{ value: 'poison', label: 'Poison' }],
-              false,
-              'SELECT_MULTI'
             ),
             selectNode(
               'conditionImmunities',

@@ -22,7 +22,12 @@ export const shadow: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 16,
   details: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['RADIANT']),
+    S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+  ],
   hitDice: {
     count: 3,
     die: 8,
@@ -30,16 +35,6 @@ export const shadow: CreatureAuthored = {
   },
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(7360, 1, 'STEALTH')],
-  damageVulnerabilities: ['radiant'],
-  damageResistances: [
-    'acid',
-    'cold',
-    'fire',
-    'lightning',
-    'thunder',
-    'bludgeoning, piercing, and slashing from nonmagical attacks'
-  ],
-  damageImmunities: ['necrotic', 'poison'],
   conditionImmunities: [
     'exhaustion',
     'frightened',

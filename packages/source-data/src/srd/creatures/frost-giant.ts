@@ -22,9 +22,7 @@ export const frostGiant: CreatureAuthored = {
   hitPoints: 138,
   details: [],
   senses: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
   conditionImmunities: [],
   hitDice: {
     count: 12,
@@ -37,7 +35,6 @@ export const frostGiant: CreatureAuthored = {
     S.grantedSkillProficiency(107, 2, 'ATHLETICS', 'PERCEPTION'),
     S.grantedLanguageProficiency(107, 3, 'GIANT')
   ],
-  damageImmunities: ['cold'],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_8,
   xp: 3900,

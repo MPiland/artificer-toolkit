@@ -22,9 +22,7 @@ export const dragonTurtle: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 341,
   details: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 22,
@@ -36,7 +34,6 @@ export const dragonTurtle: CreatureAuthored = {
     S.grantedSaveProficiency(85, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM'),
     S.grantedLanguageProficiency(85, 2, 'AQUAN', 'DRACONIC')
   ],
-  damageResistances: ['fire'],
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_17,

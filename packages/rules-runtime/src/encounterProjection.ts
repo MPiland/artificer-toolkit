@@ -19,10 +19,8 @@ import type {
   EncounterProjectionCharacterStates,
   EncounterProjectionInput
 } from '@artificer-toolkit/schema/projections/encounterProjectionInput'
-import {
-  creatureQualifiedDamageDefenseDtoSchema,
-  creatureSenseDtoSchema
-} from '@artificer-toolkit/schema/subjects/creature'
+import { damageDefenseDtoSchema } from '@artificer-toolkit/schema/shared/damageDefense'
+import { creatureSenseDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { speedDtoSchema } from '@artificer-toolkit/schema/shared/speed'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 
@@ -156,12 +154,9 @@ export function snapshotStatBlock(actor: {
       ? payload.speeds.map((entry) => speedDtoSchema.parse(entry))
       : [],
     senses: snapshotCreatureSenses(actor),
-    damageVulnerabilities: stringValues(payload.damageVulnerabilities),
-    damageResistances: stringValues(payload.damageResistances),
-    damageImmunities: stringValues(payload.damageImmunities),
-    qualifiedDamageDefenses: Array.isArray(payload.qualifiedDamageDefenses)
-      ? payload.qualifiedDamageDefenses.flatMap((entry) => {
-          const parsed = creatureQualifiedDamageDefenseDtoSchema.safeParse(entry)
+    damageDefenses: Array.isArray(payload.damageDefenses)
+      ? payload.damageDefenses.flatMap((entry) => {
+          const parsed = damageDefenseDtoSchema.safeParse(entry)
           return parsed.success ? [parsed.data] : []
         })
       : [],

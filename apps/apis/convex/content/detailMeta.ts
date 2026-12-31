@@ -48,14 +48,7 @@ function referenceIds(
       return collect('magicSchoolId', 'magicSchoolIds')
     case 'damageTypes':
       return kind === 'CREATURE'
-        ? collect('damageTypeId', 'damageTypeIds', {
-            damageTypeIds: [
-              item.damageVulnerabilities,
-              item.damageResistances,
-              item.damageImmunities
-            ].flat(),
-            qualifiedDamageDefenses: item.qualifiedDamageDefenses
-          })
+        ? collect('damageTypeId', 'damageTypeIds', { damageDefenses: item.damageDefenses })
         : collect('damageTypeId', 'damageTypeIds')
     case 'conditionTypes':
       return kind === 'CREATURE'

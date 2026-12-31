@@ -21,10 +21,7 @@ export const sahuagin: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 22,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 4,

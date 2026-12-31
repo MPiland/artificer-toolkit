@@ -21,9 +21,7 @@ export const whiteDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 32,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
   conditionImmunities: [],
   hitDice: {
     count: 5,
@@ -37,7 +35,6 @@ export const whiteDragonWyrmling: CreatureAuthored = {
     S.grantedSkillProficiency(292, 2, 'STEALTH'),
     S.grantedLanguageProficiency(292, 3, 'DRACONIC')
   ],
-  damageImmunities: ['cold'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_2,

@@ -21,16 +21,16 @@ export const warhorseSkeleton: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
+    S.damageDefense('IMMUNITY', ['POISON'])
+  ],
   hitDice: {
     count: 3,
     die: 10,
     modifier: 6
   },
   speeds: [...S.walk(60)],
-  damageVulnerabilities: ['bludgeoning'],
-  damageImmunities: ['poison'],
   conditionImmunities: ['exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 9,

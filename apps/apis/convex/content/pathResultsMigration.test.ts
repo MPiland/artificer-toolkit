@@ -25,9 +25,11 @@ import { sorcerer } from '@artificer-toolkit/source-data/srd/classes/sorcerer.js
 import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
 import { heatMetal } from '@artificer-toolkit/source-data/srd/spells/heat-metal.js'
 import { prismaticSpray } from '@artificer-toolkit/source-data/srd/spells/prismatic-spray.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
   convertedCounts,
   formerCastingTimeShape,
+  formerDamageDefenseShape,
   formerPathShape,
   pathResultsMigrationPage,
   publishedRootAndVersion,
@@ -39,6 +41,7 @@ import {
   publicationFixture,
   readSpellClassRows
 } from '../../tests/fixtures/publication'
+import { plainWolf } from '../../tests/fixtures/srdCreatures'
 import { api } from '../_generated/api'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import schema from '../schema'
@@ -378,8 +381,14 @@ describe('the path-results migration', () => {
     // The first store is the drafts: a run that wrote them and then stopped.
     let cursor: string | null = null
     do {
-      cursor = (await t.mutation(pathResultsMigrationPage, { store: 0, cursor, write: true }))
-        .cursor
+      cursor = (
+        await t.mutation(pathResultsMigrationPage, {
+          store: 0,
+          cursor,
+          write: true,
+          damageTypes: []
+        })
+      ).cursor
     } while (cursor !== null)
     const stopped = await t.run(async (ctx) => ({
       document: (await readPublishedState(ctx, homebrewId)).document,
@@ -719,5 +728,103 @@ describe('an activation a casting effect states (D243)', () => {
       id: homebrewId,
       reason: "The spell's current version states no casting time for its catalogue facts."
     })
+  })
+})
+
+describe('a creature stored with four damage defense lists (D245)', () => {
+  const damageTypeId = (code: string) =>
+    srdSystemRecord.damageTypes.find((damageType) => damageType.code === code)!.id
+
+  it('converts a homebrew creature and its draft, and reports the text neither can keep', async () => {
+    const { t, first } = await publicationFixture(
+      import.meta.glob('/apps/apis/convex/**/*.*s'),
+      import.meta.glob('../betterAuth/**/*.*s'),
+      [[importedSubject({ ...plainWolf, subjectKind: 'CREATURE', document: plainWolf })]]
+    )
+    const { caller } = first
+    const copy = await caller.mutation(api.content.drafts.duplicate, {
+      subjectKind: 'CREATURE',
+      subjectId: plainWolf.id
+    })
+    const ashHound = {
+      ...copy.payload,
+      senses: [],
+      damageDefenses: [
+        { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('COLD')] },
+        {
+          kind: 'RESISTANCE',
+          damageTypeIds: [damageTypeId('SLASHING')],
+          bypassedBy: ['SILVERED']
+        }
+      ]
+    }
+    const save = () =>
+      caller.mutation(api.content.drafts.save, {
+        subjectKind: 'CREATURE',
+        subjectId: copy.subjectId,
+        systemId: copy.systemId,
+        label: 'Ash Hound',
+        payload: ashHound
+      })
+    const saved = await save()
+    await caller.mutation(
+      publish,
+      authoredPublishDraftInputSchema.parse({
+        subjectKind: 'CREATURE',
+        subjectId: copy.subjectId,
+        expectedDraftUpdatedAt: saved.updatedAt
+      })
+    )
+    await save()
+    const before = await t.run(async (ctx) => ({
+      published: await readPublishedState(ctx, copy.subjectId),
+      draft: await readDraftState(ctx, copy.subjectId)
+    }))
+    await t.run(async (ctx) => {
+      const basePublishedChecksum = await storeFormerPublished(
+        ctx,
+        copy.subjectId,
+        formerDamageDefenseShape
+      )
+      await storeFormerDraft(
+        ctx,
+        copy.subjectId,
+        {
+          basePublishedChecksum,
+          unfinish: (payload) => ({
+            ...(payload as Record<string, JsonValue>),
+            damageVulnerabilities: ['cold'],
+            damageImmunities: ['poison while in shadow']
+          })
+        },
+        formerDamageDefenseShape
+      )
+    })
+
+    const dryRun = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(dryRun.refusals).toEqual([])
+    expect(convertedCounts(dryRun)).toEqual({ authoredDrafts: 1, authoredVersions: 1 })
+    expect(dryRun.unmappedDefenseCount).toBe(1)
+    expect(dryRun.unmappedDefenses).toEqual([
+      {
+        table: 'authoredDrafts',
+        id: expect.any(String),
+        label: 'Ash Hound',
+        kind: 'IMMUNITY',
+        text: 'poison while in shadow'
+      }
+    ])
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(report).toEqual({ ...dryRun, written: true })
+    expect(
+      await t.run(async (ctx) => ({
+        published: await readPublishedState(ctx, copy.subjectId),
+        draft: await readDraftState(ctx, copy.subjectId)
+      }))
+    ).toEqual(before)
+    expect(convertedCounts(await t.action(runPathResultsMigration, { dryRun: false }))).toEqual({})
   })
 })

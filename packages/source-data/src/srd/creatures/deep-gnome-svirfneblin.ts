@@ -22,10 +22,7 @@ export const deepGnomeSvirfneblin: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 16,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [],
   conditionImmunities: [],
   hitDice: {
     count: 3,

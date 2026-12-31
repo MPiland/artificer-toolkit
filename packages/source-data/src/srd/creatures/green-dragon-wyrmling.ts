@@ -21,9 +21,7 @@ export const greenDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 38,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 7,
     die: 8,
@@ -36,7 +34,6 @@ export const greenDragonWyrmling: CreatureAuthored = {
     S.grantedSkillProficiency(150, 2, 'STEALTH'),
     S.grantedLanguageProficiency(150, 3, 'DRACONIC')
   ],
-  damageImmunities: ['poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,

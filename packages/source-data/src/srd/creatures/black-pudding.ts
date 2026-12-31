@@ -30,16 +30,13 @@ export const blackPudding: CreatureAuthored = {
   hitPoints: 85,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID', 'COLD', 'LIGHTNING', 'SLASHING'])],
   hitDice: {
     count: 10,
     die: 10,
     modifier: 30
   },
   speeds: [...S.walk(20), ...S.climb(20)],
-  damageImmunities: ['acid', 'cold', 'lightning', 'slashing'],
   conditionImmunities: ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'prone'],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,

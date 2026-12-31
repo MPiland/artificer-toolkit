@@ -1,3 +1,4 @@
+import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -14,17 +15,19 @@ const TARGET_ID = '00000000-0000-4000-8000-0000000d0002'
 const piercing = srdDamageTypeId('PIERCING')
 
 /** Quill Volley deals a fixed 3 piercing damage to an 11 HP Wolf with the given defenses. */
-async function quillVolleyDamage(defenses: {
-  damageResistanceIds?: readonly string[]
-  damageVulnerabilityIds?: readonly string[]
-}) {
+async function quillVolleyDamage(...kinds: DamageDefenseKind[]) {
   const prepared = await prepareCreatureAction({
     actor: creatureActor({
       id: SOURCE_ID,
       label: 'Quill Beast',
       features: [quillVolley({ charges: 3, cost: 1 })]
     }),
-    target: creatureActor({ id: TARGET_ID, label: 'Wolf', features: [], ...defenses }),
+    target: creatureActor({
+      id: TARGET_ID,
+      label: 'Wolf',
+      features: [],
+      damageDefenses: kinds.map((kind) => ({ kind, damageTypeIds: [piercing] }))
+    }),
     featureId: QUILL_VOLLEY_ID,
     overridable: true
   })
@@ -53,7 +56,7 @@ async function quillVolleyAgainstNonmagicalImmunity(asAttack: boolean) {
       id: TARGET_ID,
       label: 'Wolf',
       features: [],
-      qualifiedDamageDefenses: [
+      damageDefenses: [
         { kind: 'IMMUNITY', damageTypeIds: [piercing], bypassedBy: ['MAGICAL', 'SILVERED'] }
       ]
     }),
@@ -76,12 +79,7 @@ describe('qualified damage defenses', () => {
 
 describe('damage resistance and vulnerability', () => {
   it('halves (rounding down) and then doubles when both apply, rather than cancelling', async () => {
-    expect(
-      await quillVolleyDamage({
-        damageResistanceIds: [piercing],
-        damageVulnerabilityIds: [piercing]
-      })
-    ).toEqual({
+    expect(await quillVolleyDamage('RESISTANCE', 'VULNERABILITY')).toEqual({
       disposition: 'RESISTANT_AND_VULNERABLE',
       resolvedAmount: 2,
       currentHitPoints: 9
@@ -89,12 +87,12 @@ describe('damage resistance and vulnerability', () => {
   })
 
   it('halves for resistance alone and doubles for vulnerability alone', async () => {
-    expect(await quillVolleyDamage({ damageResistanceIds: [piercing] })).toEqual({
+    expect(await quillVolleyDamage('RESISTANCE')).toEqual({
       disposition: 'RESISTANT',
       resolvedAmount: 1,
       currentHitPoints: 10
     })
-    expect(await quillVolleyDamage({ damageVulnerabilityIds: [piercing] })).toEqual({
+    expect(await quillVolleyDamage('VULNERABILITY')).toEqual({
       disposition: 'VULNERABLE',
       resolvedAmount: 6,
       currentHitPoints: 5

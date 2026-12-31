@@ -23,18 +23,16 @@ export const fleshGolem: CreatureAuthored = {
   hitPoints: 93,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('IMMUNITY', ['LIGHTNING', 'POISON']),
+    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
+  ],
   hitDice: {
     count: 11,
     die: 8,
     modifier: 44
   },
   speeds: [...S.walk(30)],
-  damageImmunities: [
-    "lightning, poison; bludgeoning, piercing, and slashing from nonmagical attacks that aren't adamantine"
-  ],
   conditionImmunities: [
     'charmed',
     'exhaustion',

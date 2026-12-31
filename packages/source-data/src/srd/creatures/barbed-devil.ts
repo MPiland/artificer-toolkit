@@ -21,8 +21,11 @@ export const barbedDevil: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 110,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['COLD']),
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
+    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+  ],
   hitDice: {
     count: 13,
     die: 8,
@@ -35,10 +38,6 @@ export const barbedDevil: CreatureAuthored = {
     S.grantedSkillProficiency(7311, 2, 'DECEPTION', 'INSIGHT'),
     S.grantedLanguageProficiency(7311, 3, 'INFERNAL')
   ],
-  damageResistances: [
-    "cold; bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
-  ],
-  damageImmunities: ['fire', 'poison'],
   conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 18,

@@ -10,11 +10,14 @@ import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { canonicalizeRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { setupConcentration } from '../../tests/fixtures/concentration'
 import { setupCharacterRun } from '../../tests/fixtures/encounterCharacter'
 import { insertImportJob } from '../../tests/fixtures/importJobs'
 import { insertActiveLiveAuthority } from '../../tests/fixtures/localRoomWorker'
 import {
   convertedCounts,
+  formerDamageDefenseShape,
   formerPathShape,
   publishedRootAndVersion,
   runPathResultsMigration
@@ -247,4 +250,70 @@ it('refuses while an Encounter is unfinished, then converts what outlives a fini
 
   expect(again.written).toBe(true)
   expect(convertedCounts(again)).toEqual({})
+})
+
+it('lists the damage defenses a finished Encounter prints once, and reports text it cannot read', async () => {
+  const { t } = await setupConcentration('PROMPT')
+  const readFacts = () =>
+    t.run(async (ctx) => ({
+      sources: (await ctx.db.query('encounterSourceProjectionFacts').collect()).map(
+        ({ _id, checksum, factsJson }) => ({ _id, checksum, facts: JSON.parse(factsJson) })
+      ),
+      named: (await ctx.db.query('encounterRunActors').collect()).flatMap(
+        ({ sourceFactsChecksum }) => sourceFactsChecksum ?? []
+      )
+    }))
+  const before = await readFacts()
+  expect(before.sources.length).toBeGreaterThan(0)
+  await t.run(async (ctx) => {
+    for (const row of await ctx.db.query('campaignLiveAuthorities').collect())
+      await ctx.db.delete(row._id)
+    for (const row of await ctx.db.query('encounterRuns').collect())
+      await ctx.db.patch(row._id, { status: 'COMPLETED' })
+    for (const { _id, checksum, facts } of before.sources) {
+      const former = {
+        ...facts,
+        statBlock: {
+          ...(formerDamageDefenseShape(facts.statBlock) as Snapshot),
+          damageResistances: ['Piercing', 'weapons of bone']
+        }
+      }
+      const formerChecksum = checksumCanonicalJson(former)
+      await ctx.db.patch(_id, { checksum: formerChecksum, factsJson: JSON.stringify(former) })
+      for (const actor of await ctx.db.query('encounterRunActors').collect())
+        if (actor.sourceFactsChecksum === checksum)
+          await ctx.db.patch(actor._id, { sourceFactsChecksum: formerChecksum })
+    }
+  })
+
+  const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+  expect(report.refusals).toEqual([])
+  expect(convertedCounts(report)).toEqual({
+    encounterSourceProjectionFacts: before.sources.length
+  })
+  expect(report.unmappedDefenseCount).toBe(before.sources.length)
+  expect(report.unmappedDefenses[0]).toMatchObject({
+    table: 'encounterSourceProjectionFacts',
+    kind: 'RESISTANCE',
+    text: 'weapons of bone'
+  })
+  const after = await readFacts()
+  const piercing = srdSystemRecord.damageTypes.find(({ code }) => code === 'PIERCING')!.id
+  for (const [index, { facts, checksum }] of after.sources.entries()) {
+    expect(facts).toEqual({
+      ...before.sources[index]!.facts,
+      statBlock: {
+        ...before.sources[index]!.facts.statBlock,
+        damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [piercing] }]
+      }
+    })
+    expect(checksum).toBe(checksumCanonicalJson(facts))
+  }
+  expect([...new Set(after.named)].sort()).toEqual(
+    after.sources.map(({ checksum }) => checksum).sort()
+  )
+  const again = await t.action(runPathResultsMigration, { dryRun: false })
+  expect(convertedCounts(again)).toEqual({})
+  expect(again.unmappedDefenses).toEqual([])
 })

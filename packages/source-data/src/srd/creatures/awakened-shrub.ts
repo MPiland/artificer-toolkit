@@ -22,8 +22,10 @@ export const awakenedShrub: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('VULNERABILITY', ['FIRE']),
+    S.damageDefense('RESISTANCE', ['PIERCING'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 3,
@@ -31,8 +33,6 @@ export const awakenedShrub: CreatureAuthored = {
     modifier: 0
   },
   speeds: [...S.walk(20)],
-  damageVulnerabilities: ['fire'],
-  damageResistances: ['piercing'],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,
   xp: 10,

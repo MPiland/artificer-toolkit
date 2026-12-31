@@ -21,8 +21,10 @@ export const magmin: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 9,
   details: [],
-  damageVulnerabilities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [
+    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+    S.damageDefense('IMMUNITY', ['FIRE'])
+  ],
   conditionImmunities: [],
   hitDice: {
     count: 2,
@@ -31,8 +33,6 @@ export const magmin: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(3713, 1, 'IGNAN')],
-  damageResistances: ['bludgeoning, piercing, and slashing from nonmagical attacks'],
-  damageImmunities: ['fire'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,

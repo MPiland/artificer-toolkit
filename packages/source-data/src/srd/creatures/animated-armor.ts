@@ -21,16 +21,13 @@ export const animatedArmor: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   proficiencies: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
   hitDice: {
     count: 6,
     die: 8,
     modifier: 6
   },
   speeds: [...S.walk(25)],
-  damageImmunities: ['poison', 'psychic'],
   conditionImmunities: [
     'blinded',
     'charmed',

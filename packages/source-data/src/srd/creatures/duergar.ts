@@ -107,9 +107,7 @@ export const duergar: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 26,
   details: [],
-  damageVulnerabilities: [],
-  damageImmunities: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('RESISTANCE', ['POISON'])],
   conditionImmunities: [],
   hitDice: {
     count: 4,
@@ -118,7 +116,6 @@ export const duergar: CreatureAuthored = {
   },
   speeds: [...S.walk(25)],
   proficiencies: [S.grantedLanguageProficiency(3450, 2, 'DWARVISH', 'UNDERCOMMON')],
-  damageResistances: ['poison'],
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,

@@ -22,9 +22,7 @@ export const brassDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 16,
   details: [],
-  damageVulnerabilities: [],
-  damageResistances: [],
-  qualifiedDamageDefenses: [],
+  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
   conditionImmunities: [],
   hitDice: {
     count: 3,
@@ -38,7 +36,6 @@ export const brassDragonWyrmling: CreatureAuthored = {
     S.grantedSkillProficiency(53, 2, 'STEALTH'),
     S.grantedLanguageProficiency(53, 3, 'DRACONIC')
   ],
-  damageImmunities: ['fire'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1,
