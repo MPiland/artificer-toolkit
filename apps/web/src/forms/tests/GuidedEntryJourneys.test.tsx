@@ -211,7 +211,14 @@ describe('Guided authored entry journeys', () => {
       subjectId: masterRaceFixture.id
     })
 
-    expect(await screen.findByRole('heading', { name: 'Start with the basics' })).toHaveFocus()
+    const title = await screen.findByRole('heading', { name: 'Start with the basics' })
+    expect(title).toHaveFocus()
+    expect(
+      within(title.parentElement!).getByRole('button', { name: 'Add an image' })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.queryByRole('heading', { name: 'Start with the basics' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add an image' })).not.toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'How do you want to begin?' })
     ).not.toBeInTheDocument()
