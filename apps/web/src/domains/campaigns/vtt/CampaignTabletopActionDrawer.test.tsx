@@ -1613,12 +1613,14 @@ describe('CampaignTabletopActionDrawer spell components (D171)', () => {
 describe('CampaignTabletopActionDrawer long casting time (D243)', () => {
   it('shows how long a minute or hour cast takes before it is committed, and nothing for an action cast', async () => {
     const spell = { ...actions[0]!, sourceLabel: 'Spell', attackBonus: undefined }
-    const choices = [
-      { id: 'spell-minute:cast', label: 'Chant', castingTime: { unit: 'MINUTE', amount: 1 } },
-      { id: 'spell-minutes:cast', label: 'Rite', castingTime: { unit: 'MINUTE', amount: 10 } },
-      { id: 'spell-hour:cast', label: 'Vigil', castingTime: { unit: 'HOUR', amount: 1 } },
-      { id: 'spell-action:cast', label: 'Bolt', castingTime: { unit: 'ACTION' } }
-    ].map((cast) => validatedChoice({ ...spell, ...cast }))
+    const choices = (
+      [
+        { id: 'spell-minute:cast', label: 'Chant', castingTime: { unit: 'MINUTE', amount: 1 } },
+        { id: 'spell-minutes:cast', label: 'Rite', castingTime: { unit: 'MINUTE', amount: 10 } },
+        { id: 'spell-hour:cast', label: 'Vigil', castingTime: { unit: 'HOUR', amount: 1 } },
+        { id: 'spell-action:cast', label: 'Bolt', castingTime: { unit: 'ACTION' } }
+      ] as const
+    ).map((cast) => validatedChoice({ ...spell, ...cast }))
     const user = userEvent.setup()
     const onResolve = vi.fn()
     renderDrawer(onResolve, { choices })
