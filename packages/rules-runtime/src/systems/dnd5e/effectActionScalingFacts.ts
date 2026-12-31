@@ -33,6 +33,7 @@ import {
   DND5E_SPELL_CAST_LEVEL_FACT_KEY,
   DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY,
   DND5E_TARGET_CREATURE_TYPE_FACT_KEY,
+  DND5E_TARGET_SIZE_FACT_KEY,
   DND5E_TARGET_CURRENT_HIT_POINTS_FACT_KEY,
   DND5E_WEAPON_DAMAGE_DIE_FACT_KEY,
   ROLL_TABLE_FACE_OUTPUT,
@@ -52,6 +53,7 @@ export type Dnd5eEffectScalingFacts = Readonly<{
   selectedOptionalRiderIds: readonly string[]
   attackRollMode: Dnd5eAttackRollMode
   targetCreatureTypeId?: string
+  targetSize?: string
   targetBelowMaximumHitPoints?: boolean
   attackEnemyProximity?: EnemyProximity
   attackMoveToward?: MoveToward
@@ -82,17 +84,18 @@ function rolledTableFaces(outputs: Readonly<Record<string, RuleValue>> | undefin
   return Object.keys(faces).length > 0 ? faces : undefined
 }
 
-/** The attack TEST's facts about its target: its creature type, and whether it is wounded. */
+/** The attack TEST's facts about its target: its creature type, its size, and whether it is wounded. */
 export function dnd5eAttackTargetFacts(
   targetDerivedFacts: Readonly<Record<string, unknown>>,
   currentHitPoints: number,
   maximumHitPoints: number
 ): Record<string, RuleValue> {
-  const { creatureTypeId } = targetDerivedFacts
+  const { creatureTypeId, size } = targetDerivedFacts
   return {
     ...(typeof creatureTypeId === 'string'
       ? { [DND5E_TARGET_CREATURE_TYPE_FACT_KEY]: creatureTypeId }
       : {}),
+    ...(typeof size === 'string' ? { [DND5E_TARGET_SIZE_FACT_KEY]: size } : {}),
     ...(currentHitPoints < maximumHitPoints
       ? { [DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY]: true }
       : {})
@@ -125,6 +128,10 @@ export function dnd5eEffectScalingFacts(input: {
     targetCreatureTypeId:
       typeof facts[DND5E_TARGET_CREATURE_TYPE_FACT_KEY] === 'string'
         ? facts[DND5E_TARGET_CREATURE_TYPE_FACT_KEY]
+        : undefined,
+    targetSize:
+      typeof facts[DND5E_TARGET_SIZE_FACT_KEY] === 'string'
+        ? facts[DND5E_TARGET_SIZE_FACT_KEY]
         : undefined,
     targetBelowMaximumHitPoints:
       facts[DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY] === true ? true : undefined,

@@ -258,7 +258,8 @@ export async function persistLiveMovementSpatial(
       encounterId: state.id,
       occurrenceId: input.occurrenceId,
       sourceCommandId: input.sourceCommandId,
-      targetActorId
+      targetActorId,
+      currentActorId: state.currentActorId
     })
     if (held) {
       const { endsWithZone, ...effect } = held

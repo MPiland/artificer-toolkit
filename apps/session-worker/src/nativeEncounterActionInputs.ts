@@ -18,7 +18,7 @@ import { lockedRelationshipActionFacts } from '@artificer-toolkit/rules-runtime/
 import { encounterActionReachFeet } from '@artificer-toolkit/rules-runtime/encounterActionTargetPolicy'
 import { encounterSourceImmunityLabel } from '@artificer-toolkit/rules-runtime/encounterSourceImmunity'
 import { encounterSpellSchoolImmunity } from '@artificer-toolkit/rules-runtime/encounterSpellSchoolImmunity'
-import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { encounterActorEffectiveSize } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import {
   deadCharacterIdsOfTargets,
   isEncounterActorDefeated

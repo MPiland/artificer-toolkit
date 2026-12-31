@@ -45,6 +45,7 @@ const circumstances = (
   rollMode,
   enemyProximity,
   targetCreatureTypeId,
+  targetSize: null,
   targetBelowMaximumHitPoints: false,
   moveToward,
   attackItemBindingEffectIds
@@ -485,6 +486,75 @@ describe('target creature-type checks of reduced restrictions', () => {
     expect(
       attackRestrictionsMet(reducedOf(gate, rapier), circumstances('NORMAL', null, FIEND))
     ).toBe(true)
+  })
+})
+
+describe('target size checks of reduced restrictions (RULES-7)', () => {
+  /** A group holding a size check on the target. */
+  const sizeGate = (
+    constraint: 'INCLUDE' | 'EXCLUDE',
+    authoringModeKind: 'ALL' | 'SELECTED' = 'SELECTED'
+  ): FacetAuthored => ({
+    id: testUuid(0xf20),
+    groups: [
+      {
+        id: testUuid(0xf21),
+        order: 0,
+        contexts: [
+          {
+            id: testUuid(0xf22),
+            order: 0,
+            subject: 'CREATURE',
+            authoringModeKind: 'ALL',
+            conditions: [
+              authoringModeKind === 'ALL'
+                ? {
+                    id: testUuid(0xf23),
+                    order: 0,
+                    kind: 'PREDICATE',
+                    constraint,
+                    predicateCode: 'CREATURE_SIZE',
+                    authoringModeKind
+                  }
+                : {
+                    id: testUuid(0xf23),
+                    order: 0,
+                    kind: 'PREDICATE',
+                    constraint,
+                    predicateCode: 'CREATURE_SIZE',
+                    authoringModeKind,
+                    sizes: ['TINY', 'SMALL', 'MEDIUM']
+                  }
+            ]
+          }
+        ]
+      }
+    ]
+  })
+
+  const met = (gate: FacetAuthored, targetSize: string | null) => {
+    const [restrictions] = restrictionsOf(reduceEffectRestrictions(restrictedEffect(gate), rapier))
+    if (!restrictions) throw new Error('Expected a remaining size check.')
+    return attackRestrictionsMet(restrictions, { ...circumstances('NORMAL'), targetSize })
+  }
+
+  it.each([
+    ['TINY', true],
+    ['MEDIUM', true],
+    ['LARGE', false],
+    [null, false]
+  ] as const)('owes a size-gated entry to a %s target: %s', (size, expected) => {
+    expect(met(sizeGate('INCLUDE'), size)).toBe(expected)
+  })
+
+  it('inverts an excluded size', () => {
+    expect(met(sizeGate('EXCLUDE'), 'MEDIUM')).toBe(false)
+    expect(met(sizeGate('EXCLUDE'), 'LARGE')).toBe(true)
+  })
+
+  it('matches every size when no sizes are selected', () => {
+    expect(met(sizeGate('INCLUDE', 'ALL'), 'GARGANTUAN')).toBe(true)
+    expect(met(sizeGate('EXCLUDE', 'ALL'), 'GARGANTUAN')).toBe(false)
   })
 })
 

@@ -72,10 +72,8 @@ import {
 } from '@artificer-toolkit/rules-runtime/spellSummonStatBlock'
 import { summonFormActorCreature } from '@artificer-toolkit/rules-runtime/spellSummonFormCreature'
 import { withSummonFormSpeeds } from '@artificer-toolkit/rules-runtime/encounterSummon'
-import {
-  creatureSnapshotSize,
-  encounterActiveEffectPlans
-} from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { encounterActiveEffectPlans } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { creatureSnapshotSize } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import { selectHitPointPoolTargets } from '@artificer-toolkit/rules-runtime/encounterHitPointPool'
 import {
   deadCharacterIdsOfTargets,

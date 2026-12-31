@@ -407,12 +407,14 @@ export const ancientWhiteDragon: CreatureAuthored = {
     {
       id: S.featureId(23, 9),
       options: [
-        {
-          id: '00000000-0005-00c9-0070-001700000000',
+        S.legendaryRulingOption({
+          creatureIndex: 23,
+          order: 1,
+          chargeId: S.legendaryActionId(23, 21),
+          cost: 1,
           label: 'Detect',
-          description: 'The dragon makes a Wisdom (Perception) check.',
-          order: 1
-        },
+          description: 'The dragon makes a Wisdom (Perception) check.'
+        }),
         {
           id: '00000000-0005-00ca-0070-001700000000',
           label: 'Tail Attack',

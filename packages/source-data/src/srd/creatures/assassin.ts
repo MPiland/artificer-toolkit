@@ -1,4 +1,3 @@
-import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import { evasionGrant } from '../classes/mechanics.js'
 import * as S from './shared.js'
@@ -142,80 +141,15 @@ export const assassin: CreatureAuthored = {
                           order: 1
                         }
                       ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          id: S.actionId(29, 112),
-          order: 2,
-          invocation: {
-            kind: 'ACTION',
-            triggerCode: S.TRIGGER.SAVING_THROW,
-            savingThrow: {
-              id: S.actionId(29, 113),
-              dcMethod: 'FIXED_DC',
-              abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-              baseDc: 15
-            },
-            activation: { code: S.ACTIVATION_CODE.FREE },
-            range: { id: S.actionId(29, 114), rangeKind: S.RANGE_KIND.SPECIAL },
-            targeting: {
-              selectionKind: S.TARGET_SELECTION_KIND.SINGLE_TARGET,
-              dispositionKind: S.TARGET_DISPOSITION_KIND.ANY
-            }
-          },
-          paths: [
-            {
-              id: S.actionId(29, 115),
-              order: 1,
-              pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE',
-              selectionKind: 'FIXED',
-              results: [
-                {
-                  id: `${S.actionId(29, 115)}__result`,
-                  order: 1,
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: S.actionId(29, 116),
-                      effectKind: S.EFFECT_KIND.DAMAGE,
-                      damageTypeId: S.damageTypeId('POISON'),
-                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                      scalingKind: S.SCALING.NONE,
+                    },
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(29, 112),
+                      savingThrowId: S.actionId(29, 113),
+                      dc: 15,
+                      failureDamageId: S.actionId(29, 116),
+                      successDamageId: S.actionId(29, 119),
                       diceConfig: '7d6'
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(29, 118),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_SAVE_SUCCESS,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE',
-              selectionKind: 'FIXED',
-              results: [
-                {
-                  id: `${S.actionId(29, 118)}__result`,
-                  order: 1,
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: S.actionId(29, 119),
-                      effectKind: S.EFFECT_KIND.DAMAGE,
-                      damageTypeId: S.damageTypeId('POISON'),
-                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                      scalingKind: S.SCALING.NONE,
-                      diceConfig: '7d6',
-                      multiplier: 0.5
-                    }
+                    })
                   ]
                 }
               ]
@@ -279,80 +213,15 @@ export const assassin: CreatureAuthored = {
                           order: 1
                         }
                       ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          id: S.actionId(29, 120),
-          order: 2,
-          invocation: {
-            kind: 'ACTION',
-            triggerCode: S.TRIGGER.SAVING_THROW,
-            savingThrow: {
-              id: S.actionId(29, 121),
-              dcMethod: 'FIXED_DC',
-              abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-              baseDc: 15
-            },
-            activation: { code: S.ACTIVATION_CODE.FREE },
-            range: { id: S.actionId(29, 122), rangeKind: S.RANGE_KIND.SPECIAL },
-            targeting: {
-              selectionKind: S.TARGET_SELECTION_KIND.SINGLE_TARGET,
-              dispositionKind: S.TARGET_DISPOSITION_KIND.ANY
-            }
-          },
-          paths: [
-            {
-              id: S.actionId(29, 123),
-              order: 1,
-              pathCode: S.PATH_CODE.ON_SAVE_FAIL,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE',
-              selectionKind: 'FIXED',
-              results: [
-                {
-                  id: `${S.actionId(29, 123)}__result`,
-                  order: 1,
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: S.actionId(29, 124),
-                      effectKind: S.EFFECT_KIND.DAMAGE,
-                      damageTypeId: S.damageTypeId('POISON'),
-                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                      scalingKind: S.SCALING.NONE,
+                    },
+                    S.constitutionPoisonDamageSave({
+                      id: S.actionId(29, 120),
+                      savingThrowId: S.actionId(29, 121),
+                      dc: 15,
+                      failureDamageId: S.actionId(29, 124),
+                      successDamageId: S.actionId(29, 127),
                       diceConfig: '7d6'
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              id: S.actionId(29, 126),
-              order: 2,
-              pathCode: S.PATH_CODE.ON_SAVE_SUCCESS,
-              groupType: S.PATH_GROUP_TYPE.SINGLE,
-              originKind: 'SOURCE',
-              selectionKind: 'FIXED',
-              results: [
-                {
-                  id: `${S.actionId(29, 126)}__result`,
-                  order: 1,
-                  resultKind: 'SINGLE',
-                  outcomes: [
-                    {
-                      id: S.actionId(29, 127),
-                      effectKind: S.EFFECT_KIND.DAMAGE,
-                      damageTypeId: S.damageTypeId('POISON'),
-                      valueKind: S.DAMAGE_VALUE_KIND.DICE,
-                      scalingKind: S.SCALING.NONE,
-                      diceConfig: '7d6',
-                      multiplier: 0.5
-                    }
+                    })
                   ]
                 }
               ]

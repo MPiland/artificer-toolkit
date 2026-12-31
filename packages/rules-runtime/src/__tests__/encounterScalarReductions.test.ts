@@ -274,6 +274,7 @@ describe('Creature movement target', () => {
       targetDerivedFacts: {
         actorId: CREATURE_ID,
         creatureTypeId: null,
+        size: 'MEDIUM',
         // Dexterity 12 drained to 7: initiative +1 becomes -2.
         initiativeModifier: -2,
         savingThrowDefinitions: savingThrows(9, 7),

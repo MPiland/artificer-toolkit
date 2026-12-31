@@ -130,11 +130,9 @@ export const gladiator: CreatureAuthored = {
             conditionId: conditionTypeId('PRONE'),
             repeatsAtTurnEnd: false
           }),
-          ruling: {
-            id: S.actionId(143, 30),
-            label: 'Size limit on the save',
-            instructions:
-              'Only a Medium or smaller target makes this saving throw. The game rolls it for a target of any size: for a Large or bigger target, ignore the save and remove the prone condition if it was applied.'
+          followUpSaveTargetSizes: {
+            pathId: S.actionId(143, 30),
+            sizes: [S.SIZE_CODE.TINY, S.SIZE_CODE.SMALL, S.SIZE_CODE.MEDIUM]
           }
         })
       ],

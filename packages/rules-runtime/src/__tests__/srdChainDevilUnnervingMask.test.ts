@@ -141,7 +141,8 @@ describe('the SRD Chain Devil’s Unnerving Mask (SPELLS-33.T6e)', () => {
       encounterId: ENCOUNTER_ID,
       occurrenceId: OCCURRENCE_ID,
       sourceCommandId: root.rootCommandId,
-      targetActorId: GOBLIN_ID
+      targetActorId: GOBLIN_ID,
+      currentActorId: null
     })
     expect(held).toMatchObject({
       lifecycle: { remainingTicks: 1 },

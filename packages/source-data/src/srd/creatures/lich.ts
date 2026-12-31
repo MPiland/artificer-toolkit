@@ -285,20 +285,24 @@ export const lich: CreatureAuthored = {
           order: 2,
           actionReference: { featureId: S.featureId(183, 5), chargeCost: 2 }
         },
-        {
-          id: '00000000-0005-00cb-0070-00b700000000',
+        S.legendaryRulingOption({
+          creatureIndex: 183,
+          order: 3,
+          chargeId: S.legendaryActionId(2794, 21),
+          cost: 2,
           label: 'Frightening Gaze (Costs 2 Actions)',
           description:
-            "The lich fixes its gaze on one creature it can see within 10 feet of it. The target must succeed on a DC 18 Wisdom saving throw against this magic or become frightened for 1 minute. The frightened target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. If a target's saving throw is successful or the effect ends for it, the target is immune to the lich's gaze for the next 24 hours.",
-          order: 3
-        },
-        {
-          id: '00000000-0005-00cc-0070-00b700000000',
+            "The lich fixes its gaze on one creature it can see within 10 feet of it. The target must succeed on a DC 18 Wisdom saving throw against this magic or become frightened for 1 minute. The frightened target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. If a target's saving throw is successful or the effect ends for it, the target is immune to the lich's gaze for the next 24 hours."
+        }),
+        S.legendaryRulingOption({
+          creatureIndex: 183,
+          order: 4,
+          chargeId: S.legendaryActionId(2794, 21),
+          cost: 3,
           label: 'Disrupt Life (Costs 3 Actions)',
           description:
-            'Each non-undead creature within 20 feet of the lich must make a DC 18 Constitution saving throw against this magic, taking 21 (6d6) necrotic damage on a failed save, or half as much damage on a successful one.',
-          order: 4
-        }
+            'Each non-undead creature within 20 feet of the lich must make a DC 18 Constitution saving throw against this magic, taking 21 (6d6) necrotic damage on a failed save, or half as much damage on a successful one.'
+        })
       ],
       ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',

@@ -1943,7 +1943,8 @@ describe('a layered zone authored from core options (QUALITY-15.T3v1, D223)', ()
         encounterId: input.encounterId,
         occurrenceId: input.occurrenceId,
         sourceCommandId: input.rootCommandId,
-        targetActorId: testUuid(0xd9a6)
+        targetActorId: testUuid(0xd9a6),
+        currentActorId: null
       })
       if (!held) throw new Error('The layer must hold the condition.')
       return { placed: placed!, held }

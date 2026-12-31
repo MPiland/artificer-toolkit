@@ -37,6 +37,7 @@ const circumstances = (
   enemyProximity: nearestFeet === undefined ? null : { nearestFeet },
   targetCreatureTypeId: null,
   targetBelowMaximumHitPoints: false,
+  targetSize: null,
   moveToward: null,
   attackItemBindingEffectIds: []
 })

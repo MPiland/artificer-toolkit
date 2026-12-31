@@ -31,7 +31,6 @@ import {
   type ActorRelationshipAuthored,
   type ActorRelationshipModuleAuthored,
   type AttackSlotCondition,
-  type CreatureAuthored,
   type CreatureSenseAuthored,
   type EffectAuthored,
   type FeatureAuthored,
@@ -72,7 +71,8 @@ import {
 
 export { SRD_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 
-export { manualAdjudicationEffect } from '../srd-effect-builders.js'
+import { manualAdjudicationEffect } from '../srd-effect-builders.js'
+export { manualAdjudicationEffect }
 
 export {
   DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
@@ -735,6 +735,44 @@ export function legendaryActionId(creatureIndex: number, localIndex: number) {
   return localId(5, creatureIndex, localIndex)
 }
 
+/**
+ * A Legendary Action option the GM runs from its book text. Taking it spends `cost` of the
+ * Feature's legendary actions, as every option of a limited-use Feature does (D244). The option
+ * uses local index 200 + `order`, its Effect 400 + `order` and that Effect's range 420 + `order`.
+ */
+export function legendaryRulingOption(input: {
+  creatureIndex: number
+  order: number
+  chargeId: string
+  cost: number
+  label: string
+  description: string
+}) {
+  return {
+    id: legendaryActionId(input.creatureIndex, 200 + input.order),
+    label: input.label,
+    description: input.description,
+    order: input.order,
+    effects: [
+      manualAdjudicationEffect({
+        id: legendaryActionId(input.creatureIndex, 400 + input.order),
+        invocation: {
+          kind: 'ACTION',
+          triggerCode: TRIGGER.ACTIVATED,
+          activation: { code: ACTIVATION_CODE.FREE },
+          range: {
+            id: legendaryActionId(input.creatureIndex, 420 + input.order),
+            rangeKind: RANGE_KIND.SELF
+          },
+          resourceUse: { chargeId: input.chargeId, cost: input.cost }
+        },
+        label: input.label,
+        reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+        instructions: input.description
+      })
+    ]
+  }
+}
 function proficiencyId(creatureIndex: number, localIndex: number) {
   return localId(7, creatureIndex, localIndex)
 }
@@ -1197,6 +1235,12 @@ export function weaponAttack(
     extraDamage?: readonly { damageType: string; diceConfig: string }[]
     grapple?: GrappleRider
     followUpSave?: FollowUpSaveAuthored
+    /**
+     * The sizes a target must be for the hit to call `followUpSave` ("If the target is a Medium or
+     * smaller creature, it must succeed on..."). The save then sits on its own ON_HIT path,
+     * `pathId`, which is restricted to targets of those sizes.
+     */
+    followUpSaveTargetSizes?: { pathId: string; sizes: readonly SizeCode[] }
     /** A printed clause no generic option runs, shown to the GM on a hit. */
     ruling?: { id: string; label: string; instructions: string }
   } & (
@@ -1227,9 +1271,10 @@ export function weaponAttack(
           }
         ]
       : []),
-    ...(input.followUpSave ? [input.followUpSave] : [])
+    ...(input.followUpSave && !input.followUpSaveTargetSizes ? [input.followUpSave] : [])
   ]
   const sequence = riders.length > 0
+  const sizedSave = input.followUpSaveTargetSizes
   return {
     id: id(0),
     order: 1,
@@ -1291,7 +1336,55 @@ export function weaponAttack(
             ]
           }
         ]
-      }
+      },
+      ...(input.followUpSave && sizedSave
+        ? [
+            {
+              id: sizedSave.pathId,
+              order: 2,
+              pathCode: PATH_CODE.ON_HIT,
+              groupType: PATH_GROUP_TYPE.SINGLE,
+              originKind: 'SOURCE' as const,
+              selectionKind: 'FIXED' as const,
+              restrictions: {
+                id: `${sizedSave.pathId}__restrictions`,
+                groups: [
+                  {
+                    id: `${sizedSave.pathId}__group`,
+                    order: 0,
+                    contexts: [
+                      {
+                        id: `${sizedSave.pathId}__target`,
+                        order: 0,
+                        subject: 'CREATURE' as const,
+                        authoringModeKind: AUTHORING_MODE_KIND.ALL,
+                        conditions: [
+                          {
+                            id: `${sizedSave.pathId}__size`,
+                            order: 0,
+                            kind: 'PREDICATE' as const,
+                            constraint: 'INCLUDE' as const,
+                            predicateCode: 'CREATURE_SIZE' as const,
+                            authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+                            sizes: [...sizedSave.sizes]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              results: [
+                {
+                  id: `${sizedSave.pathId}__result`,
+                  order: 1,
+                  resultKind: 'SINGLE' as const,
+                  outcomes: [input.followUpSave]
+                }
+              ]
+            }
+          ]
+        : [])
     ]
   }
 }
@@ -1365,287 +1458,6 @@ export function grantedLanguageProficiency(
     languageIds: languageCodes.map(languageId).sort(),
     order
   }
-}
-
-interface LegendaryActionOptionTemplate {
-  label: string
-  description: string
-  order?: number
-}
-
-const dragonLegendaryActionOptions: LegendaryActionOptionTemplate[] = [
-  {
-    label: 'Detect',
-    description: 'The dragon makes a Wisdom (Perception) check.'
-  },
-  {
-    label: 'Tail Attack',
-    description: 'The dragon makes a tail attack.'
-  },
-  {
-    label: 'Wing Attack (Costs 2 Actions)',
-    description:
-      'The dragon beats its wings. Nearby creatures risk bludgeoning damage and being knocked prone, then the dragon can fly up to half its flying speed.'
-  }
-]
-
-const dragonWingAttackDescriptionsByCreatureLabel: Record<string, string> = {
-  'Adult Black Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 19 Dexterity saving throw or take 13 (2d6 + 6) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Blue Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 20 Dexterity saving throw or take 14 (2d6 + 7) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Brass Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 19 Dexterity saving throw or take 13 (2d6 + 6) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Bronze Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 20 Dexterity saving throw or take 14 (2d6 + 7) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Copper Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 19 Dexterity saving throw or take 13 (2d6 + 6) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Gold Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 22 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Green Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 19 Dexterity saving throw or take 13 (2d6 + 6) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Red Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 22 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult Silver Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 21 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Adult White Dragon':
-    'The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 19 Dexterity saving throw or take 13 (2d6 + 6) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Black Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 23 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Blue Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 24 Dexterity saving throw or take 16 (2d6 + 9) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Brass Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 22 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Bronze Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 24 Dexterity saving throw or take 16 (2d6 + 9) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Copper Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 23 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Gold Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 25 Dexterity saving throw or take 17 (2d6 + 10) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Green Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 23 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Red Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 25 Dexterity saving throw or take 17 (2d6 + 10) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient Silver Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 25 Dexterity saving throw or take 17 (2d6 + 10) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.',
-  'Ancient White Dragon':
-    'The dragon beats its wings. Each creature within 15 feet of the dragon must succeed on a DC 22 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.'
-}
-
-const legendaryActionOptionsByCreatureLabel: Record<string, LegendaryActionOptionTemplate[]> = {
-  Androsphinx: [
-    {
-      label: 'Claw Attack',
-      description: 'The sphinx makes one claw attack.'
-    },
-    {
-      label: 'Teleport (Costs 2 Actions)',
-      description:
-        'The sphinx magically teleports, along with any equipment it is wearing or carrying, up to 120 feet to an unoccupied space it can see.'
-    },
-    {
-      label: 'Cast a Spell (Costs 3 Actions)',
-      description:
-        'The sphinx casts a spell from its list of prepared spells, using a spell slot as normal.'
-    }
-  ],
-  Gynosphinx: [
-    {
-      label: 'Claw Attack',
-      description: 'The sphinx makes one claw attack.'
-    },
-    {
-      label: 'Teleport (Costs 2 Actions)',
-      description:
-        'The sphinx magically teleports, along with any equipment it is wearing or carrying, up to 120 feet to an unoccupied space it can see.'
-    },
-    {
-      label: 'Cast a Spell (Costs 3 Actions)',
-      description:
-        'The sphinx casts a spell from its list of prepared spells, using a spell slot as normal.'
-    }
-  ],
-  Lich: [
-    {
-      label: 'Cantrip',
-      description: 'The lich casts a cantrip.'
-    },
-    {
-      label: 'Paralyzing Touch (Costs 2 Actions)',
-      description: 'The lich uses its Paralyzing Touch.'
-    },
-    {
-      label: 'Frightening Gaze (Costs 2 Actions)',
-      description:
-        "The lich fixes its gaze on one creature it can see within 10 feet of it. The target must succeed on a DC 18 Wisdom saving throw against this magic or become frightened for 1 minute. The frightened target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. If a target's saving throw is successful or the effect ends for it, the target is immune to the lich's gaze for the next 24 hours."
-    },
-    {
-      label: 'Disrupt Life (Costs 3 Actions)',
-      description:
-        'Each non-undead creature within 20 feet of the lich must make a DC 18 Constitution saving throw against this magic, taking 21 (6d6) necrotic damage on a failed save, or half as much damage on a successful one.'
-    }
-  ],
-  'Mummy Lord': [
-    {
-      label: 'Attack',
-      description:
-        'The mummy lord makes one attack with its rotting fist or uses its Dreadful Glare.'
-    },
-    {
-      label: 'Blinding Dust',
-      description:
-        "Blinding dust and sand swirls magically around the mummy lord. Each creature within 5 feet of the mummy lord must succeed on a DC 16 Constitution saving throw or be blinded until the end of the creature's next turn."
-    },
-    {
-      label: 'Blasphemous Word (Costs 2 Actions)',
-      description:
-        "The mummy lord utters a blasphemous word. Each non-undead creature within 10 feet of the mummy lord that can hear the magical utterance must succeed on a DC 16 Constitution saving throw or be stunned until the end of the mummy lord's next turn."
-    },
-    {
-      label: 'Channel Negative Energy (Costs 2 Actions)',
-      description:
-        "The mummy lord magically unleashes negative energy. Creatures within 60 feet of the mummy lord, including ones behind barriers and around corners, can't regain hit points until the end of the mummy lord's next turn."
-    },
-    {
-      label: 'Whirlwind of Sand (Costs 2 Actions)',
-      description:
-        'The mummy lord magically transforms into a whirlwind of sand, moves up to 60 feet, and reverts to its normal form.'
-    }
-  ],
-  Unicorn: [
-    {
-      label: 'Hooves',
-      description: 'The unicorn makes one attack with its hooves.'
-    },
-    {
-      label: 'Shimmering Shield (Costs 2 Actions)',
-      description:
-        "The unicorn creates a shimmering, magical field around itself or another creature it can see within 60 feet of it. The target gains a +2 bonus to AC until the end of the unicorn's next turn."
-    },
-    {
-      label: 'Heal Self (Costs 3 Actions)',
-      description: 'The unicorn magically regains 11 (2d8 + 2) hit points.'
-    }
-  ],
-  Vampire: [
-    {
-      label: 'Move',
-      description: 'The vampire moves up to its speed without provoking opportunity attacks.'
-    },
-    {
-      label: 'Unarmed Strike',
-      description: 'The vampire makes one unarmed strike.'
-    },
-    {
-      label: 'Bite (Costs 2 Actions)',
-      description: 'The vampire makes one bite attack.'
-    }
-  ]
-}
-
-export function normalizeLegendaryActionOptions<TCreature extends CreatureAuthored>(
-  creature: TCreature
-): TCreature {
-  if (!creature.features.some(isLegendaryActionFeature)) {
-    return creature
-  }
-
-  let changed = false
-  const features = creature.features.map((feature) => {
-    if (!isLegendaryActionFeature(feature) || feature.options?.length) {
-      return feature
-    }
-
-    const optionTemplates = getLegendaryActionOptionTemplates(creature.label)
-
-    if (!optionTemplates.length) {
-      return feature
-    }
-
-    changed = true
-    return buildLegendaryActionFeatureWithOptions(feature, optionTemplates)
-  })
-
-  return changed ? { ...creature, features } : creature
-}
-
-function isLegendaryActionFeature(feature: FeatureAuthored): boolean {
-  return feature.label.toLowerCase() === 'legendary actions'
-}
-
-function getLegendaryActionOptionTemplates(creatureLabel: string): LegendaryActionOptionTemplate[] {
-  if (creatureLabel.endsWith('Dragon')) {
-    const wingAttackDescription = dragonWingAttackDescriptionsByCreatureLabel[creatureLabel]
-
-    return wingAttackDescription
-      ? dragonLegendaryActionOptions.map((template) =>
-          template.label === 'Wing Attack (Costs 2 Actions)'
-            ? { ...template, description: wingAttackDescription }
-            : template
-        )
-      : dragonLegendaryActionOptions
-  }
-
-  return legendaryActionOptionsByCreatureLabel[creatureLabel] ?? []
-}
-
-function buildLegendaryActionFeatureWithOptions(
-  feature: FeatureAuthored,
-  optionTemplates: LegendaryActionOptionTemplate[]
-): FeatureAuthored {
-  const effectsByOrder = new Map<number, NonNullable<FeatureAuthored['effects']>>()
-
-  for (const effect of feature.effects ?? []) {
-    effectsByOrder.set(effect.order, [...(effectsByOrder.get(effect.order) ?? []), effect])
-  }
-
-  const featureWithoutEffects = { ...feature }
-  delete featureWithoutEffects.effects
-
-  return {
-    ...featureWithoutEffects,
-    description: getLegendaryActionIntro(feature.description, optionTemplates),
-    options: optionTemplates.map((template, index) => {
-      const order = template.order ?? index + 1
-      const optionEffects = effectsByOrder.get(order)
-
-      return {
-        id: legendaryActionOptionId(feature.id, order),
-        label: template.label,
-        description: template.description,
-        order,
-        ...(optionEffects?.length ? { effects: optionEffects } : {})
-      }
-    })
-  }
-}
-
-function getLegendaryActionIntro(
-  description: string,
-  optionTemplates: LegendaryActionOptionTemplate[]
-): string {
-  const plainText = description
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^Legendary Actions\.\s*/, '')
-  const firstOptionIndex = optionTemplates
-    .map((template) => plainText.indexOf(`${template.label}.`))
-    .filter((index) => index > 0)
-    .sort((left, right) => left - right)[0]
-
-  return firstOptionIndex ? plainText.slice(0, firstOptionIndex).trim() : plainText
-}
-
-function legendaryActionOptionId(featureId: string, order: number): string {
-  const parts = featureId.split('-')
-  const creatureIndex = Number.parseInt(parts[4]?.slice(0, 4) ?? '', 16)
-
-  if (parts.length !== 5 || parts[3] !== '0070' || Number.isNaN(creatureIndex)) {
-    throw new Error(`Cannot derive legendary action option ID from feature ID "${featureId}".`)
-  }
-
-  return localId(5, creatureIndex, 200 + order)
 }
 
 export {

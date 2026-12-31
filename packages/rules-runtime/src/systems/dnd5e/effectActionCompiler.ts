@@ -1973,7 +1973,7 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
         input.facts,
         input.selectedPath,
         compiledOutcomeIdentity(primaryDamageEntry),
-        false
+        'optionalRider' in primaryDamageEntry && primaryDamageEntry.optionalRider !== undefined
       )
       return diceGraphDefinition({
         action: input.action,

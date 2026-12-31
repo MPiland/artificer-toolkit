@@ -989,8 +989,12 @@ only what the record authors: each action Effect of a Feature with `charges` car
 Effect without one spends nothing. So one use is one Effect: alternatives of one Feature (a dragon's two Breath
 Weapons) each spend from the shared charge, and an option that runs another action states its cost on the
 `actionReference` instead. `auditCreatureLimitedUses` (`packages/source-data/src/srd/audit.ts`) fails any charged
-Feature with an action Effect, its own or an option's, that does not spend that charge; it holds no exception
-list. A Feature with charges and no action Effect (Legendary Resistance, Relentless, a description-only option)
+Feature with an action Effect, its own or an option's, that does not spend that charge, and any option of a
+charged Feature that neither names an `actionReference` nor has an action Effect spending that charge (RULES-7);
+it holds no exception list. An option the GM runs from its book text (a dragon's Detect, the Mummy Lord's
+Blinding Dust) is a free action whose one outcome is a GM ruling carrying that text, built by
+`legendaryRulingOption` (`packages/source-data/src/srd/creatures/shared.ts`), so the window offers it and taking
+it spends its cost. A Feature with charges and no action Effect and no options (Legendary Resistance, Relentless)
 is spent by its own mechanism or by the GM. What gives a use back is the charge's reset: a Recharge Feature keeps
 a `MANUAL` charge and names its Recharge lifecycle definition, so the turn-start roll restores it; a printed
 N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's
@@ -1242,6 +1246,17 @@ and `afterCurrentHitPoints === 0` (`reducedToZeroGateHolds`), so resistance that
 Gate evidence is checked against the hit points the graph's facts were taken at (`startingHitPoints`), not those left by
 earlier applications. A gate naming no earlier damage group of the path is refused at compile time. Adding the input
 changed every gated v2 graph's checksum once.
+
+**A follow-up save on its own hit path (current, RULES-7).** The one immediate follow-up save of a hit either ends the
+result block that holds the hit's other outcomes, or is the sole outcome of its own result block, on any `ON_HIT` path
+of the same Effect and wherever that path is authored (`immediateFollowUpSaveEntries` in `effectActionNestedSave.ts`).
+The second shape lets the save's path carry its own `restrictions`: "if the target is Medium or smaller, it must
+succeed on a saving throw" is a second `ON_HIT` path restricted by `CREATURE_SIZE`, holding only the save (the
+Gladiator's Shield Bash, the Gibbering Mouther's Bites). Each path's restrictions are read on their own
+(`entryOwed`): a withheld save is not rolled and its bands apply nothing, while the damage is dealt, and a withheld
+damage path leaves the save. The owed damage and rulings are applied first, then the save. An Effect with two
+follow-up saves on a hit is still refused, and a hit point maximum reduction in a save band reads the damage of the
+save's own result block only.
 
 A proposal the gate holds back stays an authorized application candidate in the trace, so the Character receipt's coverage
 rule excuses it (current, RULES-3): `heldBackByReducedToZeroGate` in `packages/schema/src/shared/ruleExecutionMechanics.ts` asks
@@ -3976,7 +3991,9 @@ a rider and the way it is paid: a slot level (`SPELL_SLOT`) or a resource pool a
 `chargeId` and holds `cost`). Each option also carries `riderLabel`, the name of the Feature, option or feat that grants the rider, which
 `collectOnHitRiders` takes from its owner when the rider is collected (nothing is authored for it), so the decision drawer can tell two on-hit
 options apart and title them by name and cost. The use option id hashes the hit, the way of paying and that label, so a changed pool, cost or
-label is stale. A rider that calls a follow-up save (Stunning Strike) joins the hit's result block like a Feature-scoped rider; a derived-DC
+label is stale. A rider that calls a follow-up save (Stunning Strike) joins the hit's result block like a Feature-scoped rider, and when
+the attack's own hit calls a follow-up save (the Assassin's poisoned Shortsword with Sneak Attack, RULES-7) every rider joins that block
+ahead of the save, which stays the hit's last outcome, so the riders' damage is dealt and doubled on a critical hit before the save is rolled; a derived-DC
 save is supported there, with the DC a FACT bound from the holder. Answering rebuilds the OUTCOME under the chosen binding (`onHitOutcomeBinding`); the slot
 spend (or, for a pool, the `resourceConsumption` that `spendCharacterResource` also builds for an action's own
 `resourceUse`) rides in the attack's own character-mechanics batch with a spell-less receipt (`spellId` and `candidateId`
@@ -4031,7 +4048,7 @@ rule (`choosesUnaffected`, no cap). Whether the spared creatures are ones the ca
 conditions) that gates whether its result is owed. The compiler copies it onto each entry. Two stages settle it:
 `buildCharacterActionRuleFacts` resolves the weapon checks (`EQUIPMENT` contexts: `EQUIPMENT_PROPERTY`, item
 identity, through the same `dnd5eActionRequirementsMet` the Rage restrictions use) against the attacking item and
-leaves only circumstance checks, `ATTACK_ROLL_MODE`, `ENEMY_NEAR_TARGET`, `MOVED_TOWARD_TARGET`, `BOUND_BY_EFFECT` and (against a `CREATURE` context) `CREATURE_TYPE` and `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`reduceEffectRestrictions`, `systems/dnd5e/attackRestrictions`); an entry
+leaves only circumstance checks, `ATTACK_ROLL_MODE`, `ENEMY_NEAR_TARGET`, `MOVED_TOWARD_TARGET`, `BOUND_BY_EFFECT` and (against a `CREATURE` context) `CREATURE_TYPE`, `CREATURE_SIZE` and `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`reduceEffectRestrictions`, `systems/dnd5e/attackRestrictions`); an entry
 that can never be owed is dropped, one whose group has nothing left to decide is unrestricted. The attack's roll
 mode is known only after the d20, so `specializeDnd5eEffectActionOutcomeBody` filters the remaining
 restricted groups then (`attackRestrictionsMet`). It reads the mode the TEST d20 was settled in (D124): the
@@ -4040,7 +4057,10 @@ the mode the rules derived from roll contributors. A hand-rolled advantage unloc
 derived advantage forgoes it, and a sight-governed d20 (D100) settles in the true mode, so the check follows that.
 A `CREATURE_TYPE` check reads the target's creature type from `dnd5e.target-creature-type`, which the attack
 TEST binds from the target's derived facts (a `CREATURE` context is `authoringModeKind: ALL` or `SELECTED` over
-`creatureTypeIds`). A `TARGET_BELOW_MAXIMUM_HIT_POINTS` check (also a `CREATURE` context) reads
+`creatureTypeIds`). A `CREATURE_SIZE` check (RULES-7) reads the target's System size code from `dnd5e.target-size`
+the same way, over the selected `sizes`, included or excluded. The size is `targetDerivedFacts.size`, which
+`buildMovementTarget` sets through `encounterActorEffectiveSize` (a Creature's snapshot size, a Character's
+effective size from its facts); a target with no size matches no selected size. A `TARGET_BELOW_MAXIMUM_HIT_POINTS` check (also a `CREATURE` context) reads
 `dnd5e.target-below-maximum-hit-points`, which the attack TEST binds when the target's current hit points are
 below its maximum (Colossus Slayer). The sealed OUTCOME template checksum hashes the authored groups, restricted or not,
 so it is the same whichever the roll owes; the published graph is what differs. Only `EQUIPMENT`- and `CREATURE`-context
@@ -4191,6 +4211,15 @@ the compiler from the authored data, never by a named feature:
   rolls in its minute), `recurringResult` (an authored recurring heal or damage, an attached object's damage) or
   `recurrenceDeferred` (the composed heal of a held grant). A repeated end-of-turn save is a lasting plan and
   takes the +1. A plan counted at `START_OF_TURN` needs none: its first count is its anchor's next turn.
+
+A zone's timed condition follows the same rule through the same predicate (`countsFromNextOwnTurnEnd`, current,
+RULES-7): `planSpatialHeldCondition` takes the `currentActorId` of the commit that applies the condition, so a
+creature that walks into the area on its own turn, or that an action catches in the area on its own turn, holds
+`holderTurns + 1`. A turn-boundary commit passes null: a start-of-turn condition has that whole turn ahead of its
+first count, and an end-of-turn one is planned after the turn's effects are counted. A zone condition authored for
+the turn (`durationKind: 'TURN'`) compiles `heldCondition.includesCurrentTurn` and takes no extra turn. A condition
+its holder repeats a save against keeps the count of that save. A placement stored before the flag existed carries
+none, so it is counted as a lasting duration.
 
 A Legendary turn window opens after the ending turn's effects and grants are counted (`persistEncounterTurnCommit`
 runs the turn effects and grant ticks before `persistEncounterTurnResources`), so an option's effects are planned
