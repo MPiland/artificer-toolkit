@@ -123,9 +123,8 @@ export const whiteDragonWyrmling: CreatureAuthored = {
     },
     {
       id: S.featureId(292, 2),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(292, 2)),
+      charges: S.rechargeFeatureCharge(S.featureId(292, 2), 5),
       label: 'Cold Breath (Recharge 5-6)',
       description:
         'The dragon exhales an icy blast of hail in a 15-foot cone. Each creature in that area must make a DC 12 Constitution saving throw, taking 22 (5d8) cold damage on a failed save, or half as much damage on a successful one.',
@@ -135,7 +134,7 @@ export const whiteDragonWyrmling: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(292, 2)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(292, 2)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(292, 7),

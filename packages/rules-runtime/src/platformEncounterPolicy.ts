@@ -8,6 +8,7 @@ import type { AttackProfileCapabilityAdapter } from './attackProfileCapability.j
 import type { ContestCheckCapabilityAdapter } from './contestCheckCapability.js'
 import type { D20TestDefinitionCapabilityAdapter } from './d20TestDefinitionCapability.js'
 import type { EncounterFeatureActionCapabilityAdapter } from './encounterFeatureActionCapabilityDiscovery.js'
+import type { RechargeRollAdapter } from './encounterRechargeLifecycle.js'
 import type { ExecutionOutcomeCapabilityAdapter } from './executionOutcomeCapability.js'
 import type { InitiativeFactAdapter } from './initiativeFactAdapter.js'
 import type { LegendaryActionEligibilityAdapter } from './legendaryActionEligibilityService.js'
@@ -29,6 +30,7 @@ import {
   installedModifierScopes,
   installedMovementReactionEligibilities,
   installedOptionalCombatPolicies,
+  installedRechargeRolls,
   installedSceneGridPolicies
 } from './systems/installedGameSystems/encounter.js'
 
@@ -51,6 +53,7 @@ export interface GameSystemEncounterTier {
   readonly modifierScope?: ModifierScopeCapabilityAdapter
   readonly movementReactionEligibility?: MovementReactionEligibilityAdapter
   readonly optionalCombatPolicy?: OptionalCombatPolicyCapabilityAdapter
+  readonly rechargeRoll?: RechargeRollAdapter
   readonly sceneGridPolicy?: EncounterSceneGridPolicyAdapter
 }
 
@@ -112,6 +115,12 @@ export const movementReactionEligibilityCapabilityRegistry =
   /* @__PURE__ */ createSystemCapabilityRegistry<MovementReactionEligibilityAdapter>(
     'movement-reaction',
     installedMovementReactionEligibilities
+  )
+
+export const rechargeRollCapabilityRegistry =
+  /* @__PURE__ */ createSystemCapabilityRegistry<RechargeRollAdapter>(
+    'recharge-roll',
+    installedRechargeRolls
   )
 
 /** A System's Scene-grid policy is optional: without one an Encounter plays on its Scene's grid. */

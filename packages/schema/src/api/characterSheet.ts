@@ -1,6 +1,7 @@
 import { z, lazySchema } from '../zod.js'
 import { validateCharacterHitDiceRollEvidence } from '@artificer-toolkit/shared/character/sheetRest'
 import { authoredLengthSchema } from '../shared/authoredLimits.js'
+import { offTurnChargeResetKindSchema } from '../shared/enums.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { diceExpressionDtoSchema } from '../shared/dice.js'
 
@@ -471,7 +472,7 @@ export const characterResourceRecoveryAmountDtoSchema = lazySchema(() =>
 
 export const characterResourceRecoveryDtoSchema = lazySchema(() =>
   z.object({
-    trigger: z.enum(['SHORT_REST', 'LONG_REST', 'DAWN', 'DUSK', 'DAILY', 'MANUAL']),
+    trigger: offTurnChargeResetKindSchema,
     amount: characterResourceRecoveryAmountDtoSchema
   })
 )

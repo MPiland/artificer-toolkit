@@ -41,10 +41,7 @@ import {
   DND5E_TARGET_STATE_CHECKSUM_FACT_KEY,
   DND5E_TEST_DAMAGE_PROPOSAL_OPERATION_KEY
 } from '@artificer-toolkit/rules-runtime/systems/dnd5e/effectActionContracts'
-import {
-  createDnd5eRechargeDefinition,
-  createDnd5eRechargeLifecycleDefinition
-} from '@artificer-toolkit/rules-runtime/systems/dnd5e/encounterLifecyclePolicy'
+import { createDnd5eRechargeDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/encounterLifecyclePolicy'
 import { fixture } from './characters'
 import { equipAllCharacterItems, setupCharacterRun } from './encounterCharacter'
 import {
@@ -109,8 +106,7 @@ export async function turnActiveEffectFixture(
     }
   })
   const initiative = createEncounterInitiativeDefinitions([{ procedure, cadence: 'EACH_ROUND' }])
-  const recharge = createDnd5eRechargeDefinition(5)
-  const lifecycle = createDnd5eRechargeLifecycleDefinition(5)
+  const recharge = createDnd5eRechargeDefinition()
   await base.t.mutation(internal.content.import.importDefinitions, {
     contentSourceId: SRD_CONTENT_SOURCE.id,
     definitions: [
@@ -122,14 +118,6 @@ export async function turnActiveEffectFixture(
         description: 'Turn Recharge',
         document: recharge.definition,
         checksum: recharge.checksum
-      },
-      {
-        id: lifecycle.id,
-        definitionFamilyKey: 'dnd5e-encounter-lifecycle',
-        label: 'Turn Recharge lifecycle',
-        description: 'Turn Recharge lifecycle',
-        document: lifecycle,
-        checksum: checksumRuleDocument(lifecycle)
       }
     ]
   })
@@ -142,8 +130,15 @@ export async function turnActiveEffectFixture(
         document: {
           ...automaticChargedCreature,
           features: automaticChargedCreature.features?.map((feature) =>
-            feature.id === automaticChargedBiteFeatureId
-              ? { ...feature, ruleDefinitionIds: [lifecycle.id] }
+            feature.id === automaticChargedBiteFeatureId && feature.charges
+              ? {
+                  ...feature,
+                  charges: {
+                    ...feature.charges,
+                    resetKind: 'RECHARGE_ROLL' as const,
+                    rechargeMinimumRoll: 5
+                  }
+                }
               : feature
           )
         }

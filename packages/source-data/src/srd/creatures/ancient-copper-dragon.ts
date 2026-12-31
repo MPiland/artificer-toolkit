@@ -294,9 +294,8 @@ export const ancientCopperDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(18, 7),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(18, 7)),
+      charges: S.rechargeFeatureCharge(S.featureId(18, 7), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         "The dragon uses one of the following breath weapons. Acid Breath. The dragon exhales acid in an 90-foot line that is 10 feet wide. Each creature in that line must make a DC 22 Dexterity saving throw, taking 63 (14d8) acid damage on a failed save, or half as much damage on a successful one. Slowing Breath. The dragon exhales gas in a 90-foot cone. Each creature in that area must succeed on a DC 22 Constitution saving throw. On a failed save, the creature can't use reactions, its speed is halved, and it can't make more than one attack on its turn. In addition, the creature can use either an action or a bonus action on its turn, but not both. These effects last for 1 minute. The creature can repeat the saving throw at the end of each of its turns, ending the effect on itself with a successful save.",
@@ -306,7 +305,7 @@ export const ancientCopperDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(18, 7)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(18, 7)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(5710, 31),
@@ -379,7 +378,7 @@ export const ancientCopperDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(18, 7)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(18, 7)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(5710, 36),
@@ -633,7 +632,6 @@ export const ancientCopperDragon: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -643,7 +641,7 @@ export const ancientCopperDragon: CreatureAuthored = {
         id: S.legendaryActionId(5710, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 11

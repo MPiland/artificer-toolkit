@@ -143,9 +143,8 @@ export const youngBrassDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(303, 4),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(303, 4)),
+      charges: S.rechargeFeatureCharge(S.featureId(303, 4), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         'The dragon uses one of the following breath weapons. Fire Breath. The dragon exhales fire in a 40-foot line that is 5 feet wide. Each creature in that line must make a DC 14 Dexterity saving throw, taking 42 (12d6) fire damage on a failed save, or half as much damage on a successful one. Sleep Breath. The dragon exhales sleep gas in a 30-foot cone. Each creature in that area must succeed on a DC 14 Constitution saving throw or fall unconscious for 5 minutes. This effect ends for a creature if the creature takes damage or someone uses an action to wake it.',
@@ -155,7 +154,7 @@ export const youngBrassDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(303, 4)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(303, 4)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(303, 13),
@@ -228,7 +227,7 @@ export const youngBrassDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(303, 4)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(303, 4)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(303, 18),

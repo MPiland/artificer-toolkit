@@ -321,9 +321,8 @@ export const adultWhiteDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(12, 8),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(12, 8)),
+      charges: S.rechargeFeatureCharge(S.featureId(12, 8), 5),
       label: 'Cold Breath (Recharge 5-6)',
       description:
         'The dragon exhales an icy blast in a 60-foot cone. Each creature in that area must make a DC 19 Constitution saving throw, taking 54 (12d8) cold damage on a failed save, or half as much damage on a successful one.',
@@ -333,7 +332,7 @@ export const adultWhiteDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(12, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(12, 8)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(12, 30),
@@ -484,7 +483,6 @@ export const adultWhiteDragon: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -494,7 +492,7 @@ export const adultWhiteDragon: CreatureAuthored = {
         id: S.legendaryActionId(12, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 9

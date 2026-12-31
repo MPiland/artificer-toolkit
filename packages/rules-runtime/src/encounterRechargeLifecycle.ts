@@ -1,7 +1,6 @@
 import type { EncounterActorRuleOutput } from '@artificer-toolkit/schema/api/encounterActorRules'
 import { ruleGraphDefinitionDtoSchema } from '@artificer-toolkit/schema/api/rulesRuntime'
 import { featureDtoSchema, type FeatureDto } from '@artificer-toolkit/schema/features/feature'
-import { dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import type { ReusableDefinitionCurrentDto } from '@artificer-toolkit/schema/shared/reusableDefinitions'
 import { serverPublishedRuleDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import type {
@@ -17,6 +16,7 @@ import type { EncounterEvidenceMode } from './encounterEvidenceMode.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import { findEncounterFeatureResource } from './encounterActorRuleOutput.js'
 import { EncounterConflictError, EncounterValidationError } from './encounterErrors.js'
+import { rechargeRollCapabilityRegistry } from './platformEncounterPolicy.js'
 
 type EncounterRechargeActor = Pick<EncounterRunActorState, 'id' | 'kind'> & {
   snapshot: unknown
@@ -28,16 +28,23 @@ export type EncounterRechargeCandidate = {
   featureVersionChecksum: string
   policy: {
     gameSystemId: string
-    definitionId: string
-    definitionVersion: number
-    definitionChecksum: string
     graphDefinitionId: string
     graphDefinitionVersion: number
     graphDefinitionChecksum: string
     rechargedOutput: string
+    /** The lowest d6 roll that restores the uses, from the Feature's charge. */
+    minimumRoll: number
   }
   beforeUsed: number
   maximum: number
+}
+
+/** A System's recharge roll: its one d6 graph, which reads the charge's lowest restoring roll. */
+export interface RechargeRollAdapter {
+  gameSystemId: string
+  graphDefinitionId: string
+  rechargedOutput: string
+  minimumRollFactKey: string
 }
 
 type EncounterRechargeExecution =
@@ -79,57 +86,24 @@ function snapshotCreature(actor: EncounterRechargeActor): {
 
 function requireCurrentIntegrity(current: ReusableDefinitionCurrentDto): void {
   if (checksumRuleDocument(current.document) !== current.checksum)
-    throw new EncounterConflictError('Encounter lifecycle definition checksum is invalid.')
+    throw new EncounterConflictError('Recharge graph definition checksum is invalid.')
 }
 
-async function resolveCandidatePolicy(input: {
+async function resolveCandidate(input: {
   definitions: CurrentReusableDefinitionSource
   actor: EncounterRechargeActor
   snapshotSystemId: string
   feature: FeatureDto
   resource: NonNullable<ReturnType<typeof findEncounterFeatureResource>>
 }): Promise<EncounterRechargeCandidate | null> {
-  if (!input.feature.ruleDefinitionIds?.length) return null
-  const matching: EncounterRechargeCandidate['policy'][] = []
-  for (const definitionId of input.feature.ruleDefinitionIds) {
-    const current = await input.definitions.requireCurrent(definitionId)
-    requireCurrentIntegrity(current)
-    if (current.id !== definitionId || current.gameSystemId !== input.snapshotSystemId) {
-      throw new EncounterConflictError('Encounter lifecycle definition System identity is stale.')
-    }
-    const parsed = dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.safeParse(
-      current.document
-    )
-    if (!parsed.success || parsed.data.kind !== 'RECHARGE') continue
-    const document = parsed.data
-    const graph = await input.definitions.requireCurrent(document.rechargeGraph.definitionId)
-    requireCurrentIntegrity(graph)
-    if (
-      graph.id !== document.rechargeGraph.definitionId ||
-      graph.gameSystemId !== input.snapshotSystemId ||
-      graph.version !== document.rechargeGraph.definitionVersion ||
-      graph.checksum !== document.rechargeGraph.definitionChecksum
-    ) {
-      throw new EncounterConflictError('Recharge graph pin is stale.')
-    }
-    const graphDocument = ruleGraphDefinitionDtoSchema.safeParse(graph.document)
-    if (!graphDocument.success) {
-      throw new EncounterConflictError('Recharge graph definition is unavailable.')
-    }
-    matching.push({
-      definitionId: current.id,
-      gameSystemId: current.gameSystemId,
-      definitionVersion: current.version,
-      definitionChecksum: current.checksum,
-      graphDefinitionId: graph.id,
-      graphDefinitionVersion: graph.version,
-      graphDefinitionChecksum: graph.checksum,
-      rechargedOutput: document.rechargeGraph.rechargedOutput
-    })
-  }
-  if (matching.length === 0) return null
-  if (matching.length !== 1)
-    throw new EncounterValidationError('Feature has ambiguous recharge lifecycle bindings.')
+  const charge = input.feature.charges
+  if (
+    !charge ||
+    !('resetKind' in charge) ||
+    charge.resetKind !== 'RECHARGE_ROLL' ||
+    charge.rechargeMinimumRoll === undefined
+  )
+    return null
   if (
     input.resource.maximum === null ||
     input.resource.remaining === null ||
@@ -138,17 +112,34 @@ async function resolveCandidatePolicy(input: {
   ) {
     return null
   }
+  const adapter = rechargeRollCapabilityRegistry.require(input.snapshotSystemId)
+  const graph = await input.definitions.requireCurrent(adapter.graphDefinitionId)
+  requireCurrentIntegrity(graph)
+  if (
+    graph.id !== adapter.graphDefinitionId ||
+    graph.gameSystemId !== input.snapshotSystemId ||
+    !ruleGraphDefinitionDtoSchema.safeParse(graph.document).success
+  ) {
+    throw new EncounterConflictError('Recharge graph definition is unavailable.')
+  }
   return {
     actorId: input.actor.id,
     featureId: input.feature.id,
     featureVersionChecksum: checksumRuleDocument(input.feature),
-    policy: matching[0]!,
+    policy: {
+      gameSystemId: graph.gameSystemId,
+      graphDefinitionId: graph.id,
+      graphDefinitionVersion: graph.version,
+      graphDefinitionChecksum: graph.checksum,
+      rechargedOutput: adapter.rechargedOutput,
+      minimumRoll: charge.rechargeMinimumRoll
+    },
     beforeUsed: input.resource.used,
     maximum: input.resource.maximum
   }
 }
 
-/** Selects only exact Feature-bound recharge policies. */
+/** Selects the spent Features whose charge resets on a recharge roll. */
 export async function discoverEncounterRechargeCandidates(input: {
   /** Recharge is evaluated only for the actor entering START_OF_TURN. */
   actorId: string
@@ -169,7 +160,7 @@ export async function discoverEncounterRechargeCandidates(input: {
     )) {
       const resource = findEncounterFeatureResource(input.actorRules, actor.id, feature.id)
       if (!resource) continue
-      const candidate = await resolveCandidatePolicy({
+      const candidate = await resolveCandidate({
         definitions: input.definitions,
         actor,
         snapshotSystemId: snapshot.systemId,
@@ -219,7 +210,7 @@ function requireD6Request(continuation: ServerRuleExecutionContinuationDto) {
   }
 }
 
-/** Executes one pinned recharge graph. The Encounter turn coordinator owns persistence and CAS. */
+/** Executes the System's pinned recharge graph for one Feature. The Encounter turn coordinator owns persistence and CAS. */
 export async function executeEncounterRechargeCandidate(input: {
   candidate: EncounterRechargeCandidate
   occurrenceId: string
@@ -231,29 +222,12 @@ export async function executeEncounterRechargeCandidate(input: {
   rollD6?: () => number
 }): Promise<EncounterRechargeExecution | null> {
   if (input.mode === 'MANUAL') return null
-  const lifecycle = await input.definitions.requireCurrent(input.candidate.policy.definitionId)
-  requireCurrentIntegrity(lifecycle)
-  const lifecycleDocument = dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.safeParse(
-    lifecycle.document
-  )
+  const adapter = rechargeRollCapabilityRegistry.require(input.candidate.policy.gameSystemId)
   if (
-    !lifecycleDocument.success ||
-    lifecycleDocument.data.kind !== 'RECHARGE' ||
-    lifecycle.id !== input.candidate.policy.definitionId ||
-    lifecycle.gameSystemId !== input.candidate.policy.gameSystemId ||
-    lifecycle.version !== input.candidate.policy.definitionVersion ||
-    lifecycle.checksum !== input.candidate.policy.definitionChecksum ||
-    lifecycleDocument.data.boundary !== 'START_OF_TURN' ||
-    lifecycleDocument.data.recovery !== 'FULL' ||
-    lifecycleDocument.data.rechargeGraph.definitionId !==
-      input.candidate.policy.graphDefinitionId ||
-    lifecycleDocument.data.rechargeGraph.definitionVersion !==
-      input.candidate.policy.graphDefinitionVersion ||
-    lifecycleDocument.data.rechargeGraph.definitionChecksum !==
-      input.candidate.policy.graphDefinitionChecksum ||
-    lifecycleDocument.data.rechargeGraph.rechargedOutput !== input.candidate.policy.rechargedOutput
+    adapter.graphDefinitionId !== input.candidate.policy.graphDefinitionId ||
+    adapter.rechargedOutput !== input.candidate.policy.rechargedOutput
   ) {
-    throw new EncounterConflictError('Recharge lifecycle policy changed before execution.')
+    throw new EncounterConflictError('Recharge policy changed before execution.')
   }
   const current = await input.definitions.requireCurrent(input.candidate.policy.graphDefinitionId)
   requireCurrentIntegrity(current)
@@ -301,7 +275,11 @@ export async function executeEncounterRechargeCandidate(input: {
   if (input.rawDie !== undefined)
     throw new EncounterConflictError('Recharge has no pending evidence request.')
   const started = await input.runtime.executeResolved({
-    command: { definitionId: published.id, occurrenceId: input.occurrenceId, facts: {} },
+    command: {
+      definitionId: published.id,
+      occurrenceId: input.occurrenceId,
+      facts: { [adapter.minimumRollFactKey]: input.candidate.policy.minimumRoll }
+    },
     published
   })
   if (started.status === 'COMPLETE') {

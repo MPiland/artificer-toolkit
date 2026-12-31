@@ -200,9 +200,8 @@ export const clayGolem: CreatureAuthored = {
     },
     {
       id: S.featureId(64, 8),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(64, 8)),
+      charges: S.rechargeFeatureCharge(S.featureId(64, 8), 5),
       label: 'Haste (Recharge 5-6)',
       description:
         'Haste (Recharge 5-6). Until the end of its next turn, the golem magically gains a +2 bonus to its AC, has advantage on Dexterity saving throws, and can use its slam attack as a bonus action.',
@@ -212,7 +211,7 @@ export const clayGolem: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(64, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(64, 8)), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

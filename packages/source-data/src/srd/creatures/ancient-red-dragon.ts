@@ -299,9 +299,8 @@ export const ancientRedDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(21, 7),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(21, 7)),
+      charges: S.rechargeFeatureCharge(S.featureId(21, 7), 5),
       label: 'Fire Breath (Recharge 5-6)',
       description:
         'The dragon exhales fire in a 90-foot cone. Each creature in that area must make a DC 24 Dexterity saving throw, taking 91 (26d6) fire damage on a failed save, or half as much damage on a successful one.',
@@ -311,7 +310,7 @@ export const ancientRedDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(21, 7)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(21, 7)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(21, 30),
@@ -462,7 +461,6 @@ export const ancientRedDragon: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -472,7 +470,7 @@ export const ancientRedDragon: CreatureAuthored = {
         id: S.legendaryActionId(21, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 8

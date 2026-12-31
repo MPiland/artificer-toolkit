@@ -995,8 +995,10 @@ it holds no exception list. An option the GM runs from its book text (a dragon's
 Blinding Dust) is a free action whose one outcome is a GM ruling carrying that text, built by
 `legendaryRulingOption` (`packages/source-data/src/srd/creatures/shared.ts`), so the window offers it and taking
 it spends its cost. A Feature with charges and no action Effect and no options (Legendary Resistance, Relentless)
-is spent by its own mechanism or by the GM. What gives a use back is the charge's reset: a Recharge Feature keeps
-a `MANUAL` charge and names its Recharge lifecycle definition, so the turn-start roll restores it; a printed
+is spent by its own mechanism or by the GM. What gives a use back is the charge's reset (D245): a Recharge Feature's
+charge resets on `RECHARGE_ROLL` and states `rechargeMinimumRoll` (2 to 6), so the turn-start d6 restores it on
+that roll or higher; a pool that resets on `TURN_START` (a legendary action pool) is restored in full when its
+owner's turn starts; a printed
 N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's
 Creature long rest restores it; the GM restores anything else by hand. A Creature's X/day innate spell pool is a
 spell-grant charge authored `DAILY`. No Campaign clock reaches a Creature, so `planCreatureRest` gives every
@@ -4226,8 +4228,19 @@ path's damage proposal. The proposal carries the path that authorizes it (`autho
 for a nested save, the selected path for a direct one), and interpretation reduces the maximum by the
 damage the target took. SRD Succubus/Incubus Draining Kiss authors it on both save paths.
 
-**Legendary and Recharge.** Policy lives in `dnd5e-encounter-lifecycle` documents; usage state stays with
-Feature-owned charge identities. Recharge runs for the incoming actor in the shared turn occurrence.
+**Legendary and Recharge.** Legendary policy lives in `dnd5e-encounter-lifecycle` documents; usage state stays
+with Feature-owned charge identities. A Feature in the `LEGENDARY_ACTION` section is a legendary action pool:
+the section alone switches the window on, under the one lifecycle its System's eligibility adapter names
+(`legendaryActionLifecycleDefinitionId`), and the pool refills through its charge reset, not through the
+lifecycle. A recharge roll and a start-of-turn reset are charge reset kinds, not rule
+records (RULES-9, D245): no Feature names a rule to get them. Recharge runs for the incoming actor in the shared
+turn occurrence. `encounterRechargeLifecycle` offers a roll for each spent Feature charge of the entering
+Creature whose reset is `RECHARGE_ROLL`, and runs the System's one recharge graph
+(`rechargeRollCapabilityRegistry`; D&D: `createDnd5eRechargeDefinition`), which compares the d6 with the fact
+the charge's `rechargeMinimumRoll` supplies. A spent use stays spent until that roll restores it (D244).
+`encounterTurnStartChargeReset` stages a full restore of each spent charge whose reset is `TURN_START`, with no
+roll and no pinned definition. Both act on stat-block actors in an Encounter only: on a Character Sheet, and in
+a Manual Run, a use with either reset is restored by hand (the Sheet reads its recovery trigger as `MANUAL`).
 At each `END_OF_OTHER_ACTOR_TURN` boundary the occurrence freezes a UUID-sorted owner queue; each eligible
 owner gets at most one window, and the turn resumes after the queue is terminal
 (`encounterTurnLegendaryDiscovery`, `discoverTurnLegendaryWindows`). A Feature option may run another

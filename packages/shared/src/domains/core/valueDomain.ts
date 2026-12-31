@@ -1,6 +1,6 @@
 import type {
   ChargeLimitKind,
-  ChargeResetKind,
+  OffTurnChargeResetKind,
   DurationKind,
   RangeKind,
   ShapeKind,
@@ -792,7 +792,7 @@ export type ValueDomainOptionPayloadByDomain = {
   GRANTED_ACTION_OPTION: GrantedActionOption
 
   // Replace option for charge reset should use the actual enum/kind, not a random id
-  CHARGE_RESET: { resetKind: ChargeResetKind }
+  CHARGE_RESET: { resetKind: OffTurnChargeResetKind }
   CHARGE_LIMIT: { chargeLimitKind: ChargeLimitKind }
 
   // Replace option for duration/shape/range should use the actual enum/kind.

@@ -1,5 +1,6 @@
 import type {
   AttackDomainCode,
+  ChargeResetKind,
   EquipmentCategoryCode,
   LengthUnitCode,
   MeasurementUnitCode,
@@ -220,7 +221,7 @@ export interface CharacterRuleResource {
   /** Resolved maximum count at current level */
   maxCount: number
   maxCountCalculation: CharacterCalculation<number>
-  rechargeOn: 'SHORT_REST' | 'LONG_REST' | 'DAWN' | 'DUSK' | 'DAILY' | 'MANUAL'
+  rechargeOn: ChargeResetKind
   /** Which feature granted this resource */
   sourceFeatureId: string
 }

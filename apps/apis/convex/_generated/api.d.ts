@@ -2150,11 +2150,11 @@ export declare const api: {
                       kind: "COMPANION_FEATURE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
                 type: "RECOVER_SHEET_RESOURCE";
               }
@@ -3385,11 +3385,11 @@ export declare const api: {
                       kind: "DICE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
               }>;
               remaining: number;
@@ -5405,11 +5405,11 @@ export declare const api: {
                       kind: "DICE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
               }>;
               remaining: number;
@@ -5775,11 +5775,11 @@ export declare const api: {
                     kind: "DICE";
                   };
               trigger:
-                | "SHORT_REST"
-                | "LONG_REST"
+                | "DAILY"
                 | "DAWN"
                 | "DUSK"
-                | "DAILY"
+                | "LONG_REST"
+                | "SHORT_REST"
                 | "MANUAL";
             }>;
             remaining: number;
@@ -6041,11 +6041,11 @@ export declare const api: {
                       kind: "DICE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
               }>;
               remaining: number;
@@ -16412,11 +16412,11 @@ export declare const api: {
                       kind: "DICE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
               }>;
               remaining: number;
@@ -16782,11 +16782,11 @@ export declare const api: {
                     kind: "DICE";
                   };
               trigger:
-                | "SHORT_REST"
-                | "LONG_REST"
+                | "DAILY"
                 | "DAWN"
                 | "DUSK"
-                | "DAILY"
+                | "LONG_REST"
+                | "SHORT_REST"
                 | "MANUAL";
             }>;
             remaining: number;
@@ -17048,11 +17048,11 @@ export declare const api: {
                       kind: "DICE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
               }>;
               remaining: number;
@@ -18442,11 +18442,11 @@ export declare const api: {
                       kind: "DICE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
               }>;
               remaining: number;
@@ -19891,11 +19891,11 @@ export declare const api: {
                       kind: "COMPANION_FEATURE";
                     };
                 trigger:
-                  | "SHORT_REST"
-                  | "LONG_REST"
+                  | "DAILY"
                   | "DAWN"
                   | "DUSK"
-                  | "DAILY"
+                  | "LONG_REST"
+                  | "SHORT_REST"
                   | "MANUAL";
                 type: "RECOVER_SHEET_RESOURCE";
               }
@@ -20763,11 +20763,11 @@ export declare const api: {
                           kind: "DICE";
                         };
                     trigger:
-                      | "SHORT_REST"
-                      | "LONG_REST"
+                      | "DAILY"
                       | "DAWN"
                       | "DUSK"
-                      | "DAILY"
+                      | "LONG_REST"
+                      | "SHORT_REST"
                       | "MANUAL";
                   }>;
                   remaining: number;
@@ -22022,11 +22022,11 @@ export declare const api: {
                           kind: "DICE";
                         };
                     trigger:
-                      | "SHORT_REST"
-                      | "LONG_REST"
+                      | "DAILY"
                       | "DAWN"
                       | "DUSK"
-                      | "DAILY"
+                      | "LONG_REST"
+                      | "SHORT_REST"
                       | "MANUAL";
                   }>;
                   remaining: number;
@@ -22421,11 +22421,11 @@ export declare const api: {
                           kind: "DICE";
                         };
                     trigger:
-                      | "SHORT_REST"
-                      | "LONG_REST"
+                      | "DAILY"
                       | "DAWN"
                       | "DUSK"
-                      | "DAILY"
+                      | "LONG_REST"
+                      | "SHORT_REST"
                       | "MANUAL";
                   }>;
                   remaining: number;
@@ -22709,8 +22709,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -22726,20 +22724,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -52588,8 +52572,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -52605,20 +52587,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -82476,8 +82444,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -82493,20 +82459,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -112355,8 +112307,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -112372,20 +112322,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -142269,8 +142205,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -142286,20 +142220,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -172148,8 +172068,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -172165,20 +172083,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -202029,8 +201933,6 @@ export declare const api: {
                 id: string;
                 kind: "LEGENDARY_ACTION";
                 maximumActionsPerWindow: 1;
-                refreshStage: "START_OF_TURN";
-                resourceRecovery: "FULL";
                 schemaVersion: 1;
                 windowStage: "END_OF_OTHER_ACTOR_TURN";
               }
@@ -202046,20 +201948,6 @@ export declare const api: {
                 interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                 kind: "LEGENDARY_RESISTANCE";
                 replacement: "SAVE_SUCCESS";
-                schemaVersion: 1;
-              }
-            | {
-                boundary: "START_OF_TURN";
-                gameSystemId: string;
-                id: string;
-                kind: "RECHARGE";
-                rechargeGraph: {
-                  definitionChecksum: string;
-                  definitionId: string;
-                  definitionVersion: number;
-                  rechargedOutput: string;
-                };
-                recovery: "FULL";
                 schemaVersion: 1;
               }
             | {
@@ -231608,8 +231496,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -231625,20 +231511,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -261487,8 +261359,6 @@ export declare const api: {
                   id: string;
                   kind: "LEGENDARY_ACTION";
                   maximumActionsPerWindow: 1;
-                  refreshStage: "START_OF_TURN";
-                  resourceRecovery: "FULL";
                   schemaVersion: 1;
                   windowStage: "END_OF_OTHER_ACTOR_TURN";
                 }
@@ -261504,20 +261374,6 @@ export declare const api: {
                   interruptedStage: "AFTER_FAILED_SAVE_BEFORE_OUTCOME";
                   kind: "LEGENDARY_RESISTANCE";
                   replacement: "SAVE_SUCCESS";
-                  schemaVersion: 1;
-                }
-              | {
-                  boundary: "START_OF_TURN";
-                  gameSystemId: string;
-                  id: string;
-                  kind: "RECHARGE";
-                  rechargeGraph: {
-                    definitionChecksum: string;
-                    definitionId: string;
-                    definitionVersion: number;
-                    rechargedOutput: string;
-                  };
-                  recovery: "FULL";
                   schemaVersion: 1;
                 }
               | {
@@ -296241,7 +296097,9 @@ export declare const api: {
                         | "DUSK"
                         | "LONG_REST"
                         | "SHORT_REST"
-                        | "MANUAL";
+                        | "MANUAL"
+                        | "RECHARGE_ROLL"
+                        | "TURN_START";
                       used: number;
                     } | null;
                     rollDefinitions?: Array<{
@@ -298621,7 +298479,9 @@ export declare const api: {
                         | "DUSK"
                         | "LONG_REST"
                         | "SHORT_REST"
-                        | "MANUAL";
+                        | "MANUAL"
+                        | "RECHARGE_ROLL"
+                        | "TURN_START";
                       used: number;
                     } | null;
                     rollDefinitions?: Array<{
@@ -300236,7 +300096,9 @@ export declare const api: {
                     | "DUSK"
                     | "LONG_REST"
                     | "SHORT_REST"
-                    | "MANUAL";
+                    | "MANUAL"
+                    | "RECHARGE_ROLL"
+                    | "TURN_START";
                   used: number;
                 } | null;
                 rollDefinitions?: Array<{
@@ -300684,7 +300546,9 @@ export declare const api: {
                         | "DUSK"
                         | "LONG_REST"
                         | "SHORT_REST"
-                        | "MANUAL";
+                        | "MANUAL"
+                        | "RECHARGE_ROLL"
+                        | "TURN_START";
                       used: number;
                     } | null;
                     rollDefinitions?: Array<{
@@ -302011,7 +301875,9 @@ export declare const api: {
                   | "DUSK"
                   | "LONG_REST"
                   | "SHORT_REST"
-                  | "MANUAL";
+                  | "MANUAL"
+                  | "RECHARGE_ROLL"
+                  | "TURN_START";
                 used: number;
               } | null;
               rollDefinitions?: Array<{

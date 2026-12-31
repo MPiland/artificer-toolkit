@@ -26,9 +26,9 @@ import {
   withEncounterRuleUsageUsed
 } from '../encounterActorState.js'
 import {
-  applyStagedLegendaryActionRefreshes,
-  stageEncounterLegendaryActionRefreshes
-} from '../encounterLegendaryActionDiscovery.js'
+  applyStagedTurnStartChargeResets,
+  stageTurnStartChargeResets
+} from '../encounterTurnStartChargeReset.js'
 import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
 import { prepareEncounterActionMechanics } from '../encounterActionMechanicsPreparation.js'
 import { resolveEncounterActionSource } from '../encounterActionSources.js'
@@ -372,6 +372,20 @@ describe('Legendary Action choices offered at the end of a turn', () => {
     }
   })
 
+  it('opens the window for a pool in the Legendary Actions section alone, naming no rule record (D245)', async () => {
+    const { ruleDefinitionIds: _named, ...inSection } = legendaryActions
+    const pool = (actions: typeof srdLegendaryActions) =>
+      offered({
+        actors: [dragon({ creature: legendaryDragonWith(actions) }), wolfActor],
+        outgoingActorId: WOLF_ID
+      })
+
+    expect(inSection.section).toBe('LEGENDARY_ACTION')
+    expect((await pool(inSection)).map(({ ownerActorId }) => ownerActorId)).toEqual([DRAGON_ID])
+    // The same pool and options listed under Actions are not Legendary Actions.
+    expect(await pool({ ...inSection, section: 'ACTION' })).toEqual([])
+  })
+
   it('drops options that cost more than the pool has left', async () => {
     expect(
       await offered({ actors: [dragon({ used: 2 }), wolfActor], outgoingActorId: WOLF_ID })
@@ -572,20 +586,14 @@ describe('Legendary Action choices offered at the end of a turn', () => {
 })
 
 describe('Legendary Action pool refresh', () => {
-  async function stage(actorId: string, actors: readonly EncounterRunActorState[]) {
-    return stageEncounterLegendaryActionRefreshes({
-      actorId,
-      encounter: { gameSystemId: SRD_SYSTEM_ID, actors },
-      actorRules: srdActorRules(actors),
-      definitions: srdDefinitions
-    })
+  function stage(actorId: string, actors: readonly EncounterRunActorState[]) {
+    return stageTurnStartChargeResets({ actorId, actors, actorRules: srdActorRules(actors) })
   }
 
-  it('regains every spent Legendary Action at the start of the owner’s own turn', async () => {
+  it('regains every spent Legendary Action at the start of the owner’s own turn', () => {
     const spent = dragon({ used: 2 })
-    const lifecycle = await legendaryPin()
-    const plan = await stage(DRAGON_ID, [spent, wolfActor])
-    expect(plan.refreshes).toEqual([
+    const plan = stage(DRAGON_ID, [spent, wolfActor])
+    expect(plan.resets).toEqual([
       {
         ordinal: 0,
         actorId: DRAGON_ID,
@@ -599,44 +607,47 @@ describe('Legendary Action pool refresh', () => {
         }),
         ownerFeatureId: legendaryActions.id,
         chargeId: legendaryCharge?.id,
-        lifecycleDefinitionId: lifecycle.definitionId,
-        lifecycleDefinitionVersion: 1,
-        lifecycleDefinitionChecksum: lifecycle.definitionChecksum,
         beforeUsed: 2,
         afterUsed: 0
       }
     ])
-    if (!plan.refreshedActor) throw new Error('Expected the refreshed dragon.')
-    expect(featureChargeUsed(plan.refreshedActor, legendaryActions.id)).toBe(0)
+    if (!plan.resetActor) throw new Error('Expected the refreshed dragon.')
+    expect(featureChargeUsed(plan.resetActor, legendaryActions.id)).toBe(0)
 
-    const [applied] = await applyStagedLegendaryActionRefreshes({
-      encounter: { gameSystemId: SRD_SYSTEM_ID, actors: [spent, wolfActor] },
-      definitions: srdDefinitions,
-      refreshes: plan.refreshes
+    const [applied] = applyStagedTurnStartChargeResets({
+      actors: [spent, wolfActor],
+      resets: plan.resets
     })
-    expect(applied).toEqual(plan.refreshedActor)
+    expect(applied).toEqual(plan.resetActor)
   })
 
-  it('refreshes nothing for an unspent pool or at another creature’s turn start', async () => {
-    expect(await stage(DRAGON_ID, [dragon(), wolfActor])).toEqual({
-      refreshes: [],
-      refreshedActor: null
-    })
-    expect(await stage(WOLF_ID, [dragon({ used: 2 }), wolfActor])).toEqual({
-      refreshes: [],
-      refreshedActor: null
+  it('refreshes nothing for an unspent pool or at another creature’s turn start', () => {
+    expect(stage(DRAGON_ID, [dragon(), wolfActor])).toEqual({ resets: [], resetActor: null })
+    expect(stage(WOLF_ID, [dragon({ used: 2 }), wolfActor])).toEqual({
+      resets: [],
+      resetActor: null
     })
   })
 
-  it('refuses to apply a staged refresh once the owner changed', async () => {
-    const plan = await stage(DRAGON_ID, [dragon({ used: 2 }), wolfActor])
-    await expect(
-      applyStagedLegendaryActionRefreshes({
-        encounter: { gameSystemId: SRD_SYSTEM_ID, actors: [dragon({ used: 3 }), wolfActor] },
-        definitions: srdDefinitions,
-        refreshes: plan.refreshes
+  it('refuses to apply a staged refresh once the owner changed', () => {
+    const plan = stage(DRAGON_ID, [dragon({ used: 2 }), wolfActor])
+    expect(() =>
+      applyStagedTurnStartChargeResets({
+        actors: [dragon({ used: 3 }), wolfActor],
+        resets: plan.resets
       })
-    ).rejects.toThrow('Legendary Action refresh owner is stale.')
+    ).toThrow('Start-of-turn charge reset owner is stale.')
+  })
+
+  it('leaves a pool that does not reset at the start of the turn spent', () => {
+    const spent = dragon({ used: 2 })
+    const manual = {
+      ...spent,
+      snapshot: JSON.parse(
+        JSON.stringify(spent.snapshot).replaceAll('"TURN_START"', '"MANUAL"')
+      ) as typeof spent.snapshot
+    }
+    expect(stage(DRAGON_ID, [manual, wolfActor])).toEqual({ resets: [], resetActor: null })
   })
 })
 
@@ -808,7 +819,7 @@ describe('Legendary Action turn window', () => {
         resolution: { kind: 'DECLINED' }
       }
     ])
-    expect(declined.root.stagedLegendaryActionRefreshes).toMatchObject([
+    expect(declined.root.stagedTurnStartChargeResets).toMatchObject([
       { actorId: DRAGON_ID, ownerFeatureId: legendaryActions.id, beforeUsed: 1, afterUsed: 0 }
     ])
     const refreshedDragon = declined.actors.find((actor) => actor.id === DRAGON_ID)
@@ -1745,7 +1756,7 @@ describe('Legendary Action turn window', () => {
       }
     ]
     expect(staged.root.stagedActionEconomyRefreshes).toEqual(refreshes)
-    expect(staged.root.stagedLegendaryActionRefreshes).toBeUndefined()
+    expect(staged.root.stagedTurnStartChargeResets).toBeUndefined()
     const refreshed = staged.actors.find((actor) => actor.id === WOLF_ID)
     if (!refreshed) throw new Error('Expected the incoming actor.')
     expect(encounterRuleUsageUsed(refreshed, SRD_ACTION_ALLOWANCE_DEFINITION_ID)).toBe(0)

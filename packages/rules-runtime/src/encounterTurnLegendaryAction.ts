@@ -1,7 +1,7 @@
 import { decoyStrikeEffects, withDecoyStrikeApplied } from './encounterAttackDecoys.js'
 import { v5 as uuidv5 } from 'uuid'
 import { createLinkedRiders, riderEffectKey } from './encounterActionEffectPlans.js'
-import { stageEncounterLegendaryActionRefreshes } from './encounterLegendaryActionDiscovery.js'
+import { stageTurnStartChargeResets } from './encounterTurnStartChargeReset.js'
 import { stageEncounterActionEconomyRefreshes } from './encounterActionEconomy.js'
 import { buildEncounterActorRuleFacts } from './encounterActorRuleFacts.js'
 import { reconcileEncounterActorRuleOutput } from './encounterActorRuleOutput.js'
@@ -790,7 +790,7 @@ export async function prepareTurnLegendaryActions<
 }
 
 /**
- * Stages the incoming creature's Legendary Action and action-economy refreshes on the turn root,
+ * Stages the incoming creature's start-of-turn charge resets and action-economy refreshes on the turn root,
  * from the actors as the outgoing turn's windows left them. Read again from the same actors, it
  * stages the same refreshes; a different one is stale.
  */
@@ -804,36 +804,26 @@ export async function refreshIncomingTurnActors(input: {
   let root = input.root
   let actors = [...input.actors]
   const currentActorId = root.proposedTerminalTransition.currentActorId
-  // A manual Run stages no refreshes, as it runs no Legendary Actions.
+  // A manual Run stages no refreshes: the table restores uses by hand.
   if (!currentActorId || state.automationMode === 'MANUAL') return { root, actors }
   const facts = buildEncounterActorRuleFacts({ actors })
-  const refresh = await stageEncounterLegendaryActionRefreshes({
+  const chargeResets = stageTurnStartChargeResets({
     actorId: currentActorId,
-    encounter: { ...state, actors },
+    actors,
     actorRules: reconcileEncounterActorRuleOutput(
       evaluateInstalledEncounterActors({ gameSystemId: state.gameSystemId, facts }),
       facts
-    ),
-    definitions: {
-      requireCurrent: async (id) => {
-        const definition = await input.definitions.requireCurrent(id)
-        if (definition.gameSystemId !== state.gameSystemId)
-          throw new Error('Legendary Action refresh definition is unavailable.')
-        return definition
-      }
-    }
+    )
   })
   if (
-    root.stagedLegendaryActionRefreshes &&
-    !same(root.stagedLegendaryActionRefreshes, refresh.refreshes)
+    root.stagedTurnStartChargeResets &&
+    !same(root.stagedTurnStartChargeResets, chargeResets.resets)
   )
-    throw new Error('Legendary Action refresh is stale.')
-  if (refresh.refreshes.length)
-    root = { ...root, stagedLegendaryActionRefreshes: [...refresh.refreshes] }
-  if (refresh.refreshedActor)
-    actors = actors.map((actor) =>
-      actor.id === refresh.refreshedActor!.id ? refresh.refreshedActor! : actor
-    )
+    throw new Error('Start-of-turn charge reset is stale.')
+  if (chargeResets.resets.length)
+    root = { ...root, stagedTurnStartChargeResets: [...chargeResets.resets] }
+  const resetActor = chargeResets.resetActor
+  if (resetActor) actors = actors.map((actor) => (actor.id === resetActor.id ? resetActor : actor))
   const entering = actors.find((actor) => actor.id === currentActorId)
   if (!entering) throw new Error('Incoming action-economy actor is unavailable.')
   const actionEconomy = await stageEncounterActionEconomyRefreshes({

@@ -523,7 +523,7 @@ export async function persistEncounterTurnCommit(
     outgoingZones: outgoingZones?.phase,
     incomingZones: incomingZones?.phase,
     legendaryActions: root.completedLegendaryActions,
-    legendaryActionRefreshes: root.stagedLegendaryActionRefreshes,
+    turnStartChargeResets: root.stagedTurnStartChargeResets,
     actionEconomyRefreshes: root.stagedActionEconomyRefreshes,
     includeOccurrence:
       occurrenceVersion > 0 ||
@@ -534,7 +534,7 @@ export async function persistEncounterTurnCommit(
       !!outgoingZones ||
       !!incomingZones ||
       !!root.completedLegendaryActions?.length ||
-      !!root.stagedLegendaryActionRefreshes?.length ||
+      !!root.stagedTurnStartChargeResets?.length ||
       !!root.stagedActionEconomyRefreshes?.length,
     resolutionCommands: root.resolutionCommands,
     occurrenceVersion,

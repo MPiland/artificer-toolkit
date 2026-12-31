@@ -291,9 +291,8 @@ export const ancientGoldDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(19, 8),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(19, 8)),
+      charges: S.rechargeFeatureCharge(S.featureId(19, 8), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         'The dragon uses one of the following breath weapons. Fire Breath. The dragon exhales fire in a 90-foot cone. Each creature in that area must make a DC 24 Dexterity saving throw, taking 71 (13d10) fire damage on a failed save, or half as much damage on a successful one. Weakening Breath. The dragon exhales gas in a 90-foot cone. Each creature in that area must succeed on a DC 24 Strength saving throw or have disadvantage on Strength-based attack rolls, Strength checks, and Strength saving throws for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.',
@@ -303,7 +302,7 @@ export const ancientGoldDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(19, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(19, 8)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(19, 32),
@@ -373,7 +372,7 @@ export const ancientGoldDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(19, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(19, 8)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(19, 37),
@@ -615,7 +614,6 @@ export const ancientGoldDragon: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -625,7 +623,7 @@ export const ancientGoldDragon: CreatureAuthored = {
         id: S.legendaryActionId(19, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 12

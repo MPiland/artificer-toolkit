@@ -380,16 +380,13 @@ function turnPendingContext() {
         round: 1,
         currentActorId: turnBatchIds.actor
       },
-      stagedLegendaryActionRefreshes: [
+      stagedTurnStartChargeResets: [
         {
           ordinal: 0,
           actorId: turnBatchIds.actor,
           actorCurrentnessChecksum: '2'.repeat(64),
           ownerFeatureId: turnBatchIds.source,
           chargeId: turnBatchIds.entry,
-          lifecycleDefinitionId: DEFINITION_ID,
-          lifecycleDefinitionVersion: 1,
-          lifecycleDefinitionChecksum: '3'.repeat(64),
           beforeUsed: 2,
           afterUsed: 0
         }
@@ -562,7 +559,7 @@ describe('rules runtime contracts', () => {
     expect(serverRuleExecutionPendingApplicationContextDtoSchema.parse(pending)).toMatchObject({
       kind: 'ENCOUNTER_TURN_ACTIVE_EFFECTS',
       root: {
-        stagedLegendaryActionRefreshes: [{ afterUsed: 0 }],
+        stagedTurnStartChargeResets: [{ afterUsed: 0 }],
         stagedActionEconomyRefreshes: [{ afterUsed: 0 }]
       }
     })

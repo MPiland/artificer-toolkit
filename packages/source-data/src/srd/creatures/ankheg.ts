@@ -131,7 +131,6 @@ export const ankheg: CreatureAuthored = {
     },
     {
       id: S.featureId(26, 2),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID],
       label: 'Acid Spray (Recharge 6)',
       description:
         'Acid Spray (Recharge 6). The ankheg spits acid in a line that is 30 feet long and 5 feet wide, provided that it has no creature grappled. Each creature in that line must make a DC 13 Dexterity saving throw, taking 10 (3d6) acid damage on a failed save, or half as much damage on a successful one.',
@@ -140,7 +139,8 @@ export const ankheg: CreatureAuthored = {
         id: S.actionId(26, 7),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.RECHARGE_ROLL,
+        rechargeMinimumRoll: 6,
         amount: 1
       },
       effects: [

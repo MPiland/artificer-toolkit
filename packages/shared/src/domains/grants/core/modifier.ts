@@ -6,7 +6,7 @@ import type {
 } from '#authored'
 import type {
   AttackDomainCode,
-  ChargeResetKind,
+  OffTurnChargeResetKind,
   DurationKind,
   RangeKind,
   ShapeKind,
@@ -886,7 +886,7 @@ export type ModifierPayloadFor<V extends ValueDomainCode, K extends ModifierKind
                         : K extends 'REPLACE_SHAPE_KIND'
                           ? { shapeKind: ShapeKind }
                           : K extends 'REPLACE_CHARGE_RESET_KIND'
-                            ? { resetKind: ChargeResetKind }
+                            ? { resetKind: OffTurnChargeResetKind }
                             : K extends 'ROLL_INFLUENCE' | 'SUPPRESS_ROLL_INFLUENCE'
                               ? { influence: string }
                               : K extends 'ENABLE'

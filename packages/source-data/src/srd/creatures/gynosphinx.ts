@@ -243,7 +243,6 @@ export const gynosphinx: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
@@ -253,7 +252,7 @@ export const gynosphinx: CreatureAuthored = {
         id: S.legendaryActionId(157, 208),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 6

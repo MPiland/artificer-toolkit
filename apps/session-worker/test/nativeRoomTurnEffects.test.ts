@@ -2,7 +2,6 @@ import {
   creatureFeature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
-import { DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { SRD_DAMAGE_TYPES } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -374,12 +373,12 @@ describe('a room ADVANCE_TURN into a depleted Recharge Feature', () => {
           ? feature
           : {
               ...feature,
-              ruleDefinitionIds: [DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
               charges: {
                 id: CHARGE_ID,
                 limitKind: 'FIXED_AMOUNT' as const,
                 scalingKind: 'NONE' as const,
-                resetKind: 'MANUAL' as const,
+                resetKind: 'RECHARGE_ROLL' as const,
+                rechargeMinimumRoll: 5,
                 amount: 1
               }
             }

@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { turnCoordinatorRootDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import type { AutomationModeDto } from '@artificer-toolkit/schema/api/campaignSettings'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import { SRD_DND5E_RECHARGE_5_GRAPH_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/encounterLifecycle.js'
+import { SRD_DND5E_RECHARGE_GRAPH_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/encounterLifecycle.js'
 
 import { featureChargeUsed } from '../encounterActorState.js'
 import {
@@ -33,12 +32,24 @@ const OCCURRENCE_ID = '00000000-0000-4000-8000-00000000a003'
 const fireBreath = creatureFeature(hellHound, 'Fire Breath (Recharge 5-6)')
 
 /** A Hell Hound, which has spent its Fire Breath (Recharge 5–6) unless told otherwise. */
-function hound(fireBreathUsed = 1) {
+function hound(fireBreathUsed = 1, creature = hellHound) {
   return srdCreatureActor({
     id: HOUND_ID,
-    creature: hellHound,
+    creature,
     featureCharges: { [fireBreath.id]: fireBreathUsed }
   })
+}
+
+/** The Hell Hound with its Fire Breath authored to come back on `rechargeMinimumRoll` or higher. */
+function houndRechargingOn(rechargeMinimumRoll: number) {
+  return {
+    ...hellHound,
+    features: hellHound.features?.map((feature) =>
+      feature.id === fireBreath.id && feature.charges
+        ? { ...feature, charges: { ...feature.charges, rechargeMinimumRoll } }
+        : feature
+    )
+  }
 }
 
 async function discover(actorId: string, actors: readonly EncounterRunActorState[]) {
@@ -72,8 +83,7 @@ async function execute(
 
 describe('Recharge candidate discovery', () => {
   it('pins the spent Recharge 5–6 Feature of the Creature whose turn is starting', async () => {
-    const lifecycle = await srdDefinitions.requireCurrent(DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID)
-    const graph = await srdDefinitions.requireCurrent(SRD_DND5E_RECHARGE_5_GRAPH_DEFINITION_ID)
+    const graph = await srdDefinitions.requireCurrent(SRD_DND5E_RECHARGE_GRAPH_DEFINITION_ID)
     expect(
       await discover(HOUND_ID, [hound(), srdCreatureActor({ id: WOLF_ID, creature: wolf })])
     ).toEqual([
@@ -83,13 +93,11 @@ describe('Recharge candidate discovery', () => {
         featureVersionChecksum: checksumRuleDocument(fireBreath),
         policy: {
           gameSystemId: SRD_SYSTEM_ID,
-          definitionId: DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID,
-          definitionVersion: 1,
-          definitionChecksum: lifecycle.checksum,
-          graphDefinitionId: SRD_DND5E_RECHARGE_5_GRAPH_DEFINITION_ID,
+          graphDefinitionId: SRD_DND5E_RECHARGE_GRAPH_DEFINITION_ID,
           graphDefinitionVersion: 1,
           graphDefinitionChecksum: graph.checksum,
-          rechargedOutput: 'recharged'
+          rechargedOutput: 'recharged',
+          minimumRoll: 5
         },
         beforeUsed: 1,
         maximum: 1
@@ -128,6 +136,50 @@ describe('Recharge d6 execution', () => {
       { rawDie: 5, recharged: true, afterUsed: 0 },
       { rawDie: 6, recharged: true, afterUsed: 0 }
     ])
+  })
+
+  it.each([
+    { rechargeMinimumRoll: 2, restoring: [2, 3, 4, 5, 6] },
+    { rechargeMinimumRoll: 4, restoring: [4, 5, 6] },
+    { rechargeMinimumRoll: 6, restoring: [6] }
+  ])(
+    'restores a use authored to recharge on $rechargeMinimumRoll from that roll up',
+    async ({ rechargeMinimumRoll, restoring }) => {
+      const [candidate] = await discover(HOUND_ID, [
+        hound(1, houndRechargingOn(rechargeMinimumRoll))
+      ])
+      if (!candidate) throw new Error('Expected the spent Fire Breath to be a Recharge candidate.')
+      expect(candidate.policy.minimumRoll).toBe(rechargeMinimumRoll)
+      const restored = []
+      for (const die of [1, 2, 3, 4, 5, 6]) {
+        const result = await execute({ candidate, mode: 'AUTO_ROLL', rollD6: () => die })
+        if (result?.kind !== 'COMPLETE') throw new Error('An auto-rolled Recharge must complete.')
+        expect(result.afterUsed).toBe(result.recharged ? 0 : 1)
+        if (result.recharged) restored.push(die)
+      }
+      expect(restored).toEqual(restoring)
+    }
+  )
+
+  it('offers no roll for a use with another reset, whatever its Feature is called', async () => {
+    const manual = {
+      ...hellHound,
+      features: hellHound.features?.map((feature) =>
+        feature.id === fireBreath.id && feature.charges
+          ? {
+              ...feature,
+              charges: {
+                id: feature.charges.id,
+                limitKind: 'FIXED_AMOUNT' as const,
+                scalingKind: 'NONE' as const,
+                resetKind: 'MANUAL' as const,
+                amount: 1
+              }
+            }
+          : feature
+      )
+    }
+    expect(await discover(HOUND_ID, [hound(1, manual)])).toEqual([])
   })
 
   it('rolls the auto-rolled d6 exactly once and keeps a failed die', async () => {

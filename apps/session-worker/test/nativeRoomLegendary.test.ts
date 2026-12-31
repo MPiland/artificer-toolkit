@@ -9,7 +9,6 @@ import { SRD, srdByLabel } from '@artificer-toolkit/rules-runtime/testing/dnd5eS
 import { plannedModifierGrant } from '@artificer-toolkit/rules-runtime/testing/modifierGrantFixture'
 import { placedFireShieldZone } from '@artificer-toolkit/rules-runtime/testing/fireShieldZoneFixture'
 import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { ancientRedDragon } from '@artificer-toolkit/source-data/srd/creatures/ancient-red-dragon.js'
 import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
@@ -306,7 +305,7 @@ describe('a room ADVANCE_TURN with Legendary Action windows', () => {
         }
       }
     ])
-    expect(result.legendaryActionRefreshes).toEqual([
+    expect(result.turnStartChargeResets).toEqual([
       expect.objectContaining({ actorId: incomingActorId })
     ])
     expect(result.actionEconomyRefreshes).toEqual(
@@ -995,12 +994,12 @@ describe('a Legendary Action d20 posts exactly one roll card (ENCOUNTER-7.1)', (
           ? feature
           : {
               ...feature,
-              ruleDefinitionIds: [DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
               charges: {
                 id: testUuid(0x73a),
                 limitKind: 'FIXED_AMOUNT' as const,
                 scalingKind: 'NONE' as const,
-                resetKind: 'MANUAL' as const,
+                resetKind: 'RECHARGE_ROLL' as const,
+                rechargeMinimumRoll: 5,
                 amount: 1
               }
             }

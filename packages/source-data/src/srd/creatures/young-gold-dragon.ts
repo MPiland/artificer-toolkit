@@ -49,9 +49,8 @@ export const youngGoldDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(306, 2),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(306, 2)),
+      charges: S.rechargeFeatureCharge(S.featureId(306, 2), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         'The dragon uses one of the following breath weapons. Fire Breath. The dragon exhales fire in a 30-foot cone. Each creature in that area must make a DC 17 Dexterity saving throw, taking 55 (10d10) fire damage on a failed save, or half as much damage on a successful one. Weakening Breath. The dragon exhales gas in a 30-foot cone. Each creature in that area must succeed on a DC 17 Strength saving throw or have disadvantage on Strength-based attack rolls, Strength checks, and Strength saving throws for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.',
@@ -61,7 +60,7 @@ export const youngGoldDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(306, 2)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(306, 2)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(306, 203),
@@ -131,7 +130,7 @@ export const youngGoldDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(306, 2)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(306, 2)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(306, 231),

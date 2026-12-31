@@ -1,7 +1,7 @@
 import {
   AUTHORING_SELECTION_REGISTRY,
   CHARGE_LIMIT_OPTIONS,
-  CHARGE_RESET_OPTIONS,
+  OFF_TURN_CHARGE_RESET_OPTIONS,
   CHARGE_SCALING_OPTIONS,
   DAMAGE_DEFENSE_BYPASS_OPTIONS,
   DAMAGE_DIE_RECIPIENT_OPTIONS,
@@ -647,7 +647,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           'Reset Kind',
           {
             kind: 'INLINE_OPTIONS',
-            options: CHARGE_RESET_OPTIONS
+            options: OFF_TURN_CHARGE_RESET_OPTIONS
           },
           {
             showIf: parent.field(['modifierKind']).eq('REPLACE_CHARGE_RESET_KIND'),

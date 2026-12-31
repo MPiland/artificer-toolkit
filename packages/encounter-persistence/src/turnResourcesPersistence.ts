@@ -24,7 +24,11 @@ import {
   withFeatureChargeUsed
 } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { actionEconomyCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
-import { applyStagedLegendaryActionRefreshes } from '@artificer-toolkit/rules-runtime/encounterLegendaryActionDiscovery'
+import {
+  legendaryActionEligibilityCapabilityRegistry,
+  rechargeRollCapabilityRegistry
+} from '@artificer-toolkit/rules-runtime/platformEncounterPolicy'
+import { applyStagedTurnStartChargeResets } from '@artificer-toolkit/rules-runtime/encounterTurnStartChargeReset'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import type { SpatialSceneToken } from '@artificer-toolkit/shared/vtt'
@@ -97,7 +101,7 @@ export async function persistEncounterTurnResources(
 }> {
   const { state, root, occurrenceId, occurredAt, userId } = input
   const actions = root.completedLegendaryActions ?? []
-  const legendaryRefreshes = root.stagedLegendaryActionRefreshes ?? []
+  const chargeResets = root.stagedTurnStartChargeResets ?? []
   const economyRefreshes = root.stagedActionEconomyRefreshes ?? []
   const recharge = root.completedRechargePlan
     ? completedTurnRechargePlanDtoSchema.parse(root.completedRechargePlan)
@@ -106,15 +110,12 @@ export async function persistEncounterTurnResources(
     (root.commandType === 'START' && actions.length > 0) ||
     root.expectedEncounterVersion !== state.version ||
     (state.automationMode === 'MANUAL' &&
-      (actions.length > 0 ||
-        legendaryRefreshes.length > 0 ||
-        economyRefreshes.length > 0 ||
-        recharge))
+      (actions.length > 0 || chargeResets.length > 0 || economyRefreshes.length > 0 || recharge))
   )
     throw new Error('Live Session turn resource boundary is stale.')
   const enteringId = root.proposedTerminalTransition.currentActorId
   if (
-    (!enteringId && (legendaryRefreshes.length || economyRefreshes.length || recharge)) ||
+    (!enteringId && (chargeResets.length || economyRefreshes.length || recharge)) ||
     (recharge && recharge.executions.some((entry) => entry.candidate.actorId !== enteringId))
   )
     throw new Error('Live Session incoming resource owner is stale.')
@@ -360,7 +361,9 @@ export async function persistEncounterTurnResources(
       resource.afterRemaining !== charge.amount - resource.afterUsed ||
       resource.cost !== option.featureCost ||
       resource.afterUsed > charge.amount ||
-      !feature.ruleDefinitionIds?.includes(option.lifecycle.definitionId)
+      feature.section !== 'LEGENDARY_ACTION' ||
+      legendaryActionEligibilityCapabilityRegistry.find(state.gameSystemId)
+        ?.legendaryActionLifecycleDefinitionId !== option.lifecycle.definitionId
     )
       throw new Error('Live Session Legendary Action resource is stale.')
     const lifecycle = await currentDefinition(option.lifecycle.definitionId)
@@ -521,25 +524,18 @@ export async function persistEncounterTurnResources(
     )
     raises.push(...retaliated.raises)
   }
-  if (legendaryRefreshes.length) {
+  if (chargeResets.length) {
     if (
       !enteringId ||
-      legendaryRefreshes.some(
+      chargeResets.some(
         (entry, index) => entry.actorId !== enteringId || entry.ordinal !== index
       ) ||
-      new Set(legendaryRefreshes.map((entry) => entry.ownerFeatureId)).size !==
-        legendaryRefreshes.length
+      new Set(chargeResets.map((entry) => entry.ownerFeatureId)).size !== chargeResets.length
     )
-      throw new Error('Live Session Legendary Action refresh owner is stale.')
+      throw new Error('Live Session start-of-turn charge reset owner is stale.')
     const actor = await readActor(enteringId)
-    const refreshed = await applyStagedLegendaryActionRefreshes({
-      encounter: { gameSystemId: state.gameSystemId, actors: [actor] },
-      definitions: { requireCurrent: currentDefinition },
-      refreshes: legendaryRefreshes
-    })
-    if (refreshed.length !== 1)
-      throw new Error('Live Session Legendary Action refresh is unavailable.')
-    await writeActor(actor, encounterRunActorStateSchema.parse(refreshed[0]))
+    const [reset] = applyStagedTurnStartChargeResets({ actors: [actor], resets: chargeResets })
+    await writeActor(actor, encounterRunActorStateSchema.parse(reset))
   }
 
   if (economyRefreshes.length) {
@@ -610,31 +606,21 @@ export async function persistEncounterTurnResources(
       if (
         !feature ||
         !charge ||
-        charge.limitKind !== 'FIXED_AMOUNT' ||
-        charge.scalingKind !== 'NONE' ||
-        charge.amount !== candidate.maximum ||
+        !('resetKind' in charge) ||
+        charge.resetKind !== 'RECHARGE_ROLL' ||
+        charge.rechargeMinimumRoll !== candidate.policy.minimumRoll ||
         checksumRuleDocument(feature) !== candidate.featureVersionChecksum ||
-        !feature.ruleDefinitionIds?.includes(candidate.policy.definitionId) ||
         featureChargeUsed(actor, feature.id) !== candidate.beforeUsed ||
         execution.beforeUsed !== candidate.beforeUsed ||
         execution.afterUsed !== (execution.recharged ? 0 : candidate.beforeUsed)
       )
         throw new Error('Live Session Recharge resource is stale.')
-      const lifecycle = await currentDefinition(candidate.policy.definitionId)
+      const adapter = rechargeRollCapabilityRegistry.require(state.gameSystemId)
       const graph = await currentDefinition(candidate.policy.graphDefinitionId)
-      const lifecycleDocument =
-        dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.safeParse(lifecycle.document)
       if (
-        lifecycle.version !== candidate.policy.definitionVersion ||
-        lifecycle.checksum !== candidate.policy.definitionChecksum ||
-        !lifecycleDocument.success ||
-        lifecycleDocument.data.kind !== 'RECHARGE' ||
-        lifecycleDocument.data.id !== lifecycle.id ||
-        lifecycleDocument.data.gameSystemId !== state.gameSystemId ||
-        lifecycleDocument.data.rechargeGraph.definitionId !== graph.id ||
-        lifecycleDocument.data.rechargeGraph.definitionVersion !== graph.version ||
-        lifecycleDocument.data.rechargeGraph.definitionChecksum !== graph.checksum ||
-        lifecycleDocument.data.rechargeGraph.rechargedOutput !== candidate.policy.rechargedOutput ||
+        candidate.policy.gameSystemId !== state.gameSystemId ||
+        adapter.graphDefinitionId !== graph.id ||
+        adapter.rechargedOutput !== candidate.policy.rechargedOutput ||
         graph.version !== candidate.policy.graphDefinitionVersion ||
         graph.checksum !== candidate.policy.graphDefinitionChecksum ||
         !ruleGraphDefinitionDtoSchema.safeParse(graph.document).success

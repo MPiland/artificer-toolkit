@@ -36,8 +36,7 @@ import {
 import {
   createDnd5eLegendaryActionEligibilityDefinition,
   createDnd5eLegendaryActionLifecycleDefinition,
-  createDnd5eRechargeDefinition,
-  createDnd5eRechargeLifecycleDefinition
+  createDnd5eRechargeDefinition
 } from '@artificer-toolkit/rules-runtime/systems/dnd5e/encounterLifecyclePolicy'
 import { DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
 import { writeRunActor } from '@artificer-toolkit/encounter-persistence/documents'
@@ -235,8 +234,7 @@ async function setup(
   })
   const graph = createDnd5eLegendaryActionEligibilityDefinition()
   const lifecycle = createDnd5eLegendaryActionLifecycleDefinition()
-  const rechargeGraph = createDnd5eRechargeDefinition(5)
-  const rechargeLifecycle = createDnd5eRechargeLifecycleDefinition(5)
+  const rechargeGraph = createDnd5eRechargeDefinition()
   const initiative = createEncounterInitiativeDefinitions([{ procedure, cadence }])
   const actionCapability = {
     schemaVersion: 1 as const,
@@ -265,14 +263,14 @@ async function setup(
         document: definition.definition,
         checksum: definition.checksum
       })),
-      ...[lifecycle, rechargeLifecycle].map((definition) => ({
-        id: definition.id,
+      {
+        id: lifecycle.id,
         definitionFamilyKey: 'dnd5e-encounter-lifecycle',
         label: 'Native turn lifecycle fixture',
         description: 'Native turn lifecycle fixture',
-        document: definition,
-        checksum: checksumRuleDocument(definition)
-      }))
+        document: lifecycle,
+        checksum: checksumRuleDocument(lifecycle)
+      }
     ]
   })
   const sourceFeature = automaticChargedCreature.features?.find(
@@ -281,8 +279,10 @@ async function setup(
   if (!sourceFeature?.charges) throw new Error('Missing fixed-charge Feature fixture.')
   const legendaryFeature = {
     ...sourceFeature,
-    ruleDefinitionIds: fixedCharges ? [lifecycle.id] : [],
-    charges: fixedCharges ? { ...sourceFeature.charges, amount: 3 } : undefined,
+    section: fixedCharges ? ('LEGENDARY_ACTION' as const) : sourceFeature.section,
+    charges: fixedCharges
+      ? { ...sourceFeature.charges, resetKind: 'TURN_START' as const, amount: 3 }
+      : undefined,
     ...(rolls === 'PROMPT'
       ? {
           rollDefinitions: [
@@ -334,9 +334,13 @@ async function setup(
                     ...sourceFeature,
                     id: rechargeFeatureId,
                     label: 'Recharge pool',
-                    charges: { ...sourceFeature.charges, id: rechargeChargeId },
-                    effects: undefined,
-                    ruleDefinitionIds: [rechargeLifecycle.id]
+                    charges: {
+                      ...sourceFeature.charges,
+                      id: rechargeChargeId,
+                      resetKind: 'RECHARGE_ROLL' as const,
+                      rechargeMinimumRoll: 5
+                    },
+                    effects: undefined
                   }
                 ]
               : [])
@@ -725,7 +729,7 @@ describe('native Encounter turn Legendary Actions', () => {
     const terminal = await stored(base.t, base.run.id)
     expect(terminal.run?.version).toBe(before.run!.version + 1)
     // The room's held receipt is not sent to members. Its legendaryActions (DECLINED, then EXECUTED
-    // with a 1 -> 2 pool spend), legendaryActionRefreshes and actionEconomyRefreshes are asserted
+    // with a 1 -> 2 pool spend), turnStartChargeResets and actionEconomyRefreshes are asserted
     // room-side in apps/session-worker/test/nativeRoomLegendary.test.ts. The state each receipt
     // entry produced is below:
     // the declined owner keeps its pool, the executed owner spent one, the entering owner's pool

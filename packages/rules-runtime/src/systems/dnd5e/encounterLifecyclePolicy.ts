@@ -1,8 +1,5 @@
 import {
   DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID,
   dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema
 } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { serverPublishedRuleDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
@@ -21,6 +18,7 @@ import type {
   LegendaryActionEligibilityFacts
 } from '../../legendaryActionEligibilityService.js'
 import type { D20TestDefinitionCapabilityAdapter } from '../../d20TestDefinitionCapability.js'
+import type { RechargeRollAdapter } from '../../encounterRechargeLifecycle.js'
 import { requireResolvedRuleCapabilityStateIntegrity } from '../../ruleCapabilityStateService.js'
 import { DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID } from './reactionEligibilityPolicy.js'
 import { DND5E_SYSTEM_ID } from './identity.js'
@@ -30,15 +28,16 @@ const DND5E_LEGENDARY_ACTION_ELIGIBILITY_GRAPH_DEFINITION_ID =
   '00000000-0000-4000-8000-0000000000e1'
 const DND5E_DEATH_SAVE_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000ec'
 const DND5E_BASIC_ACTION_CHECK_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000ed'
-const DND5E_RECHARGE_4_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e5'
-const DND5E_RECHARGE_5_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e7'
-const DND5E_RECHARGE_6_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e9'
+const DND5E_RECHARGE_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e5'
 
 /** Application-derived equality of the locked outgoing and owner actor identities; not D&D policy. */
 const DND5E_LEGENDARY_OUTGOING_ACTOR_DIFFERS_FACT_KEY = 'dnd5e.legendary.outgoing-actor-differs'
 const DND5E_LEGENDARY_OWNER_CAN_ACT_FACT_KEY = 'dnd5e.legendary.owner-can-act'
 const DND5E_LEGENDARY_REMAINING_POOL_FACT_KEY = 'dnd5e.legendary.remaining-pool'
 const DND5E_LEGENDARY_WINDOW_USED_FACT_KEY = 'dnd5e.legendary.window-used'
+/** The lowest d6 roll that restores the uses, taken from the Feature's charge. */
+const DND5E_RECHARGE_MINIMUM_ROLL_FACT_KEY = 'dnd5e.recharge.minimum-roll'
+const DND5E_RECHARGED_OUTPUT = 'recharged'
 
 function requireBoolean(inputs: Readonly<Record<string, RuleValue>>, key: string): boolean {
   const value = inputs[key]
@@ -87,7 +86,8 @@ export const dnd5eEncounterLifecycleCapabilityContribution = {
     { key: DND5E_LEGENDARY_OUTGOING_ACTOR_DIFFERS_FACT_KEY, valueKind: RULE_VALUE_KIND.BOOLEAN },
     { key: DND5E_LEGENDARY_OWNER_CAN_ACT_FACT_KEY, valueKind: RULE_VALUE_KIND.BOOLEAN },
     { key: DND5E_LEGENDARY_REMAINING_POOL_FACT_KEY, valueKind: RULE_VALUE_KIND.NUMBER },
-    { key: DND5E_LEGENDARY_WINDOW_USED_FACT_KEY, valueKind: RULE_VALUE_KIND.BOOLEAN }
+    { key: DND5E_LEGENDARY_WINDOW_USED_FACT_KEY, valueKind: RULE_VALUE_KIND.BOOLEAN },
+    { key: DND5E_RECHARGE_MINIMUM_ROLL_FACT_KEY, valueKind: RULE_VALUE_KIND.NUMBER }
   ],
   operationContracts: [
     { key: dnd5eLegendaryActionEligibilityOperation.key, contractVersion: 1 },
@@ -128,6 +128,7 @@ function requireDnd5eActorActionAvailability(facts: LegendaryActionEligibilityFa
 export const dnd5eLegendaryActionEligibilityAdapter: LegendaryActionEligibilityAdapter = {
   gameSystemId: DND5E_SYSTEM_ID,
   lifecycleDefinitionFamilyKey: DND5E_ENCOUNTER_LIFECYCLE_DEFINITION_FAMILY_KEY,
+  legendaryActionLifecycleDefinitionId: DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
   requiredCapabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID],
   async evaluate(input) {
     if (
@@ -219,31 +220,15 @@ export function createDnd5eLegendaryActionLifecycleDefinition() {
     gameSystemId: DND5E_SYSTEM_ID,
     eligibilityGraph: { ...exactGraphPin(graph), eligibleOutput: 'eligible' },
     windowStage: 'END_OF_OTHER_ACTOR_TURN',
-    refreshStage: 'START_OF_TURN',
-    resourceRecovery: 'FULL',
     maximumActionsPerWindow: 1
   })
 }
 
-const rechargeIdentity = {
-  4: {
-    graphDefinitionId: DND5E_RECHARGE_4_GRAPH_DEFINITION_ID,
-    lifecycleDefinitionId: DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID
-  },
-  5: {
-    graphDefinitionId: DND5E_RECHARGE_5_GRAPH_DEFINITION_ID,
-    lifecycleDefinitionId: DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID
-  },
-  6: {
-    graphDefinitionId: DND5E_RECHARGE_6_GRAPH_DEFINITION_ID,
-    lifecycleDefinitionId: DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID
-  }
-} as const
-
-export function createDnd5eRechargeDefinition(threshold: 4 | 5 | 6) {
+/** The one recharge roll: a d6 against the lowest restoring roll its Feature's charge states. */
+export function createDnd5eRechargeDefinition() {
   return published({
     schemaVersion: 1,
-    id: rechargeIdentity[threshold].graphDefinitionId,
+    id: DND5E_RECHARGE_GRAPH_DEFINITION_ID,
     gameSystemId: DND5E_SYSTEM_ID,
     definitionFamilyKey: RULE_RUNTIME_GRAPH_FAMILY_KEY,
     nodes: [
@@ -257,12 +242,21 @@ export function createDnd5eRechargeDefinition(threshold: 4 | 5 | 6) {
         operation: { key: 'number.compare-threshold', contractVersion: 1 },
         inputs: {
           value: { kind: 'NODE_OUTPUT', nodeId: 'd6', port: 'value' },
-          threshold: { kind: 'LITERAL', value: threshold }
+          threshold: { kind: 'FACT', factKey: DND5E_RECHARGE_MINIMUM_ROLL_FACT_KEY }
         }
       }
     ],
-    outputs: { recharged: { kind: 'NODE_OUTPUT', nodeId: 'recharge', port: 'passed' } }
+    outputs: {
+      [DND5E_RECHARGED_OUTPUT]: { kind: 'NODE_OUTPUT', nodeId: 'recharge', port: 'passed' }
+    }
   })
+}
+
+export const dnd5eRechargeRollAdapter: RechargeRollAdapter = {
+  gameSystemId: DND5E_SYSTEM_ID,
+  graphDefinitionId: DND5E_RECHARGE_GRAPH_DEFINITION_ID,
+  rechargedOutput: DND5E_RECHARGED_OUTPUT,
+  minimumRollFactKey: DND5E_RECHARGE_MINIMUM_ROLL_FACT_KEY
 }
 
 /**
@@ -312,17 +306,4 @@ export const dnd5eD20TestDefinitionCapabilityAdapter: D20TestDefinitionCapabilit
   basicActionCheckDefinition: createDnd5eBasicActionCheckDefinition,
   deathSaveDefinition: createDnd5eDeathSaveDefinition,
   addedDiceFacts: dnd5eAddedDiceFacts
-}
-
-export function createDnd5eRechargeLifecycleDefinition(threshold: 4 | 5 | 6) {
-  const graph = createDnd5eRechargeDefinition(threshold)
-  return dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.parse({
-    schemaVersion: 1,
-    kind: 'RECHARGE',
-    id: rechargeIdentity[threshold].lifecycleDefinitionId,
-    gameSystemId: DND5E_SYSTEM_ID,
-    rechargeGraph: { ...exactGraphPin(graph), rechargedOutput: 'recharged' },
-    boundary: 'START_OF_TURN',
-    recovery: 'FULL'
-  })
 }

@@ -12,9 +12,6 @@ const positiveVersionSchema = lazySchema(() =>
 export const DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e2'
 export const DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID =
   '00000000-0000-4000-8000-0000000000e4'
-export const DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e6'
-export const DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e8'
-export const DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000ea'
 
 export const dnd5eEncounterLifecycleExactGraphPinDtoSchema = lazySchema(() =>
   z.strictObject({
@@ -34,8 +31,6 @@ const legendaryActionDocumentDtoSchema = lazySchema(() =>
       eligibleOutput: ruleGraphPortNameDtoSchema
     }),
     windowStage: z.literal('END_OF_OTHER_ACTOR_TURN'),
-    refreshStage: z.literal('START_OF_TURN'),
-    resourceRecovery: z.literal('FULL'),
     maximumActionsPerWindow: z.literal(1)
   })
 )
@@ -54,25 +49,10 @@ const legendaryResistanceDocumentDtoSchema = lazySchema(() =>
   })
 )
 
-const rechargeDocumentDtoSchema = lazySchema(() =>
-  z.strictObject({
-    schemaVersion: z.literal(1),
-    kind: z.literal('RECHARGE'),
-    id: serverUuidIdentityDtoSchema,
-    gameSystemId: serverUuidIdentityDtoSchema,
-    rechargeGraph: z.extend(dnd5eEncounterLifecycleExactGraphPinDtoSchema, {
-      rechargedOutput: ruleGraphPortNameDtoSchema
-    }),
-    boundary: z.literal('START_OF_TURN'),
-    recovery: z.literal('FULL')
-  })
-)
-
 export const dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema = lazySchema(() =>
   z.discriminatedUnion('kind', [
     legendaryActionDocumentDtoSchema,
-    legendaryResistanceDocumentDtoSchema,
-    rechargeDocumentDtoSchema
+    legendaryResistanceDocumentDtoSchema
   ])
 )
 

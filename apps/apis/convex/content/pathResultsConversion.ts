@@ -3,6 +3,7 @@ import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
+import { DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
 import type { CastingTimeAuthored } from '@artificer-toolkit/shared/authored'
@@ -274,6 +275,55 @@ export function keptCastingActivations(
   ]
 }
 
+/** The lowest restoring d6 roll each retired recharge rule record stood for (D245). */
+const RETIRED_RECHARGE_RULE_ROLLS: Record<string, number> = {
+  '00000000-0000-4000-8000-0000000000e6': 4,
+  '00000000-0000-4000-8000-0000000000e8': 5,
+  '00000000-0000-4000-8000-0000000000ea': 6
+}
+
+/**
+ * `value` with every Feature's turn reset stated on its own uses (D245). A Feature that named a
+ * recharge rule record states a Recharge roll reset and the roll instead, and no longer names the
+ * record; a Feature that named the legendary action rule record no longer names it, since its section
+ * says so, and its pool states the Start of turn reset that record applied. A recharge rule on a
+ * Feature with no uses of its own cannot be mapped and throws, so the migration reports it.
+ */
+function withChargeTurnResets(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withChargeTurnResets)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withChargeTurnResets(child)])
+  )
+  const { ruleDefinitionIds: ruleIds, ...rest } = result
+  if (!Array.isArray(ruleIds)) return result
+  const charges = isRecord(result.charges) ? result.charges : undefined
+  const kept = ruleIds.filter(
+    (id) =>
+      !(typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS) &&
+      id !== DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID
+  )
+  if (kept.length === ruleIds.length) return result
+  const named: Record<string, JsonValue> = kept.length > 0 ? { ruleDefinitionIds: kept } : {}
+  const rolls = ruleIds.flatMap((id) =>
+    typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS
+      ? [RETIRED_RECHARGE_RULE_ROLLS[id]!]
+      : []
+  )
+  if (rolls.length > 0) {
+    if (rolls.length > 1 || typeof charges?.resetKind !== 'string')
+      throw new Error('A recharge rule needs exactly one roll and uses of its own to restore.')
+    return {
+      ...rest,
+      ...named,
+      charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: rolls[0]! }
+    }
+  }
+  return charges?.resetKind === 'MANUAL'
+    ? { ...rest, ...named, charges: { ...charges, resetKind: 'TURN_START' } }
+    : { ...rest, ...named }
+}
+
 /** A System's damage type, which a damage defense stored as text is matched to. */
 export type StoredDamageType = { systemId: string; id: string; code: string; label: string }
 
@@ -380,10 +430,10 @@ export function unmappedDamageDefenses(
   ]
 }
 
-/** The shape every store's paths, casting times and damage defenses take, authored or compiled. */
+/** The shape every store's paths, casting times, turn resets and damage defenses take. */
 function convertedShape(value: JsonValue, text: DamageTypeText): JsonValue {
   return withOneDamageDefenseList(
-    withStatedCastingTimes(mergeRepeatedPaths(converted(value, false))),
+    withChargeTurnResets(withStatedCastingTimes(mergeRepeatedPaths(converted(value, false)))),
     text
   )
 }
@@ -404,6 +454,8 @@ function convertedShape(value: JsonValue, text: DamageTypeText): JsonValue {
  * holds the Effects that decide it. In what an author wrote, a document or a draft, a casting effect
  * that restated the casting time is then left to inherit it (`withInheritedActivations`); a
  * compiled projection keeps the activation each Effect runs with.
+ *
+ * A Feature's turn reset is then stated on its own uses (D245, see `withChargeTurnResets`).
  *
  * Last, a stat block's four damage defense lists become its one `damageDefenses` (D245). Text that
  * names a damage type of the record's System becomes that id; `unmappedDamageDefenses` reports the

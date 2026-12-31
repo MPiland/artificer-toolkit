@@ -205,9 +205,8 @@ export const youngRedDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(308, 4),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(308, 4)),
+      charges: S.rechargeFeatureCharge(S.featureId(308, 4), 5),
       label: 'Fire Breath (Recharge 5-6)',
       description:
         'The dragon exhales fire in a 30-foot cone. Each creature in that area must make a DC 17 Dexterity saving throw, taking 56 (16d6) fire damage on a failed save, or half as much damage on a successful one.',
@@ -217,7 +216,7 @@ export const youngRedDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(308, 4)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(308, 4)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(308, 14),

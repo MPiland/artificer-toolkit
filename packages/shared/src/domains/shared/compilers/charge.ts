@@ -65,6 +65,7 @@ export type CompiledCharge<L extends OwnedChargeLimitKind = OwnedChargeLimitKind
   | ({
       id: string
       resetKind: ChargeResetKind
+      rechargeMinimumRoll?: number
       limitKind: Exclude<L, 'FIXED_AMOUNT'>
       bonuses?: CompiledChargeBonus[]
       scalingKind: typeof SCALING.NONE
@@ -72,6 +73,7 @@ export type CompiledCharge<L extends OwnedChargeLimitKind = OwnedChargeLimitKind
   | {
       id: string
       resetKind: ChargeResetKind
+      rechargeMinimumRoll?: number
       limitKind: 'FIXED_AMOUNT'
       bonuses?: CompiledChargeBonus[]
       scalingKind: typeof SCALING.NONE
@@ -80,6 +82,7 @@ export type CompiledCharge<L extends OwnedChargeLimitKind = OwnedChargeLimitKind
   | {
       id: string
       resetKind: ChargeResetKind
+      rechargeMinimumRoll?: number
       limitKind: 'FIXED_AMOUNT'
       bonuses?: CompiledChargeBonus[]
       scalingKind: typeof SCALING.PER_LEVEL
@@ -144,6 +147,9 @@ export function compileCharge(authored: OwnedChargeAuthored): CompiledCharge {
   const base = {
     id: authored.id,
     resetKind: authored.resetKind,
+    ...(authored.rechargeMinimumRoll === undefined
+      ? {}
+      : { rechargeMinimumRoll: authored.rechargeMinimumRoll }),
     bonuses
   }
 

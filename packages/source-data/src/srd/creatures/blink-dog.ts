@@ -121,7 +121,6 @@ export const blinkDog: CreatureAuthored = {
     },
     {
       id: S.featureId(48, 4),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID],
       label: 'Teleport (Recharge 4-6)',
       description: 'Teleport (Recharge 4-6). The dog magically teleports,',
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
@@ -129,7 +128,8 @@ export const blinkDog: CreatureAuthored = {
         id: S.actionId(48, 7),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.RECHARGE_ROLL,
+        rechargeMinimumRoll: 4,
         amount: 1
       },
       effects: [

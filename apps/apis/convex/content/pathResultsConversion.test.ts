@@ -472,6 +472,100 @@ describe('casting times stored in rounds (RULES-8)', () => {
   })
 })
 
+describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
+  const RECHARGE_5 = '00000000-0000-4000-8000-0000000000e8'
+  const LEGENDARY_ACTIONS = '00000000-0000-4000-8000-0000000000e2'
+  const charges = { id: 'c', limitKind: 'FIXED_AMOUNT', scalingKind: 'NONE', amount: 1 }
+  const creatures = jsonValueSchema.parse(
+    JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
+  ) as { features?: { ruleDefinitionIds?: string[]; charges?: { [key: string]: JsonValue } }[] }[]
+
+  /** The SRD creatures as they were stored while a rule record held each turn reset. */
+  const formerCreatures = creatures.map((creature) => ({
+    ...creature,
+    features: creature.features?.map((feature) => {
+      if (feature.charges?.resetKind === 'TURN_START')
+        return {
+          ...feature,
+          ruleDefinitionIds: [LEGENDARY_ACTIONS],
+          charges: { ...feature.charges, resetKind: 'MANUAL' }
+        }
+      if (feature.charges?.resetKind !== 'RECHARGE_ROLL') return feature
+      const { rechargeMinimumRoll, ...former } = feature.charges
+      return {
+        ...feature,
+        ruleDefinitionIds: [
+          ...(feature.ruleDefinitionIds ?? []),
+          {
+            4: '00000000-0000-4000-8000-0000000000e6',
+            5: RECHARGE_5,
+            6: '00000000-0000-4000-8000-0000000000ea'
+          }[Number(rechargeMinimumRoll)]!
+        ],
+        charges: { ...former, resetKind: 'MANUAL' }
+      }
+    })
+  }))
+
+  it('states every stored SRD recharge and legendary pool as the SRD now authors it', () => {
+    const stored = jsonValueSchema.parse(formerCreatures)
+    expect(stored).not.toEqual(creatures)
+    const converted = convertPathResults(stored)
+    expect(converted).toEqual(creatures)
+    // A second run changes nothing.
+    expect(convertPathResults(converted)).toEqual(converted)
+    expect(convertStoredPathResults(stored)).toEqual(creatures)
+  })
+
+  it('keeps the other rule records a Feature names', () => {
+    expect(
+      convertPathResults({
+        ruleDefinitionIds: ['other', RECHARGE_5],
+        charges: { ...charges, resetKind: 'MANUAL' }
+      })
+    ).toEqual({
+      ruleDefinitionIds: ['other'],
+      charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: 5 }
+    })
+  })
+
+  it('converts the Feature a stored compilation holds, and moves that projection checksum', () => {
+    const formerJson = canonicalizeRuleDocument({
+      features: [{ ruleDefinitionIds: [RECHARGE_5], charges: { ...charges, resetKind: 'MANUAL' } }]
+    })
+    const currentJson = canonicalizeRuleDocument({
+      features: [{ charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: 5 } }]
+    })
+    expect(
+      convertStoredPathResults({
+        projectionJson: formerJson,
+        projectionChecksum: checksumCanonicalRuleDocument(formerJson)
+      })
+    ).toEqual({
+      projectionJson: currentJson,
+      projectionChecksum: checksumCanonicalRuleDocument(currentJson)
+    })
+  })
+
+  it('refuses a recharge rule it cannot state on uses, so the migration reports it', () => {
+    expect(() => convertPathResults({ ruleDefinitionIds: [RECHARGE_5] })).toThrow(
+      'A recharge rule needs exactly one roll and uses of its own to restore.'
+    )
+    expect(() =>
+      convertPathResults({
+        ruleDefinitionIds: [RECHARGE_5, '00000000-0000-4000-8000-0000000000ea'],
+        charges: { ...charges, resetKind: 'MANUAL' }
+      })
+    ).toThrow('A recharge rule needs exactly one roll and uses of its own to restore.')
+  })
+
+  it('keeps the reset a legendary action pool states when it is not the one its rule applied', () => {
+    const pool = { section: 'LEGENDARY_ACTION', charges: { ...charges, resetKind: 'LONG_REST' } }
+    expect(convertPathResults({ ...pool, ruleDefinitionIds: [LEGENDARY_ACTIONS] })).toEqual(pool)
+    expect(convertPathResults(pool)).toEqual(pool)
+  })
+})
+
 describe('one damage defense list (D245)', () => {
   const damageTypes = srdSystemRecord.damageTypes.map(({ id, code, label }) => ({
     systemId: srdSystemRecord.id,

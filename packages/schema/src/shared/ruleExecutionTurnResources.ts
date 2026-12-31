@@ -7,6 +7,7 @@ import { characterDeathSavesDtoSchema } from '../subjects/characterState.js'
 import { MAX_ACTION_CREATED_EFFECTS } from './activeRuleEffectLifecycle.js'
 import { AUTHORED_LIMITS, MAX_ENCOUNTER_ACTORS, authoredShortTextSchema } from './authoredLimits.js'
 import { deathSavesAfterRoll, isCharacterDead } from './characterDeathSaves.js'
+import { chargeRechargeMinimumRollSchema } from './charge.js'
 import { aimedAreaTargetDtoSchema } from './shape.js'
 import { areaAimDtoSchema } from './spatialFacts.js'
 import {
@@ -35,17 +36,15 @@ export type CompletedTurnRechargePlanDto = z.infer<typeof completedTurnRechargeP
 export type TurnDeathSaveExecutionDto = z.infer<typeof turnDeathSaveExecutionDtoSchema>
 export type TurnLegendaryActionEvidenceDto = z.infer<typeof turnLegendaryActionEvidenceDtoSchema>
 
-export type TurnLegendaryActionRefreshDto = {
+/** A full restore of one Feature charge that resets at the start of its owner's turn. */
+export type TurnStartChargeResetDto = {
   ordinal: number
   actorId: string
   actorCurrentnessChecksum: string
   ownerFeatureId: string
   chargeId: string
-  lifecycleDefinitionId: string
-  lifecycleDefinitionVersion: number
-  lifecycleDefinitionChecksum: string
   beforeUsed: number
-  afterUsed: number
+  afterUsed: 0
 }
 
 export type TurnActionEconomyRefreshDto = {
@@ -58,8 +57,8 @@ export type TurnActionEconomyRefreshDto = {
   afterUsed: 0
 }
 
-export const turnLegendaryActionRefreshDtoSchema: z.ZodMiniType<TurnLegendaryActionRefreshDto> =
-  lazySchema(() =>
+export const turnStartChargeResetDtoSchema: z.ZodMiniType<TurnStartChargeResetDto> = lazySchema(
+  () =>
     z.strictObject({
       ordinal: z
         .number()
@@ -70,13 +69,10 @@ export const turnLegendaryActionRefreshDtoSchema: z.ZodMiniType<TurnLegendaryAct
       actorCurrentnessChecksum: checksumSchema,
       ownerFeatureId: uuidSchema,
       chargeId: uuidSchema,
-      lifecycleDefinitionId: uuidSchema,
-      lifecycleDefinitionVersion: positiveIntegerSchema,
-      lifecycleDefinitionChecksum: checksumSchema,
       beforeUsed: positiveIntegerSchema,
       afterUsed: z.literal(0)
     })
-  )
+)
 
 export const turnActionEconomyRefreshDtoSchema: z.ZodMiniType<TurnActionEconomyRefreshDto> =
   lazySchema(() =>
@@ -109,13 +105,11 @@ export const turnRechargeCandidateDtoSchema = lazySchema(() =>
     maximum: positiveIntegerSchema,
     policy: z.strictObject({
       gameSystemId: uuidSchema,
-      definitionId: uuidSchema,
-      definitionVersion: positiveIntegerSchema,
-      definitionChecksum: checksumSchema,
       graphDefinitionId: uuidSchema,
       graphDefinitionVersion: positiveIntegerSchema,
       graphDefinitionChecksum: checksumSchema,
-      rechargedOutput: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(128))
+      rechargedOutput: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(128)),
+      minimumRoll: chargeRechargeMinimumRollSchema
     })
   })
 )
