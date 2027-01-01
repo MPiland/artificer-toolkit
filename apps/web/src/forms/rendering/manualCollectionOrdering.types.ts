@@ -17,6 +17,11 @@ export type ManualCollectionOrderingRowProps = ManualCollectionOrderingItem & {
   children: ReactNode
   disabled: boolean
   index: number
+  /**
+   * The row sits in a list item of its own. The item is then what moves: the drag
+   * library moves a row among its siblings, and would take the row out of its item.
+   */
+  inListItem?: boolean
 }
 
 export type ManualCollectionOrderingContextValue = {
