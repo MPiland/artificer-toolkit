@@ -2298,7 +2298,7 @@ source was emptied meanwhile, the answer settles as `UNAVAILABLE`, the failure s
 Any other change to the target (Hit Points, effects) makes the answer stale: it is refused, the action stays
 pending and the GM can cancel it.
 
-Publication refuses a grant that play would never offer (`failedSaveSuccessRefusals`): one with no uses of its
+Publication refuses a grant that play would never offer (the System's `failedSavePublication` capability): one with no uses of its
 own, one an effect applies, one outside the Global scope, one on a Creature or item Feature option, and one
 whose restriction a failed save cannot read, such as the attacking weapon. The rule reads restrictions through
 the same normalizer as play.

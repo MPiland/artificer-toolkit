@@ -39,7 +39,8 @@ import {
   stateEffectCreateReceiptDtoSchema,
   targetOutcomeTransitionDtoSchema,
   validateMaintainedEffectCreation,
-  validateStateEffectTransitions
+  validateStateEffectTransitions,
+  spendsItsCost
 } from './ruleExecutionMechanics.js'
 import {
   canonicalConcentrationContributorsDtoSchema,
@@ -795,12 +796,7 @@ export const encounterActorMechanicsBatchApplicationOutputDtoSchema = lazySchema
         const resource = value.resourceConsumption
         const featureResource = value.featureResourceConsumption
         const targetFeatureResource = value.targetFeatureResourceConsumption
-        if (
-          resource &&
-          (resource.afterUsed !== resource.beforeUsed + resource.cost ||
-            resource.beforeRemaining < resource.cost ||
-            resource.afterRemaining !== resource.beforeRemaining - resource.cost)
-        )
+        if (resource && !spendsItsCost(resource))
           context.addIssue({
             code: 'custom',
             path: ['resourceConsumption'],
@@ -907,11 +903,7 @@ export const encounterActorMechanicsBatchApplicationOutputDtoSchema = lazySchema
           })
         if (
           featureResource &&
-          (featureResource.ownerActorId !== value.sourceActorId ||
-            featureResource.afterUsed !== featureResource.beforeUsed + featureResource.cost ||
-            featureResource.beforeRemaining < featureResource.cost ||
-            featureResource.afterRemaining !==
-              featureResource.beforeRemaining - featureResource.cost)
+          (featureResource.ownerActorId !== value.sourceActorId || !spendsItsCost(featureResource))
         )
           context.addIssue({
             code: 'custom',
@@ -927,11 +919,7 @@ export const encounterActorMechanicsBatchApplicationOutputDtoSchema = lazySchema
         if (
           targetFeatureResource &&
           (targetFeatureResource.ownerActorId !== value.targetActorId ||
-            targetFeatureResource.afterUsed !==
-              targetFeatureResource.beforeUsed + targetFeatureResource.cost ||
-            targetFeatureResource.beforeRemaining < targetFeatureResource.cost ||
-            targetFeatureResource.afterRemaining !==
-              targetFeatureResource.beforeRemaining - targetFeatureResource.cost)
+            !spendsItsCost(targetFeatureResource))
         )
           context.addIssue({
             code: 'custom',
@@ -1184,13 +1172,7 @@ export function validateSourceSpendReceipts(
   context: z.core.$RefinementCtx
 ) {
   const resource = value.resourceConsumption
-  if (
-    resource &&
-    (value.sourceCharacterId === null ||
-      resource.afterUsed !== resource.beforeUsed + resource.cost ||
-      resource.beforeRemaining < resource.cost ||
-      resource.afterRemaining !== resource.beforeRemaining - resource.cost)
-  )
+  if (resource && (value.sourceCharacterId === null || !spendsItsCost(resource)))
     context.addIssue({
       code: 'custom',
       path: ['resourceConsumption'],
@@ -1223,9 +1205,7 @@ export function validateSourceSpendReceipts(
     featureResource &&
     (resource !== null ||
       featureResource.ownerActorId !== value.sourceActorId ||
-      featureResource.afterUsed !== featureResource.beforeUsed + featureResource.cost ||
-      featureResource.beforeRemaining < featureResource.cost ||
-      featureResource.afterRemaining !== featureResource.beforeRemaining - featureResource.cost)
+      !spendsItsCost(featureResource))
   )
     context.addIssue({
       code: 'custom',

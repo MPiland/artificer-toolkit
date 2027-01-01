@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 import { resourceOwner } from '../character/characterNativeActionResources.js'
 import { encounterFailedSaveChoicePin } from '../encounterFailedSaveChoice.js'
 import { hasFailedSaveUseLeft } from '../encounterFailedSaveDiscovery.js'
-import { failedSaveSuccessRefusals } from '../systems/dnd5e/failedSaveSuccessPublication.js'
+import { failedSavePublicationCapabilityRegistry } from '../platformEncounterPolicy.js'
 import { buildMovementTarget } from '../encounterMovementTargets.js'
 import {
   fixtureSheetPools,
@@ -379,6 +379,9 @@ const condition = (
       }
     ]
   }) as ReturnType<typeof againstMagic>
+
+const failedSaveSuccessRefusals =
+  failedSavePublicationCapabilityRegistry.require(SRD_SYSTEM_ID).refusals
 
 /** What publication reads of a document that grants the modifier. */
 const publishing = (subjectKind: AuthoredPublicationDocument['subjectKind'], document: object) =>

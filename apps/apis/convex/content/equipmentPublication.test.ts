@@ -128,7 +128,7 @@ describe('native Equipment publication', () => {
         subjectKind: 'EQUIPMENT',
         subjectId: draft.subjectId,
         systemId: draft.systemId,
-        label: draft.label,
+        label: `${draft.label} ${draft.subjectId}`,
         payload: { ...draft.payload, ...payload }
       })
     const charges = {
@@ -161,7 +161,10 @@ describe('native Equipment publication', () => {
       subjectKind: 'EQUIPMENT',
       subjectId: club.id
     })
-    await first.caller.mutation(publish, input(await save(charged, { charges })))
+    await first.caller.mutation(
+      publish,
+      input(await save(charged, { attributes: ['LIMITED_USE'], charges }))
+    )
     await expect(
       first.caller.mutation(
         publish,

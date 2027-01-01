@@ -23,7 +23,8 @@ import {
   sourceApplicationsDtoSchema,
   stateEffectCreateReceiptDtoSchema,
   validateMaintainedEffectCreation,
-  validateStateEffectTransitions
+  validateStateEffectTransitions,
+  spendsItsCost
 } from './ruleExecutionMechanics.js'
 import {
   characterItemConsumptionReceiptDtoSchema,
@@ -351,23 +352,14 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
         const resource = value.resourceConsumption
         const featureResource = value.featureResourceConsumption
         const targetFeatureResource = value.targetFeatureResourceConsumption
-        if (
-          resource &&
-          (resource.afterUsed !== resource.beforeUsed + resource.cost ||
-            resource.beforeRemaining < resource.cost ||
-            resource.afterRemaining !== resource.beforeRemaining - resource.cost)
-        )
+        if (resource && !spendsItsCost(resource))
           context.addIssue({
             code: 'custom',
             message: 'Resource receipt is invalid.'
           })
         if (
           featureResource &&
-          (featureResource.ownerActorId !== value.sourceActorId ||
-            featureResource.afterUsed !== featureResource.beforeUsed + featureResource.cost ||
-            featureResource.beforeRemaining < featureResource.cost ||
-            featureResource.afterRemaining !==
-              featureResource.beforeRemaining - featureResource.cost)
+          (featureResource.ownerActorId !== value.sourceActorId || !spendsItsCost(featureResource))
         )
           context.addIssue({
             code: 'custom',
@@ -383,11 +375,7 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
         if (
           targetFeatureResource &&
           (targetFeatureResource.ownerActorId !== value.targetActorId ||
-            targetFeatureResource.afterUsed !==
-              targetFeatureResource.beforeUsed + targetFeatureResource.cost ||
-            targetFeatureResource.beforeRemaining < targetFeatureResource.cost ||
-            targetFeatureResource.afterRemaining !==
-              targetFeatureResource.beforeRemaining - targetFeatureResource.cost)
+            !spendsItsCost(targetFeatureResource))
         )
           context.addIssue({
             code: 'custom',
@@ -396,10 +384,7 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
           })
         const targetPool = value.targetPoolConsumption
         if (
-          (targetPool &&
-            (targetPool.afterUsed !== targetPool.beforeUsed + targetPool.cost ||
-              targetPool.beforeRemaining < targetPool.cost ||
-              targetPool.afterRemaining !== targetPool.beforeRemaining - targetPool.cost)) ||
+          (targetPool && !spendsItsCost(targetPool)) ||
           !failedSaveChoiceSpendMatches({
             record: value.failedSaveChoice,
             source: targetPool && {

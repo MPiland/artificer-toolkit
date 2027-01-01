@@ -1,5 +1,7 @@
+import type { AuthoredPublicationDocument } from '@artificer-toolkit/schema/api/authoredPublication'
 import type { EncounterActorRuleOutput } from '@artificer-toolkit/schema/api/encounterActorRules'
 import type { CharacterGrantFoldOutput } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
+import type { ChargeUseDto } from '@artificer-toolkit/schema/shared/charge'
 import type { EncounterFeatureResourceReceiptDto } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import type { FailedSaveChoiceSourceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { CharacterResourceOwnerKey } from '@artificer-toolkit/shared/character'
@@ -15,6 +17,16 @@ import {
 import { findEncounterFeatureResource } from './encounterActorRuleOutput.js'
 import { snapshotFeatureDefinitions } from './encounterActorState.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
+
+/** A System's reasons to refuse publishing the grant: where play would never offer it. */
+export interface FailedSavePublicationAdapter {
+  gameSystemId: string
+  refusals: (
+    subject: AuthoredPublicationDocument,
+    /** An item's own charges, or those it inherits from its base item. */
+    itemCharges?: ChargeUseDto
+  ) => { code: 'custom'; path: (string | number)[]; message: string }[]
+}
 
 /** The uses a source's own pool spends to turn one failed save into a success. */
 const FAILED_SAVE_SUCCESS_COST = 1

@@ -936,3 +936,14 @@ export function heldBackByReducedToZeroGate(
     )
   })
 }
+
+/** Whether a receipt moves its pool by exactly its cost, out of uses the pool had. */
+export const spendsItsCost = (
+  receipt: Pick<
+    EncounterFeatureResourceReceiptDto,
+    'cost' | 'beforeUsed' | 'afterUsed' | 'beforeRemaining' | 'afterRemaining'
+  >
+): boolean =>
+  receipt.afterUsed === receipt.beforeUsed + receipt.cost &&
+  receipt.beforeRemaining >= receipt.cost &&
+  receipt.afterRemaining === receipt.beforeRemaining - receipt.cost

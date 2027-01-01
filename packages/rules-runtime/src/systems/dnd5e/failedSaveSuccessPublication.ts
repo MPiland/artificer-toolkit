@@ -5,8 +5,9 @@ import type { ModifierGrantDto } from '@artificer-toolkit/schema/grants/modifier
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 
 import { normalizeCharacterGrantRestrictions } from '../../character/characterGrantFoldRestrictionFacts.js'
-import type { LegendaryActionEligibilityAdapter } from '../../legendaryActionEligibilityService.js'
+import type { FailedSavePublicationAdapter } from '../../encounterFailedSaveSuccesses.js'
 import { resolveFeatureUseMaximum } from './encounterActorPolicy.js'
+import { DND5E_SYSTEM_ID } from './identity.js'
 import { DND5E_ACTION_CONDITION_KINDS } from './modifierApplicability.js'
 
 type Path = (string | number)[]
@@ -21,9 +22,8 @@ const HOLDER_COLLECTIONS: ReadonlySet<string | number> = new Set([
   'ancestry'
 ])
 
-/** Conditions about an attack, a cast spell or the Scene: a failed save has none of them to read. */
+/** Conditions about an attack or the Scene, which like the action's own a failed save does not have to read. */
 const NOT_READ_BY_A_SAVE: ReadonlySet<RestrictionCondition['kind']> = new Set([
-  ...DND5E_ACTION_CONDITION_KINDS,
   'ATTACK_ACTION_OTHER_WEAPON',
   'ENEMY_NEAR_TARGET',
   'TARGET_HAS_NOT_TAKEN_TURN',
@@ -37,10 +37,10 @@ const NOT_READ_BY_A_SAVE: ReadonlySet<RestrictionCondition['kind']> = new Set([
  * be offered, because its holder has no uses to spend, its restriction cannot hold when a save fails,
  * or nothing reads it there. `itemCharges` are an item's own or inherited ones.
  */
-export function failedSaveSuccessRefusals(
+function failedSaveSuccessRefusals(
   subject: AuthoredPublicationDocument,
   itemCharges?: ChargeUseDto
-): ReturnType<LegendaryActionEligibilityAdapter['failedSaveSuccessRefusals']> {
+): ReturnType<FailedSavePublicationAdapter['refusals']> {
   return grantPaths(subject.document).flatMap((path) => {
     const grant = getValueAtPath(subject.document, path) as ModifierGrantDto
     const refuse = (field: string, message: string) => [
@@ -63,6 +63,11 @@ export function failedSaveSuccessRefusals(
       )
     return []
   })
+}
+
+export const dnd5eFailedSavePublicationAdapter: FailedSavePublicationAdapter = {
+  gameSystemId: DND5E_SYSTEM_ID,
+  refusals: failedSaveSuccessRefusals
 }
 
 /** Where the document writes the grant, wherever that is. */
@@ -130,6 +135,7 @@ function restrictionsCanHold(
     normalizeCharacterGrantRestrictions(restrictions).every(({ conditions }) =>
       conditions.every(
         ({ kind, requiredIds }) =>
+          !DND5E_ACTION_CONDITION_KINDS.has(kind) &&
           !NOT_READ_BY_A_SAVE.has(kind) &&
           (kind !== 'HOLDER_KIND' || requiredIds.includes(holderKind)) &&
           (kind !== 'SOURCE_STATE' || subjectKind === 'EQUIPMENT')

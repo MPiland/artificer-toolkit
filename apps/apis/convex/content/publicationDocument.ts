@@ -1,6 +1,6 @@
 import { ConvexError } from 'convex/values'
 import * as core from 'zod/v4/core'
-import { legendaryActionEligibilityCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformEncounterPolicy'
+import { failedSavePublicationCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformEncounterPolicy'
 import type { AuthoredPublicationDocument } from '@artificer-toolkit/schema/api/authoredPublication'
 import type { ChargeUseDto } from '@artificer-toolkit/schema/shared/charge'
 import {
@@ -67,9 +67,9 @@ export function refuseUnofferedFailedSaveChoice(
   itemCharges?: ChargeUseDto
 ): void {
   const refusals =
-    legendaryActionEligibilityCapabilityRegistry
+    failedSavePublicationCapabilityRegistry
       .find(subject.document.systemId)
-      ?.failedSaveSuccessRefusals(subject, itemCharges) ?? []
+      ?.refusals(subject, itemCharges) ?? []
   if (refusals.length > 0) refusePublication(refusals)
 }
 

@@ -43,18 +43,29 @@ const failedSaveChoiceSourceDtoSchema = lazySchema(() =>
 )
 export type FailedSaveChoiceSourceDto = z.infer<typeof failedSaveChoiceSourceDtoSchema>
 
+/** A source and what a use of it costs; `label` is the name its holder knows it by. */
 const failedSaveChoiceOptionFields = () => ({
-  /** The name of what grants it, as its holder knows it. */
   label: z.string().check(z.minLength(1)),
   source: failedSaveChoiceSourceDtoSchema,
   cost: positiveIntegerSchema
 })
 
+/** The published lifecycle a choice runs under and its choice graph, as they were when it was offered. */
+const failedSaveLifecycleFields = () => ({
+  definitionId: uuidSchema,
+  definitionVersion: positiveIntegerSchema,
+  definitionChecksum: checksumSchema,
+  choiceGraphDefinitionId: uuidSchema,
+  choiceGraphDefinitionVersion: positiveIntegerSchema,
+  choiceGraphDefinitionChecksum: checksumSchema,
+  useOutput: portNameSchema
+})
+
+/** One offered source; `remaining` is the uses it had left when it was offered. */
 const failedSaveChoiceOptionDtoSchema = lazySchema(() =>
   z.strictObject({
     useOptionId: checksumSchema,
     ...failedSaveChoiceOptionFields(),
-    /** The uses left when it was offered. */
     remaining: positiveIntegerSchema
   })
 )
@@ -86,13 +97,7 @@ export const encounterFailedSaveChoicePinDtoSchema = lazySchema(() =>
           .check(z.maxLength(MAX_FAILED_SAVE_CHOICE_OPTIONS))
       })
     ),
-    definitionId: uuidSchema,
-    definitionVersion: positiveIntegerSchema,
-    definitionChecksum: checksumSchema,
-    choiceGraphDefinitionId: uuidSchema,
-    choiceGraphDefinitionVersion: positiveIntegerSchema,
-    choiceGraphDefinitionChecksum: checksumSchema,
-    useOutput: portNameSchema,
+    ...failedSaveLifecycleFields(),
     selectionChecksum: checksumSchema
   })
 )
@@ -167,6 +172,14 @@ export const failedSavePoolConsumptionDtoSchema = lazySchema(() =>
 )
 export type FailedSavePoolConsumptionDto = z.infer<typeof failedSavePoolConsumptionDtoSchema>
 
+/** What seals a held failed save: its execution, its target as it stood, what was offered and the save's d20 policy. */
+const failedSaveSealFields = () => ({
+  originalExecutionChecksum: checksumSchema,
+  targetStateChecksum: checksumSchema,
+  pin: encounterFailedSaveChoicePinDtoSchema,
+  d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema)
+})
+
 /** A follow-up save that failed after its action's hit: its d20, and every die the OUTCOME had rolled by then. */
 export type FailedFollowUpSaveDto = {
   d20: ServerRuleExecutionNestedD20EvidenceDto
@@ -194,10 +207,7 @@ export const encounterFailedSaveChoiceOfferDtoSchema: z.ZodMiniType<EncounterFai
     z.strictObject({
       originalExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
       originalD20: z.lazy(() => serverRuleExecutionD20EvidenceDtoSchema),
-      d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema),
-      originalExecutionChecksum: checksumSchema,
-      targetStateChecksum: checksumSchema,
-      pin: encounterFailedSaveChoicePinDtoSchema,
+      ...failedSaveSealFields(),
       followUp: z.nullable(
         z.strictObject({
           d20: z.lazy(() => serverRuleExecutionNestedD20EvidenceDtoSchema),
@@ -229,10 +239,7 @@ export const failedSaveChoiceAuditDtoSchema: z.ZodMiniType<FailedSaveChoiceAudit
   () =>
     z.strictObject({
       ...failedSaveChoiceDecisionFields(),
-      originalExecutionChecksum: checksumSchema,
-      targetStateChecksum: checksumSchema,
-      pin: encounterFailedSaveChoicePinDtoSchema,
-      d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema),
+      ...failedSaveSealFields(),
       followUpD20: z.nullable(z.lazy(() => serverRuleExecutionNestedD20EvidenceDtoSchema))
     })
 )
@@ -255,6 +262,7 @@ export type FailedSaveChoiceRecordDto = {
     interruptedStage: 'AFTER_FAILED_SAVE_BEFORE_OUTCOME'
     replacement: 'SAVE_SUCCESS'
   }
+  /** The choice-graph completion is nested evidence, never the action receipt root. */
   execution: ServerCompletedRuleExecutionDto
   originalExecution: ServerCompletedRuleExecutionDto
   originalExecutionChecksum: string
@@ -274,17 +282,10 @@ export const failedSaveChoiceRecordDtoSchema: z.ZodMiniType<FailedSaveChoiceReco
         chosen: z.nullable(z.strictObject(failedSaveChoiceOptionFields())),
         spent: z.boolean(),
         lifecycle: z.strictObject({
-          definitionId: uuidSchema,
-          definitionVersion: positiveIntegerSchema,
-          definitionChecksum: checksumSchema,
-          choiceGraphDefinitionId: uuidSchema,
-          choiceGraphDefinitionVersion: positiveIntegerSchema,
-          choiceGraphDefinitionChecksum: checksumSchema,
-          useOutput: portNameSchema,
+          ...failedSaveLifecycleFields(),
           interruptedStage: z.literal('AFTER_FAILED_SAVE_BEFORE_OUTCOME'),
           replacement: z.literal('SAVE_SUCCESS')
         }),
-        /** The choice-graph completion is nested evidence, never the action receipt root. */
         execution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
         originalExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
         originalExecutionChecksum: checksumSchema,
