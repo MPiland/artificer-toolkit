@@ -195,11 +195,7 @@ import {
   multipliedDamageAmount
 } from './effectActionContracts.js'
 import { conditionImmunityFacts } from './effectActionEvidenceChecks.js'
-import {
-  canonicalEndTriggers,
-  marginRiderPlan,
-  timedBandConditions
-} from './effectActionBandConditions.js'
+import { canonicalEndTriggers, timedBandConditions } from './effectActionBandConditions.js'
 import {
   conditionDurationTurns,
   followUpCheckEscape,
@@ -659,8 +655,6 @@ function timedImmediateConditionPlan(
       ? failure.outcomes[0]
       : undefined
   const initialRemaining = band ? band.primary.turns : duration && conditionDurationTurns(duration)
-  const rider = save.failureMarginRider
-  if (band && rider) unsupported('D&D a timed band takes no failure-margin rider.')
   const knownConditionIds = action.conditionDefinitionIds ?? []
   // The duration times the failed save's one condition; any other failure has nothing to time.
   if (
@@ -672,8 +666,7 @@ function timedImmediateConditionPlan(
     !UUID.test(resolved.saveEntry.entryId) ||
     band?.riders.some(
       ({ conditionContributions: [c] }) => !knownConditionIds.includes(c!.conditionId)
-    ) ||
-    rider?.outcomes.some(({ conditionId }) => !knownConditionIds.includes(conditionId))
+    )
   )
     return null
   // "Until the end of your next turn" counts the source's turns (Stunning Strike).
@@ -700,7 +693,10 @@ function timedImmediateConditionPlan(
     adapterFacts: { [DND5E_ACTIVE_EFFECT_TIMED_CONDITION_FACT_KEY]: true },
     perceptionContributions: [],
     maintenance: maintenancePlan(action, resolved.saveEntry),
-    marginRiders: band ? band.riders : rider ? [marginRiderPlan(rider, condition.id)] : []
+    ...(condition.endTriggers && {
+      lifecycle: { endTriggers: canonicalEndTriggers(condition.endTriggers) }
+    }),
+    marginRiders: band?.riders ?? []
   }
 }
 
@@ -1096,6 +1092,11 @@ function isExactImmediateFollowUpSaveAction(action: Dnd5eCompiledEffectActionSou
     dnd5eTestKind(action.compiledEffect.invocation) !== 'ATTACK'
   )
     return false
+  // A failure read by its margin does one row's outcomes, so each row is exact as a failure of its own.
+  if (save.onFailure.kind === 'FAILED_BY_TIERS')
+    return (resultTierActions(action) ?? []).every(({ tierAction }) =>
+      isExactImmediateFollowUpSaveAction(tierAction)
+    )
   // A repeating save runs only with its active-effect plan; without one the condition would
   // never be saved against again. A duration belongs to the repeating save's condition or to a
   // one-time save's condition (D62.2), which its own active effect times.

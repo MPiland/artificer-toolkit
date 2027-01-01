@@ -418,17 +418,7 @@ describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
     expect(second?.gate.damageOutcomeId).toBe(second?.outcomes[0]?.id)
   })
 
-  it('leaves the rider of a follow-up save, and converts an unfinished draft as far as it goes', () => {
-    const save = {
-      effectKind: 'FOLLOW_UP_SAVE',
-      onFailure: { failureMarginRider: { id: uuid('11'), failedBy: 5 } },
-      failureMarginRider: { id: uuid('12'), failedBy: 5 }
-    }
-    const held = {
-      selectionKind: 'FIXED',
-      results: [{ id: uuid('13'), order: 1, outcomes: [save] }]
-    }
-    expect(convertPathResults(held)).toEqual(held)
+  it('converts an unfinished draft as far as it goes', () => {
     expect(
       convertPathResults({
         selectionKind: 'FIXED',
@@ -437,6 +427,174 @@ describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
     ).toMatchObject({
       selectionKind: 'FAILED_BY_TIERS',
       results: [{ failedBy: 1, order: 1 }, { order: 2 }]
+    })
+  })
+})
+
+describe('failure margin riders of a follow-up save as Failed By rows (RULES-9)', () => {
+  const uuid = (suffix: string) => `00000000-0000-4000-8000-0000000960${suffix}`
+  const conditionId = (wanted: string) =>
+    SRD_CONDITION_TYPES.find(({ code }) => code === wanted)!.id
+  const POISONED = conditionId('POISONED')
+  const UNCONSCIOUS = conditionId('UNCONSCIOUS')
+  const drow = srdBaselineContent.subjects.creatures.find(({ label }) => label === 'Drow')!
+  const crossbow = drow.features
+    .filter(({ label }) => label === 'Hand Crossbow')
+    .flatMap(({ effects = [] }) => effects)[0]!
+  const [path] = crossbow.paths
+  if (path?.selectionKind !== 'FIXED') throw new Error('Expected the crossbow’s one result.')
+  const [block] = path.results
+  const save = block.outcomes.find((outcome) => outcome.effectKind === 'FOLLOW_UP_SAVE')
+  if (save?.effectKind !== 'FOLLOW_UP_SAVE' || save.onFailure.kind !== 'FAILED_BY_TIERS')
+    throw new Error('Expected the crossbow’s save to hold rows.')
+  const [poisons, sleeps] = save.onFailure.results
+  const poisoned = poisons!.outcomes[0]!
+  const wakes = (sleeps!.outcomes[1] as { endTriggers: unknown[] }).endTriggers
+  const HOUR = { id: uuid('01'), durationKind: 'HOUR', amount: 1 }
+
+  /** The crossbow as it was stored: the block timed, the rider beside the failure. */
+  const stored = ({
+    duration = HOUR as { [key: string]: unknown } | null,
+    rider = {},
+    change = {}
+  }: {
+    duration?: { [key: string]: unknown } | null
+    rider?: { [key: string]: unknown }
+    change?: { [key: string]: unknown }
+  } = {}) => {
+    const { onFailure: _rows, ...rest } = save
+    const { duration: _duration, ...untimed } = poisoned as { duration?: unknown }
+    return jsonValueSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          ...crossbow,
+          paths: [
+            {
+              ...path,
+              results: [
+                {
+                  ...block,
+                  ...(duration && { duration }),
+                  outcomes: [
+                    block.outcomes[0],
+                    {
+                      ...rest,
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [untimed]
+                      },
+                      failureMarginRider: {
+                        id: sleeps!.id,
+                        failedBy: 5,
+                        endsWithOutcomeId: poisoned.id,
+                        outcomes: [
+                          { id: uuid('02'), effectKind: 'CONDITION', conditionId: UNCONSCIOUS }
+                        ],
+                        lifecycle: { endTriggers: wakes },
+                        ...rider
+                      },
+                      ...change
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        })
+      )
+    )
+  }
+  type Converted = { kind: string; results: { failedBy: number; outcomes: ConditionRow[] }[] }
+  type ConditionRow = {
+    id: string
+    conditionId: string
+    duration?: { id: string; durationKind: string; amount: number }
+    endsWithOutcomeId?: string
+    endTriggers?: unknown[]
+  }
+  const converted = (value: JsonValue) => {
+    const effect = convertPathResults(value) as unknown as EffectAuthored
+    const [result] = effect.paths[0]!.selectionKind === 'FIXED' ? effect.paths[0]!.results : []
+    const held = result?.outcomes.at(-1) as unknown as { onFailure: Converted }
+    return { effect, result, held, rows: held.onFailure.results }
+  }
+  const played = (rows: Converted['results']) =>
+    rows.map(({ failedBy, outcomes }) => ({
+      failedBy,
+      outcomes: outcomes.map(({ conditionId: held, duration, endsWithOutcomeId, endTriggers }) => ({
+        held,
+        duration: duration && [duration.durationKind, duration.amount],
+        endsWith: endsWithOutcomeId && outcomes.findIndex(({ id }) => id === endsWithOutcomeId),
+        endTriggers
+      }))
+    }))
+
+  it('gives the Drow’s Hand Crossbow the rows its SRD record now has', () => {
+    const { effect, result, rows } = converted(stored())
+    expect(result).not.toHaveProperty('duration')
+    expect(played(rows)).toEqual(
+      played(
+        save.onFailure.kind === 'FAILED_BY_TIERS'
+          ? (save.onFailure.results as unknown as Converted['results'])
+          : []
+      )
+    )
+    expect(played(rows)).toEqual([
+      { failedBy: 1, outcomes: [{ held: POISONED, duration: ['HOUR', 1] }] },
+      {
+        failedBy: 5,
+        outcomes: [
+          { held: POISONED, duration: ['HOUR', 1] },
+          { held: UNCONSCIOUS, duration: ['HOUR', 1], endsWith: 0, endTriggers: wakes }
+        ]
+      }
+    ])
+    expect(effectDtoSchema.parse(effect)).toEqual(effect)
+    const ids = JSON.stringify(rows).match(/"id":"[^"]+"/g) ?? []
+    expect(new Set(ids).size).toBe(ids.length)
+    const again = jsonValueSchema.parse(effect)
+    expect(convertPathResults(again)).toEqual(again)
+  })
+
+  it('counts a result timed in turns in rounds, which are the same turns for a condition', () => {
+    const { rows } = converted(stored({ duration: { ...HOUR, durationKind: 'TURN', amount: 3 } }))
+    expect(
+      rows.flatMap(({ outcomes }) => outcomes.map(({ duration }) => duration?.durationKind))
+    ).toEqual(['ROUND', 'ROUND', 'ROUND'])
+  })
+
+  it('keeps conditions nothing timed untimed, without the events no effect ever read', () => {
+    const { effect, rows } = converted(stored({ duration: null }))
+    expect(played(rows)).toEqual([
+      { failedBy: 1, outcomes: [{ held: POISONED }] },
+      { failedBy: 5, outcomes: [{ held: POISONED }, { held: UNCONSCIOUS }] }
+    ])
+    expect(effectDtoSchema.parse(effect)).toEqual(effect)
+  })
+
+  it('states a rider every failure reached as the one row', () => {
+    const { rows } = converted(stored({ rider: { failedBy: 1 } }))
+    expect(rows.map(({ failedBy, outcomes }) => [failedBy, outcomes.length])).toEqual([[1, 2]])
+  })
+
+  it('drops a rider on a later save, which never read it, and keeps its result timed', () => {
+    const { result, held } = converted(stored({ change: { timing: 'TARGET_TURN_END' } }))
+    expect(result?.duration).toEqual(HOUR)
+    expect(held).not.toHaveProperty('failureMarginRider')
+    expect(held.onFailure.kind).toBe('OUTCOMES')
+  })
+
+  it('converts an unfinished draft as far as it goes', () => {
+    expect(
+      convertPathResults({
+        outcomes: [{ effectKind: 'FOLLOW_UP_SAVE', failureMarginRider: {} }]
+      })
+    ).toMatchObject({
+      outcomes: [
+        { onFailure: { kind: 'FAILED_BY_TIERS', results: [{ failedBy: 1 }, { outcomes: [] }] } }
+      ]
     })
   })
 })

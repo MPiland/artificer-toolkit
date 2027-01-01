@@ -12,6 +12,27 @@ export const pathSelectionSource = (isFailedSave: ConditionIfExpr) => ({
   ]
 })
 
+/** What every Failed By row says of its margin, whatever results it holds. */
+export const FAILED_BY_FIELD = {
+  label: 'Failed By (Or More)',
+  meta: {
+    description: 'How far the save fell short of its DC. A roll of 10 against DC 15 failed by 5.',
+    constraints: { minimum: 1, maximum: 30 },
+    requiredIf: true
+  }
+} as const
+
+/** The list a failed save's rows are authored in, wherever the save sits. */
+export const FAILED_BY_ROW_LIST = {
+  label: 'Failed Save Results',
+  meta: {
+    description:
+      'Only the highest row the save failed by applies. Start with a row for 1 or more, and repeat in a higher row anything it should still do.',
+    presentation: 'table',
+    requiredIf: true
+  }
+} as const
+
 const failedByTierRow = buildNodeMap<PathFailedByTierRowAuthored>()
 
 /** One row of a failed save read by its margin. `resultBlocks` is the map of the results it holds. */
@@ -24,15 +45,7 @@ export const failedByTierRowNodeMap = (
     map
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
-      .set(
-        'failedBy',
-        number(['failedBy'], 'Failed By (Or More)', {
-          description:
-            'How far the save fell short of its DC. A roll of 10 against DC 15 failed by 5.',
-          constraints: { minimum: 1, maximum: 30 },
-          requiredIf: true
-        })
-      )
+      .set('failedBy', number(['failedBy'], FAILED_BY_FIELD.label, FAILED_BY_FIELD.meta))
       .set(
         'resultBlocks',
         groupArray(['resultBlocks'], 'Result', resultBlocks, { ...RESULT_BLOCK_LIST_GROUP })

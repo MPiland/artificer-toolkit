@@ -18,6 +18,7 @@ import {
   srdCreatureActor,
   testUuid
 } from '../testing/dnd5eSrdEncounter.js'
+import { dnd5eNestedSaveRowOperation } from '../systems/dnd5e/effectActionPathGateOperations.js'
 import { activeEffect } from './encounterActiveEffectFixtures.js'
 import {
   prepareCreatureAction,
@@ -29,6 +30,12 @@ const ATTACKER_ID = testUuid(0x2200)
 const TARGET_ID = testUuid(0x2201)
 const POISONED = srdCondition('Poisoned')
 const UNCONSCIOUS = srdCondition('Unconscious')
+
+const minute = (id: number) => ({
+  id: testUuid(id),
+  durationKind: 'MINUTE' as const,
+  amount: 1
+})
 
 /** Shaking a sleeper awake, and any damage, wake it (SRD 5.1). */
 const WAKE_TRIGGERS = [
@@ -64,22 +71,57 @@ async function attackOgre(attacker: CreatureAuthored, feature: string, rolls: re
 
 /**
  * SRD text: a save failed by 5 or more (the Sprite's "5 or lower" against DC 10 is the same) also
- * knocks the target unconscious for the poison's duration. `marginFace` is the save d20 face whose
+ * knocks the target unconscious for the poison's duration. The Homunculus' row replaces its minute of
+ * poison with 5 (the average of its 1d10), and nothing but the poison's end wakes its target. `marginFace` is the save d20 face whose
  * total fails by exactly 5; one face higher fails by 4.
  */
 const ATTACKS = [
   // Hand Crossbow, +4: 1d6 + 2 piercing, then DC 13 Constitution: a total of 8 fails by 5.
-  { creature: 'Drow', feature: 'Hand Crossbow', hit: [9, 0], marginFace: 4, turns: 600 },
+  {
+    creature: 'Drow',
+    feature: 'Hand Crossbow',
+    hit: [9, 0],
+    marginFace: 4,
+    turns: 600,
+    poisonedTurns: 600,
+    wakes: true
+  },
   // Sting, +4: 1d4 + 2 piercing, then DC 11 Constitution: a total of 6 fails by 5.
-  { creature: 'Pseudodragon', feature: 'Sting', hit: [9, 0], marginFace: 2, turns: 600 },
+  {
+    creature: 'Pseudodragon',
+    feature: 'Sting',
+    hit: [9, 0],
+    marginFace: 2,
+    turns: 600,
+    poisonedTurns: 600,
+    wakes: true
+  },
   // Shortbow, +6: 1 piercing, then DC 10 Constitution: a total of 5 fails by 5.
-  { creature: 'Sprite', feature: 'Shortbow', hit: [9], marginFace: 1, turns: 10 }
+  {
+    creature: 'Sprite',
+    feature: 'Shortbow',
+    hit: [9],
+    marginFace: 1,
+    turns: 10,
+    poisonedTurns: 10,
+    wakes: true
+  },
+  // Bite, +4: 1 piercing, then DC 10 Constitution: a total of 5 fails by 5.
+  {
+    creature: 'Homunculus',
+    feature: 'Bite',
+    hit: [9],
+    marginFace: 1,
+    turns: 50,
+    poisonedTurns: 10,
+    wakes: false
+  }
 ]
 
-describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', () => {
+describe('a follow-up save picks its failed result by how much it failed by (RULES-9)', () => {
   it.each(ATTACKS)(
-    '$creature’s $feature poisons on a failed save and adds a waking sleep on a failure by 5',
-    async ({ creature, feature, hit, marginFace, turns }) => {
+    '$creature’s $feature poisons on a failed save and adds a sleep on a failure by 5',
+    async ({ creature, feature, hit, marginFace, turns, poisonedTurns, wakes }) => {
       const attacker = srdByLabel(SRD.creatures, creature)
       const asleep = await attackOgre(attacker, feature, [...hit, marginFace])
       expect([...asleep.conditionIds].sort()).toEqual([POISONED, UNCONSCIOUS].sort())
@@ -87,10 +129,10 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
         endTriggers: [],
         expiration: { kind: 'TICKS', initialRemaining: turns }
       })
-      // The sleep is its own effect: it lasts as long as the poison, or until it is woken.
+      // The sleep is its own effect: it lasts as long as the poison, or until it is woken where the text says so.
       expect(asleep.effects.riderEffects[0]?.definition).toMatchObject({
         recurrence: {
-          endTriggers: WAKE_TRIGGERS,
+          endTriggers: wakes ? WAKE_TRIGGERS : [],
           expiration: { kind: 'TICKS', initialRemaining: turns }
         },
         stateContributions: [
@@ -100,7 +142,10 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
 
       const poisoned = await attackOgre(attacker, feature, [...hit, marginFace + 1])
       expect(poisoned.conditionIds).toEqual([POISONED])
-      expect(poisoned.effects.recurringEffect).not.toBeNull()
+      expect(poisoned.effects.recurringEffect?.definition.recurrence).toMatchObject({
+        endTriggers: [],
+        expiration: { kind: 'TICKS', initialRemaining: poisonedTurns }
+      })
       expect(poisoned.effects.riderEffects.filter(Boolean)).toEqual([])
     }
   )
@@ -163,7 +208,14 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
     expect(discoverEncounterEventHooks({ effects: [sleep], events: attack }).ended).toEqual([])
   })
 
-  it('refuses a rider that ends with anything but its save’s one condition', async () => {
+  it('applies no row when the save is made', async () => {
+    const made = await attackOgre(srdByLabel(SRD.creatures, 'Drow'), 'Hand Crossbow', [9, 0, 9])
+    expect(made.conditionIds).toEqual([])
+    expect(made.effects.recurringEffect).toBeNull()
+    expect(made.effects.riderEffects.filter(Boolean)).toEqual([])
+  })
+
+  it('refuses a row whose condition ends with anything but one beside it', async () => {
     const drow = srdByLabel(SRD.creatures, 'Drow')
     const linkedTo = (endsWithOutcomeId: string): CreatureAuthored => ({
       ...drow,
@@ -183,12 +235,20 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
                           {
                             ...path.results[0],
                             outcomes: path.results[0].outcomes.map((outcome) =>
-                              outcome.effectKind === 'FOLLOW_UP_SAVE' && outcome.failureMarginRider
+                              outcome.effectKind === 'FOLLOW_UP_SAVE' &&
+                              outcome.onFailure.kind === 'FAILED_BY_TIERS'
                                 ? {
                                     ...outcome,
-                                    failureMarginRider: {
-                                      ...outcome.failureMarginRider,
-                                      endsWithOutcomeId
+                                    onFailure: {
+                                      ...outcome.onFailure,
+                                      results: outcome.onFailure.results.map((row) => ({
+                                        ...row,
+                                        outcomes: row.outcomes.map((condition) =>
+                                          'endsWithOutcomeId' in condition
+                                            ? { ...condition, endsWithOutcomeId }
+                                            : condition
+                                        )
+                                      }))
                                     }
                                   }
                                 : outcome
@@ -265,8 +325,8 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
     expect(damaged.releases).toMatchObject([{ conditionId: UNCONSCIOUS }])
   })
 
-  // Parity (ADR 0038): the rider written out in core options alone plays like the SRD data.
-  it('plays a rider authored from core options only like the SRD Sprite', async () => {
+  // Parity (ADR 0038): the rows written out in core options alone plays like the SRD data.
+  it('plays rows authored from core options only like the SRD Sprite', async () => {
     const sprite = srdByLabel(SRD.creatures, 'Sprite')
     const authored: CreatureAuthored = {
       ...sprite,
@@ -301,37 +361,56 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
                                     attempts: { kind: 'ONCE' as const },
                                     onSuccess: { kind: 'END' as const },
                                     onFailure: {
-                                      kind: 'OUTCOMES' as const,
-                                      endCurrent: false,
-                                      resultKind: 'SINGLE' as const,
-                                      outcomes: [
+                                      kind: 'FAILED_BY_TIERS' as const,
+                                      results: [
                                         {
-                                          id: testUuid(0x2213),
-                                          effectKind: 'CONDITION' as const,
-                                          conditionId: POISONED
+                                          id: testUuid(0x2210),
+                                          order: 1,
+                                          failedBy: 1,
+                                          endCurrent: false,
+                                          resultKind: 'SINGLE' as const,
+                                          outcomes: [
+                                            {
+                                              id: testUuid(0x2213),
+                                              effectKind: 'CONDITION' as const,
+                                              conditionId: POISONED,
+                                              duration: minute(0x2214)
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          id: testUuid(0x2215),
+                                          order: 2,
+                                          failedBy: 5,
+                                          endCurrent: false,
+                                          resultKind: 'SEQUENCE' as const,
+                                          outcomes: [
+                                            {
+                                              id: testUuid(0x2216),
+                                              effectKind: 'CONDITION' as const,
+                                              conditionId: POISONED,
+                                              duration: minute(0x2217)
+                                            },
+                                            {
+                                              id: testUuid(0x2211),
+                                              effectKind: 'CONDITION' as const,
+                                              conditionId: UNCONSCIOUS,
+                                              duration: minute(0x2218),
+                                              endsWithOutcomeId: testUuid(0x2216),
+                                              endTriggers: [
+                                                {
+                                                  event: 'DAMAGE_TAKEN' as const,
+                                                  by: 'ANYONE' as const
+                                                },
+                                                {
+                                                  event: 'ACTION_USED_ON_HOLDER' as const,
+                                                  actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
+                                                }
+                                              ]
+                                            }
+                                          ]
                                         }
                                       ]
-                                    },
-                                    failureMarginRider: {
-                                      id: testUuid(0x2210),
-                                      failedBy: 5,
-                                      endsWithOutcomeId: testUuid(0x2213),
-                                      outcomes: [
-                                        {
-                                          id: testUuid(0x2211),
-                                          effectKind: 'CONDITION' as const,
-                                          conditionId: UNCONSCIOUS
-                                        }
-                                      ],
-                                      lifecycle: {
-                                        endTriggers: [
-                                          { event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const },
-                                          {
-                                            event: 'ACTION_USED_ON_HOLDER' as const,
-                                            actionDefinitionIds: [SRD_BASIC_ACTION_IDS.ROUSE]
-                                          }
-                                        ]
-                                      }
                                     }
                                   }
                             )
@@ -362,5 +441,34 @@ describe('a save failed by a margin applies a rider condition (SPELLS-27.T11)', 
       expect(authoredPlay).toEqual(await played(sprite, saveFace))
       expect(authoredPlay.rider !== null).toBe(saveFace === 1)
     }
+  })
+})
+
+describe('the row a nested save opens', () => {
+  const opens = (failedBy: number, save: Partial<Record<string, string | number>> = {}) =>
+    dnd5eNestedSaveRowOperation.execute({
+      resultPath: 'ON_SAVE_FAIL',
+      total: 5,
+      dc: 10,
+      outcomeRule: 'NONE',
+      failedByTiers: '1,5',
+      failedBy,
+      ...save
+    }).authorized
+
+  it('opens the highest row the margin reaches and no other', () => {
+    expect([opens(1), opens(5)]).toEqual([false, true])
+    expect([opens(1, { total: 6 }), opens(5, { total: 6 })]).toEqual([true, false])
+  })
+
+  it('takes the lowest row when the save fails with no roll to read', () => {
+    const automatic = { total: -4, outcomeRule: 'SAVE_AUTO_FAIL' }
+    expect([opens(1, automatic), opens(5, automatic)]).toEqual([true, false])
+  })
+
+  // A failure turned into a success settles the same dice on the success path.
+  it('opens none for a made save, whatever its total', () => {
+    const made = { resultPath: 'ON_SAVE_SUCCESS' }
+    expect([opens(1, made), opens(5, made)]).toEqual([false, false])
   })
 })

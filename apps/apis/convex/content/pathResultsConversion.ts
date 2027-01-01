@@ -185,15 +185,105 @@ function marginRowBlocks(
 }
 
 /**
+ * A result (a block, a branch or a row) whose follow-up saves carried a failure margin rider, with
+ * each such failure picking its outcomes by Failed By. The rider's conditions were held for the
+ * result's duration and ended on events of their own, so every condition of the two rows now states
+ * that duration and each of the rider's its events, and the result states none. `TURN` becomes
+ * `ROUND`, which counts the same turns as the result's did: a condition's own `TURN` also counts the
+ * turn it is made in. With no duration nothing held the conditions, so their events and link were
+ * never read and go. So does a rider on a later save, which was never read either.
+ */
+function withFollowUpRows(result: { [key: string]: JsonValue }): { [key: string]: JsonValue } {
+  const outcomes = listOf(result.outcomes)
+  const carries = (outcome: JsonValue) =>
+    isRecord(outcome) &&
+    outcome.effectKind === 'FOLLOW_UP_SAVE' &&
+    isRecord(outcome.failureMarginRider)
+  if (!outcomes.some(carries)) return result
+  const { duration, ...untimed } = result
+  const held = isRecord(duration)
+    ? { ...duration, ...(duration.durationKind === 'TURN' && { durationKind: 'ROUND' }) }
+    : undefined
+  const readsMargin = (save: { [key: string]: JsonValue }) =>
+    save.timing === undefined || save.timing === 'IMMEDIATE'
+  const converted = outcomes.map((outcome) => {
+    if (!carries(outcome) || !isRecord(outcome)) return outcome
+    const { failureMarginRider: rider, ...save } = outcome
+    return isRecord(rider) && readsMargin(save)
+      ? { ...save, onFailure: followUpRows(save, rider, held) }
+      : save
+  })
+  const moved = outcomes.some(
+    (outcome) => carries(outcome) && isRecord(outcome) && readsMargin(outcome)
+  )
+  return { ...(moved ? untimed : result), outcomes: converted }
+}
+
+/** The failure of a save that carried `rider`, each condition of its rows lasting `duration`. */
+function followUpRows(
+  save: { [key: string]: JsonValue },
+  rider: { [key: string]: JsonValue },
+  duration: { [key: string]: JsonValue } | undefined
+): { [key: string]: JsonValue } {
+  const freshId = (id: string) =>
+    uuidv5(`${String(save.id)}:${String(rider.id)}:${id}`, FAILED_BY_ROW_NAMESPACE)
+  const timed = (condition: JsonValue, added: { [key: string]: JsonValue } = {}): JsonValue =>
+    isRecord(condition) && condition.effectKind === 'CONDITION' && duration && !condition.duration
+      ? {
+          ...condition,
+          duration: withFreshIds(duration, (id) => freshId(`${String(condition.id)}:${id}`)),
+          ...added
+        }
+      : condition
+  const { kind: _kind, ...failure } =
+    isRecord(save.onFailure) && save.onFailure.kind === 'OUTCOMES'
+      ? save.onFailure
+      : { kind: 'OUTCOMES', endCurrent: false, resultKind: 'SINGLE', outcomes: [] }
+  const band = { ...failure, outcomes: listOf(failure.outcomes).map((outcome) => timed(outcome)) }
+  // The restated failure has ids of its own, which a rider that ended with one of its conditions names.
+  const restated = withFreshIds(
+    { ...band, ...(rider.endsWithOutcomeId !== undefined && { link: rider.endsWithOutcomeId }) },
+    freshId
+  ) as { [key: string]: JsonValue }
+  const { link, ...base } = restated
+  const endTriggers = isRecord(rider.lifecycle) ? listOf(rider.lifecycle.endTriggers) : []
+  const added = listOf(rider.outcomes).map((condition) =>
+    timed(condition, {
+      ...(link !== undefined && { endsWithOutcomeId: link }),
+      ...(endTriggers.length > 0 && { endTriggers })
+    })
+  )
+  const outcomes = [...listOf(base.outcomes), ...added]
+  const marginRow = {
+    id: rider.id ?? freshId('margin-row'),
+    ...(rider.failedBy !== undefined && { failedBy: rider.failedBy }),
+    ...base,
+    resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE',
+    outcomes
+  }
+  return {
+    kind: 'FAILED_BY_TIERS',
+    results:
+      rider.failedBy === 1
+        ? [{ ...marginRow, order: 1 }]
+        : [
+            { id: freshId('base-row'), order: 1, failedBy: 1, ...band },
+            { ...marginRow, order: 2 }
+          ]
+  }
+}
+
+/**
  * `value` with every failed save that carried a failure margin rider picking its result by Failed By
  * (RULES-9.5): a row every failure reaches, holding what the failure did, and a row at the rider's
- * margin that restates it with the rider's conditions. A follow-up save keeps its rider.
+ * margin that restates it with the rider's conditions. A follow-up save's failure does the same
+ * (`withFollowUpRows`).
  */
 function withFailedByRows(value: JsonValue): JsonValue {
   if (Array.isArray(value)) return value.map(withFailedByRows)
   if (!isRecord(value)) return value
-  const result = Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, withFailedByRows(child)])
+  const result = withFollowUpRows(
+    Object.fromEntries(Object.entries(value).map(([key, child]) => [key, withFailedByRows(child)]))
   )
   if (result.selectionKind !== 'FIXED' || !Array.isArray(result.results)) return result
   const blocks = result.results.filter(isRecord)

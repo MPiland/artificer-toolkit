@@ -76,7 +76,8 @@ export const FOLLOW_UP_SAVE_ATTEMPT_KIND_OPTIONS = [
 export const FOLLOW_UP_SAVE_BRANCH_KIND = {
   END: 'END',
   CONTINUE: 'CONTINUE',
-  OUTCOMES: 'OUTCOMES'
+  OUTCOMES: 'OUTCOMES',
+  FAILED_BY_TIERS: 'FAILED_BY_TIERS'
 } as const
 
 export type FollowUpSaveBranchKind = keyof typeof FOLLOW_UP_SAVE_BRANCH_KIND
@@ -85,6 +86,11 @@ export const FOLLOW_UP_SAVE_BRANCH_KIND_OPTIONS = [
   { code: FOLLOW_UP_SAVE_BRANCH_KIND.END, label: 'End Current Result' },
   { code: FOLLOW_UP_SAVE_BRANCH_KIND.CONTINUE, label: 'Continue Current Result' },
   { code: FOLLOW_UP_SAVE_BRANCH_KIND.OUTCOMES, label: 'Resolve Outcomes' }
+] as const
+
+/** Only the failure of a one-time immediate save may pick its result by how much it failed by. */
+export const FOLLOW_UP_SAVE_FAILED_BY_OPTIONS = [
+  { code: FOLLOW_UP_SAVE_BRANCH_KIND.FAILED_BY_TIERS, label: 'Failed By' }
 ] as const
 
 export const MANUAL_ADJUDICATION_REASON = {

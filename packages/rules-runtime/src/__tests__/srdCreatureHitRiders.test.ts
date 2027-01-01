@@ -352,9 +352,10 @@ describe('SRD hits that apply several conditions (D62, M9)', () => {
 
 describe('SRD one-time saves with a timed condition (D62.2)', () => {
   it('poisons the target of the Homunculus’s Bite for 1 minute, ending after 10 of its turns', async () => {
-    // Bite, +4: 1 piercing, then DC 10 Constitution or poisoned for 1 minute. The Ogre saves at +3.
-    const failed = await attackOgre({ attacker: 'Homunculus', feature: 'Bite', rolls: [9, 0] })
-    expect(failed.execution.nestedD20).toMatchObject({ total: 4, resultPath: 'ON_SAVE_FAIL' })
+    // Bite, +4: 1 piercing, then DC 10 Constitution or poisoned for 1 minute. The Ogre saves at +3:
+    // its 6 fails by 4, short of the row that also puts it to sleep (creatureFollowUpFailedByRows.test.ts).
+    const failed = await attackOgre({ attacker: 'Homunculus', feature: 'Bite', rolls: [9, 2] })
+    expect(failed.execution.nestedD20).toMatchObject({ total: 6, resultPath: 'ON_SAVE_FAIL' })
     expect(failed.conditionIds).toEqual([srdCondition('Poisoned')])
     const effect = failed.effects.recurringEffect
     if (!effect) throw new Error('Expected the timed poison effect.')
@@ -389,7 +390,7 @@ describe('SRD one-time saves with a timed condition (D62.2)', () => {
 
   it('poisons the target of the Drow’s Hand Crossbow for 1 hour: 600 of its turns', async () => {
     // Hand Crossbow, +4: 5 (1d6 + 2) piercing, then DC 13 Constitution or poisoned for 1 hour. The
-    // Ogre's 9 fails by 4, short of the unconscious rider (creatureFailureMarginRider.test.ts).
+    // Ogre's 9 fails by 4, short of the unconscious row (creatureFollowUpFailedByRows.test.ts).
     const failed = await attackOgre({
       attacker: 'Drow',
       feature: 'Hand Crossbow',

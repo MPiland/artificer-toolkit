@@ -13,7 +13,6 @@ export const PATH_CLEARED_NODES = {
     'followUpSaveRepeatRollInfluence',
     'followUpSaveRepeatAttemptGate',
     'followUpSaveRepeatTriggers',
-    'followUpSaveFailureMarginRider',
     'actorRelationshipHeldAtOnce',
     'actorRelationshipAppliesWhen',
     'actorRelationshipModules',
